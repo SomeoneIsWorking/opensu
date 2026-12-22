@@ -4,7 +4,8 @@ opensu_warnings(libretro_index_test)
 add_test(NAME libretro_index COMMAND libretro_index_test)
 
 add_executable(artwork_fetcher_test artwork_fetcher_test.cpp)
-target_link_libraries(artwork_fetcher_test PRIVATE opensu::artwork lucent::lucent)
+target_link_libraries(artwork_fetcher_test PRIVATE opensu::artwork lucent::lucent
+    nlohmann_json::nlohmann_json Threads::Threads)
 opensu_warnings(artwork_fetcher_test)
 add_test(NAME artwork_fetcher COMMAND artwork_fetcher_test)
 

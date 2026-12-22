@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <span>
 #include <stdexcept>
 
 #include <nlohmann/json.hpp>
@@ -23,6 +24,8 @@ struct Owned {
     std::string appName;
     std::string title;
     std::string artworkUrl;
+    std::string heroUrl;
+    std::string logoUrl;
     /// `asset_infos.<platform>.build_version`: the build Epic offers per platform.
     std::map<std::string, std::string, std::less<>> builds;
     bool cloudSaves{false};
@@ -38,8 +41,10 @@ struct Install {
 };
 
 /// Key image types in preference order: the portrait box, then the wide box, then the thumbnail.
-constexpr std::array<std::string_view, 3> imageTypes{"DieselGameBoxTall", "DieselGameBox",
+constexpr std::array<std::string_view, 3> coverTypes{"DieselGameBoxTall", "DieselGameBox",
                                                      "Thumbnail"};
+constexpr std::array<std::string_view, 1> heroTypes{"DieselGameBox"};
+constexpr std::array<std::string_view, 1> logoTypes{"DieselGameBoxLogo"};
 
 /// Some key image URLs carry spaces ("public testing EGS 1200 x 1600 library_..."), which curl
 /// refuses as an illegal URL and which would end a whole artwork round.
@@ -50,8 +55,9 @@ std::string encodeSpaces(std::string url) {
     return url;
 }
 
-/// The URL of the preferred key image in `metadata.keyImages`; empty when there is none.
-std::string artworkUrl(const json& entry) {
+/// The URL of the key image in `metadata.keyImages` of the first of `types` it has; empty for
+/// none.
+std::string keyImageUrl(const json& entry, std::span<const std::string_view> types) {
     const json::const_iterator metadata = entry.find("metadata");
     if (metadata == entry.end() || !metadata->is_object()) {
         return {};
@@ -60,7 +66,7 @@ std::string artworkUrl(const json& entry) {
     if (images == metadata->end() || !images->is_array()) {
         return {};
     }
-    for (const std::string_view type : imageTypes) {
+    for (const std::string_view type : types) {
         for (const json& image : *images) {
             if (image.value("type", "") == type && image.value("url", "").starts_with("https://")) {
                 return encodeSpaces(image.value("url", ""));
@@ -108,7 +114,9 @@ std::vector<Owned> parseOwned(std::string_view output) {
     for (const json& entry : json::parse(output)) {
         owned.push_back(Owned{.appName = entry.value("app_name", ""),
                               .title = entry.value("app_title", ""),
-                              .artworkUrl = artworkUrl(entry),
+                              .artworkUrl = keyImageUrl(entry, coverTypes),
+                              .heroUrl = keyImageUrl(entry, heroTypes),
+                              .logoUrl = keyImageUrl(entry, logoTypes),
                               .builds = buildsOf(entry),
                               .cloudSaves = cloudSavesOf(entry)});
     }
@@ -186,6 +194,8 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         game.sourceId = title.appName;
         game.title = title.title.empty() ? title.appName : title.title;
         game.artworkUrl = title.artworkUrl;
+        game.heroUrl = title.heroUrl;
+        game.logoUrl = title.logoUrl;
         game.installed = install != installs.end();
         game.updateAvailable = game.installed && updateAvailable(title, install->second);
         game.cloudSaves = title.cloudSaves;

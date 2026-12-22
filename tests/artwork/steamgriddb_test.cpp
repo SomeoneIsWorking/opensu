@@ -78,6 +78,25 @@ void testListsCoversByShape() {
     expect(!source.refused(), "an accepted key is not refused");
 }
 
+void testListsWideArt() {
+    using opensu::artwork::WidePicture;
+    opensu::test::SteamGridDbServer api{key};
+    api.putWide("heroes/steam/620", {"portal2-hero.png", "h", 1920, 620});
+    api.putTitle("Celeste", 7);
+    api.putWide("logos/game/7", {"celeste-logo.png", "l", 640, 200});
+    SteamGridDb source{api.api()};
+    source.setKey(key);
+    const opensu::net::WebClient web;
+    expect(source.wide(std::stop_token{}, web, {"620", "Portal 2"}, WidePicture::Hero)
+               .covers.at(0)
+               .url.ends_with("portal2-hero.png"),
+           "a game's wide art is listed by its app id");
+    expect(source.wide(std::stop_token{}, web, {"", "Celeste"}, WidePicture::Logo)
+               .covers.at(0)
+               .url.ends_with("celeste-logo.png"),
+           "and a logo by the title");
+}
+
 void testShapes() {
     expect(opensu::artwork::coverShapeOf(600, 900) == CoverShape::Portrait, "2:3 is portrait");
     expect(opensu::artwork::coverShapeOf(460, 215) == CoverShape::Landscape, "a capsule is wide");
@@ -157,6 +176,7 @@ int main() try {
         testShapes();
         testLookupFollowsTheMatch();
         testListsCoversByShape();
+        testListsWideArt();
         testRefusedKey();
         testNoKeyAsksNothing();
         testUnreachableApi();

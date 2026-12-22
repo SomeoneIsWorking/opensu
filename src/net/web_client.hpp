@@ -29,6 +29,9 @@ namespace opensu::net {
 /// `text` with its `%XX` escapes turned back into bytes; a stray `%` stays as it is.
 [[nodiscard]] std::string percentDecode(std::string_view text);
 
+/// Whether a request failed with `error` because the server has nothing at its URL.
+[[nodiscard]] bool isNotFound(std::string_view error) noexcept;
+
 class WebClient {
   public:
     /// Initialises libcurl for the process; keep one alive while any request runs.

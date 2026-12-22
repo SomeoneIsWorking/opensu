@@ -99,6 +99,12 @@ constexpr std::array<std::string_view, 6> wideCandidates{
     "appcache/librarycache/{}/*/library_hero.jpg", "appcache/librarycache/{}/*/library_hero.png",
 };
 
+constexpr std::array<std::string_view, 3> logoCandidates{
+    "appcache/librarycache/{}_logo.png",
+    "appcache/librarycache/{}/logo.png",
+    "appcache/librarycache/{}/*/logo.png",
+};
+
 /// What a user's configuration says about one app.
 struct PlayRecord {
     std::chrono::system_clock::time_point lastPlayed{};
@@ -400,6 +406,7 @@ std::optional<Game> readManifest(const LibraryLocation& library, const fs::path&
 
     game.artwork = firstExisting(library.root, portraitCandidates, appId);
     game.artworkWide = firstExisting(library.root, wideCandidates, appId);
+    game.logo = firstExisting(library.root, logoCandidates, appId);
     return game;
 }
 

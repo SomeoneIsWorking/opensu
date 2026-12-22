@@ -151,6 +151,10 @@ esac
            "the portrait box is preferred");
     expect(owned->artworkUrl == "https://cdn.example/owned-thumb.jpg",
            "the thumbnail is the last resort and a logo is never used");
+    expect(fortnite->heroUrl == "https://cdn.example/fn-wide.jpg" && fortnite->logoUrl.empty(),
+           "the wide box is its wide art");
+    expect(owned->logoUrl == "https://cdn.example/logo.png" && owned->heroUrl.empty(),
+           "and the box's logo its logo");
     const Game* spaced = find(games, "epic:Spaced");
     expect(spaced != nullptr &&
                spaced->artworkUrl == "https://cdn.example/public%20testing%201200%20x%201600.jpg",

@@ -3,12 +3,15 @@
 // gamesdb (else its library tile), a ROM's box art from libretro-thumbnails and an Epic game's key
 // image from its own URL. A game the player added takes the Steam app it matches, by its id or its
 // exact title, then the box art `confidentMatch` is sure of, and reads its own icon from its files
-// meanwhile. Each file is kept in the store and handed back for the shell to use.
+// meanwhile. While a home style shows wide art, each game's hero and logo follow the covers, from
+// its store (`storeWideArt`), else SteamGridDB with the player's key. Each file is kept in the
+// store and handed back for the shell to use.
 #pragma once
 
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -31,6 +34,8 @@
 #include "libretro_index.hpp"
 #include "net/web_client.hpp"
 #include "rom_systems.hpp"
+#include "steamgriddb.hpp"
+#include "wide_art.hpp"
 
 namespace opensu::artwork {
 
@@ -74,7 +79,8 @@ struct RemoteSources {
 /// A game's art or the arcade names, now on disk.
 struct Fetched {
     /// Runner: an emulator's icon, kept for every game it runs.
-    enum class Kind : std::uint8_t { Game, Names, Icon, Runner };
+    /// Wide: a game's hero in `artwork` and its logo in `logo`, whichever it has.
+    enum class Kind : std::uint8_t { Game, Names, Icon, Runner, Wide };
 
     Kind kind;
     /// The game's id, or a runner's emulator id; empty for the names, whose games are titled
@@ -82,6 +88,7 @@ struct Fetched {
     std::string id;
     /// The cover, or the game's own icon.
     std::filesystem::path artwork;
+    std::filesystem::path logo{};
     /// False for a game whose art will not arrive this round: its source has none (a confirmed
     /// miss), or the round ended because the network was down. `artwork` is empty then.
     bool saved{true};
@@ -97,19 +104,22 @@ enum class Stage : std::uint8_t {
 
 class ArtworkFetcher {
   public:
-    /// `names` is where the arcade listing is kept; a disabled one is never fetched for.
+    /// `names` is where the arcade listing is kept; a disabled one is never fetched for. `gridDb`
+    /// is asked for the wide art no store has; null for none.
     ArtworkFetcher(const ArtworkStore& store, const RemoteSources& sources,
-                   library::roms::NameDb names = {});
+                   library::roms::NameDb names = {}, const SteamGridDb* gridDb = nullptr);
     ~ArtworkFetcher();
     ArtworkFetcher(const ArtworkFetcher&) = delete;
     ArtworkFetcher& operator=(const ArtworkFetcher&) = delete;
 
-    /// Replaces the queue with the games the store still wants. A source that cannot be reached
-    /// ends the round; the next request starts another.
-    void request(const std::vector<library::Game>& games);
+    /// Replaces the queue with the games the store still wants, their wide art last. A source that
+    /// cannot be reached ends the round; the next request starts another.
+    void request(const std::vector<library::Game>& games, WideArt wide = WideArt::None);
 
-    /// Moves the queued games with these ids to the front, in the order given.
-    void prioritize(const std::vector<std::string>& gameIds);
+    /// Moves the queued covers of games `covers`, then the wide art of games `wide`, to the front,
+    /// in the order given.
+    void prioritize(const std::vector<std::string>& covers,
+                    const std::vector<std::string>& wide = {});
 
     /// The artwork downloaded since the last call, and the games whose art settled as not coming.
     [[nodiscard]] std::vector<Fetched> take();
@@ -134,12 +144,22 @@ class ArtworkFetcher {
     struct RunnerWork {
         library::EmulatorOption option;
     };
-    using Work = std::variant<library::Game, NamesWork, RunnerWork>;
+    /// A game's wide art and logo.
+    struct WideWork {
+        library::Game game;
+        WideArt size{WideArt::Standard};
+    };
+    using Work = std::variant<library::Game, NamesWork, RunnerWork, WideWork>;
 
     void run(const std::stop_token& stop);
     Outcome fetch(const library::Game& game, const std::stop_token& stop);
     Outcome fetch(const NamesWork& names, const std::stop_token& stop);
     Outcome fetch(const RunnerWork& runner, const std::stop_token& stop);
+    Outcome fetch(const WideWork& wide, const std::stop_token& stop);
+    /// `picture` from the first of `urls` that has it, else SteamGridDB's best.
+    Outcome fetchWide(const library::Game& game, WidePicture picture,
+                      const std::vector<std::string>& urls, const std::stop_token& stop);
+    [[nodiscard]] bool keyed() const;
     /// The finished download of `work`, for the shell.
     [[nodiscard]] Fetched arrived(const Work& work) const;
     void recordMiss(const Work& work) const;
@@ -158,6 +178,9 @@ class ArtworkFetcher {
     Outcome keepBoxArt(const library::Game& game, const library::roms::RomSystem& system,
                        std::string_view name, const std::stop_token& stop);
     Outcome keep(const library::Game& game, const std::string& url, const std::stop_token& stop);
+    /// Hands what `url` holds to `save`, which says in its argument why it could not keep it.
+    using Save = std::function<bool(std::string_view bytes, std::string& error)>;
+    Outcome download(const std::string& url, const Save& save, const std::stop_token& stop);
     /// A system's libretro listing from the store or the server; null when unreachable or stopped.
     const std::vector<std::string>* index(const library::roms::RomSystem& system,
                                           const std::stop_token& stop);
@@ -166,6 +189,7 @@ class ArtworkFetcher {
     RemoteSources sources_;
     net::WebClient web_;
     library::roms::NameDb names_;
+    const SteamGridDb* gridDb_;
     /// The worker's listings, read once per run. Worker only.
     std::map<std::string, std::vector<std::string>, std::less<>> indexes_;
 

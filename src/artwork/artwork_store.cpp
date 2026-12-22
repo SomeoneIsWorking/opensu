@@ -2,6 +2,7 @@
 
 #include <fstream>
 #include <system_error>
+#include <utility>
 
 #include "fileio/atomic_write.hpp"
 #include "library/titles.hpp"
@@ -14,9 +15,9 @@ namespace {
 
 namespace fs = std::filesystem;
 
-fs::path missMarker(const fs::path& file) {
+fs::path missMarker(const fs::path& file, bool keyed = true) {
     fs::path marker = file;
-    marker += ".missed";
+    marker += keyed ? ".missed" : ".unkeyed";
     return marker;
 }
 
@@ -45,9 +46,9 @@ bool saveAt(const fs::path& file, const std::string& owner, std::string_view byt
     return fileio::writeWhole(file, bytes, error);
 }
 
-void recordMissAt(const fs::path& file) {
+void recordMissAt(const fs::path& file, bool keyed = true) {
     std::string error;
-    if (!file.empty() && !fileio::writeWhole(missMarker(file), {}, error)) {
+    if (!file.empty() && !fileio::writeWhole(missMarker(file, keyed), {}, error)) {
         lucent::warn("artwork", "{}", error);
     }
 }
@@ -107,6 +108,53 @@ fs::path ArtworkStore::pathFor(const library::Game& game) const {
     return {};
 }
 
+fs::path ArtworkStore::wideFor(const library::Game& game, WidePicture picture) const {
+    const bool hero = picture == WidePicture::Hero;
+    const auto place = [this, hero](std::string_view source, const std::string& name) {
+        return root_ / (hero ? "hero" : "logo") / source / (name + (hero ? ".jpg" : ".png"));
+    };
+    if (const std::optional<std::uint32_t> app = wideArtApp(game)) {
+        return place("steam", std::to_string(*app));
+    }
+    const std::string source = library::key(game.source);
+    switch (game.source) {
+    case library::Source::Rom:
+        return game.artworkKey.empty()
+                   ? fs::path{}
+                   : place(source + "/" + game.sourceId, thumbnailName(game.artworkKey));
+    case library::Source::Own:
+        return place(source, game.sourceId + "-" + library::titleKey(game.title));
+    case library::Source::Remote:
+        // The same title on two openSUs is one look-up.
+        return place(source, library::titleKey(game.title));
+    case library::Source::Steam:
+    case library::Source::Epic:
+    case library::Source::Gog:
+        break;
+    }
+    return game.sourceId.empty() ? fs::path{} : place(source, game.sourceId);
+}
+
+bool ArtworkStore::wantsWide(const library::Game& game, WidePicture picture, bool keyed,
+                             Clock::time_point now) const {
+    const fs::path& own = picture == WidePicture::Hero ? game.artworkWide : game.logo;
+    if (!own.empty() || (!keyed && !storeHasWideArt(game))) {
+        return false;
+    }
+    const fs::path file = wideFor(game, picture);
+    return wantedAt(file, now) && (keyed || !fresh(missMarker(file, false), now, missLifetime));
+}
+
+bool ArtworkStore::saveWide(const library::Game& game, WidePicture picture, std::string_view bytes,
+                            std::string& error) const {
+    return saveAt(wideFor(game, picture), game.title, bytes, error);
+}
+
+void ArtworkStore::recordWideMiss(const library::Game& game, WidePicture picture,
+                                  bool keyed) const {
+    recordMissAt(wideFor(game, picture), keyed);
+}
+
 void ArtworkStore::apply(std::vector<library::ShelfItem>& shelf) const {
     for (library::ShelfItem& item : shelf) {
         if (auto* game = std::get_if<library::Game>(&item)) {
@@ -155,6 +203,16 @@ void ArtworkStore::giveStored(library::Game& game) const {
     if (const std::string runner = runnerIdOf(game); !runner.empty()) {
         if (const fs::path icon = runnerIconFor(runner); isFile(icon)) {
             game.runnerIcon = icon;
+        }
+    }
+    if (game.artworkWide.empty()) {
+        if (fs::path hero = wideFor(game, WidePicture::Hero); !hero.empty() && isFile(hero)) {
+            game.artworkWide = std::move(hero);
+        }
+    }
+    if (game.logo.empty()) {
+        if (fs::path logo = wideFor(game, WidePicture::Logo); !logo.empty() && isFile(logo)) {
+            game.logo = std::move(logo);
         }
     }
     if (!game.artwork.empty()) {

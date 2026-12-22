@@ -108,6 +108,7 @@ struct Fixture {
 
         write(root / "appcache" / "librarycache" / "440" / "library_600x900.jpg", "portrait");
         write(root / "appcache" / "librarycache" / "440" / "library_hero.jpg", "landscape");
+        write(root / "appcache" / "librarycache" / "440" / "logo.png", "logo");
         // 620 only has the legacy grid image.
         write(root / "config" / "grid" / "620p.jpg", "legacy");
         // 999 has none.
@@ -487,6 +488,7 @@ int main() try {
            "modern portrait artwork found");
     expect(!portal->artworkWide.empty() && fs::exists(portal->artworkWide),
            "modern landscape artwork found");
+    expect(portal->logo.filename() == "logo.png", "and the logo beside it");
 
     const Game* missing = find(games, "steam:620");
     expect(missing != nullptr, "known-but-absent game listed");

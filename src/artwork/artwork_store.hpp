@@ -2,7 +2,9 @@
 // want one, the misses not to ask about again soon, and libretro's listings.
 //
 // Layout under the root: steam/<appid>.jpg, rom/<system>/<thumbnail name>.png,
-// own/<id>-<title>.jpg; a `.missed` file beside any that the source does not have,
+// own/<id>-<title>.jpg; hero/ and logo/ hold the same names, but every game known as a Steam app
+// under steam/<appid>; a `.missed` file beside any that the source does not have (`.unkeyed` when
+// SteamGridDB, which needs the player's key, was not asked),
 // libretro/<system>.txt for a listing, icons/<id>-<file>.png for an added game's own icon. switch/
 // is library::roms::SwitchInfo's, a Switch game's own title and icon.
 #pragma once
@@ -15,6 +17,7 @@
 #include <vector>
 
 #include "library/shelf.hpp"
+#include "wide_art.hpp"
 
 namespace opensu::artwork {
 
@@ -44,6 +47,20 @@ class ArtworkStore {
     /// within `missLifetime` of `now`. A game whose download is still to come is not coverless.
     [[nodiscard]] bool coverless(const library::Game& game, Clock::time_point now) const;
 
+    /// The file a game's downloaded wide art or logo is kept in; empty for a game without a name to
+    /// look one up by.
+    [[nodiscard]] std::filesystem::path wideFor(const library::Game& game,
+                                                WidePicture picture) const;
+    /// Whether to look for `picture`: `game` has none, a store or, with its key (`keyed`),
+    /// SteamGridDB could supply it, and those did not miss it within `missLifetime` of `now`.
+    [[nodiscard]] bool wantsWide(const library::Game& game, WidePicture picture, bool keyed,
+                                 Clock::time_point now) const;
+    /// Keeps a downloaded wide picture. False with `error` on failure.
+    bool saveWide(const library::Game& game, WidePicture picture, std::string_view bytes,
+                  std::string& error) const;
+    /// Notes that nothing asked has `picture`; `keyed` when SteamGridDB was asked too.
+    void recordWideMiss(const library::Game& game, WidePicture picture, bool keyed) const;
+
     /// The file an added game's own icon is kept in; empty for any other game.
     [[nodiscard]] std::filesystem::path iconFor(const library::Game& game) const;
     /// Whether `game` has no cover and its own icon has not been read from its files yet.
@@ -68,7 +85,7 @@ class ArtworkStore {
     void saveIndex(std::string_view system, const std::vector<std::string>& names) const;
 
   private:
-    /// Gives a game without art of its own its downloaded file, when there is one.
+    /// Gives a game its downloaded files in place of what it has none of.
     void giveStored(library::Game& game) const;
 
     std::filesystem::path root_;

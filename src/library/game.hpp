@@ -212,6 +212,8 @@ struct Game {
     /// than opening these itself.
     std::filesystem::path artwork;
     std::filesystem::path artworkWide;
+    /// The game's name as a picture with nothing behind it.
+    std::filesystem::path logo;
     /// The name artwork is looked up by remotely: a ROM's file or folder name without its
     /// extension, dump tags and all, or the box art title picked for it; for any other game, the
     /// Steam app id it is matched to. Empty for a game looked up by `sourceId`.
@@ -223,6 +225,9 @@ struct Game {
     /// `_<size>.jpg`; Epic's is a complete image URL. Empty for a source whose art is looked up
     /// another way.
     std::string artworkUrl;
+    /// A store's own URLs for the wide art and the logo; set by Epic, whose metadata names them.
+    std::string heroUrl;
+    std::string logoUrl;
 
     /// The platforms the store lists builds for; set by GOG, which installs the one that runs here
     /// (`gogInstallPlatform`), and for a Steam game fumarole lists as owned.

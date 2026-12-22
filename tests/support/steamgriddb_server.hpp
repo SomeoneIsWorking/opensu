@@ -1,5 +1,5 @@
-// A fake SteamGridDB API (v2) on a loopback server: grids (covers) by Steam app id or SteamGridDB
-// game id, filtered by `dimensions` as the API does, title search at
+// A fake SteamGridDB API (v2) on a loopback server: grids (covers), heroes and logos by Steam app
+// id or SteamGridDB game id, filtered by `dimensions` as the API does, title search at
 // `/search/autocomplete/<term>`, each image served at `/img/<name>` with an id unique across games.
 // Every API call must carry `Authorization: Bearer <key>`, else it answers 401 as SteamGridDB does;
 // image fetches are recorded with whether they carried one. A slowed server waits before each
@@ -59,6 +59,10 @@ class SteamGridDbServer {
             titles_[title] = gameId;
         }
         put("/api/v2/grids/game/" + std::to_string(gameId), std::move(image));
+    }
+    /// Holds `image` in `listing`: "heroes/steam/620", "logos/game/7".
+    void putWide(const std::string& listing, Image image) {
+        put("/api/v2/" + listing, std::move(image));
     }
     /// Lists `title` as game `gameId` with no images.
     void putTitle(const std::string& title, int gameId) {

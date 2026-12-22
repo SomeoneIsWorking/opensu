@@ -126,10 +126,9 @@ SteamGridDb::Data SteamGridDb::call(const net::WebClient& web, const std::string
 }
 
 SteamGridDb::Covers SteamGridDb::listed(const net::WebClient& web, const std::string& by,
-                                        std::optional<CoverShape> shape, const std::string& key,
+                                        const Listing& listing, const std::string& key,
                                         const std::stop_token& stop) const {
-    const std::string query = shape ? "?dimensions=" + dimensionsOf(*shape) : "";
-    const Data grids = call(web, "/grids" + by + query, key, stop);
+    const Data grids = call(web, listing.path + by + listing.query, key, stop);
     Covers listed{grids.status, {}, grids.error};
     if (grids.status != Status::Listed || !grids.data.is_array()) {
         return listed;
@@ -154,6 +153,20 @@ SteamGridDb::Covers SteamGridDb::listed(const net::WebClient& web, const std::st
 SteamGridDb::Covers SteamGridDb::covers(const std::stop_token& stop, const net::WebClient& web,
                                         const SteamGridDbGame& game,
                                         std::optional<CoverShape> shape) const {
+    return lookUp(stop, web, game,
+                  Listing{"/grids", shape ? "?dimensions=" + dimensionsOf(*shape) : ""});
+}
+
+SteamGridDb::Covers SteamGridDb::wide(const std::stop_token& stop, const net::WebClient& web,
+                                      const SteamGridDbGame& game, WidePicture picture) const {
+    // A black logo does not read on the shade it stands on.
+    return lookUp(stop, web, game,
+                  picture == WidePicture::Hero ? Listing{"/heroes", ""}
+                                               : Listing{"/logos", "?styles=official,white"});
+}
+
+SteamGridDb::Covers SteamGridDb::lookUp(const std::stop_token& stop, const net::WebClient& web,
+                                        const SteamGridDbGame& game, const Listing& listing) const {
     std::string key;
     {
         const std::lock_guard lock{mutex_};
@@ -164,7 +177,7 @@ SteamGridDb::Covers SteamGridDb::covers(const std::stop_token& stop, const net::
     }
     Covers found;
     if (!game.steamAppId.empty()) {
-        found = listed(web, "/steam/" + encodeSegment(game.steamAppId), shape, key, stop);
+        found = listed(web, "/steam/" + encodeSegment(game.steamAppId), listing, key, stop);
     }
     if (found.status == Status::Listed && found.covers.empty() && !game.title.empty()) {
         const Data matches =
@@ -175,7 +188,7 @@ SteamGridDb::Covers SteamGridDb::covers(const std::stop_token& stop, const net::
                    matches.data[0].is_object() && matches.data[0].contains("id") &&
                    matches.data[0]["id"].is_number_integer()) {
             const auto id = matches.data[0]["id"].get<std::int64_t>();
-            found = listed(web, "/game/" + std::to_string(id), shape, key, stop);
+            found = listed(web, "/game/" + std::to_string(id), listing, key, stop);
         }
     }
     secrets::wipe(key);

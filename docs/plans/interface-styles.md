@@ -84,15 +84,15 @@ on a side (`maxCoverSide`), too small for a full screen.
 | Games | Wide art | Logo |
 | --- | --- | --- |
 | Steam, client here | `library_hero` in its cache | `logo` beside it |
-| Steam, by fumarole or matched to a Steam app | Steam's CDN, `library_hero_2x.jpg`, else `library_hero.jpg`; newer apps by the hashed paths `GetItems` names, as covers already are | `logo.png` by the app's plain path; whether `GetItems` names the hashed one is to be tried |
+| Steam, by fumarole or matched to a Steam app | Steam's CDN, `library_hero_2x.jpg`, else `library_hero.jpg`; newer apps by the hashed paths `GetItems` names, as covers already are | `logo_2x.png` or `logo.png` by the app's plain path; `GetItems` names no logo, so the newest apps, which have only hashed paths, have none |
 | GOG | gamesdb's `background`, in the answer `fetchGog` already reads for the cover | the same answer's `logo` |
 | Epic | the key image `DieselGameBox` (wide) in the metadata `epic.cpp` already reads | `DieselGameBoxLogo`, which many games lack |
 | Consoles, own games, any still without | SteamGridDB `/heroes` and `/logos`, with the player's key, looked up as covers are (`steamGridDbGameOf`) | the same |
 | Consoles without a key | none: libretro-thumbnails has box art, titles and snaps, no wide art | none |
 
-The names of the GOG, Epic and SteamGridDB fields are from their published answers and are checked
-against a real answer of each when the fetch is written. A streamed game's art is its host's: the LAN
-protocol carries the cover today and has to carry the other two.
+Steam's and GOG's names are checked against real answers (2026-12-22); Epic's and SteamGridDB's are from
+their published ones. A streamed game's art is its host's: the LAN protocol carries the cover alone, so
+its wide art is looked up here by the Steam app or title its host names.
 
 Owners: `ArtworkFetcher` gets a hero and a logo stage after the covers' and the icons', games on screen
 first, so a library fills once in the background and never by moving the focus; `ArtworkStore` keeps
@@ -154,5 +154,7 @@ third and stands the name and the rows under it.
   every store and console, not only Steam's, whose library brings wide art and logos.
 - 2026-12-22: the player approved every drawing: Showcase, Wall, Split and the coloured menus (409).
   They are built as drawn.
+- 2026-12-22: wide art and logos are fetched for every store's games and, with a SteamGridDB key, the
+  rest, once a style asks for them. Not built or run yet.
 - 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
   them. Its before and after frames are still to be compared.

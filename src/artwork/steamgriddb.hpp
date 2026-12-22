@@ -1,6 +1,7 @@
-// steamgriddb — SteamGridDB's v2 API: a game's covers (grids) of a shape, found by its Steam app id
-// or else by its title's first search match, with the player's API key as a bearer token. The key
-// goes only to the API's own origin; images come from where the API points, without it.
+// steamgriddb — SteamGridDB's v2 API: a game's covers (grids) of a shape, and its wide art (heroes)
+// and logos, found by its Steam app id or else by its title's first search match, with the player's
+// API key as a bearer token. The key goes only to the API's own origin; images come from where the
+// API points, without it.
 #pragma once
 
 #include <cstdint>
@@ -13,6 +14,7 @@
 
 #include "library/game.hpp"
 #include "net/web_client.hpp"
+#include "wide_art.hpp"
 
 namespace opensu::artwork {
 
@@ -87,14 +89,24 @@ class SteamGridDb {
     /// title match. A requested `stop` ends the lookup as Unreachable.
     [[nodiscard]] Covers covers(const std::stop_token& stop, const net::WebClient& web,
                                 const SteamGridDbGame& game, std::optional<CoverShape> shape) const;
+    /// `game`'s wide art or logos, looked up as its covers are.
+    [[nodiscard]] Covers wide(const std::stop_token& stop, const net::WebClient& web,
+                              const SteamGridDbGame& game, WidePicture picture) const;
 
   private:
     /// The `data` of the API's answer to `path`, or the status it came to.
     struct Data;
     [[nodiscard]] Data call(const net::WebClient& web, const std::string& path,
                             const std::string& key, const std::stop_token& stop) const;
+    /// One of the API's listings and what it is narrowed by: "/grids", "?dimensions=600x900".
+    struct Listing {
+        std::string path;
+        std::string query;
+    };
+    [[nodiscard]] Covers lookUp(const std::stop_token& stop, const net::WebClient& web,
+                                const SteamGridDbGame& game, const Listing& listing) const;
     [[nodiscard]] Covers listed(const net::WebClient& web, const std::string& by,
-                                std::optional<CoverShape> shape, const std::string& key,
+                                const Listing& listing, const std::string& key,
                                 const std::stop_token& stop) const;
 
     std::string api_;

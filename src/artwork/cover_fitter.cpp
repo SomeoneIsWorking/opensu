@@ -156,7 +156,7 @@ CoverFitter::Outcome CoverFitter::fit(const Work& work, const std::stop_token& s
             return Outcome::Stop;
         }
         if (!bytes) {
-            if (bytes.error() == "HTTP 404") {
+            if (net::isNotFound(bytes.error())) {
                 continue;
             }
             // One image the CDN did not deliver: this game is asked again next round.

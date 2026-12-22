@@ -7,9 +7,8 @@
 #include <stdexcept>
 #include <utility>
 
-#include <nlohmann/json.hpp>
-
 #include "game_icon.hpp"
+#include "gog_art.hpp"
 #include "library/game_folder.hpp"
 #include "libretro_index.hpp"
 #include "lucent/log.h"
@@ -18,35 +17,8 @@
 namespace opensu::artwork {
 namespace {
 
-bool isNotFound(const std::string& error) {
-    return error == "HTTP 404";
-}
-
 /// GOG's size suffix for the library tile, the fallback when gamesdb has no portrait cover.
 constexpr std::string_view gogTileSuffix = "_196.jpg";
-
-/// The portrait cover URL in a gamesdb release answer, `game.vertical_cover.url_format` with its
-/// `{formatter}` and `{ext}` filled in; empty when the answer has none.
-std::string gogCoverUrl(const std::string& body) {
-    const nlohmann::json document = nlohmann::json::parse(body, nullptr, false);
-    if (!document.is_object() || !document.contains("game") || !document["game"].is_object()) {
-        return {};
-    }
-    const nlohmann::json& game = document["game"];
-    if (!game.contains("vertical_cover") || !game["vertical_cover"].is_object()) {
-        return {};
-    }
-    std::string url = game["vertical_cover"].value("url_format", "");
-    const auto fill = [&url](std::string_view key, std::string_view value) {
-        for (size_t at = url.find(key); at != std::string::npos; at = url.find(key, at)) {
-            url.replace(at, key.size(), value);
-            at += value.size();
-        }
-    };
-    fill("{formatter}", "_glx_vertical_cover");
-    fill("{ext}", "jpg");
-    return url;
-}
 
 } // namespace
 
@@ -104,8 +76,8 @@ net::Result<std::vector<std::string>> steamArtUrls(const std::stop_token& stop,
 }
 
 ArtworkFetcher::ArtworkFetcher(const ArtworkStore& store, const RemoteSources& sources,
-                               library::roms::NameDb names)
-    : store_{store}, sources_{sources}, names_{std::move(names)},
+                               library::roms::NameDb names, const SteamGridDb* gridDb)
+    : store_{store}, sources_{sources}, names_{std::move(names)}, gridDb_{gridDb},
       worker_{[this](const std::stop_token& stop) {
           run(stop);
       }} {
@@ -116,7 +88,11 @@ ArtworkFetcher::~ArtworkFetcher() {
     wake_.notify_all();
 }
 
-void ArtworkFetcher::request(const std::vector<library::Game>& games) {
+bool ArtworkFetcher::keyed() const {
+    return gridDb_ != nullptr && gridDb_->connected() && !gridDb_->refused();
+}
+
+void ArtworkFetcher::request(const std::vector<library::Game>& games, WideArt wide) {
     const ArtworkStore::Clock::time_point now = ArtworkStore::Clock::now();
     std::vector<Work> wanted;
     for (const library::Game& game : games) {
@@ -129,6 +105,15 @@ void ArtworkFetcher::request(const std::vector<library::Game>& games) {
     });
     if (arcade && names_.enabled() && !names_.cached()) {
         wanted.emplace_back(NamesWork{});
+    }
+    if (wide != WideArt::None) {
+        const bool withKey = keyed();
+        for (const library::Game& game : games) {
+            if (store_.wantsWide(game, WidePicture::Hero, withKey, now) ||
+                store_.wantsWide(game, WidePicture::Logo, withKey, now)) {
+                wanted.emplace_back(WideWork{game, wide});
+            }
+        }
     }
     const std::lock_guard lock{mutex_};
     // An emulator's icon is read from disk, so it goes before the downloads.
@@ -156,19 +141,27 @@ std::vector<Fetched> ArtworkFetcher::take() {
     return std::exchange(done_, {});
 }
 
-void ArtworkFetcher::prioritize(const std::vector<std::string>& gameIds) {
+void ArtworkFetcher::prioritize(const std::vector<std::string>& covers,
+                                const std::vector<std::string>& wide) {
     const std::lock_guard lock{mutex_};
-    std::size_t front = 0;
-    for (const std::string& id : gameIds) {
-        const auto found = std::find_if(queue_.begin() + static_cast<std::ptrdiff_t>(front),
-                                        queue_.end(), [&id](const Work& work) {
-                                            const auto* game = std::get_if<library::Game>(&work);
-                                            return game != nullptr && game->id == id;
-                                        });
-        if (found != queue_.end()) {
-            std::rotate(queue_.begin() + static_cast<std::ptrdiff_t>(front), found, found + 1);
+    auto front = queue_.begin();
+    const auto bring = [this, &front](const auto& holds) {
+        if (const auto found = std::find_if(front, queue_.end(), holds); found != queue_.end()) {
+            std::rotate(front, found, std::next(found));
             ++front;
         }
+    };
+    for (const std::string& id : covers) {
+        bring([&id](const Work& work) {
+            const auto* game = std::get_if<library::Game>(&work);
+            return game != nullptr && game->id == id;
+        });
+    }
+    for (const std::string& id : wide) {
+        bring([&id](const Work& work) {
+            const auto* art = std::get_if<WideWork>(&work);
+            return art != nullptr && art->game.id == id;
+        });
     }
 }
 
@@ -239,13 +232,13 @@ void ArtworkFetcher::run(const std::stop_token& stop) {
             continue;
         }
         if (const auto* game = std::get_if<library::Game>(&item)) {
-            done_.push_back(Fetched{Fetched::Kind::Game, game->id, {}, false});
+            done_.push_back(Fetched{Fetched::Kind::Game, game->id, {}, {}, false});
         }
         if (outcome == Outcome::Unreachable) {
             // The network or the cache is down; the next request tries again.
             for (const Work& dropped : queue_) {
                 if (const auto* game = std::get_if<library::Game>(&dropped)) {
-                    done_.push_back(Fetched{Fetched::Kind::Game, game->id, {}, false});
+                    done_.push_back(Fetched{Fetched::Kind::Game, game->id, {}, {}, false});
                 }
             }
             queue_.clear();
@@ -260,6 +253,12 @@ Fetched ArtworkFetcher::arrived(const Work& work) const {
     if (const auto* runner = std::get_if<RunnerWork>(&work)) {
         return Fetched{Fetched::Kind::Runner, runner->option.id,
                        store_.runnerIconFor(runner->option.id)};
+    }
+    if (const auto* wide = std::get_if<WideWork>(&work)) {
+        std::vector<library::Game> game{wide->game};
+        store_.apply(game);
+        return Fetched{Fetched::Kind::Wide, wide->game.id, game.front().artworkWide,
+                       game.front().logo};
     }
     return Fetched{Fetched::Kind::Names, {}, {}};
 }
@@ -410,6 +409,67 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetch(const NamesWork& /*names*/,
     return Outcome::Saved;
 }
 
+ArtworkFetcher::Outcome ArtworkFetcher::fetch(const WideWork& wide, const std::stop_token& stop) {
+    const auto wants = [this, &wide](WidePicture picture) {
+        return store_.wantsWide(wide.game, picture, keyed(), ArtworkStore::Clock::now());
+    };
+    if (!wants(WidePicture::Hero) && !wants(WidePicture::Logo)) {
+        // Another copy of the game brought them, under the same name.
+        return Outcome::Saved;
+    }
+    const net::Result<WideArtUrls> urls = storeWideArt(stop, web_, sources_, wide.game, wide.size);
+    if (urls.stopped()) {
+        return Outcome::Stopped;
+    }
+    if (!urls) {
+        lucent::warn("artwork", "{}", urls.error());
+        return Outcome::Unreachable;
+    }
+    Outcome outcome = Outcome::Settled;
+    for (const WidePicture picture : {WidePicture::Hero, WidePicture::Logo}) {
+        if (!wants(picture)) {
+            continue;
+        }
+        const bool withKey = keyed();
+        const Outcome kept = fetchWide(wide.game, picture, urls->of(picture), stop);
+        if (kept == Outcome::Stopped || kept == Outcome::Unreachable) {
+            return kept;
+        }
+        if (kept == Outcome::Saved) {
+            outcome = Outcome::Saved;
+        } else {
+            store_.recordWideMiss(wide.game, picture, withKey);
+        }
+    }
+    return outcome;
+}
+
+ArtworkFetcher::Outcome ArtworkFetcher::fetchWide(const library::Game& game, WidePicture picture,
+                                                  const std::vector<std::string>& urls,
+                                                  const std::stop_token& stop) {
+    const Save save = [this, &game, picture](std::string_view bytes, std::string& error) {
+        return store_.saveWide(game, picture, bytes, error);
+    };
+    for (const std::string& url : urls) {
+        const Outcome kept = download(url, save, stop);
+        if (kept != Outcome::Missing) {
+            return kept;
+        }
+    }
+    if (!keyed()) {
+        return Outcome::Missing;
+    }
+    const SteamGridDb::Covers found = gridDb_->wide(stop, web_, steamGridDbGameOf(game), picture);
+    if (stop.stop_requested()) {
+        return Outcome::Stopped;
+    }
+    if (found.status == SteamGridDb::Covers::Status::Unreachable) {
+        lucent::warn("artwork", "{}", found.error);
+        return Outcome::Unreachable;
+    }
+    return found.covers.empty() ? Outcome::Missing : download(found.covers.front().url, save, stop);
+}
+
 ArtworkFetcher::Outcome ArtworkFetcher::fetchSteam(const library::Game& game,
                                                    const std::string& appId,
                                                    const std::stop_token& stop) {
@@ -452,14 +512,15 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchGog(const library::Game& game,
         return Outcome::Stopped;
     }
     if (release) {
-        const std::string cover = gogCoverUrl(*release);
+        const std::string cover =
+            gogImageUrl(*release, "vertical_cover", "_glx_vertical_cover", "jpg");
         if (!cover.empty()) {
             const Outcome portrait = keep(game, cover, stop);
             if (portrait != Outcome::Missing) {
                 return portrait;
             }
         }
-    } else if (!isNotFound(release.error())) {
+    } else if (!net::isNotFound(release.error())) {
         lucent::warn("artwork", "{}: {}", url, release.error());
         return Outcome::Unreachable;
     }
@@ -489,19 +550,29 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchRom(const library::Game& game,
 
 ArtworkFetcher::Outcome ArtworkFetcher::keep(const library::Game& game, const std::string& url,
                                              const std::stop_token& stop) {
+    return download(
+        url,
+        [this, &game](std::string_view bytes, std::string& error) {
+            return store_.save(game, bytes, error);
+        },
+        stop);
+}
+
+ArtworkFetcher::Outcome ArtworkFetcher::download(const std::string& url, const Save& save,
+                                                 const std::stop_token& stop) {
     const net::Result<std::string> bytes = web_.get(stop, url);
     if (bytes.stopped()) {
         return Outcome::Stopped;
     }
     if (!bytes) {
-        if (isNotFound(bytes.error())) {
+        if (net::isNotFound(bytes.error())) {
             return Outcome::Missing;
         }
         lucent::warn("artwork", "{}: {}", url, bytes.error());
         return Outcome::Unreachable;
     }
     std::string error;
-    if (!store_.save(game, *bytes, error)) {
+    if (!save(*bytes, error)) {
         lucent::warn("artwork", "{}", error);
         return Outcome::Unreachable;
     }
@@ -518,7 +589,7 @@ ArtworkFetcher::Outcome ArtworkFetcher::keepBoxArt(const library::Game& game,
         return Outcome::Stopped;
     }
     if (!bytes) {
-        if (isNotFound(bytes.error())) {
+        if (net::isNotFound(bytes.error())) {
             return Outcome::Missing;
         }
         lucent::warn("artwork", "{}", bytes.error());

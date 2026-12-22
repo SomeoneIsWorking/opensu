@@ -78,6 +78,8 @@ std::vector<Item> parseItems(std::string_view body, std::string_view host) {
             if (item.portraitUrl.empty()) {
                 item.portraitUrl = assetUrl(assets, host, "library_capsule");
             }
+            item.heroUrl = assetUrl(assets, host, "library_hero");
+            item.largeHeroUrl = assetUrl(assets, host, "library_hero_2x");
         }
         const json tags = entry.value("tagids", json{});
         if (tags.is_array()) {

@@ -16,6 +16,7 @@
 
 #include "arcade_names.hpp"
 #include "lucent/http.h"
+#include "support/steamgriddb_server.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -128,6 +129,28 @@ class FakeSources {
                 R"({"game":{"vertical_cover":{"url_format":")" + base() +
                     R"(/gogimg/abc{formatter}.{ext}?namespace=gamesdb"}}})");
         }
+        if (path == "/gogdb/1005") {
+            return lucent::http::Response::json(
+                200, "OK",
+                R"({"game":{"background":{"url_format":")" + base() +
+                    R"(/gogimg/bg{formatter}.{ext}"},"logo":{"url_format":")" + base() +
+                    R"(/gogimg/mark{formatter}.{ext}"}}})");
+        }
+        if (path == "/gogimg/bg.jpg") {
+            return lucent::http::Response::binary(200, "OK", "image/jpeg", "gog hero");
+        }
+        if (path == "/gogimg/mark.png") {
+            return lucent::http::Response::binary(200, "OK", "image/png", "gog logo");
+        }
+        if (path == "/assets/steam/apps/4249140/abc/hero.jpg") {
+            return lucent::http::Response::binary(200, "OK", "image/jpeg", "steam hero");
+        }
+        if (path == "/assets/steam/apps/4249140/abc/hero_2x.jpg") {
+            return lucent::http::Response::binary(200, "OK", "image/jpeg", "large steam hero");
+        }
+        if (path == "/steam/4249140/logo.png") {
+            return lucent::http::Response::binary(200, "OK", "image/png", "steam logo");
+        }
         if (path == "/gogimg/abc_glx_vertical_cover.jpg") {
             return lucent::http::Response::binary(200, "OK", "image/jpeg", "gog portrait");
         }
@@ -174,6 +197,7 @@ class FakeSources {
                 R"({"response":{"store_items":[{"appid":4249140,"success":1,"name":"Dino Crisis 2",)"
                 R"("assets":{"asset_url_format":"steam/apps/4249140/abc/${FILENAME}?t=1",)"
                 R"("library_capsule":"small.jpg","library_capsule_2x":"large.jpg",)"
+                R"("library_hero":"hero.jpg","library_hero_2x":"hero_2x.jpg",)"
                 R"("header":"head.jpg"}}]}})");
         }
         if (path == "/assets/steam/apps/4249140/abc/large.jpg") {
@@ -426,6 +450,89 @@ template <class Ready> bool eventually(const Ready& ready) {
     return false;
 }
 
+void testWideArt(const fs::path& root) {
+    using opensu::artwork::WideArt;
+    using opensu::artwork::WidePicture;
+    const std::string key = "0123456789abcdef0123456789abcdef";
+    FakeSources sources;
+    opensu::test::SteamGridDbServer grids{key};
+    grids.putTitle("Super Metroid", 3);
+    grids.putWide("heroes/game/3", {"metroid.png", "metroid hero", 1920, 620});
+    opensu::artwork::SteamGridDb gridDb{grids.api()};
+    const ArtworkStore store{root};
+    std::vector<Game> games{
+        game(Source::Steam, "steam:4249140", "4249140"),
+        game(Source::Gog, "gog:1005", "1005"),
+        game(Source::Rom, "rom:metroid", "snes", "Super Metroid (USA)"),
+        // The Steam game again, as an added copy matched to it.
+        game(Source::Own, "own:dino", "dino", "4249140"),
+    };
+    for (Game& each : games) {
+        each.artwork = "/covers/its-own.jpg";
+    }
+    ArtworkFetcher fetcher{store,
+                           {.steam = sources.base() + "/steam",
+                            .gogdb = sources.base() + "/gogdb",
+                            .steamItems = sources.base() + "/items",
+                            .steamAssets = sources.base() + "/assets/"},
+                           {},
+                           &gridDb};
+    fetcher.request(games);
+    expect(waitFor(fetcher).empty() && sources.asked().empty(),
+           "a style without wide art asks for none");
+
+    fetcher.request(games, WideArt::Standard);
+    const std::vector<Fetched> fetched = waitFor(fetcher);
+    expect(fetched.size() == 3 && std::ranges::all_of(fetched,
+                                                      [](const Fetched& each) {
+                                                          return each.kind == Fetched::Kind::Wide;
+                                                      }),
+           "each game a store has art of, and none for a ROM without the key");
+    expect(read(store.wideFor(games[0], WidePicture::Hero)) == "steam hero" &&
+               read(store.wideFor(games[0], WidePicture::Logo)) == "steam logo",
+           "a Steam game takes the hero GetItems names and the logo beside its app");
+    expect(store.wideFor(games[3], WidePicture::Hero) == store.wideFor(games[0], WidePicture::Hero),
+           "a copy matched to the app shares them");
+    expect(read(fetched[1].artwork) == "gog hero" && read(fetched[1].logo) == "gog logo",
+           "a GOG game takes gamesdb's background and logo whole");
+
+    gridDb.setKey(key);
+    fetcher.request(games, WideArt::Standard);
+    expect(waitFor(fetcher).size() == 1 &&
+               read(store.wideFor(games[2], WidePicture::Hero)) == "metroid hero",
+           "with the key a ROM's comes from SteamGridDB");
+    const auto now = ArtworkStore::Clock::now();
+    expect(!store.wantsWide(games[2], WidePicture::Logo, true, now),
+           "a logo nobody has is not asked for again");
+    store.apply(games);
+    expect(games[2].artworkWide == store.wideFor(games[2], WidePicture::Hero) &&
+               games[2].logo.empty() && games[2].artwork == "/covers/its-own.jpg",
+           "the next start reads what was kept");
+}
+
+void testLargeWideArtAndAMissWithoutTheKey(const fs::path& root) {
+    using opensu::artwork::WideArt;
+    using opensu::artwork::WidePicture;
+    FakeSources sources;
+    const ArtworkStore store{root};
+    Game steam = game(Source::Steam, "steam:4249140", "4249140");
+    Game gog = game(Source::Gog, "gog:1002", "1002");
+    steam.artwork = gog.artwork = "/covers/its-own.jpg";
+    ArtworkFetcher fetcher{store,
+                           {.steam = sources.base() + "/steam",
+                            .gogdb = sources.base() + "/gogdb",
+                            .steamItems = sources.base() + "/items",
+                            .steamAssets = sources.base() + "/assets/"}};
+    fetcher.request({steam, gog}, WideArt::Large);
+    expect(waitFor(fetcher).size() == 1 &&
+               read(store.wideFor(steam, WidePicture::Hero)) == "large steam hero",
+           "a large screen takes the larger hero");
+    const auto now = ArtworkStore::Clock::now();
+    expect(!store.wantsWide(gog, WidePicture::Hero, false, now) &&
+               store.wantsWide(gog, WidePicture::Hero, true, now),
+           "what the stores lack is asked for once more when a key is there");
+}
+
 void testStages(const fs::path& root) {
     FakeSources sources;
     ArtworkStore store{root};
@@ -507,6 +614,8 @@ int main() try {
         testArcadeBoxArt(root / "arcade");
         testUnreachable(root / "offline");
         testOwnGames(root / "own");
+        testWideArt(root / "wide");
+        testLargeWideArtAndAMissWithoutTheKey(root / "large");
         testStages(root / "stages");
         testShelfPicksUpLateArtwork(root / "late");
         testRemoteRunnerIcon(root / "remote");

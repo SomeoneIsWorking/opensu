@@ -108,6 +108,7 @@ void applyMatchPicks(const settings::SettingLayers& layers, std::vector<Game>& g
         }
         game.artwork.clear();
         game.artworkWide.clear();
+        game.logo.clear();
     }
 }
 

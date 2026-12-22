@@ -195,6 +195,10 @@ std::string percentDecode(std::string_view text) {
     return out;
 }
 
+bool isNotFound(std::string_view error) noexcept {
+    return error == "HTTP 404";
+}
+
 std::string percentEncode(std::string_view text) {
     constexpr std::string_view hex = "0123456789ABCDEF";
     std::string out;
