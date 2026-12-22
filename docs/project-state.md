@@ -177,9 +177,9 @@ Visible deltas from the baseline:
 
 ## Current focus
 
-S004 — a game actually reaching its own window. The interactive shell now runs
-and is driven, and the launch handoff has been exercised against Steam, but no
-game has been observed running yet.
+S004 — a game's picture in openSU's window on the Fedora desktop: the problems reported there on 2026-12-22 whose
+fixes are still to be seen in the running product (issues 268, 394, 395, 396, 401). After it, the plans asked for the
+same day: 397, 402, 398, 400, 393.
 
 ## User decisions
 
