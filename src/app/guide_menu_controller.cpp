@@ -29,6 +29,8 @@ constexpr std::string_view playersId = "guide.players";
 constexpr std::string_view invitePrefix = "guide.invite/";
 constexpr std::string_view kickPrefix = "guide.kick/";
 constexpr const char* continueHereId = "guide.continueHere";
+constexpr std::string_view windowsId = "guide.windows";
+constexpr std::string_view windowPrefix = "guide.window/";
 constexpr const char* saveStateId = "guide.saveState";
 constexpr const char* loadStateId = "guide.loadState";
 constexpr const char* resetGameId = "guide.resetGame";
@@ -60,6 +62,10 @@ SettingsRow asking(std::string id, std::string label, std::string what, std::str
     row.confirm = std::move(what);
     row.confirmVerb = std::move(verb);
     return row;
+}
+
+std::string idOf(const StageWindow& window) {
+    return std::string{windowPrefix} + std::to_string(window.id);
 }
 
 } // namespace
@@ -143,6 +149,11 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         rows.push_back(ui::withIcon(action(resumeId, "Resume"), ui::Icon::QuickPlay));
         if (context_.typesIntoGame) {
             rows.push_back(ui::withIcon(action(keyboardId, "Keyboard"), ui::Icon::Keyboard));
+        }
+        if (!context_.windows.empty()) {
+            rows.push_back(ui::withIcon(ui::makePage(std::string{windowsId}, "Windows", {},
+                                                     std::to_string(context_.windows.size())),
+                                        ui::Icon::QuickDisplay));
         }
         if (context_.remote && context_.joined) {
             rows.push_back(ui::withIcon(
@@ -302,6 +313,21 @@ std::vector<SettingsRow> GuideMenuController::players() const {
     return rows;
 }
 
+std::vector<SettingsRow> GuideMenuController::windows() const {
+    std::vector<SettingsRow> rows;
+    rows.reserve(context_.windows.size() + 1);
+    for (const StageWindow& window : context_.windows) {
+        rows.push_back(action(idOf(window),
+                              window.title.empty() ? "Window " + std::to_string(rows.size() + 1)
+                                                   : window.title,
+                              window.inFront ? "In front" : ""));
+    }
+    if (rows.empty()) {
+        rows.push_back(ui::makeRow("guide.windowsNone", RowKind::Info, "No other window", {}, {}));
+    }
+    return rows;
+}
+
 void GuideMenuController::closePage(std::string_view id) {
     for (const gpu2d::ui::Screen* screen : navigator_.screens()) {
         if (screen->id() == id) {
@@ -362,6 +388,8 @@ void GuideMenuController::run(const std::string& id, int step) {
         show(hooks_.settings);
     } else if (id.starts_with(invitePrefix) || id.starts_with(kickPrefix) || id == continueHereId) {
         runTogether(id);
+    } else if (id.starts_with(windowPrefix)) {
+        runWindow(id);
     } else {
         runPower(id);
     }
@@ -409,6 +437,19 @@ void GuideMenuController::runTogether(const std::string& id) {
     closePage(inviteId);
 }
 
+void GuideMenuController::runWindow(const std::string& id) {
+    const auto window = std::ranges::find(context_.windows, id, idOf);
+    if (window == context_.windows.end()) {
+        return;
+    }
+    if (!hooks_.pickWindow(window->id)) {
+        hooks_.say("That window has closed.", true);
+        context_ = hooks_.context();
+        return;
+    }
+    leave(hooks_.resume);
+}
+
 void GuideMenuController::runPower(const std::string& id) {
     if (power_ != nullptr && (id == sleepId || id == restartId || id == shutDownId)) {
         const host::PowerAction what = id == sleepId     ? host::PowerAction::Suspend
@@ -449,6 +490,11 @@ void GuideMenuController::openPage(const std::string& id) {
         context_ = hooks_.context();
         navigator_.push(std::make_unique<GuideListScreen>(*this, id, "Players", [this] {
             return players();
+        }));
+    } else if (id == windowsId) {
+        context_ = hooks_.context();
+        navigator_.push(std::make_unique<GuideListScreen>(*this, id, "Windows", [this] {
+            return windows();
         }));
     }
 }

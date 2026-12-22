@@ -176,6 +176,12 @@ settings, for a libretro core's game Save state, Load state and Reset game
 ([libretro.md](libretro.md)), then Devices, Downloads, Settings and Power. The game gets no
 controller input while it is open.
 
+On Linux, a game or program with more than one window has **Windows** there too: its windows by
+title, the one in front marked. A on one puts it in front, where it stays until it closes. A window
+the program opens meanwhile, such as a dialog, still comes to the front, and the one you picked is
+back once that closes. A native Wayland window is listed by its place ("Window 2"), as its title
+cannot be read.
+
 ## Wi-Fi
 
 Devices opens on Wi-Fi, which lists the networks in reach, the one you are on first, each with its

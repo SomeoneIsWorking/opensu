@@ -1,4 +1,4 @@
-# The game-time keys test sends X11 key events.
+# The game-time keys test sends X11 key events; the window titles test sets window properties.
 find_package(X11 REQUIRED)
 add_executable(gamescope_test gamescope_test.cpp)
 target_link_libraries(gamescope_test PRIVATE opensu::session)
@@ -32,6 +32,15 @@ target_compile_definitions(login_session_test PRIVATE OPENSU_TEST_SCRATCH="${CMA
 add_executable(window_focus_test window_focus_test.cpp)
 target_link_libraries(window_focus_test PRIVATE opensu::session)
 add_test(NAME window_focus COMMAND window_focus_test)
+
+add_executable(window_picks_test window_picks_test.cpp)
+target_link_libraries(window_picks_test PRIVATE opensu::session)
+add_test(NAME window_picks COMMAND window_picks_test)
+
+add_executable(window_titles_test window_titles_test.cpp)
+target_link_libraries(window_titles_test PRIVATE opensu::session X11::X11)
+add_test(NAME window_titles COMMAND window_titles_test)
+set_tests_properties(window_titles PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
 
 add_executable(game_stage_test game_stage_test.cpp)
 target_link_libraries(game_stage_test PRIVATE opensu::session)

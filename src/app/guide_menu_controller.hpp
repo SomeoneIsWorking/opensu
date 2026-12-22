@@ -8,10 +8,12 @@
 // something away (Close game, Load state, Reset game, Restart, Shut down, the session switch) asks
 // first, one rule. Save and close keeps the game where it is for its next start, and the menu says
 // when a game resumed. Over a game here, Invite to play and Players hold who may join and who has,
-// with Kick. Now playing, Devices, Downloads and Settings open over the menu, so Back from them
+// with Kick. A game here with more than one window gets Windows, whose rows put one in front. Now
+// playing, Devices, Downloads and Settings open over the menu, so Back from them
 // returns to it as it was left.
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -26,6 +28,7 @@
 #include "lan/peer_book.hpp"
 #include "library/sections.hpp"
 #include "retro_session.hpp"
+#include "stage_front.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
 #include "ui/setting_row.hpp"
@@ -59,6 +62,8 @@ struct GuideContext {
     bool closesWithGuest{false};
     /// The guest in the player's seat of the game here: Players leads with Continue here.
     std::optional<lan::Peer> seatThere{};
+    /// The windows of the game here to switch between: Windows.
+    std::vector<StageWindow> windows{};
 };
 
 class GuideMenuController final : public ui::RowActions {
@@ -106,6 +111,8 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void(const std::string& peerId)> kick;
         /// The player here takes its seat back from the guest in it (`RemotePlay::continueHere`).
         std::function<void()> continueHere;
+        /// Puts a window of the game here in front (`StageFront::pick`); false when it closed.
+        std::function<bool(std::uint64_t window)> pickWindow;
     };
 
     struct Services {
@@ -155,6 +162,8 @@ class GuideMenuController final : public ui::RowActions {
     [[nodiscard]] std::vector<ui::SettingsRow> invitable() const;
     /// The game's guests, each with Kick.
     [[nodiscard]] std::vector<ui::SettingsRow> players() const;
+    /// The game's windows by title, the one in front marked.
+    [[nodiscard]] std::vector<ui::SettingsRow> windows() const;
     void run(const std::string& id, int step) override;
     void openPage(const std::string& id) override;
 
@@ -172,6 +181,7 @@ class GuideMenuController final : public ui::RowActions {
     void runGame(const std::string& id);
     void runPower(const std::string& id);
     void runTogether(const std::string& id);
+    void runWindow(const std::string& id);
     /// Tells the player why a change was refused; `what` names it, when it is not plain.
     void refuse(const std::string& reason, const std::string& what = {});
 

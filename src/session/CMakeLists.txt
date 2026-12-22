@@ -1,4 +1,4 @@
-# The session reads X11 raw keys (XInput2), follows Gamescope's windows and sets its root properties over the
+# The session reads X11 raw keys (XInput2) and window titles, follows Gamescope's windows and sets its root properties over the
 # fork's Wayland protocols, and types and points through Gamescope's input emulation (libei) on
 # the stage's key map (xkbcommon).
 find_package(X11 REQUIRED)
@@ -12,7 +12,7 @@ if(NOT LIBEI_FOUND)
     opensu_missing_package("openSU needs libei to type and point into the game"
         FEDORA libei-devel DEBIAN libei-dev)
 endif()
-add_library(opensu_session STATIC ei_input.cpp game_keys.cpp gamescope.cpp night_mode.cpp gamescope_windows.cpp steam_window_hiding.cpp root_properties.cpp wayland_link.cpp window_focus.cpp monitor.cpp compositor_session.cpp restart_budget.cpp login_session.cpp stage_keymap.cpp game_stage.cpp x_display.cpp wayland_desktop_idle.cpp)
+add_library(opensu_session STATIC ei_input.cpp game_keys.cpp gamescope.cpp night_mode.cpp gamescope_windows.cpp steam_window_hiding.cpp root_properties.cpp wayland_link.cpp window_focus.cpp window_picks.cpp window_titles.cpp monitor.cpp compositor_session.cpp restart_budget.cpp login_session.cpp stage_keymap.cpp game_stage.cpp x_display.cpp wayland_desktop_idle.cpp)
 add_library(opensu::session ALIAS opensu_session)
 opensu_add_gamescope_protocols(opensu_gamescope_protocols gamescope-windows)
 opensu_add_wayland_client(opensu_desktop_protocols

@@ -2,6 +2,7 @@
 // the shell is, each reaches its hook, a page staying over the menu and the rest closing it, it
 // holds places and actions only, and every step that throws something away asks first.
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -95,6 +96,11 @@ struct Rig {
                          .continueHere =
                              [this] {
                                  calls.emplace_back("continue here");
+                             },
+                         .pickWindow =
+                             [this](std::uint64_t window) {
+                                 calls.push_back("window " + std::to_string(window));
+                                 return !windowClosed;
                              }}},
           current{context} {
     }
@@ -170,6 +176,8 @@ struct Rig {
     app::GuideContext current;
     /// The page open, over or under the menu.
     std::string shown;
+    /// A window picked closed before the pick reached it.
+    bool windowClosed{false};
 };
 
 /// A page covering the menu.
@@ -323,6 +331,44 @@ void playersContinueHereTakesTheSeatBack() {
            "confirmed, the seat comes back here and the menu closes");
 }
 
+void windowsPutOneInFront() {
+    Rig rig{app::GuideContext{
+        .inGame = true,
+        .title = "Editor",
+        .windows = {app::StageWindow{.id = 7, .title = "Level", .inFront = true},
+                    app::StageWindow{.id = 9, .title = "Tools"}, app::StageWindow{.id = 11}}}};
+    rig.open();
+    expect(rig.places().size() > 1 && rig.places()[1] == "guide.windows",
+           "a game with more than one window has Windows");
+    const std::vector<ui::SettingsRow> rows = rig.controller.windows();
+    expect(rows.size() == 3 && rows[0].label == "Level" && rows[1].label == "Tools",
+           "its windows by title");
+    expect(rows[0].note == "In front" && rows[1].note.empty(), "the one in front marked");
+    expect(rows[2].label == "Window 3", "one whose title cannot be read by its place");
+    rig.choose("guide.windows");
+    rig.choose("guide.window/9");
+    expect(rig.calls == std::vector<std::string>{"window 9", "resume"} && !rig.controller.isOpen(),
+           "picking one puts it in front and goes back to the game");
+}
+
+void aClosedWindowIsSaid() {
+    Rig rig{app::GuideContext{.inGame = true,
+                              .title = "Editor",
+                              .windows = {app::StageWindow{.id = 7, .title = "Level"},
+                                          app::StageWindow{.id = 9, .title = "Tools"}}}};
+    rig.open();
+    rig.choose("guide.windows");
+    rig.current.windows.clear();
+    rig.windowClosed = true;
+    rig.choose("guide.window/9");
+    expect(rig.said == std::vector<std::string>{"error: That window has closed."} &&
+               rig.controller.isOpen(),
+           "a window that closed meanwhile is said, and the menu stays");
+    const std::vector<std::string> ids = rig.places();
+    expect(std::ranges::find(ids, "guide.windows") == ids.end(),
+           "with one window left there is nothing to switch to");
+}
+
 void theGuideHoldsPlacesAndActionsOnly() {
     Rig rig;
     rig.open();
@@ -426,6 +472,8 @@ int main() try {
     keyboardTypesIntoTheGame();
     togetherPagesInviteAndKick();
     playersContinueHereTakesTheSeatBack();
+    windowsPutOneInFront();
+    aClosedWindowIsSaid();
     theGuideHoldsPlacesAndActionsOnly();
     powerAsksAndSaysRefusals();
     sessionInstalledOffersTheSwitch();

@@ -66,7 +66,7 @@ class StageWebBrowser final : public WebBrowser {
             return std::nullopt;
         }
         if (launcher_.running()) {
-            front_.want(StageFront::Layer::Browser, launcher_.members());
+            front_.wantBrowser(launcher_.members());
             return std::nullopt;
         }
         letGo();
@@ -84,7 +84,7 @@ class StageWebBrowser final : public WebBrowser {
   private:
     void letGo() {
         open_ = false;
-        front_.want(StageFront::Layer::Browser, {});
+        front_.wantBrowser({});
         lucent::info("browser", "closed");
     }
 

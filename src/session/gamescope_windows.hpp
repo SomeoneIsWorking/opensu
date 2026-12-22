@@ -32,12 +32,11 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
 
     [[nodiscard]] bool anyOwnedBy(const std::vector<launch::ProcessId>& pids) override;
 
-    /// The pids owning a focusable window now.
-    [[nodiscard]] std::vector<launch::ProcessId> owners();
-
-    /// The first focusable X window one of `pids` owns, or nothing.
-    [[nodiscard]] std::optional<std::uint64_t>
-    xWindowOwnedBy(const std::vector<launch::ProcessId>& pids);
+    /// The windows Gamescope could focus now, in the order it prefers them; good until the next
+    /// call.
+    [[nodiscard]] const std::vector<FocusableWindow>& focusable();
+    /// The window it has focused, 0 for none.
+    [[nodiscard]] std::uint64_t focused();
 
     /// The first call answers with the focus as it is; later calls only when it or the list
     /// changed.

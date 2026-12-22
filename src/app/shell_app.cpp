@@ -2641,10 +2641,11 @@ int ShellApp::run() {
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);
         padsFollowFront();
-        // One game here is Gamescope's to pick; among several the chosen one is in front.
-        stageFront_->want(StageFront::Layer::Game, launches_.count() > 1
-                                                       ? launches_.processes()
-                                                       : std::vector<launch::ProcessId>{});
+        // One game's windows are Gamescope's or the player's to pick; among several games the
+        // chosen one is in front.
+        stageFront_->follow(launches_.running() ? std::string_view{launches_.front().id}
+                                                : std::string_view{},
+                            launches_.count() > 1);
         stageFront_->service();
         nightLight_.service(preferences_.values().nightLight, std::chrono::system_clock::now());
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),

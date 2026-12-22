@@ -1,6 +1,5 @@
 #include "gamescope_windows.hpp"
 
-#include <algorithm>
 #include <span>
 
 #include <wayland-client.h>
@@ -65,34 +64,20 @@ GamescopeWindows::GamescopeWindows(const std::string& display)
 
 GamescopeWindows::~GamescopeWindows() = default;
 
-std::vector<launch::ProcessId> GamescopeWindows::owners() {
+const std::vector<FocusableWindow>& GamescopeWindows::focusable() {
     Connection& connection = connection_.get();
     connection.stage.dispatch();
-    std::vector<launch::ProcessId> pids;
-    pids.reserve(connection.focusable.size());
-    for (const FocusableWindow& window : connection.focusable) {
-        pids.push_back(window.pid);
-    }
-    return pids;
+    return connection.focusable;
 }
 
-std::optional<std::uint64_t>
-GamescopeWindows::xWindowOwnedBy(const std::vector<launch::ProcessId>& pids) {
+std::uint64_t GamescopeWindows::focused() {
     Connection& connection = connection_.get();
     connection.stage.dispatch();
-    for (const FocusableWindow& window : connection.focusable) {
-        if ((window.window & xdgWindowBit) == 0 &&
-            std::ranges::find(pids, window.pid) != pids.end()) {
-            return window.window;
-        }
-    }
-    return std::nullopt;
+    return connection.focused;
 }
 
 bool GamescopeWindows::anyOwnedBy(const std::vector<launch::ProcessId>& pids) {
-    return std::ranges::any_of(owners(), [&pids](launch::ProcessId owner) {
-        return std::ranges::find(pids, owner) != pids.end();
-    });
+    return !ownedBy(focusable(), pids).empty();
 }
 
 std::pair<std::uint32_t, std::uint32_t> GamescopeWindows::focusedSize() {

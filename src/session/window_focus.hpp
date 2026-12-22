@@ -37,6 +37,10 @@ inline constexpr std::uint64_t xdgWindowBit = 0x80000000U;
 /// triple is dropped.
 [[nodiscard]] std::vector<FocusableWindow> parseFocusable(std::span<const std::uint32_t> values);
 
+/// Those of `windows` one of `pids` owns, in their order.
+[[nodiscard]] std::vector<FocusableWindow> ownedBy(const std::vector<FocusableWindow>& windows,
+                                                   const std::vector<launch::ProcessId>& pids);
+
 /// `window` with its app id and pid from `focusable`.
 [[nodiscard]] display::FocusedWindow describeFocus(std::uint64_t window,
                                                    const std::vector<FocusableWindow>& focusable);

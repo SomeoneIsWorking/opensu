@@ -1,6 +1,7 @@
 #include "window_focus.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 namespace opensu::session {
 
@@ -11,6 +12,15 @@ std::vector<FocusableWindow> parseFocusable(std::span<const std::uint32_t> value
                                           static_cast<launch::ProcessId>(values[i + 2])});
     }
     return windows;
+}
+
+std::vector<FocusableWindow> ownedBy(const std::vector<FocusableWindow>& windows,
+                                     const std::vector<launch::ProcessId>& pids) {
+    std::vector<FocusableWindow> owned;
+    std::ranges::copy_if(windows, std::back_inserter(owned), [&pids](const FocusableWindow& one) {
+        return std::ranges::find(pids, one.pid) != pids.end();
+    });
+    return owned;
 }
 
 display::FocusedWindow describeFocus(std::uint64_t window,

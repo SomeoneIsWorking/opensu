@@ -659,9 +659,11 @@ class ShellApp final {
     std::string gyroGame_;
     /// The stage's mouse the gyro moves; opened the first time it moves in a game.
     std::unique_ptr<GameMouse> gameMouse_;
+    /// The window the stage puts in front: the browser's, else the chosen game's or its picked one.
+    std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_, [this] {
+        return launches_.processes();
+    })};
     /// openSU's browser on the stage; opened the first time a page is.
-    /// The window the stage puts in front: the browser's, else the chosen game's.
-    std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_)};
     std::unique_ptr<WebBrowser> webBrowser_;
     /// The pad as the browser's keys while it is open; null when the stage's keyboard is not had.
     std::unique_ptr<BrowserPad> browserPad_;
@@ -2299,7 +2301,8 @@ class ShellApp final {
                                           : std::vector<lan::Peer>{},
                         .guests = here ? remotePlay_.guests() : std::vector<lan::Peer>{},
                         .closesWithGuest = here && remotePlay_.closesWithGuest(),
-                        .seatThere = here ? remotePlay_.seatThere() : std::nullopt};
+                        .seatThere = here ? remotePlay_.seatThere() : std::nullopt,
+                        .windows = here ? stageFront_->windows() : std::vector<StageWindow>{}};
                 },
             .showSection =
                 [this](library::Section section) {
@@ -2422,6 +2425,10 @@ class ShellApp final {
             .continueHere =
                 [this] {
                     remotePlay_.continueHere();
+                },
+            .pickWindow =
+                [this](std::uint64_t window) {
+                    return stageFront_->pick(window);
                 }}};
     /// Whether the remote picture took the remote game's scaling, taken again after a change.
     bool remoteScaled_{false};

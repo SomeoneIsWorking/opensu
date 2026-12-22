@@ -46,5 +46,7 @@ and the settings as requests. openSU talks it on the stage's `gamescope-0` socke
    has no visible pixel; `stream::GameWindow` reads them through `session::GamescopeWindows`.
 5. Shortcuts over a game come from the pads and keyboards openSU already reads, or the
    fork's `gamescope-action-binding` inside the stage; XInput2 goes.
+   The titles in Guide › Windows (`session::WindowTitles`) come over X until the fork sends them
+   ([window-switching](window-switching.md)).
 6. `session::XDisplay` is deleted with the last X owner; games keep
    Xwayland, openSU has no X connection.
