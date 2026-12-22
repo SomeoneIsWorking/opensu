@@ -43,6 +43,12 @@ def test_a_whole_bundle_passes(tmp_path):
         bundle.require_manifest(archive)
 
 
+def test_the_symbols_of_its_libraries_pass(tmp_path):
+    symbols = f"{bundle.SYMBOLS}arm64-v8a/libmain.so.sym"
+    with written(tmp_path / "a.aab", manifest=GOOD, extra=symbols) as archive:
+        bundle.require_no_runner(archive)
+
+
 def test_a_missing_library_is_refused(tmp_path):
     with (
         written(tmp_path / "a.aab", manifest=GOOD, skip="libSDL3.so") as archive,
@@ -60,7 +66,13 @@ def test_a_library_for_4k_pages_is_refused(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "extra", ["base/lib/arm64-v8a/libopensu-retro.so", "base/assets/opensu/cores/mgba_libretro"]
+    "extra",
+    [
+        "base/lib/arm64-v8a/libopensu-retro.so",
+        "base/assets/opensu/cores/mgba_libretro",
+        "base/lib/arm64-v8a/libmain.so.sym",
+        f"{bundle.SYMBOLS}arm64-v8a/libopensu-retro.so.sym",
+    ],
 )
 def test_a_bundle_that_can_run_a_core_is_refused(tmp_path, extra):
     with (

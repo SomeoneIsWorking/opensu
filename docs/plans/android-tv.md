@@ -88,7 +88,8 @@ play and installed emulator apps are untouched; installed emulators are used onc
 added from Library's Add tile, as on every openSU.
 
 The tool refuses a bundle that lacks a library, an asset, the leanback entries or the banner; that holds any
-program or library beyond openSU's own four, the runner first of all; whose manifest has the install
+program or library beyond openSU's own four (and their symbols, which Google Play keeps for crash reports), the
+runner first of all; whose manifest has the install
 permission, the update receiver or the runner's components; whose libraries are not aligned for 16 KB pages;
 or that the upload key did not sign.
 

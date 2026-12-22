@@ -22,6 +22,8 @@ FORBIDDEN = (
     "RetroActivity",
     "RetroService",
 )
+# The libraries' symbols, which Google Play keeps to read crashes with and gives no device.
+SYMBOLS = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"
 
 
 def require_manifest(archive: zipfile.ZipFile) -> None:
@@ -39,13 +41,17 @@ def is_native(archive: zipfile.ZipFile, name: str) -> bool:
         return member.read(4) == b"\x7fELF"
 
 
+def is_expected(name: str) -> bool:
+    """Whether `name` is one of `contents.LIBRARIES` or its symbols."""
+    file = Path(name).name
+    return (file.removesuffix(".sym") if name.startswith(SYMBOLS) else file) in contents.LIBRARIES
+
+
 def require_no_runner(archive: zipfile.ZipFile) -> None:
     """Refuses a bundle with any program or library beyond `contents.LIBRARIES`, the runner first of
     all: without it the shell knows no core (`EmulatorSetup::standard`) and downloads none."""
     foreign = [
-        name
-        for name in archive.namelist()
-        if Path(name).name not in contents.LIBRARIES and is_native(archive, name)
+        name for name in archive.namelist() if not is_expected(name) and is_native(archive, name)
     ]
     if foreign:
         raise config.refuse(f"{archive.filename} holds " + ", ".join(foreign))
