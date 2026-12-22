@@ -48,5 +48,5 @@ runs on other devices too. A receiver app of its own stays the fallback.
 ## Tried on the television
 
 2026-12-23, Moonlight on the Vestel television from Fedora with Sunshine: it pairs, plays the desktop as H.264
-at 1080p, and its controller moves openSU and starts a game. Decode time and feel are not known yet. Building the host side
+(at an unread size, 7.3 Mbit/s), and its controller moves openSU and starts a game. Decode time and feel are not known yet. Building the host side
 into openSU is decided the same night, whatever this television's numbers are.
