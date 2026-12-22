@@ -131,6 +131,11 @@ SharedSession protonSession(const Runner& runner, const fs::path& prefix, const 
 SharedSession ownBuildSession(const Runner& runner, const fs::path& prefix) {
     SharedSession session =
         heldSession(runner, prefix, runner.wine, {"WINEPREFIX=" + prefix.string()});
+    // Wine starts its drivers before it has written them, so the start that sets a prefix up has no
+    // controllers; the session is held by the one after.
+    session.start.at(2) =
+        R"([ -e "$WINEPREFIX/.update-timestamp" ] || { "$0" wineboot; "${0}server" -k; }
+)" + session.start.at(2);
     session.ready = [](const std::string& place, std::string& failure) {
         return proton_prefix::adopt(place, failure);
     };

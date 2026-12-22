@@ -110,6 +110,11 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   at the first start and not at the second. Closing the game during a long download ended it.
 - What the plan's design asked for and is not so: a held session stays, as Wine ends its services with the last
   program and each start would pay for them; it costs 2.3 s and needs no umu.
-- Still open: times against umu in turns on a quiet machine, a controller in a game, a GOG start through gogdl
+- The start that takes a prefix over had no controllers: Wine starts `winebus` before its setup has put
+  `winebus.sys` back, so it fails with error 2 for that whole session. The session now sets the prefix up,
+  ends that Wine and holds the next one (`library/wine.cpp:ownBuildSession`).
+  Seen after it: in the start that takes over, Wine opens a virtual Xbox 360 pad and its buttons skip
+  Flashback's film and go through its menus to a new game.
+- Still open: times against umu in turns on a quiet machine, a GOG start through gogdl
   since the takeover was written, the first source build, 32-bit games in a prefix taken over, fumarole,
   publishing the repository and its release.
