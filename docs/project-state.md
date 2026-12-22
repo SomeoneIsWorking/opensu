@@ -203,7 +203,7 @@ same day: 397, 402, 398, 400, 393.
 | S008 | ROM source with per-system emulator launch, found without configuration | verified | — | G001 |
 | S009 | Haptic rumble | partial | S003 | G003 |
 | S010 | Own login session entry on Gamescope | partial | S013 | G004 |
-| S013 | openSU runs in a nested Gamescope inside KDE at the output's resolution | partial | S004 | G004 |
+| S013 | openSU runs in a nested Gamescope inside KDE at the output's resolution (replaced 2026-12-03 by a plain desktop window with games on a headless stage, `docs/plans/shell-outside-gamescope.md`) | partial | S004 | G004 |
 | S014 | Alt+F4 closes the game in nested mode while Alt+Tab stays with KDE | partial | S013 | G004 |
 | S015 | Shell owns every instance it starts and can force-close it from the pad | partial | S004 | G003 |
 | S017 | Per-game render resolution with Gamescope FSR upscaling, Deck-style | partial | S013 | G004 |
@@ -1131,6 +1131,10 @@ player's own).
 
 ### S013 — Nested Gamescope session
 
+Since 2026-12-03 (455a18e1b) only the login session runs openSU inside Gamescope. On a desktop openSU
+is a plain window and games run on its headless stage (`docs/plans/shell-outside-gamescope.md`); the
+text below describes the session as first built.
+
 Outside Gamescope (`Config::insideGamescope`, from `GAMESCOPE_WAYLAND_DISPLAY`)
 `session::CompositorSession` runs openSU itself as `gamescope -W -H -w -h -r -f --
 opensu ...` with the current monitor's size and refresh from SDL's display modes
@@ -1849,8 +1853,8 @@ action, unbound by default) lists Steam's queue, the store install openSU runs a
 core download, with state, progress, figures and the buttons each owner allows: Pause, Resume,
 Download now, Move up, Move down and Remove for Steam through `SteamClient.Downloads` (the calls
 Steam's own downloads page makes), Cancel for Epic, GOG, Steam's install wizard and emulator
-downloads. Ended downloads stay listed until openSU quits; Epic and GOG installs stay one at a
-time. `/state` lists the rows. Verified by unit tests through the shipping owners (stub
+downloads. Ended downloads stay listed until Clear finished or until openSU quits;
+Epic and GOG installs stay one at a time. `/state` lists the rows. Verified by unit tests through the shipping owners (stub
 `legendary`, fake release host, fake Steam DevTools), a hidden run and the `downloads` parity
 scene. Unverified: Steam's buttons against a real Steam client, a real Epic or GOG cancel, the page
 over a game in Gamescope. Not done: cover art on rows, Epic and GOG bytes and time left. Details

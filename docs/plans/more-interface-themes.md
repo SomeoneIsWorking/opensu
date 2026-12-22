@@ -1,7 +1,7 @@
 ---
 id: 180
 title: More interface themes
-status: planned
+status: in-progress
 created: 2026-12-03
 ---
 
@@ -11,7 +11,8 @@ Asked 2026-12-03: more themes
 
 ## Status
 
-Asked.
+In progress. iiSU Dark and Channels Dark ship since 2026-12-16 (6a7155c57, plan
+[dark-themes](dark-themes.md)). No theme with a look of its own has been added since Channels.
 
 ## Asked for
 

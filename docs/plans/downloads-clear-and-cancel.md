@@ -1,7 +1,7 @@
 ---
 id: 123
 title: Downloads: clearing ended items, and stop versus cancel
-status: planned
+status: in-progress
 created: 2026-12-01
 ---
 
@@ -21,3 +21,10 @@ what was downloaded so far.
 
 Builds on [the Downloads page](../issues/downloads-page.md), whose "ended downloads stay listed until
 openSU quits" this replaces with Clear.
+
+## Status
+
+In progress. Clear finished is built (95b125f2e, 2026-12-19,
+[clear-finished-downloads](../issues/clear-finished-downloads.md)), not yet seen in the running
+product. Not built: stopping and resuming Epic, GOG and emulator downloads, and cancel deleting what
+was downloaded.

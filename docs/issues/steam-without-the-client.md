@@ -1,14 +1,18 @@
 ---
 id: 34
 title: A Legendary-style tool for Steam
-status: open
+status: resolved
 created: 2026-10-27
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # A Legendary-style tool for Steam
 
-Status: open, idea; nothing built.
+Status: resolved. The tool is fumarole, in a repository of its own as decided below. openSU lists,
+installs, uninstalls and starts Steam games through it with no Steam client; Zuma Deluxe, installed
+only by fumarole, was shown starting from openSU on 2026-11-19
+([windows-games-on-android](../plans/windows-games-on-android.md), part 1). What is left has records
+of its own there and in fumarole.
 
 The player: something like Legendary for Steam, or Steam added to Legendary.
 

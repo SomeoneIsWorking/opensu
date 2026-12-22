@@ -1,16 +1,19 @@
 ---
 id: 3
 title: Nested Gamescope dies when a game quits
-status: open
+status: resolved
 state_items: S013
 created: 2026-10-13
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # Nested Gamescope dies when a game quits
 
-Status: fixed in the fork pin `79db8c0d` (the fix is `eea763bd`'s; the pin adds the hardening
-below); unverified on the real KDE session.
+Status: resolved. Fixed in the fork pin `79db8c0d` (the fix is `eea763bd`'s; the pin adds the
+hardening below), and since 2026-12-03 openSU no longer runs in a Gamescope on a desktop (455a18e1b,
+plan [shell-outside-gamescope](../plans/shell-outside-gamescope.md)), so no game's end can unmap a
+Gamescope window there. Shown that day on the Ally: Tomba! in the plain window closed back to Home.
+The fork's fix itself was never seen on the real KDE session, only in the private KWin runs below.
 
 Observed: quitting a game from its own menu (Absolute Drift via gogdl) ended openSU (exit 134),
 Steam and the game; once also about 35 s into a fresh start with Steam starting. KWin logged

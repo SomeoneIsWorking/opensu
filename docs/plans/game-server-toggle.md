@@ -1,7 +1,7 @@
 ---
 id: 213
 title: A Game Server switch in place of the per-device "control games here" permission
-status: planned
+status: in-progress
 created: 2026-12-03
 ---
 

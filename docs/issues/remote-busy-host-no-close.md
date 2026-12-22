@@ -3,7 +3,7 @@ id: 160
 title: A paired device sees the host's game but cannot close it or start another
 status: open
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-22
 ---
 
 # A paired device sees the host's game but cannot close it or start another
@@ -11,7 +11,10 @@ updated: 2026-12-02
 Reported 2026-12-02 (ROG Ally, Fedora hosting): the Ally says fedora is playing Super Metroid, but
 nothing anywhere closes it to start another game, though the Ally is paired.
 
-Status: open. Rules are in [remote-busy-host](../plans/remote-busy-host.md).
+Status: open, to be seen. A paired device with control may continue or close the host's game without
+a linked profile since 2026-12-02 (544036a5f, plan
+[paired-device-permissions](../plans/paired-device-permissions.md)); not yet shown between two
+machines whose profiles are not linked. Rules are in [remote-busy-host](../plans/remote-busy-host.md).
 
 ## Cause (2026-12-02)
 

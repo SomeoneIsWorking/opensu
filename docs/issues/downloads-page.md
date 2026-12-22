@@ -3,7 +3,7 @@ id: 6
 title: Downloads page: active downloads and their progress
 status: open
 created: 2026-10-14
-updated: 2026-12-16
+updated: 2026-12-22
 ---
 
 # Downloads page: active downloads and their progress
@@ -20,7 +20,8 @@ Requested: a downloads menu showing active downloads and their progress.
   one runs wait in order, listed as Queued with Remove (issue 331, 2026-12-16). Emulator, core and
   pack downloads queue the same way. Steam's own queue stays Steam's.
 - Emulator and core updates on offer are on Updates › Emulators, not on the Downloads tab.
-- Finished, failed and cancelled downloads stay listed, latest first, until openSU quits.
+- Finished, failed and cancelled downloads stay listed, latest first, until Clear finished takes them
+  off (issue 364, 95b125f2e) or openSU quits.
 
 ## Behaviour
 

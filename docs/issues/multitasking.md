@@ -3,12 +3,15 @@ id: 30
 title: Several things open at once: browse, launch, switch
 status: open
 created: 2026-10-22
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # Several things open at once: browse, launch, switch
 
-Status: open, planned.
+Status: open, partly built. Several games run at once, each closed or brought to the front by itself
+(plan [concurrent-games](../plans/concurrent-games.md), shown on Fedora 2026-12-16), the library opens
+over a running game, and Guide › Now playing lists the open games. Not built: the "In the background"
+setting (pause or mute), and the switcher on a double press of Guide.
 
 The player: browsing the library and starting another game while one runs, perhaps with suspending, or a silent minimised game and switching between what is open
 

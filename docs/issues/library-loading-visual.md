@@ -1,14 +1,15 @@
 ---
 id: 250
 title: Library loading needs a spinner
-status: open
+status: resolved
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-22
 ---
 
 # Library loading needs a spinner
 
-Status: fixed 2026-12-08; the spinner alone, no heading, shown in a hidden run.
+Status: resolved. Fixed 2026-12-08 (1625b568f, 000fdeb82): the spinner alone, no heading, shown in a
+hidden run.
 
 The player, 2026-12-08 (device not stated), with a crop of Home's "Loading your library" heading
 pill: that text is not needed.

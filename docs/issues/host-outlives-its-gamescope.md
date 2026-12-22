@@ -1,9 +1,9 @@
 ---
 id: 144
 title: An openSU whose nested Gamescope died keeps running
-status: open
+status: resolved
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-22
 ---
 
 # An openSU whose nested Gamescope died keeps running
@@ -17,4 +17,9 @@ is unconnected" after its first resize, and its guest got no pictures, until the
 Expected: when the Gamescope an openSU runs inside goes away, it ends cleanly, and SIGTERM
 ends it in any case.
 
-Not yet traced: which wait the main loop is blocked in after its Wayland/X connection is gone.
+## Superseded (2026-12-22)
+
+By [shell-outlives-its-gamescope](shell-outlives-its-gamescope.md), the same symptom traced: the main
+loop waited without end in SDL's swapchain acquire. The SDL fork's acquire now fails when the display
+connection is lost (984706676); shown on Fedora 2026-12-16, the unit inactive within 2 s of its
+Gamescope's death.

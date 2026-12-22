@@ -3,7 +3,7 @@ id: 1
 title: Guide shrinks the running game
 status: open
 created: 2026-10-08
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # Guide shrinks the running game
@@ -24,8 +24,10 @@ was not seen; that request saves the base plane to `/tmp/gamescope.png`, while
 `gamescope_control` `take_screenshot` with `full_composition` to a chosen path shows the headless
 composite (`docs/issues/overlay-blacks-out-game.md`).
 
-What the Guide does: `session/gamescope_overlay.cpp:setShown` sets `_NET_WM_WINDOW_OPACITY`
-and `STEAM_INPUT_FOCUS` on openSU's own window; it touches no game window.
+What the Guide did then: `session/gamescope_overlay.cpp:setShown` set `_NET_WM_WINDOW_OPACITY`
+and `STEAM_INPUT_FOCUS` on openSU's own window; it touched no game window. That overlay was removed
+2026-12-03 (7a6fa62f5): the game is drawn from the stage's picture, so the leads below need checking
+against the stage.
 
 Leads:
 - The run that showed it had a second, failed `-applaunch` and a Steam dialog in focus

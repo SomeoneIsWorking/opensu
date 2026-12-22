@@ -1,7 +1,7 @@
 ---
 id: 92
 title: Audio devices, per-game audio, and one volume display
-status: planned
+status: in-progress
 created: 2026-11-25
 ---
 
@@ -34,3 +34,9 @@ corrected" into the hardware sink (Ryzen HD Audio Controller Analog Stereo). Wha
 filter sink's volume times the hardware sink's, so KDE shows two devices whose levels multiply.
 The fix is one of them held at 100% and the other made the default that every volume control
 moves.
+
+## Status
+
+In progress. Built: Devices › Audio picks the output for each screen (bf84a9e07), and openSU's volume
+display stays hidden on a desktop that draws its own (e187dc437). Not built: per-game audio. What the
+Audio page still lacks of element 2, and how far element 1 has come, is not checked here.

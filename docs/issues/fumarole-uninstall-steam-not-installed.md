@@ -1,14 +1,15 @@
 ---
 id: 124
 title: A fumarole game cannot be uninstalled: "Steam is not installed"
-status: open
+status: resolved
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # A fumarole game cannot be uninstalled: "Steam is not installed"
 
-Status: fixed here; the Mac check is open.
+Status: resolved (df9831f62, fumarole a5a1709). It was not checked on the Mac, where work is
+abandoned (docs/project-goals.md).
 
 Reported by the player (2026-12-01, Mac):
 

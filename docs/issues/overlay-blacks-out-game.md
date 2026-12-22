@@ -1,15 +1,17 @@
 ---
 id: 18
 title: The overlay blacks out the game
-status: open
+status: resolved
 created: 2026-10-20
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # The overlay blacks out the game
 
-Status: fixed, verified in a headless Gamescope with a stand-in game; the player's check on the
-desktop shortcut is still open.
+Status: resolved. Fixed first in 21f36806b, then the overlay itself was removed: openSU draws the
+game's picture and the Guide in one window (7a6fa62f5, plan
+[opensu-hosts-game-view](../plans/opensu-hosts-game-view.md)). Shown on the Ally 2026-12-03:
+the Guide menu over Tomba! and over Terraria, the game's picture behind it.
 
 Observed (player, desktop shortcut, every game tried): while the Guide menu or the quick menu is
 open over a game, the game is black. Expected: the game shows through the dimmed overlay.

@@ -1,9 +1,9 @@
 ---
 id: 161
 title: A window switch shows when a game exits
-status: open
+status: resolved
 created: 2026-12-02
-updated: 2026-12-03
+updated: 2026-12-22
 ---
 
 # A window switch shows when a game exits
@@ -32,3 +32,11 @@ own menu) to see what the player sees as the switch, then trace Gamescope's focu
 2026-12-03 (ROG Ally), on the answer that the switch is the game's window closing and openSU's
 taking focus back: hoping openSU would host the game's window inside its own, staying on top without any switch. The fix
 asked for is `plans/opensu-hosts-game-view.md`.
+
+## Resolved (2026-12-03)
+
+Cause: the game's window and openSU's were two clients of one Gamescope, so a game that ended handed
+the focus back, with a black frame between. Every game now runs on a headless stage whose picture
+openSU draws in its own window (7a6fa62f5, plan
+[opensu-hosts-game-view](../plans/opensu-hosts-game-view.md)). Shown on the Ally with Tomba!: Close
+game shows Home with no switch.

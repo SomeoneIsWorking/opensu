@@ -1,9 +1,9 @@
 ---
 id: 270
 title: An idle shell on its home screen keeps a quarter of a core busy
-status: open
+status: resolved
 created: 2026-12-09
-updated: 2026-12-10
+updated: 2026-12-22
 ---
 
 # An idle shell on its home screen keeps a quarter of a core busy
@@ -62,7 +62,11 @@ The top bar, the corner hints and the dock stay in kept layers over their own ar
 layer): an idle home pass fell from 1.90 M to 0.94 M at p50, and the 40 s run's total from 10.69 G
 to 6.71 G (same recipe, two runs, spread 0.5% and 2%; "Step 2b as built").
 
-## Left
+## Resolved (2026-12-16)
 
-What remains is drawing frames nobody needs: the shell must draw only when something it shows
-changed. That is `docs/plans/draw-on-change.md`.
+Cause: the frame loop drew the whole shell every display refresh whether or not anything changed.
+Plan 271 (72f778776, ab4629079, 4a9d3b47e, 8e11fd366) draws a frame only when it would differ from
+the last one and lays out nothing on a still screen. Shown on Fedora: idle Settings and a game's page
+drew no frame in 10 s; Home draws only its turning focus ring, 0.50 G instructions in 10 s against
+21.3 G. Left alone for five minutes on a desktop, the loop rests altogether
+([renders-while-screen-off](renders-while-screen-off.md)).

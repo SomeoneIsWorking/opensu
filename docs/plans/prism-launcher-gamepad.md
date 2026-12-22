@@ -1,9 +1,9 @@
 ---
 id: 248
 title: Minecraft from openSU through Prism Launcher's controller mode
-status: in-progress
+status: done
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-22
 ---
 
 # Minecraft from openSU through Prism Launcher's controller mode
@@ -25,7 +25,9 @@ Phase 2: one tile per instance, from `prismlauncher --list-instances` (JSON: id,
 last played, running) and `--gamepad --launch <id>`; a Prism library source in openSU reads
 it. Waits on Prism's side.
 
-Status: phase 1 shown 2026-12-08 (fork PrismLauncher c1169b3e1, Flatpak d4e794624d25). On Fedora
+Status: done, as the one tile of phase 1; phase 2 was built and taken back.
+
+Phase 1 shown 2026-12-08 (fork PrismLauncher c1169b3e1, Flatpak d4e794624d25). On Fedora
 a hidden run listed "Prism Launcher (Controller)", launched it and Guide › Close game ended the
 sandbox (`flatpak ps` empty, `inGame` false). On the Ally the installed app launched it, a pad A
 started Minecraft, and Close game ended Prism and Minecraft within 0.5 s.

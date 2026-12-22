@@ -3,7 +3,7 @@ id: 189
 title: The shell's loop costs millions of instructions a pass with nothing changing
 status: open
 created: 2026-12-03
-updated: 2026-12-10
+updated: 2026-12-22
 ---
 
 # The shell's loop costs millions of instructions a pass with nothing changing
@@ -13,7 +13,7 @@ step 5), with `tools/process_work.py` and the shell's own `[perf] shell loop in 
 
 ## Status
 
-Open.
+Open. Fixed on Fedora by plan 271; the Ally, where it was found, is not measured again yet.
 
 ## Observed
 
@@ -52,4 +52,8 @@ whose look did not change is not tessellated again.
 
 A tile whose look did not change is no longer tessellated again: plan 271 step 1 (2026-12-10,
 `docs/plans/draw-on-change.md`), Home idle 34.60 M to 3.70 M per pass at p50 on Fedora at
-1920x1080. Not frames skipped yet.
+1920x1080.
+
+Frames are skipped since 2026-12-16 (72f778776 to 8e11fd366): on Fedora a still Settings or game's
+page draws none, and Home draws only its turning focus ring, 0.50 G instructions in 10 s. The hidden
+window under a game in a shared Gamescope is gone with that path (7a6fa62f5).

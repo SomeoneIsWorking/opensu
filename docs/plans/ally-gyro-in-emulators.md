@@ -1,7 +1,7 @@
 ---
 id: 178
 title: The Ally's gyro as the gyro in emulators
-status: planned
+status: in-progress
 created: 2026-12-03
 ---
 
@@ -11,7 +11,9 @@ Asked 2026-12-03 (ROG Ally): the Ally's own gyro working as gyro in emulators su
 
 ## Status
 
-Asked.
+In progress. Since 2026-12-17 the Ally's openSU pad carries its gyro and accelerometer, which SDL
+lists as one pad with motion (plan [ally-gyro-in-games](ally-gyro-in-games.md)). Not yet seen in Eden,
+Ryujinx or another emulator.
 
 ## Asked for
 

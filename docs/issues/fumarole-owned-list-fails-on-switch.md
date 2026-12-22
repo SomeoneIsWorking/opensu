@@ -1,9 +1,9 @@
 ---
 id: 215
 title: Switching Steam to fumarole dropped every Steam game until a restart
-status: open
+status: resolved
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Switching Steam to fumarole dropped every Steam game until a restart
@@ -35,3 +35,10 @@ stay listed.
 account's games (810, then 1138), and six hand runs of `fumarole list --json` during the switch
 exited 0. Not reproduced; the next step is getting fumarole's stderr into the warning so a
 recurrence says why.
+
+## Superseded (2026-12-22)
+
+By [fumarole-list-failure-drops-steam-games](fumarole-list-failure-drops-steam-games.md) (24c57f37e,
+shown on Fedora 2026-12-15): a failed listing now logs fumarole's own error, keeps the last good list
+and the installed games, and asks again. The likely reason for this failure is the one found there,
+two fumarole logons sharing one logon ID (fumarole 94fe845); this occurrence left no log to prove it.

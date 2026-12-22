@@ -3,7 +3,7 @@ id: 133
 title: A paired openSU's library is refused as not paired
 status: open
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # A paired openSU's library is refused as not paired
@@ -30,3 +30,8 @@ joining the LAN as that machine.
 games" 1.3 s after start, no refusals, `/state` lanSeen 2, lanPaired 1. Pairing was never broken;
 the Mac had reached a hidden `tools.game_run` run answering as fedora. Left: a hidden run on the
 player's home joins the LAN under the player's name and refuses its peers.
+
+Since 2026-12-15 one openSU per profile joins the LAN
+([second-opensu-takes-the-lan-name](second-opensu-takes-the-lan-name.md), 4f473f035), so a hidden run
+stays off it while the player's own openSU runs. With none running, as here, a hidden run on the
+player's home still joins under the player's name.
