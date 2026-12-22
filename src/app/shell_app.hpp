@@ -2010,6 +2010,9 @@ class ShellApp final {
                                   }}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{
+                                  [this] {
+                                      return updatesScreen_.covers();
+                                  },
         library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
             .program,
         environment_.cacheDir / "fumarole" / "sign-in-qr.png"};

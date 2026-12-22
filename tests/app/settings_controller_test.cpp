@@ -230,6 +230,10 @@ struct Rig {
                           [] {
                               return std::string{"Nothing to update"};
                           },
+                      .updatesCover =
+                          [] {
+                              return std::string{"Games and emulators"};
+                          },
                       .search =
                           [this](app::SearchScope opened) {
                               scope = std::move(opened);
@@ -2204,8 +2208,8 @@ void aboutOpensUpdates(const fs::path& root) {
     rig.enter("About");
     const ui::SettingsRow row = rig.rowOf("about.updates");
     expect(row.kind == ui::RowKind::Action && row.label == "Updates" &&
-               row.value == "Nothing to update",
-           "About has an Updates row saying what is newer");
+               row.note == "Games and emulators" && row.value == "Nothing to update",
+           "About has an Updates row saying what it updates and what is newer");
     rig.focus("about.updates");
     rig.act(Button::A);
     expect(rig.updatesOpened == 1, "A on it opens the Updates screen");

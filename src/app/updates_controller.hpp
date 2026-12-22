@@ -112,6 +112,8 @@ class UpdatesController final : public ui::RowActions {
     [[nodiscard]] std::size_t pendingIn(std::string_view tab) const;
     /// The About row's value: the newer openSU there is, else how many updates wait.
     [[nodiscard]] std::string summary() const;
+    /// What the tabs update, as a sentence: "Games, emulators and openSU".
+    [[nodiscard]] std::string covers() const;
 
     // What the pane asks.
     [[nodiscard]] const std::vector<ui::SettingsCategory>& tabs();

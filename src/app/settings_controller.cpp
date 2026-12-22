@@ -8,6 +8,7 @@
 #include "build_version.hpp"
 #include "layered_editor.hpp"
 #include "library/add_game_offer.hpp"
+#include "library/cli_stores.hpp"
 #include "library/steam.hpp"
 #include "library/text_fold.hpp"
 #include "lucent/text.h"
@@ -434,13 +435,14 @@ ui::SettingsCategory SettingsController::aboutPage() const {
         {ui::makeRow("about.version", RowKind::Info, "Version",
                      "This build of " OPENSU_DISPLAY_NAME,
                      buildVersion.empty() ? "Unknown" : std::string{buildVersion}),
-         ui::makeRow(std::string{updatesRowId}, RowKind::Action, "Updates",
-                     "Games, " OPENSU_DISPLAY_NAME ", the system and Flatpaks",
+         ui::makeRow(std::string{updatesRowId}, RowKind::Action, "Updates", hooks_.updatesCover(),
                      hooks_.updatesSummary()),
          ui::makeHeading("Where " OPENSU_DISPLAY_NAME " keeps things"),
          ui::makeRow("about.settings", RowKind::Info, "Settings file",
                      config::shownPath(defaults_.configDir / "settings.json", defaults_.home), ""),
-         ui::makeRow("about.data", RowKind::Info, "Data folder: sign-ins and GOG installs",
+         ui::makeRow("about.data", RowKind::Info,
+                     library::cliStoresRun() ? "Data folder: sign-ins and GOG installs"
+                                             : "Data folder: sign-ins",
                      config::shownPath(defaults_.dataDir, defaults_.home), ""),
          ui::makeRow("about.cache", RowKind::Info, "Cache folder: artwork and sounds",
                      config::shownPath(defaults_.cacheDir, defaults_.home), "")}};

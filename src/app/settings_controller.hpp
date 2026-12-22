@@ -106,6 +106,8 @@ class SettingsController final : public ui::RowActions {
         std::function<void()> openUpdates;
         /// What About's Updates row reads: what is newer, if anything.
         std::function<std::string()> updatesSummary;
+        /// What the Updates screen updates here, the row's note.
+        std::function<std::string()> updatesCover;
         /// Opens the search card on a menu alone: Settings, or a game settings editor it opens.
         OpenSearch search;
         /// Opens the Devices screen's Wi-Fi tab.

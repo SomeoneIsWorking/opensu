@@ -47,10 +47,16 @@ Connect SteamGridDB (both seen on the tablet, 0.7.2-498). Giveaways has no tile 
 Left for the launcher and reopened five times, openSU drew a whole, live frame each time (the lost surface), and About
 shows the policy's address in full. Still wrong there, most of it for a TV too:
 
-- A remote's keys turn the prompts into a keyboard's (Esc, Enter), and Choose artwork puts Match a different game on
-  F and Connect SteamGridDB on Y, which a remote has not.
-- About's Updates row names the system and Flatpaks, and its data folder GOG installs; Android has none of them.
-- With three rows on Home, the scroll bar runs into the Search prompt, and the first column nearly touches the edge.
+- A remote's keys turned the prompts into a keyboard's (Esc, Enter), and Choose artwork put Match a different game on
+  F and Connect SteamGridDB on Y, which a remote has not: issue 410.
+- About's Updates row named the system and Flatpaks, and its data folder GOG installs, which Android has not. The row
+  now names what the Updates screen has tabs for (`UpdatesController::covers`), the folder GOG only where the stores'
+  tools run (`library::cliStoresRun`).
+- With three rows on Home, the scroll bar ran into the Search prompt. `Hud::bottomInset` kept room for the dock alone, and
+  the start corner's three prompts stand taller; it now keeps room for them. Inside a folder that also has a Back prompt
+  a fourth still overlaps the lowest tiles' edge.
+
+The first column stands 8 dp from the edge, as the title pill and the prompts do; a television adds its 5%.
 
 ## The Vulkan floor
 

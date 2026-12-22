@@ -248,6 +248,24 @@ std::string UpdatesController::summary() const {
     return std::to_string(count) + (count == 1 ? " update waits" : " updates wait");
 }
 
+std::string UpdatesController::covers() const {
+    std::vector<std::string> parts{"Games", "emulators"};
+    if (jobs_.self != nullptr) {
+        parts.emplace_back(OPENSU_DISPLAY_NAME);
+    }
+    if (jobs_.os != nullptr) {
+        parts.emplace_back("the system");
+    }
+    if (jobs_.flatpaks != nullptr) {
+        parts.emplace_back("Flatpaks");
+    }
+    std::string text = parts.front();
+    for (std::size_t i = 1; i < parts.size(); ++i) {
+        text += (i + 1 == parts.size() ? " and " : ", ") + parts[i];
+    }
+    return text;
+}
+
 const std::vector<ui::SettingsCategory>& UpdatesController::tabs() {
     if (!tabs_ || stale_) {
         stale_ = false;
