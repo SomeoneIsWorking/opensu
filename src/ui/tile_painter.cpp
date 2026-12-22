@@ -51,6 +51,12 @@ constexpr std::array<Colour, 10> ringStops{
 constexpr float ringUnderInset = 1.7f;
 constexpr float ringOverInset = 0.9f;
 
+// The grey over a game that is not installed: enough to take the colour out of its art and leave
+// it readable.
+constexpr Colour greyDark{0x3A, 0x3A, 0x40, 0xFF};
+constexpr Colour greyLight{0xB4, 0xB4, 0xBA, 0xFF};
+constexpr float greyWash = 0.62f;
+
 /// The most of a tile's short side a game's own icon takes.
 constexpr float iconShare = 0.6f;
 // iiSU nx2.u: no-art letter is #66FFFFFF, clamp(0.34 min, 34, 92) px.
@@ -200,8 +206,8 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
          {rect.x, rect.y, rect.width, rect.height, cell, scale, alpha, ringDegrees}) {
         fold.add(each);
     }
-    for (const bool each :
-         {focused, selectionRing, placeholder, dark, runnerRemote, update, playing, loading}) {
+    for (const bool each : {focused, selectionRing, placeholder, dark, runnerRemote, greyed, update,
+                            playing, loading}) {
         fold.add(each);
     }
     for (const void* each :
@@ -539,6 +545,12 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
                          tint);
     } else {
         paintFallback(canvas, tile, art);
+    }
+    if (tile.greyed) {
+        const RoundRect whole{content, geometry.contentRadius};
+        fillRoundRect(canvas, whole, [&tile](Point, float) {
+            return withAlpha(tile.dark ? greyDark : greyLight, tile.alpha * greyWash);
+        });
     }
     paintRunner(canvas, tile, art);
     if (tile.update) {

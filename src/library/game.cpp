@@ -160,9 +160,9 @@ CatalogSnapshot assemble(const std::vector<Source>& sources,
     return snapshot;
 }
 
-void order(std::vector<Game>& games) {
-    std::ranges::stable_sort(games, [](const Game& a, const Game& b) {
-        if (a.installed != b.installed) {
+void order(std::vector<Game>& games, bool installedFirst) {
+    std::ranges::stable_sort(games, [installedFirst](const Game& a, const Game& b) {
+        if (installedFirst && a.installed != b.installed) {
             return a.installed;
         }
         const Clock::time_point at = playedAt(a);

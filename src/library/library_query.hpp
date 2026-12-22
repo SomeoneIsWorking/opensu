@@ -17,8 +17,7 @@
 
 namespace opensu::library {
 
-/// How games are ordered. `Recent` is the catalog's own order: installed first, then the latest
-/// played, then by title.
+/// How games are ordered. `Recent` is the catalog's own order: the latest played, then by title.
 enum class SortKey : std::uint8_t {
     Recent,
     Name,
@@ -36,6 +35,8 @@ inline constexpr std::array allSortKeys{SortKey::Recent, SortKey::Name, SortKey:
 /// What narrows and orders the library.
 struct ViewOptions {
     SortKey sort{SortKey::Recent};
+    /// Installed games before the others, whatever the sort.
+    bool installedFirst{true};
     /// Only games that can be launched now.
     bool installedOnly{false};
     /// Only one store or one system, by its folder key ("launcher:steam", "gc"); empty for all.
@@ -125,7 +126,9 @@ struct RunningGames {
 };
 
 /// Where a game stands in every list: running games first, then the favourites (the built-in
-/// Favourites folder), then the rest; the list's own order holds within each band.
+/// Favourites folder), then the rest; the list's own order holds within each band. With
+/// `ViewOptions::installedFirst` a browsed shelf's games not installed follow all the others, in
+/// the same bands; a search keeps its ranking.
 enum class Band : std::uint8_t { Running, Favourite, Rest };
 
 /// Whether the shelf's tiles stand for themselves and not their game's preferred version: a

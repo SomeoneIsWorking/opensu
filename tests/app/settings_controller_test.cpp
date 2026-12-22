@@ -991,6 +991,10 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
 
     rig.act(Button::B);
     rig.enter("Library");
+    expect(rig.rowOf("installedFirst").on, "installed games come first by default");
+    rig.focus("installedFirst");
+    rig.act(Button::A);
+    expect(!rig.onDisk().view.installedFirst, "until the player turns it off");
     rig.focus("installedOnly");
     rig.act(Button::A);
     expect(rig.onDisk().view.installedOnly, "a view filter is kept");

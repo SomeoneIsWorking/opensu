@@ -26,6 +26,7 @@ constexpr const char* pinLibraryDockKey = "pinLibraryDock";
 constexpr const char* embeddedRunnerKey = "embeddedRunner";
 constexpr const char* iconSizeKey = "iconSize";
 constexpr const char* sortKey = "sort";
+constexpr const char* installedFirstKey = "installedFirst";
 constexpr const char* installedOnlyKey = "installedOnly";
 constexpr const char* sourceKey = "source";
 constexpr const char* hiddenKey = "hidden";
@@ -661,6 +662,7 @@ Settings readDocument(const json& document, const std::string& file) {
     read.shortcuts(shortcutsKey, settings.shortcuts);
     read.plugins(pluginsKey, settings.plugins);
     read.integrations(integrationsKey, settings.integrations);
+    read.boolean(installedFirstKey, settings.view.installedFirst, "installed games come first");
     read.boolean(installedOnlyKey, settings.view.installedOnly, "showing every game");
     read.text(sourceKey, settings.view.source, "showing every source");
     std::vector<std::string> flat;
@@ -823,6 +825,7 @@ json documentOf(const Settings& settings) {
                   {embeddedRunnerKey, settings.embeddedRunner},
                   {iconSizeKey, settings.iconSize},
                   {sortKey, std::string{library::key(settings.view.sort)}},
+                  {installedFirstKey, settings.view.installedFirst},
                   {installedOnlyKey, settings.view.installedOnly},
                   {sourceKey, settings.view.source},
                   {flatPagesKey, settings.view.flat.keys()},

@@ -64,7 +64,9 @@ add tiles (Add a game, Add a ROM folder, Set up <integration>), All games and on
   or a console too; its place in Library stays. A console opens its ROMs from Home as it does in
   Library. Both are in the tile's menu (Start or a right click) and on a game's details page.
 - Consoles come first, in Library's order, then the games in the sort Quick settings picks
-  (Recently played by default: installed first, then the latest played, then by name).
+  (Recently played by default: the latest played, then by name). Installed games come before the
+  others in every sort, and a game that is not installed is greyed; Installed games first, in the
+  Layout panel and Settings › Library, turns the order off.
 - A hidden game stays off Home whatever you chose; the Sort and Show filters narrow Home too.
 - An installed game or a console you never took off stays on Home, and a game you install later or
   a console whose first ROM you add joins it unless you took it off before.

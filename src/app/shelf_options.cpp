@@ -80,6 +80,11 @@ ui::SettingsRow ShelfOptions::source(std::string note) const {
     return ui::makeChoice(std::string{optionSourceId}, "Show", std::move(note), std::move(sources));
 }
 
+ui::SettingsRow ShelfOptions::installedFirst(std::string note) const {
+    return ui::makeToggle(std::string{optionInstalledFirstId}, "Installed games first",
+                          std::move(note), preferences_.values().view.installedFirst);
+}
+
 ui::SettingsRow ShelfOptions::installedOnly(std::string note) const {
     return ui::makeToggle(std::string{optionInstalledId}, "Installed games only", std::move(note),
                           preferences_.values().view.installedOnly);
@@ -98,6 +103,7 @@ std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) con
         rows.push_back(pin());
     }
     rows.push_back(sort());
+    rows.push_back(installedFirst());
     rows.push_back(source());
     rows.push_back(installedOnly());
     rows.push_back(hiddenOnly());
@@ -129,6 +135,9 @@ bool ShelfOptions::run(const std::string& id, int step) {
             values.view.source = ui::stepped(keys, values.view.source, step);
             shelfChanged();
         }
+    } else if (id == optionInstalledFirstId) {
+        values.view.installedFirst = !values.view.installedFirst;
+        shelfChanged();
     } else if (id == optionInstalledId) {
         values.view.installedOnly = !values.view.installedOnly;
         shelfChanged();

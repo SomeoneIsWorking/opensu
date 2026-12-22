@@ -397,9 +397,9 @@ class Catalog {
 [[nodiscard]] CatalogSnapshot assemble(const std::vector<Source>& sources,
                                        const std::vector<SourceListing>& listings);
 
-/// Sorts the catalog the way the home screen reads it: installed before
-/// uninstalled, most recently played first, then by title.
-void order(std::vector<Game>& games);
+/// Sorts the catalog the way the home screen reads it: installed before uninstalled when
+/// `installedFirst`, most recently played first, then by title.
+void order(std::vector<Game>& games, bool installedFirst = true);
 
 /// Whether `text` can be a Steam app id: digits only, so a Steam script takes it as a number.
 [[nodiscard]] bool isSteamAppId(std::string_view text) noexcept;

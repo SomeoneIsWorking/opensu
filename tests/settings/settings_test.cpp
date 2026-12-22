@@ -103,6 +103,7 @@ void libraryTools(const fs::path& root) {
     saved.iconSize = 15;
     saved.view.sort = opensu::library::SortKey::Name;
     saved.view.installedOnly = true;
+    saved.view.installedFirst = false;
     saved.view.source = "launcher:epic";
     saved.view.search = "not kept";
     saved.view.hiddenOnly = true;
@@ -125,8 +126,9 @@ void libraryTools(const fs::path& root) {
     expect(store.save(saved, error), "the tools save");
     const Settings loaded = store.load();
     expect(loaded.iconSize == 15 && loaded.view.sort == opensu::library::SortKey::Name &&
-               loaded.view.installedOnly && loaded.view.source == "launcher:epic" &&
-               loaded.view.flat == saved.view.flat && loaded.view.flat.contains("folder:f1"),
+               loaded.view.installedOnly && !loaded.view.installedFirst &&
+               loaded.view.source == "launcher:epic" && loaded.view.flat == saved.view.flat &&
+               loaded.view.flat.contains("folder:f1"),
            "icon size, sort and filters round trip");
     expect(loaded.view.search.empty() && !loaded.view.hiddenOnly,
            "the search and the hidden filter are for this session only");

@@ -89,6 +89,8 @@ struct TileVisual {
     std::string_view runnerLetters;
     /// The runner is another openSU's, which a ring round the badge says.
     bool runnerRemote{false};
+    /// The game is not installed: its art is greyed.
+    bool greyed{false};
     /// The game's store has an update for it.
     bool update{false};
     /// The game runs on the paired openSU it is listed from (`library::runsOnItsHost`).

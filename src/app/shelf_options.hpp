@@ -23,6 +23,7 @@ inline constexpr std::string_view optionIconSizeId = "iconSize";
 inline constexpr std::string_view optionPinId = "pinDock";
 inline constexpr std::string_view optionSortId = "sort";
 inline constexpr std::string_view optionSourceId = "source";
+inline constexpr std::string_view optionInstalledFirstId = "installedFirst";
 inline constexpr std::string_view optionInstalledId = "installedOnly";
 inline constexpr std::string_view optionHiddenId = "hiddenOnly";
 
@@ -51,6 +52,7 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow pin(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow sort(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow source(std::string note = {}) const;
+    [[nodiscard]] ui::SettingsRow installedFirst(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow installedOnly(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow hiddenOnly(std::string note = {}) const;
 

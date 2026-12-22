@@ -36,10 +36,12 @@ int storeRank(Source source) noexcept {
     return static_cast<int>(source);
 }
 
-/// Orders `games` by `sort`; `Recent` is the catalog's own order.
-void sortGames(std::vector<Game>& games, SortKey sort) {
+/// Orders `games` by the options' sort; `Recent` is the catalog's own order. `visibleShelf` puts
+/// the installed ones first.
+void sortGames(std::vector<Game>& games, const ViewOptions& options) {
+    const SortKey sort = options.sort;
     if (sort == SortKey::Recent) {
-        order(games);
+        order(games, options.installedFirst);
         return;
     }
     std::vector<std::string> names;
@@ -89,21 +91,51 @@ Band bandOf(const TitleCopies& titles, const Game& game, const PlayerFolders& fo
     return Band::Rest;
 }
 
-/// Orders the game tiles of `shelf` by band, each band as it was; the other tiles keep their
-/// places.
+/// Orders the game tiles of `shelf` by band, each band as it was, with the games not installed
+/// after the others when `installedFirst`; the other tiles keep their places.
 void bandGames(std::vector<ShelfItem>& shelf, const TitleCopies& titles,
-               const PlayerFolders& folders, const RunningGames& running) {
+               const PlayerFolders& folders, const RunningGames& running, bool installedFirst) {
+    struct Placed {
+        bool last;
+        Band band;
+        ShelfItem item;
+    };
     std::vector<std::size_t> slots;
-    std::vector<std::pair<Band, ShelfItem>> banded;
+    std::vector<Placed> placed;
     for (std::size_t at = 0; at < shelf.size(); ++at) {
         if (const auto* game = std::get_if<Game>(&shelf[at])) {
+            const Band band = bandOf(titles, *game, folders, running);
+            const bool last = installedFirst && !game->installed && band != Band::Running;
             slots.push_back(at);
-            banded.emplace_back(bandOf(titles, *game, folders, running), std::move(shelf[at]));
+            placed.push_back(Placed{last, band, std::move(shelf[at])});
         }
     }
-    std::ranges::stable_sort(banded, {}, &std::pair<Band, ShelfItem>::first);
+    std::ranges::stable_sort(placed, {}, [](const Placed& tile) {
+        return std::pair{tile.last, tile.band};
+    });
     for (std::size_t i = 0; i < slots.size(); ++i) {
-        shelf[slots[i]] = std::move(banded[i].second);
+        shelf[slots[i]] = std::move(placed[i].item);
+    }
+}
+
+/// Marks each game tile with the other openSUs that have its game and, unless each tile stays its
+/// `ownCopy`, shows its title's top copy.
+void showCopies(std::vector<ShelfItem>& shelf, const TitleCopies& titles, bool ownCopy) {
+    for (ShelfItem& item : shelf) {
+        auto* game = std::get_if<Game>(&item);
+        const Game* copy = game != nullptr ? titles.top(*game) : nullptr;
+        if (copy == nullptr) {
+            continue;
+        }
+        if (!ownCopy) {
+            if (copy->id != game->id) {
+                std::vector<Source> stores = std::move(game->ownedIn);
+                *game = *copy;
+                game->ownedIn = std::move(stores);
+            }
+            game->updateOnCopy = titles.updatePending(*game);
+        }
+        game->alsoOn = titles.hostsOf(*game);
     }
 }
 
@@ -234,7 +266,7 @@ LibraryView applyOptions(const std::vector<Game>& games, const std::vector<Sourc
         }
         view.games.push_back(game);
     }
-    sortGames(view.games, options.sort);
+    sortGames(view.games, options);
     view.sources = sources;
     if (!options.source.empty()) {
         for (SourceStatus& status : view.sources) {
@@ -337,30 +369,8 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
     if (options.search.empty() && browser.section() == Section::Home && !browser.folder()) {
         leadHome(shelf, games, titles, running);
     }
-    bandGames(shelf, titles, folders, running);
-    if (keepsOwnCopy(browser, options)) {
-        // Each tile stays its own copy, marked with the other openSUs that have its game.
-        for (ShelfItem& item : shelf) {
-            if (auto* game = std::get_if<Game>(&item);
-                game != nullptr && titles.top(*game) != nullptr) {
-                game->alsoOn = titles.hostsOf(*game);
-            }
-        }
-        return shelf;
-    }
-    for (ShelfItem& item : shelf) {
-        auto* game = std::get_if<Game>(&item);
-        const Game* copy = game != nullptr ? titles.top(*game) : nullptr;
-        if (copy != nullptr && copy->id != game->id) {
-            std::vector<Source> stores = std::move(game->ownedIn);
-            *game = *copy;
-            game->ownedIn = std::move(stores);
-        }
-        if (copy != nullptr) {
-            game->updateOnCopy = titles.updatePending(*game);
-            game->alsoOn = titles.hostsOf(*game);
-        }
-    }
+    showCopies(shelf, titles, keepsOwnCopy(browser, options));
+    bandGames(shelf, titles, folders, running, options.installedFirst && options.search.empty());
     return shelf;
 }
 

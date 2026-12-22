@@ -404,6 +404,42 @@ void runningThenFavouritesLead() {
 }
 
 /// A paired openSU's copy of a game this one also has, running there, leads Home here.
+/// Installed games come first in every sort, favourites included, until the player turns it off;
+/// a search keeps its ranking.
+void installedGamesComeFirst() {
+    std::vector<Game> games{
+        game(Source::Steam, "steam:1", "Abzu", false), game(Source::Steam, "steam:2", "Braid"),
+        game(Source::Steam, "steam:3", "Cuphead", false), game(Source::Steam, "steam:4", "Dredge")};
+    games.at(2).favourite = true;
+    const HiddenGames none;
+    const HomeChoices home;
+    ShelfBrowser library;
+    library.open(Launcher{Source::Steam, 4, true, false}, 0);
+    const auto shown = [&](const ViewOptions& options, const RunningGames& running = {}) {
+        return gameTitles(visibleShelf(library, games, sources(), {}, options, none, home,
+                                       PlayerFolders{}, running));
+    };
+    using Titles = std::vector<std::string>;
+    ViewOptions options;
+    for (const SortKey sort : allSortKeys) {
+        options.sort = sort;
+        expect(shown(options) == Titles{"Braid", "Dredge", "Cuphead", "Abzu"},
+               "installed first, a favourite leading the games not installed");
+    }
+    options.sort = SortKey::Name;
+    expect(shown(options, RunningGames{.here = {"steam:1"}}).front() == "Abzu",
+           "a running game still leads");
+    options.search = "abzu";
+    expect(shown(options) == Titles{"Abzu"}, "a search finds a game not installed");
+    options.search.clear();
+    options.installedFirst = false;
+    for (const SortKey sort : allSortKeys) {
+        options.sort = sort;
+        expect(shown(options) == Titles{"Cuphead", "Abzu", "Braid", "Dredge"},
+               "off, installed or not makes no difference");
+    }
+}
+
 void aGameRunningOnAPairedOpenSULeadsHome() {
     std::vector<Game> games = catalog();
     Game there = game(Source::Remote, "lan:fedora:rom:gc:1", "Super Mario Sunshine", true, "gc");
@@ -456,6 +492,7 @@ int main() try {
     pagesOfTheirOwnCopyKeepIt();
     filtersLeaveTheTopCopy();
     runningThenFavouritesLead();
+    installedGamesComeFirst();
     aGameRunningOnAPairedOpenSULeadsHome();
     playHistoryKeepsTheLaterTime();
     std::printf("library_query: all checks passed\n");

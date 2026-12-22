@@ -781,6 +781,7 @@ void HomeGrid::fillContent(TileVisual& visual, const Tile& tile) const {
             visual.runnerLetters = tile.runner->letters;
             visual.runnerRemote = tile.runner->remote;
         }
+        visual.greyed = !game->installed;
         visual.update = game->updateAvailable || game->updateOnCopy;
         visual.playing = library::runsOnItsHost(*game);
         if (game->source == library::Source::Rom) {

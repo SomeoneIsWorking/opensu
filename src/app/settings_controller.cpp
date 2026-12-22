@@ -261,6 +261,7 @@ ui::SettingsCategory SettingsController::libraryPage() const {
                                     "or console's menu and on a game's details page",
                                     ""));
     page.rows.push_back(shelf_.sort("How games are ordered"));
+    page.rows.push_back(shelf_.installedFirst("Games you have not installed come after the rest"));
     page.rows.push_back(shelf_.source("Which store's games show"));
     page.rows.push_back(shelf_.installedOnly("Hide games you have not installed"));
     page.rows.push_back(
