@@ -185,12 +185,16 @@ Internal testing has version code 702498 (0.7.2-498-g12d940e29) since 2026-12-22
 testers list, not reviewed. Its manifest still makes Google Play require Wi-Fi hardware; the next upload does not.
 Closed testing, open testing and production are empty.
 
-Open, each needing the user:
+Also done 2026-12-22, the player leaving the answers to the agent (saved, not sent for review):
 
-- **Contact email**, shown publicly in the listing.
-- **Content rating**: the questionnaire asks for an email and acceptance of the rating body's terms.
-- **Data safety**: openSU sends game names to Steam, GOG and libretro for covers and names, and nothing to its
-  developer. Whether Google counts that as sharing data is a judgement for the account's owner.
+- **Contact details**: the address the account's other apps show, and the GitHub repository as website.
+- **Content rating**: All Other App Types; ESRB Teen, PEGI Parental guidance, USK 16+, ClassInd 16+, others 12+.
+- **Data safety**: App activity > Other actions, collected and shared, required, for app functionality: game
+  titles go to the cover databases. Encrypted in transit, no account. A build that sends more changes this form.
+
+Left before review: the store listing's screenshots (the dashboard's last open item), Android TV as a form
+factor, and a closed test, which production needs with 12 testers for 14 days. The Play build must not ask
+Steam for adult-only games in Giveaways (`giveaways/offer_feed.cpp`), which the rating answers rule out.
 
 ```sh
 # OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD name the upload key here
