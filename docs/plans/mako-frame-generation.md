@@ -44,9 +44,12 @@ a hash only proves which file it is. In order of preference:
 - Else the host runs only in a sandbox: no network, no home folder, the GPU and the passed frames alone.
   The GPU driver stays reachable from it. The setting says that it is closed software.
 
-Either way openSU pins the exact files by SHA-256 and refuses any other, so a file replaced later on the
-author's page is never run; a newer version comes with an openSU release, after the same look. The player left the
-choice to the project (2026-12-22).
+Either way openSU runs only files whose SHA-256 is on its list of approved versions, so a file replaced later on
+the author's page is never run. The player wants to be able to update it (2026-12-22), so the list is not
+built into openSU: it is a small signed file in openSU's own repository, read when the setting is opened and at
+the update check. A new version is looked at as the first one was, then added, and openSU offers Update; one taken
+off the list is no longer used. An unsigned or older list than the last one seen is refused. The player left the
+rest of the choice to the project.
 
 ## Steps
 
@@ -57,4 +60,4 @@ choice to the project (2026-12-22).
    Ally and Fedora.
 3. If it is clearly better than `flow` for a player without Lossless Scaling: find out whether our own code can
    run the model, then a synthesizer in the fork, the fork's pacing unchanged.
-4. A third choice in the frame generation setting, with its Download button.
+4. A third choice in the frame generation setting, with its Download and Update buttons.
