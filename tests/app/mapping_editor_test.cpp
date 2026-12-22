@@ -353,8 +353,9 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                                                               "Frequent shortcuts", "Mouse"},
            "in tabs: a button sends buttons or keys or aims with the gyro, and only a chord "
            "performs an action");
-    expect(rig.page.picker().choices.size() ==
-                   18 + input::bindableKeys().size() + app::frequentShortcuts().size() + 1 &&
+    expect(rig.page.picker().choices.size() == 18 + input::bindableKeys().size() +
+                                                   app::frequentShortcuts().size() +
+                                                   input::mouseButtons.size() + 1 &&
                onTabShown(rig.page) == 18 && reachable(rig.page) == 18,
            "a tile per pad button, Nothing and Select + Start on the first, every one reachable");
     rig.editor.act(Button::R1);
