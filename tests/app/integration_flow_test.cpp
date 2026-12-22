@@ -427,7 +427,7 @@ void wizardCopiesASignIn(const fs::path& root) {
                     taken.push_back(std::string{app::name(store)} + " from Heroic");
                 },
             .take =
-                [&taken](app::Store store, std::string given) {
+                [&taken](app::Store store, const std::string& given) {
                     taken.push_back(std::string{app::name(store)} + " " + given);
                 }}};
     const auto lastAsk = [&asked]() -> Ask& {

@@ -49,10 +49,11 @@ bool LicenceAgreements::accept(std::string_view appId, const std::vector<Eula>& 
         return false;
     }
     for (const Eula& eula : eulas) {
-        if (!devTools_.evaluate("SteamClient.Apps.MarkEulaAccepted(" + app + "," +
-                                    json(eula.id).dump() + "," + std::to_string(eula.version) + ")",
-                                error)) {
-            error = "Steam did not record the licence agreement: " + error;
+        std::string call{"SteamClient.Apps.MarkEulaAccepted("};
+        call.append(app).append(",").append(json(eula.id).dump()).append(",");
+        call.append(std::to_string(eula.version)).append(")");
+        if (!devTools_.evaluate(call, error)) {
+            error.insert(0, "Steam did not record the licence agreement: ");
             return false;
         }
         lucent::info("steam", "player accepted {} for {}", eula.id, app);

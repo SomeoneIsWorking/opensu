@@ -269,11 +269,11 @@ void IntegrationWizard::serviceCopy() {
                      true);
         return;
     }
-    if (store_) {
+    if (const std::optional<Store> store = store_) {
         copying_.reset();
         arrival_.reset();
         closeFrom(pagePrefix);
-        hooks_.take(*store_, std::move(*answer->first));
+        hooks_.take(*store, std::move(*answer->first));
         return;
     }
     signingIn_ = true;
@@ -284,6 +284,7 @@ void IntegrationWizard::run(const std::string& id, int step) {
     if (step != 0) {
         return;
     }
+    const std::optional<Store> store = store_;
     if (id == kindFumaroleId) {
         chooseFumarole();
     } else if (id == kindClientId) {
@@ -306,12 +307,12 @@ void IntegrationWizard::run(const std::string& id, int step) {
         signingIn_ = true;
         fumarole_.start(FumaroleSignIn::Way::FromSteam);
         hooks_.toast("Signing in with this PC's Steam login", false);
-    } else if (id == loginPageId && store_) {
+    } else if (id == loginPageId && store) {
         closeFrom(pagePrefix);
-        hooks_.signIn(*store_);
-    } else if (id == loginHeroicId && store_) {
+        hooks_.signIn(*store);
+    } else if (id == loginHeroicId && store) {
         closeFrom(pagePrefix);
-        hooks_.takeFromHeroic(*store_);
+        hooks_.takeFromHeroic(*store);
     } else if (id.starts_with(loginCopyPrefix)) {
         copyFrom(id.substr(loginCopyPrefix.size()));
     }

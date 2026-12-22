@@ -104,7 +104,7 @@ class PanelFlow {
     void serviceLaunchLicence();
     /// Puts up the licence question about `title`, saying `text`; `answer` takes the choice.
     void askLicence(const std::string& title, const std::string& text,
-                    std::function<void(bool)> answer);
+                    const std::function<void(bool)>& answer);
     /// Tells how an update or uninstall ended; a done one reloads the catalog.
     void workEnded(const InstallJob::Report& report, Installs::Work work);
 

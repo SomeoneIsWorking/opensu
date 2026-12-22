@@ -157,7 +157,7 @@ void PanelFlow::presentEula() {
 }
 
 void PanelFlow::askLicence(const std::string& title, const std::string& text,
-                           std::function<void(bool)> answer) {
+                           const std::function<void(bool)>& answer) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     std::vector<gpu2d::ui::Dialog::Choice> choices{

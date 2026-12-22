@@ -28,7 +28,7 @@ int main() {
            "profile, watch and the page are read");
     const std::vector<std::string_view> reading{"--watch", "https://a/b", "--watch-text", "x.org"};
     const auto reads = parseOptions(reading);
-    expect(reads && reads->watchText && !options->watchText, "--watch-text is read");
+    expect(reads && reads->watchText && options && !options->watchText, "--watch-text is read");
     expect(opensu::browser::resultLine("{\n\"a\": 1}\n") == "opensu-browser result: { \"a\": 1} \n",
            "a result is one line that says it is one");
     const std::vector<std::string_view> picking{"--pick-image", "x.org"};
