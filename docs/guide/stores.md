@@ -35,7 +35,8 @@ Guide in the shell never reaches Steam, and Big Picture opened any other way is 
 shell put back in front.
 
 Steam's settings open only from its Library tile: Start on the Steam tile, then Configure. The page
-holds Steam's mode, its libraries with free space and games (add one, set the default, remove an
+holds what Steam's games come through (fumarole or the Steam client; a pick asks as adding Steam
+does, and a switch keeps the games installed), the client's mode, its libraries with free space and games (add one, set the default, remove an
 empty one; read-only while Steam is not running) and the folder Steam installs into. Configure on
 the Epic or GOG tile opens that store's own page, its install folder, which follows openSU's
 default install folder until you pick one. Settings › Install folders shows the folder each store

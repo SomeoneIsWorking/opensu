@@ -16,6 +16,7 @@ using settings::SteamUse;
 using ui::RowKind;
 
 constexpr std::string_view prefix = "integrations.";
+constexpr const char* kindId = "integrations.steamKind";
 constexpr const char* modeId = "integrations.steamMode";
 constexpr const char* padsId = "integrations.steamPads";
 /// A Remove row is this and its entry's id.
@@ -80,7 +81,17 @@ template <typename T> ui::Options optionsOf(const std::vector<T>& offered, T now
 std::vector<ui::SettingsRow> IntegrationSettings::steamRows() const {
     std::vector<ui::SettingsRow> rows;
     const settings::Integrations& now = integrations_.current();
-    if (now.steam == SteamUse::Off || now.steam == SteamUse::Fumarole) {
+    if (now.steam == SteamUse::Off) {
+        return rows;
+    }
+    const bool fumarole = now.steam == SteamUse::Fumarole;
+    if (!integrations_.modesOffered().empty()) {
+        rows.push_back(ui::makeRow(kindId, RowKind::Action, "Steam games through",
+                                   fumarole ? "Installs and plays them without the Steam client"
+                                            : "Steam itself installs and starts them",
+                                   fumarole ? "fumarole" : "Steam client"));
+    }
+    if (fumarole) {
         return rows;
     }
     const SteamMode mode = modeOf(now.steam);
@@ -116,7 +127,9 @@ void IntegrationSettings::keep(const settings::IntegrationChoices& choices) {
 void IntegrationSettings::run(const std::string& id, int step) {
     settings::IntegrationChoices choices = integrations_.choices();
     const settings::Integrations& now = integrations_.current();
-    if (id == modeId) {
+    if (id == kindId && step == 0) {
+        switchSteam_();
+    } else if (id == modeId) {
         choices.steamMode = ui::stepped(integrations_.modesOffered(), modeOf(now.steam), step);
         keep(choices);
     } else if (id == padsId) {

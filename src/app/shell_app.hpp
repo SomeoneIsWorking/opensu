@@ -1895,8 +1895,12 @@ class ShellApp final {
                                     return launches_.running();
                                 }}};
     /// Each added integration's rows in Settings: Steam's mode, the Remove rows.
-    IntegrationSettings integrationSettings_{integrations_, shell_.screens().navigator(), [this] {
+    IntegrationSettings integrationSettings_{integrations_, shell_.screens().navigator(),
+                                             [this] {
                                                  applyIntegrations();
+                                             },
+                                             [this] {
+                                                 integrationWizard_.switchSteam();
                                              }};
     /// Settings › Artwork and its key keyboard.
     ArtworkSettings artworkSettings_{

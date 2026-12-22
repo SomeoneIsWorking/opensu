@@ -320,6 +320,32 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
     expect(inForce.current().steam == SteamUse::Fumarole && topId(screens).empty() &&
                toasts.back() == "Steam added through fumarole, signed in as player",
            "a signed-in fumarole adds Steam at once");
+    if (client) {
+        // Configure's switch, both ways, keeping what else is on.
+        inForce.choose(IntegrationChoices{
+            .steam = true, .steamKind = settings::SteamKind::Client, .emulators = true});
+        wizard.switchSteam();
+        screens.frame();
+        expect(topId(screens) == "wizard/steam-kind" &&
+                   inForce.current().steam != SteamUse::Fumarole,
+               "the switch asks first, changing nothing");
+        wizard.run("wizard.kind.fumarole", 0);
+        screens.frame();
+        expect(inForce.current().steam == SteamUse::Fumarole && inForce.current().emulators &&
+                   topId(screens).empty() &&
+                   toasts.back() == "Steam games come through fumarole, signed in as player",
+               "fumarole takes Steam over at once when signed in");
+        wizard.switchSteam();
+        wizard.run("wizard.kind.client", 0);
+        if (topId(screens) == "wizard/steam-mode") {
+            wizard.run("wizard.mode.isolated", 0);
+        }
+        screens.frame();
+        expect(inForce.catalogStores().steam && !inForce.catalogStores().fumarole &&
+                   inForce.current().emulators && topId(screens).empty() &&
+                   toasts.back() == "Steam games come through the Steam client.",
+               "and the client takes it back");
+    }
     fs::remove(root / "wizard-bin" / "account");
 
     wizard.start("lan");
@@ -532,13 +558,24 @@ void steamRowsTakeEffect(const fs::path& root) {
     app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
     test::InterfaceRig screens;
     int changes = 0;
-    app::IntegrationSettings rows{inForce, screens.navigator, [&changes] {
+    int switches = 0;
+    app::IntegrationSettings rows{inForce, screens.navigator,
+                                  [&changes] {
                                       ++changes;
+                                  },
+                                  [&switches] {
+                                      ++switches;
                                   }};
     expect(rows.steamRows().empty(), "no Steam rows while Steam is off");
     inForce.choose(IntegrationChoices{.steam = true, .steamKind = settings::SteamKind::Fumarole});
-    expect(rows.steamRows().empty(), "none through fumarole: there is no client to run");
+    const std::vector<ui::SettingsRow> fumarole = rows.steamRows();
+    expect(fumarole.size() == 1 && fumarole.front().id == "integrations.steamKind" &&
+               fumarole.front().value == "fumarole",
+           "through fumarole: only the switch to the client, which has no mode to run in");
+    rows.run("integrations.steamKind", 0);
+    expect(switches == 1 && changes == 0, "which asks, changing nothing yet");
     inForce.choose(IntegrationChoices{.steam = true});
+    expect(rows.steamRows().front().value == "Steam client", "the client: it says so");
     const std::optional<ui::SettingsRow> mode = rowIn(rows.steamRows(), "integrations.steamMode");
     expect(
         mode && mode->kind == ui::RowKind::Choice && mode->value == "Normal" && !mode->note.empty(),
@@ -570,7 +607,10 @@ void steamRowsTakeEffect(const fs::path& root) {
     session.values().integrations =
         IntegrationChoices{.steam = true, .steamMode = settings::SteamMode::Normal};
     app::IntegrationsInForce sessionForce{session, true, noFumarole, steamHere};
-    app::IntegrationSettings sessionRows{sessionForce, screens.navigator, [] {
+    app::IntegrationSettings sessionRows{sessionForce, screens.navigator,
+                                         [] {
+                                         },
+                                         [] {
                                          }};
     const std::optional<ui::SettingsRow> sessionMode =
         rowIn(sessionRows.steamRows(), "integrations.steamMode");
@@ -587,7 +627,10 @@ void oneModeHasNoChoice(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "one-mode");
     app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
     test::InterfaceRig screens;
-    app::IntegrationSettings rows{inForce, screens.navigator, [] {
+    app::IntegrationSettings rows{inForce, screens.navigator,
+                                  [] {
+                                  },
+                                  [] {
                                   }};
     inForce.choose(IntegrationChoices{.steam = true});
     expect(!rowIn(rows.steamRows(), "integrations.steamMode") &&

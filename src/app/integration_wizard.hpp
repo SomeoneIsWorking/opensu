@@ -83,6 +83,8 @@ class IntegrationWizard final : public ui::RowActions {
     void signInToSteam();
     /// Asks how to sign in to `store`, or opens its page when there is nothing to copy.
     void signInTo(Store store);
+    /// Asks again whether Steam, already added, comes through fumarole or its client.
+    void switchSteam();
     /// Step `step`'s title and rows.
     [[nodiscard]] ui::SettingsCategory page(Step step) const;
     /// A pick on a step's page.
@@ -111,9 +113,11 @@ class IntegrationWizard final : public ui::RowActions {
     void stopCopy();
     /// Takes what a copy's ask brought back.
     void serviceCopy();
-    /// Adds what is staged, closes the steps and says `text`.
     /// Steam through fumarole: added at once when fumarole is signed in, else its sign-in step.
     void chooseFumarole();
+    /// Steam through its client in the staged mode.
+    void finishClient();
+    /// Adds what is staged, closes the steps and says `text`.
     void finish(const std::string& text);
     /// Closes the first open page whose id starts with `id` and every page over it.
     void closeFrom(std::string_view id);
@@ -132,6 +136,8 @@ class IntegrationWizard final : public ui::RowActions {
     bool signInOnly_{false};
     /// The store the sign-in steps are for; nothing for Steam.
     std::optional<Store> store_;
+    /// Steam is already added; the steps change what it comes through.
+    bool switching_{false};
     /// The openSU a copy is asked of, while it is waited for.
     std::optional<lan::Peer> copying_;
     std::stop_source copyStop_;

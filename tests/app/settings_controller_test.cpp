@@ -398,8 +398,13 @@ struct Rig {
     gpu2d::ImageLoader loader;
     ui::IconAtlas icons{{}, loader};
     ui::ScreenImages images{loader, icons};
-    app::IntegrationSettings integrationSettings{inForce, screens.navigator, [this] {
+    int steamSwitches = 0;
+    app::IntegrationSettings integrationSettings{inForce, screens.navigator,
+                                                 [this] {
                                                      controller.refresh();
+                                                 },
+                                                 [this] {
+                                                     ++steamSwitches;
                                                  }};
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
@@ -773,6 +778,14 @@ void pagesFollowTheIntegrations(const fs::path& root) {
            "Configure on Steam's tile opens its page by itself, its install folder on it");
     if (rig.inForce.modesOffered().size() > 1) {
         expect(rig.rowOf("integrations.steamMode").value == "Normal", "its mode heads its page");
+    }
+    if (!rig.inForce.modesOffered().empty()) {
+        expect(rig.rows().front().id == "integrations.steamKind" &&
+                   rig.rows().front().value == "Steam client",
+               "first what Steam's games come through");
+        rig.focus("integrations.steamKind");
+        rig.act(Button::A);
+        expect(rig.steamSwitches == 1, "which asks again when picked");
     }
     rig.configure(library::Source::Epic);
     expect(rig.top() == "store.Epic" && rig.rows().size() == 1 &&

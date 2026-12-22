@@ -58,6 +58,7 @@ void IntegrationWizard::start(std::string_view entry) {
     staged_ = integrations_.choices();
     signingIn_ = false;
     signInOnly_ = false;
+    switching_ = false;
     bool* on = switchOf(staged_, entry);
     if (on == nullptr) {
         return;
@@ -124,7 +125,18 @@ void IntegrationWizard::signInToSteam() {
     staged_ = integrations_.choices();
     signingIn_ = false;
     signInOnly_ = true;
+    switching_ = false;
     show(Step::Login);
+}
+
+void IntegrationWizard::switchSteam() {
+    stopCopy();
+    store_.reset();
+    staged_ = integrations_.choices();
+    signingIn_ = false;
+    signInOnly_ = false;
+    switching_ = true;
+    show(Step::Kind);
 }
 
 ui::SettingsCategory IntegrationWizard::page(Step step) const {
@@ -279,13 +291,13 @@ void IntegrationWizard::run(const std::string& id, int step) {
         const std::vector<SteamMode> modes = integrations_.modesOffered();
         if (integrations_.loginSession() || modes.size() < 2) {
             staged_.steamMode = settings::Integrations::defaultMode(integrations_.loginSession());
-            finish("Steam is added, and it asks for your login when it starts.");
+            finishClient();
         } else {
             show(Step::Mode);
         }
     } else if (id.starts_with(modePrefix)) {
         staged_.steamMode = settings::steamModeOf(std::string_view{id}.substr(modePrefix.size()));
-        finish("Steam is added, and it asks for your login when it starts.");
+        finishClient();
     } else if (id == loginQrId) {
         signingIn_ = true;
         fumarole_.start(FumaroleSignIn::Way::Qr);
@@ -318,11 +330,12 @@ void IntegrationWizard::service() {
     const std::optional<lan::Peer> copied = std::exchange(copying_, std::nullopt);
     arrival_.reset();
     if (result->ok) {
+        const std::string done = switching_ ? "Steam games come through fumarole" : "Steam added";
         if (copied) {
-            finish((signInOnly_ ? "Signed in to Steam" : "Steam added") + std::string{" with "} +
-                   copied->name + "'s sign-in");
+            finish((signInOnly_ ? "Signed in to Steam" : done) + " with " + copied->name +
+                   "'s sign-in");
         } else {
-            finish(signInOnly_ ? result->message : "Steam added. " + result->message);
+            finish(signInOnly_ ? result->message : done + ". " + result->message);
         }
         return;
     }
@@ -343,10 +356,17 @@ void IntegrationWizard::chooseFumarole() {
     staged_.steamKind = SteamKind::Fumarole;
     // A fumarole already signed in needs no sign-in step.
     if (const std::optional<std::string> account = hooks_.fumaroleAccount()) {
-        finish("Steam added through fumarole, signed in as " + *account);
+        finish((switching_ ? "Steam games come through fumarole, signed in as "
+                           : "Steam added through fumarole, signed in as ") +
+               *account);
         return;
     }
     show(Step::Login);
+}
+
+void IntegrationWizard::finishClient() {
+    finish(switching_ ? "Steam games come through the Steam client."
+                      : "Steam is added, and it asks for your login when it starts.");
 }
 
 void IntegrationWizard::finish(const std::string& text) {

@@ -1,4 +1,5 @@
-// integration_settings — each added integration's own rows in Settings: Steam's mode where the
+// integration_settings — each added integration's own rows in Settings: whether Steam comes
+// through fumarole or the Steam client, asked on the wizard's page, then its mode where the
 // build's client has more than one (Normal, Managed and Isolated on a Linux desktop; no Normal in a
 // login session) and, for Isolated, which controllers its sandbox gives Steam, on the Steam page
 // while Steam comes through the client; and a Remove row heading the pages of the integrations with
@@ -23,14 +24,17 @@ class IntegrationSettings {
   public:
     /// A choice was kept: what is in force is put in effect.
     using Changed = std::function<void()>;
+    /// Asks whether Steam comes through fumarole or its client (`IntegrationWizard::switchSteam`).
+    using SwitchSteam = std::function<void()>;
 
     IntegrationSettings(IntegrationsInForce& integrations, gpu2d::ui::Navigator& navigator,
-                        Changed changed)
-        : integrations_{integrations}, navigator_{navigator}, changed_{std::move(changed)} {
+                        Changed changed, SwitchSteam switchSteam)
+        : integrations_{integrations}, navigator_{navigator}, changed_{std::move(changed)},
+          switchSteam_{std::move(switchSteam)} {
     }
 
-    /// Steam's rows: its mode where there is a choice, and Isolated's controllers; none through
-    /// fumarole or while Steam is off.
+    /// Steam's rows: what it comes through where the build has a client, then the client's mode
+    /// where there is a choice, and Isolated's controllers; none while Steam is off.
     [[nodiscard]] std::vector<ui::SettingsRow> steamRows() const;
     /// The row removing the integration entry `entry` (`integrationEntries`).
     [[nodiscard]] static ui::SettingsRow removeRow(std::string_view entry);
@@ -44,6 +48,7 @@ class IntegrationSettings {
     IntegrationsInForce& integrations_;
     gpu2d::ui::Navigator& navigator_;
     Changed changed_;
+    SwitchSteam switchSteam_;
 };
 
 } // namespace opensu::app
