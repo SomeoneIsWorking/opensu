@@ -20,3 +20,14 @@ Also disliked, 2026-12-22: the green Add tiles.
 Seen on Fedora, 2026-12-22: the default theme's accent is a gray (`#4D4655`,
 `src/theme/interface_theme.hpp`), so focus, switches and sliders are gray; menus and Settings are white
 rows on near-white; colour comes only from the games' and consoles' tiles.
+
+## Design (drawn 2026-12-22, shown to the player)
+
+- The accent is the cyan to violet the focus ring already has, on every focused row, switch and slider;
+  a focused row is filled with it, not outlined in gray.
+- Rows of a page share one card with thin lines between them, not a white box each.
+- Settings' categories each have a coloured icon; menu rows have icons; a game's menu is headed by its art.
+- The ground is a soft wash of colour. With "Colour from the game" it and the accent come from the
+  focused game's art.
+- Add is a dashed outline in the accent colour with a plus, no filled green tile.
+- Dark and light both, through the theme's tokens, so a player's theme can set them.
