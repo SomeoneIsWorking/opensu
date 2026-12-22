@@ -39,8 +39,18 @@ What counts as a television is SDL's `SDL_IsTV`: the television UI mode and a fe
 ## Web pages
 
 Nothing in the Android package opens a web page (`app::defaultBrowser` is empty, `hasWebBrowser` is false), so what
-leads to one is not offered: Choose artwork has no Search the web, a giveaway says to claim it on the store's website
-instead of showing Claim, and Settings > Artwork has Enter a key without Connect SteamGridDB. Not yet seen on a device.
+leads to one is not offered: Choose artwork has no Search the web, and Settings > Artwork has Enter a key without
+Connect SteamGridDB (both seen on the tablet, 0.7.2-498). Giveaways has no tile on Android, which offers no store.
+
+## Seen on the tablet (0.7.2-498, 2026-12-22, the GitHub APK)
+
+Left for the launcher and reopened five times, openSU drew a whole, live frame each time (the lost surface), and About
+shows the policy's address in full. Still wrong there, most of it for a TV too:
+
+- A remote's keys turn the prompts into a keyboard's (Esc, Enter), and Choose artwork puts Match a different game on
+  F and Connect SteamGridDB on Y, which a remote has not.
+- About's Updates row names the system and Flatpaks, and its data folder GOG installs; Android has none of them.
+- With three rows on Home, the scroll bar runs into the Search prompt, and the first column nearly touches the edge.
 
 ## The Vulkan floor
 
