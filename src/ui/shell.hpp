@@ -49,6 +49,7 @@
 #include "screen_stack.hpp"
 #include "shelf_tiles.hpp"
 #include "showcase.hpp"
+#include "wall.hpp"
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
@@ -174,6 +175,8 @@ class Shell {
     [[nodiscard]] bool showsBars() const {
         return !home_->drawsBars() || screens_.navigator().pagesVisible() || gameInView();
     }
+    /// How large the tiles are in the styles that take it, on iiSU's icon size scale.
+    void setIconSize(int level);
     /// iiSU's style, for the layouts it has.
     [[nodiscard]] HomeGrid& grid() noexcept {
         return grid_;
@@ -378,6 +381,7 @@ class Shell {
     }
     /// The breadcrumb trail the top bar shows.
     void setTrail(Trail trail) {
+        home().setTrail(trail);
         hud_.setTrail(std::move(trail));
     }
     void setBattery(std::optional<device::BatteryStatus> battery) noexcept {
@@ -439,6 +443,7 @@ class Shell {
     ShelfTiles shelf_{images_};
     HomeGrid grid_;
     Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_};
+    Wall wall_{shelf_, text_, icons_, consoleArt_, images_};
     /// The style in force: one of those above.
     HomeStyle* home_{&grid_};
     HomeDock dock_{prompts_, text_, icons_};

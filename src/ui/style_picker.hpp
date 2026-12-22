@@ -56,6 +56,7 @@ class StylePicker final : public gpu2d::ui::Widget {
     void lookAt(std::size_t index);
     void paintIisu(gpu2d::ui::Painter& painter, const Rect& box) const;
     void paintShowcase(gpu2d::ui::Painter& painter, const Rect& box) const;
+    void paintWall(gpu2d::ui::Painter& painter, const Rect& box) const;
     /// Cover `index`, or a plain block while there is none.
     void paintCover(gpu2d::ui::Painter& painter, std::size_t index, const Rect& box,
                     float radius) const;

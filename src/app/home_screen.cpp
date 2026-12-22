@@ -61,7 +61,7 @@ std::unique_ptr<gpu2d::ui::Widget> HomeScreen::build(const gpu2d::ui::Theme& /*t
 }
 
 gpu2d::ui::Screen::BackReply HomeScreen::back(gpu2d::ui::ActContext& /*context*/) {
-    if (!inGame()) {
+    if (!inGame() && !style_().back()) {
         call(hooks_.back);
     }
     return BackReply::Stay;

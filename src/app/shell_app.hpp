@@ -321,6 +321,8 @@ class ShellApp final {
     /// A Guide place: `section`'s shelf, with the pages closed and out of any search or folder. The
     /// menu is still on the stack, so `clickSection`'s check would refuse.
     void goToSection(const library::Tab& tab);
+    /// `folder`'s games, opened in Library from wherever the shell is.
+    void goToFolder(const library::Folder& folder);
     void actOn(gamepad::Button button);
     /// B on Home: out of the search or the folder, else ESC opens the Guide menu.
     void backOnHome();
@@ -365,6 +367,8 @@ class ShellApp final {
     /// The games running now, which lead every list: the launch here; a paired openSU's come with
     /// plan 308.
     [[nodiscard]] library::RunningGames runningGames() const;
+    /// The pages shown flat: the player's, and Library where the style lists its folders.
+    [[nodiscard]] library::FlatPages flatPages() const;
     /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
     [[nodiscard]] library::RowedShelf shelfShown();
     /// Shows the shelf the browser is on, focusing `focus`.
@@ -375,6 +379,8 @@ class ShellApp final {
     void applyVersions();
     /// The chrome the shelf's cards, title and status show, after either shelf update.
     void finishShelf(const settings::Settings& chosen);
+    /// Library's folders as the filters leave them, and which are open, for a style that lists them.
+    [[nodiscard]] ui::HomeStyle::Places placesListed() const;
     /// The folder open now as the tile that stands for it, or nothing in a section.
     [[nodiscard]] std::optional<library::ShelfItem> folderCard() const;
     /// Opens a console, a launcher or the combined library on its games.

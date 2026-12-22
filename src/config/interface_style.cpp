@@ -8,6 +8,8 @@ std::string_view key(InterfaceStyle style) noexcept {
         return "iisu";
     case InterfaceStyle::Showcase:
         return "showcase";
+    case InterfaceStyle::Wall:
+        return "wall";
     }
     return "iisu";
 }
@@ -27,6 +29,8 @@ std::string_view label(InterfaceStyle style) noexcept {
         return "iiSU";
     case InterfaceStyle::Showcase:
         return "Showcase";
+    case InterfaceStyle::Wall:
+        return "Wall";
     }
     return "iiSU";
 }
@@ -37,6 +41,8 @@ std::string_view summary(InterfaceStyle style) noexcept {
         return "tiles over a dock";
     case InterfaceStyle::Showcase:
         return "the game's art fills the screen";
+    case InterfaceStyle::Wall:
+        return "covers edge to edge";
     }
     return "tiles over a dock";
 }

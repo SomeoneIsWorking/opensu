@@ -162,12 +162,30 @@ third and stands the name and the rows under it.
 - Other pages (Library, a folder, a search) show what they hold by kind, each kind wrapping in lines.
 - The game without wide art was judged on real ROM covers in a still made outside the product.
 
+## Wall as built
+
+- Library is every game, as drawn ("All games"): its folders, consoles and stores are in the sidebar, so
+  they are not tiles too. Giveaways and the add tiles stay after the games.
+- The sidebar's icons are the drawing's: one each for the consoles and the stores, which A opens in
+  place once the names show. Settings is at the foot; with a finger the Guide menu is over it.
+- Its open form is not in the drawing: names and counts over the covers, which dim a little.
+- A on a cover opens its details as in iiSU's style, since no Play button is in view.
+- Up from the first row reaches Search and the sort; the sort opens the Layout panel. A filter in force
+  stands after the count.
+- The caption says what is in the game's way (not installed, an update), else when it was played; a
+  long name takes two lines.
+- The ground is the focused game's wide art where there is any on disk, else its cover, blurred. Wall
+  downloads none for it, as the blur leaves only colour.
+- "Cover size" is iiSU's icon size: the default makes the drawing's seven columns.
+- A window under 480 dp wide has no sidebar beside the covers; a button on the line opens it.
+- White words on a dark ground in every theme, as Showcase; no corner prompts or badges.
+
 ## The style picker
 
 Settings › Appearance starts with a card of the styles as small pictures, drawn as it runs from the
 covers of the games played last and one wide picture, the chosen one outlined. Left and Right look, A
 chooses. The Layout panel has the same choice as a plain row. The rows of iiSU's style (Library layout,
-Icon size, Home layout, Pin navigation bar) show with it alone.
+Home layout, Pin navigation bar) show with it alone, and Icon size with it and, as Cover size, with Wall.
 
 ## Phases
 
@@ -191,5 +209,7 @@ Icon size, Home layout, Pin navigation bar) show with it alone.
   Home, its rows, buttons and sections, Library and the Layout panel. Left for Showcase: a light theme,
   a finger, a tall screen, 1280 x 800, and iiSU's frames against those from before the seam. Then Wall
   and Split.
+- 2026-12-22: Wall is written: the style, its sidebar and line, its picture in the picker, and focused
+  tests. Not looked at in the product yet. Then Showcase's and iiSU's frames above, and Split.
 - 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
   them. Its before and after frames are still to be compared.

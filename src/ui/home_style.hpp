@@ -15,6 +15,7 @@
 
 #include "artwork/steamgriddb.hpp"
 #include "artwork/wide_art.hpp"
+#include "breadcrumbs.hpp"
 #include "device/battery.hpp"
 #include "home_dock.hpp"
 #include "home_layout.hpp"
@@ -76,6 +77,10 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
             Menu,
             /// Goes to `tab`.
             Tab,
+            /// Opens `folder` in Library.
+            Folder,
+            /// Opens the page's layout, sort and filters.
+            Sort,
             Settings,
             Search,
             Back,
@@ -85,6 +90,16 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         };
         Kind kind{Kind::Tile};
         library::Tab tab{};
+        std::optional<library::Folder> folder{};
+    };
+    /// Library's folders, for a style that lists them beside the tiles, those open from the tab
+    /// inwards, and what the games are sorted by.
+    struct Places {
+        std::vector<library::Folder> folders{};
+        std::vector<library::Folder> open{};
+        std::string sort{};
+
+        bool operator==(const Places&) const = default;
     };
 
     /// The tiles are the shelf's, which every style shares.
@@ -107,6 +122,11 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     virtual void setSection(const library::Tab& tab) = 0;
     virtual void setTabs(const std::vector<DockTab>& /*tabs*/) {
     }
+    virtual void setPlaces(const Places& /*places*/) {
+    }
+    /// Where the shell is, as the top bar's trail says it.
+    virtual void setTrail(const Trail& /*trail*/) {
+    }
     virtual void setStatus(const Status& /*status*/) {
     }
     virtual void setTouch(const Touch& /*touch*/) {
@@ -119,6 +139,11 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     }
     /// Whether it shows the shelf in rows (`library::visibleRows`).
     [[nodiscard]] virtual bool showsRows() const {
+        return false;
+    }
+    /// Whether it lists Library's folders beside the tiles (`setPlaces`), so Library shows its
+    /// games alone.
+    [[nodiscard]] virtual bool listsFolders() const {
         return false;
     }
     /// The shelf was replaced: focuses tile `focus` and plays the entrance.
@@ -152,6 +177,10 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     /// What a press does now.
     [[nodiscard]] virtual Press pressed() const {
         return {};
+    }
+    /// Back from the style's own controls to the tiles; false when it is on them.
+    virtual bool back() {
+        return false;
     }
     /// Whether spot `index` is a tile, with a menu of its own.
     [[nodiscard]] virtual bool isTile(std::size_t /*index*/) const {

@@ -37,10 +37,15 @@ constexpr float pictureRadius = 12.0f;
 constexpr std::size_t iisuColumns = 6;
 constexpr std::size_t iisuTiles = 12;
 constexpr std::size_t showcaseCovers = 6;
+constexpr std::size_t wallColumns = 7;
+constexpr std::size_t wallCovers = 14;
+/// As many covers as any preview shows.
+constexpr std::size_t mostCovers = std::max({iisuTiles, showcaseCovers, wallCovers});
 
 constexpr Colour iisuGround = unpack(0xe9e7f2);
 constexpr Colour iisuBlock = unpack(0xc9c5dc);
 constexpr Colour showcaseGround = unpack(0x0a121e);
+constexpr Colour wallGround = unpack(0x120e1d);
 constexpr float shadeFrom = 0.35f;
 
 } // namespace
@@ -60,7 +65,7 @@ PreviewArt previewArtOf(const std::vector<library::Game>& games,
         if (std::ranges::find(art.covers, game->artwork) == art.covers.end()) {
             art.covers.push_back(game->artwork);
         }
-        if (art.covers.size() == iisuTiles) {
+        if (art.covers.size() == mostCovers) {
             break;
         }
     }
@@ -240,6 +245,9 @@ void StylePicker::paint(tk::Painter& painter) const {
         case InterfaceStyle::Showcase:
             paintShowcase(painter, box);
             break;
+        case InterfaceStyle::Wall:
+            paintWall(painter, box);
+            break;
         }
         const RoundRect shape{box, box.height * pictureRadius / drawnHeight};
         const float width = painter.px(outline);
@@ -317,6 +325,23 @@ void StylePicker::paintShowcase(tk::Painter& painter, const Rect& box) const {
         paintCover(painter, i,
                    Rect{box.x + (8.0f + 24.0f * static_cast<float>(i)) * unit,
                         box.bottom() - 36.0f * unit, 20.0f * unit, 30.0f * unit},
+                   3.0f * unit);
+    }
+}
+
+void StylePicker::paintWall(tk::Painter& painter, const Rect& box) const {
+    const float unit = box.height / drawnHeight;
+    painter.canvas.fillRoundRect(onCanvas(box), pictureRadius * unit, painter.fade(wallGround));
+    const float gap = 3.0f * unit;
+    const float left = box.x + 14.0f * unit;
+    const float width = (box.right() - left - gap * static_cast<float>(wallColumns)) /
+                        static_cast<float>(wallColumns);
+    const float height = (box.height - 3.0f * gap) * 0.5f;
+    for (std::size_t i = 0; i < wallCovers; ++i) {
+        const std::size_t row = i / wallColumns;
+        paintCover(painter, i,
+                   Rect{left + static_cast<float>(i % wallColumns) * (width + gap),
+                        box.y + gap + static_cast<float>(row) * (height + gap), width, height},
                    3.0f * unit);
     }
 }

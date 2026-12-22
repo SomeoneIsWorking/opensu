@@ -48,8 +48,10 @@ class ShelfOptions {
         : preferences_{preferences}, hooks_{std::move(hooks)} {
     }
 
-    /// Whether the interface style takes the layouts, the icon size and the pin: iiSU's.
+    /// Whether the interface style takes the layouts and the pin: iiSU's.
     [[nodiscard]] bool tiled() const;
+    /// Whether it takes the icon size: iiSU's tiles, Wall's covers.
+    [[nodiscard]] bool sized() const;
 
     // Each row, `note` under its label.
     [[nodiscard]] ui::SettingsRow style() const;
@@ -66,7 +68,7 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow hiddenOnly(std::string note = {}) const;
 
     /// The rows that do something on `section`: with iiSU's style Home's layout there, Library's
-    /// and its pin elsewhere.
+    /// and its pin elsewhere; the icon size where the style takes it.
     [[nodiscard]] std::vector<ui::SettingsRow> rowsFor(library::Section section) const;
 
     /// Acts on row `id`, `step` places on; false when it is not one of these rows.

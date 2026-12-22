@@ -249,7 +249,11 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     page.rows.push_back(interfaceThemes_.gameColoursRow());
     if (shelf_.tiled()) {
         page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
+    }
+    if (shelf_.sized()) {
         page.rows.push_back(shelf_.iconSize("How large the shelf's tiles are"));
+    }
+    if (shelf_.tiled()) {
         page.rows.push_back(shelf_.homeLayout("How Home lays out its tiles"));
         page.rows.push_back(shelf_.pin("Keep the dock up on Library"));
     }

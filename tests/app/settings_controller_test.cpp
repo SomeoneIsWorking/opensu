@@ -923,6 +923,12 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     expect(!listed("layout") && !listed("homeLayout") && !listed("iconSize") && !listed("pinDock"),
            "the rows of iiSU's style go with it");
     expect(rig.focused() == "interfaceStyle", "the focus stays on the styles");
+    rig.act(Button::Right);
+    rig.act(Button::A);
+    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Wall &&
+               rig.rowOf("iconSize").label == "Cover size" && !listed("homeLayout"),
+           "Wall takes the icon size alone, for its covers");
+    rig.act(Button::Left);
     rig.act(Button::Left);
     rig.act(Button::A);
     expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Iisu && listed("homeLayout"),

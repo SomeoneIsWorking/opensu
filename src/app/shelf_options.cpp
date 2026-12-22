@@ -38,6 +38,10 @@ bool ShelfOptions::tiled() const {
     return preferences_.values().interfaceStyle == config::InterfaceStyle::Iisu;
 }
 
+bool ShelfOptions::sized() const {
+    return tiled() || preferences_.values().interfaceStyle == config::InterfaceStyle::Wall;
+}
+
 ui::SettingsRow ShelfOptions::style() const {
     ui::SettingsRow row = ui::makeChoice(std::string{optionStyleId}, "Interface style", {},
                                          ui::optionsOf(config::allInterfaceStyles,
@@ -72,7 +76,8 @@ ui::SettingsRow ShelfOptions::homeLayout(std::string note) const {
 }
 
 ui::SettingsRow ShelfOptions::iconSize(std::string note) const {
-    return ui::makeSlider(std::string{optionIconSizeId}, "Icon size", std::move(note),
+    return ui::makeSlider(std::string{optionIconSizeId}, tiled() ? "Icon size" : "Cover size",
+                          std::move(note),
                           ui::SliderRange{.level = preferences_.values().iconSize,
                                           .low = settings::minIconSize,
                                           .high = settings::maxIconSize});
@@ -122,10 +127,12 @@ std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) con
     rows.push_back(style());
     if (tiled()) {
         rows.push_back(section == library::Section::Home ? homeLayout() : layout());
+    }
+    if (sized()) {
         rows.push_back(iconSize());
-        if (section != library::Section::Home) {
-            rows.push_back(pin());
-        }
+    }
+    if (tiled() && section != library::Section::Home) {
+        rows.push_back(pin());
     }
     rows.push_back(sort());
     rows.push_back(installedFirst());

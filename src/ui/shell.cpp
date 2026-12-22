@@ -92,6 +92,8 @@ bool Shell::setStyle(config::InterfaceStyle style) {
     HomeStyle* next = &grid_;
     if (style == config::InterfaceStyle::Showcase) {
         next = &showcase_;
+    } else if (style == config::InterfaceStyle::Wall) {
+        next = &wall_;
     }
     if (next == home_) {
         return false;
@@ -103,6 +105,13 @@ bool Shell::setStyle(config::InterfaceStyle style) {
     home().setTabs(tabs_);
     frameGrid();
     return true;
+}
+
+void Shell::setIconSize(int level) {
+    if (grid_.iconSize() != level) {
+        grid_.setIconSize(level);
+    }
+    wall_.setIconSize(level);
 }
 
 void Shell::recolour() {

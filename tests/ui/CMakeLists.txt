@@ -1,4 +1,4 @@
-foreach(name home_layout grid_focus tile_motion tile_geometry rail_layout showcase_layout)
+foreach(name home_layout grid_focus tile_motion tile_geometry rail_layout showcase_layout wall_layout)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE opensu::grid)
     opensu_warnings(${name}_test)
@@ -67,6 +67,11 @@ add_executable(showcase_test showcase_test.cpp)
 target_link_libraries(showcase_test PRIVATE opensu::ui)
 opensu_warnings(showcase_test)
 add_test(NAME showcase COMMAND showcase_test)
+
+add_executable(wall_test wall_test.cpp)
+target_link_libraries(wall_test PRIVATE opensu::ui)
+opensu_warnings(wall_test)
+add_test(NAME wall COMMAND wall_test)
 
 add_executable(cover_formats_test cover_formats_test.cpp)
 target_link_libraries(cover_formats_test PRIVATE gpu2d::image)

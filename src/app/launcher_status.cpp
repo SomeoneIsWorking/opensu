@@ -78,6 +78,7 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::Exit:
     case ui::Icon::MonitorDown:
     case ui::Icon::Minimise:
+    case ui::Icon::Store:
     case ui::Icon::Stream:
     case ui::Icon::QuickSliders:
     case ui::Icon::QuickSound:

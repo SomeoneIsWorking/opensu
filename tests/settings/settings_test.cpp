@@ -360,6 +360,10 @@ void interfaceStyle(const fs::path& root) {
     Settings saved;
     saved.interfaceStyle = InterfaceStyle::Showcase;
     std::string error;
+    saved.interfaceStyle = InterfaceStyle::Wall;
+    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Wall,
+           "Wall is kept");
+    saved.interfaceStyle = InterfaceStyle::Showcase;
     expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Showcase,
            "the chosen style stays");
     write(file, R"({"interfaceStyle": "cinema"})");

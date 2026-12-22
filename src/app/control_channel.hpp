@@ -90,7 +90,7 @@ struct ShellSnapshot {
     std::string section{"home"};
     /// The dock's tabs in order, spelt as `section` is, joined by ",".
     std::string tabs{"home,library"};
-    /// The interface style: "iisu" or "showcase".
+    /// The interface style: "iisu", "showcase" or "wall".
     std::string interfaceStyle{"iisu"};
     /// How Library lays out its tiles: "standard", "xmb" or "carousel".
     std::string libraryMode{"standard"};

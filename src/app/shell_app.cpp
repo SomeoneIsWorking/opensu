@@ -289,9 +289,7 @@ void ShellApp::applyLayout() {
         grid.setLibraryMode(chosen.libraryMode);
     }
     shell_.dock().setPinLibrary(chosen.pinLibraryDock);
-    if (grid.iconSize() != chosen.iconSize) {
-        grid.setIconSize(chosen.iconSize);
-    }
+    shell_.setIconSize(chosen.iconSize);
     shell_.setTheme(interfaceThemeSettings_.current());
     shell_.setGameColours(interfaceThemeSettings_.gameColours());
     grid.setHomeMode(interfaceThemeSettings_.homeMode(settings_.homeMode));
@@ -353,6 +351,14 @@ void ShellApp::pressHome() {
         break;
     case Kind::Tab:
         goToSection(press.tab);
+        break;
+    case Kind::Folder:
+        if (press.folder) {
+            goToFolder(*press.folder);
+        }
+        break;
+    case Kind::Sort:
+        openShelfPanel();
         break;
     case Kind::Settings:
         settingsScreen_.open();
@@ -558,11 +564,22 @@ library::RunningGames ShellApp::runningGames() const {
     return running;
 }
 
+library::FlatPages ShellApp::flatPages() const {
+    library::FlatPages flat = preferences_.values().view.flat;
+    const std::string library = library::key(library::Tab{library::Section::Library});
+    if (shell_.home().listsFolders() && !flat.contains(library)) {
+        flat.toggle(library);
+    }
+    return flat;
+}
+
 library::RowedShelf ShellApp::shelfShown() {
     const settings::Settings& chosen = preferences_.values();
-    const auto shown = [this, &chosen](auto query) {
-        return query(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                     chosen.hidden, chosen.home, chosen.folders, runningGames());
+    library::ViewOptions view = chosen.view;
+    view.flat = flatPages();
+    const auto shown = [this, &chosen, &view](auto query) {
+        return query(browser_, games_, sources_, libraryAdditions_.tiles(), view, chosen.hidden,
+                     chosen.home, chosen.folders, runningGames());
     };
     library::RowedShelf shelf =
         shell_.home().showsRows()
@@ -599,6 +616,9 @@ void ShellApp::finishShelf(const settings::Settings& chosen) {
             .label = folder == nullptr ? std::string{library::label(tab.section)} : folder->name});
     }
     shell_.setTabs(std::move(tabs));
+    if (shell_.home().listsFolders()) {
+        shell_.home().setPlaces(placesListed());
+    }
     if (shell_.dock().section() != browser_.tab()) {
         shell_.setSection(browser_.tab(), false);
     }
@@ -610,6 +630,21 @@ void ShellApp::finishShelf(const settings::Settings& chosen) {
     std::ranges::copy(covers_.pendingGames(), std::back_inserter(downloading));
     shell_.shelf().setArtworkDownloading(downloading);
     details_.refresh();
+}
+
+ui::HomeStyle::Places ShellApp::placesListed() const {
+    const settings::Settings& chosen = preferences_.values();
+    ui::HomeStyle::Places places{.open = browser_.path(),
+                                 .sort = std::string{library::label(chosen.view.sort)}};
+    const library::LibraryView view =
+        library::applyOptions(games_, sources_, chosen.view, chosen.hidden);
+    for (const library::ShelfItem& item :
+         library::libraryShelf(view.games, view.sources, {}, chosen.folders)) {
+        if (std::optional<library::Folder> folder = library::folderOf(item)) {
+            places.folders.push_back(std::move(*folder));
+        }
+    }
+    return places;
 }
 
 std::optional<library::ShelfItem> ShellApp::folderCard() const {
@@ -1248,6 +1283,11 @@ void ShellApp::goToSection(const library::Tab& tab) {
     }
 }
 
+void ShellApp::goToFolder(const library::Folder& folder) {
+    goToSection(library::Tab{library::Section::Library});
+    openFolder(folder);
+}
+
 void ShellApp::handleGameKeys() {
     if (GameOverlay* overlay = gameScreen_.overlay()) {
         // The watcher is for a game that has the keyboard; otherwise the shell's window keys are
@@ -1877,6 +1917,10 @@ void ShellApp::toggleFlat() {
     const std::string focused =
         home.focusedGame() != nullptr ? home.focusedGame()->id : std::string{};
     const std::string page = browser_.page();
+    // Library's folders are beside the tiles in a style that lists them.
+    if (home.listsFolders() && page == library::key(library::Tab{library::Section::Library})) {
+        return;
+    }
     preferences_.values().view.flat.toggle(page);
     preferences_.save();
     sounds_.play(preferences_.values().view.flat.contains(page) ? audio::Effect::EnterConsolesApps
@@ -2248,7 +2292,7 @@ ui::HintContext ShellApp::hints() const {
         .search = !shell_.gameInView(),
         .layout = !shell_.gameInView(),
         .flatten = !shell_.gameInView() && !search_.searching() && browser_.hasFolders(),
-        .flat = preferences_.values().view.flat.contains(browser_.page()),
+        .flat = flatPages().contains(browser_.page()),
         .pad = shell_.inputDevice().current() == input::Device::Pad,
         .remote = shell_.inputDevice().current() == input::Device::Remote};
 }
@@ -2349,8 +2393,7 @@ void ShellApp::publishSnapshot() {
         next.breadcrumb += (next.breadcrumb.empty() ? "" : " > ") + crumb.label;
     }
     next.iconSize = static_cast<std::size_t>(shell_.grid().iconSize());
-    next.shelfFlat =
-        browser_.hasFolders() && preferences_.values().view.flat.contains(browser_.page());
+    next.shelfFlat = browser_.hasFolders() && flatPages().contains(browser_.page());
     next.shelf = browser_.folder() ? library::key(*browser_.folder()) : next.section;
     next.focusIndex = home.focusIndex();
     next.page = static_cast<std::size_t>(std::max(home.page(), 0));
