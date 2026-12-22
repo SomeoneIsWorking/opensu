@@ -17,7 +17,8 @@ from pathlib import Path
 def run(
     gamescope: Path, probe: Path, client: str, links: int, settle: float, between: float
 ) -> list[tuple[int, ...]]:
-    """Each link's frames, and those after it asked for another size, from a new Gamescope showing `client`."""
+    """Each link's frames, and those after it asked for another size, from a new Gamescope
+    showing `client`."""
     ready, tell = os.pipe()
     stage = subprocess.Popen(
         [gamescope, "--backend", "headless", "-W", "1280", "-H", "720", "-r", "60",
@@ -35,7 +36,9 @@ def run(
         counts = []
         for link in range(links):
             time.sleep(between if link else 0)
-            counted = subprocess.run([probe, socket, "700"], capture_output=True, text=True, check=True)
+            counted = subprocess.run(
+                [probe, socket, "700"], capture_output=True, text=True, check=True
+            )
             counts.append(tuple(int(count) for count in counted.stdout.split()[-2:]))
         return counts
     finally:
@@ -44,19 +47,33 @@ def run(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("gamescope", type=Path, help="the Gamescope to run")
     parser.add_argument("probe", type=Path, help="the built stage_frames")
-    parser.add_argument("--client", default="xmessage -geometry 464x406 still", help="the window's command")
+    parser.add_argument(
+        "--client", default="xmessage -geometry 464x406 still", help="the window's command"
+    )
     parser.add_argument("--links", type=int, default=5, help="links made to each Gamescope")
     parser.add_argument("--stages", type=int, default=3, help="Gamescopes started")
-    parser.add_argument("--settle", type=float, default=2.0, help="seconds between the start and the first link")
-    parser.add_argument("--between", type=float, default=0.0, help="seconds between one link's end and the next")
+    parser.add_argument(
+        "--settle", type=float, default=2.0, help="seconds between the start and the first link"
+    )
+    parser.add_argument(
+        "--between", type=float, default=0.0, help="seconds between one link's end and the next"
+    )
     options = parser.parse_args()
     missed = 0
     for stage in range(options.stages):
-        counts = run(options.gamescope, options.probe, options.client, options.links, options.settle,
-                     options.between)
+        counts = run(
+            options.gamescope,
+            options.probe,
+            options.client,
+            options.links,
+            options.settle,
+            options.between,
+        )
         missed += sum(min(count) == 0 for count in counts)
         print(f"Gamescope {stage}: {counts}", flush=True)
     print("every link got a frame" if missed == 0 else f"{missed} links got no frame")

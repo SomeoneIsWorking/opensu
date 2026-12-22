@@ -14,7 +14,7 @@ folder openSU updates itself in (tools/check/versioned.py), with the menu entry 
 too (tools/check/shortcut.py); `--destdir` stages a plain tree instead, as a package does.
 `--platform windows` builds on a Windows host with clang-cl and vcpkg (tools/check/windows.py),
 `--platform macos` on an Apple silicon Mac with Xcode's Clang and vcpkg (tools/check/macos.py).
-`--jobs` caps the compilers and clang-tidy processes that run at once. On Linux the tree links with
+`--jobs` caps the compilers, clang-tidy processes and tests that run at once. On Linux the tree links with
 lld and keeps line tables only (`--debug-info full` for a debugger's build).
 """
 
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         "--jobs",
         type=int,
         default=cmake.DEFAULT_JOBS,
-        help="compilers and clang-tidy processes run at once (default: one per core)",
+        help="compilers, clang-tidy processes and tests run at once (default: one per core)",
     )
     parser.add_argument(
         "--changed",

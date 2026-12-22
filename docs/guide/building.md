@@ -52,7 +52,7 @@ the fork out of the tree; `--pyrowave off` builds neither PyroWave nor Granite a
 Windows host with clang-cl (22 or newer, which Visual Studio 18's STL needs) and vcpkg,
 `--platform macos` on an Apple silicon Mac with Xcode's
 Clang (21 or newer) and vcpkg; its `lint` runs Homebrew's `llvm@22` clang-tidy, the Linux gate's, or one
-on PATH. `--jobs N` caps the compilers and clang-tidy processes that run at once, the fork's
+on PATH. `--jobs N` caps the compilers, clang-tidy processes and tests that run at once, the fork's
 ninja included (one per core by default). A Linux tree links with lld, which the build image has
 (missing, configure is refused with the install command), and its RelWithDebInfo objects keep line
 tables only, zstd-compressed (`-gline-tables-only -gz=zstd`), enough for backtraces and profiles at
