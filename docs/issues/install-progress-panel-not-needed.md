@@ -3,12 +3,14 @@ id: 251
 title: The install progress panel should not show
 status: open
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-22
 ---
 
 # The install progress panel should not show
 
-Status: fixed in code 2026-12-08; to be seen on the next Install.
+Status: fixed in code 2026-12-08 (b536992cb), still so on 2026-12-22: `startInstall` pushes no card.
+To be seen: `POST /details/open <id>` of a game not installed, `POST /screen/pick` its Install
+button, then `/frame.png`: the details page stays, its button reads "Installing · n%".
 
 The player, 2026-12-08 (MacBook Air, Esc hints), a screenshot of the panel that covers the details
 page after Install: "Zuma's Revenge", "Installing · 35%", a progress bar and "Esc Hide": this need not be shown.
