@@ -135,6 +135,7 @@
 #include "quick_settings_panel.hpp"
 #include "remote_frame_gen.hpp"
 #include "remote_input.hpp"
+#include "remote_mouse.hpp"
 #include "remote_picture.hpp"
 #include "remote_play.hpp"
 #include "remote_touch.hpp"
@@ -432,6 +433,8 @@ class ShellApp final {
     /// The mapping `game` plays with on this device: what would be the mouse is itself where a
     /// game's mouse cannot be moved.
     [[nodiscard]] input::ButtonMap playedMap(const library::Game& game) const;
+    /// That mapping as a host applies it to the pad this openSU sends it.
+    [[nodiscard]] stream::wire::PadMapping remoteMap(const library::Game& game) const;
     /// The game in front takes its mapping up again at once, as after a change to it.
     void replayMapping();
     /// Puts a game in mouse mode while its setup window is in front.
@@ -669,10 +672,17 @@ class ShellApp final {
     std::unique_ptr<GameTyping> gameTyping_;
     /// The pads as the mouse of the game in front, and the game it is bound for (empty to bind
     /// again, as after the mappings change).
-    PadMouse padMouse_{shell_.chords(), [this] {
+    PadMouse padMouse_{shell_.chords(), [this]() -> std::unique_ptr<GameMouse> {
+                           if (padMouseRemote_) {
+                               return std::make_unique<RemoteMouse>(remoteInput_, [this] {
+                                   return remotePlay_.pointerHidden();
+                               });
+                           }
                            return openGameMouse(gameDisplay_);
                        }};
     std::string padMouseGame_;
+    /// Whether that game is a host's, streamed here.
+    bool padMouseRemote_{false};
     /// Which games play with the mouse preset over their mapping.
     MouseMode mouseMode_;
     /// Whether the game in front shows its setup window, which is played in mouse mode.

@@ -52,5 +52,7 @@ How it moves the mouse:
 - A pad without a gyro moves nothing, and the card says so when no controller connected has one.
 - `/mapping/pick` picks a tile by its label (`button.r4 > Mouse > Gyro as mouse while held`).
 
-Not covered: a remote guest's gyro mouse (remote play carries the pad's motion to a DualShock 4
-seat instead), and chords (a gyro mouse is a held button's output).
+In a host's game streamed here the motion goes to the host with the guest's pointer
+(`RemoteMouse`, issue 389), beside the pad's motion for a DualShock 4 seat.
+
+Not covered: chords (a gyro mouse is a held button's output).

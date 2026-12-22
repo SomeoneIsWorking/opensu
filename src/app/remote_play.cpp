@@ -793,6 +793,13 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
     lucent::info("remote", "asking {} to stream {}", game.hostName, game.title);
 }
 
+void RemotePlay::playWith(stream::wire::PadMapping mapping) {
+    mapping_ = std::move(mapping);
+    if (guest_) {
+        guest_->mapping(mapping_);
+    }
+}
+
 std::string RemotePlay::stage() const {
     if (cancelled_) {
         return {};

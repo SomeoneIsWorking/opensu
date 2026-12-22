@@ -909,7 +909,15 @@ void ShellApp::pointer(const PointerFrame& frame) {
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
                                          frame.touch);
         if (!frame.touch || !remoteTouch_->shown()) {
-            remoteInput_.pointer(frame, remotePlacement(), remotePlay_.pointerHidden());
+            const display::Placed picture = remotePlacement();
+            remoteInput_.pointer(frame, picture, remotePlay_.pointerHidden());
+            if (frame.point && picture.width > 0 && picture.height > 0 &&
+                (frame.delta.x != 0.0F || frame.delta.y != 0.0F)) {
+                padMouse_.yield((frame.point->x - static_cast<float>(picture.x)) /
+                                    static_cast<float>(picture.width),
+                                (frame.point->y - static_cast<float>(picture.y)) /
+                                    static_cast<float>(picture.height));
+            }
         } else {
             remoteInput_.releasePointer();
         }
@@ -1161,13 +1169,8 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             busyHost_.ask(*busy, game, request);
             return false;
         }
-        // The host has no mouse for these pads, so what is the mouse stays itself.
-        input::ButtonMap map = mappings_.forGame(game);
-        map.dropMouse();
         remotePlay_.start(
-            game,
-            stream::wire::PadMapping{.map = padOwner_.forwarding(map),
-                                     .holdDelay = input::holdDelay},
+            game, remoteMap(game),
             window_->importsDmabuf() ? stream::PictureMemory::Dmabuf : stream::PictureMemory::Cpu,
             stream::PictureSize{.width = window_->size().width, .height = window_->size().height},
             request.seat == RemoteSeat::TakeOver);
@@ -1467,11 +1470,16 @@ void ShellApp::followSetupWindow() {
 
 input::ButtonMap ShellApp::playedMap(const library::Game& game) const {
     input::ButtonMap map = mappings_.forGame(game);
-    if (!movesGameMouse(hostsGames_)) {
+    // A host's game takes its mouse with the rest of the controls (`RemoteMouse`).
+    if (!library::playsStreamed(game) && !movesGameMouse(hostsGames_)) {
         map.dropMouse();
         return map;
     }
     return mouseMode_.applied(game.id, std::move(map));
+}
+
+stream::wire::PadMapping ShellApp::remoteMap(const library::Game& game) const {
+    return {.map = padOwner_.forwarding(playedMap(game)), .holdDelay = input::holdDelay};
 }
 
 void ShellApp::replayMapping() {
@@ -2425,23 +2433,34 @@ void ShellApp::sendStageInput() {
 void ShellApp::followPadMouse() {
     // Taken every frame, so a hold starts from the turn since its own press.
     PadMouse::Pads pads{.turns = pads_->takeTurns(), .axes = {}};
-    if (!launches_.running() || remotePlay_.streaming()) {
+    const bool remote = remotePlay_.streaming();
+    if ((!launches_.running() && !remote) || remote != padMouseRemote_) {
         padMouseGame_.clear();
         padMouse_.end();
+        padMouseRemote_ = remote;
         return;
     }
-    const library::Game& front = launches_.front();
+    const library::Game& front = gamePlaying();
     if (front.id != padMouseGame_) {
         padMouseGame_ = front.id;
         padMouse_.play(playedMap(front));
+        if (remote) {
+            remotePlay_.playWith(remoteMap(front));
+        }
     }
-    if (!padMouse_.bound() || !movesGameMouse(hostsGames_)) {
+    if (!padMouse_.bound() || (!remote && !movesGameMouse(hostsGames_))) {
         return;
     }
-    const bool controls = shell_.inGame() && !guideMenu_.isOpen() && !menusBlocked() &&
-                          !shell_.screens().navigator().active();
+    const bool controls = remote ? remoteHasControls()
+                                 : shell_.inGame() && !guideMenu_.isOpen() && !menusBlocked() &&
+                                       !shell_.screens().navigator().active();
     pads.axes = pads_->axes();
-    padMouse_.follow(controls, pads, window_->size(), std::chrono::steady_clock::now());
+    gpu2d::PixelSize picture = window_->size();
+    if (remote) {
+        const display::Placed placed = remotePlacement();
+        picture = {.width = placed.width, .height = placed.height};
+    }
+    padMouse_.follow(controls, pads, picture, std::chrono::steady_clock::now());
 }
 
 std::optional<gpu2d::TextureView> ShellApp::stagePicture() {

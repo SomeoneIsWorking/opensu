@@ -303,7 +303,8 @@ tab has Gyro as mouse while held. Map M1 to it on a ROG Ally and, holding M1, tu
 left or right moves the mouse across and tilting it moves it up and down, for gyro aim in a game
 that takes a mouse. The card then shows Gyro mouse speed beside the buttons (25% to 400%, 100% at
 first), kept with the mapping per game, per emulator or for every game. The mouse moves only
-while the game has the controls (no menu over it), inside openSU's Gamescope on Linux. A
+while the game has the controls (no menu over it), inside openSU's Gamescope on Linux or in
+a game streamed from another openSU. A
 controller without a gyro moves nothing, and the card says so when none connected has one.
 
 A stick can be the game's mouse, for a game made for one. On the card, the panel of L3 (the left

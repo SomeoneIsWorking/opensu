@@ -32,6 +32,24 @@ std::uint8_t clicks(const PointerFrame& frame) {
                                      (frame.right ? 4U : 0U));
 }
 
+/// The place `share` (0 to 1) of the picture's side, as the host reads it.
+std::uint16_t placeAt(double share) {
+    return static_cast<std::uint16_t>(std::lround(std::clamp(share, 0.0, 1.0) * pointerScale));
+}
+
+/// `button`'s bit in the mouse's state.
+std::uint8_t bit(input::MouseButton button) {
+    switch (button) {
+    case input::MouseButton::Middle:
+        return 2;
+    case input::MouseButton::Right:
+        return 4;
+    case input::MouseButton::Left:
+        break;
+    }
+    return 1;
+}
+
 } // namespace
 
 void RemoteInput::button(const gamepad::Event& event) {
@@ -104,17 +122,30 @@ void RemoteInput::move(float acrossCounts, float downCounts) {
     moveRest_.second -= down;
 }
 
+void RemoteInput::nudge(int dx, int dy) {
+    mouse_.moveX += dx;
+    mouse_.moveY += dy;
+}
+
+void RemoteInput::point(double x, double y) {
+    mouse_.x = placeAt(x);
+    mouse_.y = placeAt(y);
+}
+
+void RemoteInput::press(input::MouseButton button, bool down) {
+    const unsigned held = padButtons_;
+    padButtons_ =
+        static_cast<std::uint8_t>(down ? held | bit(button) : held & ~unsigned{bit(button)});
+}
+
 void RemoteInput::pointer(const PointerFrame& frame, const display::Placed& picture, bool held) {
     if (held) {
         move(frame.counts.x, frame.counts.y);
-    } else if (frame.point && picture.width > 1 && picture.height > 1) {
-        const auto across = [](float at, int start, int size) {
-            const double share = (static_cast<double>(at) - start) / (size - 1);
-            return static_cast<std::uint16_t>(
-                std::lround(std::clamp(share, 0.0, 1.0) * pointerScale));
-        };
-        mouse_.x = across(frame.point->x, picture.x, picture.width);
-        mouse_.y = across(frame.point->y, picture.y, picture.height);
+    } else if (frame.point && picture.width > 1 && picture.height > 1 &&
+               (!pointed_ || pointed_->x != frame.point->x || pointed_->y != frame.point->y)) {
+        pointed_ = frame.point;
+        point((static_cast<double>(frame.point->x) - picture.x) / (picture.width - 1),
+              (static_cast<double>(frame.point->y) - picture.y) / (picture.height - 1));
     }
     mouse_.buttons = frame.held;
     clicked_ = static_cast<std::uint8_t>(clicked_ | clicks(frame));
@@ -153,8 +184,9 @@ RemoteInput::State RemoteInput::take() {
     }
     state.motion = motion_;
     state.mouse = mouse_;
-    state.mouse.buttons = static_cast<std::uint8_t>(unsigned{mouse_.buttons} | unsigned{clicked_} |
-                                                    unsigned{touchButtons_});
+    state.mouse.buttons =
+        static_cast<std::uint8_t>(unsigned{mouse_.buttons} | unsigned{clicked_} |
+                                  unsigned{touchButtons_} | unsigned{padButtons_});
     state.keys.held.assign(keysSent_.begin(),
                            keysSent_.begin() + static_cast<std::ptrdiff_t>(std::min(
                                                    keysSent_.size(), stream::wire::heldKeys)));
@@ -200,6 +232,7 @@ void RemoteInput::release() {
     still();
     touchSticks_ = {};
     touchButtons_ = 0;
+    padButtons_ = 0;
     moveRest_ = {};
     mouse_.buttons = 0;
     clicked_ = 0;

@@ -2,6 +2,7 @@
 // took the controls, stay here until let go, so the Shift-Tab that opens or closes the Guide never
 // reaches the host. A pointer held for a game that hides its cursor sends motion, not its place.
 #include "remote_input.hpp"
+#include "remote_mouse.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -65,6 +66,26 @@ int main() try {
     expect(held.moveX == placed.moveX + 5 && held.moveY == placed.moveY - 3,
            "a held pointer sends its motion in whole counts");
     expect(held.x == placed.x && held.y == placed.y, "a held pointer keeps the place it had");
+
+    // The pads' own mouse goes with the rest, and a menu lets go of its buttons.
+    opensu::app::RemoteMouse mouse{input, [] {
+                                       return true;
+                                   }};
+    mouse.nudge(4, -2);
+    mouse.press(opensu::input::MouseButton::Right, true);
+    const opensu::stream::wire::MouseState nudged = input.take().mouse;
+    expect(nudged.moveX == held.moveX + 4 && nudged.moveY == held.moveY - 2 && nudged.buttons == 4,
+           "the pads' mouse moves and clicks in the host's game");
+    input.pointer(at, picture, false);
+    mouse.point(1.0, 0.0);
+    input.pointer(at, picture, false);
+    const opensu::stream::wire::MouseState pointed = input.take().mouse;
+    expect(pointed.x == 65535 && pointed.y == 0, "a still pointer leaves the pads' place alone");
+    mouse.press(opensu::input::MouseButton::Right, false);
+    mouse.press(opensu::input::MouseButton::Middle, true);
+    expect(input.take().mouse.buttons == 2, "each button is let go on its own");
+    input.release();
+    expect(input.take().mouse.buttons == 0, "a menu lets go of the pads' click");
 
     // The pad whose axes stand for the player's sends its motion, and stops turning when it goes.
     const std::map<std::string, opensu::gamepad::PadAxes> pads{{"/dev/input/event3", {}},

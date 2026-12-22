@@ -260,6 +260,9 @@ class RemotePlay {
     /// loop only.
     void start(const library::Game& game, stream::wire::PadMapping mapping,
                stream::PictureMemory pictures, stream::PictureSize shownIn, bool takeOver);
+    /// The pad plays the game asked for or streaming here with `mapping` from now on. Main loop
+    /// only.
+    void playWith(stream::wire::PadMapping mapping);
     /// The screen could not sample a DMA-BUF picture: the rest of the session's are read back.
     void readPicturesBack();
     /// Ends the session this one plays. Main loop only.

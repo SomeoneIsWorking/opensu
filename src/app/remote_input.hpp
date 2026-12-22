@@ -19,6 +19,7 @@
 #include "gamepad/event.hpp"
 #include "gamepad/motion.hpp"
 #include "gamepad/pad_translator.hpp"
+#include "input/button_map.hpp"
 #include "shell_window.hpp"
 #include "stream/stream_wire.hpp"
 #include "touch/shooter_keys.hpp"
@@ -42,6 +43,11 @@ class RemoteInput {
     /// The Shooter's mouse buttons held, and its look moved `lookDp` across and down since the
     /// last frame, which moves the mouse by `touch::lookCountsPerDp` counts a dp.
     void touchMouse(std::uint8_t buttons, std::pair<float, float> lookDp);
+    /// The pads' own mouse (`PadMouse`): motion in counts, a place across and down the picture from
+    /// 0 to 1, kept until the pointer moves, and a button held until it is let go.
+    void nudge(int dx, int dy);
+    void point(double x, double y);
+    void press(input::MouseButton button, bool down);
     /// The keyboard's keys held this frame (USB usages). A key held when a menu took the controls,
     /// such as the Shift-Tab that closes it, stays here until it is let go.
     void keys(const std::vector<std::uint8_t>& held);
@@ -86,6 +92,9 @@ class RemoteInput {
     std::optional<stream::wire::PadMotion> motion_;
     gamepad::Sticks touchSticks_{};
     std::uint8_t touchButtons_{0};
+    std::uint8_t padButtons_{0};
+    /// Where the pointer last was in the window; its place is sent when it changes.
+    std::optional<ui::Point> pointed_;
     /// The motion's part counts, kept until they add up to one.
     std::pair<float, float> moveRest_{};
     stream::wire::MouseState mouse_;
