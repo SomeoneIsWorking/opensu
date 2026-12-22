@@ -9,6 +9,7 @@
 
 namespace {
 
+using opensu::test::expect;
 using opensu::test::near;
 using opensu::ui::StatusPillMetrics;
 using opensu::ui::TopBarMetrics;
@@ -82,6 +83,10 @@ void hintPanels() {
     near(p.minHeight, 50.69227, "hint panel: jj2.g0 floor");
     // At 2.25 px/dp: 4 + 2 max(39, 0 + 48) + 2 x 15 = 130 px, the captured panel.
     near(p.height(2.25f), 130.0 / 2.25, "panel height matches the capture");
+    near(p.stackHeight(2, 2.25f), 130.0, "two prompts stand in it");
+    expect(p.leftBottom * 2.25f + p.stackHeight(3, 2.25f) >
+               TopBarMetrics{853.0f, 456.0f}.gridBottomInset() * 2.25f,
+           "three stand taller than the grid's bottom inset, which the HUD widens for them");
     near(p.labelShift("B"), -0.08202, "B label sits 0.08 dp high");
     near(p.labelShift("-"), -0.73202, "- label sits 0.73 dp high");
     near(p.leftInset, 8.0, "left panel 8 dp from the start");

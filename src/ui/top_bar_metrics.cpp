@@ -151,6 +151,14 @@ HintPanelMetrics TopBarMetrics::hintPanels() const noexcept {
     return panel;
 }
 
+float HintPanelMetrics::stackHeight(int entries, float density) const noexcept {
+    const float row = std::max(glyphSize * density, std::ceil(labelLineHeight * density));
+    const auto count = static_cast<float>(entries);
+    const float content = count * row + (count - 1.0f) * entrySpacing * density;
+    // iiSU's two entries tall, taller for a third.
+    return std::max(height(density) * density, content + 2.0f * paddingVertical * density);
+}
+
 float HintPanelMetrics::height(float density) const noexcept {
     // iiSU jj2.g0: spacing + 2 max(glyph, text offset + "Ag" height) + 2 vertical padding, in
     // whole pixels; Compose rounds the line height up.

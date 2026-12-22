@@ -47,4 +47,7 @@ struct Prompt {
 /// The bottom-right panel: A Select or Details, + Menu.
 [[nodiscard]] std::vector<Prompt> endPrompts(const HintContext& context);
 
+/// How many prompts the bottom-left panel has on Home: Search, Flat and Layout.
+inline constexpr int homeStartPrompts = 3;
+
 } // namespace opensu::ui

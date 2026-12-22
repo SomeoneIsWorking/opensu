@@ -90,7 +90,11 @@ float Hud::barHeight() const noexcept {
 }
 
 float Hud::bottomInset() const noexcept {
-    return metrics().gridBottomInset() * dp_ + clockRow() + safe_.bottom;
+    // Home's start corner names three buttons, which stand taller than the dock on some screens.
+    // The room does not follow the prompts, or the tiles would move as they come and go.
+    const HintPanelMetrics panel = metrics().hintPanels();
+    const float prompts = panel.leftBottom * dp_ + panel.stackHeight(homeStartPrompts, dp_);
+    return std::max(metrics().gridBottomInset() * dp_ + clockRow(), prompts) + safe_.bottom;
 }
 
 bool Hud::clockBesideDock() const noexcept {
@@ -509,9 +513,7 @@ std::optional<Hud::PromptPanel> Hud::promptPanel(const std::vector<Prompt>& prom
     const auto count = static_cast<float>(prompts.size());
     const float content = count * row + (count - 1.0f) * panel.entrySpacing * dp;
     const float width = 2.0f * padding + placed.column + gap + labels;
-    // iiSU's two entries tall, taller for a third.
-    const float height =
-        std::max(panel.height(dp) * dp, content + 2.0f * panel.paddingVertical * dp);
+    const float height = panel.stackHeight(static_cast<int>(prompts.size()), dp);
     const float x = atEnd ? static_cast<float>(width_) - safe_.right - panel.rightInset * dp - width
                           : safe_.left + panel.leftInset * dp;
     placed.body = Rect{x, floor - height, width, height};

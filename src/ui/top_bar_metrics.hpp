@@ -61,6 +61,8 @@ struct HintPanelMetrics {
     /// iiSU jj2.g0: the panel height at a density, rounded to pixels term by term as Compose
     /// lays it out. Always two entries tall, whatever the panel holds.
     [[nodiscard]] float height(float density) const noexcept;
+    /// The height of a panel of `entries` prompts one under another, in pixels.
+    [[nodiscard]] float stackHeight(int entries, float density) const noexcept;
     /// iiSU a32.b: how far the label for `key` sits below the row's centre.
     [[nodiscard]] float labelShift(std::string_view key) const noexcept;
 };
