@@ -1,7 +1,7 @@
 ---
 id: 409
 title: The interface looks bland, its menus all gray
-status: investigating
+status: resolved
 symptom: menus, settings and panels are gray on gray with nothing standing out
 state_items: []
 tags: [ui, theme]
@@ -49,8 +49,9 @@ the drawing is gpu2d's (`ui::Palette`, `RowLook::Grouped`, `Ground`, `Mark::chip
 - Add is a dashed outline with a plus, in the grid and in rails, under every theme.
 - The volume bar, the mapping card and the on-screen keyboard take the same accent.
 
-## Left to show
+## Seen
 
-Nothing here has been built or seen in the product yet. To see on the screens: Settings, a game's menu,
-details, Quick settings, the Guide menu, Library with the Add tile and the keyboard, each in the four
-shipped themes; Colour from the game moving along a row; an older player theme.
+2026-12-22, hidden runs on Fedora's own library in all four shipped themes and the installed
+0.7.2-524: Home on several games, Settings, a game's menu, details, Quick settings, the Guide menu,
+Library's Add tile. Sepia art first gave olive menus; `theme::inGameColours` now takes yellows to
+amber or green. The on-screen keyboard, the mapping card and an older player theme were not looked at.
