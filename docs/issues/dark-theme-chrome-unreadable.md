@@ -31,11 +31,7 @@ has its console's icon (`TilePainter::paintFrame`, the console being empty).
 - `TilePainter::paintFrame` drew the corner tab before knowing whether there was a glyph for it; without one
   there is no tab. A store's game has its store's mark at the lower right.
 
-## Left to show
+## Seen
 
-Not built or seen yet: Home and the GOG folder in Channels Dark first, then iiSU Dark, Channels and iiSU,
-with a pad, so the LB and RB caps show, and one badge with a download's progress.
-
-Fixed 2026-12-22 (7d5af9f14): the badges, LB and RB and their hovers take the glass's ink
-(`GlassLook`), the clock bar's rim follows the ground's light, and a platform frame has a tab only when
-it has a glyph for it. Seen in Channels Dark on Fedora.
+2026-12-22 on Fedora in Channels Dark (7d5af9f14): Home and Library with a pad's prompts. A badge with a
+download's progress was not looked at.
