@@ -27,16 +27,28 @@ Raised by the player 2026-12-22 as something to look at and maybe integrate: htt
 The model is CC BY-NC 4.0, narrowed to non-commercial research and educational use; the host is a
 closed binary, free to pass on unmodified without charge. The model card allows integrating it into an
 app without separate permission under those terms, and names games as its intended use, so the author is not
-asked (decided with the player, 2026-12-22). To be looked at again if openSU ever charges money.
+asked (2026-12-22). To be looked at again if openSU ever charges money.
 
 openSU does not ship or link it. A Download button in the frame generation setting fetches it from the
 author's release, checked by its hash, with its licence and credit shown and "MAKO FG" as its name there. No
 Android or ARM build of the host exists.
 
+## Safety
+
+The player asked on 2026-12-22 whether it can be known to be safe. It cannot: the host's source is private, and
+a hash only proves which file it is. In order of preference:
+
+- openSU's own code runs the published model (SPIR-V shaders and weights, which the licence allows porting to
+  another runtime), as the fork does with Lossless Scaling's shaders. No closed program runs on the CPU. How the
+  passes are ordered and what the fixed motion stages expect has to be worked out from the shaders.
+- Else the host runs only in a sandbox: no network, no home folder, the GPU and the passed frames alone.
+  The GPU driver stays reachable from it. The setting says that it is closed software.
+
 ## Steps
 
-1. Compare without building anything into the product: MAKO FG, the Lossless generator and `flow` on
-   the same recorded frames (`tools/framegen_quality`), for picture and GPU time, on the Ally and Fedora.
-2. If it is clearly better than `flow` for a player without Lossless Scaling: a synthesizer in the fork that
-   talks to the host, the fork's pacing unchanged, the host confined and restarted if it dies.
+1. Compare without building anything into the product: MAKO FG (its host in that sandbox), the Lossless
+   generator and `flow` on the same recorded frames (`tools/framegen_quality`), for picture and GPU time, on the
+   Ally and Fedora.
+2. If it is clearly better than `flow` for a player without Lossless Scaling: find out whether our own code can
+   run the model, then a synthesizer in the fork, the fork's pacing unchanged.
 3. A third choice in the frame generation setting, with its Download button.
