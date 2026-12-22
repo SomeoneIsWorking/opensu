@@ -1891,7 +1891,8 @@ and also with no update known, Steam not running, or a GOG game without a record
   `appmanifest_1628350.acf` reads 6 with `TargetBuildID` past `buildid`). Update asks
   `SteamClient.Downloads.ResumeAppUpdate(<app>, "0")`, as Steam's library Update button does
   (`steam::DownloadControl::moveToTop`,
-  `app::SteamUpdateJob`); Steam's queue row on the Downloads page then carries it.
+  `app::SteamUpdateJob`); Steam's queue row on the Downloads page then carries it, and the job ends
+  when Steam has applied it or says why Steam dropped it (issue 368, not yet seen in the product).
 
 The Downloads page lists an Epic or GOG update as "Updating" with Cancel, like an install.
 Verified by unit tests through the shipping owners (legendary 0.20.35-shaped JSON fixtures, a fake

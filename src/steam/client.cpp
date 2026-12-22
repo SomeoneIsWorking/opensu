@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "launch/command.hpp"
-#include "library/steam.hpp"
 #include "lucent/log.h"
 
 namespace opensu::steam {
@@ -335,6 +334,10 @@ void Client::watch() {
 
 bool Client::installed(std::string_view appId) const {
     return library::steam::Library::discover(options_.home, options_.steamRoots).installed(appId);
+}
+
+std::optional<library::steam::AppUpdate> Client::appUpdate(std::string_view appId) const {
+    return library::steam::Library::discover(options_.home, options_.steamRoots).update(appId);
 }
 
 bool Client::hasManifest(std::string_view appId) const {

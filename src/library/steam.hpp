@@ -31,6 +31,14 @@ struct LibraryFolder {
     std::map<std::string, std::uint64_t> apps;
 };
 
+/// Where an installed app's update stands, by its manifest.
+struct AppUpdate {
+    /// Steam has a newer build to apply before the app counts as up to date.
+    bool pending{false};
+    /// How Steam's last update of it ended (EAppUpdateError); 0 when it went well.
+    long long result{0};
+};
+
 /// Reads a local Steam installation.
 class Library {
   public:
@@ -54,13 +62,13 @@ class Library {
     /// True when the app's manifest says it is fully installed with no update pending.
     [[nodiscard]] bool installed(std::string_view appId) const;
 
+    /// The update of `appId`; nothing without a readable manifest.
+    [[nodiscard]] std::optional<AppUpdate> update(std::string_view appId) const;
+
     /// The app's manifest in whichever library holds it; nothing once Steam has removed the app.
     [[nodiscard]] std::optional<std::filesystem::path> manifestOf(std::string_view appId) const;
 
   private:
-    /// The manifest's StateFlags; 0 when there is none.
-    [[nodiscard]] long long stateFlags(std::string_view appId) const;
-
     std::vector<std::filesystem::path> roots_;
 };
 

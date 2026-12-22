@@ -4,6 +4,8 @@
 #include "installs.hpp"
 #include "steam_update_job.hpp"
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "library/gog_installs.hpp"
@@ -271,17 +274,45 @@ void testSteam(const fs::path& dir) {
     }};
     opensu::steam::DevTools devTools{fake.port()};
     opensu::steam::DownloadControl control{devTools};
-    bool ready = true;
-    SteamUpdateJob job{[&ready] {
-                           return ready;
-                       },
-                       control};
-    expect(job.start("1628350", "Deep Game"), "a Steam update starts");
-    const InstallJob::Report end = finish(job);
-    expect(end.failure.empty() && end.line == "Steam has Deep Game's update in its download queue.",
-           "it ends once Steam has the update queued");
+    std::atomic<bool> ready{true};
+    std::atomic<int> looks{0};
+    using Look = SteamUpdateJob::Look;
+    using opensu::library::steam::AppUpdate;
+    // What each look finds; the last one stays.
+    std::vector<Look> found;
+    SteamUpdateJob job{
+        SteamUpdateJob::Hooks{.ready =
+                                  [&ready] {
+                                      return ready.load();
+                                  },
+                              .look =
+                                  [&looks, &found](const std::string&) {
+                                      const auto at = static_cast<std::size_t>(looks++);
+                                      return found.at(std::min(at, found.size() - 1));
+                                  }},
+        control,
+        opensu::app::SteamUpdatePace{.poll = std::chrono::milliseconds{1},
+                                     .dropped = std::chrono::milliseconds{40}}};
+    const auto run = [&](std::vector<Look> finds) {
+        found = std::move(finds);
+        looks = 0;
+        expect(job.start("1628350", "Deep Game"), "a Steam update starts");
+        return finish(job);
+    };
+    const AppUpdate pending{.pending = true};
+    const InstallJob::Report end = run({Look{{}, pending}, Look{0.0, pending}, Look{0.5, pending},
+                                        Look{{}, pending}, Look{{}, AppUpdate{}}});
+    expect(end.failure.empty() && looks == 5, "it ends once Steam has applied the update");
     expect(fake.calls().back() == "SteamClient.Downloads.ResumeAppUpdate(1628350, \"0\")",
            "it starts the update as Steam's own Update button does");
+    expect(run({Look{{}, AppUpdate{}}}).failure.empty(),
+           "an update Steam applied meanwhile ends well");
+    expect(run({Look{0.1, pending}, Look{{}, AppUpdate{.pending = true, .result = 8}}})
+               .failure.starts_with("this Steam account has no licence for it"),
+           "one Steam drops for a missing key says the account has no licence");
+    expect(run({Look{{}, pending}}).failure == "Steam took it off its download queue",
+           "one Steam drops without a reason says so");
+    expect(run({Look{}}).failure == "Steam no longer has it installed", "a game gone is a failure");
 
     ready = false;
     const std::size_t calls = fake.calls().size();

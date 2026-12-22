@@ -31,6 +31,7 @@
 #include "launch/steam_gate.hpp"
 #include "launch_activity.hpp"
 #include "libraries.hpp"
+#include "library/steam.hpp"
 #include "orphaned_steam.hpp"
 #include "sandbox.hpp"
 #include "secret_bus.hpp"
@@ -130,6 +131,8 @@ class Client final : public launch::SteamGate {
     }
     /// True once the app's manifest says it is fully installed with no update pending.
     [[nodiscard]] bool installed(std::string_view appId) const;
+    /// The app's pending update and how the last one ended, by its manifest.
+    [[nodiscard]] std::optional<library::steam::AppUpdate> appUpdate(std::string_view appId) const;
     /// True while any library holds the app's manifest, which Steam deletes when it uninstalls.
     [[nodiscard]] bool hasManifest(std::string_view appId) const;
     /// Steam's unfinished downloads as last read, at most a second old while Steam is ready.

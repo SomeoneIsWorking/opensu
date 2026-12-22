@@ -322,15 +322,11 @@ void testUpdateStates() {
     expect(shown.find("epic:Fortnite")->state == DownloadState::Finished,
            "a done update ends finished");
 
-    // A Steam update is Steam's to run: once queued, Steam's own row carries it.
+    // Steam runs its own update: its queue's row carries it while the job follows it.
     Installs::Status queued = install(Source::Steam, "480", Phase::Running, 7);
     queued.work = Installs::Work::Update;
     shown.update({.steamReady = true, .install = queued});
     expect(shown.find("steam:480") != nullptr, "asking Steam shows the row");
-    queued.job.phase = Phase::Done;
-    shown.update({.steamReady = true, .install = queued});
-    expect(shown.find("steam:480") == nullptr,
-           "a queued Steam update is not shown finished before Steam lists it");
     shown.update({.steamReady = true,
                   .steam = {Download{.appId = "480", .active = true, .queueIndex = 0}},
                   .install = queued});
@@ -338,9 +334,21 @@ void testUpdateStates() {
                shown.find("steam:480")->state == DownloadState::Downloading &&
                shown.find("steam:480")->inSteamQueue,
            "Steam's queue row carries it");
+    queued.job.phase = Phase::Done;
     shown.update({.steamReady = true, .install = queued});
     expect(shown.find("steam:480")->state == DownloadState::Finished,
-           "and finishes when Steam's queue lets it go");
+           "and finishes when Steam has applied it");
+
+    Installs::Status dropped = install(Source::Steam, "620", Phase::Failed, 8);
+    dropped.work = Installs::Work::Update;
+    dropped.job.failure = "Steam took it off its download queue";
+    const std::vector<Download> outOfQueue{Download{.appId = "620", .queueIndex = -1}};
+    for (int tick = 0; tick < 2; ++tick) {
+        shown.update({.steamReady = true, .steam = outOfQueue, .install = dropped});
+        expect(shown.find("steam:620")->state == DownloadState::Failed &&
+                   shown.find("steam:620")->detail == "Steam took it off its download queue",
+               "one Steam dropped keeps saying why while Steam lists it out of its queue");
+    }
 }
 
 void testSteamInstallJoinsItsQueueRow() {

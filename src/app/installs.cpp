@@ -9,6 +9,22 @@
 #include "settings/install_folders.hpp"
 
 namespace opensu::app {
+namespace {
+
+/// Where `steam` has the update of `appId`. An item Steam lists out of its queue, neither running
+/// nor waiting its turn, is one it dropped.
+SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId) {
+    SteamUpdateJob::Look look;
+    for (const steam::Download& download : steam.downloads()) {
+        if (download.appId == appId && (download.active || download.queueIndex >= 0)) {
+            look.queued = download.progress;
+        }
+    }
+    look.app = steam.appUpdate(appId);
+    return look;
+}
+
+} // namespace
 
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
@@ -16,8 +32,13 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
-      steam_{steam}, steamUpdate_{steamReady_, steam.downloadControl()}, epic_{legendary},
-      gog_{gog}, fumarole_{fumarole}, hasFumarole_{!fumarole.empty()},
+      steam_{steam}, steamUpdate_{SteamUpdateJob::Hooks{.ready = steamReady_,
+                                                        .look =
+                                                            [&steam](const std::string& appId) {
+                                                                return lookAt(steam, appId);
+                                                            }},
+                                  steam.downloadControl()},
+      epic_{legendary}, gog_{gog}, fumarole_{fumarole}, hasFumarole_{!fumarole.empty()},
       uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)} {

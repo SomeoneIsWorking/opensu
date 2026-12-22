@@ -460,6 +460,11 @@ int main() try {
     // 620 is mid-update (StateFlags 1026 has UpdateRequired), 440 is up to date.
     expect(library.installed("440") && !library.installed("620") && !library.installed("31337"),
            "installed reads the manifest's flags");
+    const auto portalUpdate = library.update("440");
+    const auto midUpdate = library.update("620");
+    expect(portalUpdate && !portalUpdate->pending && portalUpdate->result == 0 && midUpdate &&
+               midUpdate->pending && !library.update("31337"),
+           "and so does the app's update");
     expect(find(games, "steam:2805730") == nullptr, "a Steam component is not listed");
 
     const Game* portal = find(games, "steam:440");

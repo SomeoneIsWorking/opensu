@@ -225,7 +225,7 @@ void PanelFlow::workEnded(const InstallJob::Report& report, Installs::Work work)
             hooks_.uninstalled(install_.gameId());
         }
         hooks_.reloadCatalog();
-        // An uninstall's and Steam's line says how it ended; a store's update says nothing.
+        // An uninstall's line says how it ended; an update says nothing.
         hooks_.say(report.line.empty() ? title + " is up to date now." : report.line, false);
     } else {
         hooks_.say("Couldn't " + verb + " " + title + ". " + ui::sentence(report.failure), true);

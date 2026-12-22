@@ -36,11 +36,10 @@ Requested: "game updating".
   ("<title> is still updating"; installs and uninstalls are refused while an update runs). Also:
   no update known ("<title> is up to date"), Steam not running, a GOG game with no record.
 - The Downloads page lists an Epic or GOG update as "Updating" (`/state` spelling `downloading`)
-  with Cancel, then Finished, Failed or Cancelled. A Steam update's row is Steam's queue row once
-  Steam lists it; the job's own row goes when it ends, so nothing reads Finished before Steam has
-  run it.
-- On success: a toast ("<title> updated", or "<title> update queued in Steam") and a catalog
-  reload, which reads the new versions; a failure says why.
+  with Cancel, then Finished, Failed or Cancelled. A Steam update's row is Steam's queue row while
+  Steam lists it, and Finished once Steam has applied it.
+- On success: a toast ("<title> is up to date now.") and a catalog reload, which reads the new
+  versions; a failure says why.
 
 ## Per store
 
@@ -90,7 +89,8 @@ Requested: "game updating".
     `StateFlags 4` with `TargetBuildID` equal to `buildid`.
   - Update: `steam::DownloadControl::moveToTop` evaluates
     `SteamClient.Downloads.ResumeAppUpdate(<app>, "0")` through `steam::DevTools` (a non-numeric
-    id asks nothing), in `app::SteamUpdateJob`, an `InstallJob` that ends once Steam took it.
+    id asks nothing), in `app::SteamUpdateJob`, an `InstallJob` that follows Steam's queue until the manifest has
+    no update pending, or says why Steam dropped it (issue 368).
   - Steam's own UI (the client's `steamui/chunk~2dcc5aaf7.js`): `QueueAppUpdate` appears once,
     in the downloads page's item, as a callback whose value is discarded, so this build of Steam
     never calls it. The library's Update and Resume actions call
@@ -135,7 +135,8 @@ Requested: "game updating".
   (ROM, not installed, running, up to date, busy for install, uninstall and a second update), the
   state's `Work::Update`, the Epic argv and the next install's argv, a GOG install recording its
   build, the GOG update argv on the recorded folder and the new build recorded, no GOG record,
-  Steam refused without Steam, `SteamUpdateJob` asking a fake Steam and failing without one.
+  Steam refused without Steam, `SteamUpdateJob` asking a fake Steam, ending when the update is
+  applied, saying why Steam dropped one and failing without Steam.
 - `tests/app/downloads_board_test`, `downloads_controller_test`: update rows, Cancel, "Updating",
   the Steam update leaving its row to Steam's queue.
 - `tests/app/details_page_flow_test`, `library_tools_test`: Update only with an update, after

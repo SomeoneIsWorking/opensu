@@ -563,16 +563,29 @@ std::optional<fs::path> Library::manifestOf(std::string_view appId) const {
     return std::nullopt;
 }
 
-long long Library::stateFlags(std::string_view appId) const {
-    const std::optional<fs::path> manifest = manifestOf(appId);
+namespace {
+
+/// The AppState block of the app's manifest in `library`.
+std::optional<Node> appState(const Library& library, std::string_view appId) {
+    const std::optional<fs::path> manifest = library.manifestOf(appId);
     const std::optional<Node> doc = manifest ? vdf::parseFile(*manifest) : std::nullopt;
-    const std::optional<Node> state = doc ? doc->block({"AppState"}) : std::nullopt;
-    return state ? state->integer({"StateFlags"}).value_or(0) : 0;
+    return doc ? doc->block({"AppState"}) : std::nullopt;
 }
 
+} // namespace
+
 bool Library::installed(std::string_view appId) const {
-    const long long flags = stateFlags(appId);
-    return hasStateFlag(flags, kFullyInstalled) && !hasStateFlag(flags, kUpdateRequired);
+    const std::optional<Node> state = appState(*this, appId);
+    return state && stateFlagsInstalled(*state) && !stateFlagsUpdatePending(*state);
+}
+
+std::optional<AppUpdate> Library::update(std::string_view appId) const {
+    const std::optional<Node> state = appState(*this, appId);
+    if (!state) {
+        return std::nullopt;
+    }
+    return AppUpdate{.pending = stateFlagsUpdatePending(*state),
+                     .result = state->integer({"UpdateResult"}).value_or(0)};
 }
 
 std::vector<Game> Library::list() const {
