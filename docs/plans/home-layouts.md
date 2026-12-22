@@ -12,6 +12,9 @@ which gives the games too little of the screen. Something in the spirit of Playn
 (a dense grid, a list with details) is the direction; a design language only, no copy of its art or
 layout.
 
+The whole-interface part of this, which these layouts did not give, is plan 408
+(`interface-styles.md`, 2026-12-22).
+
 ## Design
 
 Today Home has two layouts, both iiSU's (S005): Scrolling, one horizontal strip of square tiles,
