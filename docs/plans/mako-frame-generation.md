@@ -44,11 +44,17 @@ a hash only proves which file it is. In order of preference:
 - Else the host runs only in a sandbox: no network, no home folder, the GPU and the passed frames alone.
   The GPU driver stays reachable from it. The setting says that it is closed software.
 
+Either way openSU pins the exact files by SHA-256 and refuses any other, so a file replaced later on the
+author's page is never run; a newer version comes with an openSU release, after the same look. The player left the
+choice to the project (2026-12-22).
+
 ## Steps
 
-1. Compare without building anything into the product: MAKO FG (its host in that sandbox), the Lossless
+1. Read the host in Ghidra before it runs anywhere: what it opens, whether it uses the network or starts
+   programs. Anything it has no need for ends the plan.
+2. Compare without building anything into the product: MAKO FG (its host in that sandbox), the Lossless
    generator and `flow` on the same recorded frames (`tools/framegen_quality`), for picture and GPU time, on the
    Ally and Fedora.
-2. If it is clearly better than `flow` for a player without Lossless Scaling: find out whether our own code can
+3. If it is clearly better than `flow` for a player without Lossless Scaling: find out whether our own code can
    run the model, then a synthesizer in the fork, the fork's pacing unchanged.
-3. A third choice in the frame generation setting, with its Download button.
+4. A third choice in the frame generation setting, with its Download button.
