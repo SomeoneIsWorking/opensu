@@ -11,6 +11,7 @@
 #include "library/steam.hpp"
 #include "library/text_fold.hpp"
 #include "lucent/text.h"
+#include "privacy_policy.hpp"
 #include "settings/install_folders.hpp"
 #include "settings/setting_schema.hpp"
 #include "settings_screen.hpp"
@@ -427,7 +428,7 @@ ui::SettingsRow SettingsController::storeFolderRow(library::Source store) const 
 }
 
 ui::SettingsCategory SettingsController::aboutPage() const {
-    return {
+    ui::SettingsCategory page{
         std::string{aboutCategoryId},
         "About",
         {ui::makeRow("about.version", RowKind::Info, "Version",
@@ -443,6 +444,11 @@ ui::SettingsCategory SettingsController::aboutPage() const {
                      config::shownPath(defaults_.dataDir, defaults_.home), ""),
          ui::makeRow("about.cache", RowKind::Info, "Cache folder: artwork and sounds",
                      config::shownPath(defaults_.cacheDir, defaults_.home), "")}};
+    if (!privacyPolicy.empty()) {
+        page.rows.push_back(ui::makeRow("about.privacy", RowKind::Info, "Privacy policy",
+                                        std::string{privacyPolicy}, ""));
+    }
+    return page;
 }
 
 void SettingsController::open() {

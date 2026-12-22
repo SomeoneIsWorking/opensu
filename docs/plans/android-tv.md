@@ -138,7 +138,8 @@ on Google Play under this account.
 
 Ready in `packaging/android/play/`: `icon.png` (512x512), `feature-graphic.png` (1024x500), `tv-banner.png`
 (1280x720) and `en-US/` (title, short and full description), and
-`privacy-policy.md`, hosted nowhere yet.
+`privacy-policy.md`, whose address on `main` the console has and Settings > About shows on Android
+(`app::privacyPolicy`), since Google asks for it in both places.
 
 Screenshots still to take, 1920x1080, on a television UI with the Play build, showing only homebrew or
 public domain games:
@@ -155,8 +156,8 @@ Phones need at least two of their own.
 Done in the console on 2026-12-22 (draft, nothing uploaded or sent for review): the app created as openSU,
 English (US), an App (it lists, streams and starts games and is none), Free, category Entertainment, with Google's installer check off; Google's own
 signing key generated on creation; the listing's text, icon and feature graphic; the declarations Ads (none), Advertising ID (none), Government, Financial and Health (none),
-Sign in details (remote play needs a second openSU, with the steps to pair one)
-and Target audience (13 and over).
+Sign in details (remote play needs a second openSU, with the steps to pair one), Target audience (13 and over)
+and the privacy policy's address.
 
 The Developer API reads the app but may not change it (403 on commit): its service account holds release, store presence,
 policy and deep link rights for every app, but not "Create, edit, and delete draft apps", and openSU is a draft until
@@ -165,7 +166,6 @@ its first release. Ticking that one right is the likely cure; until then the con
 Open, each needing the user:
 
 - **Contact email**, shown publicly in the listing.
-- **Privacy policy**: the text is ready and needs a public address.
 - **Content rating**: the questionnaire asks for an email and acceptance of the rating body's terms.
 - **Data safety**: openSU sends game names to Steam, GOG and libretro for covers and names, and nothing to its
   developer. Whether Google counts that as sharing data is a judgement for the account's owner.
