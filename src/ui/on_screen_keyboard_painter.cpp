@@ -31,6 +31,12 @@ constexpr float pillPaddingDp = 6.0f;
 constexpr float pillGapDp = 3.0f;
 constexpr float stripGapDp = 6.0f;
 constexpr float groupGapDp = 14.0f;
+/// A button's glyph and label, and its padding, as shares of its height.
+constexpr float buttonGlyphShare = 0.9f;
+constexpr float buttonLabelShare = 0.62f;
+constexpr float buttonPaddingShare = 0.35f;
+constexpr float settingSp = 11.0f;
+constexpr float settingStepSp = 15.0f;
 /// How far a petal's miniature characters sit from its centre, as a share of its radius.
 constexpr float miniOffsetShare = 0.5f;
 /// How large a face button glyph is drawn in an empty diamond face, as a share of its radius.
@@ -73,6 +79,9 @@ std::vector<HintPrompt> OnScreenKeyboardPainter::hints(const OnScreenKeyboard& k
     }
     // A game keeps its own text, so there is nothing to paste into or clear, and Start is Return.
     const bool game = keyboard.preview().has_value();
+    if (keyboard.settingsOpen()) {
+        return {{"LEFT", "Change"}, {"B", "Back"}};
+    }
     if (keyboard.style() == input::KeyboardStyle::DaisyWheel) {
         if (keyboard.lent() && !keyboard.petal()) {
             return {{"A", "Select"}, {"B", "Back"}, {"-", "Clear"}, {"+", "Done"}};
@@ -106,13 +115,18 @@ void OnScreenKeyboardPainter::paint(Canvas& canvas, const OnScreenKeyboard& keyb
     if (look.alpha <= 0.0f) {
         return;
     }
-    const KeyboardLayout layout = layoutKeyboard(Rect{0.0f, 0.0f, size.x, size.y}, dp,
-                                                 keyboard.style(), keyboard.preview().has_value());
+    const KeyboardLayout layout =
+        layoutKeyboard(Rect{0.0f, 0.0f, size.x, size.y}, dp, keyboard.style(),
+                       keyboard.preview().has_value(), keyboard.size());
     const float alpha = look.alpha;
     const PanelScope scope{canvas, centreOf(layout.panel), look.scale};
     canvas.fillRoundRect(onCanvas(layout.panel), layout.panelRadius, withAlpha(inks_.dock, alpha));
     if (const std::optional<std::string>& typed = keyboard.preview()) {
         paintPreview(canvas, *typed, layout.preview, layout.unit, alpha);
+    }
+    paintButton(canvas, "R3", "Settings", layout.settings, keyboard.settingsOpen(), alpha);
+    if (keyboard.settingsOpen()) {
+        paintSettings(canvas, keyboard, layout, alpha);
     }
     const std::vector<HintPrompt> own = hints(keyboard);
     if (keyboard.style() == input::KeyboardStyle::DaisyWheel) {
@@ -283,6 +297,77 @@ void OnScreenKeyboardPainter::paintPreview(Canvas& canvas, std::string_view type
     }
     text_.drawCentred(canvas, typed, Point{line.x + pad, line.centreY()}, size,
                       withAlpha(inks_.ink, alpha));
+}
+
+void OnScreenKeyboardPainter::paintButton(Canvas& canvas, std::string_view key,
+                                          std::string_view label, const Rect& pill, bool chosen,
+                                          float alpha) const {
+    canvas.fillRoundRect(onCanvas(pill), pill.height * 0.5f,
+                         withAlpha(chosen ? inks_.accent : inks_.card, alpha));
+    const float pad = pill.height * buttonPaddingShare;
+    float glyph = pill.height * buttonGlyphShare;
+    float text = pill.height * buttonLabelShare;
+    const float asked = glyphs_.advance(key, glyph) + pad + text_.measure(label, text);
+    const float room = pill.width - 2.0f * pad;
+    // A key bound in the button's place can have a long name.
+    const float fitted = std::min(1.0f, room / asked);
+    glyph *= fitted;
+    text *= fitted;
+    const float advance = glyphs_.advance(key, glyph);
+    const float x = pill.centreX() - asked * fitted * 0.5f;
+    const Colour ink = withAlpha(chosen ? inks_.onAccent : inks_.ink, alpha);
+    glyphs_.paint(canvas, key, Point{x + advance * 0.5f, pill.centreY()}, glyph, ink);
+    text_.drawCentred(canvas, label, Point{x + advance + pad * fitted, pill.centreY()}, text, ink);
+}
+
+void OnScreenKeyboardPainter::paintSettings(Canvas& canvas, const OnScreenKeyboard& keyboard,
+                                            const KeyboardLayout& dock, float alpha) const {
+    const KeyboardSettingsLayout card = layoutKeyboardSettings(dock);
+    const float unit = dock.unit;
+    const float text = settingSp * unit;
+    const float pad = pillPaddingDp * unit;
+    const float radius = keyCornerDp * unit;
+    const auto centred = [&](std::string_view words, const Rect& box, Colour ink) {
+        text_.drawCentred(canvas, words,
+                          Point{box.centreX() - text_.measure(words, text) * 0.5f, box.centreY()},
+                          text, withAlpha(ink, alpha));
+    };
+    canvas.fillRoundRect(onCanvas(card.panel), card.panelRadius, withAlpha(inks_.dock, alpha));
+    text_.drawCentred(canvas, "Keyboard settings", Point{card.title.x + pad, card.title.centreY()},
+                      text, withAlpha(inks_.ink, alpha));
+    paintButton(canvas, "B", "Back", card.part(KeyboardSettingsPart::Toggle), false, alpha);
+
+    constexpr std::array<std::string_view, keyboardSettingsRows> labels{"Size", "Layout"};
+    for (std::size_t i = 0; i < keyboardSettingsRows; ++i) {
+        const Rect& row = card.rows[i];
+        if (static_cast<std::size_t>(keyboard.settingsRow()) == i) {
+            canvas.fillRoundRect(onCanvas(row), radius, withAlpha(inks_.wheel, alpha));
+            canvas.strokeRoundRect(onCanvas(row), radius, keyOutlineDp * unit,
+                                   withAlpha(inks_.accent, alpha));
+        }
+        text_.drawCentred(canvas, labels[i], Point{row.x + pad, row.centreY()}, text,
+                          withAlpha(inks_.ink, alpha));
+    }
+
+    const auto step = [&](KeyboardSettingsPart part, std::string_view sign, int by) {
+        const Rect& box = card.part(part);
+        canvas.fillRoundRect(onCanvas(box), radius, withAlpha(inks_.card, alpha));
+        text_.drawInkCentred(canvas, sign, centreOf(box), settingStepSp * unit,
+                             withAlpha(keyboard.resizes(by) ? inks_.ink : inks_.inkSoft, alpha));
+    };
+    step(KeyboardSettingsPart::Smaller, "-", -1);
+    step(KeyboardSettingsPart::Larger, "+", 1);
+    centred(std::to_string(keyboard.size()) + "%", card.value, inks_.ink);
+
+    const auto option = [&](KeyboardSettingsPart part, input::KeyboardStyle style) {
+        const Rect& box = card.part(part);
+        const bool chosen = keyboard.style() == style;
+        canvas.fillRoundRect(onCanvas(box), radius,
+                             withAlpha(chosen ? inks_.accent : inks_.card, alpha));
+        centred(input::label(style), box, chosen ? inks_.onAccent : inks_.ink);
+    };
+    option(KeyboardSettingsPart::DaisyWheel, input::KeyboardStyle::DaisyWheel);
+    option(KeyboardSettingsPart::Regular, input::KeyboardStyle::Regular);
 }
 
 void OnScreenKeyboardPainter::paintHints(Canvas& canvas, std::span<const HintPrompt> hints,

@@ -17,10 +17,9 @@ constexpr std::string_view usage =
     "usage: opensu-input-method [--theme ID]\n"
     "\n" OPENSU_DISPLAY_NAME "'s on-screen keyboard as the Wayland compositor's input method\n"
     "(input-method-unstable-v1): KWin starts it as its input method, e.g.\n"
-    "kwin_wayland --inputmethod opensu-input-method. It shows the keyboard in the style "
-    "of\n" OPENSU_DISPLAY_NAME
-    "'s keyboard setting and types into the focused field with the pads,\n"
-    "touch and the mouse.\n"
+    "kwin_wayland --inputmethod opensu-input-method. It shows the keyboard in the style and\n"
+    "size of " OPENSU_DISPLAY_NAME "'s settings and types into the focused field with the pads,\n"
+    "touch and the mouse. R3 on it opens its settings, kept in the same settings file.\n"
     "\n"
     "  --theme ID  draw in the colours of the interface theme ID (a folder of\n"
     "              interface-themes, such as glass-dark); Glass without it\n"
@@ -46,15 +45,14 @@ int main(int argc, char** argv) try {
         return 1;
     }
     const opensu::config::Config config = opensu::config::read();
-    const opensu::input::KeyboardStyle style =
-        opensu::settings::readKeyboardStyle(config.configDir / opensu::settings::settingsFile);
     const opensu::theme::InterfaceThemes themes{config.assetsDir / "interface-themes",
                                                 config.dataDir / "interface-themes"};
     const std::shared_ptr<const opensu::theme::InterfaceTheme> theme =
         themes.openOrDefault(themeId);
     lucent::info("input-method", "drawn in the interface theme {}", theme->name);
     opensu::input_method::InputMethodLink link;
-    opensu::input_method::KeyboardPanel panel{link, style, theme->palette, config.assetsDir};
+    opensu::input_method::KeyboardPanel panel{
+        link, config.configDir / opensu::settings::settingsFile, theme->palette, config.assetsDir};
     panel.run();
     return 0;
 } catch (const std::exception& error) {

@@ -218,7 +218,62 @@ void overAGameThePreviewLineEchoes() {
                    layout.preview.bottom() <= layout.strip.y &&
                    layout.hints.bottom() <= layout.panel.bottom(),
                "the preview line stands over the strip inside the dock");
+        expect(layout.preview.right() <= layout.settings.x &&
+                   layout.settings.bottom() <= layout.strip.y,
+               "beside the settings' button");
     }
+}
+
+void theSizeGrowsTheDock() {
+    // A desktop's monitor at scale 1, where the dock has room to grow.
+    const Rect frame{0.0f, 0.0f, 1920.0f, 1080.0f};
+    for (const KeyboardStyle style : opensu::input::allKeyboardStyles) {
+        const KeyboardLayout usual = layoutKeyboard(frame, 1.0f, style);
+        const KeyboardLayout large = layoutKeyboard(frame, 1.0f, style, false, 200);
+        expect(std::abs(large.panel.height - 2.0f * usual.panel.height) < 0.01f &&
+                   std::abs(large.keys[0].width - 2.0f * usual.keys[0].width) < 0.01f,
+               "200% is twice as large");
+        const KeyboardLayout largest =
+            layoutKeyboard(frame, 4.0f, style, false, opensu::input::maxKeyboardSize);
+        expect(largest.panel.x >= 0.0f && largest.panel.right() <= frame.width &&
+                   largest.panel.y >= frame.height * 0.5f,
+               "the largest still fits the width and leaves the screen half its height");
+        const KeyboardSettingsLayout card = layoutKeyboardSettings(largest);
+        expect(card.panel.y >= 0.0f && card.panel.bottom() <= largest.panel.y,
+               "its settings fit above it");
+        for (const Rect& part : card.parts) {
+            expect(part.x >= card.panel.x && part.right() <= card.panel.right() &&
+                       part.y >= card.panel.y && part.bottom() <= card.panel.bottom(),
+                   "with every part on their card");
+        }
+    }
+}
+
+void theSizeStopsWhereTheRoomEnds() {
+    OnScreenKeyboard keyboard = opened(KeyboardStyle::DaisyWheel);
+    const Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
+    keyboard.setRoom(frame, 1.5f);
+    int steps = 0;
+    float width = layoutKeyboard(frame, 1.5f, keyboard.style()).panel.width;
+    while (keyboard.resize(1)) {
+        const float now =
+            layoutKeyboard(frame, 1.5f, keyboard.style(), false, keyboard.size()).panel.width;
+        expect(now > width, "every step larger shows");
+        width = now;
+        ++steps;
+    }
+    expect(steps > 0 && keyboard.size() < opensu::input::maxKeyboardSize && !keyboard.resizes(1),
+           "until the frame has no more room");
+    keyboard.setSize(opensu::input::maxKeyboardSize);
+    const int shown = keyboard.size();
+    expect(shown < opensu::input::maxKeyboardSize && keyboard.resize(-1) &&
+               keyboard.size() == shown - opensu::input::keyboardSizeStep &&
+               layoutKeyboard(frame, 1.5f, keyboard.style(), false, keyboard.size()).panel.width <
+                   width,
+           "a size kept from a larger screen steps down from the one that shows");
+    while (keyboard.resize(-1)) {
+    }
+    expect(keyboard.size() == opensu::input::minKeyboardSize, "down to the smallest");
 }
 
 } // namespace
@@ -232,6 +287,8 @@ int main() try {
     styleTakesEffectOnOpen();
     layoutsHitTest();
     overAGameThePreviewLineEchoes();
+    theSizeGrowsTheDock();
+    theSizeStopsWhereTheRoomEnds();
     std::printf("on_screen_keyboard: all checks passed\n");
     return 0;
 } catch (...) {

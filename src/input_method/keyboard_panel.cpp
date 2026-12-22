@@ -1,16 +1,21 @@
 #include "keyboard_panel.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <optional>
+#include <string>
+#include <utility>
 
 #include <SDL3/SDL.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "lucent/log.h"
+#include "settings/keyboard_setting.hpp"
 
 namespace opensu::input_method {
 namespace {
 
-/// The panel's share of the output's height, as the shell docks it.
+/// The panel's least share of the output's height, the default keyboard's as the shell docks it.
 constexpr int heightShare = 5;
 
 /// The window, on the input method's connection, which SDL shares rather than opening its own.
@@ -29,10 +34,10 @@ gpu2d::WindowOptions sharing(InputMethodLink& link) {
 
 } // namespace
 
-KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
+KeyboardPanel::KeyboardPanel(InputMethodLink& link, std::filesystem::path settings,
                              const theme::Palette& palette, const std::filesystem::path& assets)
-    : link_{link}, window_{sharing(link)}, canvas_{window_.device()}, text_{assets},
-      painter_{prompts_, text_} {
+    : link_{link}, settings_{std::move(settings)}, window_{sharing(link)},
+      canvas_{window_.device()}, text_{assets}, painter_{prompts_, text_} {
     text_.load(window_.device());
     painter_.setPalette(palette);
     auto* surface = static_cast<wl_surface*>(
@@ -44,8 +49,8 @@ KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
         wake.type = type;
         SDL_PushEvent(&wake);
     });
-    keyboard_.setStyle(style);
     keyboard_.open(false);
+    adopt();
     lucent::info("input-method", "the panel's window is {}",
                  window_.translucent() ? "translucent" : "opaque");
     fit();
@@ -54,30 +59,80 @@ KeyboardPanel::KeyboardPanel(InputMethodLink& link, input::KeyboardStyle style,
 
 void KeyboardPanel::fit() {
     const std::optional<LogicalSize> output = link_.outputSize();
-    if (!output) {
+    const std::optional<Room> room = this->room();
+    if (!output || !room) {
         lucent::warn("input-method", "the docked output's size is not known yet");
         return;
     }
-    SDL_SetWindowSize(window_.window(), output->width, output->height / heightShare);
     frames_.change();
-    lucent::info("input-method", "the panel is {}x{} on a {}x{} output", output->width,
-                 output->height / heightShare, output->width, output->height);
+    keyboard_.setRoom(room->output, room->dp);
+    const ui::KeyboardLayout dock = layoutIn(*room);
+    const float top =
+        keyboard_.settingsOpen() ? ui::layoutKeyboardSettings(dock).panel.y : dock.panel.y;
+    const float share = 1.0f - top / room->output.height;
+    const LogicalSize wanted{
+        .width = output->width,
+        .height =
+            std::max(output->height / heightShare,
+                     static_cast<int>(std::lround(static_cast<float>(output->height) * share)))};
+    if (wanted == asked_) {
+        return;
+    }
+    asked_ = wanted;
+    SDL_SetWindowSize(window_.window(), wanted.width, wanted.height);
+    lucent::info("input-method", "the panel is {}x{} on a {}x{} output", wanted.width,
+                 wanted.height, output->width, output->height);
 }
 
-std::optional<gpu2d::Point> KeyboardPanel::outputPixels() const {
+void KeyboardPanel::adopt() {
+    const std::optional<input::KeyboardChoice> saved = settings::readKeyboardChoice(settings_);
+    if (!saved || *saved == keyboard_.choice()) {
+        return;
+    }
+    keyboard_.setStyle(saved->style);
+    keyboard_.setSize(saved->size);
+    keyboard_.open(false);
+    fit();
+}
+
+void KeyboardPanel::settle(const ui::ButtonPress& press) {
+    if (press.chosen) {
+        std::string error;
+        if (!settings::writeKeyboardChoice(settings_, keyboard_.choice(), error)) {
+            lucent::error("input-method", "the keyboard's settings are not kept: {}", error);
+        }
+    }
+    fit();
+}
+
+std::optional<KeyboardPanel::Room> KeyboardPanel::room() {
     const std::optional<LogicalSize> output = link_.outputSize();
     if (!output) {
         return std::nullopt;
     }
     const float density = SDL_GetWindowPixelDensity(window_.window());
-    return gpu2d::Point{static_cast<float>(output->width) * density,
-                        static_cast<float>(output->height) * density};
+    const float width = static_cast<float>(output->width) * density;
+    const float height = static_cast<float>(output->height) * density;
+    const float dp = scale_.of(
+        window_.window(), {.width = static_cast<int>(width), .height = static_cast<int>(height)});
+    return Room{.output = ui::Rect{0.0f, 0.0f, width, height}, .dp = dp};
+}
+
+ui::KeyboardLayout KeyboardPanel::layoutIn(const Room& room) const {
+    return ui::layoutKeyboard(room.output, room.dp, keyboard_.style(), false, keyboard_.size());
+}
+
+float KeyboardPanel::windowTop(const Room& room) const {
+    return room.output.height - static_cast<float>(window_.pixelSize().height);
 }
 
 void KeyboardPanel::run() {
     for (;;) {
         if (link_.takeOutputChange()) {
             fit();
+        }
+        if (link_.takeActivated()) {
+            adopt();
         }
         if (link_.takeShown()) {
             frames_.shown();
@@ -109,9 +164,11 @@ void KeyboardPanel::run() {
             }
             case SDL_EVENT_WINDOW_EXPOSED:
             case SDL_EVENT_WINDOW_RESIZED:
+                frames_.change();
+                break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
             case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
-                frames_.change();
+                fit();
                 break;
             default:
                 break;
@@ -126,7 +183,8 @@ void KeyboardPanel::hear(const gamepad::Event& event) {
         return;
     }
     frames_.change();
-    if (event.stick) {
+    // The stick walks the open settings as the D-pad does.
+    if (event.stick && !keyboard_.settingsOpen()) {
         switch (event.button) {
         case gamepad::Button::Up:
             keyboard_.stick(ui::Direction::Up, event.pressed);
@@ -149,6 +207,10 @@ void KeyboardPanel::hear(const gamepad::Event& event) {
     }
     // The field holds the text, which the keyboard never sees: B deletes on the grid.
     const ui::ButtonPress press = ui::pressButton(keyboard_, event.button, false);
+    if (press.settings || press.chosen) {
+        settle(press);
+        return;
+    }
     if (press.caret) {
         link_.key(*press.caret ? XKB_KEY_Left : XKB_KEY_Right);
         return;
@@ -157,18 +219,28 @@ void KeyboardPanel::hear(const gamepad::Event& event) {
 }
 
 void KeyboardPanel::tap(float x, float y) {
-    const std::optional<gpu2d::Point> shown = outputPixels();
-    if (!shown) {
+    const std::optional<Room> room = this->room();
+    if (!room) {
         return;
     }
-    const gpu2d::Point output = *shown;
-    const float top = output.y - static_cast<float>(window_.pixelSize().height);
-    const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
-                                                  .height = static_cast<int>(output.y)});
-    const ui::KeyboardLayout layout =
-        ui::layoutKeyboard(ui::Rect{0.0f, 0.0f, output.x, output.y}, dp, keyboard_.style(), false);
+    y += windowTop(*room);
+    const ui::KeyboardLayout layout = layoutIn(*room);
+    if (layout.settings.contains(x, y)) {
+        settle(ui::pressSettings(keyboard_, ui::KeyboardSettingsPart::Toggle));
+        return;
+    }
+    if (keyboard_.settingsOpen()) {
+        const ui::KeyboardSettingsLayout card = ui::layoutKeyboardSettings(layout);
+        for (std::size_t i = 0; i < card.parts.size(); ++i) {
+            if (card.parts[i].contains(x, y)) {
+                settle(ui::pressSettings(keyboard_, static_cast<ui::KeyboardSettingsPart>(i)));
+                return;
+            }
+        }
+        return;
+    }
     for (std::size_t i = 0; i < layout.keys.size(); ++i) {
-        if (layout.keys[i].contains(x, y + top)) {
+        if (layout.keys[i].contains(x, y)) {
             keyboard_.focusKey(i);
             frames_.change();
             apply(keyboard_.press());
@@ -199,21 +271,18 @@ void KeyboardPanel::paint() {
         frames_.missed();
         return;
     }
-    const std::optional<gpu2d::Point> shown = outputPixels();
+    const std::optional<Room> room = this->room();
     const std::optional<gpu2d::Surface> surface = window_.acquire(commands);
     if (surface) {
         link_.awaitShown();
     } else {
         frames_.missed();
     }
-    if (surface && shown) {
-        const gpu2d::Point output = *shown;
-        const float top = output.y - static_cast<float>(window_.pixelSize().height);
-        const float dp = scale_.of(window_.window(), {.width = static_cast<int>(output.x),
-                                                      .height = static_cast<int>(output.y)});
+    if (surface && room) {
         canvas_.begin(*surface, gpu2d::Colour{0, 0, 0, 0});
-        canvas_.pushTransform(gpu2d::Transform{.scale = 1.0f, .offset = {0.0f, -top}});
-        painter_.paint(canvas_, keyboard_, output, dp, ui::PanelLook{});
+        canvas_.pushTransform(gpu2d::Transform{.scale = 1.0f, .offset = {0.0f, -windowTop(*room)}});
+        painter_.paint(canvas_, keyboard_, gpu2d::Point{room->output.width, room->output.height},
+                       room->dp, ui::PanelLook{});
         canvas_.popTransform();
     }
     canvas_.submit(commands);

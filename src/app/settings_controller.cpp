@@ -28,6 +28,7 @@ constexpr std::string_view performanceId = "power";
 /// How often the Performance page reads the sensors again while it is shown.
 constexpr std::chrono::seconds readingsEvery{1};
 constexpr const char* keyboardId = "keyboard";
+constexpr const char* keyboardSizeId = "keyboardSize";
 constexpr const char* hiddenId = "hidden";
 constexpr const char* emulatorsId = "emulators";
 constexpr const char* steamAddId = "steam.add";
@@ -350,10 +351,17 @@ ui::SettingsCategory SettingsController::controlsPage() const {
     std::ranges::move(mappings_.settingsRows(), std::back_inserter(page.rows));
     page.rows.push_back(
         ui::makeChoice(keyboardId, "Keyboard", "The on-screen keyboard the fields open",
-                       ui::optionsOf(input::allKeyboardStyles, preferences_.values().keyboardStyle,
+                       ui::optionsOf(input::allKeyboardStyles, preferences_.values().keyboard.style,
                                      [](input::KeyboardStyle style) {
                                          return std::string{input::label(style)};
                                      })));
+    page.rows.push_back(ui::makeSlider(keyboardSizeId, "Keyboard size",
+                                       "How large the on-screen keyboard is",
+                                       ui::SliderRange{.level = preferences_.values().keyboard.size,
+                                                       .low = input::minKeyboardSize,
+                                                       .high = input::maxKeyboardSize,
+                                                       .step = input::keyboardSizeStep,
+                                                       .unit = "%"}));
     page.rows.push_back(
         ui::withIcon(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
                                   "The keys that drive " OPENSU_DISPLAY_NAME "'s menus", {}),
@@ -475,6 +483,9 @@ void SettingsController::openAt(const std::string& id, const std::string& row,
 }
 
 void SettingsController::reread() {
+    if (preferences_.adoptKeyboard()) {
+        hooks_.applyLayout();
+    }
     system_.read();
     emulators_.rescan();
     if (clientSteam()) {
@@ -659,6 +670,9 @@ void SettingsController::togglePin(const std::string& page, const std::string& r
 void SettingsController::setLevel(const std::string& id, int level) {
     if (shelf_.setLevel(id, level)) {
         refresh();
+    } else if (id == keyboardSizeId) {
+        preferences_.values().keyboard.size = settings::offeredKeyboardSize(level);
+        changed();
     } else if (SystemControls::owns(id)) {
         system_.setLevel(id, level);
         refresh();
@@ -710,8 +724,8 @@ void SettingsController::run(const std::string& id, int step) {
     }
     if (id == keyboardId) {
         settings::Settings& v = preferences_.values();
-        const auto from = static_cast<std::size_t>(v.keyboardStyle);
-        v.keyboardStyle =
+        const auto from = static_cast<std::size_t>(v.keyboard.style);
+        v.keyboard.style =
             input::allKeyboardStyles[around(from, step, input::allKeyboardStyles.size())];
         changed();
         return;

@@ -3,17 +3,29 @@
 #include "gpu2d/fingerprint.hpp"
 
 #include <string>
+#include <utility>
 
 namespace opensu::ui {
 
 void KeyboardChrome::setFrame(const ChromeFrame& frame) noexcept {
     frame_ = frame;
+    keyboard_.setRoom(Rect{0.0f, 0.0f, frame.width, frame.height}, frame.dp);
     fade_.follow(keyboard_.isOpen(), frame.now);
 }
 
 KeyboardLayout KeyboardChrome::layout() const {
     return layoutKeyboard(Rect{0.0f, 0.0f, frame_.width, frame_.height}, frame_.dp,
-                          keyboard_.style(), keyboard_.preview().has_value());
+                          keyboard_.style(), keyboard_.preview().has_value(), keyboard_.size());
+}
+
+std::unique_ptr<ChromePart> KeyboardChrome::settingsPart(std::string id,
+                                                         KeyboardSettingsPart part) {
+    return std::make_unique<ChromePart>(std::move(id),
+                                        [this, part](gpu2d::ui::ActContext& /*context*/) {
+                                            if (settled_) {
+                                                settled_(part);
+                                            }
+                                        });
 }
 
 float KeyboardChrome::top() const {
@@ -47,7 +59,21 @@ std::unique_ptr<gpu2d::ui::Widget> KeyboardChrome::build(const gpu2d::ui::Theme&
         return root;
     }
     const KeyboardLayout keys = layout();
+    if (keyboard_.settingsOpen()) {
+        root->solid(gpu2d::Rect{0.0f, 0.0f, frame_.width, frame_.height});
+        const KeyboardSettingsLayout card = layoutKeyboardSettings(keys);
+        for (std::size_t i = 0; i < card.parts.size(); ++i) {
+            root->part(settingsPart("keyboard/settings/" + std::to_string(i),
+                                    static_cast<KeyboardSettingsPart>(i)),
+                       onCanvas(card.parts[i]));
+        }
+        root->part(settingsPart("keyboard/settings", KeyboardSettingsPart::Toggle),
+                   onCanvas(keys.settings));
+        return root;
+    }
     root->solid(gpu2d::Rect{0.0f, keys.panel.y, frame_.width, frame_.height - keys.panel.y});
+    root->part(settingsPart("keyboard/settings", KeyboardSettingsPart::Toggle),
+               onCanvas(keys.settings));
     for (std::size_t i = 0; i < keys.keys.size(); ++i) {
         root->part(std::make_unique<ChromePart>(
                        "keyboard/key/" + std::to_string(i),

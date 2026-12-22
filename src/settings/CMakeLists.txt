@@ -12,12 +12,12 @@ target_link_libraries(opensu_setting_layers PRIVATE opensu::fileio lucent::lucen
 target_compile_features(opensu_setting_layers PUBLIC cxx_std_20)
 opensu_warnings(opensu_setting_layers)
 
-# The keyboard style alone, which opensu-input-method reads.
+# The on-screen keyboard's choices alone, which opensu-input-method reads and keeps.
 add_library(opensu_keyboard_setting STATIC keyboard_setting.cpp)
 add_library(opensu::keyboard_setting ALIAS opensu_keyboard_setting)
 target_include_directories(opensu_keyboard_setting PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
 target_link_libraries(opensu_keyboard_setting PUBLIC opensu::input nlohmann_json::nlohmann_json
-    PRIVATE lucent::lucent)
+    PRIVATE opensu::fileio lucent::lucent)
 target_compile_features(opensu_keyboard_setting PUBLIC cxx_std_20)
 opensu_warnings(opensu_keyboard_setting)
 

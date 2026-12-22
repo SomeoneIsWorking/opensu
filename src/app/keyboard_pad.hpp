@@ -15,7 +15,8 @@
 // (Android's), the way iiSU does; the grid is the pad's. Over a game, opened from the Guide menu or
 // its chord, the same buttons type into the game in front through `GameTyping`, which keeps the
 // text; the keyboard echoes it on its preview line, Start is Return and closes it, and it closes
-// when a screen opens over it or the game ends.
+// when a screen opens over it or the game ends. R3 opens its settings over either: they take the
+// buttons, the left stick's directions among them, until they close, and the text stays.
 #pragma once
 
 #include <functional>
@@ -27,6 +28,7 @@
 #include "game_typing.hpp"
 #include "gamepad/event.hpp"
 #include "input/last_device.hpp"
+#include "ui/keyboard_buttons.hpp"
 #include "ui/on_screen_keyboard.hpp"
 
 namespace opensu::app {
@@ -56,6 +58,14 @@ class KeyboardPad {
     void onDismissed(std::function<void()> dismissed) {
         dismissed_ = std::move(dismissed);
     }
+    /// Calls `opening` before the keyboard opens, which may still choose its style and size.
+    void onOpening(std::function<void()> opening) {
+        opening_ = std::move(opening);
+    }
+    /// Calls `chosen` when its settings change its size or style.
+    void onChosen(std::function<void(const input::KeyboardChoice&)> chosen) {
+        chosen_ = std::move(chosen);
+    }
     /// Whether it is up over a game, typing into it.
     [[nodiscard]] bool overGame() const noexcept {
         return game_ != nullptr;
@@ -76,9 +86,11 @@ class KeyboardPad {
 
     /// A pad button while it is up.
     void act(gamepad::Button button);
+    /// A press on `part` of its settings while it is up.
+    void press(ui::KeyboardSettingsPart part);
     /// Types `typed` into the field, or the game it is up over, as its own keys do.
     void type(const std::string& typed);
-    /// Whether the left stick picks petals now: the wheel is up.
+    /// Whether the left stick picks petals now: the wheel is up without its settings.
     [[nodiscard]] bool takesStick() const noexcept;
     /// A left stick direction held or let go.
     void stick(ui::Direction direction, bool held);
@@ -87,6 +99,8 @@ class KeyboardPad {
     /// Sends what a key press asked for to the field.
     void apply(const ui::KeyPress& press);
     void erase();
+    /// Sounds what `press` did to the settings, and tells whoever keeps what they changed.
+    void settle(const ui::ButtonPress& press);
     /// B: closes the keyboard, and tells whoever asked on a field.
     void dismiss();
     /// Done: closes the keyboard and submits the field.
@@ -111,6 +125,8 @@ class KeyboardPad {
     /// The field it opened on, which it types into.
     std::string field_;
     std::function<void()> dismissed_;
+    std::function<void()> opening_;
+    std::function<void(const input::KeyboardChoice&)> chosen_;
 };
 
 } // namespace opensu::app

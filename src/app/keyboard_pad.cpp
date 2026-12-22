@@ -7,7 +7,6 @@
 #include "gpu2d/ui/widgets.hpp"
 #include "lucent/log.h"
 #include "ui/interface_input.hpp"
-#include "ui/keyboard_buttons.hpp"
 
 namespace opensu::app {
 ui::Direction directionOf(gamepad::Button button) noexcept {
@@ -32,6 +31,9 @@ void KeyboardPad::open() {
         navigator_.edit(true);
         return;
     }
+    if (opening_) {
+        opening_();
+    }
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     if (navigator_.touch() && systemKeyboard_) {
@@ -45,6 +47,9 @@ void KeyboardPad::open() {
 void KeyboardPad::openOverGame(GameTyping& game) {
     if (keyboard_.isOpen() || systemTyping_) {
         return;
+    }
+    if (opening_) {
+        opening_();
     }
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
@@ -99,7 +104,8 @@ void KeyboardPad::toField() {
 }
 
 bool KeyboardPad::takesStick() const noexcept {
-    return keyboard_.isOpen() && keyboard_.style() == input::KeyboardStyle::DaisyWheel;
+    return keyboard_.isOpen() && !keyboard_.settingsOpen() &&
+           keyboard_.style() == input::KeyboardStyle::DaisyWheel;
 }
 
 void KeyboardPad::stick(ui::Direction direction, bool held) {
@@ -196,8 +202,9 @@ void KeyboardPad::act(gamepad::Button button) {
                       button == gamepad::Button::X || button == gamepad::Button::Y;
     const bool pad = button == gamepad::Button::Up || button == gamepad::Button::Down ||
                      button == gamepad::Button::Left || button == gamepad::Button::Right;
-    if (keyboard_.style() == input::KeyboardStyle::DaisyWheel && game_ == nullptr && !onField() &&
-        !keyboard_.petal() && !keyboard_.pointed() && (face || pad)) {
+    if (keyboard_.style() == input::KeyboardStyle::DaisyWheel && !keyboard_.settingsOpen() &&
+        game_ == nullptr && !onField() && !keyboard_.petal() && !keyboard_.pointed() &&
+        (face || pad)) {
         onScreen(button);
         return;
     }
@@ -205,6 +212,10 @@ void KeyboardPad::act(gamepad::Button button) {
     if (press.moved) {
         // input-sound.md 3.4 Navigation: a focus move in a list, or the next set.
         sounds_.play(audio::Effect::Navigation);
+    }
+    if (press.settings || press.chosen) {
+        settle(press);
+        return;
     }
     if (press.clear) {
         // Y types on the keyboard, so Select stands for the field's Clear.
@@ -233,6 +244,26 @@ void KeyboardPad::act(gamepad::Button button) {
         return;
     }
     apply(press.key);
+}
+
+void KeyboardPad::press(ui::KeyboardSettingsPart part) {
+    settle(ui::pressSettings(keyboard_, part));
+}
+
+void KeyboardPad::settle(const ui::ButtonPress& press) {
+    if (press.settings) {
+        // The settings close onto what is typed into.
+        toField();
+        // input-sound.md 3.4 Open and Close: a panel appears, or the player dismisses it.
+        sounds_.play(keyboard_.settingsOpen() ? audio::Effect::Open : audio::Effect::Close);
+    }
+    if (press.chosen) {
+        // input-sound.md 3.4 Navigation: a step along a setting.
+        sounds_.play(audio::Effect::Navigation);
+        if (chosen_) {
+            chosen_(keyboard_.choice());
+        }
+    }
 }
 
 void KeyboardPad::onScreen(gamepad::Button button) {

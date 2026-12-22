@@ -13,7 +13,7 @@ in front (any program launched from the library, a browser among them), which ke
 | The style, capitals, the grid's keys and walk, the wheel's petals and sets, layout and hit tests | `ui/on_screen_keyboard` (`OnScreenKeyboard`, `layoutKeyboard`) |
 | Opening, closing and the pad buttons, both styles | `app/keyboard_pad` (`KeyboardPad`) |
 | Drawing | `ui/on_screen_keyboard_painter` |
-| The style chosen | `input/keyboard_style`, saved as `keyboard` (`daisy`, `regular`) in `settings.json`, Settings › Controls › Keyboard |
+| The style and size chosen | `input/keyboard_style` (`KeyboardChoice`), saved as `keyboard` (`daisy`, `regular`) and `keyboardSize` (percent) in `settings.json` by `settings/keyboard_setting`; Settings › Controls › Keyboard and Keyboard size, and the keyboard's own settings |
 | Docking it under the screens, pointer on its keys | `ui/shell` (`keyboard`, `aboveKeyboard`) |
 | Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside openSU's window on macOS, none elsewhere) |
 | What the overlay is while it types into a game | `app/game_screen` (`display::OverlayMode::Typing`) |
@@ -64,11 +64,27 @@ calls up the desktop's own on-screen keyboard (KDE's on the Ally).
 
 ## Docking
 
-Either layout docks along the bottom edge, centred, on a translucent card no taller than a fifth
-of the frame: 92 dp plus a 4 dp margin is a fifth of the 480 dp reference height. The keyboard
+Either layout docks along the bottom edge, centred, on a translucent card, at its default size no
+taller than a fifth of the frame: 92 dp plus a 4 dp margin is a fifth of the 480 dp reference height. The keyboard
 draws in its own unit, `KeyboardLayout::unit`, the frame's dp shrunk when the dock would be taller
-than a fifth or wider than the frame. Full screens under it do not move and nothing under it is dimmed;
+than a fifth or wider than the frame, times the player's size, which stops at half the frame's height
+or its width. Full screens under it do not move and nothing under it is dimmed;
 the field it types into is always on a card above it.
+
+## Its settings
+
+R3, or a tap on the Settings button over the strip, opens the keyboard's settings on either style: a
+card on top of the dock, over what is typed into, with Size and Layout (daisy wheel or regular). They
+take every button and the left stick's directions until B, Start, R3 or a tap on Back closes them; the
+field stays edited and its text is untouched. A change shows on the keyboard at once and is saved as it
+is made. A step that would not show, the frame having no more room, is not taken, and a size kept from
+a larger screen reads as the largest that shows here.
+
+The size is kept per machine: `settings.json` is this machine's. `opensu-input-method` opens the same
+card in its own window, which grows to hold it, and writes only its two keys (`writeKeyboardChoice`).
+Two programs share the file, so the shell takes over a choice it finds there when the keyboard or
+Settings opens and before it saves (`Preferences::adoptKeyboard`), and the input method reads the file
+again when a field is focused.
 
 ## Daisy wheel (default)
 
@@ -90,6 +106,7 @@ thumb's stick and the diamond under the right thumb's buttons.
 | D-pad Up / Down | | moves the focus onto the screen | moves the screen's focus (Up from the top is the field again) |
 | D-pad Left / Right | moves the field's caret a character | moves the field's caret a character | moves the screen's focus |
 | Start | done | done | done, on the field |
+| R3 | its settings | its settings | its settings, the focus back on the field |
 
 The wheel shares its screen (plan `keyboard-and-screen-together`): with the focus on the screen it
 stays up, its hints read Select, Back, Clear and Done, and it closes once its field is no longer on
@@ -101,7 +118,7 @@ The right stick is not read for the cursor; the shell has no right stick events.
 
 Docked as a phone-style bottom keyboard, its hints in two lines beside the keys. Ten columns, five
 rows (digits, three of letters with `' - . &`, then `/`, Space, Delete, Done). D-pad walks, A types, B deletes and closes the
-keyboard when the field is empty, X turns capitals on and off, Y types a space, Start is done.
+keyboard when the field is empty, X turns capitals on and off, Y types a space, Start is done, R3 opens its settings.
 The D-pad is the keys', so the caret moves only with a physical keyboard's arrows.
 
 ## Drawing

@@ -2,6 +2,7 @@
 // player's buttons do, through the same owners (details' Play, Guide › Close game, the search,
 // Settings, Preferences), so a run can drive and check the shell without walking its screens.
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <iterator>
 #include <nlohmann/json.hpp>
@@ -564,6 +565,27 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         keyboardPad_.type(argument);
         return done({{"typed", argument}, {"overGame", keyboardPad_.overGame()}});
+    }
+    case Kind::KeyboardSettings: {
+        if (!keyboardPad_.isOpen()) {
+            return refused(409, "the on-screen keyboard is not open");
+        }
+        // In `ui::KeyboardSettingsPart` order.
+        constexpr std::array<std::string_view, ui::keyboardSettingsParts> names{
+            "toggle", "smaller", "larger", "daisy", "regular"};
+        const auto named = std::ranges::find(names, std::string_view{argument});
+        if (named == names.end()) {
+            return refused(404, "the keyboard's settings have toggle, smaller, larger, daisy and "
+                                "regular");
+        }
+        const ui::OnScreenKeyboard& keyboard = shell_.keyboard();
+        if (named != names.begin() && !keyboard.settingsOpen()) {
+            return refused(409, "the keyboard's settings are not open; toggle opens them");
+        }
+        keyboardPad_.press(static_cast<ui::KeyboardSettingsPart>(named - names.begin()));
+        return done({{"open", keyboard.settingsOpen()},
+                     {"size", keyboard.size()},
+                     {"style", std::string{input::key(keyboard.style())}}});
     }
     case Kind::MappingOpen: {
         if (sameWords(argument, "guide chords") || sameWords(argument, "global") ||

@@ -3,9 +3,9 @@
 // through the interface toolkit's typed text, Erase and Submit, and holds no line of its own; over
 // a game it types into the game's window and echoes what it typed on a preview line. The
 // daisy wheel has eight petals of four characters in four sets; the left stick picks a petal and A,
-// B, X and Y type its characters. The regular grid is walked with the D-pad. Pure state, tested
-// without a window; `app/keyboard_pad` is its pad buttons and `on_screen_keyboard_painter` draws
-// it.
+// B, X and Y type its characters. The regular grid is walked with the D-pad. Its settings, its size
+// and which of the two it is, open on a card above it. Pure state, tested without a window;
+// `keyboard_buttons` is its pad buttons and `on_screen_keyboard_painter` draws it.
 #pragma once
 
 #include <array>
@@ -69,7 +69,7 @@ inline constexpr std::size_t daisySets = 4;
 inline constexpr std::size_t daisyKeys = daisyPetals + daisyFaces;
 
 /// Where the keyboard's parts stand in a frame, in pixels. It docks along the bottom edge, centred,
-/// no taller than a fifth of the frame.
+/// at its default size no taller than a fifth of the frame.
 struct KeyboardLayout {
     Rect panel;
     float panelRadius{};
@@ -91,7 +91,9 @@ struct KeyboardLayout {
     Rect strip;
     /// The line the button hints stand on.
     Rect hints;
-    /// Over a game, the line above the strip that echoes what was typed into it; empty otherwise.
+    /// The button that opens and closes the keyboard's settings, on the line above the strip.
+    Rect settings;
+    /// Over a game, the rest of that line, which echoes what was typed into it; empty otherwise.
     Rect preview;
 
     /// The circle `petal` fills.
@@ -103,9 +105,39 @@ struct KeyboardLayout {
 /// Where `face` sits on a petal or in the diamond, as a unit step from its centre (y down).
 [[nodiscard]] std::pair<float, float> faceStep(DaisyFace face) noexcept;
 
-/// The keyboard in `style` docked in `frame`, with the preview line over a game when `preview`.
+/// The keyboard in `style` docked in `frame`, with the preview line over a game when `preview`,
+/// `size` percent of its default size as far as the frame has room.
 [[nodiscard]] KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle style,
-                                            bool preview = false);
+                                            bool preview = false,
+                                            int size = input::defaultKeyboardSize);
+
+/// The rows of the keyboard's settings, top to bottom.
+enum class KeyboardSettingsRow : std::uint8_t { Size, Style };
+inline constexpr std::size_t keyboardSettingsRows = 2;
+
+/// What a pointer can press on the keyboard's settings; `Toggle` opens and closes them.
+enum class KeyboardSettingsPart : std::uint8_t { Toggle, Smaller, Larger, DaisyWheel, Regular };
+inline constexpr std::size_t keyboardSettingsParts = 5;
+
+/// Where the keyboard's settings stand, in pixels: a card centred on top of the dock.
+struct KeyboardSettingsLayout {
+    Rect panel;
+    float panelRadius{};
+    Rect title;
+    /// By `KeyboardSettingsRow`.
+    std::array<Rect, keyboardSettingsRows> rows{};
+    /// Between Smaller and Larger, where the size reads.
+    Rect value;
+    /// By `KeyboardSettingsPart`; `Toggle` is the card's Back.
+    std::array<Rect, keyboardSettingsParts> parts{};
+
+    [[nodiscard]] const Rect& part(KeyboardSettingsPart part) const noexcept {
+        return parts[static_cast<std::size_t>(part)];
+    }
+};
+
+/// The settings' card over the keyboard docked as `dock`.
+[[nodiscard]] KeyboardSettingsLayout layoutKeyboardSettings(const KeyboardLayout& dock);
 
 /// What pressing the focused key asked for.
 struct KeyPress {
@@ -123,8 +155,23 @@ class OnScreenKeyboard {
   public:
     /// The style the next `open` uses; an open keyboard keeps its own.
     void setStyle(input::KeyboardStyle style) noexcept {
-        chosen_ = style;
+        chosen_.style = style;
     }
+    /// The size it is drawn at from now on, in percent of the default.
+    void setSize(int percent) noexcept {
+        chosen_.size = percent;
+    }
+    /// The style and size the player chose, here or before.
+    [[nodiscard]] const input::KeyboardChoice& choice() const noexcept {
+        return chosen_;
+    }
+    /// The frame it docks in and its pixels per dp, which bound how large it grows.
+    void setRoom(const Rect& frame, float dp) noexcept {
+        room_ = frame;
+        dp_ = dp;
+    }
+    /// The size it shows at: the chosen one, or the smallest that already fills the room.
+    [[nodiscard]] int size() const noexcept;
     /// The style the keyboard shows.
     [[nodiscard]] input::KeyboardStyle style() const noexcept {
         return style_;
@@ -155,6 +202,26 @@ class OnScreenKeyboard {
     [[nodiscard]] bool isOpen() const noexcept {
         return open_;
     }
+
+    /// Its settings, open over what it types into until closed or the keyboard closes.
+    void openSettings() noexcept;
+    void closeSettings() noexcept {
+        settings_ = false;
+    }
+    [[nodiscard]] bool settingsOpen() const noexcept {
+        return settings_;
+    }
+    [[nodiscard]] KeyboardSettingsRow settingsRow() const noexcept {
+        return settingsRow_;
+    }
+    /// Focuses `row`; reports whether focus changed.
+    bool focusSettingsRow(KeyboardSettingsRow row) noexcept;
+    /// Whether a step smaller (-1) or larger (1) would show.
+    [[nodiscard]] bool resizes(int step) const noexcept;
+    /// Takes that step; reports whether it did.
+    bool resize(int step) noexcept;
+    /// Becomes `style` at once, on its first key; reports whether that changed anything.
+    bool restyle(input::KeyboardStyle style) noexcept;
 
     /// The focused key: a `gridKeys()` index, or the wheel key the pointer is on (a petal, or
     /// `daisyPetals + face`).
@@ -194,7 +261,10 @@ class OnScreenKeyboard {
     [[nodiscard]] std::string typeFace(DaisyFace face);
 
   private:
-    input::KeyboardStyle chosen_{input::KeyboardStyle::DaisyWheel};
+    /// Onto the first key, without capitals, the wheel on letters with no petal picked.
+    void restart() noexcept;
+
+    input::KeyboardChoice chosen_;
     input::KeyboardStyle style_{input::KeyboardStyle::DaisyWheel};
     bool shifted_{false};
     std::size_t key_{0};
@@ -209,6 +279,11 @@ class OnScreenKeyboard {
     bool open_{false};
     bool lent_{false};
     std::optional<std::string> preview_;
+    bool settings_{false};
+    KeyboardSettingsRow settingsRow_{KeyboardSettingsRow::Size};
+    /// Empty until known, when any size shows.
+    Rect room_;
+    float dp_{};
 };
 
 } // namespace opensu::ui

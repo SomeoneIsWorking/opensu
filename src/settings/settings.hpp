@@ -48,6 +48,9 @@ inline constexpr int uiScaleStep = 5;
 /// `percent` as a size the interface offers: within the range, on a step.
 [[nodiscard]] int offeredUiScale(int percent) noexcept;
 
+/// `percent` as a size the on-screen keyboard offers: within the range, on a step.
+[[nodiscard]] int offeredKeyboardSize(int percent) noexcept;
+
 /// What the player chose for one plugin.
 struct PluginChoice {
     bool enabled{false};
@@ -189,8 +192,8 @@ struct Settings {
     /// The shell stands in portrait where the screen can be turned (`app::screen_orientation`).
     bool portrait{false};
 
-    /// Which on-screen keyboard openSU's fields open.
-    input::KeyboardStyle keyboardStyle{input::KeyboardStyle::DaisyWheel};
+    /// The on-screen keyboard openSU's fields open, and its size.
+    input::KeyboardChoice keyboard;
 
     /// The night light in session mode.
     NightLightChoice nightLight{NightLightChoice::Desktop};

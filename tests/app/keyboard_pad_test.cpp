@@ -1,7 +1,8 @@
 // The pad's keyboard over a game: what the wheel and the grid type goes to the game, which keeps
 // the text, and is echoed on the preview line; Delete, the caret and Start are the game's
 // Backspace, arrows and Return; it closes with Start, with B on an empty line, when a screen opens
-// over it and when the game ends.
+// over it and when the game ends. Its settings open and close over a field or a game with the text
+// kept.
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -271,6 +272,73 @@ void theGridKeepsThePad() {
            "once it is closed the screen takes the pad again");
 }
 
+void theSettingsKeepTheText() {
+    Rig rig;
+    int picked = 0;
+    std::vector<input::KeyboardChoice> kept;
+    rig.pad.onChosen([&kept](const input::KeyboardChoice& choice) {
+        kept.push_back(choice);
+    });
+    rig.ui.navigator.push(std::make_unique<SearchPage>(picked));
+    rig.ui.frame();
+    rig.pad.open();
+    rig.pad.type("ab");
+    rig.ui.frame();
+    // From the screen beside the field, too.
+    rig.pad.act(Button::Down);
+    rig.ui.frame();
+    rig.pad.act(Button::R3);
+    rig.ui.frame();
+    rig.pad.follow(false);
+    expect(rig.keyboard.settingsOpen() && !rig.pad.takesStick() &&
+               rig.ui.navigator.focused() == "field",
+           "R3 opens the settings, which take the stick, with the focus on the field");
+    for (const Button button : {Button::Right, Button::Down, Button::A}) {
+        rig.pad.act(button);
+        rig.ui.frame();
+        rig.pad.follow(false);
+    }
+    expect(kept ==
+               std::vector<input::KeyboardChoice>{
+                   {.style = input::KeyboardStyle::DaisyWheel, .size = 110},
+                   {.style = input::KeyboardStyle::Regular, .size = 110}},
+           "each change is told to whoever keeps it");
+    rig.pad.act(Button::B);
+    rig.ui.frame();
+    rig.pad.follow(false);
+    const auto* page = dynamic_cast<const SearchPage*>(rig.ui.navigator.screens().back());
+    expect(rig.pad.isOpen() && !rig.keyboard.settingsOpen() && rig.ui.navigator.editing() &&
+               page != nullptr && page->text == "ab" && picked == 0,
+           "B closes them onto the field, still edited with its text");
+    rig.pad.act(Button::A);
+    rig.ui.frame();
+    page = dynamic_cast<const SearchPage*>(rig.ui.navigator.screens().back());
+    expect(page != nullptr && page->text == "ab1", "and the grid types on");
+}
+
+void theSettingsOpenOverAGame() {
+    Rig rig;
+    rig.pad.openOverGame(rig.game);
+    rig.pad.type("h");
+    rig.pad.press(ui::KeyboardSettingsPart::Toggle);
+    rig.pad.act(Button::Left);
+    rig.pad.act(Button::Start);
+    rig.pad.follow(true);
+    expect(rig.pad.isOpen() && !rig.keyboard.settingsOpen() && rig.keyboard.size() == 90 &&
+               rig.game.sent == std::vector<std::string>{"h"} && previewOf(rig) == "h",
+           "over a game they change the keyboard, send the game nothing and keep the preview");
+}
+
+void whoeverKeepsTheChoiceIsAskedBeforeItOpens() {
+    Rig rig;
+    rig.pad.onOpening([&rig] {
+        rig.keyboard.setStyle(input::KeyboardStyle::Regular);
+    });
+    rig.pad.openOverGame(rig.game);
+    expect(rig.keyboard.style() == input::KeyboardStyle::Regular,
+           "a style chosen as it opens is the one it opens in");
+}
+
 } // namespace
 
 int main() try {
@@ -281,6 +349,9 @@ int main() try {
     itClosesWhenAScreenOpensOrTheGameEnds();
     bOnAFieldTellsWhoAsked();
     aKeyboardTypesWithoutOne();
+    theSettingsKeepTheText();
+    theSettingsOpenOverAGame();
+    whoeverKeepsTheChoiceIsAskedBeforeItOpens();
     std::printf("keyboard_pad: all checks passed\n");
     return 0;
 } catch (...) {

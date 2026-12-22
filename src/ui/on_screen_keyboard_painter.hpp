@@ -3,6 +3,7 @@
 // picked petal's characters large in the A/B/X/Y diamond and between them the set strip and the
 // hints; or the regular grid's keys beside the hints. The field it types into is drawn above it by
 // the screen that holds the field; over a game a preview line above the strip echoes what it typed.
+// Its settings, while open, are a card on top of the dock.
 // Its colours are an interface theme's palette.
 #pragma once
 
@@ -59,6 +60,13 @@ class OnScreenKeyboardPainter {
     /// What was typed into the game, its end in view, on a pill filling `line`.
     void paintPreview(Canvas& canvas, std::string_view typed, const Rect& line, float unit,
                       float alpha) const;
+    /// The settings' button in the dock, or their Back: `key`'s glyph and `label` on a pill filling
+    /// `pill`.
+    void paintButton(Canvas& canvas, std::string_view key, std::string_view label, const Rect& pill,
+                     bool chosen, float alpha) const;
+    /// The settings' card on top of the dock.
+    void paintSettings(Canvas& canvas, const OnScreenKeyboard& keyboard, const KeyboardLayout& dock,
+                       float alpha) const;
     /// `hints` centred in `line`, shrunk from `unit` to fit its width.
     void paintHints(Canvas& canvas, std::span<const HintPrompt> hints, const Rect& line, float unit,
                     float alpha) const;

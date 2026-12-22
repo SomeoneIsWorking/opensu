@@ -213,6 +213,10 @@ bool InputMethodLink::takeOutputChange() noexcept {
     return std::exchange(outputChanged_, false);
 }
 
+bool InputMethodLink::takeActivated() noexcept {
+    return std::exchange(activated_, false);
+}
+
 void InputMethodLink::wakeWith(std::function<void()> wake) {
     wake_ = std::move(wake);
 }
@@ -249,6 +253,10 @@ void InputMethodLink::activate(void* self, zwp_input_method_v1* /*method*/,
     link->serial_ = 0;
     zwp_input_method_context_v1_add_listener(context, &contextListener, link);
     lucent::info("input-method", "a field is focused");
+    link->activated_ = true;
+    if (link->wake_) {
+        link->wake_();
+    }
 }
 
 void InputMethodLink::deactivate(void* self, zwp_input_method_v1* /*method*/,

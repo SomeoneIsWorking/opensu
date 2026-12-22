@@ -684,7 +684,7 @@ Settings readDocument(const json& document, const std::string& file) {
             lucent::warn("settings", "{}: {} is not a sort; using the default", file, spelling);
         }
     }
-    settings.keyboardStyle = keyboardStyleIn(document, file);
+    settings.keyboard = keyboardChoiceIn(document, file);
     std::string nightLightSpelling;
     read.text(nightLightKey, nightLightSpelling, "following the desktop");
     if (!nightLightSpelling.empty()) {
@@ -838,7 +838,8 @@ json documentOf(const Settings& settings) {
                   {installFoldersKey, folders},
                   {uiScaleKey, settings.uiScale},
                   {portraitKey, settings.portrait},
-                  {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboardStyle)}},
+                  {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboard.style)}},
+                  {std::string{keyboardSizeKey}, settings.keyboard.size},
                   {realWiiRemotesKey, settings.realWiiRemotes},
                   {ringLightColourKey, settings.ringLightColour},
                   {ringLightBrightnessKey, settings.ringLightBrightness},
@@ -1045,14 +1046,36 @@ config::Config resolved(config::Config base, const Settings& settings) {
     return base;
 }
 
+namespace {
+
+/// The sizes a setting offers, in percent.
+struct OfferedSizes {
+    int low;
+    int high;
+    int step;
+
+    /// `percent` within them, on the nearest step.
+    [[nodiscard]] constexpr int nearest(int percent) const noexcept {
+        return low + (std::clamp(percent, low, high) - low + step / 2) / step * step;
+    }
+};
+
+constexpr OfferedSizes uiScales{.low = minUiScale, .high = maxUiScale, .step = uiScaleStep};
+constexpr OfferedSizes keyboardSizes{
+    .low = input::minKeyboardSize, .high = input::maxKeyboardSize, .step = input::keyboardSizeStep};
+
+} // namespace
+
 float uiScaleFactor(int percent) noexcept {
     return static_cast<float>(percent) / 100.0f;
 }
 
 int offeredUiScale(int percent) noexcept {
-    const int steps =
-        (std::clamp(percent, minUiScale, maxUiScale) - minUiScale + uiScaleStep / 2) / uiScaleStep;
-    return minUiScale + steps * uiScaleStep;
+    return uiScales.nearest(percent);
+}
+
+int offeredKeyboardSize(int percent) noexcept {
+    return keyboardSizes.nearest(percent);
 }
 
 } // namespace opensu::settings

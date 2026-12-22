@@ -125,7 +125,14 @@ combination), and Restore its keys puts back the shipped ones. Restore default s
 key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
 close the Guide menu, and those of the actions marked "Over a game too" (Quick settings, the volume,
 Close game and the rest), whose pad chords are on Controls › Global chords. The Controls page's
-Keyboard row picks the on-screen keyboard the text fields open.
+Keyboard row picks the on-screen keyboard the text fields open, the daisy wheel or the regular grid,
+and Keyboard size how large it is, from 70% to 300%; it stops growing where the screen has no more
+room.
+
+The keyboard has the same two settings on itself: press the right stick (R3) or tap Settings on it.
+Up and Down pick the row, Left and Right change it, and the keyboard changes as you do; B, Start or
+R3 goes back to typing with the text kept. This works over a game and on openSU OS's desktop too, and
+the choice is this machine's.
 
 ## The Guide menu on Home and Library
 

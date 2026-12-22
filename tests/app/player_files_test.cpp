@@ -159,6 +159,28 @@ void ordinaryRunsWriteInPlace() {
            "an ordinary run keeps its change in the player's settings");
 }
 
+void theInputMethodsKeyboardIsTakenOver() {
+    const Home home{"player-files-keyboard"};
+    const fs::path file = home.config / settings::settingsFile;
+    app::Preferences preferences{settings::Store{file}, ignore};
+    std::string error;
+    const input::KeyboardChoice theirs{.style = input::KeyboardStyle::Regular, .size = 150};
+    expect(settings::writeKeyboardChoice(file, theirs, error), "the input method keeps a choice");
+    preferences.values().iconSize = 11;
+    preferences.save();
+    const settings::Settings saved = settings::Store{file}.load();
+    expect(saved.keyboard == theirs && saved.iconSize == 11 &&
+               preferences.values().keyboard == theirs,
+           "a save of something else keeps it");
+    expect(!preferences.adoptKeyboard(), "nothing is newer after that");
+
+    const input::KeyboardChoice ours{.size = 120};
+    preferences.values().keyboard = ours;
+    expect(!preferences.adoptKeyboard(), "one chosen here is not replaced before it is saved");
+    preferences.save();
+    expect(settings::readKeyboardChoice(file) == ours, "and is saved");
+}
+
 void deadHiddenRunsFoldersGo() {
     const test::ScratchDir runtime{OPENSU_TEST_SCRATCH, "player-files-left"};
     // 999999999 is above any pid_max, so no openSU runs as it; this process does.
@@ -180,6 +202,7 @@ void deadHiddenRunsFoldersGo() {
 int main() try {
     hiddenRunsKeepThePlayersFiles();
     ordinaryRunsWriteInPlace();
+    theInputMethodsKeyboardIsTakenOver();
     deadHiddenRunsFoldersGo();
     std::printf("player_files: all checks passed\n");
     return 0;

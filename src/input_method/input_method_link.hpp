@@ -56,8 +56,10 @@ class InputMethodLink {
     [[nodiscard]] std::optional<LogicalSize> outputSize() const;
     /// Whether the docked output or its size changed since the last call.
     [[nodiscard]] bool takeOutputChange() noexcept;
-    /// `wake` runs inside the connection's dispatch when the docked output changes or a frame is
-    /// shown, to wake the loop that takes them; it does nothing else.
+    /// Whether a field was focused since the last call.
+    [[nodiscard]] bool takeActivated() noexcept;
+    /// `wake` runs inside the connection's dispatch when the docked output changes, a field is
+    /// focused or a frame is shown, to wake the loop that takes them; it does nothing else.
     void wakeWith(std::function<void()> wake);
     /// The next commit of the docked surface asks the compositor to say when it shows that frame.
     void awaitShown();
@@ -112,6 +114,7 @@ class InputMethodLink {
     bool shown_{false};
     std::function<void()> wake_;
     bool outputChanged_{false};
+    bool activated_{false};
     zwp_input_method_v1* method_{};
     zwp_input_panel_v1* panel_{};
     zwp_input_method_context_v1* context_{};

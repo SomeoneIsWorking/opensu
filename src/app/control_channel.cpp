@@ -72,6 +72,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/quick/row", ControlCommand::Kind::QuickRow, true},
     {"/guide/pick", ControlCommand::Kind::GuidePick, true},
     {"/keyboard/type", ControlCommand::Kind::KeyboardType, true},
+    {"/keyboard/settings", ControlCommand::Kind::KeyboardSettings, true},
     {"/mapping/open", ControlCommand::Kind::MappingOpen, true},
     {"/mapping/pick", ControlCommand::Kind::MappingPick, true},
     {"/browser/open", ControlCommand::Kind::BrowserOpen, true},

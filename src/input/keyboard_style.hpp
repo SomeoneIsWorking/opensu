@@ -1,5 +1,6 @@
-// keyboard_style — which on-screen keyboard the player chose (Settings › Controls › Keyboard): the
-// daisy wheel or the regular key grid, and how the settings file spells it.
+// keyboard_style — the on-screen keyboard the player chose (Settings › Controls, or the keyboard's
+// own settings): the daisy wheel or the regular key grid, how the settings file spells it, and its
+// size.
 #pragma once
 
 #include <array>
@@ -26,5 +27,19 @@ inline constexpr std::array allKeyboardStyles{KeyboardStyle::DaisyWheel, Keyboar
 
 /// The style as the player reads it: "Daisy wheel", "Regular".
 [[nodiscard]] std::string_view label(KeyboardStyle style) noexcept;
+
+/// The keyboard's size in percent of the one it docks at by default.
+inline constexpr int minKeyboardSize = 70;
+inline constexpr int maxKeyboardSize = 300;
+inline constexpr int defaultKeyboardSize = 100;
+inline constexpr int keyboardSizeStep = 10;
+
+/// What the player chose for the on-screen keyboard.
+struct KeyboardChoice {
+    KeyboardStyle style{KeyboardStyle::DaisyWheel};
+    int size{defaultKeyboardSize};
+
+    bool operator==(const KeyboardChoice&) const = default;
+};
 
 } // namespace opensu::input

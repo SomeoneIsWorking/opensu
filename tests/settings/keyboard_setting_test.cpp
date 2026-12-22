@@ -1,11 +1,14 @@
-// The keyboard style read from settings.json alone, as opensu-input-method reads it: each style by
-// its spelling, the daisy wheel for a file, key or spelling that names none, and the same answer
-// through the shell's whole settings.
+// The on-screen keyboard read from and kept in settings.json alone, as opensu-input-method does it:
+// each style by its spelling and the size, the daisy wheel at its default size for a file, key or
+// value that names none, the other settings left as they are, and the same answer through the
+// shell's whole settings.
 #include "settings/keyboard_setting.hpp"
 
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <optional>
 #include <string>
 
 #include "settings/settings.hpp"
@@ -15,8 +18,11 @@
 namespace {
 
 namespace fs = std::filesystem;
+using opensu::input::KeyboardChoice;
 using opensu::input::KeyboardStyle;
-using opensu::settings::readKeyboardStyle;
+using opensu::settings::readKeyboardChoice;
+using opensu::settings::Store;
+using opensu::settings::writeKeyboardChoice;
 using opensu::test::expect;
 
 fs::path settingsWith(const std::string& name, const std::string& text) {
@@ -27,36 +33,62 @@ fs::path settingsWith(const std::string& name, const std::string& text) {
     return dir / opensu::settings::settingsFile;
 }
 
-void readsEachStyle() {
-    const fs::path regular = settingsWith("regular", R"({"keyboard": "regular", "iconSize": 3})");
-    expect(readKeyboardStyle(regular) == KeyboardStyle::Regular, "regular is read");
-    expect(opensu::settings::Store{regular}.load().keyboardStyle == KeyboardStyle::Regular,
-           "and the shell's settings read the same");
+std::string textOf(const fs::path& file) {
+    std::ifstream in{file, std::ios::binary};
+    return {std::istreambuf_iterator<char>{in}, {}};
+}
+
+void readsEachStyleAndTheSize() {
+    const fs::path regular =
+        settingsWith("regular", R"({"keyboard": "regular", "keyboardSize": 150, "iconSize": 3})");
+    const KeyboardChoice large{.style = KeyboardStyle::Regular, .size = 150};
+    expect(readKeyboardChoice(regular) == large, "the regular grid and its size are read");
+    expect(Store{regular}.load().keyboard == large, "and the shell's settings read the same");
     const fs::path wheel = settingsWith("wheel", R"({"keyboard": "daisy"})");
-    expect(readKeyboardStyle(wheel) == KeyboardStyle::DaisyWheel, "the daisy wheel is read");
+    expect(readKeyboardChoice(wheel) == KeyboardChoice{},
+           "a file from before the size has the daisy wheel at its default size");
 }
 
 void fallsBackToTheDaisyWheel() {
-    expect(readKeyboardStyle(settingsWith("none", "{}")) == KeyboardStyle::DaisyWheel,
-           "a file without the key is the daisy wheel");
-    expect(readKeyboardStyle(settingsWith("bad", R"({"keyboard": "dvorak"})")) ==
-               KeyboardStyle::DaisyWheel,
+    expect(readKeyboardChoice(settingsWith("none", "{}")) == KeyboardChoice{},
+           "a file without the keys is the daisy wheel at its default size");
+    expect(readKeyboardChoice(settingsWith("bad", R"({"keyboard": "dvorak"})")) == KeyboardChoice{},
            "a spelling that is no style is the daisy wheel");
-    expect(readKeyboardStyle(settingsWith("number", R"({"keyboard": 2})")) ==
-               KeyboardStyle::DaisyWheel,
+    expect(readKeyboardChoice(settingsWith("number", R"({"keyboard": 2})")) == KeyboardChoice{},
            "so is a value that is not text");
-    expect(readKeyboardStyle(settingsWith("broken", "{")) == KeyboardStyle::DaisyWheel,
-           "and a damaged file");
-    expect(readKeyboardStyle(fs::path{OPENSU_TEST_SCRATCH} / "keyboard_setting" / "missing.json") ==
-               KeyboardStyle::DaisyWheel,
-           "and no file");
+    for (const char* size : {"5", "4000", "99999999999", "1.5", "\"big\""}) {
+        expect(readKeyboardChoice(settingsWith("size", std::string{R"({"keyboardSize": )"} + size +
+                                                           "}")) == KeyboardChoice{},
+               "a size that is not one of the range is the default");
+    }
+    expect(!readKeyboardChoice(settingsWith("broken", "{")), "a damaged file names none");
+    expect(!readKeyboardChoice(fs::path{OPENSU_TEST_SCRATCH} / "keyboard_setting" / "missing.json"),
+           "nor does no file");
+}
+
+void keepsTheKeyboardBesideTheOtherSettings() {
+    const KeyboardChoice large{.style = KeyboardStyle::Regular, .size = 180};
+    std::string error;
+    const fs::path file = settingsWith("kept", R"({"keyboard": "daisy", "iconSize": 3})");
+    expect(writeKeyboardChoice(file, large, error), "a choice is kept");
+    const opensu::settings::Settings kept = Store{file}.load();
+    expect(kept.keyboard == large && kept.iconSize == 3, "and the other settings stay");
+
+    const fs::path fresh = settingsWith("fresh", "{}").parent_path() / "new" / "settings.json";
+    expect(writeKeyboardChoice(fresh, large, error) && readKeyboardChoice(fresh) == large,
+           "without a settings file one is made");
+
+    const fs::path broken = settingsWith("damaged", "{");
+    expect(!writeKeyboardChoice(broken, large, error) && !error.empty() && textOf(broken) == "{",
+           "a damaged file is left as it is, saying so");
 }
 
 } // namespace
 
 int main() try {
-    readsEachStyle();
+    readsEachStyleAndTheSize();
     fallsBackToTheDaisyWheel();
+    keepsTheKeyboardBesideTheOtherSettings();
     std::printf("keyboard_setting: all checks passed\n");
     return 0;
 } catch (...) {

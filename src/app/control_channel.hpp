@@ -307,6 +307,9 @@ struct ControlCommand {
         GuidePick,
         /// `argument` is text: type it on the open on-screen keyboard, as its keys would.
         KeyboardType,
+        /// `argument` is a part of the open on-screen keyboard's settings (`toggle`, `smaller`,
+        /// `larger`, `daisy`, `regular`): press it, as a tap on it does.
+        KeyboardSettings,
         /// `argument` is `global`, `guide chords`, `emulator:<id>` or a game: open the mapping
         /// card on it, as its row in Settings › Controls or the game's Controls row does.
         MappingOpen,

@@ -116,9 +116,10 @@ class Shell {
     /// Pixels in from each window edge the interface keeps clear of: a display cutout, rounded
     /// corners. The ground and backdrops still fill the window.
     void setSafeArea(const gpu2d::ui::Insets& safe);
-    /// The on-screen keyboard style every field opens with from now on.
-    void setKeyboardStyle(input::KeyboardStyle style) noexcept {
-        keyboard_.setStyle(style);
+    /// The on-screen keyboard every field opens with from now on, and its size.
+    void setKeyboard(const input::KeyboardChoice& choice) noexcept {
+        keyboard_.setStyle(choice.style);
+        keyboard_.setSize(choice.size);
     }
     /// What the next `draw` would draw, as of the last `tick`: two frames that print alike draw
     /// alike, so the frame loop leaves a frame that prints as the last one undrawn.

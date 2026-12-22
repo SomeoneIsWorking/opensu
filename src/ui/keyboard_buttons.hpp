@@ -7,7 +7,9 @@
 // line is empty, X toggles capitals, Y types a space. Daisy wheel: with a petal picked A, B, X and
 // Y type its characters; with none, A pastes, B closes, X deletes, Y types a space, D-pad Up and
 // Down leave the field and Left and Right move the caret. LB deletes and RB types a space, LT and
-// RT step the set. Either way Start is Done and Select clears the line.
+// RT step the set. Either way Start is Done, Select clears the line and R3 opens the keyboard's
+// settings. While those are open Up and Down pick a row, Left and Right change it, A switches the
+// style, and B, Start and R3 close them.
 #pragma once
 
 #include <optional>
@@ -27,12 +29,19 @@ struct ButtonPress {
     bool clear{false};
     /// D-pad Up (true) or Down on the wheel with no petal: the focus leaves the field.
     std::optional<bool> leave;
-    /// The key focus or the set moved, which a sound marks.
+    /// The key focus, the set or the settings' focus moved, which a sound marks.
     bool moved{false};
+    /// The keyboard's settings opened or closed.
+    bool settings{false};
+    /// The size or the style changed: `OnScreenKeyboard::choice` is to be kept.
+    bool chosen{false};
 };
 
 /// What `button` does on `keyboard`, whose line holds nothing when `empty`.
 [[nodiscard]] ButtonPress pressButton(OnScreenKeyboard& keyboard, gamepad::Button button,
                                       bool empty);
+
+/// What pressing `part` of its settings does.
+[[nodiscard]] ButtonPress pressSettings(OnScreenKeyboard& keyboard, KeyboardSettingsPart part);
 
 } // namespace opensu::ui

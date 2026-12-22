@@ -1,12 +1,14 @@
 // keyboard_chrome — the on-screen keyboard docked along the bottom edge as a chrome screen of the
 // navigator: drawn with its fade, and while it is up its keys are parts the pointer focuses and
-// presses, and the strip it covers takes every other press.
+// presses, and the strip it covers takes every other press. While its settings are open their parts
+// take the presses, and nothing under them is pressed.
 #pragma once
 
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "gpu2d/ui/screen.hpp"
 
@@ -27,6 +29,10 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
     void onPress(std::function<void()> pressed) {
         pressed_ = std::move(pressed);
     }
+    /// What a press on a part of its settings, or on their button, does; set once.
+    void onSettings(std::function<void(KeyboardSettingsPart)> pressed) {
+        settled_ = std::move(pressed);
+    }
     /// Draws in the interface theme's `palette`.
     void setPalette(const theme::Palette& palette) noexcept {
         painter_.setPalette(palette);
@@ -42,11 +48,15 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
 
   private:
     [[nodiscard]] KeyboardLayout layout() const;
+    /// What takes the presses on `part` of the settings.
+    [[nodiscard]] std::unique_ptr<ChromePart> settingsPart(std::string id,
+                                                           KeyboardSettingsPart part);
 
     OnScreenKeyboard& keyboard_;
     OnScreenKeyboardPainter painter_;
     PanelFade fade_{FadeSpec{150.0f, 150.0f, 1.0f, 0.0f, 1.0f}};
     std::function<void()> pressed_;
+    std::function<void(KeyboardSettingsPart)> settled_;
     ChromeFrame frame_;
 };
 

@@ -1307,6 +1307,29 @@ void hiddenAndEmulatorsReset(const fs::path& root) {
            "show hidden games again clears them");
 }
 
+void theKeyboardsSizeIsASliderOnControls(const fs::path& root) {
+    Rig rig{root / "keyboard"};
+    rig.controller.open();
+    rig.enter("Controls");
+    expect(rig.rowOf("keyboardSize").kind == ui::RowKind::Slider &&
+               rig.rowOf("keyboardSize").level == input::defaultKeyboardSize,
+           "Controls has the on-screen keyboard's size beside its style");
+    rig.controller.setLevel("keyboardSize", 148);
+    expect(rig.onDisk().keyboard.size == 150 && rig.rowOf("keyboardSize").level == 150 &&
+               rig.applied == 1,
+           "a click lands on the nearest step, kept and applied");
+
+    std::string error;
+    expect(settings::writeKeyboardChoice(
+               rig.file, {.style = input::KeyboardStyle::Regular, .size = 200}, error),
+           "opensu-input-method keeps another");
+    rig.controller.openCategory("controls");
+    rig.frame();
+    expect(rig.rowOf("keyboardSize").level == 200 && rig.rowOf("keyboard").value == "Regular" &&
+               rig.applied == 2,
+           "which Settings shows and applies when it opens");
+}
+
 void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     Rig rig{root / "controls"};
     rig.controller.open();
@@ -2200,6 +2223,7 @@ int main() try {
     oneRomFolderIsRemoved(root);
     aRemovedFolderGivesItsGrantBack(root);
     hiddenAndEmulatorsReset(root);
+    theKeyboardsSizeIsASliderOnControls(root);
     shortcutsAreListedAddedAndRemoved(root);
     wifiOpensTheNetworks(root);
     guideChordsOpenOnTheMappingCard(root);

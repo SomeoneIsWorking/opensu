@@ -235,6 +235,19 @@ void ShellApp::buildHome() {
     shell_.keyboardChrome().onPress([this] {
         keyboardPad_.act(gamepad::Button::A);
     });
+    shell_.keyboardChrome().onSettings([this](ui::KeyboardSettingsPart part) {
+        keyboardPad_.press(part);
+    });
+    keyboardPad_.onOpening([this] {
+        if (preferences_.adoptKeyboard()) {
+            shell_.setKeyboard(preferences_.values().keyboard);
+        }
+    });
+    keyboardPad_.onChosen([this](const input::KeyboardChoice& choice) {
+        preferences_.values().keyboard = choice;
+        preferences_.save();
+        settingsScreen_.refresh();
+    });
 }
 
 void ShellApp::applyIntegrations() {
@@ -275,7 +288,7 @@ void ShellApp::applyLayout() {
     shell_.setTheme(interfaceThemeSettings_.current());
     grid.setHomeMode(interfaceThemeSettings_.homeMode(settings_.homeMode));
     shell_.setUiScale(settings::uiScaleFactor(chosen.uiScale));
-    shell_.setKeyboardStyle(chosen.keyboardStyle);
+    shell_.setKeyboard(chosen.keyboard);
     if (standing_ != chosen.portrait) {
         standing_ = chosen.portrait;
         screen_orientation::stand(chosen.portrait);
@@ -717,6 +730,10 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
             // The wheel's petals take the left stick, unless the Guide menu took the buttons.
             if (event.stick && keyboardPad_.takesStick() && !guideMenu_.inFront()) {
                 keyboardPad_.stick(directionOf(event.button), event.pressed);
+                if (!event.pressed) {
+                    // Held since before the wheel took the stick, it was repeating.
+                    repeat_.release(event.button);
+                }
             } else if (gamepad::DirectionRepeat::repeats(event.button)) {
                 if (event.pressed) {
                     repeat_.press(event.button, std::chrono::steady_clock::now());

@@ -14,10 +14,13 @@ constexpr float dockMarginDp = 4.0f;
 constexpr float dockPaddingDp = 5.0f;
 constexpr float dockRadiusDp = 14.0f;
 constexpr float dockShare = 0.2f;
+/// However large the player makes it, half the frame stays the screen's.
+constexpr float largestDockShare = 0.5f;
 constexpr float columnGapDp = 14.0f;
 constexpr float stripHeightDp = 24.0f;
 constexpr float hintHeightDp = 22.0f;
 constexpr float previewHeightDp = 16.0f;
+constexpr float settingsButtonDp = 78.0f;
 constexpr float rowGapDp = 5.0f;
 constexpr float petalDistanceDp = 30.0f;
 constexpr float petalRadiusDp = 10.5f;
@@ -28,6 +31,16 @@ constexpr float keyWidthDp = 40.0f;
 constexpr float keyGapDp = 3.0f;
 constexpr float keyRowGapDp = 2.5f;
 constexpr float gridColumnDp = 220.0f;
+
+constexpr float cardWidthDp = 300.0f;
+constexpr float cardPaddingDp = 6.0f;
+constexpr float cardTitleDp = 18.0f;
+constexpr float cardRowDp = 24.0f;
+constexpr float cardGapDp = 3.0f;
+/// A row's controls, right-aligned in it.
+constexpr float cardControlsDp = 188.0f;
+constexpr float cardStepDp = 40.0f;
+constexpr float cardBackDp = 56.0f;
 
 constexpr std::size_t keyCount = static_cast<std::size_t>(gridKeyColumns) * 4 + 7;
 
@@ -72,6 +85,32 @@ static_assert(daisyTable[0].size() == daisyPetals * daisyFaces &&
 
 float centreOf(const GridKey& key) noexcept {
     return static_cast<float>(key.column) + static_cast<float>(key.span - 1) * 0.5f;
+}
+
+float keysWidthDp(input::KeyboardStyle style) noexcept {
+    return style == input::KeyboardStyle::DaisyWheel
+               ? 2.0f * (petalDistanceDp + petalRadiusDp)
+               : static_cast<float>(gridKeyColumns) * keyWidthDp +
+                     static_cast<float>(gridKeyColumns - 1) * keyGapDp;
+}
+
+float columnWidthDp(input::KeyboardStyle style) noexcept {
+    return style == input::KeyboardStyle::DaisyWheel ? wheelColumnDp : gridColumnDp;
+}
+
+float dockWidthDp(input::KeyboardStyle style) noexcept {
+    const float diamond = style == input::KeyboardStyle::DaisyWheel
+                              ? 2.0f * (faceDistanceDp + faceRadiusDp) + columnGapDp
+                              : 0.0f;
+    return 2.0f * dockPaddingDp + keysWidthDp(style) + columnGapDp + columnWidthDp(style) + diamond;
+}
+
+/// Pixels per dp inside the dock in `style` at `size` percent, as `frame` has room.
+float dockUnit(const Rect& frame, float dp, input::KeyboardStyle style, int size) noexcept {
+    const float tall = frame.height / (dockHeightDp + dockMarginDp);
+    const float asked = std::min(dp, tall * dockShare) * static_cast<float>(size) / 100.0f;
+    return std::min(
+        {asked, tall * largestDockShare, frame.width / (dockWidthDp(style) + 2.0f * dockMarginDp)});
 }
 
 /// `OnScreenKeyboard::stick_`'s slot for `direction`.
@@ -142,20 +181,14 @@ std::optional<std::size_t> petalPointedAt(bool up, bool down, bool left, bool ri
     return std::nullopt;
 }
 
-KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle style,
-                              bool preview) {
+KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle style, bool preview,
+                              int size) {
     KeyboardLayout layout;
     const bool wheel = style == input::KeyboardStyle::DaisyWheel;
-    const float keysDp = wheel ? 2.0f * (petalDistanceDp + petalRadiusDp)
-                               : static_cast<float>(gridKeyColumns) * keyWidthDp +
-                                     static_cast<float>(gridKeyColumns - 1) * keyGapDp;
-    const float columnDp = wheel ? wheelColumnDp : gridColumnDp;
-    const float diamondDp = wheel ? 2.0f * (faceDistanceDp + faceRadiusDp) + columnGapDp : 0.0f;
-    const float widthDp = 2.0f * dockPaddingDp + keysDp + columnGapDp + columnDp + diamondDp;
-    const float unit = std::min({dp, frame.height * dockShare / (dockHeightDp + dockMarginDp),
-                                 frame.width / (widthDp + 2.0f * dockMarginDp)});
+    const float keysDp = keysWidthDp(style);
+    const float unit = dockUnit(frame, dp, style, size);
     layout.unit = unit;
-    const float width = widthDp * unit;
+    const float width = dockWidthDp(style) * unit;
     const float height = dockHeightDp * unit;
     layout.panel = Rect{frame.x + (frame.width - width) * 0.5f,
                         frame.bottom() - dockMarginDp * unit - height, width, height};
@@ -191,19 +224,62 @@ KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle 
         }
     }
     x += (keysDp + columnGapDp) * unit;
-    const float column = columnDp * unit;
+    const float column = columnWidthDp(style) * unit;
     const float gap = rowGapDp * unit;
-    const float line = preview ? previewHeightDp * unit + gap : 0.0f;
-    const float rows = (stripHeightDp + hintHeightDp) * unit + gap + line;
+    const float line = previewHeightDp * unit;
+    const float rows = (stripHeightDp + hintHeightDp) * unit + 2.0f * gap + line;
     float y = top + (inner - rows) * 0.5f;
+    const float button = settingsButtonDp * unit;
+    layout.settings = Rect{x + column - button, y, button, line};
     if (preview) {
-        layout.preview = Rect{x, y, column, previewHeightDp * unit};
-        y += line;
+        layout.preview = Rect{x, y, column - button - gap, line};
     }
+    y += line + gap;
     layout.strip = Rect{x, y, column, stripHeightDp * unit};
     y += stripHeightDp * unit + gap;
     layout.hints = Rect{x, y, column, hintHeightDp * unit};
     return layout;
+}
+
+KeyboardSettingsLayout layoutKeyboardSettings(const KeyboardLayout& dock) {
+    const float unit = dock.unit;
+    const float pad = cardPaddingDp * unit;
+    const float gap = cardGapDp * unit;
+    const float row = cardRowDp * unit;
+    const float width = cardWidthDp * unit;
+    const float height =
+        2.0f * pad + cardTitleDp * unit + static_cast<float>(keyboardSettingsRows) * (row + gap);
+    KeyboardSettingsLayout card;
+    card.panel = Rect{dock.panel.centreX() - width * 0.5f,
+                      dock.panel.y - dockMarginDp * unit - height, width, height};
+    card.panelRadius = dockRadiusDp * unit;
+    const float left = card.panel.x + pad;
+    const float inner = width - 2.0f * pad;
+    card.title = Rect{left, card.panel.y + pad, inner, cardTitleDp * unit};
+    for (std::size_t i = 0; i < keyboardSettingsRows; ++i) {
+        card.rows[i] =
+            Rect{left, card.title.bottom() + gap + static_cast<float>(i) * (row + gap), inner, row};
+    }
+    const auto place = [&card](KeyboardSettingsPart part, const Rect& at) {
+        card.parts[static_cast<std::size_t>(part)] = at;
+    };
+    const float back = cardBackDp * unit;
+    place(KeyboardSettingsPart::Toggle,
+          Rect{card.title.right() - back, card.title.y, back, card.title.height});
+    // The controls stand a gap inside their row, which shows the focus around them.
+    const float controls = cardControlsDp * unit;
+    const float x = left + inner - gap - controls;
+    const float tall = row - 2.0f * gap;
+    const Rect& size = card.rows[static_cast<std::size_t>(KeyboardSettingsRow::Size)];
+    const float step = cardStepDp * unit;
+    place(KeyboardSettingsPart::Smaller, Rect{x, size.y + gap, step, tall});
+    place(KeyboardSettingsPart::Larger, Rect{x + controls - step, size.y + gap, step, tall});
+    card.value = Rect{x + step, size.y + gap, controls - 2.0f * step, tall};
+    const Rect& style = card.rows[static_cast<std::size_t>(KeyboardSettingsRow::Style)];
+    const float half = (controls - gap) * 0.5f;
+    place(KeyboardSettingsPart::DaisyWheel, Rect{x, style.y + gap, half, tall});
+    place(KeyboardSettingsPart::Regular, Rect{x + half + gap, style.y + gap, half, tall});
+    return card;
 }
 
 Rect KeyboardLayout::petalBounds(std::size_t petal) const noexcept {
@@ -222,7 +298,13 @@ Rect KeyboardLayout::faceBounds(DaisyFace face) const noexcept {
 }
 
 void OnScreenKeyboard::open(bool grid) {
-    style_ = grid ? input::KeyboardStyle::Regular : chosen_;
+    style_ = grid ? input::KeyboardStyle::Regular : chosen_.style;
+    restart();
+    settings_ = false;
+    open_ = true;
+}
+
+void OnScreenKeyboard::restart() noexcept {
     shifted_ = false;
     key_ = 0;
     anchor_ = centreOf(gridKeys()[0]);
@@ -230,11 +312,71 @@ void OnScreenKeyboard::open(bool grid) {
     stick_ = {};
     pointed_ = false;
     pointerPetal_.reset();
-    open_ = true;
+}
+
+int OnScreenKeyboard::size() const noexcept {
+    int size = chosen_.size;
+    if (room_.width <= 0.0f) {
+        return size;
+    }
+    while (size - input::keyboardSizeStep >= input::minKeyboardSize &&
+           dockUnit(room_, dp_, style_, size - input::keyboardSizeStep) >=
+               dockUnit(room_, dp_, style_, size)) {
+        size -= input::keyboardSizeStep;
+    }
+    return size;
+}
+
+void OnScreenKeyboard::openSettings() noexcept {
+    settings_ = true;
+    settingsRow_ = KeyboardSettingsRow::Size;
+    // The stick walks the settings now, so its petal is let go.
+    stick_ = {};
+    pointed_ = false;
+    pointerPetal_.reset();
+}
+
+bool OnScreenKeyboard::focusSettingsRow(KeyboardSettingsRow row) noexcept {
+    const bool changed = row != settingsRow_;
+    settingsRow_ = row;
+    return changed;
+}
+
+bool OnScreenKeyboard::resizes(int step) const noexcept {
+    const int from = size();
+    const int to = std::clamp(from + step * input::keyboardSizeStep, input::minKeyboardSize,
+                              input::maxKeyboardSize);
+    if (to == from) {
+        return false;
+    }
+    return to < from || room_.width <= 0.0f ||
+           dockUnit(room_, dp_, style_, to) > dockUnit(room_, dp_, style_, from);
+}
+
+bool OnScreenKeyboard::resize(int step) noexcept {
+    if (!resizes(step)) {
+        return false;
+    }
+    chosen_.size = std::clamp(size() + step * input::keyboardSizeStep, input::minKeyboardSize,
+                              input::maxKeyboardSize);
+    return true;
+}
+
+bool OnScreenKeyboard::restyle(input::KeyboardStyle style) noexcept {
+    if (style == style_ && style == chosen_.style) {
+        return false;
+    }
+    chosen_.style = style;
+    if (style != style_) {
+        style_ = style;
+        restart();
+    }
+    return true;
 }
 
 void OnScreenKeyboard::close() noexcept {
     open_ = false;
+    settings_ = false;
     lent_ = false;
     preview_.reset();
     stick_ = {};

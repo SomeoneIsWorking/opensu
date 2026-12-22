@@ -110,9 +110,75 @@ ButtonPress onWheel(OnScreenKeyboard& keyboard, Button button) {
     return press;
 }
 
+ButtonPress onSettings(OnScreenKeyboard& keyboard, Button button) {
+    const bool size = keyboard.settingsRow() == KeyboardSettingsRow::Size;
+    ButtonPress press;
+    switch (button) {
+    case Button::Up:
+        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Size);
+        break;
+    case Button::Down:
+        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Style);
+        break;
+    case Button::Left:
+        return pressSettings(keyboard, size ? KeyboardSettingsPart::Smaller
+                                            : KeyboardSettingsPart::DaisyWheel);
+    case Button::Right:
+        return pressSettings(keyboard,
+                             size ? KeyboardSettingsPart::Larger : KeyboardSettingsPart::Regular);
+    case Button::A:
+        if (!size) {
+            return pressSettings(keyboard, keyboard.style() == input::KeyboardStyle::DaisyWheel
+                                               ? KeyboardSettingsPart::Regular
+                                               : KeyboardSettingsPart::DaisyWheel);
+        }
+        break;
+    case Button::B:
+    case Button::Start:
+    case Button::R3:
+        return pressSettings(keyboard, KeyboardSettingsPart::Toggle);
+    default:
+        break;
+    }
+    return press;
+}
+
 } // namespace
 
+ButtonPress pressSettings(OnScreenKeyboard& keyboard, KeyboardSettingsPart part) {
+    ButtonPress press;
+    switch (part) {
+    case KeyboardSettingsPart::Toggle:
+        if (keyboard.settingsOpen()) {
+            keyboard.closeSettings();
+        } else {
+            keyboard.openSettings();
+        }
+        press.settings = true;
+        break;
+    case KeyboardSettingsPart::Smaller:
+    case KeyboardSettingsPart::Larger:
+        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Size);
+        press.chosen = keyboard.resize(part == KeyboardSettingsPart::Smaller ? -1 : 1);
+        break;
+    case KeyboardSettingsPart::DaisyWheel:
+    case KeyboardSettingsPart::Regular:
+        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Style);
+        press.chosen = keyboard.restyle(part == KeyboardSettingsPart::DaisyWheel
+                                            ? input::KeyboardStyle::DaisyWheel
+                                            : input::KeyboardStyle::Regular);
+        break;
+    }
+    return press;
+}
+
 ButtonPress pressButton(OnScreenKeyboard& keyboard, Button button, bool empty) {
+    if (keyboard.settingsOpen()) {
+        return onSettings(keyboard, button);
+    }
+    if (button == Button::R3) {
+        return pressSettings(keyboard, KeyboardSettingsPart::Toggle);
+    }
     if (button == Button::Start) {
         ButtonPress press;
         press.key.done = true;
