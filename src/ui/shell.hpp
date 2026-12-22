@@ -320,6 +320,13 @@ class Shell {
     void setHints(const HintContext& hints) noexcept {
         hud_.setHints(hints);
     }
+    /// How many prompts the page in front can have in the start corner, which its tiles keep clear
+    /// of.
+    void setStartPromptRoom(int prompts) {
+        if (hud_.setStartPromptRoom(prompts)) {
+            frameGrid();
+        }
+    }
     void setTouchButtons(Hud::TouchButtons buttons) noexcept {
         hud_.setTouchButtons(buttons);
     }

@@ -2158,6 +2158,12 @@ std::optional<launch::SteamState> ShellApp::steamClientState() const {
 void ShellApp::syncChrome() {
     const ui::HintContext corner = hints();
     shell_.setHints(corner);
+    const std::vector<ui::Prompt> most =
+        ui::startPrompts(ui::HintContext{.back = browser_.canBack(),
+                                         .search = true,
+                                         .layout = true,
+                                         .flatten = browser_.hasFolders()});
+    shell_.setStartPromptRoom(static_cast<int>(most.size()));
     shell_.setLaunchers(launcherBadges(steamClientState(), downloadsScreen_.board().rows(),
                                        sources_, pairedRunning_ + launches_.count(),
                                        updatesScreen_.pending()));

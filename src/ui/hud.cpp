@@ -100,11 +100,16 @@ float Hud::barHeight() const noexcept {
 }
 
 float Hud::bottomInset() const noexcept {
-    // Home's start corner names three buttons, which stand taller than the dock on some screens.
-    // The room does not follow the prompts, or the tiles would move as they come and go.
+    // The start corner's prompts stand taller than the dock on some screens. The room is the
+    // page's, not the prompts' shown, or the tiles would move as those come and go.
     const HintPanelMetrics panel = metrics().hintPanels();
-    const float prompts = panel.leftBottom * dp_ + panel.stackHeight(homeStartPrompts, dp_);
+    const float prompts = panel.leftBottom * dp_ + panel.stackHeight(startPromptRoom_, dp_);
     return std::max(metrics().gridBottomInset() * dp_ + clockRow(), prompts) + safe_.bottom;
+}
+
+bool Hud::setStartPromptRoom(int prompts) noexcept {
+    const int room = std::max(prompts, homeStartPrompts);
+    return std::exchange(startPromptRoom_, room) != room;
 }
 
 bool Hud::clockBesideDock() const noexcept {

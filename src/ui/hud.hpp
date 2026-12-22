@@ -109,6 +109,9 @@ class Hud {
     void setHints(const HintContext& hints) noexcept {
         hints_ = hints;
     }
+    /// Keeps room under the grid for `prompts` in the start corner, at least `homeStartPrompts`;
+    /// reports whether that changed `bottomInset`'s number of them.
+    bool setStartPromptRoom(int prompts) noexcept;
     /// A launcher's badge where the top bar draws it, with the room a pointer takes it in.
     struct BadgeCell {
         LauncherBadge badge;
@@ -254,6 +257,7 @@ class Hud {
     TouchButtonPainter touchButtonPainter_;
     TouchButtons touchButtons_;
     HintContext hints_;
+    int startPromptRoom_{homeStartPrompts};
     theme::InterfaceTheme tokens_;
     /// Counts the themes set, so a layer knows the theme changed without comparing it.
     std::uint64_t themeRevision_{};

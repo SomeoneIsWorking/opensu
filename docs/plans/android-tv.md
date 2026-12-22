@@ -54,8 +54,8 @@ shows the policy's address in full. Wrong there, most of it for a TV too, and fi
   now names what the Updates screen has tabs for (`UpdatesController::covers`), the folder GOG only where the stores'
   tools run (`library::cliStoresRun`).
 - With three rows on Home, the scroll bar ran into the Search prompt. `Hud::bottomInset` kept room for the dock alone, and
-  the start corner's three prompts stand taller; it now keeps room for them. Inside a folder that also has a Back prompt
-  a fourth still overlaps the lowest tiles' edge.
+  the start corner's three prompts stand taller; it now keeps room for them, and for a fourth on a
+  folder's page that has folders in it (Back; `Hud::setStartPromptRoom`).
 
 The first column stands 8 dp from the edge, as the title pill and the prompts do; a television adds its 5%.
 

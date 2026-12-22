@@ -293,6 +293,18 @@ void theTouchButtonsFillTheRowAndKeepAFingersRoom() {
 
 } // namespace
 
+void aFourthPromptGetsRoomUnderTheTiles() {
+    Rig rig;
+    const float usual = rig.hud.bottomInset();
+    expect(!rig.hud.setStartPromptRoom(2) && rig.hud.bottomInset() == usual,
+           "fewer prompts than Home's three leave the tiles where they are");
+    expect(rig.hud.setStartPromptRoom(4) && !rig.hud.setStartPromptRoom(4),
+           "a fourth is told once");
+    const ui::HintPanelMetrics panel = ui::TopBarMetrics{width / dp, height / dp}.hintPanels();
+    expect(rig.hud.bottomInset() >= (panel.leftBottom * dp) + panel.stackHeight(4, dp),
+           "and the tiles end above it");
+}
+
 void anEmptyShelfSpinsWhileTheLibraryLoads() {
     Rig rig;
     rig.grid.setLibraryLoading(true);
@@ -318,6 +330,7 @@ int main() try {
     thePointerFocusesAndOpensTiles();
     aClickOnACrumbReachesTheTopBar();
     theTouchButtonsFillTheRowAndKeepAFingersRoom();
+    aFourthPromptGetsRoomUnderTheTiles();
     anEmptyShelfSpinsWhileTheLibraryLoads();
     std::printf("home screen flow: all checks passed\n");
     return 0;

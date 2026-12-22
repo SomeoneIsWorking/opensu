@@ -47,7 +47,8 @@ struct Prompt {
     bool operator==(const Prompt&) const = default;
 };
 
-/// How many prompts the bottom-left panel has on Home: Search, Flat and Layout.
+/// How many prompts of the bottom-left panel every page of Home keeps room for: Search, Flat and
+/// Layout. A folder's page with folders in it has Back too (`Hud::setStartPromptRoom`).
 inline constexpr int homeStartPrompts = 3;
 
 /// The bottom-left panel: B Back or Clear search, Search, Flat or Folders, Layout.
