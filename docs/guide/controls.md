@@ -18,8 +18,13 @@ Home, Library and Settings along the top; on a touch screen the first tap shows 
 plays it. In **Wall**, Left from the first column opens the sidebar's names (Home, Library, folders,
 consoles, stores, Settings; A on Consoles or Stores shows them under it), Right or B closes it, and Up
 from the first row reaches Search and the sort. A narrow window has the sidebar behind a button on
-that line. Library shows every game, since its folders are in the sidebar, so X does nothing there. The
-table is for the iiSU style; what it does not say otherwise holds in all three.
+that line. Library shows every game, since its folders are in the sidebar, so X does nothing there.
+
+In Showcase, Wall and the Channels themes, a cover of another shape than its tile is cut to fill it, or
+stands whole on a plain card when too much would be lost. Settings › Appearance › Behind covers that do
+not fit puts a blurred copy of the cover there instead.
+
+The table is for the iiSU style; what it does not say otherwise holds in all three.
 
 | Pad | Keyboard | Action |
 | --- | --- | --- |

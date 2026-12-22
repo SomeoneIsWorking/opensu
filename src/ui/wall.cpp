@@ -87,6 +87,11 @@ void Wall::setTheme(const theme::InterfaceTheme& tokens) {
     recolour(tokens.palette);
 }
 
+void Wall::setCoverBehind(config::CoverBehind behind) {
+    covers_.setCoverBehind(behind);
+    ++revision_;
+}
+
 void Wall::recolour(const theme::Palette& palette) {
     colours_ = nightColours(palette);
     ++revision_;

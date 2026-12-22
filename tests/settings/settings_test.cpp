@@ -352,6 +352,20 @@ void gameColours(const fs::path& root) {
     expect(store.save(saved, error) && !store.load().gameColours, "turned off, it stays off");
 }
 
+void coverBehind(const fs::path& root) {
+    using opensu::config::CoverBehind;
+    const fs::path file = root / "behind" / "settings.json";
+    const Store store{file};
+    expect(store.load().coverBehind == CoverBehind::Plain, "nothing behind covers by default");
+    Settings saved;
+    saved.coverBehind = CoverBehind::Blurred;
+    std::string error;
+    expect(store.save(saved, error) && store.load().coverBehind == CoverBehind::Blurred,
+           "the blurred cover is kept");
+    write(file, R"({"coverBehind": "mirror"})");
+    expect(store.load().coverBehind == CoverBehind::Plain, "an unknown one leaves them plain");
+}
+
 void interfaceStyle(const fs::path& root) {
     using opensu::config::InterfaceStyle;
     const fs::path file = root / "style" / "settings.json";
@@ -536,6 +550,7 @@ int main() try {
     padCalibrations(root);
     gameColours(root);
     interfaceStyle(root);
+    coverBehind(root);
     interfaceSounds(root);
     formerCopyChoices(root);
     integrationChoices(root);

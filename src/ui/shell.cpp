@@ -1,6 +1,7 @@
 #include "shell.hpp"
 
 #include <algorithm>
+#include <initializer_list>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -85,6 +86,16 @@ void Shell::setGameColours(bool follows) {
         gameColours_ = follows;
         tint_.setTheme(theme_->palette, gameColours_);
         recolour();
+    }
+}
+
+void Shell::setCoverBehind(config::CoverBehind behind) {
+    if (behind == coverBehind_) {
+        return;
+    }
+    coverBehind_ = behind;
+    for (HomeStyle* style : std::initializer_list<HomeStyle*>{&grid_, &showcase_, &wall_}) {
+        style->setCoverBehind(behind);
     }
 }
 

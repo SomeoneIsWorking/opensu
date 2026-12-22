@@ -379,7 +379,8 @@ class ShellApp final {
     void applyVersions();
     /// The chrome the shelf's cards, title and status show, after either shelf update.
     void finishShelf(const settings::Settings& chosen);
-    /// Library's folders as the filters leave them, and which are open, for a style that lists them.
+    /// Library's folders as the filters leave them, and which are open, for a style that lists
+    /// them.
     [[nodiscard]] ui::HomeStyle::Places placesListed() const;
     /// The folder open now as the tile that stands for it, or nothing in a section.
     [[nodiscard]] std::optional<library::ShelfItem> folderCard() const;

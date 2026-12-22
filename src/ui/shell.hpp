@@ -27,6 +27,7 @@
 #include "chord_hint.hpp"
 #include "chord_hint_painter.hpp"
 #include "config/config.hpp"
+#include "config/cover_behind.hpp"
 #include "config/interface_style.hpp"
 #include "console_art.hpp"
 #include "corner_hints.hpp"
@@ -49,13 +50,13 @@
 #include "screen_stack.hpp"
 #include "shelf_tiles.hpp"
 #include "showcase.hpp"
-#include "wall.hpp"
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
 #include "vector_icon.hpp"
 #include "volume_osd.hpp"
 #include "volume_osd_painter.hpp"
+#include "wall.hpp"
 
 namespace opensu::ui {
 
@@ -122,6 +123,8 @@ class Shell {
     }
     /// Whether the ground and the accent take the colours of the focused game's art.
     void setGameColours(bool follows);
+    /// What stands behind covers of another shape than their tile, in every style.
+    void setCoverBehind(config::CoverBehind behind);
     /// Pixels in from each window edge the interface keeps clear of: a display cutout, rounded
     /// corners. The ground and backdrops still fill the window.
     void setSafeArea(const gpu2d::ui::Insets& safe);
@@ -429,6 +432,7 @@ class Shell {
     theme::InterfaceTheme tinted_{*theme_};
     GameTint tint_;
     bool gameColours_{false};
+    config::CoverBehind coverBehind_{config::CoverBehind::Plain};
     float uiScale_{1.0f};
     float displayDp_{1.0f};
     gpu2d::ui::Insets safe_;

@@ -90,6 +90,24 @@ void playingBadge() {
     opensu::test::expect(badge.right() < update.x, "it clears the update badge");
 }
 
+void coversFillTheirTile() {
+    const Rect tile{10, 20, 200, 300};
+    const auto fills = [&tile](float aspect) {
+        const Rect box = opensu::ui::coverBox(aspect, tile);
+        return box.width == tile.width && box.height == tile.height;
+    };
+    opensu::test::expect(fills(2.0f / 3.0f) && fills(1.0f), "a tall and a square cover fill");
+    opensu::test::expect(fills(0.5f), "one too tall is cut at its top and bottom");
+    opensu::test::expect(!fills(1.1f), "one that would lose more than a third does not");
+    const Rect box = opensu::ui::coverBox(4.0f / 3.0f, tile);
+    near(box.width, 200.0f, "a wide box stands as large as fits");
+    near(box.height, 150.0f, "and whole");
+    near(box.centreY(), tile.centreY(), "in the middle");
+    const Rect channel = opensu::ui::artBox(1.0f, tile);
+    near(channel.width, 176.0f, "the channel tiles stand a square whole inside their margin");
+    near(channel.height, 176.0f, "with its shape");
+}
+
 } // namespace
 
 int main() try {
@@ -101,6 +119,7 @@ int main() try {
     runnerBadge();
     updateBadge();
     playingBadge();
+    coversFillTheirTile();
     std::printf("tile_geometry: all checks passed\n");
     return 0;
 } catch (...) {

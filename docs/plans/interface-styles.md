@@ -180,6 +180,15 @@ third and stands the name and the rows under it.
 - A window under 480 dp wide has no sidebar beside the covers; a button on the line opens it.
 - White words on a dark ground in every theme, as Showcase; no corner prompts or badges.
 
+## Covers of another shape
+
+For Showcase and Wall (422): a cover fills its tile, cut at its sides or its top and bottom, while no
+more than about a third is cut away, which takes a square in a 2:3 tile. Any other (a landscape
+console box) stands whole, as large as fits, on a plain dark card. Appearance › Behind covers that do
+not fit brings back a blurred copy behind it; there a cover stands whole once a quarter would be cut.
+The Channels themes' tiles follow the same choice, their art standing where it did. The row shows only
+where it does something, so not with iiSU's glass tiles. A game without a cover shows its name.
+
 ## The style picker
 
 Settings › Appearance starts with a card of the styles as small pictures, drawn as it runs from the

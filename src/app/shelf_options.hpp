@@ -1,6 +1,7 @@
-// shelf_options — what shapes the shelf: the interface style, Home's and Library's layouts, the
-// icon size, the pin, the sort, the source and the installed and hidden filters. Settings and the
-// Guide show these rows; a change is kept at once and reaches the shelf behind.
+// shelf_options — what shapes the shelf: the interface style, what stands behind covers that do
+// not fit, Home's and Library's layouts, the icon size, the pin, the sort, the source and the
+// installed and hidden filters. Settings and the Guide show these rows; a change is kept at once
+// and reaches the shelf behind.
 #pragma once
 
 #include <functional>
@@ -18,6 +19,7 @@
 namespace opensu::app {
 
 inline constexpr std::string_view optionStyleId = "interfaceStyle";
+inline constexpr std::string_view optionCoverBehindId = "coverBehind";
 inline constexpr std::string_view optionLayoutId = "layout";
 inline constexpr std::string_view optionHomeLayoutId = "homeLayout";
 inline constexpr std::string_view optionIconSizeId = "iconSize";
@@ -57,6 +59,7 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow style() const;
     /// The same with the pictures the styles are shown with.
     [[nodiscard]] ui::SettingsRow picturedStyle() const;
+    [[nodiscard]] ui::SettingsRow coverBehind(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow layout(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow homeLayout(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow iconSize(std::string note = {}) const;

@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "config/config.hpp"
+#include "config/cover_behind.hpp"
 #include "config/interface_style.hpp"
 #include "settings/settings.hpp"
 
@@ -57,6 +58,15 @@ ui::SettingsRow ShelfOptions::picturedStyle() const {
     ui::SettingsRow row = style();
     row.previews = hooks_.previews();
     return row;
+}
+
+ui::SettingsRow ShelfOptions::coverBehind(std::string note) const {
+    return ui::makeChoice(std::string{optionCoverBehindId}, "Behind covers that do not fit",
+                          std::move(note),
+                          ui::optionsOf(config::allCoverBehinds, preferences_.values().coverBehind,
+                                        [](config::CoverBehind behind) {
+                                            return std::string{config::label(behind)};
+                                        }));
 }
 
 ui::SettingsRow ShelfOptions::layout(std::string note) const {
@@ -147,6 +157,9 @@ bool ShelfOptions::run(const std::string& id, int step) {
     if (id == optionStyleId) {
         values.interfaceStyle =
             ui::stepped(listOf(config::allInterfaceStyles), values.interfaceStyle, step);
+        lookChanged();
+    } else if (id == optionCoverBehindId) {
+        values.coverBehind = ui::stepped(listOf(config::allCoverBehinds), values.coverBehind, step);
         lookChanged();
     } else if (id == optionLayoutId) {
         values.libraryMode =

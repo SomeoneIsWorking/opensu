@@ -70,6 +70,7 @@ constexpr const char* interfaceSoundsKey = "interfaceSounds";
 constexpr const char* menuMusicKey = "menuMusic";
 constexpr const char* gameColoursKey = "gameColours";
 constexpr const char* interfaceStyleKey = "interfaceStyle";
+constexpr const char* coverBehindKey = "coverBehind";
 constexpr const char* shortcutsKey = "shortcuts";
 constexpr const char* shortcutKeysKey = "keys";
 constexpr const char* shortcutPadsKey = "pads";
@@ -743,6 +744,14 @@ Settings readDocument(const json& document, const std::string& file) {
     } else {
         lucent::warn("settings", "{}: {} is not an interface style; showing iiSU's", file, style);
     }
+    std::string behind{config::key(settings.coverBehind)};
+    read.text(coverBehindKey, behind, "nothing behind covers");
+    if (const std::optional<config::CoverBehind> known = config::coverBehindOf(behind)) {
+        settings.coverBehind = *known;
+    } else {
+        lucent::warn("settings", "{}: {} is nothing to stand behind covers; leaving them plain",
+                     file, behind);
+    }
     std::string homeSpelling;
     read.text(homeModeKey, homeSpelling, "using the environment's");
     // Pages' spelling before it was named for what it shows.
@@ -877,6 +886,7 @@ json documentOf(const Settings& settings) {
                   {menuMusicKey, settings.menuMusic},
                   {gameColoursKey, settings.gameColours},
                   {interfaceStyleKey, std::string{config::key(settings.interfaceStyle)}},
+                  {coverBehindKey, std::string{config::key(settings.coverBehind)}},
                   {wineRunnerKey, settings.wineRunner.string()},
                   {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
                   {windowsBuildKey, settings.windowsBuilds},

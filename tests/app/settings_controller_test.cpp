@@ -913,6 +913,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
         });
     };
     rig.controller.open();
+    expect(!listed("coverBehind"), "the glass tiles cut every cover: nothing stands behind one");
     rig.focus("interfaceStyle");
     rig.act(Button::Right);
     expect(rig.focused() == "interfaceStyle" && rig.applied == 0,
@@ -928,6 +929,9 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Wall &&
                rig.rowOf("iconSize").label == "Cover size" && !listed("homeLayout"),
            "Wall takes the icon size alone, for its covers");
+    expect(rig.rowOf("coverBehind").label == "Behind covers that do not fit" &&
+               rig.onDisk().coverBehind == config::CoverBehind::Plain,
+           "and what stands behind covers of another shape");
     rig.act(Button::Left);
     rig.act(Button::Left);
     rig.act(Button::A);

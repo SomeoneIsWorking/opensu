@@ -70,6 +70,11 @@ void HomeGrid::setTheme(const theme::InterfaceTheme& tokens) {
     relayout();
 }
 
+void HomeGrid::setCoverBehind(config::CoverBehind behind) {
+    tilePainter_.setCoverBehind(behind);
+    stillStale_ = true;
+}
+
 HomeLayout HomeGrid::computeLayout() const {
     const theme::Home& home = tokens_.home;
     const bool set = home.columns > 0;

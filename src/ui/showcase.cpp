@@ -94,6 +94,11 @@ void Showcase::setTheme(const theme::InterfaceTheme& tokens) {
     recolour(tokens.palette);
 }
 
+void Showcase::setCoverBehind(config::CoverBehind behind) {
+    covers_.setCoverBehind(behind);
+    ++revision_;
+}
+
 void Showcase::recolour(const theme::Palette& palette) {
     colours_ = nightColours(palette);
     ++revision_;

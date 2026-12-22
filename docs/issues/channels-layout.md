@@ -37,7 +37,7 @@ step 3 (`tools.screenshots --parity --interface-theme channels`, 1280 x 800).
   when it turns, and turns it when Left or Right leaves its edge towards a page whose row is
   empty.
 - `TilePainter`'s `channel` style crops art to the wide cell while three quarters of it stay, and
-  otherwise stands it whole over a faint crop of itself (`artBox`); a game without art reads its
+  otherwise stands it whole (`artBox`), over a faint crop of itself only when the player chose it (422); a game without art reads its
   name instead of iiSU's pale letter.
 - The clock bar is as tall as the dock's row: the time stands before the dock and the date after
   it (`Hud::drawClockBar` from `layoutDock`). Under 600 dp of width they share a 26 dp line above

@@ -61,12 +61,17 @@ void CoverPainter::paintArt(Canvas& canvas, const Tile& tile, const Look& look) 
     const auto height = static_cast<float>(art->height());
     gpu2d::TextureView view = art->view();
     view.filter = gpu2d::Filter::Linear;
-    const Rect box = artBox(width / height, shape.rect);
-    if (box.width < shape.rect.width) {
-        // A cover of another shape stands whole on its own colours.
+    const bool blurred = behind_ == config::CoverBehind::Blurred;
+    const Rect box =
+        blurred ? artBox(width / height, shape.rect) : coverBox(width / height, shape.rect);
+    if (box.width < shape.rect.width || box.height < shape.rect.height) {
         fill(canvas, shape, withAlpha(look.ground, look.alpha));
-        drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
-                         withAlpha(white, look.alpha * backdropShare));
+        if (blurred) {
+            drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
+                             withAlpha(white, look.alpha * backdropShare));
+        } else {
+            fill(canvas, shape, withAlpha(white, look.alpha * placeholderFill));
+        }
         drawTextureRound(canvas, RoundRect{box, shape.radius * 0.5f}, view, wholeOf(*art),
                          withAlpha(white, look.alpha));
     } else {

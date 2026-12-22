@@ -16,6 +16,7 @@
 #include "artwork/steamgriddb.hpp"
 #include "artwork/wide_art.hpp"
 #include "breadcrumbs.hpp"
+#include "config/cover_behind.hpp"
 #include "device/battery.hpp"
 #include "home_dock.hpp"
 #include "home_layout.hpp"
@@ -115,6 +116,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     virtual void setFrame(const Frame& frame) = 0;
     /// The interface theme everything is drawn in.
     virtual void setTheme(const theme::InterfaceTheme& tokens) = 0;
+    /// What stands behind covers of another shape than their tile.
+    virtual void setCoverBehind(config::CoverBehind behind) = 0;
     /// The theme's palette in the focused game's colours, as it changes.
     virtual void recolour(const theme::Palette& /*palette*/) {
     }

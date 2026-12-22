@@ -10,6 +10,8 @@ namespace {
 // margin, a share of the cell's short side.
 constexpr float leastCropped = 0.75f;
 constexpr float wholeArtMargin = 0.06f;
+// A cover fills its tile while about two thirds of it stay in view: a square in a 2:3 tile does.
+constexpr float leastCoverShown = 0.66f;
 
 // Measured on iiSU's 1024 px border sprites: 26 px stroke, 80 px outer and tab corners,
 // 180 px tab.
@@ -36,6 +38,19 @@ float cornerFor(float side) noexcept {
 Rect inset(const Rect& rect, float by) noexcept {
     return Rect{rect.x + by, rect.y + by, std::max(rect.width - by * 2.0f, 0.0f),
                 std::max(rect.height - by * 2.0f, 0.0f)};
+}
+
+/// How much of an image `aspect` wide over its height is left once it is cut to `target`'s shape.
+float shareLeft(float aspect, const Rect& target) noexcept {
+    const float shape = target.width / target.height;
+    return std::min(aspect, shape) / std::max(aspect, shape);
+}
+
+/// The largest box `aspect` wide over its height in the middle of `room`.
+Rect largestIn(const Rect& room, float aspect) noexcept {
+    const float width = std::min(room.width, room.height * aspect);
+    const float height = width / aspect;
+    return Rect{room.centreX() - width * 0.5f, room.centreY() - height * 0.5f, width, height};
 }
 
 } // namespace
@@ -68,19 +83,18 @@ Rect outerForContent(const Rect& content) noexcept {
 }
 
 Rect artBox(float aspect, const Rect& content) noexcept {
-    if (aspect <= 0.0f || content.height <= 0.0f) {
+    if (aspect <= 0.0f || content.height <= 0.0f || shareLeft(aspect, content) >= leastCropped) {
         return content;
     }
-    const float cell = content.width / content.height;
-    if (std::min(aspect, cell) / std::max(aspect, cell) >= leastCropped) {
-        return content;
+    return largestIn(inset(content, std::min(content.width, content.height) * wholeArtMargin),
+                     aspect);
+}
+
+Rect coverBox(float aspect, const Rect& tile) noexcept {
+    if (aspect <= 0.0f || tile.height <= 0.0f || shareLeft(aspect, tile) >= leastCoverShown) {
+        return tile;
     }
-    const float margin = std::min(content.width, content.height) * wholeArtMargin;
-    const float high = content.height - 2.0f * margin;
-    const float wide = content.width - 2.0f * margin;
-    const float width = std::min(wide, high * aspect);
-    const float height = width / aspect;
-    return Rect{content.centreX() - width * 0.5f, content.centreY() - height * 0.5f, width, height};
+    return largestIn(tile, aspect);
 }
 
 FrameGeometry frameGeometry(const Rect& rect) noexcept {

@@ -54,6 +54,7 @@ class HomeGrid final : public HomeStyle {
     // HomeStyle.
     void setFrame(const Frame& frame) override;
     void setTheme(const theme::InterfaceTheme& tokens) override;
+    void setCoverBehind(config::CoverBehind behind) override;
     /// Home fills its pages with empty slots, Library does not.
     void setSection(const library::Tab& tab) override;
     void shelfSet(std::size_t focus) override;

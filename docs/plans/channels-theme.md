@@ -85,7 +85,8 @@ All of it is tokens and options on the existing owners, not a second Home:
   `channel` style). A turn slides the page; Left or Right off its edge turns it. A tall screen
   takes three across and up to six rows.
 - Art in a wide cell (`TilePainter::artBox`): cropped while three quarters of it stay, else whole
-  over a faint crop of itself; a game without art reads its name.
+  on the tile's body, or over a faint crop of itself with Behind covers that do not fit on Blurred
+  cover; a game without art reads its name.
 - The bottom bar (`Hud`): a pale band as tall as the dock's row with a soft top rim; the dock
   stands on it, the time before the dock and the date after it, from `TopBarClock`'s tick
   (`ui::ClockText` and a date line). Under 600 dp of width both share a line above the dock's

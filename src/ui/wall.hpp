@@ -46,6 +46,7 @@ class Wall final : public HomeStyle {
     // HomeStyle.
     void setFrame(const Frame& frame) override;
     void setTheme(const theme::InterfaceTheme& tokens) override;
+    void setCoverBehind(config::CoverBehind behind) override;
     void recolour(const theme::Palette& palette) override;
     void setSection(const library::Tab& tab) override;
     void setTabs(const std::vector<DockTab>& tabs) override;

@@ -535,7 +535,8 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
     }
     // A channel tile stands art it would crop too far whole on its body.
     const Rect art = artBox(tile, content);
-    if (tile.art != nullptr && art.width < content.width) {
+    if (behind_ == config::CoverBehind::Blurred && tile.art != nullptr &&
+        art.width < content.width) {
         // The cell behind it takes the art's colours, washed out.
         drawTextureRound(canvas, RoundRect{content, geometry.contentRadius}, tile.art->view(),
                          coverSource(static_cast<float>(tile.art->width()),
@@ -892,7 +893,7 @@ void TilePainter::paintFallback(Canvas& canvas, const TileVisual& tile, const Re
         paintLoading(canvas, tile, content);
         return;
     }
-    if (tiles_.style == theme::TileStyle::Channel) {
+    if (tiles_.style == theme::TileStyle::Channel || !tile.chrome) {
         paintName(canvas, tile, content);
         return;
     }

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "config/config.hpp"
+#include "config/cover_behind.hpp"
 #include "config/interface_style.hpp"
 #include "gamepad/pad_calibration.hpp"
 #include "gamepad/wii_pointer_range.hpp"
@@ -223,6 +224,7 @@ struct Settings {
     /// theme that lets them.
     bool gameColours{true};
     config::InterfaceStyle interfaceStyle{config::InterfaceStyle::Iisu};
+    config::CoverBehind coverBehind{config::CoverBehind::Plain};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;
     /// The Nostr relays public games are listed on, `wss://` URLs comma-separated; empty for

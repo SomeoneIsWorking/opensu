@@ -32,6 +32,10 @@ struct TileGeometry {
 /// cut away more than a quarter, the largest box of the art's shape inside a margin.
 [[nodiscard]] Rect artBox(float aspect, const Rect& content) noexcept;
 
+/// Where a cover `aspect` wide over its height stands in `tile` of a style of plain covers: all of
+/// it, or, when filling it would cut away more than about a third, the largest box of its shape.
+[[nodiscard]] Rect coverBox(float aspect, const Rect& tile) noexcept;
+
 /// A platform frame's proportions on its 1024 px sprite (iiSU assets/borders/*.png).
 struct FrameGeometry {
     float stroke{};
