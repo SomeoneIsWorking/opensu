@@ -17,3 +17,5 @@
 - fumarole (`~/repo/fumarole`) is openSU's Steam layer and belongs to openSU: its work is done from
   this repo's coordinator session or a subagent of it, never a standalone fumarole session
   (decided 2026-12-16). openSU features on Steam data (friends, plan 100) build on it.
+- openSU OS (`~/repo/opensu-os`) belongs to openSU's agent as well (decided 2026-12-22): its issues, plans and
+  image are worked from here, and it has no agent of its own.
