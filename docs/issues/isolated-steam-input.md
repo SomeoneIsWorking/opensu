@@ -35,5 +35,5 @@ and it still would not show Steam's pad to the game.
 Steam's library sets the per-game override with
 `SteamClient.Apps.SetThirdPartyControllerConfiguration(appid, value)`, kept in the app's details as
 `eEnableThirdPartyControllerConfiguration` (three values: Steam Input off, default settings, on;
-the numbers are not read yet). Set it off through `steam::devtools` before a launch in Isolated
+0, 1 and 2, read on the Ally 2026-12-22, where setting 0 stuck). Set it off through `steam::devtools` before a launch in Isolated
 mode, and show Slay the Spire's menu moving from the Mac's pad.
