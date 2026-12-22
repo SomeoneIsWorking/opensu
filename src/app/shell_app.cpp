@@ -89,6 +89,8 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
                gameDisplay_.environment()},
       signIn_{signInPlaces()} {
     settingsScreen_.follow(volume_.system().observed());
+    shell_.split().follow(gamePage_.facts());
+    gamePage_.follow(shell_.split().asks());
     // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
     shell_.shortcuts() =
         input::Shortcuts{preferences_.values().shortcuts,
@@ -352,6 +354,25 @@ void ShellApp::pressHome() {
     case Kind::Menu:
         contextMenu_.open();
         break;
+    case Kind::GameSettings:
+        if (const library::Game* game = home.focusedGame()) {
+            // The editor's rows are asked for as long as it is open.
+            openGameSettings(*game,
+                             EditorRows{[this, shown = *game] {
+                                            return details_.settingsRowsOf(shown);
+                                        },
+                                        &details_},
+                             EditorLook::Page);
+        }
+        break;
+    case Kind::Favourite:
+        if (const library::Game* game = home.focusedGame()) {
+            folders_.favourite(library::Game{*game}, !folderPlace(*game).favourite);
+        }
+        break;
+    case Kind::Version:
+        details_.launch(press.gameId);
+        break;
     case Kind::Tab:
         goToSection(press.tab);
         break;
@@ -576,10 +597,23 @@ library::FlatPages ShellApp::flatPages() const {
     return flat;
 }
 
+bool ShellApp::listSorted() const {
+    const bool home = browser_.section() == library::Section::Home && !browser_.folder();
+    return shelfOptions_.listed() && !home && !search_.searching();
+}
+
 library::RowedShelf ShellApp::shelfShown() {
     const settings::Settings& chosen = preferences_.values();
     library::ViewOptions view = chosen.view;
     view.flat = flatPages();
+    if (listSorted()) {
+        view.sort = chosen.listSort;
+        // By name every game stands under its letter.
+        if (view.sort == library::SortKey::Name) {
+            view.banded = false;
+            view.installedFirst = false;
+        }
+    }
     const auto shown = [this, &chosen, &view](auto query) {
         return query(browser_, games_, sources_, libraryAdditions_.tiles(), view, chosen.hidden,
                      chosen.home, chosen.folders, runningGames());
@@ -637,8 +671,10 @@ void ShellApp::finishShelf(const settings::Settings& chosen) {
 
 ui::HomeStyle::Places ShellApp::placesListed() const {
     const settings::Settings& chosen = preferences_.values();
+    const library::SortKey sort = listSorted() ? chosen.listSort : chosen.view.sort;
     ui::HomeStyle::Places places{.open = browser_.path(),
-                                 .sort = std::string{library::label(chosen.view.sort)}};
+                                 .sort = std::string{library::label(sort)},
+                                 .byName = listSorted() && sort == library::SortKey::Name};
     const library::LibraryView view =
         library::applyOptions(games_, sources_, chosen.view, chosen.hidden);
     for (const library::ShelfItem& item :
@@ -1326,6 +1362,19 @@ void ShellApp::actOn(gamepad::Button button) {
             ui::interfaceActionOf(button, navigator.typing());
         action && !shortcutEditor_.capturing()) {
         navigator.act(*action);
+    } else if (button == gamepad::Button::L2 || button == gamepad::Button::R2) {
+        leapOnHome(button == gamepad::Button::L2 ? -1 : 1);
+    }
+}
+
+void ShellApp::leapOnHome(int by) {
+    if (shell_.gameInView() || !shell_.screens().navigator().atRoot() ||
+        shortcutEditor_.capturing()) {
+        return;
+    }
+    if (shell_.home().leap(by)) {
+        // input-sound.md 3.4 Navigation: a focus move.
+        sounds_.play(audio::Effect::Navigation);
     }
 }
 
@@ -3164,6 +3213,7 @@ int ShellApp::run() {
         ownGames_.service();
         gameMatch_.service();
         saveCopy_.service();
+        gamePage_.service(std::chrono::steady_clock::now());
         guideMenu_.service();
         if (window_->screenKeyboardHidden()) {
             keyboardPad_.close();

@@ -224,6 +224,8 @@ struct Settings {
     /// theme that lets them.
     bool gameColours{true};
     config::InterfaceStyle interfaceStyle{config::InterfaceStyle::Iisu};
+    /// How Split's list orders Library and the folders; its letters are by name.
+    library::SortKey listSort{library::SortKey::Name};
     config::CoverBehind coverBehind{config::CoverBehind::Plain};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;

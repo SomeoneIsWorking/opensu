@@ -933,6 +933,16 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     expect(rig.rowOf("coverBehind").label == "Behind covers that do not fit" &&
                rig.onDisk().coverBehind == config::CoverBehind::Plain,
            "and what stands behind covers of another shape");
+    rig.act(Button::Right);
+    rig.act(Button::A);
+    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Split && !listed("iconSize"),
+           "Split takes no size");
+    const std::vector<ui::SettingsCategory> pages = rig.controller.categories();
+    const auto library = std::ranges::find(pages, "Library", &ui::SettingsCategory::label);
+    expect(library != pages.end() && std::ranges::find(library->rows, "listSort",
+                                                       &ui::SettingsRow::id) != library->rows.end(),
+           "and its list has a sort of its own on Library");
+    rig.act(Button::Left);
     rig.act(Button::Left);
     rig.act(Button::Left);
     rig.act(Button::A);

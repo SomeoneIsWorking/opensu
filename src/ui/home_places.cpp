@@ -120,6 +120,13 @@ std::string homePlaceShown(const std::vector<HomePlace>& all, const library::Tab
     return library::key(tab);
 }
 
+bool atTopOf(const HomePlace& place, const library::Tab& tab, const HomeStyle::Places& places,
+             bool searching) {
+    const bool folder = tab.section != library::Section::Folder && !places.open.empty() &&
+                        place.press.kind == Kind::Folder;
+    return !searching && places.open.size() == (folder ? 1U : 0U);
+}
+
 std::optional<PlaceTitle> placeTitle(const Trail& trail) {
     if (trail.empty() || trail.front().kind != CrumbKind::Section ||
         std::ranges::find(trail, CrumbKind::Page, &Crumb::kind) != trail.end()) {

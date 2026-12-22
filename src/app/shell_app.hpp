@@ -54,6 +54,7 @@
 #include "game_launch.hpp"
 #include "game_match_controller.hpp"
 #include "game_mouse.hpp"
+#include "game_page.hpp"
 #include "game_presentation.hpp"
 #include "game_screen.hpp"
 #include "game_settings.hpp"
@@ -326,6 +327,9 @@ class ShellApp final {
     void actOn(gamepad::Button button);
     /// B on Home: out of the search or the folder, else ESC opens the Guide menu.
     void backOnHome();
+    /// Along Split's list, a letter or a screenful at once; nothing with a game in view or a page
+    /// open.
+    void leapOnHome(int by);
     /// Home, at the bottom of the navigator, and the chrome's hooks.
     void buildHome();
     /// L1 and R1: moves `delta` sections along the dock and shows the section's shelf, with iiSU's
@@ -369,6 +373,8 @@ class ShellApp final {
     [[nodiscard]] library::RunningGames runningGames() const;
     /// The pages shown flat: the player's, and Library where the style lists its folders.
     [[nodiscard]] library::FlatPages flatPages() const;
+    /// Whether the page shown is ordered by Split's own sort.
+    [[nodiscard]] bool listSorted() const;
     /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
     [[nodiscard]] library::RowedShelf shelfShown();
     /// Shows the shelf the browser is on, focusing `focus`.
@@ -1112,6 +1118,32 @@ class ShellApp final {
                                   [this] {
                                       details_.refresh();
                                   }}};
+    /// What Split's page says of the game with the focus.
+    GamePage gamePage_{GamePage::Hooks{.game =
+                                           [this](const std::string& id) {
+                                               return ownGame(id);
+                                           },
+                                       .favourite =
+                                           [this](const library::Game& game) {
+                                               return folderPlace(game).favourite;
+                                           },
+                                       .settings =
+                                           [this](const library::Game& game) {
+                                               return game.source != library::Source::Remote ||
+                                                      layered_.offers(game);
+                                           },
+                                       .versions =
+                                           [this](const library::Game& game) {
+                                               return copiesOffered(game);
+                                           },
+                                       .keepsSaves =
+                                           [this](const library::Game& game) {
+                                               return saveCopy_.finds(game);
+                                           },
+                                       .saves =
+                                           [this](const library::Game& game) {
+                                               return saveCopy_.reader(game);
+                                           }}};
     /// A version a game's page made its default; the library is marked again at once.
     GameVersions versions_{preferences_, games_, [this] {
                                applyVersions();

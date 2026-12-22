@@ -164,7 +164,6 @@ class Showcase final : public HomeStyle {
     /// The columns of `line` in or near view.
     [[nodiscard]] SlotRange columnsInView(std::size_t line) const;
 
-    void words(Canvas& canvas, std::string_view text, Point start, float size, Colour colour) const;
     void paintShades(Canvas& canvas, float alpha) const;
     void paintRows(Canvas& canvas, float alpha);
     void paintCover(Canvas& canvas, const Cover& cover, float alpha);

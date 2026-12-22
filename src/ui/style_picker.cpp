@@ -46,6 +46,13 @@ constexpr Colour iisuGround = unpack(0xe9e7f2);
 constexpr Colour iisuBlock = unpack(0xc9c5dc);
 constexpr Colour showcaseGround = unpack(0x0a121e);
 constexpr Colour wallGround = unpack(0x120e1d);
+constexpr Colour splitGround = unpack(0x1b1030);
+constexpr std::size_t splitNames = 7;
+constexpr std::size_t splitFocus = 3;
+constexpr float splitPage = 0.34f;
+constexpr float splitArt = 0.60f;
+constexpr Colour splitLit = unpack(0xff8a1f);
+constexpr float splitName = 0.25f;
 constexpr float shadeFrom = 0.35f;
 
 } // namespace
@@ -248,6 +255,9 @@ void StylePicker::paint(tk::Painter& painter) const {
         case InterfaceStyle::Wall:
             paintWall(painter, box);
             break;
+        case InterfaceStyle::Split:
+            paintSplit(painter, box);
+            break;
         }
         const RoundRect shape{box, box.height * pictureRadius / drawnHeight};
         const float width = painter.px(outline);
@@ -343,6 +353,30 @@ void StylePicker::paintWall(tk::Painter& painter, const Rect& box) const {
                    Rect{left + static_cast<float>(i % wallColumns) * (width + gap),
                         box.y + gap + static_cast<float>(row) * (height + gap), width, height},
                    3.0f * unit);
+    }
+}
+
+void StylePicker::paintSplit(tk::Painter& painter, const Rect& box) const {
+    const float unit = box.height / drawnHeight;
+    const float radius = pictureRadius * unit;
+    painter.canvas.fillRoundRect(onCanvas(box), radius, painter.fade(splitGround));
+    if (const gpu2d::Texture* wide = images_.find(art_.wide, wideSide())) {
+        const float left = box.x + box.width * splitPage;
+        const Rect art{left, box.y, box.right() - left, box.height * splitArt};
+        const auto width = static_cast<float>(wide->width());
+        const auto height = static_cast<float>(wide->height());
+        // Only the corner it shares with the picture is round.
+        const ScopedClip clip{painter.canvas, art};
+        const Rect wider{art.x - radius, art.y, art.width + radius, art.height + radius};
+        drawTextureRound(painter.canvas, RoundRect{wider, radius}, wide->view(),
+                         coverSource(width, height, wider), painter.fade(white));
+    }
+    for (std::size_t i = 0; i < splitNames; ++i) {
+        const Rect name{box.x + 6.0f * unit, box.y + (8.0f + 10.0f * static_cast<float>(i)) * unit,
+                        box.width * 0.26f, 5.0f * unit};
+        painter.canvas.fillRoundRect(
+            onCanvas(name), name.height * 0.5f,
+            painter.fade(i == splitFocus ? splitLit : withAlpha(white, splitName)));
     }
 }
 

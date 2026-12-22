@@ -121,6 +121,19 @@ SaveCopyController::openedFor(const library::Game& game) const {
     return Opened{.game = game, .key = std::move(*key), .seat = *seat};
 }
 
+std::function<std::vector<EmulatorSaves>()>
+SaveCopyController::reader(const library::Game& game) const {
+    std::optional<Opened> opened = openedFor(game);
+    if (!opened) {
+        return nullptr;
+    }
+    return [opened = std::move(*opened), catalog = downloads_.setup().catalog,
+            folder = profiles_.runnerSaves()] {
+        return library::saves::savesOf(opened.game, catalog, folder, opened.key.profile,
+                                       opened.seat);
+    };
+}
+
 std::string SaveCopyController::offer(const library::Game& game) const {
     if (!found_ || found_->gameId != game.id || reading_ == game.id ||
         !library::saves::copyable(found_->saves)) {

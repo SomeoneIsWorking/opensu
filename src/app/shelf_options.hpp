@@ -25,6 +25,7 @@ inline constexpr std::string_view optionHomeLayoutId = "homeLayout";
 inline constexpr std::string_view optionIconSizeId = "iconSize";
 inline constexpr std::string_view optionPinId = "pinDock";
 inline constexpr std::string_view optionSortId = "sort";
+inline constexpr std::string_view optionListSortId = "listSort";
 inline constexpr std::string_view optionSourceId = "source";
 inline constexpr std::string_view optionInstalledFirstId = "installedFirst";
 inline constexpr std::string_view optionInstalledId = "installedOnly";
@@ -54,6 +55,8 @@ class ShelfOptions {
     [[nodiscard]] bool tiled() const;
     /// Whether it takes the icon size: iiSU's tiles, Wall's covers.
     [[nodiscard]] bool sized() const;
+    /// Whether it orders Library and the folders by a sort of its own: Split's list.
+    [[nodiscard]] bool listed() const;
 
     // Each row, `note` under its label.
     [[nodiscard]] ui::SettingsRow style() const;
@@ -65,13 +68,15 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow iconSize(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow pin(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow sort(std::string note = {}) const;
+    /// The order of Split's list.
+    [[nodiscard]] ui::SettingsRow listSort(std::string label, std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow source(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow installedFirst(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow installedOnly(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow hiddenOnly(std::string note = {}) const;
 
     /// The rows that do something on `section`: with iiSU's style Home's layout there, Library's
-    /// and its pin elsewhere; the icon size where the style takes it.
+    /// and its pin elsewhere; the icon size where the style takes it; Split's own sort off Home.
     [[nodiscard]] std::vector<ui::SettingsRow> rowsFor(library::Section section) const;
 
     /// Acts on row `id`, `step` places on; false when it is not one of these rows.

@@ -19,6 +19,8 @@ class Tiles final : public gpu2d::ui::CellGrid {
         hover(at, context);
         if (const std::optional<Spot> spot = style_.at(at);
             spot && spot->kind == Spot::Kind::Cell && style_.isTile(spot->index)) {
+            // A style whose pointer only lights a tile gives it the focus here.
+            static_cast<void>(style_.focusTile(spot->index));
             context.perform(Action::Menu);
         }
         return true;

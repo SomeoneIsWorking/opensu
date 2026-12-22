@@ -87,11 +87,18 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
             Back,
             /// Opens the Guide menu.
             Guide,
+            /// Opens the focused game's settings.
+            GameSettings,
+            /// Puts the focused game in Favourites, or takes it out.
+            Favourite,
+            /// Starts version `gameId` of the focused game.
+            Version,
             Nothing,
         };
         Kind kind{Kind::Tile};
         library::Tab tab{};
         std::optional<library::Folder> folder{};
+        std::string gameId{};
     };
     /// Library's folders, for a style that lists them beside the tiles, those open from the tab
     /// inwards, and what the games are sorted by.
@@ -99,6 +106,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         std::vector<library::Folder> folders{};
         std::vector<library::Folder> open{};
         std::string sort{};
+        /// Whether the games stand strictly by name, for a style that marks the letters.
+        bool byName{false};
 
         bool operator==(const Places&) const = default;
     };
@@ -163,6 +172,11 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     virtual void picturesLanded() = 0;
     /// The tiles whose art is wanted now: those near the canvas.
     [[nodiscard]] virtual TileWindow artWindow() const = 0;
+    /// The tiles in sight, whose downloads go first; not those of `artWindow` for a style that
+    /// draws most of them small, from pictures of its own.
+    [[nodiscard]] virtual TileWindow tilesSeen() const {
+        return artWindow();
+    }
     /// The tiles whose wide art and logo are wanted first, the most wanted first; none for a style
     /// that shows none.
     [[nodiscard]] virtual std::vector<std::size_t> wideArtWanted() const {
@@ -193,6 +207,11 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     /// Whether spot `index` is a tile, with a menu of its own.
     [[nodiscard]] virtual bool isTile(std::size_t /*index*/) const {
         return true;
+    }
+    /// Moves on (1) or back (-1) by a stretch of the tiles, a letter or a screenful; true when the
+    /// focus moved.
+    virtual bool leap(int /*by*/) {
+        return false;
     }
     /// A finger drags from `at`; before each `drag`.
     virtual void holdAt(Point /*at*/) {

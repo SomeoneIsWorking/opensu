@@ -41,6 +41,11 @@ struct HomePlace {
 [[nodiscard]] std::string homePlaceShown(const std::vector<HomePlace>& all, const library::Tab& tab,
                                          const HomeStyle::Places& places);
 
+/// Whether the games shown are those of `place`, the place shown, itself: no folder in it open and
+/// no search.
+[[nodiscard]] bool atTopOf(const HomePlace& place, const library::Tab& tab,
+                           const HomeStyle::Places& places, bool searching);
+
 /// What is said of where the games shown are from.
 struct PlaceTitle {
     std::string place;

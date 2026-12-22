@@ -69,6 +69,14 @@ class SaveCopyController final : public ui::RowActions {
     /// while it reads, or when there is no save to copy or no emulator to take it.
     [[nodiscard]] std::string offer(const library::Game& game) const;
 
+    /// Whether openSU finds saves of `game` for the active profile.
+    [[nodiscard]] bool finds(const library::Game& game) const {
+        return openedFor(game).has_value();
+    }
+    /// What reads `game`'s saves when called, on any thread; null when `finds` says no.
+    [[nodiscard]] std::function<std::vector<library::saves::EmulatorSaves>()>
+    reader(const library::Game& game) const;
+
     /// Opens over the details page for `game`, with what the last read found; nothing when it
     /// offers no copy.
     void open(const library::Game& game);

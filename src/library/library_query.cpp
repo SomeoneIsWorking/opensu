@@ -302,7 +302,10 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
         leadHome(shelf, games, titles, running);
     }
     showCopies(shelf, titles, keepsOwnCopy(browser, options));
-    bandGames(shelf, titles, folders, running, options.installedFirst && options.search.empty());
+    if (options.banded) {
+        bandGames(shelf, titles, folders, running,
+                  options.installedFirst && options.search.empty());
+    }
     return shelf;
 }
 

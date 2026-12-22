@@ -70,6 +70,7 @@ constexpr const char* interfaceSoundsKey = "interfaceSounds";
 constexpr const char* menuMusicKey = "menuMusic";
 constexpr const char* gameColoursKey = "gameColours";
 constexpr const char* interfaceStyleKey = "interfaceStyle";
+constexpr const char* listSortKey = "listSort";
 constexpr const char* coverBehindKey = "coverBehind";
 constexpr const char* shortcutsKey = "shortcuts";
 constexpr const char* shortcutKeysKey = "keys";
@@ -682,15 +683,20 @@ Settings readDocument(const json& document, const std::string& file) {
     read.times(lastPlayedKey, played, "no launch is remembered");
     settings.lastPlayed = library::PlayHistory{std::move(played)};
 
-    std::string spelling;
-    read.text(sortKey, spelling, "using the default");
-    if (!spelling.empty()) {
+    const auto sorted = [&read, &file](const char* key, library::SortKey& into) {
+        std::string spelling;
+        read.text(key, spelling, "using the default");
+        if (spelling.empty()) {
+            return;
+        }
         if (const std::optional<library::SortKey> sort = library::sortKeyOf(spelling)) {
-            settings.view.sort = *sort;
+            into = *sort;
         } else {
             lucent::warn("settings", "{}: {} is not a sort; using the default", file, spelling);
         }
-    }
+    };
+    sorted(sortKey, settings.view.sort);
+    sorted(listSortKey, settings.listSort);
     settings.keyboard = keyboardChoiceIn(document, file);
     std::string nightLightSpelling;
     read.text(nightLightKey, nightLightSpelling, "following the desktop");
@@ -886,6 +892,7 @@ json documentOf(const Settings& settings) {
                   {menuMusicKey, settings.menuMusic},
                   {gameColoursKey, settings.gameColours},
                   {interfaceStyleKey, std::string{config::key(settings.interfaceStyle)}},
+                  {listSortKey, std::string{library::key(settings.listSort)}},
                   {coverBehindKey, std::string{config::key(settings.coverBehind)}},
                   {wineRunnerKey, settings.wineRunner.string()},
                   {ownWinePrefixKey, settings.ownWinePrefixes.ids()},

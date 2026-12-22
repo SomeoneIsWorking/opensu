@@ -37,6 +37,8 @@ struct ShowcaseFact {
     std::string text;
     Tone tone{Tone::Plain};
 };
+/// How long a game was played: "31 hours", "12 min".
+[[nodiscard]] std::string playTimeText(int minutes);
 /// When it was played and how long, where it is from, and what stands in its way.
 [[nodiscard]] std::vector<ShowcaseFact> showcaseFacts(const Tile& tile,
                                                       std::chrono::system_clock::time_point now);

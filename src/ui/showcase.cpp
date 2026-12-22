@@ -10,6 +10,7 @@
 #include "control_mark.hpp"
 #include "progress_spinner.hpp"
 #include "round_shape.hpp"
+#include "words_at.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -705,11 +706,6 @@ std::vector<Showcase::Placed> Showcase::placedButtons() const {
     return out;
 }
 
-void Showcase::words(Canvas& canvas, std::string_view text, Point start, float size,
-                     Colour colour) const {
-    text_.draw(canvas, text, Point{start.x, start.y - text_.lineHeight(size) * 0.5f}, size, colour);
-}
-
 void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
     const float alpha = painter.alpha;
@@ -779,8 +775,9 @@ void Showcase::paintRows(Canvas& canvas, float alpha) {
         const float shown = place.alpha * alpha;
         if (line.titled && line.row < rows.size()) {
             const float size = titleSize * unit;
-            words(canvas, rows[line.row].title, Point{layout_.left(), place.titleY + size * 0.65f},
-                  size, withAlpha(white, shown * std::lerp(restTitle, 1.0f, place.near)));
+            wordsAt(canvas, text_, rows[line.row].title,
+                    Point{layout_.left(), place.titleY + size * 0.65f}, size,
+                    withAlpha(white, shown * std::lerp(restTitle, 1.0f, place.near)));
         }
         for (const Cover& cover : coversOf(each)) {
             if (cover.index == focus_) {
@@ -861,7 +858,7 @@ void Showcase::paintName(Canvas& canvas, float alpha) const {
     const float pitch = size * 1.12f;
     float y = box.centreY() - pitch * static_cast<float>(lines.size() - 1) * 0.5f;
     for (const std::string& line : lines) {
-        words(canvas, line, Point{box.x, y}, size, withAlpha(white, alpha));
+        wordsAt(canvas, text_, line, Point{box.x, y}, size, withAlpha(white, alpha));
         y += pitch;
     }
 }
@@ -891,7 +888,7 @@ void Showcase::paintFacts(Canvas& canvas, float alpha) const {
         } else if (fact.tone == ShowcaseFact::Tone::Notice) {
             ink = mix(colours_.accent, white, 0.25f);
         }
-        words(canvas, fact.text, Point{x + mark, y}, size, withAlpha(ink, alpha));
+        wordsAt(canvas, text_, fact.text, Point{x + mark, y}, size, withAlpha(ink, alpha));
         x += width + factGap * unit;
     }
 }
@@ -932,7 +929,7 @@ void Showcase::paintSections(Canvas& canvas, float alpha) {
             paintMark(canvas, each.control, Point{rect.centreX(), rect.centreY()},
                       sectionMark * unit, ink);
         } else {
-            words(canvas, each.control.label, Point{rect.x, rect.centreY()}, size, ink);
+            wordsAt(canvas, text_, each.control.label, Point{rect.x, rect.centreY()}, size, ink);
         }
         ++index;
     }
@@ -962,7 +959,7 @@ void Showcase::paintButtons(Canvas& canvas, float alpha) {
                           buttonMark * unit, ink);
                 x += (buttonMark + buttonMarkGap) * unit;
             }
-            words(canvas, each.control.label, Point{x, body.rect.centreY()}, size, ink);
+            wordsAt(canvas, text_, each.control.label, Point{x, body.rect.centreY()}, size, ink);
         }
         ++index;
     }

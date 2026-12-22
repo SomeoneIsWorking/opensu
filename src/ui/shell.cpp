@@ -94,7 +94,8 @@ void Shell::setCoverBehind(config::CoverBehind behind) {
         return;
     }
     coverBehind_ = behind;
-    for (HomeStyle* style : std::initializer_list<HomeStyle*>{&grid_, &showcase_, &wall_}) {
+    for (HomeStyle* style :
+         std::initializer_list<HomeStyle*>{&grid_, &showcase_, &wall_, &split_}) {
         style->setCoverBehind(behind);
     }
 }
@@ -105,6 +106,8 @@ bool Shell::setStyle(config::InterfaceStyle style) {
         next = &showcase_;
     } else if (style == config::InterfaceStyle::Wall) {
         next = &wall_;
+    } else if (style == config::InterfaceStyle::Split) {
+        next = &split_;
     }
     if (next == home_) {
         return false;

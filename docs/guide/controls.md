@@ -20,11 +20,18 @@ consoles, stores, Settings; A on Consoles or Stores shows them under it), Right 
 from the first row reaches Search and the sort. A narrow window has the sidebar behind a button on
 that line. Library shows every game, since its folders are in the sidebar, so X does nothing there.
 
+In **Split**, Up and Down go through the names and A plays the one with the focus. L2 and R2 jump a
+letter while the list is by name, a screenful otherwise. Right goes to the game's page: Play, its
+settings, the star for Favourites, and its other versions under them, where A plays or installs that
+version. Left, or A on the place's name over the list, shows Home, Library, folders, consoles, stores and
+Settings in the list's stead; B goes back to the names. A click or tap on a name shows its game and the
+next one plays it. The list is ordered by its own Sort by, by name at first, and Home keeps the shared one.
+
 In Showcase, Wall and the Channels themes, a cover of another shape than its tile is cut to fill it, or
 stands whole on a plain card when too much would be lost. Settings › Appearance › Behind covers that do
 not fit puts a blurred copy of the cover there instead.
 
-The table is for the iiSU style; what it does not say otherwise holds in all three.
+The table is for the iiSU style; what it does not say otherwise holds in all four.
 
 | Pad | Keyboard | Action |
 | --- | --- | --- |

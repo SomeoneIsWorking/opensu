@@ -380,6 +380,13 @@ void interfaceStyle(const fs::path& root) {
     saved.interfaceStyle = InterfaceStyle::Showcase;
     expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Showcase,
            "the chosen style stays");
+    using opensu::library::SortKey;
+    expect(store.load().listSort == SortKey::Name, "Split's list stands by name");
+    saved.interfaceStyle = InterfaceStyle::Split;
+    saved.listSort = SortKey::Store;
+    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Split &&
+               store.load().listSort == SortKey::Store && store.load().view.sort == SortKey::Recent,
+           "Split is kept, and its own sort beside the shared one");
     write(file, R"({"interfaceStyle": "cinema"})");
     expect(store.load().interfaceStyle == InterfaceStyle::Iisu, "an unknown one shows iiSU's");
 }

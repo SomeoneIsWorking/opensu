@@ -278,7 +278,12 @@ ui::SettingsCategory SettingsController::libraryPage() const {
                                     "Home and Remove from Home are in a game's "
                                     "or console's menu and on a game's details page",
                                     ""));
-    page.rows.push_back(shelf_.sort("How games are ordered"));
+    page.rows.push_back(
+        shelf_.sort(shelf_.listed() ? "How Home's games are ordered" : "How games are ordered"));
+    if (shelf_.listed()) {
+        page.rows.push_back(
+            shelf_.listSort("Sort the list by", "How Library's and a folder's games are ordered"));
+    }
     page.rows.push_back(shelf_.installedFirst("Games you have not installed come after the rest"));
     page.rows.push_back(shelf_.source("Which store's games show"));
     page.rows.push_back(shelf_.installedOnly("Hide games you have not installed"));

@@ -139,8 +139,6 @@ class Wall final : public HomeStyle {
     /// Focuses tile `index`, its row coming into view unless `still`.
     void focusOn(std::size_t index, bool still);
     void enter(Zone zone);
-    /// Whether the place shown is there without a folder in it open or a search.
-    [[nodiscard]] bool atPlaceTop() const;
     [[nodiscard]] float sinceMs(Clock::time_point then) const noexcept;
     [[nodiscard]] double seconds() const noexcept;
     [[nodiscard]] bool animating() const;
@@ -150,7 +148,6 @@ class Wall final : public HomeStyle {
     [[nodiscard]] Line line() const;
     [[nodiscard]] StatusLine statusLine() const;
 
-    void words(Canvas& canvas, std::string_view text, Point start, float size, Colour colour) const;
     void paintLine(Canvas& canvas, float alpha) const;
     void paintControl(Canvas& canvas, const Placed& placed, float alpha) const;
     void paintCovers(Canvas& canvas, float alpha);

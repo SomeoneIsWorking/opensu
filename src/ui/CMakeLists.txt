@@ -1,5 +1,5 @@
 # The home grid's model: layout, focus and motion. Pure, so tests link it alone.
-add_library(opensu_grid STATIC home_layout.cpp grid_focus.cpp tile_motion.cpp tile_geometry.cpp rail_layout.cpp showcase_layout.cpp wall_layout.cpp icon_size.cpp)
+add_library(opensu_grid STATIC home_layout.cpp grid_focus.cpp tile_motion.cpp tile_geometry.cpp rail_layout.cpp showcase_layout.cpp wall_layout.cpp split_layout.cpp icon_size.cpp)
 add_library(opensu::grid ALIAS opensu_grid)
 target_include_directories(opensu_grid PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 # The toolkit's focus directions.
@@ -50,7 +50,7 @@ target_compile_features(opensu_hud_model PUBLIC cxx_std_20)
 opensu_warnings(opensu_hud_model)
 
 add_library(opensu_ui STATIC
-    shell.cpp home_style.cpp home_grid.cpp showcase.cpp showcase_words.cpp wall.cpp wall_sidebar.cpp home_places.cpp scene_art.cpp cover_painter.cpp night_colours.cpp status_line.cpp control_mark.cpp place_mark.cpp shelf_tiles.cpp tile_content.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp edge_guide_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp status_pill.cpp battery_painter.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
+    shell.cpp home_style.cpp home_grid.cpp showcase.cpp showcase_words.cpp split.cpp split_words.cpp game_page_facts.cpp empty_shelf.cpp wall.cpp wall_sidebar.cpp home_places.cpp scene_art.cpp cover_painter.cpp night_colours.cpp status_line.cpp control_mark.cpp place_mark.cpp shelf_tiles.cpp tile_content.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp edge_guide_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp status_pill.cpp battery_painter.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
     tile_artwork.cpp dock_painter.cpp rail_painter.cpp
     volume_osd_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
     mapping_page_painter.cpp

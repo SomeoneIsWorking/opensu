@@ -16,12 +16,14 @@ enum class InterfaceStyle : std::uint8_t {
     Showcase,
     /// Covers from edge to edge, a sidebar of icons beside them.
     Wall,
+    /// A list of names, the focused game's own page beside it.
+    Split,
 };
 
 inline constexpr std::array allInterfaceStyles{InterfaceStyle::Iisu, InterfaceStyle::Showcase,
-                                               InterfaceStyle::Wall};
+                                               InterfaceStyle::Wall, InterfaceStyle::Split};
 
-/// The style as the settings file spells it: "iisu", "showcase", "wall".
+/// The style as the settings file spells it: "iisu", "showcase", "wall", "split".
 [[nodiscard]] std::string_view key(InterfaceStyle style) noexcept;
 [[nodiscard]] std::optional<InterfaceStyle> interfaceStyleOf(std::string_view text) noexcept;
 /// The style's name, and what it does in a few words.

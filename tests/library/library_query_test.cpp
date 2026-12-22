@@ -370,6 +370,14 @@ void runningThenFavouritesLead() {
     expect(all == std::vector<std::string>{"Pok\xC3\xA9mon Legends", "Hades"},
            "a favourite comes before the rest");
 
+    ViewOptions plain = byName;
+    plain.banded = false;
+    plain.installedFirst = false;
+    expect(gameTitles(visibleShelf(library, games, sources(), {}, plain, none, home,
+                                   PlayerFolders{}, RunningGames{.here = {"steam:1"}})) ==
+               std::vector<std::string>{"Hades", "Pok\xC3\xA9mon Legends"},
+           "without the bands the sort alone orders them");
+
     const RunningGames hades{.here = {"steam:1"}};
     expect(gameTitles(visibleShelf(library, games, sources(), {}, byName, none, home,
                                    PlayerFolders{}, hades)) ==

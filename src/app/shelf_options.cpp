@@ -33,6 +33,12 @@ std::string_view homeLayoutLabel(config::HomeMode mode) noexcept {
     return "Scrolling";
 }
 
+ui::Options sortsAt(library::SortKey chosen) {
+    return ui::optionsOf(library::allSortKeys, chosen, [](library::SortKey key) {
+        return std::string{library::label(key)};
+    });
+}
+
 } // namespace
 
 bool ShelfOptions::tiled() const {
@@ -41,6 +47,10 @@ bool ShelfOptions::tiled() const {
 
 bool ShelfOptions::sized() const {
     return tiled() || preferences_.values().interfaceStyle == config::InterfaceStyle::Wall;
+}
+
+bool ShelfOptions::listed() const {
+    return preferences_.values().interfaceStyle == config::InterfaceStyle::Split;
 }
 
 ui::SettingsRow ShelfOptions::style() const {
@@ -100,10 +110,12 @@ ui::SettingsRow ShelfOptions::pin(std::string note) const {
 
 ui::SettingsRow ShelfOptions::sort(std::string note) const {
     return ui::makeChoice(std::string{optionSortId}, "Sort by", std::move(note),
-                          ui::optionsOf(library::allSortKeys, preferences_.values().view.sort,
-                                        [](library::SortKey key) {
-                                            return std::string{library::label(key)};
-                                        }));
+                          sortsAt(preferences_.values().view.sort));
+}
+
+ui::SettingsRow ShelfOptions::listSort(std::string label, std::string note) const {
+    return ui::makeChoice(std::string{optionListSortId}, std::move(label), std::move(note),
+                          sortsAt(preferences_.values().listSort));
 }
 
 ui::SettingsRow ShelfOptions::source(std::string note) const {
@@ -144,8 +156,12 @@ std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) con
     if (tiled() && section != library::Section::Home) {
         rows.push_back(pin());
     }
-    rows.push_back(sort());
-    rows.push_back(installedFirst());
+    const bool ownSort = listed() && section != library::Section::Home;
+    rows.push_back(ownSort ? listSort("Sort by") : sort());
+    // By name the letters say where a game is, installed or not.
+    if (!ownSort || preferences_.values().listSort != library::SortKey::Name) {
+        rows.push_back(installedFirst());
+    }
     rows.push_back(source());
     rows.push_back(installedOnly());
     rows.push_back(hiddenOnly());
@@ -174,6 +190,9 @@ bool ShelfOptions::run(const std::string& id, int step) {
         lookChanged();
     } else if (id == optionSortId) {
         values.view.sort = ui::stepped(listOf(library::allSortKeys), values.view.sort, step);
+        shelfChanged();
+    } else if (id == optionListSortId) {
+        values.listSort = ui::stepped(listOf(library::allSortKeys), values.listSort, step);
         shelfChanged();
     } else if (id == optionSourceId) {
         std::vector<std::string> keys;

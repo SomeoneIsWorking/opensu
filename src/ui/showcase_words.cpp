@@ -23,12 +23,12 @@ std::string playedText(const library::Game& game, std::chrono::system_clock::tim
     return "Played " + when;
 }
 
-std::string timeText(int minutes) {
+} // namespace
+
+std::string playTimeText(int minutes) {
     return minutes < 60 ? minutesText(minutes)
                         : lucent::text::counted(static_cast<std::size_t>(minutes / 60), "hour");
 }
-
-} // namespace
 
 std::vector<ShowcaseControl> showcaseSections(const std::vector<DockTab>& tabs,
                                               const HomeStyle::Touch& touch) {
@@ -87,7 +87,7 @@ std::vector<ShowcaseFact> showcaseFacts(const Tile& tile,
         out.push_back({.text = playedText(*game, now)});
     }
     if (game->playtimeMinutes > 0) {
-        out.push_back({.text = timeText(game->playtimeMinutes)});
+        out.push_back({.text = playTimeText(game->playtimeMinutes)});
     }
     out.push_back({.text = badgeOf(*game)});
     if (game->favourite) {

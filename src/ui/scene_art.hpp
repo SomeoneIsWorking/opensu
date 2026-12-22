@@ -35,6 +35,10 @@ class SceneArt {
         Rect logo{};
         /// Whether the art is only colour and light behind what stands on it: blurred and dark.
         bool blurred{false};
+        /// Where a wide picture is cut to its place, across: its subject stands right of the words.
+        float across{0.6f};
+        /// How far down the art it starts to fade out, to nothing at its foot; 1 for not at all.
+        float fadeFrom{1.0f};
     };
 
     explicit SceneArt(gpu2d::ImageLoader& images) noexcept : images_{images} {

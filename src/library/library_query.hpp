@@ -47,6 +47,8 @@ struct ViewOptions {
     std::string search;
     /// The pages shown without their folders.
     FlatPages flat{};
+    /// Running games and favourites before the others, whatever the sort.
+    bool banded{true};
 
     bool operator==(const ViewOptions&) const = default;
 };

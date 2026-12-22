@@ -194,6 +194,26 @@ not fit brings back a blurred copy behind it; there a cover stands whole once a 
 The Channels themes' tiles follow the same choice, their art standing where it did. The row shows only
 where it does something, so not with iiSU's glass tiles. A game without a cover shows its name.
 
+## Split as built
+
+The drawing's parts, all of them, and where real content made it differ:
+
+- The line under the title leaves out the maker and the year where no store says them (GOG, a ROM with no
+  match). "Update available" and "Playing now" stand on it too.
+- A box stands only for what is known: Last played always; Play time once there is any; Size for an
+  installed game's folder or a ROM that is one file (a disc's `.cue`, `.gdi` or `.m3u` only names its
+  files, so it has none); Saves for a ROM's slots and Epic's cloud. Size and Saves are read once the focus
+  has rested, so a held Down reads nothing.
+- Versions that do not fit end in "3 more", which opens the game's details. Details takes the place of
+  Settings for a game that has none.
+- The list has its own sort, by name at first, with running games, favourites and games not installed under
+  their letters; those not installed are fainter. In another order there are no letters, and L2 and R2 move
+  a screenful. Home keeps its own order and has no letters.
+- The places (Home, Library, folders, consoles, stores, Settings) take the list's stead, by Left or A on
+  the place's name, which the drawing does not say.
+- A tall window has the page over the list. A finger gets rows 50 apart in place of 35, three lines before
+  the place's name, Back and the sort.
+
 ## The style picker
 
 Settings › Appearance starts with a card of the styles as small pictures, drawn as it runs from the
@@ -239,3 +259,6 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
   openSU did not know: Steam says both of its games (`SteamFacts`, in the request its tags come
   with) and Epic's metadata names the maker. A GOG game and a ROM not matched to a Steam app show
   neither.
+- 2026-12-23: Split is written: the style, its page's facts (`GamePage`), its own sort, its picture in the
+  picker, and focused tests. Not built or looked at in the product yet: the list, the page and the places at
+  1280 x 800, 1920 x 1080 and 800 x 1280, with buttons, a pointer and a finger.

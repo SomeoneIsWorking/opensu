@@ -50,6 +50,7 @@
 #include "screen_stack.hpp"
 #include "shelf_tiles.hpp"
 #include "showcase.hpp"
+#include "split.hpp"
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
@@ -184,6 +185,10 @@ class Shell {
     [[nodiscard]] HomeGrid& grid() noexcept {
         return grid_;
     }
+    /// Split's page, for what it asks about its game.
+    [[nodiscard]] Split& split() noexcept {
+        return split_;
+    }
     /// Home's tiles and their art.
     [[nodiscard]] ShelfTiles& shelf() noexcept {
         return shelf_;
@@ -201,7 +206,7 @@ class Shell {
     /// The games near the canvas whose artwork is downloading or queued, for the fetcher to do
     /// first.
     [[nodiscard]] std::vector<std::string> downloadingOnScreen() const {
-        return shelf_.downloading(home().artWindow());
+        return shelf_.downloading(home().tilesSeen());
     }
     /// The games whose wide art the home screen wants first; none in a style without any.
     [[nodiscard]] std::vector<std::string> wideArtWanted() const;
@@ -453,6 +458,7 @@ class Shell {
     HomeGrid grid_;
     Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_};
     Wall wall_{shelf_, text_, icons_, consoleArt_, images_};
+    Split split_{shelf_, text_, icons_, consoleArt_, images_};
     /// The style in force: one of those above.
     HomeStyle* home_{&grid_};
     HomeDock dock_{prompts_, text_, icons_};

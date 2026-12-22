@@ -19,8 +19,7 @@ namespace {
 
 using gpu2d::image::Bitmap;
 
-// Where a wide picture is cut to its place, across and down: its subject stands right of the words.
-constexpr float cropAcross = 0.6f;
+// Where a wide picture is cut to its place, down.
 constexpr float cropDown = 0.3f;
 
 // A blurred cover: averaged down to a few pixels, then enlarged on the worker, the canvas's linear
@@ -162,15 +161,41 @@ Paths pathsOf(const Tile& tile) {
                            : Paths{game->artworkWide, game->artwork, game->logo};
 }
 
-/// The part of a `texture` wide art is cut to for `place`.
-gpu2d::Rect cropOf(const gpu2d::Texture& texture, const Rect& place) noexcept {
+/// The part of a `texture` wide art is cut to for `place`, `across` of what is left over at its
+/// left.
+gpu2d::Rect cropOf(const gpu2d::Texture& texture, const Rect& place, float across) noexcept {
     const auto width = static_cast<float>(texture.width());
     const auto height = static_cast<float>(texture.height());
     const float scale = std::max(place.width / width, place.height / height);
     const float shownWidth = place.width / scale;
     const float shownHeight = place.height / scale;
-    return gpu2d::Rect{(width - shownWidth) * cropAcross, (height - shownHeight) * cropDown,
-                       shownWidth, shownHeight};
+    return gpu2d::Rect{(width - shownWidth) * across, (height - shownHeight) * cropDown, shownWidth,
+                       shownHeight};
+}
+
+/// `source` of `picture` over `place`, whole down to `from` and gone at the foot.
+void imageFading(Canvas& canvas, const gpu2d::Texture& picture, const gpu2d::Rect& source,
+                 const gpu2d::Rect& place, float from, Colour tint) {
+    const float whole = place.height * from;
+    const float wholeSource = source.height * from;
+    canvas.image(picture.view(), gpu2d::Rect{source.x, source.y, source.width, wholeSource},
+                 gpu2d::Rect{place.x, place.y, place.width, whole}, tint);
+    const auto width = static_cast<float>(picture.width());
+    const auto height = static_cast<float>(picture.height());
+    const auto corner = [&](float across, float down, std::uint8_t alpha) {
+        return gpu2d::Vertex{.x = place.x + place.width * across,
+                             .y = place.y + std::lerp(whole, place.height, down),
+                             .u = (source.x + source.width * across) / width,
+                             .v = (source.y + std::lerp(wholeSource, source.height, down)) / height,
+                             .r = tint.r,
+                             .g = tint.g,
+                             .b = tint.b,
+                             .a = alpha};
+    };
+    const std::array vertices{corner(0.0f, 0.0f, tint.a), corner(1.0f, 0.0f, tint.a),
+                              corner(1.0f, 1.0f, 0), corner(0.0f, 1.0f, 0)};
+    constexpr std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+    canvas.mesh(picture.view(), vertices, indices);
 }
 
 } // namespace
@@ -219,7 +244,8 @@ void SceneArt::setPlaces(const Places& places) {
         return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
     };
     if (!same(places.art, places_.art) || !same(places.cover, places_.cover) ||
-        !same(places.logo, places_.logo) || places.blurred != places_.blurred) {
+        !same(places.logo, places_.logo) || places.blurred != places_.blurred ||
+        places.across != places_.across || places.fadeFrom != places_.fadeFrom) {
         places_ = places;
         stale_ = true;
     }
@@ -294,9 +320,14 @@ const gpu2d::Texture* SceneArt::logo() const noexcept {
 void SceneArt::paintGround(Canvas& canvas, const Scene& scene, float alpha) const {
     const gpu2d::Rect place = onCanvas(places_.art);
     if (const gpu2d::Texture* picture = scene.ground.texture()) {
-        canvas.image(picture->view(), cropOf(*picture, places_.art), place,
-                     withAlpha(scene.wide || places_.blurred ? white : blurTint, alpha));
-    } else if (scene.wash) {
+        const Colour tint = withAlpha(scene.wide || places_.blurred ? white : blurTint, alpha);
+        const gpu2d::Rect source = cropOf(*picture, places_.art, places_.across);
+        if (places_.fadeFrom < 1.0f) {
+            imageFading(canvas, *picture, source, place, places_.fadeFrom, tint);
+        } else {
+            canvas.image(picture->view(), source, place, tint);
+        }
+    } else if (scene.wash && places_.fadeFrom >= 1.0f) {
         canvas.fillRoundRect(
             place, 0.0f,
             gpu2d::Gradient::across(place, withAlpha(scene.wash->first, alpha * washAlpha),

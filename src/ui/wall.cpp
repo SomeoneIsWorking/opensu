@@ -8,9 +8,10 @@
 #include "gpu2d/ui/text_fit.hpp"
 
 #include "control_mark.hpp"
-#include "progress_spinner.hpp"
+#include "empty_shelf.hpp"
 #include "round_shape.hpp"
 #include "showcase_words.hpp"
+#include "words_at.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -37,8 +38,6 @@ constexpr float captionSide = 10.0f;
 constexpr float captionBottom = 9.0f;
 constexpr float nameSize = 15.0f;
 constexpr float playedSize = 11.0f;
-constexpr float spinnerSize = 60.0f;
-constexpr float messageWidth = 560.0f;
 
 constexpr float countShare = 0.60f;
 constexpr float controlShare = 0.80f;
@@ -371,18 +370,12 @@ bool Wall::step(int steps) {
     return move(steps > 0 ? gpu2d::ui::Direction::Down : gpu2d::ui::Direction::Up);
 }
 
-bool Wall::atPlaceTop() const {
-    const bool folder = tab_.section != library::Section::Folder && !places_.open.empty() &&
-                        sidebar_.focused() != nullptr &&
-                        sidebar_.focused()->press.kind == Kind::Folder;
-    return !searching_ && places_.open.size() == (folder ? 1U : 0U);
-}
-
 HomeStyle::Press Wall::pressed() const {
     if (zone_ == Zone::Sidebar) {
         const HomePlace* place = sidebar_.focused();
         // The place shown already only takes the focus back to its covers.
-        const bool there = sidebar_.focusedIsShown() && atPlaceTop();
+        const bool there = place != nullptr && sidebar_.focusedIsShown() &&
+                           atTopOf(*place, tab_, places_, searching_);
         return place == nullptr || there ? Press{Kind::Nothing} : place->press;
     }
     if (zone_ == Zone::Line) {
@@ -608,11 +601,6 @@ Wall::Line Wall::line() const {
     return out;
 }
 
-void Wall::words(Canvas& canvas, std::string_view text, Point start, float size,
-                 Colour colour) const {
-    text_.draw(canvas, text, Point{start.x, start.y - text_.lineHeight(size) * 0.5f}, size, colour);
-}
-
 void Wall::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
     const float alpha = painter.alpha;
@@ -648,10 +636,10 @@ void Wall::paintLine(Canvas& canvas, float alpha) const {
     const float nameWidth = text_.measure(title_.place, size);
     const bool both = nameWidth + moreWidth <= at.titleRoom;
     const std::string name = gpu2d::ui::fitted(text_, title_.place, at.titleRoom, size);
-    words(canvas, name, Point{at.titleX, y}, size, withAlpha(white, alpha));
+    wordsAt(canvas, text_, name, Point{at.titleX, y}, size, withAlpha(white, alpha));
     if (both && !more.empty()) {
-        words(canvas, more, Point{at.titleX + nameWidth + lineGap * unit, y}, small,
-              withAlpha(white, alpha * countShare));
+        wordsAt(canvas, text_, more, Point{at.titleX + nameWidth + lineGap * unit, y}, small,
+                withAlpha(white, alpha * countShare));
     }
     for (const Placed& each : at.controls) {
         paintControl(canvas, each, alpha);
@@ -683,15 +671,15 @@ void Wall::paintControl(Canvas& canvas, const Placed& placed, float alpha) const
         paintIconMark(canvas, icons_, Icon::Search,
                       Point{rect.x + searchMark * 0.5f * unit, rect.centreY()}, searchMark * unit,
                       ink);
-        words(canvas, placed.label, Point{rect.x + (searchMark + markGap) * unit, rect.centreY()},
-              size, ink);
+        wordsAt(canvas, text_, placed.label,
+                Point{rect.x + (searchMark + markGap) * unit, rect.centreY()}, size, ink);
         break;
     case LineControl::Sort:
         if (placed.label.empty()) {
             paintIconMark(canvas, icons_, Icon::QuickSliders, Point{rect.centreX(), rect.centreY()},
                           searchMark * unit, ink);
         } else {
-            words(canvas, placed.label, Point{rect.x, rect.centreY()}, size, ink);
+            wordsAt(canvas, text_, placed.label, Point{rect.x, rect.centreY()}, size, ink);
         }
         break;
     }
@@ -782,35 +770,24 @@ void Wall::paintCaption(Canvas& canvas, const Tile& tile, const RoundRect& shape
                                          Point{0.0f, foot.y}, Point{0.0f, foot.bottom()}});
     const float x = cover.x + captionSide * unit;
     float y = cover.bottom() - captionBottom * unit - playedLine;
-    words(canvas, gpu2d::ui::fitted(text_, captionOf(tile), room, small),
-          Point{x, y + playedLine * 0.5f}, small, withAlpha(white, alpha * playedShare));
+    wordsAt(canvas, text_, gpu2d::ui::fitted(text_, captionOf(tile), room, small),
+            Point{x, y + playedLine * 0.5f}, small, withAlpha(white, alpha * playedShare));
     for (auto line = lines.rbegin(); line != lines.rend(); ++line) {
         y -= nameLine;
-        words(canvas, *line, Point{x, y + nameLine * 0.5f}, size, withAlpha(white, alpha));
+        wordsAt(canvas, text_, *line, Point{x, y + nameLine * 0.5f}, size, withAlpha(white, alpha));
     }
 }
 
 void Wall::paintEmpty(Canvas& canvas, float alpha) const {
-    const float unit = layout_.unit();
     const float right = static_cast<float>(frame_.width) - frame_.rightInset;
-    const Point centre{(layout_.left() + right) * 0.5f, static_cast<float>(frame_.height) * 0.5f};
-    if (shelf().showsLibraryLoading()) {
-        const float side = spinnerSize * unit;
-        drawCoverLoading(canvas, Rect{centre.x - side * 0.5f, centre.y - side * 0.5f, side, side},
-                         alpha, seconds());
-        return;
-    }
-    const float size = titleSize * unit;
-    const float room =
-        std::min(messageWidth * unit, right - layout_.left() - 2.0f * lineEnd * unit);
-    const std::vector<std::string> lines = gpu2d::ui::wrapped(text_, focusedHeading(), room, size);
-    const float pitch = text_.lineHeight(size);
-    float y = centre.y - pitch * static_cast<float>(lines.size() - 1) * 0.5f;
-    for (const std::string& each : lines) {
-        words(canvas, each, Point{centre.x - text_.measure(each, size) * 0.5f, y}, size,
-              withAlpha(white, alpha * controlShare));
-        y += pitch;
-    }
+    paintEmptyShelf(canvas, text_,
+                    {.place = Rect{layout_.left(), 0.0f, right - layout_.left(),
+                                   static_cast<float>(frame_.height)},
+                     .unit = layout_.unit(),
+                     .loading = shelf().showsLibraryLoading(),
+                     .words = focusedHeading(),
+                     .seconds = seconds()},
+                    alpha);
 }
 
 } // namespace opensu::ui
