@@ -1,7 +1,7 @@
 ---
 id: 383
 title: Screens read their state through view models with bindings
-status: planned
+status: in-progress
 created: 2026-12-20
 ---
 
@@ -19,4 +19,6 @@ to those values, so a change in the model updates every bound widget without `Sh
 `refresh()` by hand. Commands (buttons, menu entries) bind to view-model actions. One binding
 mechanism serves the toolkit (`tk`).
 
-Recorded only; not started.
+Asked for again 2026-12-23 (Ally), after the volume keys left the Audio page's slider still (429):
+the user takes that for a case this structure prevents. Started with the volume, then the other
+values `ShellApp` pushes by hand, one owner at a time.
