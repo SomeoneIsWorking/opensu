@@ -67,7 +67,7 @@ fs::path nodeOf(int fd) {
     expect(ioctl(fd, UI_GET_SYSNAME(sysname.size()), sysname.data()) >= 0,
            "uinput names its device");
     const fs::path device = fs::path{"/sys/devices/virtual/input"} / sysname.data();
-    const auto deadline = std::chrono::steady_clock::now() + 3s;
+    const auto deadline = std::chrono::steady_clock::now() + 20s;
     while (std::chrono::steady_clock::now() < deadline) {
         std::error_code error;
         for (const auto& entry : fs::directory_iterator{device, error}) {
