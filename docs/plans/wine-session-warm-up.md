@@ -1,7 +1,7 @@
 ---
 id: 374
 title: A Windows game no longer waits ~9 s for openSU's own Wine session warm-up
-status: planned
+status: in-progress
 created: 2026-12-19
 ---
 
@@ -21,24 +21,47 @@ then [wine-as-translation](wine-as-translation.md) (376).
 | the same Wine, run directly, cold | 0.85 s |
 | the same Wine, a second program with wineserver up | 0.15 s |
 
-Of Play's 12 s, umu and Proton are 3 s. The other ~9 s is openSU's own: the session holder
-(`library::wine::protonSession`, fumarole's prefix session) runs `cscript` with a script that runs
-`wineboot` again after Proton has booted the prefix, and the launch waits for its ready line. The
-holder exists because a second umu-run blocks until the first ends, so games share one session.
+The first row was not a warm-up every launch pays. It was the launch on which Proton updated the
+prefix for a changed GE-Proton: `config_info` and `.update-timestamp` in fumarole's prefix carry that
+launch's minute. Other starts of the same session on the Ally:
+
+| Run (the Ally, `opensu.log`) | Play to session ready |
+|---|---|
+| bit Dungeon II, 2026-12-19 20:19, prefix updated | 12.0 s |
+| I Am Fish, 2026-12-20 14:52, same prefix, nothing to update | 3.2 s |
+| Ys X, 2026-12-20 11:16, openSU's own `cscript` holder | 3.7 s |
+
+After the session is up, the game's own `umu-run` takes another ~3 s to join it (bit Dungeon II:
+18.95 to 22.02).
+
+The holder's parts (Fedora, 2026-12-22, scratch prefix, two cold runs each while a build ran, so
+the times are long but comparable):
+
+| Stage | Time |
+|---|---|
+| umu-run until it starts the container | 0.8 to 1.2 s |
+| container and Proton's script | 1.9 to 4.2 s |
+| Wine up, first program running | 3.3 to 4.9 s |
+| the holder's own `wineboot` | 0.35 to 0.41 s |
+
+fumarole's holder runs neither `cscript` nor `wineboot`. So the ~9 s is the prefix update, once per
+runner change, and the rest is umu's, paid twice per first game.
 
 ## Design
 
-1. **Measure the holder's parts once**: Proton up, `cscript` up, `wineboot` done, ready line, each
-   logged with its time since start, so the 9 s is split by evidence.
-2. **The session is ready when Proton is.** The holder runs no `wineboot` of its own and signals ready
-   as soon as it runs inside Proton's booted prefix, with the lightest program that can hold it.
-3. **The first game is the session.** Where nothing else runs, the game starts in the session's start
-   rather than after it, so the first game pays umu's 3 s once. A later game joins as now.
-4. **One shape for openSU and fumarole.** Both sessions go through `launch::SharedSessions` with the
-   `wine` owner, so the change lands once.
+1. **The prefix is updated when the runner changes, not at Play.** After openSU installs a GE-Proton,
+   and at start when a prefix was last run by another build, openSU's shared prefix and fumarole's are
+   brought up to date in the background by joining and leaving their session in
+   `launch::SharedSessions`, as a game does. A game started meanwhile joins the same session, so
+   nothing ends under it.
+2. **The holder runs no `wineboot`.** Proton has booted the prefix by the time its script runs.
+3. **The session's start is logged by stage**, so a slow start names its cause.
+4. **No second umu-run** is [proton-without-umu](proton-without-umu.md)'s: there a game starts Wine
+   itself and joins the running wineserver. Starting the first game inside the session's own umu-run
+   would save the same ~3 s, but only until 375 deletes both, so it is not built apart.
 
 ## Check
 
-On the Ally from a cold openSU: Play on bit Dungeon II shows its window in about umu's 3 s plus the
-game's own ~6 s, the log splitting the stages; DXVK is in use; a second Windows game starts beside
-the first in the same session.
+On the Ally: after a GE-Proton change openSU's log shows the prefixes updated with no game started,
+and the next Play on bit Dungeon II has its session ready in about 3 s; a second Windows game starts
+beside the first in the same session; DXVK is in use.

@@ -1,7 +1,7 @@
 ---
 id: 375
 title: openSU's own Wine build runs Proton's games in one layer, without umu or its container
-status: planned
+status: in-progress
 created: 2026-12-19
 ---
 
@@ -65,3 +65,16 @@ On the Ally from a cold openSU: Play on bit Dungeon II shows its window in about
 time, the log showing one `wine` process and no umu-run; DXVK is in use (`DXVK_HUD` or its log);
 a second Windows game runs beside it; a game with a protonfix runs; Roboquest (the wined3d report of
 2026-12-07) looks right; the same on Fedora.
+
+## Progress
+
+- 2026-12-22, Fedora, a trial with GE-Proton11-19's own binaries before any fork is built: its
+  `files` tree copied, DXVK, VKD3D-Proton and dxvk-nvapi given the marker `winebuild --builtin` writes
+  and put in `lib/wine/*-windows`, then `bin/wine` run on the host with no umu, container, Proton
+  script or override. In a new prefix a 64-bit test program got D3D9 and D3D11 devices from DXVK 3.2.1
+  and a D3D12 device from VKD3D-Proton 3.2.0, and `wined3d` was never loaded. It ran cold in 3.3 s
+  under a load of 30, where `umu-run cmd` took 6.8 to 9.0 s.
+- The Unix side's only libraries outside Wine's own folders are the build's FFmpeg and Piper
+  (`lib/x86_64-linux-gnu`), so the build needs a search path to them of its own.
+- Still open: 32-bit programs, a real game, the media stack the container supplies (GStreamer), the
+  per-launch defaults of Proton's script, protonfixes, and existing Proton-made prefixes.
