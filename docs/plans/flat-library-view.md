@@ -1,7 +1,7 @@
 ---
 id: 397
 title: X shows the library flat; the Layout panel moves to Select
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -36,3 +36,6 @@ go with Start. Tiles that open no folder (Giveaways, Add) stay, after the games.
 ## Done when
 
 On Library with nested folders, X lists every game once and X again brings the folders back, and Select opens Layout.
+
+Seen 2026-12-22 on Fedora (0.7.2-465): X on Library lists the games flat and X again brings the folders back, the
+prompt reading Flat and Folders, and Select opens Layout and sort.

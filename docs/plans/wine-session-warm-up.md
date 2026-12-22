@@ -89,3 +89,7 @@ Written 2026-12-22, checked for syntax only: not built, its tests not run, not s
   long a Play in one prefix takes while umu-run updates the other.
 - Open: a fumarole game pinned to another runner and started during the update gets a session of its
   own in the same prefix, as two such games started together already do.
+- Fedora, 2026-12-22 (0.7.2-465), two starts of Flashback with GE-Proton unchanged: the session was up after
+  17.6 s and 24.2 s, all but 0.07 s in its start command. The machine was building and swapping (load about 22), so
+  this is not the usual time, but it is what Play costs then: every first Windows game pays it again, since the
+  session ends with the last game. To time again on a quiet machine, by stage.

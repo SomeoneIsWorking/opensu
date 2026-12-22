@@ -23,3 +23,9 @@ Asked 2026-12-22 (Fedora): an option in openSU to block sleep; where it goes is 
 On Fedora: turning it on lists openSU's block in `systemd-inhibit --list`, turning it off removes it.
 On the Ally: with `/idle` shortened the machine stays awake while it is on, and Sleep in the Guide
 sleeps.
+
+## Progress
+
+- 2026-12-22, Fedora (0.7.2-465): the switch shows in Quick settings and Settings › Performance and is kept in
+  `settings.json`. The block itself is not shown there: Fedora hosts, so openSU holds one either way. Left: the
+  Ally's check, and Quick settings cuts the description short ("The screen…").

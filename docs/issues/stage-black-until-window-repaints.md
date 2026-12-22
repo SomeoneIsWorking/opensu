@@ -1,7 +1,7 @@
 ---
 id: 268
 title: A game that stops drawing before the stage's stream connects shows black until it draws again
-status: open
+status: resolved
 created: 2026-12-08
 updated: 2026-12-22
 ---
@@ -66,4 +66,5 @@ Ruled out: asking for the picture once the stream runs (`pw_stream_trigger_proce
 The fork moves its picture serial when it destroys such a buffer, and never paints into a removed one, so the current
 picture is sent again. The same measurement gives a frame on 24 of 24 links, before and after the new size.
 
-Open until Flashback's configuration window is seen in openSU's window on Fedora.
+Seen 2026-12-22 on Fedora (0.7.2-465): Flashback's configuration window shows in openSU's window as soon as it
+is up, with the Guide and Quick settings over it.

@@ -1,7 +1,7 @@
 ---
 id: 395
 title: The desktop shows through openSU while a game runs
-status: open
+status: resolved
 symptom: Playing Final Fantasy Adventure in standalone mGBA, openSU's window shows the desktop instead of the game
 created: 2026-12-22
 updated: 2026-12-22
@@ -36,4 +36,5 @@ The one frame the main surface's first commit should have sent did not show eith
 - The fork counts subsurface and popup commits, so each sends a frame.
 - `display::GameDisplay::environment` gives every program on a stage `QT_QPA_PLATFORM=xcb;wayland`.
 
-Installed and running on Fedora since 2026-12-22 01:24 (0.7.2-421). Open until mGBA is seen in openSU's window on Fedora.
+Seen 2026-12-22 on Fedora (0.7.2-465): Final Fantasy Adventure in the downloaded mGBA shows its title screen in
+openSU's window, which is opaque from the launch on.

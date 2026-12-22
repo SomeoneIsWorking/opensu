@@ -59,3 +59,6 @@ real setup windows and small fixed-size games before anything relies on them:
   (an OpenGL game under Wine has none either, so this cannot stand alone);
 - it stops drawing after its first picture;
 - its title says so ("Configuration", "Setup", "Settings", "Launcher"), which holds in English only.
+
+Seen 2026-12-22 on Fedora (0.7.2-465): Flashback's configuration window is recognised by its title and mouse mode
+turns on, at every start. Left: the stick moving the pointer and clicking Play, with a real pad.

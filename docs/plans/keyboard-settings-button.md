@@ -26,7 +26,8 @@ rather than larger for everyone.
 
 ## Progress
 
-- 2026-12-22: written, not yet built or shown in the product. R3, or a tap on the Settings button on
+- 2026-12-22: seen on Fedora (0.7.2-465) with the daisy wheel over Search: the card opens, and Size
+  steps to 110% and back, the keyboard growing with it. R3, or a tap on the Settings button on
   the keyboard, opens a card on top of it with Size (70% to 300%, as far as the screen has room) and
   Layout; Settings › Controls has Keyboard size beside Keyboard. `opensu-input-method` opens the same
   card and keeps the choice in `settings.json`, which the shell takes over. To show: both styles in

@@ -1,7 +1,7 @@
 ---
 id: 396
 title: Libretro cores are labelled built-in, not libretro
-status: open
+status: resolved
 symptom: Emulator lists show "mGBA (built-in)" for the libretro core, so a player cannot tell a game can run on libretro
 created: 2026-12-22
 updated: 2026-12-22
@@ -24,4 +24,5 @@ game's page led there. The game was set to the core through `POST /game/setting`
 - A ROM with more than one emulator has an Emulator row on its page, showing the one it runs on, which opens Game
   settings at that choice.
 
-Open until seen in the running product.
+Seen 2026-12-22 on Fedora (0.7.2-465): Settings › Emulators says Libretro and Libretro cores, and the page of Final
+Fantasy Adventure has an Emulator row reading mGBA (libretro), its choice saved under the old name.
