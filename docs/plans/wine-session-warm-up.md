@@ -65,3 +65,11 @@ runner change, and the rest is umu's, paid twice per first game.
 On the Ally: after a GE-Proton change openSU's log shows the prefixes updated with no game started,
 and the next Play on bit Dungeon II has its session ready in about 3 s; a second Windows game starts
 beside the first in the same session; DXVK is in use.
+
+## Progress
+
+Written 2026-12-22, checked for syntax only: not built, its tests not run, not shown in openSU.
+
+- `launch::SharedSessions` starts and ends a session without holding the others: a slow start keeps
+  only its own prefix's games waiting, and they share it. A join can be told to stop. The line
+  "is up in" carries the time of the group and of the start command.

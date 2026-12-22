@@ -16,6 +16,7 @@
 #include "launch/handoff.hpp"
 #include "launch/launch_progress.hpp"
 #include "launch/process_tree.hpp"
+#include "launch/shared_sessions.hpp"
 #include "launch/steam_gate.hpp"
 #include "support/fake_steam_gate.hpp"
 
@@ -33,6 +34,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -845,6 +847,85 @@ void testSharedSessionOutlivesOneGame() {
            "and its group ends with it");
 }
 
+/// A session whose start waits for `gate`, noting each start in `starts` and its stop in `stopped`.
+opensu::library::SharedSession gatedSession(const fs::path& dir) {
+    fs::create_directories(dir);
+    return {.key = dir.string(),
+            .start = {"/bin/sh", "-c",
+                      R"(echo started >> "$0/starts"; until [ -e "$0/gate" ]; do sleep 0.05; done)",
+                      dir.string()},
+            .stop = {"/bin/sh", "-c", R"(: > "$0/stopped")", dir.string()},
+            .environment = {}};
+}
+
+/// Two joins of one place during its start wait for that one start, and another place's session
+/// comes up meanwhile; the last one out stops it.
+void testJoinDuringAStartSharesIt() {
+    const Fixture fixture;
+    const fs::path slow = fixture.base / "slow";
+    const fs::path other = fixture.base / "other";
+    const opensu::library::SharedSession session = gatedSession(slow);
+    const opensu::library::SharedSession quick = gatedSession(other);
+    write(other / "gate", "");
+    opensu::launch::SharedSessions sessions{
+        fixture.session(), opensu::launch::chooseContainment(), fixture.base / "games", {}};
+    const auto join = [&sessions, &session] {
+        std::string failure;
+        return sessions.join(session, failure);
+    };
+    std::future<bool> update = std::async(std::launch::async, join);
+    expect(waitUntil(
+               [&slow] {
+                   return fs::exists(slow / "starts");
+               },
+               std::chrono::seconds{20}),
+           "the session starts");
+    std::future<bool> game = std::async(std::launch::async, join);
+    std::string failure;
+    expect(sessions.join(quick, failure), "another place's session comes up meanwhile");
+    sessions.leave(quick);
+    expect(update.wait_for(std::chrono::seconds{0}) == std::future_status::timeout &&
+               game.wait_for(std::chrono::milliseconds{200}) == std::future_status::timeout,
+           "both wait for the start");
+    write(slow / "gate", "");
+    expect(update.get() && game.get(), "both hold the session once it is up");
+    expect(read(slow / "starts") == "started\n", "it started once");
+    sessions.leave(session);
+    expect(!fs::exists(slow / "stopped"), "the one left keeps it up");
+    sessions.leave(session);
+    expect(fs::exists(slow / "stopped"), "the last one out stops it");
+}
+
+/// A join told to stop ends the start it runs, and one waiting for that start fails with it.
+void testStoppedJoinEndsItsStart() {
+    const Fixture fixture;
+    const fs::path slow = fixture.base / "slow";
+    const opensu::library::SharedSession session = gatedSession(slow);
+    opensu::launch::SharedSessions sessions{
+        fixture.session(), opensu::launch::chooseContainment(), fixture.base / "games", {}};
+    std::stop_source stop;
+    std::future<bool> starter =
+        std::async(std::launch::async, [&sessions, &session, token = stop.get_token()] {
+            std::string failure;
+            return sessions.join(session, failure, token);
+        });
+    expect(waitUntil(
+               [&slow] {
+                   return fs::exists(slow / "starts");
+               },
+               std::chrono::seconds{20}),
+           "the session starts");
+    stop.request_stop();
+    expect(starter.wait_for(std::chrono::seconds{20}) == std::future_status::ready &&
+               !starter.get(),
+           "the join ends without the session");
+    expect(fs::exists(slow / "stopped"), "what had started is stopped");
+    write(slow / "gate", "");
+    std::string failure;
+    expect(sessions.join(session, failure), "the place can be joined again");
+    sessions.leave(session);
+}
+
 /// A command that cannot be started is refused at once, naming the program,
 /// before the shell is hidden.
 void testMissingProgramReportsFailurePromptly() {
@@ -1609,6 +1690,8 @@ int main() {
     testGameLeavingBeforeAWindowFails();
     testFailingProgramNamesItsStatus();
     testSharedSessionOutlivesOneGame();
+    testJoinDuringAStartSharesIt();
+    testStoppedJoinEndsItsStart();
     testSteamBlockedAndFailedAreRefused();
     testSteamForceCloseKillsTheGameNotTheClient();
     testSteamForceCloseCancelsTheWait();
