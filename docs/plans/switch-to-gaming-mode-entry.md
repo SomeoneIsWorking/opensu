@@ -28,6 +28,10 @@ Later the same day (relayed): the entry's icon is apart from the app's, port-ass
 (`devices/gamepad.svg`), and the app icon (hicolor `opensu`) becomes the mark on a dark filled
 tile, drawn by the opensu-os agent; the bare mark stays opensu-os's start-menu button and the tray's.
 
+2026-12-22: the user wants the white icon back as openSU's own; a start menu may have an icon of its own.
+`opensu-app.svg` is gone and `opensu.svg` is the app icon again everywhere. The Android TV banner stays
+dark, with the white icon on it. The start-menu button is opensu-os's.
+
 ## Built
 
 - `host::switchEntry`: Switch to Gaming Mode, `Categories=System;`, keywords openSU, Gaming,

@@ -20,10 +20,9 @@ drawings, under the repository's MIT licence. A folder's tab in the dock draws i
 clock's hands, a pad's buttons); the others make its outline.
 
 `opensu-gaming-mode.svg` (the icon of the desktop menu's Switch to Gaming Mode) is a gamepad on the
-app icon's dark tile, its face buttons the mark's four squares with the gradient ring; openSU's own
+dark tile, its face buttons the mark's four squares with the gradient ring; openSU's own
 drawing, under the repository's MIT licence.
 
-`opensu-app.svg` is openSU's app icon (the installed hicolor `opensu`, the macOS and Android
-launchers' icon): the mark of `opensu.svg` on a dark filled tile. `opensu.svg`, the mark itself, stays
-the tray's icon and the one other projects take as openSU's mark. Both are openSU's own drawings,
-under the repository's MIT licence.
+`opensu.svg` is openSU's mark on a white plate: its app icon on every platform (the installed hicolor
+`opensu`, the macOS and Android launchers') and the tray's. openSU's own drawing, under the repository's
+MIT licence.

@@ -19,7 +19,7 @@ from creating the app on, is this plan's work.
 
 - **Home screen.** `ShellActivity` has `LEANBACK_LAUNCHER` beside `LAUNCHER`; the application's
   `android:banner` is openSU's mark and name (320x180 at xhdpi, 640x360 at xxxhdpi), drawn by
-  `tools.package.android.art` from `assets/icons/opensu-app.svg` and Cal Sans. `port-assets` has no TV
+  `tools.package.android.art` from `assets/icons/opensu.svg` and Cal Sans. `port-assets` has no TV
   banner frame, and a mark with a name beside it needs none. Leanback, touch and gamepad are optional.
 - **Remote.** Android reports many remotes as a D-pad device, which SDL opens as a gamepad: Back became the
   pad's Select button and the remote took a player's place. On a television `SdlPads` sets

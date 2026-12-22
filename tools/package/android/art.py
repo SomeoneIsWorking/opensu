@@ -2,7 +2,7 @@
 
     uv run --frozen --group art python -m tools.package.android.art
 
-The mark is the four tiles of assets/icons/opensu-app.svg and the name is set in Cal Sans. Writes
+The mark is assets/icons/opensu.svg and the name is set in Cal Sans. Writes
 packaging/android/app/src/main/res/drawable-{xhdpi,xxxhdpi}/banner.png (320x180 and 640x360) and
 packaging/android/play/{icon,feature-graphic,tv-banner}.png in the sizes Google Play asks for.
 """
@@ -20,19 +20,20 @@ from PIL import Image
 from tools.checkout import REPO
 from tools.package import DISPLAY_NAME
 
-MARK = REPO / "assets" / "icons" / "opensu-app.svg"
+MARK = REPO / "assets" / "icons" / "opensu.svg"
 FONT = REPO / "assets" / "CalSans-Regular.ttf"
 RESOURCES = REPO / "packaging" / "android" / "app" / "src" / "main" / "res"
 LISTING = REPO / "packaging" / "android" / "play"
 
-TILE = "#2A2632"
+GROUND = "#2A2632"
 NAME = "#F4F1FA"
-# The mark's tiles span 36 to 220 of the icon's 256.
-MARK_FROM, MARK_SPAN = 36.0, 184.0
+PLATE = "#F1F1F5"
+# The plate spans 8 to 248 of the icon's 256.
+PLATE_FROM, PLATE_SPAN = 8.0, 240.0
 
 
 def mark() -> str:
-    """The icon's gradient and four tiles, without the plate and its edge."""
+    """The icon's gradient and four tiles, without the plate."""
     svg = MARK.read_text(encoding="utf-8")
     definitions = re.search(r"<defs>.*?</defs>", svg, re.DOTALL)
     tiles = re.findall(r'<rect x="(?:36|48|136)"[^>]*/>', svg)
@@ -56,19 +57,21 @@ def wordmark() -> tuple[str, float, float]:
 
 
 def banner(width: int, height: int) -> str:
-    """The mark and the name side by side, centred on the icon's plate colour."""
-    size = height * 0.32
+    """The mark and the name side by side, centred on a dark ground."""
+    size = height * 0.4
     outline, advance, capitals = wordmark()
-    scale = size * 0.62 / capitals
-    gap = size * 0.3
+    scale = size * 0.5 / capitals
+    gap = size * 0.24
     left = (width - size - gap - advance * scale) / 2
     top = (height - size) / 2
     baseline = height / 2 + capitals * scale / 2
-    fit = size / MARK_SPAN
+    fit = size / PLATE_SPAN
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
-        f'<rect width="{width}" height="{height}" fill="{TILE}"/>'
-        f'<g transform="translate({left} {top}) scale({fit}) translate(-{MARK_FROM} -{MARK_FROM})">'
+        f'<rect width="{width}" height="{height}" fill="{GROUND}"/>'
+        f'<g transform="translate({left} {top}) scale({fit}) '
+        f'translate(-{PLATE_FROM} -{PLATE_FROM})">'
+        f'<rect x="8" y="8" width="240" height="240" rx="56" fill="{PLATE}"/>'
         f"{mark()}</g>"
         f'<g fill="{NAME}" transform="translate({left + size + gap} {baseline}) '
         f'scale({scale} -{scale})">{outline}</g></svg>'
@@ -79,7 +82,7 @@ def icon(size: int) -> str:
     """The mark on a full square: Google Play rounds the corners itself."""
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
-        f'viewBox="0 0 256 256"><rect width="256" height="256" fill="{TILE}"/>{mark()}</svg>'
+        f'viewBox="0 0 256 256"><rect width="256" height="256" fill="{PLATE}"/>{mark()}</svg>'
     )
 
 

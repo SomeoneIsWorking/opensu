@@ -10,7 +10,7 @@ from tools.package import DISPLAY_NAME, FILE_STEM
 APP_NAME = DISPLAY_NAME
 ARCH = "arm64"
 INFO_PLIST = REPO / "packaging" / "macos" / "Info.plist.in"
-ICON_SVG = REPO / "assets" / "icons" / "opensu-app.svg"
+ICON_SVG = REPO / "assets" / "icons" / "opensu.svg"
 # Contents/Resources/<ICON>.icns, which Info.plist's CFBundleIconFile names.
 ICON = APP_NAME
 # The iconset's sizes in points, each drawn at 1x and 2x, as iconutil takes them.

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tile of assets/icons/opensu-app.svg and its edge, inset 1/16 so unmasking launchers still show a rounded tile. -->
+<!-- The plate of assets/icons/opensu.svg, inset 1/16 so unmasking launchers still show a rounded tile. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#2A2632" android:pathData="M27.54,6.75H80.46A20.79,20.79 0 0 1 101.25,27.54V80.46A20.79,20.79 0 0 1 80.46,101.25H27.54A20.79,20.79 0 0 1 6.75,80.46V27.54A20.79,20.79 0 0 1 27.54,6.75Z" />
-    <path android:strokeColor="#4A4456" android:strokeWidth="0.79"
-        android:pathData="M27.54,7.14H80.46A20.40,20.40 0 0 1 100.86,27.54V80.46A20.40,20.40 0 0 1 80.46,100.86H27.54A20.40,20.40 0 0 1 7.14,80.46V27.54A20.40,20.40 0 0 1 27.54,7.14Z" />
+    <path android:fillColor="#F1F1F5" android:pathData="M27.54,6.75H80.46A20.79,20.79 0 0 1 101.25,27.54V80.46A20.79,20.79 0 0 1 80.46,101.25H27.54A20.79,20.79 0 0 1 6.75,80.46V27.54A20.79,20.79 0 0 1 27.54,6.75Z" />
 </vector>

@@ -112,9 +112,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set(opensu_desktop_datadir \"${CMAKE_INSTALL_DATADIR}\")
         set(opensu_desktop_stage \"${CMAKE_CURRENT_BINARY_DIR}/desktop-entry\")")
     install(SCRIPT "${CMAKE_SOURCE_DIR}/cmake/InstallDesktopEntry.cmake")
-    install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/opensu-app.svg"
-            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
-            RENAME opensu.svg)
+    install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/opensu.svg"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
     install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/opensu-gaming-mode.svg"
             DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
 endif()
