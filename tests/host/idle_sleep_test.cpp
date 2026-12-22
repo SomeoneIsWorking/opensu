@@ -39,9 +39,17 @@ class FakeBacklight final : public opensu::host::Backlight {
 class FakePower final : public opensu::host::Power {
   public:
     int suspends{0};
+    bool blocked{false};
+    std::string refusal;
     std::string perform(opensu::host::PowerAction action) override {
+        if (!refusal.empty()) {
+            return refusal;
+        }
         suspends += action == opensu::host::PowerAction::Suspend ? 1 : 0;
         return {};
+    }
+    bool sleepBlocked() override {
+        return blocked;
     }
 };
 
@@ -95,6 +103,33 @@ void hostingDimsButStaysAwake() {
     expect(rig.power.suspends == 1, "sleeps once hosting ends");
 }
 
+void aSleepBlockHoldsOffTheSleep() {
+    Rig rig;
+    const Clock::time_point start{};
+    rig.power.blocked = true;
+    rig.idle->follow(0, false, false, start);
+    expect(rig.idle->follow(0, false, false, start + minutes{15}), "dims under a sleep block");
+    rig.idle->follow(0, false, false, start + minutes{60});
+    expect(rig.power.suspends == 0, "a sleep block keeps the machine awake");
+    rig.power.blocked = false;
+    rig.idle->follow(0, false, false, start + minutes{61});
+    rig.idle->follow(0, false, false, start + minutes{62});
+    expect(rig.power.suspends == 1, "sleeps once, after the block is released");
+}
+
+void aRefusedSleepIsTriedAgain() {
+    Rig rig;
+    const Clock::time_point start{};
+    rig.power.refusal = "Access denied";
+    rig.idle->follow(0, false, false, start);
+    rig.idle->follow(0, false, false, start + minutes{15});
+    rig.power.refusal.clear();
+    rig.idle->follow(0, false, false, start + minutes{15} + seconds{10});
+    expect(rig.power.suspends == 0, "not at once");
+    rig.idle->follow(0, false, false, start + minutes{15} + seconds{30});
+    expect(rig.power.suspends == 1, "30 s after the refusal");
+}
+
 void shortenedDelays() {
     Rig rig;
     rig.idle->setDelays({.dim = seconds{30}, .sleep = seconds{30}});
@@ -120,6 +155,8 @@ int main() try {
     dimsThenSleepsThenWakes();
     inputAndBusyHoldOff();
     hostingDimsButStaysAwake();
+    aSleepBlockHoldsOffTheSleep();
+    aRefusedSleepIsTriedAgain();
     shortenedDelays();
     brightensWhenGone();
     std::puts("idle_sleep: ok");

@@ -1,7 +1,8 @@
 // idle_sleep — idle in openSU's own session, where no desktop does it: with no input for `dim`
 // the screen dims, and `sleep` later the machine sleeps through logind. A game, remote play or a
-// launch holds both off; hosting games for other devices holds off only the sleep. Waking from any
-// sleep counts as input. On a desktop its own power management does this, and this is not made.
+// launch holds both off; hosting games for other devices, or any program's logind sleep block,
+// holds off only the sleep. Waking from any sleep counts as input. On a desktop its own power
+// management does this, and this is not made.
 #pragma once
 
 #include <chrono>

@@ -16,6 +16,8 @@ namespace {
 constexpr std::chrono::seconds wakeJump{1};
 /// The dimmed brightness, as a part of the player's.
 constexpr int dimDivisor{3};
+/// How long after a sleep block or a refusal the sleep is tried again.
+constexpr std::chrono::seconds retryAfter{30};
 
 std::chrono::nanoseconds read(clockid_t clock) {
     timespec now{};
@@ -46,7 +48,8 @@ class LogindIdleSleep final : public IdleSleep {
         if (!lastInput_ || inputs != inputs_ || busy || woke) {
             inputs_ = inputs;
             lastInput_ = now;
-            sleepAsked_ = false;
+            nextTry_ = now;
+            heldOff_.clear();
             brighten();
             return false;
         }
@@ -54,15 +57,9 @@ class LogindIdleSleep final : public IdleSleep {
         if (!dimmed_ && quiet >= delays_.dim) {
             dim();
         }
-        if (dimmed_ && !sleepAsked_ && !staysAwake && quiet >= delays_.dim + delays_.sleep) {
-            sleepAsked_ = true;
-            if (const std::string refused = power_.perform(PowerAction::Suspend);
-                !refused.empty()) {
-                lucent::warn("idle", "cannot put the idle machine to sleep: {}", refused);
-            } else {
-                lucent::info("idle", "the machine sleeps: no input for {} s",
-                             std::chrono::duration_cast<std::chrono::seconds>(quiet).count());
-            }
+        if (dimmed_ && nextTry_ && now >= *nextTry_ && !staysAwake &&
+            quiet >= delays_.dim + delays_.sleep) {
+            sleep(quiet, now);
         }
         return dimmed_;
     }
@@ -78,6 +75,22 @@ class LogindIdleSleep final : public IdleSleep {
     }
 
   private:
+    void sleep(Clock::duration quiet, Clock::time_point now) {
+        const std::string heldOff = power_.sleepBlocked() ? "a program holds a sleep block"
+                                                          : power_.perform(PowerAction::Suspend);
+        if (heldOff.empty()) {
+            nextTry_.reset();
+            lucent::info("idle", "the machine sleeps: no input for {} s",
+                         std::chrono::duration_cast<std::chrono::seconds>(quiet).count());
+        } else {
+            nextTry_ = now + retryAfter;
+            if (heldOff != heldOff_) {
+                lucent::info("idle", "the idle machine stays awake for now: {}", heldOff);
+            }
+        }
+        heldOff_ = heldOff;
+    }
+
     void dim() {
         dimmed_ = true;
         const std::optional<int> bright =
@@ -122,7 +135,10 @@ class LogindIdleSleep final : public IdleSleep {
     bool dimmed_{false};
     /// The player's brightness while the screen is dimmed.
     std::optional<int> bright_;
-    bool sleepAsked_{false};
+    /// When the sleep, once due, is next tried; nothing after logind accepted one.
+    std::optional<Clock::time_point> nextTry_;
+    /// What held the last try off; empty when nothing did.
+    std::string heldOff_;
 };
 
 } // namespace

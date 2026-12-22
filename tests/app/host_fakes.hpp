@@ -21,6 +21,9 @@ class FakePower final : public host::Power {
         performed.push_back(action);
         return refusal;
     }
+    bool sleepBlocked() override {
+        return false;
+    }
 
     std::vector<host::PowerAction> performed;
     std::string refusal;

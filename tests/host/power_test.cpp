@@ -57,6 +57,22 @@ void refusals() {
            "a missing systemctl is said");
 }
 
+bool blockedWhen(const std::optional<opensu::launch::Captured>& answer) {
+    Calls calls;
+    return opensu::host::makeLogindPower(fake(calls, answer))->sleepBlocked();
+}
+
+void sleepBlocks() {
+    using opensu::launch::Captured;
+    expect(blockedWhen(Captured{0, "s \"sleep:idle\"\n"}), "a block on sleep");
+    expect(blockedWhen(Captured{0, "s \"handle-power-key:sleep\"\n"}), "sleep listed last");
+    expect(!blockedWhen(Captured{0, "s \"handle-suspend-key:handle-lid-switch\"\n"}),
+           "a block on keys is none on sleep");
+    expect(!blockedWhen(Captured{0, "s \"\"\n"}), "no block");
+    expect(!blockedWhen(Captured{1, "s \"sleep\""}) && !blockedWhen(std::nullopt),
+           "a property that cannot be read blocks nothing");
+}
+
 void refusing() {
     const auto power = opensu::host::makeRefusingPower("power is off in a hidden run");
     expect(power->perform(PowerAction::ShutDown) == "power is off in a hidden run",
@@ -75,6 +91,7 @@ void labels() {
 int main() try {
     verbs();
     refusals();
+    sleepBlocks();
     refusing();
     labels();
     return 0;

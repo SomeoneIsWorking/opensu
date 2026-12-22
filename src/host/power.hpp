@@ -32,9 +32,13 @@ class Power {
 
     /// Asks the system to do `action`. Empty when it accepted, else why it refused.
     virtual std::string perform(PowerAction action) = 0;
+    /// Whether any program holds a block on sleep now, which logind may not apply to a request by
+    /// the user who holds it. False when it cannot be read.
+    [[nodiscard]] virtual bool sleepBlocked() = 0;
 };
 
-/// `systemctl suspend|reboot|poweroff`, which logind authorises for the active session.
+/// `systemctl suspend|reboot|poweroff`, which logind authorises for the active session, and
+/// logind's `BlockInhibited`.
 [[nodiscard]] std::unique_ptr<Power> makeLogindPower(Runner run);
 
 /// A backend that refuses every action with `reason`; for hidden runs.
