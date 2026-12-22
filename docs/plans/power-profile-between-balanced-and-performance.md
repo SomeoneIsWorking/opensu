@@ -1,7 +1,7 @@
 ---
 id: 387
 title: A power profile between Balanced and Performance
-status: planned
+status: in-progress
 created: 2026-12-20
 ---
 
@@ -45,3 +45,16 @@ needs, held under a limit the player sets, in place of a fixed middle step. One 
   settings and runs on the kernel's defaults.
 - Whether these replace the fixed Quiet, Balanced and Performance steps or sit beside them is
   still open.
+
+## Progress
+
+- 2026-12-22: the fixed step is built as Balanced+, beside the others in Settings and Quick settings
+  (`host::balancedPlus`): the platform's Balanced profile, its fan curve included, with three
+  quarters of the maximum as the sustained limit (22 W on the Ally) and the slow and fast limits in
+  proportion. The root helper needs no new version. The limit in force tells it from Balanced, so
+  it reads back as Balanced once the firmware has reset the limits ([242](../issues/armoury-limits-reset-after-set.md)).
+- Left to show, on the Ally: `POST /quick/open`, then `POST /quick/row` with `system.powerProfile 1`
+  from Balanced; the row reads Balanced+ and Settings › Performance's sustained limit 22 W. Then I
+  Am Fish on each step, for frame times, temperature and fan speed.
+- The adaptive mode, the player's own ceiling and a profile each for charger and battery are not
+  built.

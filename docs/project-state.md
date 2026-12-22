@@ -647,8 +647,9 @@ on Bazzite) has it shown as an Xbox 360 pad while openSU's own Gamescope session
 (`host::ReadablePads`, held by the session process, which outlives the shell), the targets put back
 as the session ends, also when it is stopped from outside; verified on the ROG Ally with an
 InputPlumber-injected press and a SIGTERM to the session.
-With PowerStation (Bazzite, ChimeraOS) the Guide has a Power profile row: Quiet, Balanced or
-Performance set PowerStation's profile and a third, half or all of its most power
+With PowerStation (Bazzite, ChimeraOS) the Guide has a Power profile row: Quiet, Balanced,
+Balanced+ or Performance set PowerStation's profile and a third, half, three quarters or all of its
+most power (Balanced+ since 2026-12-22, not yet seen on the Ally)
 (`host::PowerProfiles`); verified on the ROG Ally (Quiet: `quiet` at 10 W), and since 2026-12-06
 with Boost 0, which PowerStation had derived as -25 and cut Performance to 5 W. Where the ASUS
 armoury limits are, Settings › Performance › Power limits › Allow installs the root helper, which then

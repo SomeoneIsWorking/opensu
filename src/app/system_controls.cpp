@@ -30,13 +30,16 @@ constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
 constexpr std::string_view readingPrefix{"system.reading."};
 
-/// How a PowerStation profile reads.
+/// How a power profile reads.
 std::string profileLabel(const std::string& profile) {
     if (profile == "quiet") {
         return "Quiet";
     }
     if (profile == "balanced") {
         return "Balanced";
+    }
+    if (profile == host::balancedPlus) {
+        return "Balanced+";
     }
     if (profile == "performance") {
         return "Performance";

@@ -1,8 +1,10 @@
-// power_profiles — the handheld's power profile (Quiet, Balanced, Performance) and its share of the
-// processor's power limit. Where the ASUS armoury firmware attributes are (the ROG Ally), openSU's
-// root helper sets the platform profile and the limits itself once it is installed; until
-// then, and on other handhelds, PowerStation (ShadowBlip's power daemon on Bazzite, ChimeraOS and
-// the like) does, without root. A machine with neither has no power profile row.
+// power_profiles — the handheld's power profile (Quiet, Balanced, Balanced+, Performance) and its
+// share of the processor's power limit. Balanced+ is openSU's own step: the platform's Balanced,
+// its fan curve included, with a higher limit, told apart from Balanced by the limit in force.
+// Where the ASUS armoury firmware attributes are (the ROG Ally), openSU's root helper sets the
+// platform profile and the limits itself once it is installed; until then, and on other handhelds,
+// PowerStation (ShadowBlip's power daemon on Bazzite, ChimeraOS and the like) does, without root. A
+// machine with neither has no power profile row.
 #pragma once
 
 #include <cstdint>
@@ -17,6 +19,9 @@
 
 namespace opensu::host {
 
+/// The step between balanced and performance, by the kernel's name for such a one.
+inline constexpr const char* balancedPlus = "balanced-performance";
+
 /// One power limit in force, as the firmware or the power daemon holds it now.
 struct PowerLimit {
     /// What it limits: "sustained", "slow", "fast", or "limit" for a daemon's one figure.
@@ -27,7 +32,8 @@ struct PowerLimit {
 };
 
 struct PowerProfileState {
-    /// The profile in force and the ones to choose from (`quiet`, `balanced`, `performance`).
+    /// The profile in force and the ones to choose from (`quiet`, `balanced`, `balancedPlus`,
+    /// `performance`).
     std::string profile;
     std::vector<std::string> profiles;
     /// Whether the root helper sets them: not on this machine, wanted and not installed, or
@@ -48,7 +54,7 @@ class PowerProfiles {
 };
 
 /// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,
-/// half for balanced, all of it for performance.
+/// half for balanced, three quarters for `balancedPlus`, all of it for performance.
 [[nodiscard]] int profileWatts(const std::string& profile, int minWatts, int maxWatts);
 
 /// PowerStation's profiles for the first GPU that has a power limit, or null when it has none.

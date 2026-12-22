@@ -12,6 +12,7 @@
 
 namespace {
 
+using opensu::host::balancedPlus;
 using opensu::host::PowerLimit;
 using opensu::host::PowerProfileState;
 using opensu::host::Runner;
@@ -68,8 +69,10 @@ void readsAndSets() {
     const auto profiles = opensu::host::makePowerStationProfiles(station.runner());
     expect(profiles != nullptr, "the card with a TDP interface is found");
     const auto state = profiles->read();
-    expect(state && state->profile == "balanced" && state->profiles.size() == 3,
-           "the profile and the ones to choose from are read");
+    expect(state && state->profile == "balanced" &&
+               state->profiles ==
+                   std::vector<std::string>{"quiet", "balanced", balancedPlus, "performance"},
+           "the profile and the ones to choose from are read, openSU's own step among them");
     expect(state && state->limits == std::vector<PowerLimit>{{"limit", 15}},
            "PowerStation's one limit is read");
     expect(profiles->set("quiet").empty(), "a profile is set");
@@ -82,6 +85,11 @@ void readsAndSets() {
     expect(profiles->set("performance").empty() &&
                station.sets.back() == property("TDP", "d", "30"),
            "performance gives all of it");
+    station.sets.clear();
+    expect(profiles->set(balancedPlus).empty() &&
+               station.sets.front() == property("PowerProfile", "s", "balanced") &&
+               station.sets.back() == property("TDP", "d", "22"),
+           "Balanced+ is balanced with three quarters of it");
 }
 
 class FakeHelper final : public opensu::host::RootHelper {
@@ -155,7 +163,8 @@ void armouryLimitsGoThroughTheHelper() {
     state = profiles->read();
     expect(state && state->helper == PowerProfileState::Helper::Installed &&
                state->profile == "balanced" &&
-               state->profiles == std::vector<std::string>{"quiet", "balanced", "performance"} &&
+               state->profiles ==
+                   std::vector<std::string>{"quiet", "balanced", balancedPlus, "performance"} &&
                state->limits.size() == 2,
            "installed, the platform's profiles are read, those the helper takes, and a limit the "
            "firmware lacks is left out");
@@ -165,6 +174,21 @@ void armouryLimitsGoThroughTheHelper() {
         "and the helper sets performance with all of the sustained limit, PowerStation left out");
     expect(profiles->set("quiet").empty() && helper.powers.back() == "quiet 10",
            "quiet takes a third");
+    expect(profiles->set(balancedPlus).empty() && helper.powers.back() == "balanced 22",
+           "Balanced+ asks the helper for balanced with three quarters");
+    write(sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value",
+          "22");
+    state = profiles->read();
+    expect(state && state->profile == balancedPlus, "which reads back as Balanced+");
+    write(sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value",
+          "30");
+    state = profiles->read();
+    expect(state && state->profile == "balanced", "the firmware's own limit does not");
+    write(sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value",
+          "22");
+    write(sys / "firmware/acpi/platform_profile", "performance");
+    state = profiles->read();
+    expect(state && state->profile == "performance", "no other profile does, whatever its limit");
 }
 
 void armouryWithoutPowerStation() {
@@ -184,6 +208,7 @@ void armouryWithoutPowerStation() {
 
 void wattsStayInRange() {
     expect(opensu::host::profileWatts("balanced", 5, 30) == 15, "balanced takes half");
+    expect(opensu::host::profileWatts(balancedPlus, 5, 30) == 22, "Balanced+ takes three quarters");
     expect(opensu::host::profileWatts("quiet", 8, 15) == 8, "never below the least");
 }
 

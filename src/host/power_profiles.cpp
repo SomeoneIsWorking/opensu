@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <regex>
 #include <sstream>
 #include <system_error>
@@ -48,6 +49,31 @@ std::optional<int> wattsOf(const json& properties, const char* name) {
                : std::nullopt;
 }
 
+/// The platform's own profile that `profile` runs on.
+std::string platformProfile(const std::string& profile) {
+    return profile == balancedPlus ? "balanced" : profile;
+}
+
+/// Offers `balancedPlus` after balanced in `state`, and names it as the one in force when balanced
+/// is with a sustained limit of `watts` nearest to its share of `low`..`high`.
+void addBalancedPlus(PowerProfileState& state, std::optional<int> watts, std::optional<int> low,
+                     std::optional<int> high) {
+    const auto balanced = std::ranges::find(state.profiles, "balanced");
+    if (balanced == state.profiles.end() || !low || !high || *low > *high) {
+        return;
+    }
+    const int under = profileWatts("balanced", *low, *high);
+    const int plus = profileWatts(balancedPlus, *low, *high);
+    if (plus <= under) {
+        return;
+    }
+    state.profiles.insert(std::next(balanced), balancedPlus);
+    if (state.profile == "balanced" && watts && *watts * 2 > under + plus &&
+        *watts * 2 < plus + *high) {
+        state.profile = balancedPlus;
+    }
+}
+
 class PowerStationProfiles final : public PowerProfiles {
   public:
     PowerStationProfiles(Runner run, std::string card)
@@ -74,6 +100,8 @@ class PowerStationProfiles final : public PowerProfiles {
                 state.profiles.push_back(each.get<std::string>());
             }
         }
+        addBalancedPlus(state, wattsOf(*properties, "TDP"), wattsOf(*properties, "MinTdp"),
+                        wattsOf(*properties, "MaxTdp"));
         return state;
     }
 
@@ -86,7 +114,8 @@ class PowerStationProfiles final : public PowerProfiles {
         if (!low || !high || *low > *high) {
             return "PowerStation did not give the power limit's range";
         }
-        std::string refused = setProperty("PowerProfile", "s", profile, "set the power profile");
+        std::string refused =
+            setProperty("PowerProfile", "s", platformProfile(profile), "set the power profile");
         if (!refused.empty()) {
             return refused;
         }
@@ -155,6 +184,9 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             return std::nullopt;
         }
         state.limits = limits();
+        const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
+        addBalancedPlus(state, watts(spl / "current_value"), watts(spl / "min_value"),
+                        watts(spl / "max_value"));
         return state;
     }
 
@@ -165,16 +197,20 @@ class ArmouryPowerProfiles final : public PowerProfiles {
                                "'s root helper to set the power profile";
         }
         const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
-        const std::optional<std::int64_t> low = numberIn(spl / "min_value");
-        const std::optional<std::int64_t> high = numberIn(spl / "max_value");
+        const std::optional<int> low = watts(spl / "min_value");
+        const std::optional<int> high = watts(spl / "max_value");
         if (!low || !high || *low > *high) {
             return "the firmware did not give the power limit's range";
         }
-        return helper_.power(
-            profile, profileWatts(profile, static_cast<int>(*low), static_cast<int>(*high)));
+        return helper_.power(platformProfile(profile), profileWatts(profile, *low, *high));
     }
 
   private:
+    [[nodiscard]] static std::optional<int> watts(const std::filesystem::path& file) {
+        const std::optional<std::int64_t> number = numberIn(file);
+        return number ? std::optional{static_cast<int>(*number)} : std::nullopt;
+    }
+
     [[nodiscard]] std::vector<PowerLimit> limits() const {
         std::vector<PowerLimit> limits;
         for (const auto& [attribute, name] : armouryLimits) {
@@ -212,9 +248,10 @@ class ReadOnlyPowerProfiles final : public PowerProfiles {
 } // namespace
 
 int profileWatts(const std::string& profile, int minWatts, int maxWatts) {
-    const int watts = profile == "quiet"      ? maxWatts / 3
-                      : profile == "balanced" ? maxWatts / 2
-                                              : maxWatts;
+    const int watts = profile == "quiet"        ? maxWatts / 3
+                      : profile == "balanced"   ? maxWatts / 2
+                      : profile == balancedPlus ? maxWatts * 3 / 4
+                                                : maxWatts;
     return std::clamp(watts, minWatts, maxWatts);
 }
 
