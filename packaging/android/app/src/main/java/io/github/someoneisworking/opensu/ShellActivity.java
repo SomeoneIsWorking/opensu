@@ -321,6 +321,11 @@ public final class ShellActivity extends LandscapeActivity {
         return SelfUpdate.offered();
     }
 
+    /** Called from native code: whether the store this build is for allows adult-only games in it. */
+    public boolean showsAdultGames() {
+        return getResources().getBoolean(R.bool.shows_adult_games);
+    }
+
     /** Called from native code: replaces openSU with the APK at `path`; "" when the system took it. */
     public String installUpdate(String path) {
         return SelfUpdate.install(this, path);

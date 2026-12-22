@@ -2596,7 +2596,7 @@ class ShellApp final {
         .fumarole = library::fumarole::Installs::find(environment_.executablePath,
                                                       environment_.fumaroleDataDir)}};
     /// The stores' free-to-keep offers, read in the background and kept in the cache.
-    giveaways::GiveawayBoard giveawayBoard_{resolved_.cacheDir};
+    giveaways::GiveawayBoard giveawayBoard_{resolved_.cacheDir, library::adultGames()};
     /// Claim on a giveaway; after the Steam client whose Big Picture it may show the page in.
     OfferClaim offerClaim_{OfferClaim::Parts{.steam = [this] {
         return integrationSwitch_.steamInUse();

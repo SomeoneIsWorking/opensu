@@ -33,13 +33,18 @@ android {
     }
     // Which store the build is for, `--store` of tools.package.android: the APK from GitHub updates
     // itself (src/direct), Google Play updates its own and asks new apps for API 36.
+    // Google Play forbids sexual content, so its build finds no adult-only games in the stores (AdultGames).
     // Play's holds no libretro runner, by which the shell knows it plays no core (InstallLayout).
     flavorDimensions = ['store']
     productFlavors {
-        direct { dimension = 'store' }
+        direct {
+            dimension = 'store'
+            resValue 'bool', 'shows_adult_games', 'true'
+        }
         play {
             dimension = 'store'
             targetSdk = 36
+            resValue 'bool', 'shows_adult_games', 'false'
         }
     }
     signingConfigs {

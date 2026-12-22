@@ -27,6 +27,7 @@
 #include "library/game.hpp"
 #include "library/game_identify.hpp"
 #include "library/steam_items.hpp"
+#include "library/steam_store_search.hpp"
 #include "libretro_index.hpp"
 #include "net/web_client.hpp"
 #include "rom_systems.hpp"
@@ -47,6 +48,8 @@ struct RemoteSources {
     /// `GetTagList`, the store tags' names.
     std::string steamTagList{library::steam_items::tagListApi};
     std::string steamAssets{library::steam_items::assetHost};
+    /// Whether a search of Steam's store finds adult-only games.
+    library::AdultGames adultGames{library::AdultGames::Shown};
     /// Where a `.desktop` entry's icon name is looked up.
     std::vector<std::filesystem::path> iconThemes{};
     /// Where the installed programs' `.desktop` entries are.
@@ -54,6 +57,10 @@ struct RemoteSources {
 
     /// The real sources, but for the stand-ins `config` names.
     [[nodiscard]] static RemoteSources of(const config::Config& config);
+    /// Where a name is searched in Steam's store.
+    [[nodiscard]] library::identify::StorePlaces storePlaces() const {
+        return {.store = steamStore, .items = steamItems, .adult = adultGames};
+    }
     /// Where libretro's box art comes from when `libretro` fails.
     LibretroMirror libretroMirror{};
 };

@@ -82,12 +82,19 @@ std::vector<Product> parseCatalog(std::string_view body) {
             product.finalCents = cents(price.value("finalMoney", json{}));
             product.baseCents = cents(price.value("baseMoney", json{}));
         }
+        const json tags = entry.value("tags", json{});
+        product.adult = tags.is_array() && std::ranges::any_of(tags, [](const json& tag) {
+                            return tag.is_object() && text(tag, "slug") == "nsfw";
+                        });
         products.push_back(std::move(product));
     }
     return products;
 }
 
-std::optional<Offer> discountedToFree(const Product& product) {
+std::optional<Offer> discountedToFree(const Product& product, library::AdultGames adult) {
+    if (product.adult && adult == library::AdultGames::LeftOut) {
+        return std::nullopt;
+    }
     if (product.finalCents != 0 || product.baseCents <= 0) {
         return std::nullopt;
     }
@@ -132,6 +139,15 @@ Giveaway parseGiveaway(std::string_view sectionBody) {
     giveaway.cover = text(product, "coverHorizontal");
     giveaway.ends = clock::parseIsoTime(text(properties, "endDate")).value_or(0);
     return giveaway;
+}
+
+bool allowed(const Giveaway& giveaway, const std::vector<Product>& found,
+             library::AdultGames adult) {
+    if (adult == library::AdultGames::Shown) {
+        return true;
+    }
+    const auto product = std::ranges::find(found, giveaway.slug, &Product::slug);
+    return product != found.end() && !product->adult;
 }
 
 Offer giveawayOffer(const Giveaway& giveaway, const std::vector<Product>& found) {

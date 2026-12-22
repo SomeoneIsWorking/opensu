@@ -3,7 +3,7 @@ id: 36
 title: Giveaways: free-to-keep games from the stores
 status: open
 created: 2026-10-27
-updated: 2026-12-01
+updated: 2026-12-22
 ---
 
 # Giveaways: free-to-keep games from the stores
@@ -26,7 +26,8 @@ Decided:
   sign-in); nothing is bought or claimed without the player pressing Claim.
 - Refreshed in the background a few times a day; a new offer can show a toast.
 - Every offer shows: no content filter (keeping explicit games out applies to the README
-  screenshots only).
+  screenshots only). The Google Play build is the exception, since Play forbids sexual content: it leaves
+  adult-only games out (`library::adultGames`, 2026-12-22).
 
 ## Placement
 
@@ -57,7 +58,8 @@ All are public, need no key or sign-in, and are read by `src/giveaways/offer_fee
   `POST https://www.gog.com/giveaway/claim` with the web store's own bearer token, which is not
   the Galaxy token openSU holds, so Claim opens `https://www.gog.com/en/#giveaway`.
 - Steam: `GET https://store.steampowered.com/search/results/?query=&start=0&count=100&maxprice=free&specials=1&infinite=1&cc=us&l=english&ignore_preferences=1`
-  with `Cookie: wants_mature_content=1; birthtime=0` (without it adult-only apps are left out),
+  with `Cookie: wants_mature_content=1; birthtime=0` (without it adult-only apps are left out, which is how the Google Play build asks, without
+  `ignore_preferences` too),
   JSON `results_html`; rows with `data-discount="100"` give `data-ds-appid`. Then
   `GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=` with
   `{"ids":[{"appid":N}],"context":{"language":"english","country_code":"US"},"data_request":{"include_assets":true}}`:
@@ -65,6 +67,8 @@ All are public, need no key or sign-in, and are read by `src/giveaways/offer_fee
   `assets.asset_url_format` and `assets.header` (on `https://shared.akamai.steamstatic.com/store_item_assets/`),
   `best_purchase_option.is_free_to_keep` and `free_to_keep_ends`. A free-to-keep game or DLC is
   listed; free-to-play titles have no such option.
+- Adult-only is told by Steam's `content_descriptorids` (3 adult-only, 4 frequent nudity or sexual content) and by
+  GOG's catalogue tag `nsfw`; Epic sells none.
 - Prime Gaming: left out. `gaming.amazon.com` now sends to `luna.amazon.com/claims/home`, which
   draws its offers from a private GraphQL that refuses requests without the page's session (403,
   then 418 with a CSRF token). It needs a Prime integration.

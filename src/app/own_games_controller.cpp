@@ -65,7 +65,7 @@ OwnGamesController::Places OwnGamesController::Places::of(const config::Config& 
                   .steamRoots =
                       library::steam::Library::discover(config.home, config.steamRoots).roots(),
                   .lutris = library::lutris::foldersOf(config.xdgDataHome, config.xdgConfigHome),
-                  .steamStore = artwork::RemoteSources::of(config).steamStore};
+                  .store = artwork::RemoteSources::of(config).storePlaces()};
 }
 
 OwnGamesController::OwnGamesController(Parts parts, Places places, Hooks hooks)
@@ -156,8 +156,8 @@ void OwnGamesController::identify(const fs::path& file) {
         library::identify::Guess guess = library::identify::identify(
             entry.file,
             [this, &web, &stop](const std::string& term) {
-                const net::Result<std::string> answer =
-                    web.get(stop, library::identify::storeSearchUrl(term, places_.steamStore));
+                net::Result<std::vector<library::identify::StoreApp>> answer =
+                    library::identify::searchStore(stop, web, term, places_.store);
                 if (answer.stopped()) {
                     return std::vector<library::identify::StoreApp>{};
                 }
@@ -165,7 +165,7 @@ void OwnGamesController::identify(const fs::path& file) {
                     lucent::warn("own-games", "Steam store search: {}", answer.error());
                     return std::vector<library::identify::StoreApp>{};
                 }
-                return library::identify::parseStoreSearch(*answer);
+                return *std::move(answer);
             },
             entry.title);
         if (stop.stop_requested()) {

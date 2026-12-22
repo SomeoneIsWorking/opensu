@@ -17,8 +17,7 @@
 namespace opensu::giveaways {
 namespace {
 
-// Steam leaves adult-only apps out of an anonymous search without a mature-content preference.
-constexpr std::string_view steamCookie = "Cookie: wants_mature_content=1; birthtime=0";
+using library::AdultGames;
 
 /// The body of `url`, ended by `stop`; throws with why when there is none.
 std::string fetch(const net::WebClient& web, const std::stop_token& stop, const std::string& url,
@@ -30,22 +29,28 @@ std::string fetch(const net::WebClient& web, const std::stop_token& stop, const 
     return *std::move(body);
 }
 
-std::vector<Offer> readEpic(const net::WebClient& web, const std::stop_token& stop) {
+// Epic sells no adult-only games.
+std::vector<Offer> readEpic(const net::WebClient& web, const std::stop_token& stop,
+                            AdultGames /*adult*/) {
     return epic::parsePromotions(fetch(web, stop, std::string{epic::promotionsUrl}));
 }
 
-std::vector<Offer> readGog(const net::WebClient& web, const std::stop_token& stop) {
+std::vector<Offer> readGog(const net::WebClient& web, const std::stop_token& stop,
+                           AdultGames adult) {
     std::vector<Offer> offers;
     if (const std::optional<std::string> section =
             gog::giveawaySection(fetch(web, stop, std::string{gog::homePageUrl}))) {
         const gog::Giveaway giveaway =
             gog::parseGiveaway(fetch(web, stop, gog::sectionUrl(*section)));
-        offers.push_back(gog::giveawayOffer(
-            giveaway, gog::parseCatalog(fetch(web, stop, gog::searchUrl(giveaway.title)))));
+        const std::vector<gog::Product> found =
+            gog::parseCatalog(fetch(web, stop, gog::searchUrl(giveaway.title)));
+        if (gog::allowed(giveaway, found, adult)) {
+            offers.push_back(gog::giveawayOffer(giveaway, found));
+        }
     }
     for (const gog::Product& product :
          gog::parseCatalog(fetch(web, stop, std::string{gog::discountedFreeUrl}))) {
-        if (std::optional<Offer> offer = gog::discountedToFree(product);
+        if (std::optional<Offer> offer = gog::discountedToFree(product, adult);
             offer && std::ranges::find(offers, offer->id, &Offer::id) == offers.end()) {
             offers.push_back(std::move(*offer));
         }
@@ -53,16 +58,18 @@ std::vector<Offer> readGog(const net::WebClient& web, const std::stop_token& sto
     return offers;
 }
 
-std::vector<Offer> readSteam(const net::WebClient& web, const std::stop_token& stop) {
-    const std::vector<std::uint32_t> apps = steam::parseSearch(
-        fetch(web, stop, std::string{steam::searchUrl}, {std::string{steamCookie}}));
+std::vector<Offer> readSteam(const net::WebClient& web, const std::stop_token& stop,
+                             AdultGames adult) {
+    const steam::Request search = steam::searchRequest(adult);
+    const std::vector<std::uint32_t> apps =
+        steam::parseSearch(fetch(web, stop, search.url, search.headers));
     std::vector<Offer> offers;
     if (apps.empty()) {
         return offers;
     }
-    for (const steam::Item& item :
-         steam::parseItems(fetch(web, stop, steam::itemsUrl(apps), {std::string{steamCookie}}))) {
-        if (std::optional<Offer> offer = steam::freeToKeep(item)) {
+    const steam::Request items = steam::itemsRequest(apps, adult);
+    for (const steam::Item& item : steam::parseItems(fetch(web, stop, items.url, items.headers))) {
+        if (std::optional<Offer> offer = steam::freeToKeep(item, adult)) {
             offers.push_back(std::move(*offer));
         }
     }
@@ -71,8 +78,10 @@ std::vector<Offer> readSteam(const net::WebClient& web, const std::stop_token& s
 
 } // namespace
 
-std::vector<StoreRead> readStores(const net::WebClient& web, const std::stop_token& stop) {
-    using Reader = std::vector<Offer> (*)(const net::WebClient&, const std::stop_token&);
+std::vector<StoreRead> readStores(const net::WebClient& web, const std::stop_token& stop,
+                                  AdultGames adult) {
+    using Reader =
+        std::vector<Offer> (*)(const net::WebClient&, const std::stop_token&, AdultGames);
     const std::array<std::pair<library::Source, Reader>, 3> readers{
         std::pair{library::Source::Epic, &readEpic},
         std::pair{library::Source::Gog, &readGog},
@@ -85,7 +94,7 @@ std::vector<StoreRead> readStores(const net::WebClient& web, const std::stop_tok
         }
         StoreRead read{store, {}, {}};
         try {
-            read.offers = reader(web, stop);
+            read.offers = reader(web, stop, adult);
             lucent::info("giveaways", "{}: {} free to keep", library::label(store),
                          read.offers.size());
         } catch (const std::exception& error) {

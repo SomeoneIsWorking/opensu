@@ -193,8 +193,8 @@ void GameMatchController::putCurrentFirst(Found& found) const {
 void GameMatchController::findSteamApps(const std::stop_token& stop, const std::string& term,
                                         Found& found) const {
     const net::WebClient web;
-    const net::Result<std::string> answer =
-        web.get(stop, library::identify::storeSearchUrl(term, places_.sources.steamStore));
+    net::Result<std::vector<library::identify::StoreApp>> answer =
+        library::identify::searchStore(stop, web, term, places_.sources.storePlaces());
     if (answer.stopped()) {
         return;
     }
@@ -203,7 +203,7 @@ void GameMatchController::findSteamApps(const std::stop_token& stop, const std::
         found.error = "Steam's store cannot be reached";
         return;
     }
-    for (library::identify::StoreApp& app : library::identify::parseStoreSearch(*answer)) {
+    for (library::identify::StoreApp& app : *answer) {
         if (found.candidates.size() == mostCandidates) {
             break;
         }

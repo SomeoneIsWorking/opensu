@@ -38,6 +38,8 @@ struct Item {
     std::string headerUrl;
     /// Its library portrait, the larger one when it has both; empty when it has none.
     std::string portraitUrl;
+    /// Steam's content descriptors say adult-only, or frequent nudity or sexual content.
+    bool adult{false};
     bool freeToKeep{false};
     /// Seconds since the epoch.
     std::int64_t freeToKeepEnds{0};

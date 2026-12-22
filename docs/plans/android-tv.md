@@ -92,6 +92,7 @@ product flavor, `direct` (GitHub's APK, the default) or `play`:
 | `REQUEST_INSTALL_PACKAGES` | yes | no |
 | Libretro cores | downloaded, run by `opensu-retro` | none: no runner in the bundle, so nothing that needs one is offered |
 | Emulator, shader pack and preset art downloads | yes | no |
+| Adult-only games in Giveaways and in searches of Steam's store | yes | left out |
 | Target API | 35 | 36 |
 | Signed with | the release key | an upload key; Google signs what players get |
 | File | APK | app bundle |
@@ -109,6 +110,12 @@ program or library beyond openSU's own four (and their symbols, which Google Pla
 runner first of all; whose manifest has the install
 permission, the update receiver or the runner's components; whose libraries are not aligned for 16 KB pages;
 or that the upload key did not sign.
+
+**No adult-only games.** Google Play forbids sexual content, so each flavor has a resource `shows_adult_games`, which the
+shell reads as `library::adultGames`. Without them, the giveaway read sends Steam no mature-content preference, and drops what
+Steam's content descriptors or GOG's tag call adult. Steam's store search (`identify::searchStore`, for Match a different
+game) returns adult-only apps to anyone, so what it finds is checked by the same descriptors, and a search that cannot be
+checked fails. SteamGridDB leaves such covers out unless asked for them, which openSU never does.
 
 ### Policy (Google's pages, read 2026-12-22)
 
@@ -194,8 +201,8 @@ Also done 2026-12-22, the player leaving the answers to the agent (saved, not se
   titles go to the cover databases. Encrypted in transit, no account. A build that sends more changes this form.
 
 Left before review: the store listing's screenshots (the dashboard's last open item), Android TV as a form
-factor, and a closed test, which production needs with 12 testers for 14 days. The Play build must not ask
-Steam for adult-only games in Giveaways (`giveaways/offer_feed.cpp`), which the rating answers rule out.
+factor, and a closed test, which production needs with 12 testers for 14 days. The rating answers rule
+adult-only games out of the Play build, which leaves them out from the next upload on (No adult-only games, above).
 
 ```sh
 # OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD name the upload key here

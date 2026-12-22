@@ -53,7 +53,7 @@ add_library(opensu_library STATIC
     duckstation_config.cpp
     xemu_config.cpp
     shadps4_config.cpp
-    shell_link.cpp game_folder.cpp flatpak_watch.cpp mac_bundle.cpp mac_app_entry.cpp pe_resources.cpp steam_items.cpp steam_tags.cpp
+    shell_link.cpp game_folder.cpp flatpak_watch.cpp mac_bundle.cpp mac_app_entry.cpp pe_resources.cpp steam_items.cpp steam_tags.cpp steam_store_search.cpp
     emulator_choice.cpp linked_play.cpp
     text_fold.cpp
     sections.cpp
@@ -88,13 +88,14 @@ target_link_libraries(opensu_library PRIVATE nlohmann_json::nlohmann_json)
 # Whether legendary and gogdl run here, and whether the player can add games of their own: on the
 # desktop, not on Android. What the ROM scan walks:
 # the filesystem, and on Android also the folders picked through the system picker. Which
-# Android apps are installed: none off Android.
+# Android apps are installed: none off Android. Whether the store openSU came from allows adult games.
 if(ANDROID)
     target_sources(opensu_library PRIVATE cli_stores_none.cpp add_game_offer_none.cpp rom_tree_documents.cpp
-        android_apps_android.cpp)
+        android_apps_android.cpp adult_games_android.cpp)
     target_link_libraries(opensu_library PRIVATE opensu::android)
 else()
-    target_sources(opensu_library PRIVATE cli_stores_desktop.cpp rom_tree_files.cpp android_apps_none.cpp)
+    target_sources(opensu_library PRIVATE cli_stores_desktop.cpp rom_tree_files.cpp android_apps_none.cpp
+        adult_games_shown.cpp)
 endif()
 # What Add a game offers: no Lutris on Windows or macOS, nothing on Android.
 if(WIN32 OR APPLE)

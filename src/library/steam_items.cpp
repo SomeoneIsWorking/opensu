@@ -1,5 +1,6 @@
 #include "steam_items.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <stdexcept>
 
@@ -11,6 +12,10 @@ namespace opensu::library::steam_items {
 namespace {
 
 using nlohmann::json;
+
+// Steam's content descriptors: adult-only sexual content, and frequent nudity or sexual content.
+constexpr int adultOnlyDescriptor = 3;
+constexpr int frequentNudityDescriptor = 4;
 
 /// A number written as a JSON number or string.
 std::int64_t numberOf(const json& value) {
@@ -82,6 +87,11 @@ std::vector<Item> parseItems(std::string_view body, std::string_view host) {
                 }
             }
         }
+        const json descriptors = entry.value("content_descriptorids", json{});
+        item.adult =
+            descriptors.is_array() && std::ranges::any_of(descriptors, [](const json& descriptor) {
+                return descriptor == adultOnlyDescriptor || descriptor == frequentNudityDescriptor;
+            });
         const json purchase = entry.value("best_purchase_option", json{});
         if (purchase.is_object()) {
             item.freeToKeep = purchase.value("is_free_to_keep", false);

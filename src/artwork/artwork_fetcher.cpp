@@ -52,6 +52,7 @@ std::string gogCoverUrl(const std::string& body) {
 
 RemoteSources RemoteSources::of(const config::Config& config) {
     RemoteSources sources;
+    sources.adultGames = library::adultGames();
     if (!config.libretroThumbnails.empty()) {
         sources.libretro = config.libretroThumbnails;
     }

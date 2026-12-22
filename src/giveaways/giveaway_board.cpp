@@ -32,7 +32,7 @@ std::chrono::system_clock::time_point timeOf(Seconds seconds) {
 
 } // namespace
 
-GiveawayBoard::GiveawayBoard(const fs::path& cacheDir) {
+GiveawayBoard::GiveawayBoard(const fs::path& cacheDir, library::AdultGames adult) : adult_{adult} {
     if (cacheDir.empty()) {
         return;
     }
@@ -124,7 +124,7 @@ void GiveawayBoard::read(const std::stop_token& stop) {
         board_.reading = true;
         ++generation_;
     }
-    const std::vector<StoreRead> reads = readStores(web_, stop);
+    const std::vector<StoreRead> reads = readStores(web_, stop, adult_);
     if (stop.stop_requested()) {
         return;
     }

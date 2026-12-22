@@ -16,6 +16,7 @@
 #include <thread>
 #include <vector>
 
+#include "library/adult_games.hpp"
 #include "net/web_client.hpp"
 #include "offer.hpp"
 
@@ -41,8 +42,9 @@ class GiveawayBoard {
   public:
     /// No offers, nothing read.
     GiveawayBoard() = default;
-    /// Kept under `<cacheDir>/giveaways`; an empty `cacheDir` is nowhere.
-    explicit GiveawayBoard(const std::filesystem::path& cacheDir);
+    /// Kept under `<cacheDir>/giveaways`; an empty `cacheDir` is nowhere. `adult` says whether
+    /// adult-only games are among the offers.
+    GiveawayBoard(const std::filesystem::path& cacheDir, library::AdultGames adult);
     ~GiveawayBoard();
     GiveawayBoard(const GiveawayBoard&) = delete;
     GiveawayBoard& operator=(const GiveawayBoard&) = delete;
@@ -64,6 +66,7 @@ class GiveawayBoard {
     [[nodiscard]] std::filesystem::path artFile(const Offer& offer) const;
 
     std::filesystem::path root_;
+    library::AdultGames adult_{library::AdultGames::Shown};
     net::WebClient web_;
     mutable std::mutex mutex_;
     std::condition_variable_any wake_;

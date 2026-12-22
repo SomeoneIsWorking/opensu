@@ -12,6 +12,10 @@ namespace {
 using nlohmann::json;
 
 constexpr std::string_view storeHost = "https://store.steampowered.com/";
+constexpr std::string_view freeSpecials =
+    "search/results/?query=&start=0&count=100&maxprice=free&specials=1&infinite=1&cc=us&l=english";
+constexpr std::string_view anyContent = "&ignore_preferences=1";
+constexpr std::string_view adultCookie = "Cookie: wants_mature_content=1; birthtime=0";
 constexpr int gameType = 0;
 constexpr int dlcType = 4;
 
@@ -28,6 +32,23 @@ std::string_view attributeOf(std::string_view row, std::string_view attribute) {
 }
 
 } // namespace
+
+Request searchRequest(library::AdultGames adult) {
+    Request request{std::string{storeHost} + std::string{freeSpecials}, {}};
+    if (adult == library::AdultGames::Shown) {
+        request.url += anyContent;
+        request.headers.emplace_back(adultCookie);
+    }
+    return request;
+}
+
+Request itemsRequest(const std::vector<std::uint32_t>& apps, library::AdultGames adult) {
+    Request request{itemsUrl(apps), {}};
+    if (adult == library::AdultGames::Shown) {
+        request.headers.emplace_back(adultCookie);
+    }
+    return request;
+}
 
 std::vector<std::uint32_t> parseSearch(std::string_view body) {
     const json document = json::parse(body, nullptr, false);
@@ -56,7 +77,10 @@ std::vector<std::uint32_t> parseSearch(std::string_view body) {
     return apps;
 }
 
-std::optional<Offer> freeToKeep(const Item& item) {
+std::optional<Offer> freeToKeep(const Item& item, library::AdultGames adult) {
+    if (item.adult && adult == library::AdultGames::LeftOut) {
+        return std::nullopt;
+    }
     if (!item.freeToKeep || (item.type != gameType && item.type != dlcType)) {
         return std::nullopt;
     }

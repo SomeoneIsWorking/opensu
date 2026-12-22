@@ -22,6 +22,7 @@
 #include "keyboard_pad.hpp"
 #include "library/game_identify.hpp"
 #include "library/own_games.hpp"
+#include "library/steam_store_search.hpp"
 #include "path_editor.hpp"
 
 namespace opensu::app {
@@ -47,7 +48,7 @@ class OwnGamesController {
         /// Lutris's folders (`lutris::foldersOf`).
         library::lutris::Folders lutris;
         /// Steam's store, searched for what a file is.
-        std::string steamStore;
+        library::identify::StorePlaces store;
 
         /// Where they are for `config`, the entries kept in `records`.
         [[nodiscard]] static Places of(const config::Config& config, std::filesystem::path records);

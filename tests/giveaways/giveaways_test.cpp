@@ -19,6 +19,7 @@
 
 namespace {
 
+using opensu::library::AdultGames;
 using namespace opensu::giveaways;
 using opensu::library::Game;
 using opensu::library::Source;
@@ -105,7 +106,7 @@ void steamOffers() {
     expect(items.size() == 2, "Steam: two items");
     std::vector<Offer> offers;
     for (const steam::Item& item : items) {
-        if (std::optional<Offer> offer = steam::freeToKeep(item)) {
+        if (std::optional<Offer> offer = steam::freeToKeep(item, AdultGames::Shown)) {
             offers.push_back(*offer);
         }
     }
@@ -131,17 +132,19 @@ void gogOffers() {
     };
     expect(product("Vampyr").finalCents == 399 && product("Vampyr").baseCents == 3999,
            "GOG: the prices in cents");
-    expect(std::ranges::none_of(discounted,
-                                [](const gog::Product& each) {
-                                    return gog::discountedToFree(each).has_value();
-                                }),
-           "GOG: discounted but not free is no offer");
+    expect(
+        std::ranges::none_of(discounted,
+                             [](const gog::Product& each) {
+                                 return gog::discountedToFree(each, AdultGames::Shown).has_value();
+                             }),
+        "GOG: discounted but not free is no offer");
 
     const std::vector<gog::Product> free =
         gog::parseCatalog(fixture("gog-catalog-always-free.json"));
     expect(free.size() == 1 && free.front().finalCents == 0 && free.front().baseCents == 0,
            "GOG: an always-free product");
-    expect(!gog::discountedToFree(free.front()), "GOG: always free is not a giveaway");
+    expect(!gog::discountedToFree(free.front(), AdultGames::Shown),
+           "GOG: always free is not a giveaway");
     expect(gog::parseCatalog(fixture("gog-catalog-discounted-free.json")).empty(),
            "GOG: none discounted to free that day");
     expect(!gog::giveawaySection(fixture("gog-home-page.json")),
@@ -149,7 +152,7 @@ void gogOffers() {
 
     gog::Product made = product("Vampyr");
     made.finalCents = 0;
-    const std::optional<Offer> offer = gog::discountedToFree(made);
+    const std::optional<Offer> offer = gog::discountedToFree(made, AdultGames::Shown);
     expect(offer && offer->id == "2098644729" && offer->pageUrl == made.storeLink,
            "GOG: a product at nothing is an offer");
 
@@ -165,6 +168,50 @@ void gogOffers() {
                static_cast<void>(gog::parseGiveaway("{\"properties\":{}}"));
            }),
            "GOG: a section naming no product throws");
+}
+
+void withoutAdultGames() {
+    const steam::Request shown = steam::searchRequest(AdultGames::Shown);
+    expect(shown.headers.size() == 1 &&
+               shown.headers.front().find("wants_mature_content=1") != std::string::npos,
+           "Steam: every offer is asked for");
+    expect(steam::itemsRequest({620}, AdultGames::Shown).headers == shown.headers,
+           "Steam: of the items too");
+    const steam::Request without = steam::searchRequest(AdultGames::LeftOut);
+    expect(without.headers.empty() && without.url.find("preferences") == std::string::npos,
+           "Steam: without adult games the search states no preference for them");
+    expect(steam::itemsRequest({620}, AdultGames::LeftOut).headers.empty(),
+           "Steam: nor do the items");
+
+    const std::vector<steam::Item> items = steam::parseItems(
+        R"({"response":{"store_items":[
+        {"appid":1,"success":1,"name":"Adult","type":0,"content_descriptorids":[1,3,5],
+         "best_purchase_option":{"is_free_to_keep":true}},
+        {"appid":2,"success":1,"name":"Violent","type":0,"content_descriptorids":[1,2,5],
+         "best_purchase_option":{"is_free_to_keep":true}}]}})");
+    expect(items.size() == 2 && items[0].adult && !items[1].adult,
+           "Steam: the content descriptors tell adult-only from mature");
+    expect(steam::freeToKeep(items[0], AdultGames::Shown) &&
+               !steam::freeToKeep(items[0], AdultGames::LeftOut) &&
+               steam::freeToKeep(items[1], AdultGames::LeftOut),
+           "Steam: only the adult-only one is left out");
+
+    const std::vector<gog::Product> products = gog::parseCatalog(
+        R"({"products":[
+        {"id":"1","slug":"adult","title":"Adult","tags":[{"slug":"rpg"},{"slug":"nsfw"}],
+         "price":{"finalMoney":{"amount":"0.00"},"baseMoney":{"amount":"9.99"}}},
+        {"id":"2","slug":"plain","title":"Plain","tags":[{"slug":"mature"}],
+         "price":{"finalMoney":{"amount":"0.00"},"baseMoney":{"amount":"9.99"}}}]})");
+    expect(gog::discountedToFree(products.at(0), AdultGames::Shown) &&
+               !gog::discountedToFree(products.at(0), AdultGames::LeftOut) &&
+               gog::discountedToFree(products.at(1), AdultGames::LeftOut),
+           "GOG: a product tagged NSFW is left out");
+    const auto giveaway = [&products](const char* slug, AdultGames adult) {
+        return gog::allowed(gog::Giveaway{slug, slug, "", 0}, products, adult);
+    };
+    expect(giveaway("adult", AdultGames::Shown) && !giveaway("adult", AdultGames::LeftOut) &&
+               giveaway("plain", AdultGames::LeftOut) && !giveaway("unlisted", AdultGames::LeftOut),
+           "GOG: so is such a giveaway, and one the catalogue does not describe");
 }
 
 void cache() {
@@ -223,6 +270,7 @@ int main() try {
     epicPromotions();
     steamOffers();
     gogOffers();
+    withoutAdultGames();
     cache();
     list();
     std::puts("giveaways: ok");

@@ -18,7 +18,7 @@ your files.
   carries the game's name, and, as every internet request does, your IP address.
 - **SteamGridDB**, only if you connect it: the game's name and the API key you gave.
 - **Free game offers.** openSU reads Steam's, Epic Games' and GOG's public lists of free games from time
-  to time. For an offer it may look up that offer's own name there.
+  to time, leaving adult-only games out. For an offer it may look up that offer's own name there.
 - **Paired devices.** Devices you pair with a code exchange game lists, pictures, saves, player profiles,
   controller input, game picture and sound directly. This traffic is encrypted between the two devices and
   passes through no server.
