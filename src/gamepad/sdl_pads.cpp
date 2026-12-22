@@ -347,7 +347,8 @@ bool SdlPads::takeSeat(std::shared_ptr<VirtualPad> /*seat*/) {
     return false;
 }
 
-std::vector<std::filesystem::path> SdlPads::keepVirtualPads(std::size_t /*count*/) {
+std::vector<std::filesystem::path> SdlPads::keepVirtualPads(std::size_t /*count*/,
+                                                            const KeptPadPlaces& /*places*/) {
     return {};
 }
 

@@ -144,7 +144,8 @@ class EvdevPads final : public PadSource {
     /// Under the service: only `user`, the seat's, may borrow the controllers. Any thread.
     void setSessionUser(uid_t user) noexcept;
     void rumble(const Rumble& rumble) override;
-    std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) override;
+    std::vector<std::filesystem::path> keepVirtualPads(std::size_t count,
+                                                       const KeptPadPlaces& places) override;
 
   private:
     struct Pad {
@@ -353,6 +354,10 @@ class EvdevPads final : public PadSource {
     void keep(std::size_t count);
     /// A kept virtual pad no pad drives, or null.
     [[nodiscard]] VirtualPad* freeKept() const;
+    /// The nodes of the first kept pad and of those with a player; with the mutex.
+    [[nodiscard]] std::vector<std::filesystem::path> playedKept() const;
+    /// A controller drives `output` from now on; with the mutex.
+    void drive(const VirtualPad* output);
     /// `output` is no longer driven by a controller (`driven_`).
     void undrive(const VirtualPad* output);
     /// Writes a pad's translated events: its keyboard keys to the virtual keyboard, the rest to
@@ -424,6 +429,8 @@ class EvdevPads final : public PadSource {
     /// Each pad's turn since `takeTurns` last took it.
     std::map<std::string, TurnTally> turns_;
     std::vector<std::filesystem::path> keptNodes_;
+    /// What a sandbox sees of the kept pads, while any are kept.
+    std::optional<KeptPadFolder> keptFolder_;
     /// The kind of the kept virtual pads, while any are kept.
     std::optional<VirtualPad::Kind> keptKind_;
 

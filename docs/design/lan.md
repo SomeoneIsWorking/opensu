@@ -439,8 +439,9 @@ that profile's; the host's own active profile does not change.
   the shape shown as a `Shape` datagram every second. A picture the core turns keeps the screen's
   size.
 - A guest that asks again while its seat is held gets the seat back at once, unasked (`offer`).
-- A guest's pad is one of the kept virtual pads (`PadSource::seatPad`), which Steam and Proton
-  already read; a pad made later is not seen by a game they run. It is the first one no
+- A guest's pad is one of the kept virtual pads (`PadSource::seatPad`), whose link in the
+  folder that is Isolated Steam's /dev/input (`gamepad::KeptPadFolder`) appears as the guest sits
+  down: to the game, a controller connected then. It is the first one no
   controller here drives, since a game with one player reads only the first controller. None
   kept, it gets its own.
 - A game Steam starts misses the sink's environment, so every second the host moves the audio

@@ -36,7 +36,16 @@ works. Left from the search, not needed: Steam Input off and Proton 10 for this 
 
 ## Fix
 
-A game should see as many controllers as there are players, with the rest appearing when somebody joins. A
-static sandbox cannot add a node later, so either the game's launch masks the unused pads (a setting per game
-for how many it sees, one by default where nobody has joined), or the pads are made in a folder the sandbox can
-see grow. Then the launch options, Steam Input and Proton on the Ally go back to what they were.
+The sandbox's `/dev/input` is a folder of the host's (`gamepad::KeptPadFolder`) with links to the kept pads, which
+are bound at `/dev/opensu-pads`. The first is always linked; another is linked when a controller or a guest plays
+it, so a game sees it as connected then, and stays until the next game is held. `/dev/input` itself cannot gain a
+node while Steam runs, but the folder can gain a link.
+
+Shown in the sandbox's shape on Fedora 2026-12-22: a link added while a program runs appears in it and opens, and
+Hello Neighbor under Proton 10 in its container finds the pads through the links. Still to show: the game taking
+input with one linked, then a second joining. Then the launch options, Steam Input and Proton on the Ally go back
+to what they were.
+
+On hold since 2026-12-22 at the user's word: no more test runs of the game. Not shown: its title screen stuck
+with four controllers and passing with one. The Ally still has the settings made for the test: launch options
+that hide three controllers, Proton 10, Steam Input off, and vgnUltimateMod disabled.

@@ -71,9 +71,14 @@ std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
     if (devices.allInput) {
         add(args, {"--dev-bind", "/dev/input", "/dev/input"});
     } else {
-        add(args, {"--dir", "/dev/input"});
+        if (devices.inputNodes.empty()) {
+            add(args, {"--dir", "/dev/input"});
+        } else {
+            add(args, {"--ro-bind", devices.inputFolder.string(), "/dev/input"});
+        }
         for (const fs::path& node : devices.inputNodes) {
-            add(args, {"--dev-bind", node.string(), node.string()});
+            const fs::path inside = fs::path{sandboxPadNodes} / node.filename();
+            add(args, {"--dev-bind", node.string(), inside.string()});
         }
         // SDL and Steam would list every controller from udev's database.
         add(args, {"--tmpfs", "/run/udev"});

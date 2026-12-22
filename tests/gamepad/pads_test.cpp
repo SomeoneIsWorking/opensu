@@ -1451,7 +1451,21 @@ int main() try {
         const InputDir keptInputs{"kept"};
         EvdevPads keptPads{keptInputs.path(), std::nullopt, OwnVirtualPads::Read};
         const std::vector<fs::path> before = ownUinputNodes({});
-        const std::vector<fs::path> kept = keptPads.keepVirtualPads(4);
+        const fs::path folder = keptInputs.path() / "shown";
+        const auto shown = [&folder] {
+            std::vector<fs::path> names;
+            for (const fs::directory_entry& entry : fs::directory_iterator{folder}) {
+                names.push_back(entry.path().filename());
+            }
+            std::ranges::sort(names);
+            return names;
+        };
+        const std::vector<fs::path> kept =
+            keptPads.keepVirtualPads(4, {.folder = folder, .nodes = "/dev/opensu-pads"});
+        expect(shown() == std::vector{kept.front().filename()} &&
+                   fs::read_symlink(folder / kept.front().filename()) ==
+                       "/dev/opensu-pads" / kept.front().filename(),
+               "with nobody playing, a sandbox sees the first kept pad alone");
         const std::vector<EvdevDevice> keptMade = openAll(ownUinputNodes(before));
         expect(kept.size() == 4 && keptMade.size() == 4 &&
                    std::ranges::all_of(keptMade,
@@ -1488,9 +1502,20 @@ int main() try {
         expect(steam.padGuid == VirtualPad::sdlGuid(VirtualPad::Kind::XboxSeries),
                "a Steam launch reads the kept pads");
         expect(ownUinputNodes(beforeSteam).empty(), "its controller plays a kept pad");
-        expect(keptPads.seatPad() != nullptr, "and a guest takes a free kept pad");
+        expect(shown().size() == 1, "one player is one controller to the sandbox");
+        {
+            const std::shared_ptr<VirtualPad> guest = keptPads.seatPad();
+            expect(guest != nullptr, "and a guest takes a free kept pad");
+            expect(guest != nullptr && shown().size() == 2 &&
+                       fs::is_symlink(folder / guest->node().filename()),
+                   "which the sandbox sees from then on");
+        }
         keptPads.release(Claim::Free);
-        static_cast<void>(keptPads.keepVirtualPads(0));
+        static_cast<void>(keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Read));
+        expect(shown().size() == 1, "the next game does not see the guest who left");
+        keptPads.release(Claim::Free);
+        static_cast<void>(keptPads.keepVirtualPads(0, {}));
+        expect(shown().empty(), "no kept pad, none shown");
     }
 
     joyConsJoinOrPlaySideways(pads, inputs, seen);

@@ -266,6 +266,10 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
     const VirtualPad::Kind xbox = readsKept ? *keptKind_ : xboxKind(lock);
     wanted_.xbox = xboxKind(lock);
     request(lock, Claim::Game);
+    if (keptFolder_) {
+        // Those who played the last game may have left.
+        keptFolder_->showOnly(playedKept());
+    }
     if (appliedMissed_) {
         return {};
     }
@@ -466,10 +470,16 @@ bool EvdevPads::takeSeat(std::shared_ptr<VirtualPad> seat) {
     return wanted_.seat && std::ranges::find(driven_, wanted_.seat.get()) != driven_.end();
 }
 
-std::vector<std::filesystem::path> EvdevPads::keepVirtualPads(std::size_t count) {
+std::vector<std::filesystem::path> EvdevPads::keepVirtualPads(std::size_t count,
+                                                              const KeptPadPlaces& places) {
     std::unique_lock lock{mutex_};
     wanted_.keep = count;
     awaitApplied(lock, ++wanted_.serial);
+    keptFolder_.reset();
+    if (!keptNodes_.empty()) {
+        keptFolder_.emplace(places);
+        keptFolder_->showOnly(playedKept());
+    }
     return keptNodes_;
 }
 
@@ -482,6 +492,9 @@ std::shared_ptr<VirtualPad> EvdevPads::seatPad() {
     for (const auto& seat : seats_) {
         if (seat.use_count() == unseated &&
             std::ranges::find(driven_, seat.get()) == driven_.end()) {
+            if (keptFolder_) {
+                keptFolder_->show(seat->node());
+            }
             return seat;
         }
     }
@@ -544,6 +557,25 @@ void EvdevPads::keep(std::size_t count) {
     keptNodes_ = std::move(nodes);
     keptKind_ = kept_.empty() ? std::nullopt : std::optional{kept_.front()->kind()};
     seats_ = kept_;
+}
+
+std::vector<std::filesystem::path> EvdevPads::playedKept() const {
+    std::vector<std::filesystem::path> nodes;
+    for (const auto& seat : seats_) {
+        // The first is there with no controller connected, as a game may look only at its start.
+        if (nodes.empty() || seat.use_count() > unseated ||
+            std::ranges::find(driven_, seat.get()) != driven_.end()) {
+            nodes.push_back(seat->node());
+        }
+    }
+    return nodes;
+}
+
+void EvdevPads::drive(const VirtualPad* output) {
+    driven_.push_back(output);
+    if (keptFolder_ && isKept(output)) {
+        keptFolder_->show(output->node());
+    }
 }
 
 void EvdevPads::undrive(const VirtualPad* output) {
@@ -1257,7 +1289,7 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
             pad.motors.reset();
             pad.output = output;
             const std::lock_guard lock{mutex_};
-            driven_.push_back(pad.output);
+            drive(pad.output);
         }
         pad.translator.setForwarding(forwarding);
     }
@@ -1334,7 +1366,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
             const std::lock_guard lock{mutex_};
             pad.output = freeKept();
             if (pad.output != nullptr) {
-                driven_.push_back(pad.output);
+                drive(pad.output);
             }
         }
         if (pad.output == nullptr) {
@@ -1359,7 +1391,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         pad.motors.reset();
         pad.output = wanted.seat.get();
         const std::lock_guard lock{mutex_};
-        driven_.push_back(pad.output);
+        drive(pad.output);
         lucent::info("gamepad", "{} plays a guest's seat", pad.name());
     }
     if ((pad.output != nullptr) != drove) {

@@ -20,6 +20,9 @@ namespace opensu::steam {
 /// Nodes are bound when the sandbox starts, so they exist for as long as Steam runs.
 inline constexpr std::size_t isolatedPadSlots{4};
 
+/// Where the sandbox has the nodes its /dev/input links.
+inline constexpr std::string_view sandboxPadNodes{"/dev/opensu-pads"};
+
 /// Where the sandbox finds the session it lets Steam reach.
 struct SandboxPlaces {
     /// The player's XDG_RUNTIME_DIR; Steam gets an empty one in its place.
@@ -37,8 +40,11 @@ struct SandboxPlaces {
 struct SandboxDevices {
     /// The host's /dev/input, live, and udev's database.
     bool allInput{false};
-    /// Otherwise the only input nodes, and no udev database.
+    /// Otherwise the only input nodes, at `sandboxPadNodes`, and no udev database.
     std::vector<std::filesystem::path> inputNodes;
+    /// The host's folder that is the sandbox's /dev/input, linking the nodes to be seen now; not
+    /// read without nodes.
+    std::filesystem::path inputFolder;
 };
 
 /// The number of a local X display, `:1` or `:1.0`; nothing for anything else.

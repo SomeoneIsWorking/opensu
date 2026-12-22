@@ -18,6 +18,7 @@
 #include "device/wii_remotes.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
+#include "kept_pad_folder.hpp"
 #include "motion.hpp"
 #include "motion_turn.hpp"
 #include "pad_translator.hpp"
@@ -182,8 +183,11 @@ class PadSource {
     /// Returns once applied.
     virtual bool takeSeat(std::shared_ptr<VirtualPad> seat) = 0;
     /// Keeps `count` virtual pads, making or ending them, and returns their nodes once applied;
-    /// fewer when they cannot be made. 0 lets every kept pad go. Any thread.
-    virtual std::vector<std::filesystem::path> keepVirtualPads(std::size_t count) = 0;
+    /// fewer when they cannot be made. 0 lets every kept pad go. The folder of `places` shows the
+    /// first, and each other from when a controller or a guest plays it until the next game is
+    /// held. Any thread.
+    virtual std::vector<std::filesystem::path> keepVirtualPads(std::size_t count,
+                                                               const KeptPadPlaces& places) = 0;
 };
 
 struct PadSourceOptions {

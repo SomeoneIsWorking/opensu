@@ -42,6 +42,8 @@ class IntegrationSwitch {
         PadOwner& pads;
         /// The controllers themselves, which keep Isolated Steam's virtual pads.
         gamepad::PadSource& controllers;
+        /// This run's folder for what Isolated Steam sees of them (`gamepad::KeptPadFolder`).
+        std::filesystem::path padFolder;
         FocusFollow& focus;
     };
     struct Hooks {

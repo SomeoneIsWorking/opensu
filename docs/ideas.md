@@ -133,3 +133,5 @@ Raised by the agent 2026-12-22, from Lucent 0919c92: with `ConnectorConfig::rela
 relays carry the friend's reply, so two players pass one code instead of two when a reply is needed
 (`src/online/meeting.cpp`, `Meeting::configOf`). A relay cannot read the reply, but sees both players' IP
 addresses and that they belong together, so Play online would say so or offer it as a choice.
+LF2 v0.5.1 ships with it on: a friend joins past a firewall that drops unasked UDP through a lab relay; no
+meeting between two homes has been shown. It needs Lucent f57c7d2 or later.

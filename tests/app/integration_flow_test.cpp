@@ -781,7 +781,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
     app::IntegrationSwitch integrationSwitch{
         inForce,
         app::IntegrationSwitch::Targets{client, loader, plugins, lan, emulators, padOwner, *pads,
-                                        focus},
+                                        dir / "pads", focus},
         app::IntegrationSwitch::Hooks{.catalog = catalogOf,
                                       .steamInstalled =
                                           [] {

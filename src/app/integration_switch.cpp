@@ -123,9 +123,12 @@ void IntegrationSwitch::steamLoop(const std::stop_token& stop) {
         done = move.serial;
         lock.unlock();
         targets_.steam.shutdown();
-        steam::SandboxDevices devices{.allInput = move.all};
-        devices.inputNodes =
-            targets_.controllers.keepVirtualPads(move.keepsPads ? steam::isolatedPadSlots : 0);
+        const steam::SandboxDevices devices{
+            .allInput = move.all,
+            .inputNodes = targets_.controllers.keepVirtualPads(
+                move.keepsPads ? steam::isolatedPadSlots : 0,
+                {.folder = targets_.padFolder, .nodes = steam::sandboxPadNodes}),
+            .inputFolder = targets_.padFolder};
         if (move.mode) {
             targets_.steam.start(*move.mode, devices);
         }

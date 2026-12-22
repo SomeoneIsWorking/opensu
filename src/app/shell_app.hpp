@@ -2885,7 +2885,9 @@ class ShellApp final {
     IntegrationSwitch integrationSwitch_{
         integrations_,
         IntegrationSwitch::Targets{steam_, catalogLoader_, plugins_, lan_, emulatorDownloads_,
-                                   padOwner_, *pads_, focusFollow_},
+                                   padOwner_, *pads_,
+                                   environment_.runtimeDir / (resolved_.session + "-pads"),
+                                   focusFollow_},
         IntegrationSwitch::Hooks{
             .catalog =
                 [this](const library::CatalogStores& stores) {
