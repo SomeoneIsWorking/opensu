@@ -43,4 +43,10 @@ and keys work in each, and a narrow or tall screen has a form of its own.
 1. Pictures of the three at 1280 x 800 and on a television, before any code.
 2. The seam: what the shell draws around the shelf (top bar, dock, prompts, grid) becomes one style
    object with today's as the first.
-3. Wall, then Showcase, then Split, each usable from start to a running game before the next.
+3. Showcase first, then Wall, then Split, each usable from start to a running game before the next.
+
+## Progress
+
+- 2026-12-22: the three are drawn and were shown; the player likes Showcase very much, the game's wide
+  art filling the screen above all, so it is built first. Its art has to be there for games from
+  every store and console, not only Steam's, whose library brings wide art and logos.
