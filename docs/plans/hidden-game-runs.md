@@ -23,3 +23,7 @@ Built as `uv run --frozen python -m tools.game_run <game id> [--wait S]`. Shown 
 in `scratch/game-run/steam-3330.png` is the game's own window, the game was closed through
 `/game/close`, and nothing was shown on the desktop. Zuma itself stops on a DirectX error there
 (fumarole `docs/issues/zuma-requires-directx.md`).
+
+2026-12-22: `--copy` runs on a copy of the prefixes and config, so a run changes nothing of the player's. Its
+sound was meant for a sink nobody hears but played on the TV: `src/app/shell_app.cpp:ShellApp::launch` gave every
+game the shown screen's sound over what the run asked for. A hidden run no longer does.

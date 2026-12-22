@@ -25,6 +25,8 @@ LINKED = ("wine/runners", "wine/umu-launcher")
 UMU = "wine/umu"
 # The copy may not refresh the GOG sign-in: GOG could take the player's own back.
 TOKEN_SPARE_SECONDS = 600
+# The id of the program `CopiedHome.added` adds.
+ADDED = "own:1000"
 
 
 def _copy(source: Path, target: Path) -> None:
@@ -35,13 +37,17 @@ def _copy(source: Path, target: Path) -> None:
 
 @dataclass(frozen=True)
 class CopiedHome:
-    """A copy of openSU's config and data under `root`, made anew by `prepare`."""
+    """A copy of openSU's config and data under `root`, made by `make`; `prepare` picks the runner
+    for the next start."""
 
     root: Path
     # The Wine binary the copy's settings pick; None keeps the player's pick.
     runner: Path | None = None
     # A PulseAudio sink the game plays to.
     sink: str = ""
+    # The GOG product whose program is added to the copy as an own game, `ADDED`, in a copy of the
+    # shared prefix; the copy then needs no GOG sign-in and gets none.
+    added: str = ""
 
     def environment(self) -> dict[str, str]:
         env = dict(os.environ)
@@ -57,11 +63,12 @@ class CopiedHome:
     def runtime(self) -> Path:
         return Path(os.environ["XDG_RUNTIME_DIR"])
 
-    def prepare(self) -> None:
+    def make(self) -> None:
         home = Path.home()
         config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "opensu"
         data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "opensu"
-        self._check_token(data / "gog-token.json")
+        if not self.added:
+            self._check_token(data / "gog-token.json")
         shutil.rmtree(self.root, ignore_errors=True)
         shutil.copytree(
             config, self.root / "config/opensu", ignore=shutil.ignore_patterns(*LEFT_OUT)
@@ -74,11 +81,19 @@ class CopiedHome:
                 (copy / name).parent.mkdir(parents=True, exist_ok=True)
                 (copy / name).symlink_to(data / name)
         self._copy_gog_games(copy)
+        if self.added:
+            self._add_program(copy)
         settings = self.root / "config/opensu/settings.json"
         chosen = json.loads(settings.read_text())
         chosen.setdefault("integrations", {})["lan"] = False
-        if self.runner is not None:
-            chosen |= {"wineRunner": str(self.runner), "wineRunnerPins": {}}
+        settings.write_text(json.dumps(chosen))
+
+    def prepare(self) -> None:
+        if self.runner is None:
+            return
+        settings = self.root / "config/opensu/settings.json"
+        chosen = json.loads(settings.read_text())
+        chosen |= {"wineRunner": str(self.runner), "wineRunnerPins": {}}
         settings.write_text(json.dumps(chosen))
 
     @staticmethod
@@ -89,7 +104,7 @@ class CopiedHome:
         if left < TOKEN_SPARE_SECONDS:
             raise SystemExit(
                 "the saved GOG sign-in is about to be renewed, which only the player's own openSU "
-                "may do; run again after it listed the library"
+                "may do; run again after it listed the library, or with --no-gog"
             )
 
     @staticmethod
@@ -105,3 +120,16 @@ class CopiedHome:
             _copy(source, target)
             install["path"] = str(target)
         records.write_text(json.dumps(installs))
+
+    def _add_program(self, copy: Path) -> None:
+        """The product's main program as an own game."""
+        (copy / "gog-token.json").unlink(missing_ok=True)
+        folder = Path(json.loads((copy / "gog-installs.json").read_text())[self.added]["path"])
+        info = json.loads((folder / f"goggame-{self.added}.info").read_text(encoding="utf-8-sig"))
+        task = next(task for task in info["playTasks"] if task.get("isPrimary"))
+        program = folder / task["path"].replace("\\", "/")
+        kind, own = ADDED.split(":")
+        game = {"id": own, "title": info["name"], "file": str(program), "origin": "file"}
+        game["workingDirectory"] = str(program.parent)
+        (copy / "own-games.json").write_text(json.dumps({"next": int(own) + 1, "games": [game]}))
+        _copy(copy / "wine-prefix", copy / "wine-prefixes" / f"{kind}-{own}")

@@ -1330,7 +1330,8 @@ std::string ShellApp::closeForPeer() {
 }
 
 bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
-    if (request.audience == LaunchAudience::Player) {
+    // A hidden run's game is on no screen: it plays where the run's own environment says.
+    if (request.audience == LaunchAudience::Player && !settings_.hidden) {
         std::vector<std::string> sound = screenSound_.environment();
         request.environment.insert(request.environment.end(), sound.begin(), sound.end());
     }

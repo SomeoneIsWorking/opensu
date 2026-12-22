@@ -8,19 +8,26 @@ the time from the launch to the first window and the screenshot's path; exits 1 
 over before the capture.
 
 With --copy, openSU runs on a copy of the player's config, Wine prefixes and GOG games instead
-(scratch/game-run/home, made anew each run), and the game's sound goes to a sink nobody hears.
+(scratch/game-run/home, removed when the run ends), and the game's sound goes to a sink nobody
+hears; how loud it was is printed. Each --runner is a run of its own, all in the one copy, so the
+times of two runners in the same prefix compare: --runner A --runner B --runner A --runner B.
 """
 
 import argparse
 import contextlib
+import os
 import re
+import shutil
 import time
 import urllib.error
+from collections.abc import Iterator
+from dataclasses import replace
 from http import HTTPStatus
 from pathlib import Path
 
-from tools.game_run.copied_home import CopiedHome
-from tools.game_run.silent_sink import silent_sink
+from tools.game_run.copied_home import ADDED, CopiedHome
+from tools.game_run.silent_sink import loudness, recorded, silent_sink
+from tools.game_run.test_pad import CONTROLS, TestPad
 from tools.screenshots.shell import HeadlessGamescope, HiddenShell, Home, RealHome
 
 REPO = Path(__file__).resolve().parents[2]
@@ -35,6 +42,14 @@ def _timed_key(text: str) -> tuple[float, str]:
     if not key:
         raise argparse.ArgumentTypeError(f"{text!r} is not KEY@SECONDS")
     return float(seconds), key
+
+
+def _timed_control(text: str) -> tuple[float, str]:
+    seconds, control = _timed_key(text)
+    name, _, held = control.partition(":")
+    if name not in CONTROLS or not (held or "0").replace(".", "", 1).isdigit():
+        raise argparse.ArgumentTypeError(f"{control!r} is none of {', '.join(CONTROLS)}")
+    return seconds, control
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:
@@ -57,27 +72,68 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         metavar="KEY@SECONDS",
         help="tap an X keysym that long after the game's first window (Return@3); repeatable",
     )
-    parser.add_argument("--out", type=Path, help="the PNG (default: scratch/game-run/<id>.png)")
+    parser.add_argument(
+        "--pad",
+        type=_timed_control,
+        action="append",
+        default=[],
+        metavar="CONTROL[:HELD]@SECONDS",
+        help="press a control of a virtual Xbox 360 pad, for HELD seconds or a tap: "
+        f"{', '.join(CONTROLS)}; repeatable",
+    )
+    parser.add_argument(
+        "--shot",
+        type=float,
+        action="append",
+        default=[],
+        metavar="SECONDS",
+        help="also capture that long after the first window, to <out>-<SECONDS>s.png; repeatable",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        help="the PNG (default: scratch/game-run/<id>.png); "
+        "with several runners, -1, -2 ... goes before its extension",
+    )
     parser.add_argument(
         "--copy", action="store_true", help="run on a copy of the player's config and prefixes"
     )
     parser.add_argument(
-        "--runner", type=Path, help="with --copy, the Wine binary every Windows game runs under"
+        "--runner",
+        type=Path,
+        action="append",
+        default=[],
+        help="with --copy, the Wine binary every Windows game runs under; one run for each",
+    )
+    parser.add_argument(
+        "--no-gog",
+        action="store_true",
+        help="with --copy, run a GOG game's program as an added .exe in a copy of the shared "
+        "prefix, which needs no GOG sign-in",
     )
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
     args = parser.parse_args(argv)
-    if args.runner is not None and not args.copy:
+    if args.runner and not args.copy:
         parser.error("--runner needs --copy: it would change the player's own pick")
-    if args.runner is not None and not args.runner.is_file():
-        parser.error(f"no Wine binary at {args.runner}")
+    if args.no_gog and not (args.copy and args.game.startswith("gog:")):
+        parser.error("--no-gog needs --copy and a gog: game")
+    for runner in args.runner:
+        if not runner.is_file():
+            parser.error(f"no Wine binary at {runner}")
     return args
 
 
-def _home(args: argparse.Namespace, sink: str) -> Home:
-    if not args.copy:
-        return RealHome()
-    return CopiedHome(WORK / "home", args.runner.resolve() if args.runner else None, sink)
+@contextlib.contextmanager
+def _copied_home(added: str) -> Iterator[CopiedHome]:
+    """A copy that goes with the run, as it holds the player's sign-ins."""
+    copy = CopiedHome(WORK / "home", added=added)
+    with silent_sink() as sink:
+        try:
+            copy.make()
+            yield replace(copy, sink=sink)
+        finally:
+            shutil.rmtree(copy.root, ignore_errors=True)
 
 
 def _launch(shell: HiddenShell, game: str, timeout: float = 60.0) -> float:
@@ -94,27 +150,30 @@ def _launch(shell: HiddenShell, game: str, timeout: float = 60.0) -> float:
         time.sleep(0.2)
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = _parse(argv)
-    if not args.opensu.is_file():
-        raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
-    name = args.game.replace(":", "-")
-    out = args.out or WORK / f"{name}.png"
-    log = WORK / f"{name}.log"
+def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
+    """One run; whether the game still ran when its screen was captured."""
+    log = out.with_suffix(".log")
     nested = HeadlessGamescope.beside(args.opensu, args.width, args.height)
-    quiet = silent_sink() if args.copy else contextlib.nullcontext("")
+    print(f"load {os.getloadavg()[0]:.1f}")
     with (
-        quiet as sink,
-        HiddenShell(args.opensu, _home(args, sink), log, nested=nested) as shell,
+        TestPad() if args.pad else contextlib.nullcontext() as pad,
+        HiddenShell(args.opensu, home, log, nested=nested) as shell,
     ):
         started = _launch(shell, args.game)
         shell.wait_for("gameId", args.game, timeout=60.0)
         shown = shell.wait_window(WINDOW_SECONDS)
         print(f"{shown[1]} shown after {shown[0] - started:.1f} s" if shown else "no window")
         opened = shown[0] if shown else time.monotonic()
-        for seconds, key in sorted(args.key):
+        acts = [(seconds, shell.press_in_game, key) for seconds, key in args.key]
+        if pad is not None:
+            acts += [(seconds, pad.press, control) for seconds, control in args.pad]
+        acts += [
+            (seconds, shell.screenshot, out.with_stem(f"{out.stem}-{seconds:g}s"))
+            for seconds in args.shot
+        ]
+        for seconds, act, what in sorted(acts, key=lambda each: each[0]):
             time.sleep(max(0.0, opened + seconds - time.monotonic()))
-            shell.press_in_game(key)
+            act(what)
         time.sleep(max(0.0, opened + args.wait - time.monotonic()))
         running = shell.state().get("gameId") == args.game
         if running:
@@ -124,8 +183,33 @@ def main(argv: list[str] | None = None) -> int:
     for line in log.read_text(errors="replace").splitlines():
         if LAUNCH_LINE.search(line):
             print(line)
-    if not running:
-        print(f"{args.game} was over before the capture; see {log}")
-        return 1
-    print(out)
-    return 0
+    print(out if running else f"{args.game} was over before the capture; see {log}")
+    return running
+
+
+def _play_in_copy(args: argparse.Namespace, out: Path) -> bool:
+    """A run for each runner in one copied home; whether the game lasted in all of them."""
+    lasted = True
+    added = args.game.removeprefix("gog:") if args.no_gog else ""
+    if added:
+        args.game = ADDED
+    with _copied_home(added) as home:
+        for number, runner in enumerate(args.runner or [None], 1):
+            shot = out.with_stem(f"{out.stem}-{number}") if len(args.runner) > 1 else out
+            print(f"-- {runner or 'the runner of the settings'}")
+            sound = shot.with_suffix(".s16")
+            with recorded(home.sink, sound):
+                picked = runner.absolute() if runner else None
+                lasted &= _play(args, replace(home, runner=picked), shot)
+            print(f"sound: {loudness(sound)}", flush=True)
+    return lasted
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parse(argv)
+    if not args.opensu.is_file():
+        raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
+    out = args.out or WORK / f"{args.game.replace(':', '-')}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    lasted = _play_in_copy(args, out) if args.copy else _play(args, RealHome(), out)
+    return 0 if lasted else 1
