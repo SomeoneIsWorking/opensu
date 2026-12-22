@@ -3,6 +3,7 @@ package io.github.someoneisworking.opensu;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.net.Uri;
@@ -17,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
 
 import java.io.File;
@@ -31,6 +33,8 @@ public final class ShellActivity extends LandscapeActivity {
     /** The LAN announcement and browsing while LAN is on, else null. */
     private LanDiscovery lan;
     private WifiHold wifiHold;
+    /** The manifest's android.hardware.vulkan.version. */
+    private static final int VULKAN_VERSION = 0x400003;
     private static final int PICK_FOLDER = 0x5af;
     /** The folder picker's answer until native code takes it: a tree URI, "" when cancelled. */
     private String pickedFolder;
@@ -38,6 +42,8 @@ public final class ShellActivity extends LandscapeActivity {
     private boolean menuRequested;
     /** The game opened the shell and nothing has come between them since. */
     private volatile boolean overGame;
+    /** This device cannot draw the shell, and NoGraphicsActivity says so. */
+    private volatile boolean undrawable;
     /** Pixels from the left edge whose touches are the shell's rather than the Back gesture's. */
     private int edgeTouch;
     private final Messenger runnerInbox = new Messenger(new Handler(Looper.getMainLooper(), message -> {
@@ -62,9 +68,42 @@ public final class ShellActivity extends LandscapeActivity {
         volume = new MusicVolume(this);
         documents = new DocumentTree(this);
         super.onCreate(savedInstanceState);
+        if (!drawsHere()) {
+            // Before onResume, so SDL has not started native main.
+            cannotDraw(null);
+            finish();
+            return;
+        }
         seeThrough(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getContentView().addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> excludeEdge(view));
+        }
+    }
+
+    /** The manifest's Vulkan is declared, or found: some boxes have it and do not declare it. */
+    private boolean drawsHere() {
+        if (RunnerEnvironment.withoutVulkan()) {
+            return false;
+        }
+        return getPackageManager().hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VULKAN_VERSION)
+                || SDLActivity.mBrokenLibraries || findsVulkanDevice();
+    }
+
+    /** libmain's: whether the Vulkan loader lists a device. */
+    private static native boolean findsVulkanDevice();
+
+    /** Says that openSU cannot draw here, and `reason` when a GPU failed to start. Any thread. */
+    public void cannotDraw(String reason) {
+        undrawable = true;
+        startActivity(new Intent(this, NoGraphicsActivity.class).putExtra(NoGraphicsActivity.EXTRA_REASON, reason));
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (undrawable) {
+            // SDL ends a second start in this process without a word.
+            System.exit(0);
         }
     }
 

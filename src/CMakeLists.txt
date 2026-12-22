@@ -58,7 +58,8 @@ add_subdirectory(browser)
 
 # On Android the shell is libmain.so, which SDL's Activity loads and enters at SDL_main.
 if(ANDROID)
-    add_library(opensu SHARED main.cpp)
+    add_library(opensu SHARED main.cpp android/shell_natives.cpp)
+    target_link_libraries(opensu PRIVATE opensu::android)
     set_target_properties(opensu PROPERTIES OUTPUT_NAME main)
 else()
     add_executable(opensu main.cpp)

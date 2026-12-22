@@ -52,6 +52,11 @@ final class RunnerEnvironment {
         return "1".equals(Os.getenv("OPENSU_TELEVISION"));
     }
 
+    /** OPENSU_NO_VULKAN: a test run on a device that has it stands for one that has not. */
+    static boolean withoutVulkan() {
+        return "1".equals(Os.getenv("OPENSU_NO_VULKAN"));
+    }
+
     private static void set(String entry) {
         int equals = entry.indexOf('=');
         if (equals <= 0) {

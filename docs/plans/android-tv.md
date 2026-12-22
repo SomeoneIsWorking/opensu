@@ -3,7 +3,7 @@ id: 371
 title: openSU runs as an Android TV app
 status: in-progress
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # openSU runs as an Android TV app
@@ -217,6 +217,9 @@ memory, OpenGL ES 2.0; `vkCreateInstance` succeeds and `vkEnumeratePhysicalDevic
 0.7.2-532 installed from its APK closes at once there (issue 423).
 
 openSU on this television needs a second renderer on OpenGL ES 2.0, which SDL's GPU API does not have. Not decided.
+
+**Waiting (2026-12-23)**: the user has set television aside. The television screenshots, Android TV as a form factor
+in the console and any further upload made for the television wait until they come back to it.
 
 Whether Play offers openSU to a television with Vulkan before the Android TV form factor is added is still unknown:
 Google asks for a TV screenshot before it can be, then reviews the app for televisions.

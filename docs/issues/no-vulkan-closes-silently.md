@@ -12,9 +12,18 @@ updated: 2026-12-23
 Reported 2026-12-23 on a Vestel television (Android 11, no Vulkan device; `docs/plans/android-tv.md`), 0.7.2-532
 installed from its APK.
 
-Likely path, from the code: creating the GPU device fails and the exception reaches `main` (`src/main.cpp`), which
-logs it and returns 1. The log is in the app's private folder, so the player only sees the app close.
+Cause: `ShellApp::openWindow` (`src/app/shell_app.cpp`) logs a GPU that does not start and returns false, `main`
+returns 1 and SDL finishes the Activity. The log is in the app's private folder, so the player only sees it close.
 
-Wanted: a screen that says why openSU cannot start here and closes on a press, drawn without the GPU: on Android
-a plain system view, before the native part starts when no Vulkan device is found. A desktop start that cannot open
-the GPU says it too.
+Fix, two checks that lead to one page, `NoGraphicsActivity`, plain system views in a process of its own:
+
+- Before native main: `ShellActivity.drawsHere` passes a device that declares Vulkan 1.0.3, and otherwise asks the
+  loader for a device (`android::findsVulkanDevice`). The television's loader makes an instance and lists none.
+- After it: `openWindow` calls `sayNoGraphics` with what the GPU said, for a device that is there and fails.
+
+OK on Close and Back both close it. A desktop start says it in a message box; a hidden run and the login session
+only log it.
+
+Check, with a debuggable APK: `OPENSU_NO_VULKAN=1` in `files/environment` for the first page, `SDL_GPU_DRIVER=none`
+for the second. No device or emulator without Vulkan was at hand, so the loader listing none is seen only on the
+television, by the test app of `docs/plans/android-tv.md`.

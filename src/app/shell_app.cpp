@@ -33,6 +33,7 @@
 #include "library/name_pick.hpp"
 #include "library/titles.hpp"
 #include "lucent/log.h"
+#include "no_graphics.hpp"
 #include "retro/save_paths.hpp"
 #include "retro_launch.hpp"
 #include "screen_orientation.hpp"
@@ -3265,6 +3266,10 @@ bool ShellApp::openWindow(const std::string& title, bool hidden) {
     } catch (const gpu2d::GpuError& error) {
         lucent::error("shell", "could not open a window: {}", error.what());
         window_.reset();
+        // The login session has no desktop to answer a box on.
+        if (!hidden && !settings_.loginSession) {
+            sayNoGraphics(error.what());
+        }
         return false;
     }
     gameScreen_.attach(*window_);

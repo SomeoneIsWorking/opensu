@@ -41,11 +41,11 @@ endif()
 # document tree picker there, on openSU's own card elsewhere.
 if(ANDROID)
     target_sources(opensu_app PRIVATE volume_detect_android.cpp system_folder_picker_android.cpp
-        content_insets_android.cpp screen_orientation_android.cpp)
+        content_insets_android.cpp screen_orientation_android.cpp no_graphics_android.cpp)
     target_link_libraries(opensu_app PRIVATE opensu::android)
 else()
     target_sources(opensu_app PRIVATE volume_detect_mixer.cpp system_folder_picker_none.cpp
-        content_insets_sdl.cpp screen_orientation_none.cpp)
+        content_insets_sdl.cpp screen_orientation_none.cpp no_graphics_sdl.cpp)
 endif()
 # How a game's exit status says it crashed: a signal on POSIX, an exception code on Windows.
 if(WIN32)
