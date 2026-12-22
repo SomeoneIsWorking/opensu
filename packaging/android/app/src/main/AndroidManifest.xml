@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- Vulkan 1.0.3 (1.3 would be 0x403000): SDL's GPU device and the runner's use core 1.0. -->
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="true" />
     <!-- Standalone emulators are found and opened by package. -->
     <queries>
@@ -16,7 +18,7 @@
         </intent>
     </queries>
     <application android:allowBackup="false" android:appCategory="game" android:hardwareAccelerated="true"
-                 android:extractNativeLibs="true"
+                 android:extractNativeLibs="true" android:banner="@drawable/banner"
                  android:enableOnBackInvokedCallback="false"
                  android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
                  android:label="@string/app_name" android:theme="@style/OpenSUTheme">
@@ -27,6 +29,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
         <!-- Its own task, so the shell comes to the front over the running game and sends it back. -->

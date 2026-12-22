@@ -1,5 +1,6 @@
 package io.github.someoneisworking.opensu;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
@@ -14,6 +15,7 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import org.libsdl.app.SDLSurface;
 
@@ -210,7 +212,16 @@ public final class ShellActivity extends LandscapeActivity {
             pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                     | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(pick, PICK_FOLDER);
+            try {
+                startActivityForResult(pick, PICK_FOLDER);
+            } catch (ActivityNotFoundException error) {
+                // Some TVs ship without Android's Files app.
+                Log.e("openSU", "this system has no folder picker: " + error.getMessage());
+                Toast.makeText(this, "This device has no folder picker", Toast.LENGTH_LONG).show();
+                synchronized (this) {
+                    pickedFolder = "";
+                }
+            }
         });
     }
 

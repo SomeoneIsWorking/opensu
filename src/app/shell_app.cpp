@@ -936,9 +936,15 @@ void ShellApp::handlePointer() {
     shell_.edgeGuide().follow(window_->fingers());
     // The phone's own navigation, not a keyboard: it leaves the touch controls up.
     if (window_->systemBack()) {
+        // A TV's Back has to end at the TV's own home screen, and a remote has no Guide button: on
+        // Home it opens the Guide menu, and there it leaves openSU.
+        const bool leaves = window_->television() && guideMenu_.inFront() && !guideMenu_.inGame();
         // A remote game has no use for it, as a game on the runner has none: it opens the menu.
         actOn(remoteHasControls() || relay_.forwarding() ? gamepad::Button::Guide
                                                          : gamepad::Button::B);
+        if (leaves) {
+            window_->lower();
+        }
     }
     // A remote game, or one on the stage, that hides its cursor locks the mouse: the window holds
     // it while the game has the controls, so its motion is sent; any menu over the game lets it go.

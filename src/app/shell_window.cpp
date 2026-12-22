@@ -10,6 +10,7 @@
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_system.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_touch.h>
 #include <SDL3/SDL_video.h>
@@ -22,6 +23,7 @@
 #include "display/window_size.hpp"
 #include "lucent/log.h"
 #include "sdl_keys.hpp"
+#include "title_safe.hpp"
 #include "touch/sdl_touch.hpp"
 
 namespace opensu::app {
@@ -105,7 +107,7 @@ SDL_GPUCommandBuffer* acquireCommands(SDL_GPUDevice& device) {
 
 ShellWindow::ShellWindow(const Options& options)
     : window_{windowOptions(options)}, canvas_{window_.device()}, hidden_{options.hidden},
-      scale_{scaleSource(options)} {
+      television_{SDL_IsTV()}, scale_{scaleSource(options)} {
     // A hidden window is the screen a tool names, whatever its size.
     if (!options.hidden) {
         sizeInDp(window_.window(), {.width = options.width, .height = options.height});
@@ -126,9 +128,9 @@ ShellWindow::ShellWindow(const Options& options)
     int height = 0;
     SDL_GetWindowSize(window_.window(), &width, &height);
     SDL_GetWindowSafeArea(window_.window(), &safe);
-    lucent::info("shell", "window {}x{}, safe area {}x{} at {},{}, {} screen keyboard", width,
+    lucent::info("shell", "window {}x{}, safe area {}x{} at {},{}, {} screen keyboard{}", width,
                  height, safe.w, safe.h, safe.x, safe.y,
-                 SDL_HasScreenKeyboardSupport() ? "a" : "no");
+                 SDL_HasScreenKeyboardSupport() ? "a" : "no", television_ ? ", a television" : "");
     if (!SDL_AddEventWatch(&ShellWindow::watchLifecycle, this)) {
         lucent::warn("shell", "returns to the foreground cannot be watched: {}", SDL_GetError());
     }
@@ -202,7 +204,8 @@ touch::WindowSurface ShellWindow::touchSurface() {
 }
 
 gpu2d::ui::Insets ShellWindow::contentInsets() const {
-    return app::contentInsets(window_.window());
+    const gpu2d::ui::Insets covered = app::contentInsets(window_.window());
+    return television_ ? titleSafe(covered, size()) : covered;
 }
 
 bool ShellWindow::hasScreenKeyboard() const noexcept {

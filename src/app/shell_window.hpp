@@ -161,8 +161,13 @@ class ShellWindow {
     [[nodiscard]] bool hasTouchscreen() const noexcept;
     /// The window as an on-screen pad covers it.
     [[nodiscard]] touch::WindowSurface touchSurface();
-    /// Pixels in from each edge the interface keeps clear of (`contentInsets`).
+    /// Pixels in from each edge the interface keeps clear of (`contentInsets`, on a television no
+    /// less than its title-safe margin: `titleSafe`).
     [[nodiscard]] gpu2d::ui::Insets contentInsets() const;
+    /// Whether this is an Android TV.
+    [[nodiscard]] bool television() const noexcept {
+        return television_;
+    }
     /// Whether the system has an on-screen keyboard (Android's) a text field can ask for.
     [[nodiscard]] bool hasScreenKeyboard() const noexcept;
     /// Takes typed text while `typing`, on the system's on-screen keyboard when `screenKeyboard`.
@@ -264,6 +269,8 @@ class ShellWindow {
     gpu2d::GpuWindow window_;
     gpu2d::Canvas canvas_;
     bool hidden_;
+    /// An Android TV, which may show less than the whole picture.
+    bool television_;
     std::optional<gpu2d::RenderTarget> offscreen_;
     input::KeyFrame keys_;
     std::vector<std::uint8_t> keysHeld_;

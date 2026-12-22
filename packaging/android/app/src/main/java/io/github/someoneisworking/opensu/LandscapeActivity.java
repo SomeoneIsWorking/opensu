@@ -1,6 +1,10 @@
 package io.github.someoneisworking.opensu;
 
 import android.content.pm.ActivityInfo;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+
+import org.libsdl.app.SDLControllerManager;
 
 import io.github.someoneisworking.android.AndroidActivity;
 
@@ -16,6 +20,31 @@ public abstract class LandscapeActivity extends AndroidActivity {
     @Override
     public void setOrientationBis(int width, int height, boolean resizable, String hint) {
         setRequestedOrientation(orientation);
+    }
+
+    /** A TV remote's Back is the system's Back; SDL would make Escape of it, a key games take. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK || !isAndroidTV() || !isRemote(event.getDevice())) {
+            return super.dispatchKeyEvent(event);
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            onNativeKeyDown(KeyEvent.KEYCODE_BACK);
+        } else if (event.getAction() == KeyEvent.ACTION_UP) {
+            onNativeKeyUp(KeyEvent.KEYCODE_BACK);
+        }
+        return true;
+    }
+
+    /** A device with a D-pad and no stick or hat, which SDL_TV_REMOTE_AS_JOYSTICK=0 makes keys. */
+    private static boolean isRemote(InputDevice device) {
+        if (device == null || !SDLControllerManager.isDeviceSDLJoystick(device.getId())) {
+            return false;
+        }
+        long axes = device.getMotionRanges().stream()
+                .filter(range -> (range.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0)
+                .count();
+        return axes < 2;
     }
 
     /** Where the shell rests; a turned game keeps its own until it ends. Any thread. */

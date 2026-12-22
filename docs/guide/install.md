@@ -100,6 +100,10 @@ controls that hide when a controller is used and come back at a touch (Touch con
 emulators that are installed are started by intent with the game. Steam, Epic, GOG and the sign-in
 extension are not on Android.
 
+On Android TV openSU has its banner in the home screen's apps. The remote's arrows move, its Select
+button confirms and Back goes back, or opens the Guide menu in a game; a gamepad works as everywhere. The TV
+needs Vulkan and a 64-bit Android. Adding a ROM folder needs Android's Files app, which some TVs lack.
+
 ## Where openSU keeps your files
 
 | | Settings and data | Cache |

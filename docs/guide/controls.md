@@ -29,6 +29,10 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M, or the device's own volume and mute keys | Volume up / down / mute |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
 
+On Android TV the remote's arrows are the D-pad, its Select button is A and Back is B: on Home it
+opens the Guide menu, Back there leaves openSU for the TV's home screen, and in a game it opens the
+Guide menu.
+
 Guide › Power › Minimise openSU puts openSU's window away so the desktop shows, a running game
 kept running; Quit openSU closes openSU, asking first. As the login session Power has Switch to
 desktop instead of both. openSU also closes the way your system closes an app (Alt+F4, ⌘Q on a Mac, the

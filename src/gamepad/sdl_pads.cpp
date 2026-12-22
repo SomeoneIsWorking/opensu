@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_system.h>
 
 #include <algorithm>
 #include <cmath>
@@ -138,6 +139,10 @@ SdlPads::SdlPads(bool reads) : reads_{reads} {
     }
     // The shell is lowered behind a running game and still hears the Guide button.
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    // A television's remote is keys: as a pad its Back would be the Select button.
+    if (SDL_IsTV()) {
+        SDL_SetHint(SDL_HINT_TV_REMOTE_AS_JOYSTICK, "0");
+    }
     // Added first: the subsystem announces the pads already connected as it starts.
     if (!SDL_AddEventWatch(watch, this)) {
         throw std::runtime_error{std::string{"cannot watch SDL's events: "} + SDL_GetError()};

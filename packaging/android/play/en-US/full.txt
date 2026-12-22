@@ -1,0 +1,18 @@
+openSU puts your game library on one screen made for a gamepad, a TV remote or touch.
+
+PLAY FROM YOUR PC
+Pair with openSU on a Linux PC on the same network with a six-digit code. The PC's games appear on this device; pick one and it streams here, with your controller, picture and sound over your own network. Nothing passes through a server.
+
+YOUR OWN GAMES
+Pick the folders your game files are in and openSU lists them by console, with covers and details. Games start in the emulator apps you have installed. openSU is not an emulator and comes with no games.
+
+MADE FOR THE SOFA
+Everything is reached with a D-pad, a confirm button and Back. Large tiles, a dock for Home and Library, search, folders and favourites, and themes that change colours, console art and sounds.
+
+FOR ONE PERSON OR MORE
+Player profiles keep saves apart. Paired devices share games and saves over the local network.
+
+WHAT YOU NEED
+Remote play needs openSU on a Linux PC, free from its GitHub page, and a good local network. Your own games need an emulator app for their console and game files you own.
+
+openSU is free and open source under the MIT licence, with no ads and no account.

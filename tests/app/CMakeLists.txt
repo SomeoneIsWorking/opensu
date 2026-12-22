@@ -290,6 +290,11 @@ target_link_libraries(edge_touch_test PRIVATE opensu::app)
 opensu_warnings(edge_touch_test)
 add_test(NAME edge_touch COMMAND edge_touch_test)
 
+add_executable(title_safe_test title_safe_test.cpp)
+target_link_libraries(title_safe_test PRIVATE opensu::app)
+opensu_warnings(title_safe_test)
+add_test(NAME title_safe COMMAND title_safe_test)
+
 add_executable(loop_rest_test loop_rest_test.cpp)
 target_link_libraries(loop_rest_test PRIVATE opensu::app)
 opensu_warnings(loop_rest_test)

@@ -3,47 +3,159 @@ id: 371
 title: openSU runs as an Android TV app
 status: in-progress
 created: 2026-12-19
+updated: 2026-12-22
 ---
 
 # openSU runs as an Android TV app
 
 Asked 2026-12-19 (Fedora): the user installed openSU on their TV from Google Play, which avoids adb, and
-wants openSU made properly compatible with Android TV.
+wants openSU made properly compatible with Android TV. Started 2026-12-22 at the user's word, the
+Google Play part included.
 
-Started 2026-12-22 at the user's word, the Google Play part included. Later that day the user
-settled that openSU is not on Google Play yet and that putting it there, from creating the app on, is this
-plan's work. Read the same day: the Play
-Developer API answers "Package not found" for `io.github.someoneisworking.opensu` on the account the
-tools use, so whether the console holds the app at all comes first.
+Later on 2026-12-22 the user settled that openSU is not on Google Play yet and that putting it there,
+from creating the app on, is this plan's work.
 
-## What blocks it today
+## The app on a TV
 
-- `packaging/android/app/src/main/AndroidManifest.xml`: `ShellActivity` has only the `LAUNCHER`
-  category, so the TV home screen shows no tile; the app has no `android:banner`.
-- `android.hardware.vulkan.version` `0x400003` (Vulkan 1.3) is `required="true"`. Many TV SoCs (Amlogic,
-  MediaTek) ship Vulkan 1.1 or none; Play filters those TVs out and the shell cannot start on them.
-- `REQUEST_INSTALL_PACKAGES` needs its declared purpose in Play Console for the TV listing too.
-- Touch and gamepad are already optional (`required="false"`).
+- **Home screen.** `ShellActivity` has `LEANBACK_LAUNCHER` beside `LAUNCHER`; the application's
+  `android:banner` is openSU's mark and name (320x180 at xhdpi, 640x360 at xxxhdpi), drawn by
+  `tools.package.android.art` from `assets/icons/opensu-app.svg` and Cal Sans. `port-assets` has no TV
+  banner frame, and a mark with a name beside it needs none. Leanback, touch and gamepad are optional.
+- **Remote.** Android reports many remotes as a D-pad device, which SDL opens as a gamepad: Back became the
+  pad's Select button and the remote took a player's place. On a television `SdlPads` sets
+  `SDL_TV_REMOTE_AS_JOYSTICK` to 0, so a device with fewer than two axes and no hat is keys: the arrows,
+  and Select as Enter, confirm. `LandscapeActivity.dispatchKeyEvent` sends such a remote's Back as
+  Android's Back, which is back in the shell and the Guide menu in a game; SDL alone would make it
+  Escape, a key games take. A remote has no Guide button, so Back on openSU's Home opens the Guide menu, as
+  everywhere, and Back in that menu leaves for the TV's home screen (TV-DB). Home never reaches an app. A gamepad with sticks or a hat stays a gamepad;
+  one with neither works as keys on a TV.
+- **Screen.** `titleSafe` keeps 5% clear at every edge on a television (`ShellWindow::contentInsets`); the
+  background still fills the screen. `sensorLandscape` was there.
+- **No folder picker.** Some TVs ship without Android's Files app, where Add a ROM folder crashed the
+  shell; it now says that the device has no folder picker. ROMs cannot be added on such a TV.
 
-## Design
+What counts as a television is SDL's `SDL_IsTV`: the television UI mode and a few boxes that hide it.
 
-1. Manifest: `android.intent.category.LEANBACK_LAUNCHER` on `ShellActivity` beside `LAUNCHER`;
-   `android:banner` on the application, a 320×180 `xhdpi` banner drawn from the openSU mark (from
-   `port-assets` if it has a TV banner frame, else added there); `android.software.leanback`
-   `required="false"` so phones still install it.
-2. Renderer floor: the shell's GPU path states the lowest Vulkan it needs; where the device has less,
-   it falls back to the GLES path if the shell has one, else the requirement stays and the plan records
-   which TVs are excluded. Decided by reading the renderer owner, not by lowering the number.
-3. Input: a TV remote's D-pad, Select (`KEYCODE_DPAD_CENTER`) and Back reach the shell as the menu's
-   directions, confirm and back (`input` owner), and Home/Menu keys are left to the system. A gamepad
-   paired to the TV keeps working as now.
-4. Screen: the TV is landscape only and has overscan-safe margins; `sensorLandscape` stays, and the
-   shell keeps its content inside the 5% title-safe area on a TV (`uiMode` television).
-5. Play Console (`play-console` skill): add the Android TV form factor, its screenshots (1920×1080) and
-   banner, and send it through TV review on the internal track first.
+## The Vulkan floor
+
+The manifest's `0x400003` is Vulkan **1.0.3**, not 1.3 (`0x403000`): the encoding is major << 22, minor
+<< 12, patch. The MatePad reports `0x401000` for
+its Vulkan 1.1. So Play would not filter out Vulkan 1.1 TVs, and the number stays, for this reason in the code:
+
+- SDL's GPU device asks for an instance of Vulkan 1.0 unless given options (`SDL_gpu_vulkan.c`,
+  `VULKAN_INTERNAL_CreateInstance`), with `VK_KHR_swapchain` and `VK_KHR_maintenance1`. gpu2d gives options
+  only for DMA-BUF import, which the Android SDL does not have.
+- The runner asks for a 1.1 instance, which the loader of Android 9 (the least openSU installs on) has,
+  and calls only 1.0 functions on its device. A core that negotiates its own device may need more.
+- Frame generation needs Vulkan 1.1 and is offered only where it is found.
+
+There is no GLES path: a TV without Vulkan cannot run openSU, and Play does not offer it there.
+
+**Still excluded at run time.** SDL also demands `depthClamp`, `shaderClipDistance`,
+`drawIndirectFirstInstance` and `samplerAnisotropy` unless told otherwise, and refuses the GPU when one is
+missing; SDL's own documentation names this as what keeps some Android devices out. gpu2d uses none of
+them and does not turn them off. The fix is in gpu2d (`openDevice` sets the four
+`SDL_PROP_GPU_DEVICE_CREATE_FEATURE_*` properties false, `PipelineSet::get` sets `enable_depth_clip`, which
+SDL then requires) with a pin bump here. Not landed.
+
+## The Google Play build
+
+`tools.package.android build --store play` makes `openSU-<version>-play.aab`. The store is one Gradle
+product flavor, `direct` (GitHub's APK, the default) or `play`:
+
+| | direct | play |
+| --- | --- | --- |
+| Updates | openSU's own (`src/direct`: `SelfUpdate`, its receiver) | Google Play; no updater, no release check (`updatesItself` false, so no `PackageInstaller`) |
+| `REQUEST_INSTALL_PACKAGES` | yes | no |
+| Target API | 35 | 36 |
+| File | APK | app bundle |
+
+The tool refuses a bundle that lacks a library, an asset, the leanback entries or the banner, whose
+manifest has the install permission or the update receiver, whose libraries are not aligned for 16 KB
+pages, or that the release key did not sign.
+
+### Policy (Google's pages, read 2026-12-22)
+
+- **Self-update**: an app from Play "may not modify, replace, or update itself using any method other than
+  Google Play's update mechanism" ([Device and Network
+  Abuse](https://support.google.com/googleplay/android-developer/answer/16273414)). Settled by the flavor.
+- **`REQUEST_INSTALL_PACKAGES`** is for apps whose main purpose is sending, receiving or installing
+  packages ([its policy](https://support.google.com/googleplay/android-developer/answer/12085295)); openSU's
+  is not. Settled by the flavor; no declaration is needed.
+- **Cores**: the same Device and Network Abuse page: an app "may not download executable code (such as dex,
+  JAR, .so files) from a source other than Google Play". A libretro core from the buildbot is such a file.
+  **Open, see below; the bundle still downloads cores and must not be uploaded before it is settled.**
+- **Lua plugins** are interpreted code, which that page allows as long as it cannot be used to break
+  Play's policies.
+- **Target API**: 36 for new apps, 34 for TV apps
+  ([requirement](https://developer.android.com/google/play/requirements/target-sdk)). One bundle serves
+  phones and TVs, so 36.
+- **TV quality** ([list](https://developer.android.com/docs/quality-guidelines/tv-app-quality)): an app bundle
+  (TV-G1), the name in the banner (TV-BN), nothing cut off at the edges (TV-OV), everything reachable by
+  D-pad (TV-DP), no need for a Menu button (TV-DM), Back leading to the TV's home screen (TV-DB).
+  TV-G6: since 2026-08-01 TV apps "must support both 32- and 64-bit architectures" and 16 KB pages.
+  **openSU has no 32-bit build (armeabi-v7a)**, and a TV whose Android is 32-bit cannot install it at all.
+- **Production**: a personal account made after 2023-11-13 needs 12 testers in a closed test for 14 days
+  first ([requirement](https://support.google.com/googleplay/android-developer/answer/14151465)). Internal
+  testing does not.
+
+### Decisions for the user
+
+1. **Cores in the Play build.**
+   - A. No built-in cores: remote play from a PC, and installed emulator apps. Keeps the rule that openSU
+     ships no core, needs the least work, and is what most TVs are fast enough for.
+   - B. Cores delivered by Play as on-demand feature modules. Allowed by the policy, but openSU then
+     distributes each core under its licence (many GPL, some noncommercial), against that rule.
+   - C. No Play build: the APK from GitHub only.
+
+   Recommended: A. The listing text is written for it. The switch belongs in the same flavor.
+2. **App signing key.** With Google's key a Play install and a GitHub APK cannot replace each other. Giving
+   Play the existing release key keeps them one app. Recommended: the existing key, chosen when the app is
+   created; it cannot be undone later.
+3. **32-bit.** An armeabi-v7a build (android-port prefix, gpu2d, PyroWave, librashader, the runner) for TV-G6
+   and 32-bit TVs. Recommended before the TV form factor is sent for review.
+
+## Google Play's side
+
+Read 2026-12-22, nothing changed: the console's account lists three apps, Nebula Reset, Tazoru and Devoid.
+openSU is not among them, the Developer API answers "Package not found", and
+`play.google.com/store/apps/details?id=io.github.someoneisworking.opensu` is 404. So **openSU has never been
+on Google Play under this account**, and what the TV has did not come from there: the user says which app or
+store it was.
+
+Ready in `packaging/android/play/`: `icon.png` (512x512), `feature-graphic.png` (1024x500), `tv-banner.png`
+(1280x720) and `en-US/` (title, short and full description, for option A).
+
+Screenshots still to take, 1920x1080, on a television UI with the Play build, showing only homebrew or
+public domain games:
+
+1. Home with a row of games.
+2. Library with its console tiles.
+3. A game's details page.
+4. A paired PC's games.
+5. A remote game with the Guide menu over it.
+6. Settings.
+
+Phones need at least two of their own.
+
+Steps, each only at the user's word:
+
+```sh
+play_console.py start; play_console.py open - app-list      # Create app: openSU, English (US), Game, Free
+# add "io.github.someoneisworking.opensu": "<app id from the URL>" to ~/.config/play-console/account.json
+uv run --directory build/agent-src --frozen python -m tools.package.android build --store play --build-dir ../android
+play_api.py upload io.github.someoneisworking.opensu build/android/out/openSU-<version>-play.aab \
+    --track internal --name "<version>" --notes "First build for Google Play."
+play_api.py set-listing io.github.someoneisworking.opensu --language en-US --title openSU \
+    --short "$(cat packaging/android/play/en-US/short.txt)" --full packaging/android/play/en-US/full.txt
+play_console.py open io.github.someoneisworking.opensu store-listings/default/edit   # graphics, screenshots
+play_console.py open io.github.someoneisworking.opensu app-content/overview          # declarations
+play_console.py open io.github.someoneisworking.opensu advanced-distribution         # add Android TV
+play_console.py join-link io.github.someoneisworking.opensu                          # opened once per tester
+```
 
 ## Check
 
 On the user's TV: openSU's banner on the home screen's app row, the shell opens, the remote moves
 through Home, Library and Settings and starts a game, Back leaves each screen, and an update arrives
-from Play.
+from Play. No Android TV emulator image is on the Fedora machine (only the phone image folder, empty).
