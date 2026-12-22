@@ -273,7 +273,7 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     /// Points focus at `index`, restarting the focus scale and bringing it into view.
     void focusOn(std::size_t index, int dx);
     void startEntrance();
-    void drawGrid(Canvas& canvas);
+    void drawGrid(Canvas& canvas, Colour ring);
     /// The XMB's or the Carousel's tiles, titles and scroll bar.
     void drawRail(gpu2d::ui::Painter& painter);
     /// The list's rows, scroll bar and the focused tile's details pane.

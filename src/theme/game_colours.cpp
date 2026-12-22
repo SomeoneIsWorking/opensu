@@ -12,8 +12,14 @@ namespace {
 constexpr float leastSaturation = 0.6f;
 constexpr float leastLightness = 0.48f;
 constexpr float mostLightness = 0.62f;
-/// How far round the wheel the second accent goes when the art has one colour.
+/// How far round the wheel the second accent goes when the art has one colour; a warm one goes
+/// back towards red.
 constexpr float secondTurn = 1.0f / 9.0f;
+constexpr float warmest = 20.0f / 360.0f;
+/// The yellows, which turn olive once dark enough for white words; a hue there goes to the nearer
+/// side, amber or green.
+constexpr float amber = 42.0f / 360.0f;
+constexpr float green = 110.0f / 360.0f;
 /// How much of the accents the ground, its washes and a chosen tab take.
 constexpr float groundShare = 0.05f;
 constexpr float lightWashShare = 0.3f;
@@ -59,10 +65,22 @@ Colour colourOf(const Hsl& hsl) noexcept {
     return Colour{channel(0.0f), channel(8.0f), channel(4.0f), 255};
 }
 
+float clearOfOlive(float hue) noexcept {
+    if (hue <= amber || hue >= green) {
+        return hue;
+    }
+    return hue - amber < green - hue ? amber : green;
+}
+
+float turnFor(Colour colour) noexcept {
+    const float hue = hslOf(colour).hue;
+    return hue > warmest && hue < green ? -secondTurn : secondTurn;
+}
+
 /// `colour` as an accent, its hue turned by `turn` of the wheel.
 Colour vivid(Colour colour, float turn) noexcept {
     Hsl hsl = hslOf(colour);
-    hsl.hue = std::fmod(hsl.hue + turn, 1.0f);
+    hsl.hue = clearOfOlive(std::fmod(hsl.hue + turn + 1.0f, 1.0f));
     hsl.saturation = std::clamp(hsl.saturation, leastSaturation, 1.0f);
     hsl.lightness = std::clamp(hsl.lightness, leastLightness, mostLightness);
     return colourOf(hsl);
@@ -77,7 +95,8 @@ Colour tinted(Colour ground, Colour accent, float share, const Palette& palette)
 
 Palette inGameColours(const Palette& palette, const GameColours& game) noexcept {
     const Colour first = vivid(game.first, 0.0f);
-    const Colour second = vivid(game.second, game.first == game.second ? secondTurn : 0.0f);
+    const Colour second =
+        vivid(game.second, game.first == game.second ? turnFor(game.first) : 0.0f);
     const float wash = luminance(palette.groundTop) < 0.5f ? darkWashShare : lightWashShare;
     Palette out = palette;
     out.accent = first;

@@ -42,9 +42,10 @@ the drawing is gpu2d's (`ui::Palette`, `RowLook::Grouped`, `Ground`, `Mark::chip
   sliders, which hold no words, keep the drawn cyan.
 - Rows that follow one another share a card on the ground's wash; Settings' tabs have coloured chips.
 - A game's menu is headed by its wide art, else its cover, else the accent; every entry has an icon.
-- Colour from the game (Settings, Appearance; on) in iiSU and iiSU Dark; Channels and a player's theme
-  with its own accent keep theirs. The colours are read once as the art is decoded, and the palette
+- Colour from the game (Settings, Appearance; on) in the four shipped themes; a player's theme with its
+  own accent keeps it unless it sets `gameColours`. The colours are read once as the art is decoded, and the palette
   fades to them once the focus has rested.
+- The page dots of Pages mode light in the accent, not green.
 - Add is a dashed outline with a plus, in the grid and in rails, under every theme.
 - The volume bar, the mapping card and the on-screen keyboard take the same accent.
 

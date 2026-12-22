@@ -87,7 +87,8 @@ left and bottom right corners. A theme written before them states none, so its o
 The image loader reads two colours off each picture as it decodes it (gpu2d `image::swatchOf`), so a
 frame never does. `ui::Shell::tint` gives `GameTint` those of the focused tile; once the focus has rested
 180 ms the palette fades there in 280 ms and is then still. The accent, focus fill, ring, value ink,
-chosen tab, ground and wash change; the inks, cards and tiles stay the theme's. Whatever the art, body
+chosen tab, ground and wash change; the inks, cards and tiles stay the theme's,
+but for the `channel` style's focus outline. All four shipped themes take part. Whatever the art, body
 text keeps 4.5:1 (`theme::readable`). Gray art, and tiles that are no game, take the theme's own colours.
 
 ### The page

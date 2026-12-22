@@ -325,6 +325,11 @@ void soundFilesStayInTheFolder(const fs::path& root) {
     expect(channels != nullptr && !channels->music.empty() &&
                soundFile(*channels, "navigation.ogg", error).has_value(),
            "Channels brings its own cues and its music: " + error);
+    for (const char* id : {"glass", "glass-dark", "channels", "channels-dark"}) {
+        const std::shared_ptr<const InterfaceTheme> theme = shipped.open(id, error);
+        expect(theme != nullptr && theme->gameColours,
+               std::string{id} + " takes the colours of the focused game");
+    }
 }
 
 } // namespace

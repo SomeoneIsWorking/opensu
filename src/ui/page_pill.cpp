@@ -17,9 +17,8 @@ constexpr Colour darkOuterStroke{0xFF, 0xFF, 0xFF, 0x66};
 constexpr Colour lightOuterStroke{0xFF, 0xFF, 0xFF, 0xF2};
 constexpr Colour darkInnerStroke{0xFF, 0xFF, 0xFF, 0x24};
 constexpr Colour lightInnerStroke{0xFF, 0xFF, 0xFF, 0xDF};
-// iiSU wf7.l: lime active dot with a green halo.
-constexpr Colour activeDot{0x7C, 0xFF, 0x4F, 0xFF};
-constexpr Colour halo{0xB8, 0xFF, 0x8A, 0x55};
+/// The halo round the active dot, as a share of its colour.
+constexpr float haloShare = 0.33f;
 constexpr Colour darkInactiveDot{0xFF, 0xFF, 0xFF, 0x78};
 constexpr Colour lightInactiveDot{0x4D, 0x46, 0x55, 0x84};
 
@@ -31,10 +30,12 @@ VertexColour flat(Colour colour) {
 
 } // namespace
 
-void PagePillPainter::paint(Canvas& canvas, const PagePill& pill, float dp, bool dark) const {
+void PagePillPainter::paint(Canvas& canvas, const PagePill& pill, float dp,
+                            const Look& look) const {
     if (pill.dots.empty()) {
         return;
     }
+    const bool dark = look.dark;
     const float radius = pill.body.height * 0.5f;
     const RoundRect shape{pill.body, radius};
     for (const auto& [offset, colour] : {std::pair{2.0f, nearShadow}, std::pair{3.6f, farShadow}}) {
@@ -54,10 +55,11 @@ void PagePillPainter::paint(Canvas& canvas, const PagePill& pill, float dp, bool
 
     for (const PageDot& dot : pill.dots) {
         if (dot.active) {
-            canvas.fillCircle(Point{dot.x, dot.y}, pill.haloRadius, halo);
+            canvas.fillCircle(Point{dot.x, dot.y}, pill.haloRadius,
+                              withAlpha(look.active, haloShare));
         }
         canvas.fillCircle(Point{dot.x, dot.y}, dot.radius,
-                          dot.active ? activeDot : (dark ? darkInactiveDot : lightInactiveDot));
+                          dot.active ? look.active : (dark ? darkInactiveDot : lightInactiveDot));
     }
 }
 

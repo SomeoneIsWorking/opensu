@@ -38,6 +38,17 @@ void fadesOnceTheFocusRests() {
     expect(!tint.step(there + 1s), "and is still from there on");
 }
 
+void sepiaArtGivesNoOlive() {
+    constexpr opensu::theme::Colour sand{0xC8, 0xAE, 0x4C, 255};
+    const Palette warm = opensu::theme::inGameColours(Palette{}, GameColours{sand, sand});
+    for (const opensu::theme::Colour each :
+         {warm.accent, warm.accentEnd, warm.focusFill, warm.focusFillEnd}) {
+        expect(each.r > each.g && static_cast<float>(each.r - each.b) * 0.72f >=
+                                      static_cast<float>(each.g - each.b),
+               "sand coloured art gives amber and orange, not olive");
+    }
+}
+
 void passesTheGamesInBetween() {
     const Palette own;
     GameTint tint;
@@ -73,6 +84,7 @@ void goesBackToTheTheme() {
 } // namespace
 
 int main() try {
+    sepiaArtGivesNoOlive();
     fadesOnceTheFocusRests();
     passesTheGamesInBetween();
     goesBackToTheTheme();

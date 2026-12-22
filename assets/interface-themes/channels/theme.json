@@ -13,10 +13,12 @@
     "inkMuted": "#5F656F",
     "inkFaint": "#666C76",
     "accent": "#34B4E4",
+    "accentEnd": "#7C5CF6",
     "onAccent": "#FFFFFF",
     "track": "#C9CED5",
     "focusRing": "#34B4E4",
-    "focusFill": "#147BA6",
+    "focusFill": "#057DB4",
+    "focusFillEnd": "#7857F2",
     "onFocus": "#FFFFFF",
     "accentInk": "#136F96",
     "washStart": "#D8EEF9",
@@ -28,6 +30,7 @@
     "groundDots": false,
     "chromeInk": "#6B717A"
   },
+  "gameColours": true,
   "type": { "face": "Nunito-Bold.ttf" },
   "shape": { "radius": 16, "smallRadius": 12, "focusRing": 2.6 },
   "tiles": {

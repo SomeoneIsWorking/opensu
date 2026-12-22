@@ -845,7 +845,7 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
     return visual;
 }
 
-void HomeGrid::drawGrid(Canvas& canvas) {
+void HomeGrid::drawGrid(Canvas& canvas, Colour ring) {
     // iiSU nx2.d: unfocused tiles first, the focused tile last, over its neighbours.
     const SlotRange seen = layout_.visibleSlots(scroll(), static_cast<float>(frame_.width));
     const std::size_t focused = focus_.index();
@@ -887,7 +887,10 @@ void HomeGrid::drawGrid(Canvas& canvas) {
         }
         return;
     }
-    const TileVisual visual = visualFor(focused, layout_.canvasRect(focused, scroll()));
+    TileVisual visual = visualFor(focused, layout_.canvasRect(focused, scroll()));
+    if (tokenOf(ring) != tokens_.palette.focusRing) {
+        visual.outline = ring;
+    }
     if (!intersectsCanvas(visual.rect, frame_.width, frame_.height)) {
         return;
     }
@@ -1160,12 +1163,14 @@ void HomeGrid::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
         drawRail(painter);
         return;
     }
-    drawGrid(canvas);
+    drawGrid(canvas, painter.theme.colours.focusRing);
     gpu2d::ui::paintScrollBar(
         painter, onCanvas(layout_.scrollTrack()),
         gpu2d::ui::ScrollSpan{layout_.viewportWidth(), scroll(), layout_.maxScroll()});
     if (pageControls_) {
-        pillPainter_.paint(canvas, layout_.pagePill(page_), frame_.dp, chromeDark(tokens_.palette));
+        pillPainter_.paint(canvas, layout_.pagePill(page_), frame_.dp,
+                           PagePillPainter::Look{.dark = chromeDark(tokens_.palette),
+                                                 .active = painter.theme.colours.accentInk});
         arrowPainter_.paint(canvas, layout_.pageArrows(page_), chromeDark(tokens_.palette));
     }
 }

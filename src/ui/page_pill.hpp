@@ -8,9 +8,15 @@ namespace opensu::ui {
 
 class PagePillPainter {
   public:
-    /// Draws `pill` in the dark or light chrome variant; `dp` is pixels per dp. Nothing is drawn
-    /// for a pill with no dots.
-    void paint(Canvas& canvas, const PagePill& pill, float dp, bool dark) const;
+    struct Look {
+        /// The dark or light chrome variant.
+        bool dark{false};
+        /// The dot of the page shown.
+        Colour active;
+    };
+
+    /// Draws `pill`; `dp` is pixels per dp. Nothing is drawn for a pill with no dots.
+    void paint(Canvas& canvas, const PagePill& pill, float dp, const Look& look) const;
 };
 
 } // namespace opensu::ui

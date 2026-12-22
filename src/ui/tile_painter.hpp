@@ -104,6 +104,8 @@ struct TileVisual {
     double seconds{0.0};
 
     /// Every field above folded into one number: two visuals that draw alike have the same one.
+    /// The `channel` style's focus outline in a game's colours; unset, the theme's.
+    std::optional<Colour> outline;
     [[nodiscard]] std::uint64_t fingerprint() const noexcept;
 };
 
@@ -133,7 +135,9 @@ class TilePainter {
     void paintShadow(Canvas& canvas, const TileGeometry& geometry, const ChromeVariant& variant,
                      float alpha) const;
     /// The `channel` style's focus: an accent outline just outside `body`, a soft glow round it.
-    void paintOutline(Canvas& canvas, const RoundRect& body, float stroke, float alpha) const;
+    void paintOutline(Canvas& canvas, const RoundRect& body, float stroke, Colour focus) const;
+    /// The colour of `tile`'s focus outline.
+    [[nodiscard]] Colour outlineOf(const TileVisual& tile) const;
     struct Ring {
         float inset;
         float degrees;

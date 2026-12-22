@@ -224,6 +224,8 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
     for (const std::string_view each : {console, title, caption, runnerLetters}) {
         fold.add(each);
     }
+    fold.add(outline.has_value());
+    fold.add(outline.value_or(Colour{}));
     fold.add(kind);
     fold.add(logo);
     fold.add(runner);
@@ -320,7 +322,7 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
         return edge;
     });
     if (tile.focused) {
-        paintOutline(canvas, body, stroke, alpha);
+        paintOutline(canvas, body, stroke, outlineOf(tile));
     }
 }
 
@@ -333,16 +335,19 @@ void TilePainter::paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeo
                  withAlpha(accentInk_, tile.alpha * dashAlpha));
     paintBlock(canvas, tile, geometry.content, accentInk_);
     if (tile.focused && tiles_.style == theme::TileStyle::Channel) {
-        paintOutline(canvas, edge, std::max(geometry.outerStroke, 1.0f), tile.alpha);
+        paintOutline(canvas, edge, std::max(geometry.outerStroke, 1.0f), outlineOf(tile));
     }
 }
 
+Colour TilePainter::outlineOf(const TileVisual& tile) const {
+    return withAlpha(tile.outline.value_or(colourOf(tiles_.focus)), tile.alpha);
+}
+
 void TilePainter::paintOutline(Canvas& canvas, const RoundRect& body, float stroke,
-                               float alpha) const {
+                               Colour focus) const {
     const float width = 1.8f * stroke;
     const RoundRect ring = body.grown(1.2f * stroke + 0.5f * width);
     const RoundRect reach = ring.grown(4.0f * width);
-    const Colour focus = withAlpha(colourOf(tiles_.focus), alpha);
     strokeSoft(canvas, ring, 3.0f * width, 2.0f * width, reach, [focus](Point, float) {
         return withAlpha(focus, 0.3f);
     });

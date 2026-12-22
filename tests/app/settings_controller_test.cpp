@@ -1873,7 +1873,7 @@ void interfaceThemeIsChosen(const fs::path& root) {
     const fs::path own = rig.config.home / "interface-themes";
     fs::create_directories(own / "mine");
     std::ofstream{own / "mine" / "theme.json"}
-        << R"({"format": 1, "name": "Mine", "note": "ours"})";
+        << R"({"format": 1, "name": "Mine", "note": "ours", "palette": {"accent": "#F0C020"}})";
     fs::create_directories(own / "broken");
     std::ofstream{own / "broken" / "theme.json"} << R"({"format": 1, "name": "Broken", "x": 1})";
     rig.controller.open();
@@ -1903,8 +1903,9 @@ void interfaceThemeIsChosen(const fs::path& root) {
                rig.themeChanges == changes + 1,
            "Colour from the game turns off, at once and on disk");
     rig.preferences.values().gameColours = true;
-    rig.preferences.values().interfaceTheme = "channels";
-    expect(!rig.interfaceThemeSettings.gameColours(), "Channels keeps its own colours");
+    rig.preferences.values().interfaceTheme = "user/mine";
+    expect(!rig.interfaceThemeSettings.gameColours(),
+           "a player's theme with its own accent keeps its colours");
 }
 
 /// Settings > Audio: Interface sounds offer the theme's, openSU's three sets, and iiSU's only
