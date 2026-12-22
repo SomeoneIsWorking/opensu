@@ -42,6 +42,20 @@ void theDrawingsPlaces() {
            "the one passed is gone");
 }
 
+void rowsAtRestStandAsCloseAsTheFirst() {
+    const ShowcaseLayout layout =
+        laidOut(800.0f, 1280.0f, 1.5f, {{.count = 9}, {.count = 9}, {.count = 9}, {.count = 9}});
+    const auto gap = [&layout](std::size_t line, float at) {
+        const ShowcaseLayout::Place above = layout.place(line, at);
+        return layout.place(line + 1, at).titleY - (above.titleY + ShowcaseLayout::titleRise) -
+               above.coverHeight;
+    };
+    near(gap(1, 0.0f), gap(0, 0.0f), "the third row under the second as that under the first");
+    near(gap(2, 0.0f), gap(0, 0.0f), "and the fourth");
+    near(gap(2, 1.0f), gap(0, 0.0f), "wherever the focus is");
+    near(layout.place(3, 3.0f).titleY, layout.rowsTop(), "the last comes to the first one's place");
+}
+
 void aRowScrollsNoFurtherThanItTakes() {
     const ShowcaseLayout layout = laidOut(1280.0f, 800.0f, 1.5f, {{.count = 12}});
     const auto& line = layout.lines().front();
@@ -104,6 +118,7 @@ void aCutoutIsKeptClearOf() {
 
 int main() try {
     theDrawingsPlaces();
+    rowsAtRestStandAsCloseAsTheFirst();
     aRowScrollsNoFurtherThanItTakes();
     aPageOfOneKindWraps();
     everyWindowShowsTheWordsAndARow();

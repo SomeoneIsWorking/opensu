@@ -2641,6 +2641,8 @@ class ShellApp final {
     bool pointerIn_{false};
     /// Whether the primary button or a finger is down.
     bool pointerHeld_{false};
+    /// Whether the buttons a finger needs show.
+    bool touchShown_{false};
     /// openSU was asked to close and waits for the running game to end.
     bool quitting_{false};
     /// The Guide's Quit openSU, taken by the next `stillOpen` as the OS's close.

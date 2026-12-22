@@ -398,7 +398,7 @@ HomeStyle::Press Wall::pressed() const {
         }
     }
     // A finger's press beside the open sidebar closes it and no more.
-    const bool closing = touch_.touching && closedAt_ == now_;
+    const bool closing = finger() && closedAt_ == now_;
     return {tiles().empty() || closing ? Kind::Nothing : Kind::Tile};
 }
 

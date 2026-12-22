@@ -36,14 +36,19 @@ library::RowedShelf games(int count) {
     return shelf;
 }
 
-const library::Folder steam = library::Launcher{.source = library::Source::Steam, .games = 1062};
-const library::Folder gameBoy = library::Console{.system = "gb", .label = "Game Boy", .games = 3};
+library::Folder steam() {
+    return library::Launcher{.source = library::Source::Steam, .games = 1062};
+}
+
+library::Folder gameBoy() {
+    return library::Console{.system = "gb", .label = "Game Boy", .games = 3};
+}
 
 ui::HomeStyle::Places places() {
     return {.folders = {library::FolderTile{.id = "favourites", .name = "Favourites", .games = 4},
                         library::FolderTile{.id = "party", .name = "Party", .icon = "people"},
-                        steam, library::Launcher{.source = library::Source::Gog, .games = 9},
-                        gameBoy},
+                        steam(), library::Launcher{.source = library::Source::Gog, .games = 9},
+                        gameBoy()},
             .open = {},
             .sort = "Recently played"};
 }
@@ -162,7 +167,7 @@ void aGroupOpensInPlace() {
     rig.move(Direction::Down);
     const ui::HomeStyle::Press store = rig.style.pressed();
     expect(store.kind == Kind::Folder && store.folder &&
-               library::key(*store.folder) == library::key(steam),
+               library::key(*store.folder) == library::key(steam()),
            "A on the stores shows them under it");
     rig.move(Direction::Up);
     rig.style.pressFocused();
@@ -174,7 +179,7 @@ void aGroupOpensInPlace() {
 void theSidebarOpensOnTheFolderShown() {
     Rig rig;
     ui::HomeStyle::Places within = places();
-    within.open = {gameBoy};
+    within.open = {gameBoy()};
     rig.style.setPlaces(within);
     rig.show(3);
     rig.move(Direction::Left);
@@ -258,6 +263,7 @@ void thePointerReachesEverySpot() {
 void aFingerClosesTheSidebarBesideIt() {
     Rig rig;
     rig.style.setTouch({.touching = true, .back = true});
+    rig.style.setFinger(true);
     const std::size_t count = rig.tiles.tiles().size();
     rig.style.focus(count);
     expect(rig.style.pressed().kind == Kind::Back, "Back is first on the line for a finger");
@@ -282,12 +288,14 @@ void aDragScrollsTheCovers() {
     expect(before && after && after->index == before->index + 7, "they follow the finger");
     rig.style.release({0.0f, 100000.0f});
     rig.frame();
-    expect(rig.style.at(at)->index == before->index, "thrown back they stop at the top");
+    const auto top = rig.style.at(at);
+    expect(before && top && top->index == before->index, "thrown back they stop at the top");
 }
 
 void theLineSaysWhereTheGamesAreFrom() {
     const ui::Crumb library{.label = "Library", .tab = {Section::Library}};
-    expect(ui::wallTitle({library})->place == "All games", "Library shows every game");
+    const auto every = ui::wallTitle({library});
+    expect(every && every->place == "All games", "Library shows every game");
     const auto store = ui::wallTitle({library,
                                       {.label = "GOG", .kind = ui::CrumbKind::Folder},
                                       {.label = "Installed", .kind = ui::CrumbKind::Filter}});

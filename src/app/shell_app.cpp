@@ -1193,6 +1193,7 @@ void ShellApp::pointer(const PointerFrame& frame) {
     shell_.inputDevice().notePointer(
         frame.delta.x, frame.delta.y,
         !frame.primary.empty() || frame.right || frame.middle || frame.wheel != 0.0f, frame.touch);
+    shell_.home().setFinger(frame.touch);
     gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     if (!shell_.inputDevice().pointing() || !frame.point) {
         if (pointerIn_) {
@@ -2323,7 +2324,11 @@ void ShellApp::syncChrome() {
     shell_.setTitle(navigator.atRoot() ? shell_.home().pillTitle() : std::string{});
     shell_.setTrail(currentTrail());
     const bool free = !shell_.keyboard().isOpen() && !shell_.mappingPage().isOpen();
-    const bool touch = shell_.inputDevice().touching() && free;
+    // A finger's buttons wait until it lifts, so nothing moves under its first press.
+    if (!pointerHeld_ || !shell_.inputDevice().touching()) {
+        touchShown_ = shell_.inputDevice().touching();
+    }
+    const bool touch = touchShown_ && free;
     shell_.setTouchButtons(ui::Hud::TouchButtons{
         .back = touch && (!navigator.atRoot() || corner.back || corner.clearSearch),
         .menu = touch && (guideMenu_.inFront() || !menusBlocked()),

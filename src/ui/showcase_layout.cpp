@@ -140,14 +140,20 @@ ShowcaseLayout::Place ShowcaseLayout::place(std::size_t line, float at) const no
     const float clamped = std::clamp(at, 0.0f, static_cast<float>(lines_.size() - 1));
     const auto below = static_cast<std::size_t>(clamped);
     const std::size_t above = std::min(below + 1, lines_.size() - 1);
-    const float scrolled =
-        std::lerp(tops_[below], tops_[above], clamped - static_cast<float>(below));
+    const float part = clamped - static_cast<float>(below);
+    // A line at rest is lower than the one with the focus, so those under it stand higher.
+    const auto topOf = [&](std::size_t each) {
+        const float passed = (each > below ? 1.0f - part : 0.0f) + (each > above ? part : 0.0f);
+        return tops_[each] -
+               (static_cast<float>(each) - passed) * (coverWidth - restWidth) * coverAspect * unit_;
+    };
+    const float scrolled = std::lerp(topOf(below), topOf(above), part);
     const float away = static_cast<float>(line) - clamped;
     out.near = std::max(1.0f - std::abs(away), 0.0f);
     out.coverWidth = std::lerp(restWidth, coverWidth, out.near) * unit_;
     out.coverHeight = out.coverWidth * coverAspect;
     out.pitch = out.coverWidth + coverGap * unit_;
-    out.top = rowsTop_ + titleRise * unit_ + tops_[line] - scrolled;
+    out.top = rowsTop_ + titleRise * unit_ + topOf(line) - scrolled;
     out.titleY = out.top - titleRise * unit_;
     // The focused cover grows about the line's middle, so the others stand a little lower.
     out.top += out.near * coverWidth * coverAspect * (focusGrow - 1.0f) * 0.5f * unit_;

@@ -67,6 +67,8 @@ struct TileVisual {
     bool selectionRing{true};
     /// Whether the style's body, edge and shadow stand round the content.
     bool chrome{true};
+    /// The content's corners in pixels; unset, the style's.
+    std::optional<float> corners;
     /// An empty slot: chrome only.
     bool placeholder{false};
     /// Dark or light chrome (iiSU ya0.e).

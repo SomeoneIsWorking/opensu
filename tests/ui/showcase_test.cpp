@@ -170,7 +170,7 @@ void aFingerShowsAGameThenPlaysIt() {
     rig.style.focus(1);
     expect(rig.style.pressed().kind == Kind::Play, "a click plays what the pointer is on");
     rig.frame();
-    rig.style.setTouch({.touching = true});
+    rig.style.setFinger(true);
     rig.style.focus(2);
     expect(rig.style.pressed().kind == Kind::Nothing, "a finger's first press on a game shows it");
     rig.frame();

@@ -35,6 +35,7 @@ void CoverPainter::paint(Canvas& canvas, const Tile& tile, const Look& look) {
     visual.selectionRing = false;
     visual.dark = true;
     visual.chrome = false;
+    visual.corners = look.shape.radius;
     showTile(visual, tile);
     if (game) {
         // No badges here, as on the covers beside it.

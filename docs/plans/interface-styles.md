@@ -180,6 +180,11 @@ third and stands the name and the rows under it.
 - A window under 480 dp wide has no sidebar beside the covers; a button on the line opens it.
 - White words on a dark ground in every theme, as Showcase; no corner prompts or badges.
 
+## A finger
+
+The buttons a finger needs come once it lifts, so nothing moves under its first press; the press itself
+is known as a finger's at once (`HomeStyle::setFinger`).
+
 ## Covers of another shape
 
 For Showcase and Wall (422): a cover fills its tile, cut at its sides or its top and bottom, while no
@@ -220,5 +225,11 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
   and Split.
 - 2026-12-22: Wall is written: the style, its sidebar and line, its picture in the picker, and focused
   tests. Not looked at in the product yet. Then Showcase's and iiSU's frames above, and Split.
+- 2026-12-22: Wall, and Showcase in the light iiSU theme, were looked at on the Ally's library at 1280 x
+  800, 800 x 1280 and 1920 x 1080, with buttons and a finger. Put right there: the first finger's tap
+  after a pad started the game in place of showing it; the third row and those under it stood too low;
+  cards and Add did not take the covers' corners, and Add was dark on dark. A window under 480 dp is
+  tested, not looked at. iiSU's frames against those
+  from before the seam are left, then Split.
 - 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
   them. Its before and after frames are still to be compared.

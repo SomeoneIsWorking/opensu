@@ -135,6 +135,11 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     virtual void setTouch(const Touch& /*touch*/) {
     }
 
+    /// Whether the pointer's next moves and presses are a finger's.
+    void setFinger(bool finger) noexcept {
+        finger_ = finger;
+    }
+
     /// Whether the style draws the sections and the status itself, in place of the shell's bars
     /// and corner prompts.
     [[nodiscard]] virtual bool drawsBars() const {
@@ -227,6 +232,9 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     [[nodiscard]] std::string focusedHeading() const;
 
   protected:
+    [[nodiscard]] bool finger() const noexcept {
+        return finger_;
+    }
     [[nodiscard]] const ShelfTiles& shelf() const noexcept {
         return shelf_;
     }
@@ -236,6 +244,7 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
 
   private:
     const ShelfTiles& shelf_;
+    bool finger_{false};
 };
 
 } // namespace opensu::ui

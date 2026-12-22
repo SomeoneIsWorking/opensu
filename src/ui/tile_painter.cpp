@@ -220,6 +220,8 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
     for (const std::string_view each : {console, title, caption, runnerLetters}) {
         fold.add(each);
     }
+    fold.add(corners.has_value());
+    fold.add(corners.value_or(0.0f));
     fold.add(outline.has_value());
     fold.add(outline.value_or(Colour{}));
     fold.add(kind);
@@ -250,7 +252,8 @@ void TilePainter::paintBody(Canvas& canvas, const TileVisual& tile) {
     if (tile.alpha <= 0.0f) {
         return;
     }
-    const TileGeometry geometry = tileGeometry(tile.rect, tile.cell);
+    TileGeometry geometry = tileGeometry(tile.rect, tile.cell);
+    geometry.contentRadius = tile.corners.value_or(geometry.contentRadius);
     const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
     if (tile.kind == TileKind::Add && !tile.placeholder) {
         paintAdd(canvas, tile, geometry);
@@ -327,13 +330,15 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
 }
 
 void TilePainter::paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry) {
-    const RoundRect edge{geometry.outer, geometry.outerRadius};
+    const RoundRect edge = tile.chrome ? RoundRect{geometry.outer, geometry.outerRadius}
+                                       : RoundRect{geometry.content, geometry.contentRadius};
+    const Colour ink = tile.chrome ? accentInk_ : white;
     const float width =
         std::max(std::min(edge.rect.width, edge.rect.height) * dashWidthShare, 1.0f);
     strokeDashed(canvas, edge.grown(-0.5f * width),
                  Dashes{.width = width, .dash = width * dashLength, .gap = width * dashGap},
-                 withAlpha(accentInk_, tile.alpha * dashAlpha));
-    paintBlock(canvas, tile, geometry.content, accentInk_);
+                 withAlpha(ink, tile.alpha * dashAlpha));
+    paintBlock(canvas, tile, geometry.content, ink);
     if (tile.focused && tiles_.style == theme::TileStyle::Channel) {
         paintOutline(canvas, edge, std::max(geometry.outerStroke, 1.0f), outlineOf(tile));
     }
@@ -780,7 +785,10 @@ void TilePainter::paintCard(Canvas& canvas, const TileVisual& tile, const Rect& 
                             Colour from, Colour to) {
     const FrameGeometry frame = frameGeometry(content);
     const float alpha = tile.alpha;
-    fillRoundRect(canvas, RoundRect{content, frame.artRadius},
+    // Under a platform's frame the card keeps the frame's corners.
+    const float corners =
+        tile.platform != nullptr ? frame.artRadius : tile.corners.value_or(frame.artRadius);
+    fillRoundRect(canvas, RoundRect{content, corners},
                   [&content, from, to, alpha](Point point, float) {
                       return withAlpha(mix(from, to, diagonal(content, point)), alpha);
                   });

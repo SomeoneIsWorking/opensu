@@ -433,7 +433,7 @@ HomeStyle::Press Showcase::pressed() const {
     }
     const std::vector<ShowcaseControl> buttons = controls(Zone::Buttons);
     // A finger's first press on a game shows it, its next one plays it.
-    const bool shown = !(touch_.touching && pointedAt_ == now_ && focusedGame() != nullptr);
+    const bool shown = !(finger() && pointedAt_ == now_ && focusedGame() != nullptr);
     return buttons.empty() || !shown ? Press{Kind::Nothing} : buttons.front().press;
 }
 

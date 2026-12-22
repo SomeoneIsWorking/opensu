@@ -32,7 +32,7 @@ constexpr float countInset = 14.0f;
 constexpr float outline = 2.0f;
 
 constexpr float closedFill = 0.69f;
-constexpr float openFill = 0.94f;
+constexpr float openFill = 0.98f;
 constexpr float darker = 0.50f;
 constexpr float focusFill = 0.16f;
 constexpr float countShare = 0.60f;
