@@ -150,6 +150,7 @@
 #include "self_update.hpp"
 #include "session_mode_words.hpp"
 #include "settings_controller.hpp"
+#include "setup_window_follow.hpp"
 #include "shared_saves.hpp"
 #include "shell_session.hpp"
 #include "shell_tray.hpp"
@@ -433,6 +434,8 @@ class ShellApp final {
     [[nodiscard]] input::ButtonMap playedMap(const library::Game& game) const;
     /// The game in front takes its mapping up again at once, as after a change to it.
     void replayMapping();
+    /// Puts a game in mouse mode while its setup window is in front.
+    void followSetupWindow();
     /// Turns the mouse mode of the game in front on or off.
     void chooseMouseMode(bool on);
     /// Opens `url` in openSU's browser for `run`; false with `failure` when it cannot.
@@ -672,6 +675,17 @@ class ShellApp final {
     std::string padMouseGame_;
     /// Which games play with the mouse preset over their mapping.
     MouseMode mouseMode_;
+    /// Whether the game in front shows its setup window, which is played in mouse mode.
+    SetupWindowFollow setupWindow_{
+        library::SetupWindows::shipped(environment_.assetsDir),
+        SetupWindowFollow::Hooks{.title =
+                                     [this](std::uint64_t window) {
+                                         return stageFront_->title(window);
+                                     },
+                                 .program =
+                                     [](launch::ProcessId pid) {
+                                         return launch::table::programOf(pid);
+                                     }}};
     /// The window the stage puts in front: the browser's, else the chosen game's or its picked one.
     std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_, [this] {
         return launches_.processes();

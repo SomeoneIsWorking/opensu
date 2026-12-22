@@ -12,6 +12,9 @@ class NoStageFront final : public StageFront {
     std::vector<StageWindow> windows() override {
         return {};
     }
+    std::string title(std::uint64_t /*window*/) override {
+        return {};
+    }
     bool pick(std::uint64_t /*window*/) override {
         return false;
     }

@@ -37,6 +37,17 @@ void theChoiceIsTheGames() {
     expect(!mode.on("game", map), "and until it starts anew");
 }
 
+void aSetupWindowTurnsItOn() {
+    MouseMode mode;
+    const input::ButtonMap map{};
+    expect(mode.showSetup("game") && !mode.showSetup("game"), "a setup window shows once");
+    expect(mode.on("game", map) && !mode.on("other", map), "its game is in mouse mode");
+    mode.choose("game", false);
+    expect(!mode.on("game", map), "unless the player turned it off");
+    mode.forget("game");
+    expect(mode.showSetup({}) && !mode.on("game", map), "and it ends with the window");
+}
+
 void aMappingsOwnMouse() {
     MouseMode mode;
     input::ButtonMap map;
@@ -53,6 +64,7 @@ void aMappingsOwnMouse() {
 
 int main() try {
     theChoiceIsTheGames();
+    aSetupWindowTurnsItOn();
     aMappingsOwnMouse();
     std::printf("mouse_mode: all checks passed\n");
     return 0;

@@ -45,7 +45,7 @@ class GamescopeStageFront final : public StageFront {
         listed.reserve(own.size());
         for (const session::FocusableWindow& window : own) {
             listed.push_back(StageWindow{.id = window.window,
-                                         .title = titleOf(window.window),
+                                         .title = title(window.window),
                                          .inFront = window.window == front});
         }
         return listed;
@@ -62,6 +62,18 @@ class GamescopeStageFront final : public StageFront {
         picks_.pick(game_, window, shown);
         lucent::info("stage", "the player picked window {:#x} of {}", window, game_);
         return true;
+    }
+
+    std::string title(std::uint64_t window) override {
+        if (!titles_ && !titlesRefused_) {
+            try {
+                titles_ = std::make_unique<session::WindowTitles>(stage_.x11Display);
+            } catch (const std::runtime_error& refused) {
+                titlesRefused_ = true;
+                lucent::warn("stage", "windows have no titles: {}", refused.what());
+            }
+        }
+        return titles_ ? titles_->of(window) : std::string{};
     }
 
     void service() override {
@@ -107,18 +119,6 @@ class GamescopeStageFront final : public StageFront {
             game_.clear();
             return false;
         }
-    }
-
-    std::string titleOf(std::uint64_t window) {
-        if (!titles_ && !titlesRefused_) {
-            try {
-                titles_ = std::make_unique<session::WindowTitles>(stage_.x11Display);
-            } catch (const std::runtime_error& refused) {
-                titlesRefused_ = true;
-                lucent::warn("stage", "windows have no titles: {}", refused.what());
-            }
-        }
-        return titles_ ? titles_->of(window) : std::string{};
     }
 
     /// The first window of `pids` in Gamescope's own order, or nothing before one shows.

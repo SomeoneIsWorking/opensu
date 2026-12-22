@@ -51,6 +51,10 @@ class FocusFollow {
     [[nodiscard]] display::FocusHolder holder() const noexcept {
         return holder_;
     }
+    /// The window the source has focused, whoever's it is; nothing before the first is read.
+    [[nodiscard]] const std::optional<display::FocusedWindow>& focused() const noexcept {
+        return focused_;
+    }
     /// Guide while Steam's page has the screen: closes Big Picture, as the shell draws the stage's
     /// windows itself.
     void bringShellBack();

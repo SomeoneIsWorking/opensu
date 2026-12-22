@@ -47,6 +47,8 @@ class StageFront {
     /// The windows of the game in front the player can switch between; none when it has fewer
     /// than two.
     [[nodiscard]] virtual std::vector<StageWindow> windows() = 0;
+    /// `window`'s title; empty when it has none, or it cannot be read.
+    [[nodiscard]] virtual std::string title(std::uint64_t window) = 0;
     /// Puts `window` of the game in front before its others until it closes; a window the game
     /// opens meanwhile still comes to the front. False when it closed already.
     virtual bool pick(std::uint64_t window) = 0;

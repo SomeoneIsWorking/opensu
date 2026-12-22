@@ -65,6 +65,7 @@ add_library(opensu_library STATIC
     shader_pack.cpp
     visual_presets.cpp
     wii_controls.cpp
+    setup_windows.cpp
     downloaded_emulators.cpp
     libretro_cores.cpp
     core_bios.cpp

@@ -321,7 +321,8 @@ moves the mouse, R1 clicks and L1 right-clicks, for the game the card is on (or 
 every game). Clear or Remove override takes it back. **Mouse mode**, in Quick settings and in
 Settings › Controls, does the same for the game being played without keeping it: on, the preset
 goes over the game's mapping, unless that has a stick mouse of its own; off, nothing but the gyro
-moves the mouse. It lasts until the game ends.
+moves the mouse. It lasts until the game ends. A game's setup window that openSU knows (Flashback's,
+so far) is in mouse mode by itself while it is in front; turning it off by hand wins.
 
 On Linux a mapping reaches any game through openSU's virtual pads. On Windows, macOS and Android
 mappings apply to the libretro cores' games only, inside the runner.

@@ -18,6 +18,9 @@ namespace opensu::launch::table {
 [[nodiscard]] ProcessId parentOf(ProcessId pid);
 /// `pid`'s command line, its arguments separated by NULs; empty when it exited.
 [[nodiscard]] std::string commandLine(ProcessId pid);
+/// The file name of `pid`'s program, as the first word of its command line names it (a Wine
+/// process's is its Windows path); empty when it exited.
+[[nodiscard]] std::string programOf(ProcessId pid);
 /// Ends `pid` at once (SIGKILL). False when it could not be signalled.
 bool kill(ProcessId pid);
 /// Asks `pid` to end (SIGTERM), letting it close itself; Windows has no such ask and ends it as

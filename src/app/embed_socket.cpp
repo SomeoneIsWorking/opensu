@@ -22,15 +22,6 @@ namespace {
 
 using Json = nlohmann::json;
 
-/// The file name of `pid`'s program, as the first word of its command line names it (a Wine
-/// process's is its Windows path).
-std::string programOf(int pid) {
-    const std::string line = launch::table::commandLine(pid);
-    const std::string first = line.substr(0, line.find('\0'));
-    const std::size_t slash = first.find_last_of("/\\");
-    return slash == std::string::npos ? first : first.substr(slash + 1);
-}
-
 bool isExplorer(std::string program) {
     std::ranges::transform(program, program.begin(), [](unsigned char c) {
         return static_cast<char>(std::tolower(c));
@@ -116,7 +107,7 @@ void EmbedSocket::handle(std::uint32_t peer, std::string_view line) {
     }
     if (message.contains("hello")) {
         const int pid = static_cast<int>(numberIn(message, "pid"));
-        Hello hello{.peer = peer, .pid = pid, .program = programOf(pid)};
+        Hello hello{.peer = peer, .pid = pid, .program = launch::table::programOf(pid)};
         lucent::info("embed", "hello from {} ({})", hello.program, pid);
         hellos_.push_back(std::move(hello));
         sendTo(

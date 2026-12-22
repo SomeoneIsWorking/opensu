@@ -1452,6 +1452,19 @@ void ShellApp::padsFollowFront() {
     lucent::info("pads", "the pads play with {}'s mapping", front.title);
 }
 
+void ShellApp::followSetupWindow() {
+    const library::Game* front = launches_.running() ? &launches_.front() : nullptr;
+    const bool games =
+        focusFollow_.following() && focusFollow_.holder() == display::FocusHolder::Game;
+    const std::string& shows = setupWindow_.follow(
+        front, games ? focusFollow_.focused() : std::nullopt, std::chrono::steady_clock::now());
+    if (mouseMode_.showSetup(shows)) {
+        lucent::info("pads", "a setup window {}", shows.empty() ? "is gone" : "has the mouse mode");
+        replayMapping();
+        settingsScreen_.refresh();
+    }
+}
+
 input::ButtonMap ShellApp::playedMap(const library::Game& game) const {
     input::ButtonMap map = mappings_.forGame(game);
     if (!movesGameMouse(hostsGames_)) {
@@ -2673,6 +2686,7 @@ int ShellApp::run() {
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);
+        followSetupWindow();
         padsFollowFront();
         // One game's windows are Gamescope's or the player's to pick; among several games the
         // chosen one is in front.

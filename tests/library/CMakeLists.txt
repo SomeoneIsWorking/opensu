@@ -129,6 +129,12 @@ opensu_warnings(romset_match_test)
 target_compile_definitions(romset_match_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME romset_match COMMAND romset_match_test)
 
+add_executable(setup_windows_test setup_windows_test.cpp)
+target_link_libraries(setup_windows_test PRIVATE opensu::library)
+opensu_warnings(setup_windows_test)
+target_compile_definitions(setup_windows_test PRIVATE OPENSU_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
+add_test(NAME setup_windows COMMAND setup_windows_test)
+
 add_executable(switch_info_test switch_info_test.cpp)
 target_link_libraries(switch_info_test PRIVATE opensu::library OpenSSL::Crypto)
 target_compile_definitions(switch_info_test PRIVATE

@@ -24,6 +24,13 @@ Written 2026-12-22, not yet shown in the product:
   Settings › Controls and of the default Quick settings (Device), which puts the preset over the mapping of the game
   being played, or takes the mouse out of it, until that game ends. A Quick settings layout the player already changed
   gets the row through its Customize.
+- Setup windows of known games (`assets/setup-windows.json`, `library::SetupWindows`): while a listed window has the
+  stage's focus its game is in mouse mode (`app::SetupWindowFollow`), and that ends as another window takes the focus.
+  Off by hand wins. Flashback is listed by its window's title alone: its GOG id is not recorded in this repository, so
+  "Flashback Configuration" counts in any game until the id is added under `"ids": {"gog": ...}`.
+
+Not started: whether an online source records setup windows, and the guess for a game not listed, which waits for the
+measurements below.
 
 To check in a game on the stage: the stage's picture holds no cursor, so the shell draws an arrow where the stick
 points while the game shows its cursor. A game that hides its cursor gets motion alone.

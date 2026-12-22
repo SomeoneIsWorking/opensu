@@ -12,16 +12,20 @@ void MouseMode::forget(const std::string& id) {
     chosen_.erase(id);
 }
 
+bool MouseMode::showSetup(const std::string& id) {
+    return std::exchange(setup_, id) != id;
+}
+
 bool MouseMode::on(const std::string& id, const input::ButtonMap& map) const {
     return !applied(id, map).stickMice().empty();
 }
 
 input::ButtonMap MouseMode::applied(const std::string& id, input::ButtonMap map) const {
     const auto chosen = chosen_.find(id);
-    if (chosen == chosen_.end()) {
+    if (chosen == chosen_.end() && (setup_.empty() || setup_ != id)) {
         return map;
     }
-    if (!chosen->second) {
+    if (chosen != chosen_.end() && !chosen->second) {
         map.dropMouse();
     } else if (map.stickMice().empty()) {
         map.overlay(input::mouseGamePreset());
