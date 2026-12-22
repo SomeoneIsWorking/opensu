@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+    <!-- Google Play lets no app fetch executable code, so its openSU has no libretro runner. -->
+    <application>
+        <activity android:name=".RetroActivity" tools:node="remove" />
+        <service android:name=".RetroService" tools:node="remove" />
+    </application>
+</manifest>

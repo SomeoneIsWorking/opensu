@@ -264,8 +264,9 @@ the pinned android-port project), each into an `out/` folder of its build tree.
 
 `tools.package.android build --store play` makes Google Play's app bundle (`openSU-<version>-play.aab`)
 instead of the APK: the same app without its own updater and the permission to install packages, since
-Google Play updates it. To try it on a device, bundletool turns it into an APK
-(`java -jar bundletool.jar build-apks --mode=universal`, signed with the same key). The TV banner and the
+Google Play updates it, and without the libretro runner, since Google Play forbids fetched code. It is signed
+with the upload key, named by the same `OPENSU_ANDROID_*` variables. To try it on a device, bundletool turns it into an APK
+(`java -jar bundletool.jar build-apks --mode=universal`, signed with any key). The TV banner and the
 listing's graphics are drawn by `uv run --frozen --group art python -m tools.package.android.art`.
 
 The AppImage carries every library its programs need except what the system provides

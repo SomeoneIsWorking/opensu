@@ -26,6 +26,7 @@ using library::roms::shaderPackName;
 using ui::RowKind;
 
 constexpr std::string_view checkId = "emulators.check";
+constexpr std::string_view noneId = "emulators.none";
 constexpr std::string_view embeddedId = "emulators.embedded";
 constexpr std::string_view emulatorId = "emulators.run.";
 constexpr std::string_view removeId = "emulators.remove.";
@@ -112,6 +113,11 @@ std::string EmulatorSettings::valueOf(const EmulatorEntry& entry) const {
 
 ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRows) const {
     ui::SettingsCategory page{std::string{categoryId}, "Emulators", {}};
+    if (found_.catalog().entries().empty()) {
+        page.rows.push_back(ui::makeRow(std::string{noneId}, RowKind::Info, "No emulators",
+                                        "Add Standalone emulators from Library's Add tile", ""));
+        return page;
+    }
     std::size_t updates = 0;
     std::size_t installed = 0;
     for (const EmulatorEntry& entry : found_.catalog().entries()) {
@@ -120,27 +126,36 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
         installed += install != nullptr && install->problem.empty() ? 1 : 0;
     }
     updates += downloads_.updateAvailable(shaderPackId) ? 1 : 0;
-    page.rows.push_back(ui::makeHeading("Updates"));
-    page.rows.push_back(ui::makeRow(
-        std::string{checkId}, RowKind::Action, "Check for updates",
-        "Reads each emulator's latest release. Only a core moving to " OPENSU_DISPLAY_NAME
-        "'s build updates by itself",
-        checkValue(downloads_.check(), updates)));
-    if (embedsGames()) {
+    const bool cores = playsCores();
+    const bool downloads = found_.catalog().downloadsAny();
+    if (downloads) {
+        page.rows.push_back(ui::makeHeading("Updates"));
+        page.rows.push_back(ui::makeRow(
+            std::string{checkId}, RowKind::Action, "Check for updates",
+            "Reads each emulator's latest release. Only a core moving to " OPENSU_DISPLAY_NAME
+            "'s build updates by itself",
+            checkValue(downloads_.check(), updates)));
+    }
+    if (cores && embedsGames()) {
         page.rows.push_back(ui::makeHeading("Playing"));
         page.rows.push_back(ui::makeToggle(std::string{embeddedId}, "Embedded",
                                            "Libretro cores draw inside " OPENSU_DISPLAY_NAME
                                            "'s own window",
                                            preferences_.values().embeddedRunner));
     }
-    page.rows.push_back(ui::makeHeading("Settings by console and core"));
-    std::ranges::move(layerRows, std::back_inserter(page.rows));
-    page.rows.push_back(ui::makeHeading("Downloads"));
     page.rows.push_back(
-        ui::withIcon(ui::makePage(std::string{downloadsPageId}, "Emulators and cores",
-                                  "Download, update or remove each one",
-                                  std::to_string(installed) + " installed"),
-                     ui::Icon::Downloads));
+        ui::makeHeading(cores ? "Settings by console and core" : "Settings by console"));
+    std::ranges::move(layerRows, std::back_inserter(page.rows));
+    page.rows.push_back(ui::makeHeading(downloads ? "Downloads" : "Installed"));
+    page.rows.push_back(ui::withIcon(
+        ui::makePage(std::string{downloadsPageId}, cores ? "Emulators and cores" : "Emulators",
+                     downloads ? "Download, update or remove each one"
+                               : "The ones " OPENSU_DISPLAY_NAME " knows, and which are installed",
+                     std::to_string(installed) + " installed"),
+        ui::Icon::Downloads));
+    if (!cores) {
+        return page;
+    }
     addShaderPackRows(page);
     addOverlayArtRows(page);
     page.rows.push_back(ui::makeHeading("BIOS"));
@@ -152,7 +167,8 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
 
 std::optional<ui::SettingsCategory> EmulatorSettings::subPage(std::string_view id) const {
     if (id == downloadsPageId) {
-        ui::SettingsCategory page{std::string{id}, "Emulators and cores", {}};
+        ui::SettingsCategory page{
+            std::string{id}, playsCores() ? "Emulators and cores" : "Emulators", {}};
         addEmulatorRows(page);
         return page;
     }

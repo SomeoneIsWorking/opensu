@@ -20,7 +20,7 @@ struct InstallLayout {
     /// The xdg-dbus-proxy fork; empty where there is none.
     std::filesystem::path dbusProxy;
     /// The libretro runner: an executable on the desktop, the `:retro` Activity's library on
-    /// Android.
+    /// Android. Empty in a package without one (Google Play's), which plays no libretro core.
     std::filesystem::path retroRunner;
     /// openSU's browser; empty where there is none.
     std::filesystem::path browser;

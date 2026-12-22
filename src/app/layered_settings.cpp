@@ -156,9 +156,9 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     }
     const library::roms::EmulatorCatalog& catalog = found_().catalog();
     const std::optional<library::Game> game = gameOf(context);
-    const bool video =
-        game ? builtInOf(*game, catalog) != nullptr
-             : context.keys.emulator.empty() || builtIn(catalog, context.keys.emulator);
+    const bool video = game ? builtInOf(*game, catalog) != nullptr
+                            : catalog.playsCores() && (context.keys.emulator.empty() ||
+                                                       builtIn(catalog, context.keys.emulator));
     if (video) {
         settings::declareVideo(schema);
     }

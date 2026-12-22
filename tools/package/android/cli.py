@@ -9,9 +9,10 @@ its .sha256 (D: build/android). `--debuggable` makes the same release-signed APK
 (OpenSU-<version>-android-debuggable.apk), so it installs over a player's without wiping its
 data and `run-as` reads its log; it is never published.
 
-`--store play` builds Google Play's app bundle instead (D/out/OpenSU-<version>-play.aab), signed
-with the same key: Play installs and updates it, so it has no updater of its own and does not ask
-to install packages (packaging/android/app/src/play).
+`--store play` builds Google Play's app bundle instead (D/out/OpenSU-<version>-play.aab). Play
+installs and updates it and allows no fetched code, so it has no updater of its own, no libretro
+runner and no core or emulator downloads (packaging/android/app/src/play). The same variables name
+Play's upload key then; Google signs what players get with a key of its own.
 """
 
 import argparse

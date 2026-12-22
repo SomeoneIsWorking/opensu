@@ -11,13 +11,16 @@
 #include <string_view>
 #include <vector>
 
+#include "config/config.hpp"
 #include "library/emulator_catalog.hpp"
+#include "library/emulators.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
 
 namespace {
 
 using namespace opensu::library::roms;
+namespace config = opensu::config;
 using opensu::test::expect;
 using opensu::test::need;
 
@@ -316,10 +319,31 @@ void malformedIsRefused() {
            "an id listed twice is refused");
 }
 
+/// A package without the runner, as Google Play's: no core, and nothing openSU would download.
+void withoutARunnerNothingDownloads() {
+    config::Config config;
+    config.home = "/home/p";
+    config.dataDir = "/home/p/data";
+    config.assetsDir = OPENSU_ASSETS_DIR;
+    const EmulatorSetup bare = EmulatorSetup::standard(config, true, true);
+    expect(!bare.catalog.entries().empty() && !bare.catalog.playsCores(),
+           "only the standalone emulators are known");
+    expect(!bare.catalog.downloadsAny(), "none of them can be downloaded");
+    expect(bare.catalog.find("pcsx2") != nullptr, "an emulator the player installs still counts");
+    expect(bare.shaders.root().parent_path().empty() && bare.presets.art().empty(),
+           "no shader pack and no preset art is offered");
+
+    config.retroRunner = "/usr/bin/opensu-retro";
+    const EmulatorSetup whole = EmulatorSetup::standard(config, true, true);
+    expect(whole.catalog.playsCores() && whole.catalog.downloadsAny(),
+           "with the runner the cores are back");
+}
+
 } // namespace
 
 int main() try {
     shippedCatalogParses();
+    withoutARunnerNothingDownloads();
     xdgConfigFolder();
     coreReleasePerBuild();
     coreBuildNamesTheRelease();

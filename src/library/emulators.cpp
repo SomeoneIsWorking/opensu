@@ -320,9 +320,11 @@ EmulatorSearch EmulatorSearch::standard(const fs::path& home, const fs::path& da
 }
 
 EmulatorSetup EmulatorSetup::standard(const config::Config& config, bool hidden, bool standalone) {
+    EmulatorCatalog catalog =
+        EmulatorCatalog::shipped(config.assetsDir, config.home, config.sessionXdgConfigHome);
+    const bool runner = !config.retroRunner.empty();
     return EmulatorSetup{
-        .catalog =
-            EmulatorCatalog::shipped(config.assetsDir, config.home, config.sessionXdgConfigHome),
+        .catalog = runner ? std::move(catalog) : catalog.installedByPlayerOnly(),
         .search = EmulatorSearch::standard(config.home, config.dataDir, config.executablePath,
                                            config.retroRunner, config.retroSystemDir,
                                            !hidden                  ? RunnerMode::Player
@@ -330,8 +332,9 @@ EmulatorSetup EmulatorSetup::standard(const config::Config& config, bool hidden,
                                                                     : RunnerMode::Hidden),
         .overrides = config.emulators,
         .cacheDir = config.cacheDir,
-        .shaders = ShaderPack::under(config.dataDir),
-        .presets = VisualPresets::shipped(config.assetsDir, config.dataDir),
+        .shaders = runner ? ShaderPack::under(config.dataDir) : ShaderPack{fs::path{}},
+        .presets =
+            runner ? VisualPresets::shipped(config.assetsDir, config.dataDir) : VisualPresets{},
         .wiiControls = WiiControls::shipped(config.assetsDir),
         .standalone = standalone};
 }

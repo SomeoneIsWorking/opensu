@@ -1,3 +1,6 @@
+#include <system_error>
+#include <utility>
+
 #include <dlfcn.h>
 
 #include <SDL3/SDL_system.h>
@@ -27,12 +30,17 @@ InstallLayout installLayout(std::string_view assets) {
         // The Activity extracts the APK's assets here once per version.
         assetsDir = std::filesystem::path{files} / "share" / "opensu";
     }
+    std::filesystem::path runner = libraries / "libopensu-retro.so";
+    std::error_code ec;
+    if (!std::filesystem::exists(runner, ec)) {
+        runner.clear();
+    }
     return InstallLayout{
         .executable = {},
         .assetsDir = assetsDir,
         .gamescope = {},
         .dbusProxy = {},
-        .retroRunner = libraries / "libopensu-retro.so",
+        .retroRunner = std::move(runner),
         .librashader = libraries / "librashader.so",
     };
 }

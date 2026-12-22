@@ -102,7 +102,7 @@ struct Config {
     /// The xdg-dbus-proxy fork Isolated Steam's filtered bus runs; see `dbusProxyBeside`.
     std::filesystem::path dbusProxy;
 
-    /// The libretro runner built-in emulators start; see `helperBeside`.
+    /// The libretro runner built-in emulators start; see `InstallLayout::retroRunner`.
     std::filesystem::path retroRunner;
 
     /// openSU's browser (`opensu-browser`); empty where there is none.

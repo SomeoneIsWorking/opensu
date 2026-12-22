@@ -54,9 +54,9 @@ There is no GLES path: a TV without Vulkan cannot run openSU, and Play does not 
 **Still excluded at run time.** SDL also demands `depthClamp`, `shaderClipDistance`,
 `drawIndirectFirstInstance` and `samplerAnisotropy` unless told otherwise, and refuses the GPU when one is
 missing; SDL's own documentation names this as what keeps some Android devices out. gpu2d uses none of
-them and does not turn them off. The fix is in gpu2d (`openDevice` sets the four
-`SDL_PROP_GPU_DEVICE_CREATE_FEATURE_*` properties false, `PipelineSet::get` sets `enable_depth_clip`, which
-SDL then requires) with a pin bump here. Not landed.
+them and does not turn them off. The fix is gpu2d's commit 9286a06 on `fix/optional-gpu-features` (`openDevice`
+sets the four `SDL_PROP_GPU_DEVICE_CREATE_FEATURE_*` properties false, `PipelineSet::get` sets
+`enable_depth_clip`, which SDL then requires); it is not on gpu2d's main and openSU's pin does not have it.
 
 ## The Google Play build
 
@@ -67,12 +67,24 @@ product flavor, `direct` (GitHub's APK, the default) or `play`:
 | --- | --- | --- |
 | Updates | openSU's own (`src/direct`: `SelfUpdate`, its receiver) | Google Play; no updater, no release check (`updatesItself` false, so no `PackageInstaller`) |
 | `REQUEST_INSTALL_PACKAGES` | yes | no |
+| Libretro cores | downloaded, run by `opensu-retro` | none: no runner in the bundle, so nothing that needs one is offered |
+| Emulator, shader pack and preset art downloads | yes | no |
 | Target API | 35 | 36 |
+| Signed with | the release key | an upload key; Google signs what players get |
 | File | APK | app bundle |
 
-The tool refuses a bundle that lacks a library, an asset, the leanback entries or the banner, whose
-manifest has the install permission or the update receiver, whose libraries are not aligned for 16 KB
-pages, or that the release key did not sign.
+**No cores.** The play flavor leaves `libopensu-retro.so`, `librashader.so`, `RetroActivity` and
+`RetroService` out. `installLayout` then has no runner, and `EmulatorSetup::standard` keeps only the
+standalone emulators, none of them downloadable. Everything else follows from that catalog: no core to pick,
+download or update, no core, BIOS, shader preset or Embedded settings, no Play online or linked play (both
+run on the runner), no BIOS copied from another openSU. `EmulatorDownloads::start` refuses any id. Remote
+play and installed emulator apps are untouched; installed emulators are used once Standalone emulators is
+added from Library's Add tile, as on every openSU.
+
+The tool refuses a bundle that lacks a library, an asset, the leanback entries or the banner; that holds any
+program or library beyond openSU's own four, the runner first of all; whose manifest has the install
+permission, the update receiver or the runner's components; whose libraries are not aligned for 16 KB pages;
+or that the upload key did not sign.
 
 ### Policy (Google's pages, read 2026-12-22)
 
@@ -84,7 +96,7 @@ pages, or that the release key did not sign.
   is not. Settled by the flavor; no declaration is needed.
 - **Cores**: the same Device and Network Abuse page: an app "may not download executable code (such as dex,
   JAR, .so files) from a source other than Google Play". A libretro core from the buildbot is such a file.
-  **Open, see below; the bundle still downloads cores and must not be uploaded before it is settled.**
+  Settled by the flavor, above.
 - **Lua plugins** are interpreted code, which that page allows as long as it cannot be used to break
   Play's policies.
 - **Target API**: 36 for new apps, 34 for TV apps
@@ -99,32 +111,28 @@ pages, or that the release key did not sign.
   first ([requirement](https://support.google.com/googleplay/android-developer/answer/14151465)). Internal
   testing does not.
 
-### Decisions for the user
+### Decisions (the user, 2026-12-22)
 
-1. **Cores in the Play build.**
-   - A. No built-in cores: remote play from a PC, and installed emulator apps. Keeps the rule that openSU
-     ships no core, needs the least work, and is what most TVs are fast enough for.
-   - B. Cores delivered by Play as on-demand feature modules. Allowed by the policy, but openSU then
-     distributes each core under its licence (many GPL, some noncommercial), against that rule.
-   - C. No Play build: the APK from GitHub only.
-
-   Recommended: A. The listing text is written for it. The switch belongs in the same flavor.
-2. **App signing key.** With Google's key a Play install and a GitHub APK cannot replace each other. Giving
-   Play the existing release key keeps them one app. Recommended: the existing key, chosen when the app is
-   created; it cannot be undone later.
-3. **32-bit.** An armeabi-v7a build (android-port prefix, gpu2d, PyroWave, librashader, the runner) for TV-G6
-   and 32-bit TVs. Recommended before the TV form factor is sent for review.
+- **Cores**: none in the Play build. Cores as Play feature modules would make openSU distribute each core
+  under its own licence; the GitHub APK keeps them.
+- **Signing key**: Google generates the app signing key. The release key is never given to Google. Bundles
+  are signed with an upload key of openSU's own (certificate `BB626109…FD0C15`, `config.UPLOAD_CERT_SHA256`),
+  kept outside every repository. Play's openSU and the GitHub APK therefore share a package name and differ in
+  signature: neither installs over the other, and moving between them means uninstalling, which deletes the
+  app's settings, saves and pairings.
+- **32-bit**: armeabi-v7a (android-port prefix, gpu2d, PyroWave) is built too, before the TV form factor is
+  sent for review. Not built yet.
 
 ## Google Play's side
 
 Read 2026-12-22, nothing changed: the console's account lists three apps, Nebula Reset, Tazoru and Devoid.
 openSU is not among them, the Developer API answers "Package not found", and
-`play.google.com/store/apps/details?id=io.github.someoneisworking.opensu` is 404. So **openSU has never been
-on Google Play under this account**, and what the TV has did not come from there: the user says which app or
-store it was.
+`play.google.com/store/apps/details?id=io.github.someoneisworking.opensu` is 404. So openSU had never been
+on Google Play under this account.
 
 Ready in `packaging/android/play/`: `icon.png` (512x512), `feature-graphic.png` (1024x500), `tv-banner.png`
-(1280x720) and `en-US/` (title, short and full description, for option A).
+(1280x720) and `en-US/` (title, short and full description), and
+`privacy-policy.md`, hosted nowhere yet.
 
 Screenshots still to take, 1920x1080, on a television UI with the Play build, showing only homebrew or
 public domain games:
@@ -138,18 +146,25 @@ public domain games:
 
 Phones need at least two of their own.
 
-Steps, each only at the user's word:
+Done in the console on 2026-12-22 (draft, nothing uploaded or sent for review): the app created as openSU,
+English (US), an App (it lists, streams and starts games and is none), Free, category Entertainment, with Google's installer check off; Google's own
+signing key generated on creation; the listing's text; the declarations Ads (none), Advertising ID (none), Government, Financial and Health (none),
+and Sign in details (remote play needs a second openSU, with the steps to pair one).
+
+Open, each needing the user:
+
+- **Contact email**, shown publicly in the listing.
+- **Privacy policy**: the text is ready and needs a public address.
+- **Content rating**: the questionnaire asks for an email and acceptance of the rating body's terms.
+- **Target audience**: which ages openSU is for. 13 and over fits its content.
+- **Data safety**: openSU sends game names to Steam, GOG and libretro for covers and names, and nothing to its
+  developer. Whether Google counts that as sharing data is a judgement for the account's owner.
 
 ```sh
-play_console.py start; play_console.py open - app-list      # Create app: openSU, English (US), Game, Free
-# add "io.github.someoneisworking.opensu": "<app id from the URL>" to ~/.config/play-console/account.json
+# OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD name the upload key here
 uv run --directory build/agent-src --frozen python -m tools.package.android build --store play --build-dir ../android
 play_api.py upload io.github.someoneisworking.opensu build/android/out/openSU-<version>-play.aab \
     --track internal --name "<version>" --notes "First build for Google Play."
-play_api.py set-listing io.github.someoneisworking.opensu --language en-US --title openSU \
-    --short "$(cat packaging/android/play/en-US/short.txt)" --full packaging/android/play/en-US/full.txt
-play_console.py open io.github.someoneisworking.opensu store-listings/default/edit   # graphics, screenshots
-play_console.py open io.github.someoneisworking.opensu app-content/overview          # declarations
 play_console.py open io.github.someoneisworking.opensu advanced-distribution         # add Android TV
 play_console.py join-link io.github.someoneisworking.opensu                          # opened once per tester
 ```

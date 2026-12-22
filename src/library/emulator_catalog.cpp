@@ -505,6 +505,25 @@ EmulatorCatalog EmulatorCatalog::builtInOnly() const {
     return EmulatorCatalog{std::move(kept)};
 }
 
+EmulatorCatalog EmulatorCatalog::installedByPlayerOnly() const {
+    std::vector<EmulatorEntry> kept;
+    for (const EmulatorEntry& entry : entries_) {
+        if (!entry.builtIn()) {
+            kept.push_back(entry);
+            kept.back().release.reset();
+        }
+    }
+    return EmulatorCatalog{std::move(kept)};
+}
+
+bool EmulatorCatalog::playsCores() const {
+    return std::ranges::any_of(entries_, &EmulatorEntry::builtIn);
+}
+
+bool EmulatorCatalog::downloadsAny() const {
+    return std::ranges::any_of(entries_, &EmulatorEntry::downloadable);
+}
+
 std::vector<std::string> EmulatorCatalog::servedSystems() const {
     std::vector<std::string> systems;
     for (const RomSystem& system : romSystems()) {

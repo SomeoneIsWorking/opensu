@@ -1,5 +1,6 @@
-"""The release key for Gradle: the base64 keystore from OPENSU_ANDROID_KEYSTORE written to an
-owner-only file, or OPENSU_ANDROID_KEYSTORE_FILE as it is."""
+"""The key Gradle signs with, the release key for an APK and the upload key for a bundle: the base64
+keystore from OPENSU_ANDROID_KEYSTORE written to an owner-only file, or OPENSU_ANDROID_KEYSTORE_FILE
+as it is."""
 
 import base64
 import binascii
@@ -18,7 +19,7 @@ def gradle_environment(env: Mapping[str, str], scratch: Path) -> dict[str, str]:
     if not keystore_file and not encoded:
         missing.insert(0, "OPENSU_ANDROID_KEYSTORE (or OPENSU_ANDROID_KEYSTORE_FILE)")
     if missing:
-        raise config.refuse("a release APK needs " + ", ".join(missing))
+        raise config.refuse("a signed release needs " + ", ".join(missing))
     if not keystore_file:
         try:
             decoded = base64.b64decode(encoded, validate=True)

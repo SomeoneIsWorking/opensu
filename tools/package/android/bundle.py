@@ -1,5 +1,5 @@
-"""The built Google Play app bundle checked before it leaves: its contents, what its manifest must
-and must not say, and the release key."""
+"""The built Google Play app bundle checked before it leaves: its contents, that nothing in it runs
+a downloaded core, what its manifest must and must not say, and the upload key."""
 
 import re
 import subprocess
@@ -15,8 +15,13 @@ REQUIRED = (
     "android.software.leanback",
     "banner",
 )
-# Google Play lets no app install or update itself.
-FORBIDDEN = ("android.permission.REQUEST_INSTALL_PACKAGES", "SelfUpdateResult")
+# Google Play lets no app install or update itself, or fetch code to run.
+FORBIDDEN = (
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "SelfUpdateResult",
+    "RetroActivity",
+    "RetroService",
+)
 
 
 def require_manifest(archive: zipfile.ZipFile) -> None:
@@ -29,6 +34,23 @@ def require_manifest(archive: zipfile.ZipFile) -> None:
         raise config.refuse(f"{archive.filename}'s manifest has " + ", ".join(present))
 
 
+def is_native(archive: zipfile.ZipFile, name: str) -> bool:
+    with archive.open(name) as member:
+        return member.read(4) == b"\x7fELF"
+
+
+def require_no_runner(archive: zipfile.ZipFile) -> None:
+    """Refuses a bundle with any program or library beyond `contents.LIBRARIES`, the runner first of
+    all: without it the shell knows no core (`EmulatorSetup::standard`) and downloads none."""
+    foreign = [
+        name
+        for name in archive.namelist()
+        if Path(name).name not in contents.LIBRARIES and is_native(archive, name)
+    ]
+    if foreign:
+        raise config.refuse(f"{archive.filename} holds " + ", ".join(foreign))
+
+
 def signer_of(printed: str) -> str | None:
     """The first certificate's SHA-256 in what `keytool -printcert` printed."""
     found = re.search(r"SHA256:\s*([0-9A-F:]{95})", printed)
@@ -37,9 +59,10 @@ def signer_of(printed: str) -> str | None:
 
 def inspect(bundle: Path, java_home: Path) -> str:
     """The signer's SHA-256; refuses missing contents, a manifest Google Play would, a broken
-    signature or a key not the release's."""
+    signature or a key not the upload key."""
     with zipfile.ZipFile(bundle) as archive:
-        contents.require(archive, "base/")
+        contents.require(archive, contents.LIBRARIES, "base/")
+        require_no_runner(archive)
         require_manifest(archive)
 
     def run(tool: str, *arguments: str) -> str:
@@ -51,6 +74,6 @@ def inspect(bundle: Path, java_home: Path) -> str:
     if "jar verified." not in run("jarsigner", "-verify"):
         raise config.refuse(f"{bundle.name}'s signature does not verify")
     signer = signer_of(run("keytool", "-printcert", "-jarfile"))
-    if signer != config.RELEASE_CERT_SHA256:
-        raise config.refuse(f"{bundle.name} is signed by {signer}, not the release key")
+    if signer != config.UPLOAD_CERT_SHA256:
+        raise config.refuse(f"{bundle.name} is signed by {signer}, not the upload key")
     return signer

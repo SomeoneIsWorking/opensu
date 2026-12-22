@@ -17,7 +17,9 @@ def library(alignment: int) -> bytes:
     return bytes(header + segment)
 
 
-def written(path, *, manifest: str, alignment: int = contents.PAGE, skip: str = ""):
+def written(
+    path, *, manifest: str, alignment: int = contents.PAGE, skip: str = "", extra: str = ""
+):
     with zipfile.ZipFile(path, "w") as archive:
         for abi in config.ABIS:
             for name in contents.LIBRARIES:
@@ -26,6 +28,8 @@ def written(path, *, manifest: str, alignment: int = contents.PAGE, skip: str = 
         for asset in contents.ASSETS:
             archive.writestr(f"base/{asset}", "x")
         archive.writestr(bundle.MANIFEST, manifest)
+        if extra:
+            archive.writestr(extra, library(alignment))
     return zipfile.ZipFile(path)
 
 
@@ -34,7 +38,8 @@ GOOD = " ".join(bundle.REQUIRED)
 
 def test_a_whole_bundle_passes(tmp_path):
     with written(tmp_path / "a.aab", manifest=GOOD) as archive:
-        contents.require(archive, "base/")
+        contents.require(archive, contents.LIBRARIES, "base/")
+        bundle.require_no_runner(archive)
         bundle.require_manifest(archive)
 
 
@@ -43,7 +48,7 @@ def test_a_missing_library_is_refused(tmp_path):
         written(tmp_path / "a.aab", manifest=GOOD, skip="libSDL3.so") as archive,
         pytest.raises(SystemExit, match=r"lacks .*libSDL3\.so"),
     ):
-        contents.require(archive, "base/")
+        contents.require(archive, contents.LIBRARIES, "base/")
 
 
 def test_a_library_for_4k_pages_is_refused(tmp_path):
@@ -51,11 +56,22 @@ def test_a_library_for_4k_pages_is_refused(tmp_path):
         written(tmp_path / "a.aab", manifest=GOOD, alignment=4096) as archive,
         pytest.raises(SystemExit, match="16 KB"),
     ):
-        contents.require(archive, "base/")
+        contents.require(archive, contents.LIBRARIES, "base/")
+
+
+@pytest.mark.parametrize(
+    "extra", ["base/lib/arm64-v8a/libopensu-retro.so", "base/assets/opensu/cores/mgba_libretro"]
+)
+def test_a_bundle_that_can_run_a_core_is_refused(tmp_path, extra):
+    with (
+        written(tmp_path / "a.aab", manifest=GOOD, extra=extra) as archive,
+        pytest.raises(SystemExit, match="holds " + extra),
+    ):
+        bundle.require_no_runner(archive)
 
 
 @pytest.mark.parametrize("text", bundle.FORBIDDEN)
-def test_a_self_updating_manifest_is_refused(tmp_path, text):
+def test_a_forbidden_manifest_is_refused(tmp_path, text):
     with (
         written(tmp_path / "a.aab", manifest=f"{GOOD} {text}") as archive,
         pytest.raises(SystemExit, match=text),

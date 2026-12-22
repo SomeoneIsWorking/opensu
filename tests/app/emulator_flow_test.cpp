@@ -340,6 +340,34 @@ void detailsDownloadsTheMissingEmulator(const fs::path& root) {
            "Play starts the game on the downloaded AppImage without leaving the page");
 }
 
+/// The Emulators category of a build without the runner: nothing in it leads to a download.
+void withoutCoresNothingIsOffered(const fs::path& root) {
+    Rig rig{root};
+    library::roms::EmulatorSetup setup = rig.setup();
+    setup.catalog = setup.catalog.installedByPlayerOnly();
+    app::EmulatorDownloads downloads{std::move(setup),
+                                     app::EmulatorDownloads::Hooks{[](const std::string&, bool) {
+                                                                   },
+                                                                   [] {
+                                                                   },
+                                                                   [] {
+                                                                   },
+                                                                   [] {
+                                                                       return false;
+                                                                   }}};
+    const app::EmulatorSettings emulators{
+        downloads, rig.preferences, app::EmulatorSettings::Hooks{[](const std::string&, bool) {
+        }}};
+    const ui::SettingsCategory page = emulators.page({});
+    for (const char* id : {"emulators.check", "emulators.embedded", "emulators.page.bios",
+                           "emulators.run.shader-presets", "emulators.run.overlay-art"}) {
+        expect(!hasRow(page, id), "a row for cores or downloads is not shown");
+    }
+    expect(rowOf(downloadsOf(emulators), "emulators.run.emu").value == "Install it yourself",
+           "an emulator is the player's to install");
+    expect(!downloads.start("emu").empty() && !downloads.progress(), "and no download starts");
+}
+
 void detailsCancels(const fs::path& root) {
     Rig rig{root};
     rig.server.publish("emu", "v1", 1, "Emu-1.AppImage",
@@ -429,6 +457,7 @@ int main() try {
         std::error_code ec;
         fs::remove_all(root, ec);
         detailsDownloadsTheMissingEmulator(root / "details");
+        withoutCoresNothingIsOffered(root / "bare");
         detailsCancels(root / "cancel");
         settingsUpdateRemoveAndDefault(root / "settings");
         fs::remove_all(root, ec);

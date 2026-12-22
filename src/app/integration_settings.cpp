@@ -36,9 +36,7 @@ std::string labelOf(std::string_view entry) {
 std::string removalOf(std::string_view entry) {
     if (entry == "emulators") {
         return OPENSU_DISPLAY_NAME
-            " stops finding and downloading standalone emulators, and ROMs keep playing "
-            "on "
-            "libretro.";
+            " stops using standalone emulators, and ROMs only they play no longer start.";
     }
     if (entry == "plugins") {
         return "Lua plugins stop running, and what they add goes.";

@@ -179,7 +179,8 @@ struct EmulatorSetup {
 
     /// The standard search for `config`, with the catalog shipped in its assets folder. A `hidden`
     /// shell starts the runner silent inside a Gamescope, whose screen alone its window reaches,
-    /// else hidden.
+    /// else hidden. Without a runner it has no core, shader pack or preset, and nothing to
+    /// download.
     [[nodiscard]] static EmulatorSetup standard(const config::Config& config, bool hidden,
                                                 bool standalone);
 

@@ -58,6 +58,10 @@ class EmulatorSettings {
     [[nodiscard]] ui::SettingsCategory page(std::vector<ui::SettingsRow> layerRows = {}) const;
     /// The Downloads or BIOS files page `id` opens, or nothing for another id.
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(std::string_view id) const;
+    /// Whether this build plays libretro cores.
+    [[nodiscard]] bool playsCores() const {
+        return found_.catalog().playsCores();
+    }
     /// Whether the row with `id` is one of this category's.
     [[nodiscard]] static bool owns(const std::string& id);
     /// Acts on row `id`: `step` is 0 for A and -1 or 1 for Left and Right. A Remove row's

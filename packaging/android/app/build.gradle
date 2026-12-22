@@ -6,7 +6,7 @@ def env = { String name -> System.getenv(name) }
 def signing = ['OPENSU_ANDROID_KEYSTORE_FILE', 'OPENSU_ANDROID_KEYSTORE_PASSWORD',
                'OPENSU_ANDROID_KEY_ALIAS', 'OPENSU_ANDROID_KEY_PASSWORD'].collect { env(it) }
 if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') } && signing.any { !it }) {
-    throw new GradleException('A release APK needs OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD')
+    throw new GradleException('A signed release needs OPENSU_ANDROID_KEYSTORE_FILE, _KEYSTORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD')
 }
 def displayName = env('OPENSU_ANDROID_DISPLAY_NAME')
 def versionName = env('OPENSU_ANDROID_VERSION_NAME')
@@ -33,6 +33,7 @@ android {
     }
     // Which store the build is for, `--store` of tools.package.android: the APK from GitHub updates
     // itself (src/direct), Google Play updates its own and asks new apps for API 36.
+    // Play's holds no libretro runner, by which the shell knows it plays no core (InstallLayout).
     flavorDimensions = ['store']
     productFlavors {
         direct { dimension = 'store' }
@@ -63,4 +64,10 @@ android {
     }
     // Native libraries extracted to nativeLibraryDir, where the runner's library is looked up.
     packaging { jniLibs { useLegacyPackaging = true } }
+}
+
+androidComponents {
+    onVariants(selector().withFlavor(new kotlin.Pair('store', 'play'))) { variant ->
+        variant.packaging.jniLibs.excludes.addAll('**/libopensu-retro.so', '**/librashader.so')
+    }
 }

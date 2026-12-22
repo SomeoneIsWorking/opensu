@@ -8,12 +8,12 @@ from tools.package.android import config
 
 LIBRARIES = (
     "libmain.so",
-    "libopensu-retro.so",
-    "librashader.so",
     "libpyrowave-shared.so",
     "libSDL3.so",
     "libc++_shared.so",
 )
+# What loads and runs a libretro core; no store that forbids fetched code gets them.
+RUNNER_LIBRARIES = ("libopensu-retro.so", "librashader.so")
 ASSETS = ("assets/opensu/emulators.json", "assets/opensu/CalSans-Regular.ttf")
 PAGE = 16 * 1024
 PT_LOAD = 1
@@ -37,12 +37,12 @@ def load_alignment(library: bytes) -> int:
     )
 
 
-def require(archive: zipfile.ZipFile, root: str = "") -> None:
-    """Refuses an archive that lacks a library or asset under `root`, or holds a library a device
-    with 16 KB pages cannot load."""
+def require(archive: zipfile.ZipFile, names_wanted: tuple[str, ...], root: str = "") -> None:
+    """Refuses an archive that lacks one of the libraries or an asset under `root`, or holds one of
+    them a device with 16 KB pages cannot load."""
     names = set(archive.namelist())
     label = archive.filename
-    libraries = [f"{root}lib/{abi}/{name}" for abi in config.ABIS for name in LIBRARIES]
+    libraries = [f"{root}lib/{abi}/{name}" for abi in config.ABIS for name in names_wanted]
     missing = [
         name for name in (*libraries, *(root + asset for asset in ASSETS)) if name not in names
     ]

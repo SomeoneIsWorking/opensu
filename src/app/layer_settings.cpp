@@ -36,6 +36,12 @@ std::string LayerSettings::keptText(const EditorContext& context) const {
 
 std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
     const library::roms::EmulatorCatalog& catalog = found_().catalog();
+    const std::string consoles = std::to_string(catalog.servedSystems().size());
+    if (!catalog.playsCores()) {
+        return {ui::withIcon(ui::makePage(std::string{consolesId}, "Consoles",
+                                          "Emulator for each console", consoles),
+                             ui::Icon::QuickGamepad)};
+    }
     const auto cores =
         std::ranges::count_if(catalog.entries(), &library::roms::EmulatorEntry::builtIn);
     return {
@@ -44,8 +50,7 @@ std::vector<ui::SettingsRow> LayerSettings::pageRows() const {
                                   keptText(layered_.forLibretro())),
                      ui::Icon::Libretro),
         ui::withIcon(ui::makePage(std::string{consolesId}, "Consoles",
-                                  "Emulator and video for each console",
-                                  std::to_string(catalog.servedSystems().size())),
+                                  "Emulator and video for each console", consoles),
                      ui::Icon::QuickGamepad),
         ui::withIcon(ui::makePage(std::string{coresId}, "Libretro cores",
                                   "Video and core options for every game a core runs",
@@ -69,7 +74,9 @@ ui::SettingsCategory LayerSettings::gamesPage() const {
     return {std::string{gamesId},
             "Game settings",
             {ui::withIcon(ui::makePage(std::string{openGlobalId}, "Global",
-                                       "Video and frame generation for every game",
+                                       found_().catalog().playsCores()
+                                           ? "Video and frame generation for every game"
+                                           : "Rumble for every game",
                                        keptText(layered_.forGlobal())),
                           ui::Icon::Globe)},
             ui::Icon::QuickSliders};
@@ -84,9 +91,11 @@ std::optional<ui::SettingsCategory> LayerSettings::listPage(std::string_view id)
         ui::SettingsCategory page{std::string{id}, "Consoles", {}};
         for (const std::string& system : catalog.servedSystems()) {
             const std::string label = library::roms::systemLabel(system);
-            page.rows.push_back(ui::makePage(std::string{openSystemId} + system, label,
-                                             "Emulator and video for " + label + " games",
-                                             keptText(layered_.forSystem(system))));
+            page.rows.push_back(
+                ui::makePage(std::string{openSystemId} + system, label,
+                             (catalog.playsCores() ? "Emulator and video for " : "Emulator for ") +
+                                 label + " games",
+                             keptText(layered_.forSystem(system))));
         }
         return page;
     }

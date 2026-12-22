@@ -229,7 +229,10 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
                                       "Join a network, forget one, turn Wi-Fi on or off", *wifi)},
                          ui::Icon::QuickNetwork});
     }
-    pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
+    // Playing online links two of the runner's cores.
+    if (emulators_.playsCores()) {
+        pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
+    }
     pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
     pages.push_back(ui::withIcon(saves_.page(), ui::Icon::Floppy));
     pages.push_back(ui::withIcon(aboutPage(), ui::Icon::Info));

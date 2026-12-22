@@ -231,6 +231,13 @@ class EmulatorCatalog {
     [[nodiscard]] const EmulatorEntry* findByName(std::string_view name) const;
     /// The built-in emulators alone, which openSU's runner plays.
     [[nodiscard]] EmulatorCatalog builtInOnly() const;
+    /// The standalone emulators alone, none downloadable: a package without a runner plays no core
+    /// and fetches no program.
+    [[nodiscard]] EmulatorCatalog installedByPlayerOnly() const;
+    /// Whether it has a built-in emulator.
+    [[nodiscard]] bool playsCores() const;
+    /// Whether openSU can download any of its emulators.
+    [[nodiscard]] bool downloadsAny() const;
     /// The keys of the systems an entry serves, in the order the library lists systems.
     [[nodiscard]] std::vector<std::string> servedSystems() const;
 
