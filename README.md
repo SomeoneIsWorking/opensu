@@ -1,8 +1,9 @@
 # openSU
 
-A gamepad-first shell for your whole game library: Steam, Epic, GOG and emulator ROMs in one grid,
-each launched into the runtime that already owns it. It is not an emulator and ships no games;
-ROMs play on its built-in libretro runner or the standalone emulators you have.
+One place for all your games, made for a controller: Steam, Epic, GOG and emulator ROMs side by side
+on your TV, handheld or PC. Pick a game and openSU starts it with whatever it needs, and the Guide
+button brings openSU back over it. It includes no games; ROMs play on its built-in player or on the
+emulators you already have.
 It was first inspired by [iiSU](https://github.com/iisu-network/iiSU) and has since grown into a shell of its own.
 
 ## Features
@@ -16,7 +17,8 @@ It was first inspired by [iiSU](https://github.com/iisu-network/iiSU) and has si
   Epic and GOG native builds; Lua plugins.
 - **Android** (released): the same shell with touch; ROMs from folders you pick, on the built-in
   cores with on-screen controls; installed emulator apps started with the game.
-- **macOS** (coming): an Apple silicon app with the Windows feature set and stores' Mac builds.
+- **macOS** (early, little tested): an Apple silicon app with the Windows feature set and stores' Mac
+  builds.
 
 On every platform: other openSUs on your LAN, paired once, share their games, ROMs and saves;
 remote play streams a game from a Linux openSU, which hosts it, to any other; the built-in runner's

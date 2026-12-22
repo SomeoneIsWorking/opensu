@@ -2,9 +2,8 @@
 
 Every [release](https://github.com/SomeoneIsWorking/opensu/releases) carries one package per
 platform whose build passed, each with a `.sha256`; the release notes name any platform missing
-from it. Check a download with `sha256sum -c <file>.sha256`. v0.3.0, the latest release, carries
-the Linux AppImage, the Windows installer and the Android APK. The macOS app is built by CI but has
-not shipped in a release yet.
+from it. Check a download with `sha256sum -c <file>.sha256`. There is a Linux AppImage, a Windows
+installer, an Android APK and an early macOS app.
 
 ## What each platform gets
 
@@ -79,7 +78,7 @@ To build and install from source instead, see [building.md](building.md).
 or newer on x64, with a Start-menu entry. It is not code-signed, so SmartScreen asks once before it
 runs.
 
-## macOS (not released yet)
+## macOS (early, little tested)
 
 `OpenSU-<version>-macos-arm64.zip`: `openSU.app` for Apple silicon, macOS 14 or newer. It is signed
 ad hoc, not notarised, so the first start is right-click › Open. MoltenVK and librashader are inside
