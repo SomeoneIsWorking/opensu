@@ -73,7 +73,10 @@ class Hud {
     /// Height the top bar takes below the safe area's top, in pixels.
     [[nodiscard]] float barHeight() const noexcept;
     /// Height the bottom chrome takes from the grid, in pixels (iiSU dl3.j).
-    [[nodiscard]] float bottomInset() const noexcept;
+    [[nodiscard]] float bottomInset() const;
+    /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
+    /// enough for them between it and the corner prompts.
+    [[nodiscard]] bool clockBesideDock() const;
 
     void setStatus(std::string text) {
         status_ = std::move(text);
@@ -201,12 +204,10 @@ class Hud {
     void addFrame(gpu2d::Fingerprint& print) const;
     void printGround(gpu2d::Fingerprint& print) const;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
-    /// Whether the clock bar's time and date stand either side of the dock: the screen is wide
-    /// enough for them between it and the corner prompts.
-    [[nodiscard]] bool clockBesideDock() const noexcept;
+    [[nodiscard]] DockLayout dockLayout() const;
     /// The room the clock bar's time and date take above the prompt row, in pixels; none
     /// without the bar or beside the dock.
-    [[nodiscard]] float clockRow() const noexcept;
+    [[nodiscard]] float clockRow() const;
     /// The clock the status pill shows: none when the theme moves it to the clock bar.
     [[nodiscard]] const std::string& pillClock() const noexcept;
     void drawTitlePill(Canvas& canvas, const TopBarLayout& bar) const;

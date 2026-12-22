@@ -344,6 +344,18 @@ void aFourthPromptGetsRoomUnderTheTiles() {
            "and the tiles end above it");
 }
 
+void aFingersPromptsStandClearOfTheClock() {
+    Rig rig;
+    opensu::theme::InterfaceTheme bar;
+    bar.home.clockBar = true;
+    rig.hud.setTheme(bar);
+    expect(rig.hud.clockBesideDock(), "with a pad the time stands beside the dock");
+    rig.hud.setTouchButtons(ui::Hud::TouchButtons{.back = false, .menu = true, .prompts = true});
+    expect(!rig.hud.clockBesideDock(), "a finger's prompts reach there, so it moves over them");
+    rig.hud.setSize({.width = 3840, .height = 1080, .dp = dp, .displayDp = 1.0f, .safe = {}});
+    expect(rig.hud.clockBesideDock(), "a wide screen has room for both");
+}
+
 void anEmptyShelfSpinsWhileTheLibraryLoads() {
     Rig rig;
     rig.tiles.setLibraryLoading(true);
@@ -371,6 +383,7 @@ int main() try {
     aClickOnACrumbReachesTheTopBar();
     theTouchButtonsFillTheRowAndKeepAFingersRoom();
     aFourthPromptGetsRoomUnderTheTiles();
+    aFingersPromptsStandClearOfTheClock();
     anEmptyShelfSpinsWhileTheLibraryLoads();
     std::printf("home screen flow: all checks passed\n");
     return 0;

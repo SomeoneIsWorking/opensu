@@ -376,7 +376,12 @@ class Shell {
         }
     }
     void setTouchButtons(Hud::TouchButtons buttons) {
+        // A theme's clock can move over the prompts a finger gets.
+        const float room = hud_.bottomInset();
         hud_.setTouchButtons(buttons);
+        if (hud_.bottomInset() != room) {
+            frameGrid();
+        }
         home().setTouch({.touching = buttons.menu || buttons.prompts, .back = buttons.back});
     }
     void setTitle(std::string title) {

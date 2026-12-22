@@ -26,6 +26,18 @@ constexpr float topBarMarginDp = 2.0f;
 constexpr float clockTimeDp = 24.0f;
 constexpr float clockDateDp = 14.0f;
 constexpr float clockDockGapDp = 22.0f;
+// As wide as the time and date get, so the minute passing never moves them.
+constexpr std::string_view widestTime = "00:00 PM";
+constexpr std::string_view widestDate = "Wed 30 Mar";
+// Every prompt a page can have beside a finger's dock.
+constexpr HintContext everyHint{.back = true,
+                                .select = true,
+                                .details = true,
+                                .menu = true,
+                                .search = true,
+                                .layout = true,
+                                .flatten = true,
+                                .flat = true};
 // The narrowest screen whose dock leaves the time and date room beside it, in dp.
 constexpr float clockBesideDockDp = 600.0f;
 // On a narrower one, their line above the prompt row, its sizes and the gap between the two.
@@ -99,7 +111,7 @@ float Hud::barHeight() const noexcept {
     return metrics().gridTopInset() * dp_;
 }
 
-float Hud::bottomInset() const noexcept {
+float Hud::bottomInset() const {
     // The start corner's prompts stand taller than the dock on some screens. The room is the
     // page's, not the prompts' shown, or the tiles would move as those come and go.
     const HintPanelMetrics panel = metrics().hintPanels();
@@ -112,11 +124,30 @@ bool Hud::setStartPromptRoom(int prompts) noexcept {
     return std::exchange(startPromptRoom_, room) != room;
 }
 
-bool Hud::clockBesideDock() const noexcept {
-    return static_cast<float>(width_) >= clockBesideDockDp * dp_;
+DockLayout Hud::dockLayout() const {
+    const auto width = static_cast<float>(width_);
+    const auto height = static_cast<float>(height_);
+    return layoutDock(DockMetrics{width / dp_, height / dp_, dockItems_}, width, height, dp_);
 }
 
-float Hud::clockRow() const noexcept {
+bool Hud::clockBesideDock() const {
+    if (static_cast<float>(width_) < clockBesideDockDp * dp_) {
+        return false;
+    }
+    if (!touchButtons_.prompts) {
+        return true;
+    }
+    // A finger's prompts stand side by side and can reach where the time or the date would be.
+    const DockLayout dock = dockLayout();
+    const float gap = clockDockGapDp * dp_;
+    const float time = dock.leftBadge.x - gap - text_.measure(widestTime, clockTimeDp * dp_);
+    const float date = dock.rightBadge.right() + gap + text_.measure(widestDate, clockDateDp * dp_);
+    const std::optional<PromptPanel> start = promptPanel(startPrompts(everyHint), false);
+    const std::optional<PromptPanel> end = promptPanel(endPrompts(everyHint), true);
+    return (!start || start->body.right() <= time) && (!end || date <= end->body.x);
+}
+
+float Hud::clockRow() const {
     return tokens_.home.clockBar && !clockBesideDock() ? clockRowDp * dp_ : 0.0f;
 }
 
@@ -216,8 +247,7 @@ void Hud::drawClockBar(Canvas& canvas) const {
     const Colour ink = colourOf(colours.inkMuted);
     const Colour faint = colourOf(colours.inkFaint);
     if (clockBesideDock()) {
-        const DockLayout dock =
-            layoutDock(DockMetrics{width / dp_, height / dp_, dockItems_}, width, height, dp_);
+        const DockLayout dock = dockLayout();
         const float gap = clockDockGapDp * dp_;
         const float timeSize = clockTimeDp * dp_;
         const float centre = dock.bar.centreY();
