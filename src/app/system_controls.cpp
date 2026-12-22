@@ -24,6 +24,7 @@ constexpr const char* brightnessId = "system.brightness";
 constexpr const char* powerProfileId = "system.powerProfile";
 constexpr const char* powerAllowId = "system.powerAllow";
 constexpr const char* powerHelperId = "system.powerHelper";
+constexpr const char* keepAwakeId = "system.keepAwake";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
@@ -86,8 +87,8 @@ SystemControls::SystemControls(Services services, Hooks hooks)
     : volume_{services.volume}, brightness_{services.brightness},
       powerProfiles_{services.powerProfiles}, sensors_{services.sensors},
       preferences_{services.preferences}, lights_{services.lights},
-      nightLight_{services.nightLight}, loginSession_{services.loginSession},
-      hooks_{std::move(hooks)} {
+      nightLight_{services.nightLight}, blocksSleep_{services.blocksSleep},
+      loginSession_{services.loginSession}, hooks_{std::move(hooks)} {
 }
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
@@ -157,6 +158,8 @@ bool SystemControls::offered(SystemControl setting) const {
         return powerProfile_ &&
                std::ranges::find(powerProfile_->profiles, powerProfile_->profile) !=
                    powerProfile_->profiles.end();
+    case SystemControl::KeepAwake:
+        return blocksSleep_;
     case SystemControl::Readings:
         return reading_.has_value() || (powerProfile_ && !powerProfile_->limits.empty());
     case SystemControl::InterfaceSize:
@@ -221,6 +224,10 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         }
         return rows;
     }
+    case SystemControl::KeepAwake:
+        return {ui::makeToggle(keepAwakeId, "Keep awake",
+                               "The machine doesn't sleep by itself. The screen still dims",
+                               values.keepAwake)};
     case SystemControl::Readings:
         return readingRows();
     case SystemControl::InterfaceSize:
@@ -266,6 +273,9 @@ void SystemControls::run(const std::string& id, int step) {
         const std::vector<settings::NightLightChoice> all{settings::allNightLightChoices.begin(),
                                                           settings::allNightLightChoices.end()};
         values.nightLight = ui::stepped(all, values.nightLight, step);
+        preferences_.save();
+    } else if (id == keepAwakeId) {
+        values.keepAwake = !values.keepAwake;
         preferences_.save();
     } else if (id == screenId) {
         values.portrait = !values.portrait;

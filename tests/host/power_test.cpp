@@ -1,5 +1,6 @@
 // Power through a fake runner: the systemctl verbs, refusals, and the refusing backend.
 #include "host/power.hpp"
+#include "host/sleep_block.hpp"
 #include "support/test_main.hpp"
 
 #include <cstdio>
@@ -73,6 +74,32 @@ void sleepBlocks() {
            "a property that cannot be read blocks nothing");
 }
 
+class FakeBlock final : public opensu::host::SleepBlock {
+  public:
+    explicit FakeBlock(Calls& calls) : calls_{calls} {
+    }
+    void hold(bool wanted, const std::string& /*why*/) override {
+        calls_.programs.emplace_back(wanted ? "hold" : "let go");
+    }
+
+  private:
+    Calls& calls_;
+};
+
+void ownBlockGoesFirst() {
+    Calls calls;
+    FakeBlock block{calls};
+    const auto power = opensu::host::withoutOwnBlock(
+        opensu::host::makeLogindPower(fake(calls, opensu::launch::Captured{})), block);
+    expect(power->perform(PowerAction::Restart).empty() &&
+               calls.programs == std::vector<std::string>{"systemctl"},
+           "a restart leaves the block");
+    calls.programs.clear();
+    expect(power->perform(PowerAction::Suspend).empty() &&
+               calls.programs == std::vector<std::string>{"let go", "systemctl"},
+           "openSU's own block goes before the sleep");
+}
+
 void refusing() {
     const auto power = opensu::host::makeRefusingPower("power is off in a hidden run");
     expect(power->perform(PowerAction::ShutDown) == "power is off in a hidden run",
@@ -92,6 +119,7 @@ int main() try {
     verbs();
     refusals();
     sleepBlocks();
+    ownBlockGoesFirst();
     refusing();
     labels();
     return 0;

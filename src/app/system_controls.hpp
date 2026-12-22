@@ -1,9 +1,9 @@
 // system_controls — the machine's own controls as Settings rows: the volume and mute through
 // `VolumeControl`, the brightness through `BrightnessControl`, the power profile through
 // `host::PowerProfiles` with the limits in force and what the machine runs at now
-// (`host::PerformanceSensors`), the interface size, night light and the screen's turn through
-// `Preferences`, the stick lights through `RingLightSettings`. Settings shows each on its page; a
-// control the machine cannot change is not offered.
+// (`host::PerformanceSensors`), the interface size, night light, the screen's turn and keeping
+// the machine awake through `Preferences`, the stick lights through `RingLightSettings`. Settings
+// shows each on its page; a control the machine cannot change is not offered.
 #pragma once
 
 #include <cstdint>
@@ -29,6 +29,8 @@ enum class SystemControl : std::uint8_t {
     Mute,
     Brightness,
     PowerProfile,
+    /// Whether the machine may sleep by itself.
+    KeepAwake,
     /// What the machine runs at now and the power limits in force, as Info rows.
     Readings,
     InterfaceSize,
@@ -51,6 +53,8 @@ class SystemControls final : public ui::RowActions {
         RingLightSettings& lights;
         /// The platform can warm the screen (`nightLightSupported`).
         bool nightLight;
+        /// openSU can block the machine's sleep (`host::SleepBlock`).
+        bool blocksSleep;
         /// openSU is the login session, where its own night light shows.
         bool loginSession;
     };
@@ -90,6 +94,7 @@ class SystemControls final : public ui::RowActions {
     Preferences& preferences_;
     RingLightSettings& lights_;
     bool nightLight_;
+    bool blocksSleep_;
     bool loginSession_;
     Hooks hooks_;
     std::optional<int> brightnessLevel_;

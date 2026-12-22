@@ -2709,7 +2709,8 @@ int ShellApp::run() {
         const bool busy = shell_.inGame() || remotePlay_.streaming() || launches_.running();
         bool away = host_.idle && host_.idle->away();
         if (host_.idleSleep) {
-            away = host_.idleSleep->follow(shell_.inputDevice().inputs(), busy, hostsForOthers(),
+            away = host_.idleSleep->follow(shell_.inputDevice().inputs(), busy,
+                                           hostsForOthers() || preferences_.values().keepAwake,
                                            std::chrono::steady_clock::now());
         }
         const bool resting = rest_.follow(away, busy, shell_.inputDevice().inputs(),
@@ -2740,7 +2741,10 @@ int ShellApp::run() {
         plugins_.service();
         lan_.service();
         if (host_.sleep) {
-            host_.sleep->hold(hostsForOthers(), "hosting games for other devices");
+            const bool hosts = hostsForOthers();
+            host_.sleep->hold(hosts || preferences_.values().keepAwake,
+                              hosts ? "hosting games for other devices"
+                                    : "Keep awake is on in Settings");
         }
         lanRoms_.service();
         lanProfiles_.service();

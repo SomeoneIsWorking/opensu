@@ -57,8 +57,8 @@ struct HostServices {
     /// The screens openSU can be shown on, through the desktop's display settings; null off
     /// Linux and in services made `over` fakes.
     std::unique_ptr<host::Screens> screens;
-    /// Keeps the machine awake while it hosts games for other devices; null off Linux, in a
-    /// hidden run and in services made `over` fakes.
+    /// Keeps the machine awake while it hosts games for other devices or the player says so; null
+    /// off Linux, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::SleepBlock> sleep;
     /// Whether the player is away by the desktop's reckoning; null off a Wayland desktop that
     /// tells it, and in services made `over` fakes.

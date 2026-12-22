@@ -5,10 +5,40 @@
 
 #include <systemd/sd-bus.h>
 
+#include <utility>
+
 #include "lucent/log.h"
 #include "sd_bus.hpp"
 
 namespace opensu::host {
+namespace {
+
+class UnblockedPower final : public Power {
+  public:
+    UnblockedPower(std::unique_ptr<Power> inner, SleepBlock& own)
+        : inner_{std::move(inner)}, own_{own} {
+    }
+
+    std::string perform(PowerAction action) override {
+        if (action == PowerAction::Suspend) {
+            own_.hold(false, {});
+        }
+        return inner_->perform(action);
+    }
+    bool sleepBlocked() override {
+        return inner_->sleepBlocked();
+    }
+
+  private:
+    std::unique_ptr<Power> inner_;
+    SleepBlock& own_;
+};
+
+} // namespace
+
+std::unique_ptr<Power> withoutOwnBlock(std::unique_ptr<Power> inner, SleepBlock& own) {
+    return std::make_unique<UnblockedPower>(std::move(inner), own);
+}
 
 LogindSleepBlock::~LogindSleepBlock() {
     release();

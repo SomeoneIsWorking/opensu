@@ -2272,6 +2272,7 @@ class ShellApp final {
                                  .preferences = preferences_,
                                  .lights = ringLights_,
                                  .nightLight = nightLightSupported(),
+                                 .blocksSleep = host_.sleep != nullptr,
                                  .loginSession = settings_.loginSession},
         SystemControls::Hooks{.applyLayout =
                                   [this] {

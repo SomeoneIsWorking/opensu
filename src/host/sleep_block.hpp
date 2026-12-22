@@ -1,8 +1,12 @@
-// sleep_block — keeping the machine awake while this device hosts games for other devices, the
-// screen still dimming and locking as the desktop says: logind's sleep inhibitor on Linux.
+// sleep_block — keeping the machine awake while this device hosts games for other devices or the
+// player says so, the screen still dimming and locking as the desktop says: logind's sleep
+// inhibitor on Linux.
 #pragma once
 
+#include <memory>
 #include <string>
+
+#include "power.hpp"
 
 namespace opensu::host {
 
@@ -38,5 +42,9 @@ class LogindSleepBlock final : public SleepBlock {
     /// The last wish, so a refused block is not asked again every frame.
     bool wanted_{false};
 };
+
+/// `inner`, with `own` let go before a sleep is asked for: logind refuses one under a block,
+/// whoever holds it. The next `hold` takes it again. `own` outlives every call.
+[[nodiscard]] std::unique_ptr<Power> withoutOwnBlock(std::unique_ptr<Power> inner, SleepBlock& own);
 
 } // namespace opensu::host

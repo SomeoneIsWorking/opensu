@@ -68,6 +68,7 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});
     } else {
         services.sleep = std::make_unique<host::LogindSleepBlock>();
+        services.power = host::withoutOwnBlock(std::move(services.power), *services.sleep);
         try {
             services.activity = host::makeScreenSaverActivity();
         } catch (const std::runtime_error& refused) {

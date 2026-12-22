@@ -58,6 +58,7 @@ struct Rig {
                                               .preferences = preferences,
                                               .lights = lights,
                                               .nightLight = true,
+                                              .blocksSleep = handheld,
                                               .loginSession = true},
                 app::SystemControls::Hooks{.applyLayout =
                                                [this] {
@@ -100,6 +101,18 @@ void offeredFollowsTheMachine() {
                desktop.offers(app::SystemControl::Volume) &&
                desktop.offers(app::SystemControl::InterfaceSize),
            "no backlight and no PowerStation: those are left out, the rest stay");
+}
+
+void keepAwakeIsKept() {
+    Rig rig;
+    expect(rig.offers(app::SystemControl::KeepAwake) && !rig.onDisk().keepAwake,
+           "Keep awake is offered, off at first");
+    rig.quick.run("system.keepAwake", 1);
+    expect(rig.onDisk().keepAwake, "turning it on is kept");
+    rig.quick.run("system.keepAwake", 1);
+    expect(!rig.onDisk().keepAwake, "and off again");
+    expect(!Rig{false}.offers(app::SystemControl::KeepAwake),
+           "not offered where sleep cannot be blocked");
 }
 
 /// The values of `rows`' Info rows, in order.
@@ -165,6 +178,7 @@ void changesReachTheirOwners() {
 
 int main() try {
     offeredFollowsTheMachine();
+    keepAwakeIsKept();
     changesReachTheirOwners();
     readingsListWhatRunsNow();
     std::printf("system controls: all checks passed\n");

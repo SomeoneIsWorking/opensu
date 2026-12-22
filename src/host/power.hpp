@@ -32,8 +32,8 @@ class Power {
 
     /// Asks the system to do `action`. Empty when it accepted, else why it refused.
     virtual std::string perform(PowerAction action) = 0;
-    /// Whether any program holds a block on sleep now, which logind may not apply to a request by
-    /// the user who holds it. False when it cannot be read.
+    /// Whether any program holds a block on sleep now; older logind lets a request by the user who
+    /// holds it through. False when it cannot be read.
     [[nodiscard]] virtual bool sleepBlocked() = 0;
 };
 

@@ -1,0 +1,25 @@
+---
+id: 404
+title: Keep awake: a switch that stops the machine sleeping by itself
+status: in-progress
+created: 2026-12-22
+---
+
+# Keep awake: a switch that stops the machine sleeping by itself
+
+Asked 2026-12-22 (Fedora): an option in openSU to block sleep; where it goes is openSU's choice.
+
+## Design
+
+- **Keep awake** is a switch in Quick settings (Performance) and Settings › Performance, kept until it
+  is turned off. The screen still dims.
+- It holds the logind sleep block openSU holds while hosting (`host::SleepBlock`), which a desktop's
+  power management heeds, and openSU's own session (`host::IdleSleep`) stays awake.
+- Sleep chosen from a menu still sleeps: openSU lets its own block go first, for hosting too.
+- Not offered where openSU cannot block sleep.
+
+## Check
+
+On Fedora: turning it on lists openSU's block in `systemd-inhibit --list`, turning it off removes it.
+On the Ally: with `/idle` shortened the machine stays awake while it is on, and Sleep in the Guide
+sleeps.
