@@ -1,12 +1,12 @@
 ---
 id: 422
 title: Showcase shows square covers on a blurred copy of themselves although tall ones exist
-status: investigating
+status: resolved
 symptom: In Showcase a game's tile holds a small square cover with a blurred copy above and below it
 state_items: [S070]
 tags: [showcase, artwork]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Showcase shows square covers on a blurred copy of themselves although tall ones exist
@@ -32,3 +32,7 @@ in a 2:3 tile loses a third. Built: covers have their own rule (`tile_geometry.c
 over about a third would go), a plain card behind a whole one, and Appearance > Behind covers that do not fit
 for the copy, which the Channel tiles follow (`tile_painter.cpp`). Seen on the Ally in Showcase and Wall, and in
 the Channels theme both ways. A square cover with none taller, as a PlayStation box, loses its sides' letters.
+
+Seen 2026-12-23 on the Ally's library in Showcase and Wall, at 1920 x 1080 and 1280 x 800: Hello Neighbor, Baba Is
+You, Undertale, Axiom Verge 2 and Cat Quest II have Steam's tall covers with their whole titles. A game whose
+tall cover is still being looked for shows its square one, cut at the sides, until it comes.
