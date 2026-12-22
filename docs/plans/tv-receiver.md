@@ -1,7 +1,7 @@
 ---
 id: 424
 title: A small receiver app that plays an openSU's games on a television without Vulkan
-status: in-progress
+status: planned
 created: 2026-12-23
 ---
 
@@ -10,6 +10,14 @@ created: 2026-12-23
 Asked as a thought on 2026-12-23, after the living-room television turned out to have no Vulkan
 ([android-tv.md](android-tv.md)): either a second renderer for openSU, or only a simple receiver. The doubt is
 whether the television can decode and show a stream in real time.
+
+## Where it stands
+
+Set aside on 2026-12-23, with everything for television. If it comes back, the receiver app of openSU's own comes
+first and not Moonlight: Moonlight asks the player for a size, rate and bitrate and keeps them, where openSU's own
+stream follows the link and the guest by itself ([remote-adaptive-stream.md](remote-adaptive-stream.md)). The
+Moonlight host below stays as a design; its first step, `GuestLink`, is unfinished on the local branch
+`wt/moonlight` and was never compiled.
 
 ## Shape
 
@@ -42,14 +50,14 @@ Android TV app, so openSU would only have to be the host:
   code are GPL-3.0, so they are read as evidence and not copied. openSU would answer Moonlight's pairing, app
   list and session, and feed it from `src/stream`'s capture and encoder.
 
-GameStream is the first choice if the television plays Steam Link well: it costs a host side and no app, and Moonlight
-runs on other devices too. A receiver app of its own stays the fallback.
+GameStream costs a host side and no app, and Moonlight runs on other devices too.
 
 ## Tried on the television
 
 2026-12-23, Moonlight on the Vestel television from Fedora with Sunshine: it pairs, plays the desktop as H.264
-(at an unread size, 7.3 Mbit/s), and its controller moves openSU and starts a game. Decode time and feel are not known yet. Building the host side
-into openSU is decided the same night, whatever this television's numbers are.
+(at an unread size, 7.3 Mbit/s), and its controller moves openSU and starts a game. It felt late, stuttered and looked
+blurry. The PC was overloaded and swapping, and the network answered in 3 ms, so this says little about the television; its
+decode time was not read.
 
 ## openSU as a Moonlight host: the design
 
