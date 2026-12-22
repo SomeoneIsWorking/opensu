@@ -15,3 +15,6 @@ Seen 2026-12-22 in Channels Dark on Fedora, on the Favourites tab with nothing i
 
 `HomeLayout::emptyCells` starts after `slots_`, which is 1 for a shelf of no items, so the first cell is
 neither a tile nor a slot. It should start at the first cell when there are no items.
+
+Fixed 2026-12-22: the cells left empty are counted from the items, so a page of none is all wells
+(`home_layout_test`). Left to show: the Favourites tab with nothing in it, in Channels Dark.

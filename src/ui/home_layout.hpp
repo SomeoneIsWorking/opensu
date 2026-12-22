@@ -234,7 +234,7 @@ class HomeLayout {
     [[nodiscard]] bool setPage() const noexcept {
         return setPage_;
     }
-    /// A set page's cells past the last slot, on the canvas at a scroll offset: the wells an
+    /// A set page's cells past the last item, on the canvas at a scroll offset: the wells an
     /// unfilled page shows. None on a page that is not set.
     [[nodiscard]] std::vector<Rect> emptyCells(float scroll) const;
 

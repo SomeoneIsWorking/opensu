@@ -304,8 +304,8 @@ std::vector<Rect> HomeLayout::emptyCells(float scroll) const {
         return cells;
     }
     const std::size_t page = perPage();
-    const auto last = static_cast<int>((slots_ - 1) / page);
-    for (std::size_t place = slots_ - static_cast<std::size_t>(last) * page; place < page;
+    const int last = slotPages(page) - 1;
+    for (std::size_t place = items_ - static_cast<std::size_t>(last) * page; place < page;
          ++place) {
         const GridCell cell = cellOnPage(place, last);
         cells.push_back(Rect{columnLeft(cell.left, last) + viewportX_ - scroll, rowTop(cell.top),

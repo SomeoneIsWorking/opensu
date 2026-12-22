@@ -2,6 +2,7 @@
 #include "home_layout.hpp"
 
 #include <cstdio>
+#include <vector>
 
 #include "check.hpp"
 #include "support/test_main.hpp"
@@ -487,8 +488,10 @@ void aSetPagesWindowAndWells() {
     near(well.x, under.x, "the first well follows the last item, a row down");
     near(well.y, under.y + layout.cellHeight() + layout.gap(), "in the next row");
     expect(HomeLayout{setPage(24)}.emptyCells(0.0f).empty(), "a full last page has none");
-    expect(HomeLayout{setPage(0)}.emptyCells(0.0f).size() == 11,
-           "an empty grid's one cell leaves eleven");
+    const HomeLayout empty{setPage(0)};
+    const std::vector<opensu::ui::Rect> wells = empty.emptyCells(0.0f);
+    expect(wells.size() == 12, "a page of no items is all wells");
+    near(wells.front().x, empty.canvasRect(0, 0.0f).x, "from its first cell on");
     expect(HomeLayout{window(30, ScrollMode::Paged)}.emptyCells(0.0f).empty(),
            "iiSU's page has no wells");
 }
