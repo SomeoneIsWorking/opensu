@@ -50,3 +50,5 @@ and keys work in each, and a narrow or tall screen has a form of its own.
 - 2026-12-22: the three are drawn and were shown; the player likes Showcase very much, the game's wide
   art filling the screen above all, so it is built first. Its art has to be there for games from
   every store and console, not only Steam's, whose library brings wide art and logos.
+- 2026-12-22: the player approved every drawing: Showcase, Wall, Split and the coloured menus (409).
+  They are built as drawn.

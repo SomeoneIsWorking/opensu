@@ -21,7 +21,7 @@ Seen on Fedora, 2026-12-22: the default theme's accent is a gray (`#4D4655`,
 `src/theme/interface_theme.hpp`), so focus, switches and sliders are gray; menus and Settings are white
 rows on near-white; colour comes only from the games' and consoles' tiles.
 
-## Design (drawn 2026-12-22, shown to the player)
+## Design (drawn and approved by the player, 2026-12-22)
 
 - The accent is the cyan to violet the focus ring already has, on every focused row, switch and slider;
   a focused row is filled with it, not outlined in gray.
