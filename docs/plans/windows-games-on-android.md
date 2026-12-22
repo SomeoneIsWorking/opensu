@@ -70,3 +70,10 @@ taken:
 - 8 GB of RAM limits what runs; a game's own footprint plus Wine and FEX.
 - Mali and other non-Adreno GPUs have no Turnip; they use the vendor's Vulkan driver, which DXVK
   may not run on.
+
+## Resumed 2026-12-22
+
+The user resumed all tablet work (MatePad BKY-W09), Windows games on the tablet itself included. The
+runtime of part 3 is `~/repo/wine-android`, worked from this repo's session. Its open thread is
+Zuma's Revenge: a run with 3-D acceleration on (its issue 0015), then the missing sound (0017), then
+loading time (0014, FEX's memory-order emulation).
