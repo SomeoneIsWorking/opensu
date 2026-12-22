@@ -1305,6 +1305,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     std::optional<library::LaunchSetup> setup = library::launchSetupOf(
         started, emulatorSettings_.catalog(), emulatorDownloads_.setup().wiiControls,
         wiiRemoteSettings_.realRemotes() && device::findWiiRemotes(hidPlaces_).present());
+    mouseMode_.forget(game.id);
     // A Wii game on real remotes plays them itself: openSU lets them go for it.
     gamepad::HeldPads held = padOwner_.hold(
         playedMap(game),
@@ -1455,8 +1456,25 @@ input::ButtonMap ShellApp::playedMap(const library::Game& game) const {
     input::ButtonMap map = mappings_.forGame(game);
     if (!movesGameMouse(hostsGames_)) {
         map.dropMouse();
+        return map;
     }
-    return map;
+    return mouseMode_.applied(game.id, std::move(map));
+}
+
+void ShellApp::replayMapping() {
+    padMouseGame_.clear();
+    padsGame_.clear();
+}
+
+void ShellApp::chooseMouseMode(bool on) {
+    if (!launches_.running()) {
+        return;
+    }
+    const library::Game& front = launches_.front();
+    mouseMode_.choose(front.id, on);
+    lucent::info("pads", "mouse mode {} for {}", on ? "on" : "off", front.title);
+    replayMapping();
+    settingsScreen_.refresh();
 }
 
 const library::Game& ShellApp::gamePlaying() const {

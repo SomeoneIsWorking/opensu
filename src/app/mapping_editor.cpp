@@ -29,10 +29,12 @@ constexpr std::string_view globalSetting = "mapping.global";
 constexpr std::string_view emulatorsSetting = "mapping.emulators";
 constexpr std::string_view emulatorSetting = "mapping.emulator.";
 constexpr std::string_view steamSetting = "mapping.steamInput";
+constexpr std::string_view mouseModeSetting = "mapping.mouseMode";
 constexpr std::string_view guideChordsSetting = "mapping.guideChords";
 constexpr std::string_view heldRow = "hold";
 constexpr std::string_view chordButtonRow = "chordButton";
 constexpr std::string_view gyroRow = "gyro";
+constexpr std::string_view mousePresetRow = "mousePreset";
 constexpr std::string_view listeningPrompt = "Hold a button, then press another";
 constexpr std::string_view steamRefusal =
     "Steam Input has this game's controls. Turn it off here to map its buttons";
@@ -282,6 +284,16 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
             mapped ? "How far the mouse moves for each turn of the controller" + gyroCaveat()
                    : std::string{};
         items.push_back(std::move(speed));
+    }
+    input::ButtonMap preset = map;
+    preset.overlay(input::mouseGamePreset());
+    if (preset != map && (!hooks_.mouse || hooks_.mouse())) {
+        ui::MappingItem mouse;
+        mouse.id = mousePresetRow;
+        mouse.label = "Mouse game preset";
+        mouse.source =
+            mapped ? "Left stick moves the mouse, R1 clicks, L1 right-clicks" : std::string{};
+        items.push_back(std::move(mouse));
     }
     for (const settings::Layer& level : target_.levels) {
         if (scopes_.at(level) != nullptr) {
@@ -560,7 +572,14 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
         hooks_.say(std::string{steamRefusal}, true);
         return;
     }
-    if (item.id == gyroRow) {
+    if (item.id == mousePresetRow) {
+        target_.edited = 0;
+        edit([](input::ButtonMap& map) -> std::string {
+            map.overlay(input::mouseGamePreset());
+            return {};
+        });
+        show();
+    } else if (item.id == gyroRow) {
         // The speed is set at the most specific level, over every one under it.
         target_.edited = 0;
         picking_ = Speed{};
@@ -905,6 +924,14 @@ std::vector<ui::SettingsRow> MappingEditor::settingsRows() const {
         ui::Icon::QuickGamepad));
     rows.push_back(ui::makeToggle(std::string{steamSetting}, "Steam Input",
                                   "Steam maps every game's buttons", scopes_.steamInputGlobal()));
+    if (hooks_.mouseMode && (!hooks_.mouse || hooks_.mouse())) {
+        const std::optional<bool> on = hooks_.mouseMode();
+        rows.push_back(
+            ui::makeToggle(std::string{mouseModeSetting}, "Mouse mode",
+                           on ? "Left stick moves the game's mouse, R1 clicks, L1 right-clicks"
+                              : "For the game being played; none is",
+                           on.value_or(false)));
+    }
     return rows;
 }
 
@@ -935,7 +962,7 @@ ui::SettingsRow MappingEditor::guideChordsRow() const {
 
 bool MappingEditor::owns(std::string_view id) {
     return id == globalSetting || id == emulatorsSetting || id.starts_with(emulatorSetting) ||
-           id == steamSetting || id == guideChordsSetting;
+           id == steamSetting || id == mouseModeSetting || id == guideChordsSetting;
 }
 
 void MappingEditor::runSetting(const std::string& id, int step) {
@@ -962,6 +989,12 @@ void MappingEditor::runSetting(const std::string& id, int step) {
     } else if (id == steamSetting) {
         scopes_.setSteamInputGlobal(!scopes_.steamInputGlobal());
         save();
+    } else if (id == mouseModeSetting && hooks_.mouseMode && hooks_.setMouseMode) {
+        if (const std::optional<bool> on = hooks_.mouseMode()) {
+            hooks_.setMouseMode(!*on);
+        } else {
+            hooks_.say("Start a game first: mouse mode is for the game being played.", true);
+        }
     }
 }
 

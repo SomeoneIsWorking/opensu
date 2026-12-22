@@ -156,7 +156,8 @@ row that works as it does in Settings. Until you change it there are four tabs:
   as a panel of its own.
 - **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only, Library
   layout and Icon size.
-- **Device** (pad): each connected controller with its player and battery, then the stick lights.
+- **Device** (pad): each connected controller with its player and battery, the mouse mode of the
+  game being played, then the stick lights.
 
 A setting this machine does not have (no backlight, no power profiles) is not shown, and is kept
 for another machine. **Customize** (its row, or View) arranges it:
@@ -314,6 +315,13 @@ button can be the mouse's left, right or middle button, on the picker's Mouse ta
 cannot. Both are kept per game, per emulator or for every game like any output, and work inside
 openSU's Gamescope on Linux; elsewhere, and in a game played from another device, the stick and
 the buttons stay themselves.
+
+**Mouse game preset**, on the strip under the board, sets a mouse game up at once: the left stick
+moves the mouse, R1 clicks and L1 right-clicks, for the game the card is on (or the emulator, or
+every game). Clear or Remove override takes it back. **Mouse mode**, in Quick settings and in
+Settings › Controls, does the same for the game being played without keeping it: on, the preset
+goes over the game's mapping, unless that has a stick mouse of its own; off, nothing but the gyro
+moves the mouse. It lasts until the game ends.
 
 On Linux a mapping reaches any game through openSU's virtual pads. On Windows, macOS and Android
 mappings apply to the libretro cores' games only, inside the runner.

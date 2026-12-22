@@ -325,13 +325,13 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
     for (const ui::MappingItem& item : rig.page.items()) {
         ids.push_back(item.id);
     }
-    expect(ids == std::vector<std::string>{"steam",        "button.a",     "button.b",
-                                           "button.x",     "button.y",     "button.l1",
-                                           "button.r1",    "button.l2",    "button.r2",
-                                           "button.l3",    "button.r3",    "button.select",
-                                           "button.start", "button.up",    "button.down",
-                                           "button.left",  "button.right", "button.l4",
-                                           "button.r4",    "button.l5",    "button.r5"},
+    expect(ids ==
+               std::vector<std::string>{
+                   "steam",       "button.a",      "button.b",     "button.x",  "button.y",
+                   "button.l1",   "button.r1",     "button.l2",    "button.r2", "button.l3",
+                   "button.r3",   "button.select", "button.start", "button.up", "button.down",
+                   "button.left", "button.right",  "button.l4",    "button.r4", "button.l5",
+                   "button.r5",   "mousePreset"},
            "the items keep the control channel's ids");
     expect(reachable(rig.page) == rig.page.items().size(), "focus reaches every item");
 
@@ -992,6 +992,71 @@ void theLeftStickIsTheMouse(const fs::path& dir) {
            "in the game");
 }
 
+void thePresetMakesAMouseGame(const fs::path& dir) {
+    Rig rig{dir};
+    const library::Game game = romGame("rom:/r/Kirby.gba");
+    rig.editor.openGame(game);
+    expect(rig.editor.runItem("mousePreset"), "the card offers the mouse game preset");
+    expect(rig.row("button.l3").value == "Mouse, 100%" &&
+               rig.row("button.r1").value == "Left click" &&
+               rig.row("button.l1").value == "Right click",
+           "the left stick is the mouse, R1 clicks and L1 right-clicks");
+    expect(std::ranges::none_of(rig.page.items(),
+                                [](const ui::MappingItem& item) {
+                                    return item.id == "mousePreset";
+                                }),
+           "and the preset, in force, is not offered again");
+    const input::MappingScopes saved = rig.onDisk();
+    expect(saved.maps().size() == 1 && saved.at(settings::Layer{Kind::Game, game.id}) != nullptr &&
+               *saved.at(settings::Layer{Kind::Game, game.id}) == input::mouseGamePreset(),
+           "kept for the game alone");
+}
+
+void mouseModeIsForTheGamePlayed(const fs::path& dir) {
+    Rig rig{dir};
+    std::optional<bool> on;
+    std::vector<std::string> said;
+    app::MappingEditor editor{
+        rig.page,
+        settings::MappingStore{rig.file},
+        rig.sounds,
+        rig.shortcuts,
+        rig.shellChords,
+        app::MappingEditor::Hooks{.say =
+                                      [&said](const std::string& text, bool) {
+                                          said.push_back(text);
+                                      },
+                                  .changed =
+                                      [] {
+                                      },
+                                  .emulators =
+                                      [] {
+                                          return std::vector<app::MappingEditor::Emulator>{};
+                                      },
+                                  .levelName =
+                                      [](const settings::Layer& level) {
+                                          return level.id;
+                                      },
+                                  .mouseMode =
+                                      [&on] {
+                                          return on;
+                                      },
+                                  .setMouseMode =
+                                      [&on](bool chosen) {
+                                          on = chosen;
+                                      }}};
+    const std::string row = editor.settingsRows().back().id;
+    expect(row == "mapping.mouseMode" && app::MappingEditor::owns(row),
+           "Settings has a mouse mode row");
+    editor.runSetting(row, 0);
+    expect(!on && said.size() == 1, "with no game it says to start one");
+    on = false;
+    editor.runSetting(row, 0);
+    expect(on == true, "in a game it turns on");
+    editor.runSetting(row, 0);
+    expect(on == false, "and off");
+}
+
 void m1AimsWithTheGyro(const fs::path& dir) {
     Rig rig{dir, gamepad::allyBackButtons};
     const library::Game game = romGame("rom:/r/Kirby.gba");
@@ -1078,6 +1143,8 @@ int main() try {
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
         anAllyNamesItsTwoBackButtons(scratch.path() / "ally");
         theLeftStickIsTheMouse(scratch.path() / "stick");
+        thePresetMakesAMouseGame(scratch.path() / "preset");
+        mouseModeIsForTheGamePlayed(scratch.path() / "mode");
         m1AimsWithTheGyro(scratch.path() / "gyro");
         guideChordsAreSetOnTheSameCard(scratch.path() / "guide");
         std::printf("mapping_editor: all checks passed\n");

@@ -167,6 +167,9 @@ class ButtonMap {
     std::vector<ChordMapping> chords_;
 };
 
+/// The mouse-game preset: the left stick moves the mouse, R1 clicks and L1 right-clicks.
+[[nodiscard]] ButtonMap mouseGamePreset();
+
 /// What the held pads apply for `map`: its buttons and its chords that send pad buttons or keys,
 /// less the chords `shell` binds, which stay the shell's. Keys apply where pads are read through
 /// evdev; elsewhere a key output sends nothing. A gyro mouse or mouse button and a stick that is

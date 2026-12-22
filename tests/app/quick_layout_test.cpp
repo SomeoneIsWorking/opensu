@@ -54,8 +54,9 @@ void defaultsAreTheAgreedTabs() {
     expect(rig.rows(0, 0) == std::vector<std::string>{"system.volume", "system.mute"},
            "System starts with Sound: Volume and Mute");
     expect(layout.tabs[3].categories.front().items ==
-               std::vector<settings::QuickPin>{app::QuickLayoutEditor::padsPin()},
-           "Device starts with each pad and its battery");
+               std::vector<settings::QuickPin>{app::QuickLayoutEditor::padsPin(),
+                                               app::QuickLayoutEditor::mouseModePin()},
+           "Device starts with each pad and its battery, and the mouse mode");
     expect(std::ranges::any_of(layout.tabs[0].categories,
                                [](const settings::QuickCategory& category) {
                                    return category.items ==

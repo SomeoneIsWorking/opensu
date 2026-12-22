@@ -67,6 +67,11 @@ class MappingEditor {
         std::function<const library::Game*()> playing{};
         /// Whether a game's mouse can be moved here (`movesGameMouse`); unset counts as yes.
         std::function<bool()> mouse{};
+        /// Whether the game being played is in mouse mode (`MouseMode`), nothing out of a game;
+        /// unset, Settings has no row for it.
+        std::function<std::optional<bool>()> mouseMode{};
+        /// Turns the mouse mode of the game being played on or off.
+        std::function<void(bool on)> setMouseMode{};
     };
 
     /// `shell` is the shortcut table, whose chords a game chord may not take, and `shellChords`
@@ -114,8 +119,8 @@ class MappingEditor {
     /// Pad events while listening: the chord, or B alone to cancel.
     void capturePad(const std::vector<gamepad::Event>& events);
 
-    /// Settings › Controls' rows: the global mapping, the page of each emulator's, and the global
-    /// Steam Input switch.
+    /// Settings › Controls' rows: the global mapping, the page of each emulator's, the global
+    /// Steam Input switch, and the mouse mode of the game being played.
     [[nodiscard]] std::vector<ui::SettingsRow> settingsRows() const;
     /// Settings › Controls' Guide chords row, which opens them on the page.
     [[nodiscard]] ui::SettingsRow guideChordsRow() const;

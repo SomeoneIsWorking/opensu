@@ -299,6 +299,15 @@ void ButtonMap::dropMouse() {
     });
 }
 
+ButtonMap mouseGamePreset() {
+    ButtonMap preset;
+    // None of these can be refused: L1 and R1 are mappable and the speed is the default one.
+    static_cast<void>(preset.setStick(gamepad::Stick::Left, StickMouse{}));
+    static_cast<void>(preset.setButton(Button::R1, MouseButton::Left));
+    static_cast<void>(preset.setButton(Button::L1, MouseButton::Right));
+    return preset;
+}
+
 gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
     gamepad::ForwardMap forward;
     for (const auto& [button, output] : map.buttons()) {

@@ -109,6 +109,7 @@
 #include "lucent/log.h"
 #include "mapping_editor.hpp"
 #include "menu_music.hpp"
+#include "mouse_mode.hpp"
 #include "netplay_run.hpp"
 #include "night_light.hpp"
 #include "now_playing_controller.hpp"
@@ -430,6 +431,10 @@ class ShellApp final {
     /// The mapping `game` plays with on this device: what would be the mouse is itself where a
     /// game's mouse cannot be moved.
     [[nodiscard]] input::ButtonMap playedMap(const library::Game& game) const;
+    /// The game in front takes its mapping up again at once, as after a change to it.
+    void replayMapping();
+    /// Turns the mouse mode of the game in front on or off.
+    void chooseMouseMode(bool on);
     /// Opens `url` in openSU's browser for `run`; false with `failure` when it cannot.
     [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
                                    std::string& failure);
@@ -665,6 +670,8 @@ class ShellApp final {
                            return openGameMouse(gameDisplay_);
                        }};
     std::string padMouseGame_;
+    /// Which games play with the mouse preset over their mapping.
+    MouseMode mouseMode_;
     /// The window the stage puts in front: the browser's, else the chosen game's or its picked one.
     std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_, [this] {
         return launches_.processes();
@@ -973,10 +980,7 @@ class ShellApp final {
                              },
                              [this] {
                                  settingsScreen_.refresh();
-                                 padMouseGame_.clear();
-                                 // The game in front plays the saved mapping at once, not at its
-                                 // next launch.
-                                 padsGame_.clear();
+                                 replayMapping();
                              },
                              [this] {
                                  std::vector<MappingEditor::Emulator> emulators;
@@ -998,6 +1002,16 @@ class ShellApp final {
                              },
                              [this] {
                                  return movesGameMouse(hostsGames_);
+                             },
+                             [this]() -> std::optional<bool> {
+                                 if (!launches_.running()) {
+                                     return std::nullopt;
+                                 }
+                                 const library::Game& front = launches_.front();
+                                 return mouseMode_.on(front.id, mappings_.forGame(front));
+                             },
+                             [this](bool on) {
+                                 chooseMouseMode(on);
                              }},
         backButtons_};
     /// Copy saves over the details page; its backups under the state dir.

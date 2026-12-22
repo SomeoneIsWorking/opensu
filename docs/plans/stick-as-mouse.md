@@ -20,6 +20,11 @@ Written 2026-12-22, not yet shown in the product:
   the picker's Mouse tab) and played by `app::PadMouse`, which the gyro mouse now goes through as well. A chord cannot
   be a mouse button. Remote play carries neither: the stick and the buttons stay themselves for the host.
 
+- The preset (`input::mouseGamePreset`), kept from the mapping card's strip, and Mouse mode (`app::MouseMode`), a row of
+  Settings › Controls and of the default Quick settings (Device), which puts the preset over the mapping of the game
+  being played, or takes the mouse out of it, until that game ends. A Quick settings layout the player already changed
+  gets the row through its Customize.
+
 To check in a game on the stage: the stage's picture holds no cursor, so the shell draws an arrow where the stick
 points while the game shows its cursor. A game that hides its cursor gets motion alone.
 

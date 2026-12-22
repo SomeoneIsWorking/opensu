@@ -73,6 +73,8 @@ class QuickLayoutEditor {
     [[nodiscard]] static settings::QuickLayout defaults();
     /// The pin showing each connected pad and its battery.
     [[nodiscard]] static settings::QuickPin padsPin();
+    /// The mouse mode of the game being played (`MappingEditor::settingsRows`).
+    [[nodiscard]] static settings::QuickPin mouseModePin();
     /// The pin showing the Bluetooth switch.
     [[nodiscard]] static settings::QuickPin bluetoothPin();
     /// The pin showing Disconnect controller.

@@ -295,6 +295,11 @@ target_link_libraries(loop_rest_test PRIVATE opensu::app)
 opensu_warnings(loop_rest_test)
 add_test(NAME loop_rest COMMAND loop_rest_test)
 
+add_executable(mouse_mode_test mouse_mode_test.cpp)
+target_link_libraries(mouse_mode_test PRIVATE opensu::app)
+opensu_warnings(mouse_mode_test)
+add_test(NAME mouse_mode COMMAND mouse_mode_test)
+
 add_executable(pad_mouse_test pad_mouse_test.cpp)
 target_link_libraries(pad_mouse_test PRIVATE opensu::app)
 opensu_warnings(pad_mouse_test)

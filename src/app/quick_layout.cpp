@@ -113,7 +113,7 @@ QuickLayout QuickLayoutEditor::defaults() {
                             {"appearance", std::string{optionLayoutId}, "Library layout"},
                             {"appearance", std::string{optionIconSizeId}, "Icon size"}}}}),
         tab(QuickIcon::Gamepad,
-            {QuickCategory{"Controllers", {padsPin()}},
+            {QuickCategory{"Controllers", {padsPin(), mouseModePin()}},
              QuickCategory{"Stick lights",
                            {{"controls", "lights.colour", "Stick lights"},
                             {"controls", "lights.brightness", "Stick light brightness"}}}}),
@@ -122,6 +122,10 @@ QuickLayout QuickLayoutEditor::defaults() {
 
 settings::QuickPin QuickLayoutEditor::padsPin() {
     return {std::string{devicesPage}, std::string{padsRow}, "Controllers"};
+}
+
+settings::QuickPin QuickLayoutEditor::mouseModePin() {
+    return {"controls", "mapping.mouseMode", "Mouse mode"};
 }
 
 settings::QuickPin QuickLayoutEditor::disconnectPin() {
