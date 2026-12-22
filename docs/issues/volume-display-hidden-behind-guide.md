@@ -1,7 +1,7 @@
 ---
 id: 429
 title: Volume keys show no volume display and leave the Audio page's slider still on the Ally
-status: investigating
+status: resolved
 symptom: on the Ally, pressing the volume keys shows no volume bar, and the slider in Settings > Audio does not move
 state_items: []
 tags: [overlay, volume, ally, settings, guide]
@@ -28,3 +28,17 @@ bar. With Settings > Audio open, the keys do not move its volume slider either.
 - `app/settings_controller.cpp` `SettingsController::refresh`: the pages' rows are built once and
   kept until something calls `refresh`; nothing does when the volume changes, on the Audio page or
   in Quick settings. Plan 383 is the general answer to that.
+
+## Fix
+
+The volume is an observable value (`audio::SystemVolume::observed`, plan 383's first phase). The
+display shows every change but one the player makes on a Volume or Mute row, which shows it itself
+(`VolumeControl::setPercent`, `toggleMute`); no menu hides it. Settings follows the value
+(`SettingsController::follow`), and Quick settings with it, since it draws Settings' rows.
+
+## Shown
+
+2026-12-23 on the Ally, a hidden openSU of this build on a copy of the player's settings, with the
+volume keys sent to its window: frames show the display over the home screen, the Guide menu, the
+Audio page and Quick settings, the Audio page's slider going from 50 to 60 and Quick settings' from
+60 to 45 with the keys. The Ally's own buttons in its session follow once the build runs there.

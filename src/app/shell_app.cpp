@@ -87,6 +87,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
                containment_,
                gameDisplay_.environment()},
       signIn_{signInPlaces()} {
+    settingsScreen_.follow(volume_.system().observed());
     // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
     shell_.shortcuts() =
         input::Shortcuts{preferences_.values().shortcuts,

@@ -39,7 +39,25 @@ VolumeControl::VolumeControl(std::unique_ptr<audio::VolumeBackend> backend, Hook
     : volume_{std::move(backend)}, hooks_{std::move(hooks)} {
     // The volume at start is not a change to show.
     volume_.refresh();
-    volume_.setListener(hooks_.show);
+    shown_ = volume_.observed().subscribe([this](const std::optional<audio::VolumeState>& now) {
+        if (now && !fromRow_) {
+            hooks_.show(*now);
+        }
+    });
+}
+
+std::string VolumeControl::setPercent(int percent) {
+    fromRow_ = true;
+    std::string refused = volume_.setPercent(percent);
+    fromRow_ = false;
+    return refused;
+}
+
+std::string VolumeControl::toggleMute() {
+    fromRow_ = true;
+    std::string refused = volume_.toggleMute();
+    fromRow_ = false;
+    return refused;
 }
 
 void VolumeControl::act(input::Action action) {

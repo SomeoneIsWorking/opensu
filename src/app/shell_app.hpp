@@ -1295,16 +1295,13 @@ class ShellApp final {
             [this](const library::Game& game) {
                 appEntries_.open(game);
             }}};
-    /// The volume shortcuts and the display that follows every change of the volume; a Volume row
-    /// is the display while the Guide menu or Quick settings is open.
+    /// The volume shortcuts and the display that follows every change of the volume.
     VolumeControl volume_{
         VolumeControl::detect(environment_, settings_.hidden),
         VolumeControl::Hooks{[this](const audio::VolumeState& state) {
-                                 if (guideMenu_.isOpen() || quickPanel_.isOpen() ||
-                                     desktopShowsVolume_) {
-                                     return;
+                                 if (!desktopShowsVolume_) {
+                                     shell_.showVolume(ui::VolumeLevel{state.percent, state.muted});
                                  }
-                                 shell_.showVolume(ui::VolumeLevel{state.percent, state.muted});
                              },
                              [this](const std::string& text, bool isError) {
                                  shell_.setToast(text, isError);

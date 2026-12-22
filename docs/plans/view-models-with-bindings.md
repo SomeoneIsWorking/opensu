@@ -20,5 +20,25 @@ to those values, so a change in the model updates every bound widget without `Sh
 mechanism serves the toolkit (`tk`).
 
 Asked for again 2026-12-23 (Ally), after the volume keys left the Audio page's slider still (429):
-the user takes that for a case this structure prevents. Started with the volume, then the other
-values `ShellApp` pushes by hand, one owner at a time.
+the user takes that for a case this structure prevents.
+
+## Design
+
+- `src/observe/observable.hpp` is the one mechanism: `Observable<T>` is a value its owner sets,
+  `subscribe` tells a watcher each change until its `Subscription` goes. One thread, the loop's.
+- The owner of a value keeps it in an `Observable` and offers it to watch. Nobody else announces
+  its change.
+- What shows it subscribes. A screen's rows are built from the values; a change marks the screen
+  to be built again before the next frame (`Screen::revision`).
+- `ShellApp` connects the two once, at construction, and calls no `refresh` itself.
+
+## Phases
+
+1. The volume (`audio::SystemVolume::observed`): the Audio page, Quick settings and the volume
+   display. With 429. Done 2026-12-23.
+2. Settings: the owners whose hooks call `settingsScreen_.refresh()` in `shell_app.hpp` (19) and
+   `shell_app.cpp` (7) hold what their rows read in observables, and Settings follows them.
+   Brightness and the power profile are read only as a panel opens; they join here.
+3. Game details (`details_.refresh()`, 10 calls), then Devices (5).
+4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
+5. No `refresh()` is left for `ShellApp` to call.

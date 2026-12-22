@@ -40,6 +40,7 @@
 #include "layered_settings.hpp"
 #include "library/library_query.hpp"
 #include "mapping_editor.hpp"
+#include "observe/observable.hpp"
 #include "online_play.hpp"
 #include "path_editor.hpp"
 #include "plugin_settings.hpp"
@@ -204,6 +205,12 @@ class SettingsController final : public ui::RowActions {
     void act(gamepad::Button button);
     /// Shows the rows again after something outside the screen changed one.
     void refresh();
+    /// Shows the rows again whenever `value`, which one of them reads, changes.
+    template <typename T> void follow(const observe::Observable<T>& value) {
+        followed_.push_back(value.subscribe([this](const T&) {
+            refresh();
+        }));
+    }
     /// Counts the refreshes: the rows the screens show change only with it.
     [[nodiscard]] std::uint64_t revision() const noexcept {
         return revision_;
@@ -346,6 +353,7 @@ class SettingsController final : public ui::RowActions {
     std::optional<std::vector<ui::SettingsCategory>> categories_;
     std::map<std::string, ui::SettingsCategory, std::less<>> pages_;
     std::uint64_t revision_{0};
+    std::vector<observe::Subscription> followed_;
     std::chrono::steady_clock::time_point readingsRead_;
 };
 

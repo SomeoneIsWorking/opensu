@@ -262,7 +262,7 @@ void SystemControls::run(const std::string& id, int step) {
     if (RingLightSettings::owns(id)) {
         lights_.run(id, step);
     } else if (id == muteId) {
-        refuse(volume_.system().toggleMute());
+        refuse(volume_.toggleMute());
     } else if (id == powerAllowId) {
         hooks_.allowRootHelper();
     } else if (id == powerProfileId) {
@@ -291,7 +291,7 @@ void SystemControls::setLevel(const std::string& id, int level) {
     if (RingLightSettings::owns(id)) {
         lights_.setLevel(id, level);
     } else if (id == volumeId) {
-        refuse(volume_.system().setPercent(std::clamp(level, 0, 100)));
+        refuse(volume_.setPercent(level));
     } else if (id == brightnessId) {
         refuse(brightness_.set(level));
         brightnessLevel_ = brightness_.percent();

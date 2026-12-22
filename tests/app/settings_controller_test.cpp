@@ -249,6 +249,7 @@ struct Rig {
                           [] {
                               return std::optional<std::string>{"Connected to Home"};
                           }}} {
+        controller.follow(volume.system().observed());
         screens.navigator.setKeyboard([this] {
             pad.open();
         });
@@ -1822,6 +1823,20 @@ void pluginsAskBeforeTheyRun(const fs::path& root) {
            "a plugin whose permissions grew is off until they are accepted again");
 }
 
+/// The volume keys act outside Settings: the Audio page's slider follows the volume itself.
+void theVolumeRowFollowsTheVolumeKeys(const fs::path& root) {
+    Rig rig{root / "volume-keys"};
+    rig.controller.openCategory("audio");
+    rig.screens.frame();
+    expect(rig.rowOf("system.volume").level == 40, "the slider stands at the volume");
+    const std::uint64_t before = rig.controller.revision();
+    rig.volume.act(input::Action::VolumeUp);
+    expect(rig.rowOf("system.volume").level == 45 && rig.controller.revision() != before,
+           "a volume key moves the slider and has the page drawn again");
+    rig.volume.act(input::Action::VolumeMute);
+    expect(rig.rowOf("system.mute").on, "and mute its switch");
+}
+
 } // namespace
 
 /// Services the screen until `done` holds, as the loop does each pass; false after five seconds.
@@ -2327,6 +2342,7 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
     categoriesFollowTheSavedSettings(root);
+    theVolumeRowFollowsTheVolumeKeys(root);
     theInterfaceStyleIsPickedFromItsPictures(root);
     findNamesCategoriesAndRows(root);
     pagesFollowTheIntegrations(root);

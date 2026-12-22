@@ -1,7 +1,8 @@
 // The system volume owner over fake mixers: parsing the two mixers' output, the commands they get,
-// the one-listener rule for own and foreign changes, the read-only wrapper and the refusal without
+// own and foreign changes told once, the read-only wrapper and the refusal without
 // a mixer. No real mixer is ever run.
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -112,8 +113,8 @@ void ownChangesAreToldOnce() {
     FakeMixer mixer;
     SystemVolume volume{makeWpctl(mixer.runner())};
     std::vector<VolumeState> told;
-    volume.setListener([&](const VolumeState& s) {
-        told.push_back(s);
+    const auto watching = volume.observed().subscribe([&](const std::optional<VolumeState>& s) {
+        told.push_back(need(s, "a volume"));
     });
     expect(volume.step(volumeStep).empty() && volume.state() == VolumeState{45, false},
            "a step moves five percent");
@@ -136,8 +137,8 @@ void foreignChangesAreObservedNotReapplied() {
     FakeMixer mixer;
     SystemVolume volume{makeWpctl(mixer.runner())};
     std::vector<VolumeState> told;
-    volume.setListener([&](const VolumeState& s) {
-        told.push_back(s);
+    const auto watching = volume.observed().subscribe([&](const std::optional<VolumeState>& s) {
+        told.push_back(need(s, "a volume"));
     });
     volume.refresh();
     told.clear();
@@ -295,8 +296,8 @@ void switchingTheOutput() {
     mixer.current = "75";
     std::vector<VolumeState> told;
     volume.refresh();
-    volume.setListener([&](const VolumeState& s) {
-        told.push_back(s);
+    const auto watching = volume.observed().subscribe([&](const std::optional<VolumeState>& s) {
+        told.push_back(need(s, "a volume"));
     });
     expect(volume.setDefaultSink("49").empty(), "the switch is accepted");
     expect(told.size() == 1 && told[0].percent == 100,

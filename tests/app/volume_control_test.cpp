@@ -1,6 +1,6 @@
 // The volume actions over a fake mixer: each moves the mixer five percent or mutes it, every change
-// is shown once, a step at 0 or 100 still shows the volume, the volume at start is not a change,
-// and a missing mixer is refused with a toast.
+// is shown once but a row's own, a step at 0 or 100 still shows the volume, the volume at start is
+// not a change, and a missing mixer is refused with a toast.
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -105,6 +105,22 @@ void aStepAtEitherEndStillShowsTheVolume() {
            "down at 0 shows 0");
 }
 
+void aRowsOwnChangeIsNotShownAgain() {
+    audio::VolumeState mixer{40, false};
+    bool wrote = false;
+    std::size_t shown = 0;
+    app::VolumeControl control{std::make_unique<FakeMixer>(&mixer, &wrote),
+                               {[&](const audio::VolumeState&) {
+                                    ++shown;
+                                },
+                                [](const std::string&, bool) {
+                                }}};
+    expect(control.setPercent(70).empty() && control.toggleMute().empty(), "the rows act");
+    expect(mixer.percent == 70 && mixer.muted && shown == 0, "and are their own display");
+    control.act(Action::VolumeUp);
+    expect(shown == 1, "a key after them is shown");
+}
+
 void onlyADesktopWithItsOwnDisplayHidesOpenSUs() {
     using app::VolumeControl;
     expect(VolumeControl::desktopShowsVolume(false, "KDE"), "Plasma draws its own");
@@ -137,6 +153,7 @@ void withoutAMixerEveryActionIsRefused() {
 int main() try {
     actionsMoveTheMixerAndAreShownOnce();
     aStepAtEitherEndStillShowsTheVolume();
+    aRowsOwnChangeIsNotShownAgain();
     onlyADesktopWithItsOwnDisplayHidesOpenSUs();
     withoutAMixerEveryActionIsRefused();
     std::printf("volume_control: all checks passed\n");

@@ -14,12 +14,8 @@ std::string SystemVolume::unavailable() const {
 }
 
 void SystemVolume::adopt(const std::optional<VolumeState>& next) {
-    if (!next || next == state_) {
-        return;
-    }
-    state_ = next;
-    if (listener_) {
-        listener_(*state_);
+    if (next) {
+        state_.set(next);
     }
 }
 
@@ -35,13 +31,13 @@ std::string SystemVolume::prepare(VolumeState& current) {
         return missingBackendAdvice();
     }
     finishPoll();
-    if (!state_) {
+    if (!state()) {
         adopt(backend_->read());
     }
-    if (!state_) {
+    if (!state()) {
         return std::string{backend_->name()} + " did not answer";
     }
-    current = *state_;
+    current = *state();
     return {};
 }
 

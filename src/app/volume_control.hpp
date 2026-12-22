@@ -1,20 +1,23 @@
 // volume_control — the volume shortcuts and the on-screen display. Applies the volume actions
 // (up, down, mute) to the system mixer through `audio::SystemVolume` and shows every change,
-// whoever made it, once. The desktop's or Gamescope's media keys change the mixer on their own;
-// openSU sees those only by watching the mixer, so the two never step twice. On a desktop that
-// draws its own volume display (Plasma, GNOME) openSU, an app there, leaves the display to it;
-// as the login session, where nothing else draws one, it always shows its own.
+// whoever made it, once, but those of a row the player moves, which shows them itself. The
+// desktop's or Gamescope's media keys change the mixer on their own; openSU sees those only by
+// watching the mixer, so the two never step twice. On a desktop that draws its own volume display
+// (Plasma, GNOME) openSU, an app there, leaves the display to it; as the login session, where
+// nothing else draws one, it always shows its own.
 #pragma once
 
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
 #include "audio/system_volume.hpp"
 #include "config/config.hpp"
 #include "input/shortcuts.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -52,6 +55,11 @@ class VolumeControl {
 
     /// Does a volume action; the others are not its.
     void act(input::Action action);
+    /// Sets the volume from a slider the player moves, which shows it, so the display stays away.
+    /// Empty on success, else why not.
+    std::string setPercent(int percent);
+    /// Mutes or unmutes from a switch the player flips, likewise.
+    std::string toggleMute();
     /// Watches the mixer for changes made elsewhere.
     void poll(std::chrono::steady_clock::time_point now) {
         volume_.poll(now);
@@ -60,6 +68,9 @@ class VolumeControl {
   private:
     audio::SystemVolume volume_;
     Hooks hooks_;
+    /// The change being made is a row's own.
+    bool fromRow_{false};
+    observe::Subscription shown_;
 };
 
 } // namespace opensu::app
