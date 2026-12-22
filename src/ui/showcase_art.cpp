@@ -1,6 +1,7 @@
 #include "showcase_art.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <system_error>
@@ -98,8 +99,13 @@ Bitmap trimmed(const Bitmap& source) {
 std::string stamped(const std::filesystem::path& file) {
     std::error_code error;
     const auto written = std::filesystem::last_write_time(file, error);
-    return file.string() +
-           (error ? std::string{} : "@" + std::to_string(written.time_since_epoch().count()));
+    if (error) {
+        return file.string();
+    }
+    // libc++ counts the file clock in 128 bits, which to_string does not take.
+    const auto since =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(written.time_since_epoch());
+    return file.string() + "@" + std::to_string(since.count());
 }
 
 /// `file` through `shape`, which makes it the size it is drawn at: `use` and that size name it.

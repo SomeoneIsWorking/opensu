@@ -186,6 +186,7 @@ Icon size, Home layout, Pin navigation bar) show with it alone.
 - 2026-12-22: wide art and logos are fetched for every store's games and, with a SteamGridDB key, the
   rest, once a style asks for them. Not built or run yet.
 - 2026-12-22: Showcase and the style picker are written.
+- 2026-12-22: `showcase_art.cpp` did not compile with libc++ (Android, macOS), whose file clock counts in 128 bits; fixed.
 - 2026-12-22: both looked at on the Ally's own library at 1920 x 1080 with the pad's buttons: the picker,
   Home, its rows, buttons and sections, Library and the Layout panel. Left for Showcase: a light theme,
   a finger, a tall screen, 1280 x 800, and iiSU's frames against those from before the seam. Then Wall
