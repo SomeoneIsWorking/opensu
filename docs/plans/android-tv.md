@@ -214,7 +214,7 @@ television as a place to install openSU. Not settled which of these it is:
 - Android TV is not added as a form factor. Google asks for a TV screenshot before it can be, then reviews the app
   for televisions; its pages do not say whether an internal tester's television is offered it without that.
 - The manifest requires Vulkan 1.0.3, so Google Play leaves out a television that does not report it, and openSU
-  could not draw there either. The television's model is not known yet.
+  could not draw there either. It is a Vestel (build RTOC.251019.001, probably Android TV 11); its Vulkan version and ABI are not known yet.
 
 Installing over Wi-Fi with adb needs neither Google Play nor the form factor, and shows whether Vulkan is there.
 
