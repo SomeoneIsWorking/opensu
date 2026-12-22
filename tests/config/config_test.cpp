@@ -49,6 +49,11 @@ int main(int argc, char** argv) try {
         std::printf("config: all checks passed\n");
         return 0;
     }
+    if (which == "television") {
+        expect(config.television, "OPENSU_TELEVISION is read");
+        std::printf("config: all checks passed\n");
+        return 0;
+    }
     if (which == "battery-stand-in") {
         using opensu::config::batteryStandInOf;
         expect(config.batteryStandIn && config.batteryStandIn->percent == 37 &&

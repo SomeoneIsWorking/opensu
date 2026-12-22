@@ -35,7 +35,8 @@ from creating the app on, is this plan's work.
 - **No folder picker.** Some TVs ship without Android's Files app, where Add a ROM folder crashed the
   shell; it now says that the device has no folder picker. ROMs cannot be added on such a TV.
 
-What counts as a television is SDL's `SDL_IsTV`: the television UI mode and a few boxes that hide it.
+What counts as a television is SDL's `SDL_IsTV`: the television UI mode and a few boxes that hide it. `OPENSU_TELEVISION=1`
+makes one of any screen for a test run.
 
 ## Web pages
 

@@ -70,6 +70,8 @@ class ShellWindow {
         bool hidden{false};
         /// Where the display's pixels per dp come from.
         display::ScaleSource scale;
+        /// A television's screen, whatever SDL calls it.
+        bool television{false};
         /// A window of a Wayland desktop: Wayland first, so a scaled screen is drawn at its own
         /// pixels rather than stretched from Xwayland's.
         bool waylandDesktop{false};

@@ -72,7 +72,7 @@ class KeyboardPanel {
     input::Prompts prompts_;
     ui::OnScreenKeyboard keyboard_;
     ui::OnScreenKeyboardPainter painter_;
-    gamepad::SdlPads pads_{true};
+    gamepad::SdlPads pads_{true, false};
     display::DisplayScale scale_{{}};
     PanelFrames frames_;
     /// The window size last asked for.

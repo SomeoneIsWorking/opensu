@@ -202,6 +202,8 @@ struct PadSourceOptions {
     /// pads it serves are borrowed from it (evdev). Empty for every other reader, which reads the
     /// service's pads as pads.
     std::filesystem::path padServiceDir{};
+    /// A television's screen whatever SDL calls it, so its remote is keys (SDL).
+    bool television{false};
 };
 
 /// This OS's pads. Throws std::system_error when they cannot be watched.

@@ -48,8 +48,9 @@ class SdlPadState {
 class SdlPads final : public PadSource {
   public:
     /// Starts SDL's gamepad subsystem and reads every gamepad; `reads` false (a hidden run) reads
-    /// none. Throws std::runtime_error when the subsystem cannot start.
-    explicit SdlPads(bool reads);
+    /// none. `television` makes keys of a remote even where SDL sees no television. Throws
+    /// std::runtime_error when the subsystem cannot start.
+    SdlPads(bool reads, bool television);
     SdlPads(const SdlPads&) = delete;
     SdlPads& operator=(const SdlPads&) = delete;
     SdlPads(SdlPads&&) = delete;

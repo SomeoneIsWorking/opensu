@@ -182,6 +182,7 @@ int main(int argc, char** argv) try {
         .lanPort = maintainer ? std::uint16_t{0} : config.lanPort,
         .controlChannel = config.controlChannel,
         .homeMode = config.homeMode,
+        .television = config.television,
         .hidden = maintainer,
         .loginSession = arguments.loginSession,
         .startSteam = arguments.startsSteam(),

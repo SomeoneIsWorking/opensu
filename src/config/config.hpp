@@ -177,6 +177,8 @@ struct Config {
     /// Pixels per dp stated in OPENSU_DISPLAY_SCALE (`display::scaleVariable`); none leaves
     /// the scale to `display::DisplayScale`.
     std::optional<float> displayScale;
+    /// OPENSU_TELEVISION: the screen is taken for a television's, whatever SDL calls it.
+    bool television{false};
 
     /// The loopback control channel's port. Zero asks the system for a free one.
     std::uint16_t controlPort{7311};

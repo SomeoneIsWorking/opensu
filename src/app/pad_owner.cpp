@@ -10,10 +10,12 @@ namespace opensu::app {
 using display::FocusHolder;
 using gamepad::Claim;
 
-gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir, bool hidden) {
+gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir, bool hidden,
+                                            bool television) {
     if (!hidden) {
         return {.barSlots = device::HidPlaces{},
-                .padServiceDir = std::string{gamepad::padServiceDir}};
+                .padServiceDir = std::string{gamepad::padServiceDir},
+                .television = television};
     }
     return {.hiddenInputs = dataDir / "hidden-pads",
             .barSlots = device::HidPlaces::of(dataDir, hidden)};

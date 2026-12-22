@@ -47,6 +47,11 @@ final class RunnerEnvironment {
         }
     }
 
+    /** OPENSU_TELEVISION, as native config reads it: this screen is taken for a television's. */
+    static boolean television() {
+        return "1".equals(Os.getenv("OPENSU_TELEVISION"));
+    }
+
     private static void set(String entry) {
         int equals = entry.indexOf('=');
         if (equals <= 0) {

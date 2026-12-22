@@ -33,6 +33,10 @@ set_tests_properties(config_display_scale_default PROPERTIES
 set_tests_properties(config_display_scale_invalid PROPERTIES
     ENVIRONMENT_MODIFICATION "OPENSU_DISPLAY_SCALE=set:0")
 
+add_test(NAME config_television COMMAND config_test television)
+set_tests_properties(config_television PROPERTIES
+    ENVIRONMENT_MODIFICATION "OPENSU_TELEVISION=set:1")
+
 add_test(NAME config_battery_stand_in COMMAND config_test battery-stand-in)
 set_tests_properties(config_battery_stand_in PROPERTIES
     ENVIRONMENT_MODIFICATION "OPENSU_BATTERY=set:37,charging")

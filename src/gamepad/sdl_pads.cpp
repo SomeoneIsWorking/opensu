@@ -133,14 +133,14 @@ void SdlPadState::stick(Button button, bool on, std::map<Button, bool>& held,
     }
 }
 
-SdlPads::SdlPads(bool reads) : reads_{reads} {
+SdlPads::SdlPads(bool reads, bool television) : reads_{reads} {
     if (!reads_) {
         return;
     }
     // The shell is lowered behind a running game and still hears the Guide button.
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     // A television's remote is keys: as a pad its Back would be the Select button.
-    if (SDL_IsTV()) {
+    if (television || SDL_IsTV()) {
         SDL_SetHint(SDL_HINT_TV_REMOTE_AS_JOYSTICK, "0");
     }
     // Added first: the subsystem announces the pads already connected as it starts.

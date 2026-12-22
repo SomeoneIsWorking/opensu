@@ -3202,6 +3202,7 @@ bool ShellApp::openWindow(const std::string& title, bool hidden) {
                                  .height = settings_.height,
                                  .hidden = hidden,
                                  .scale = settings_.scale,
+                                 .television = settings_.television,
                                  .waylandDesktop = !environment_.desktopWaylandDisplay.empty()});
         shell_.attach(window_->device());
         remotePicture_ =

@@ -38,6 +38,7 @@ All optional.
 | `OPENSU_EMULATORS` | Per-system command overriding the one found: `ps2=pcsx2-qt -batch {rom};gc=dolphin-emu -b -e {rom}`. |
 | `OPENSU_WIDTH`, `OPENSU_HEIGHT` | Window size, default 1280x800: dp for a window on a display (multiplied by the display's scale, kept inside its usable area), pixels for a `--hidden` or `--render` run. |
 | `OPENSU_DISPLAY_SCALE` | Pixels per dp of the screen, in place of the display's own scale. Unset, a window on a desktop takes the desktop's scale, and a `--hidden` or `--render` run or openSU's own session takes the recommended scale for the screen (2.5 at 3840x2160, 1 at 1280x800); the desktop's own scale never reaches a hidden run. A phone is `OPENSU_WIDTH=1080 OPENSU_HEIGHT=2400 OPENSU_DISPLAY_SCALE=2.625`. Interface size in the Guide menu multiplies it. |
+| `OPENSU_TELEVISION` | `1` takes the screen for a television's where SDL does not: 5% kept clear at the edges and a remote's keys and prompts. For a test run; on Android a debuggable APK reads it from `files/environment`. |
 | `OPENSU_ASSETS` | Directory holding the typeface. Defaults to `share/opensu` beside the executable's directory. |
 | `OPENSU_HOME_MODE` | `standard` (scrolling grid, default), `pages` (pages with peeks and page dots) `dense` (the scrolling grid with small tiles in as many rows as fit) , `list` (a column of rows beside the focused game's details) or `covers` (the scrolling grid of 2:3 cover tiles). |
 | `OPENSU_CONTROL_PORT` | The control channel's port, default 7311. |

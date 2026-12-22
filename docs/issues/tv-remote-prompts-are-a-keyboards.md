@@ -43,5 +43,5 @@ On a television (`SDL_IsTV`):
 
 ## Check
 
-On a television, or with `/input ... remote`: Choose artwork's prompts are OK, Back and Hold for more, and holding OK
+On a television, with `OPENSU_TELEVISION=1` and a remote's keys, or with `/input ... remote`: Choose artwork's prompts are OK, Back and Hold for more, and holding OK
 lists Match a different game and Connect SteamGridDB, each of which opens. Not seen running yet.

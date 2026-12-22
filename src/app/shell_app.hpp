@@ -200,6 +200,8 @@ struct Settings {
     bool controlChannel{true};
     /// The home grid's dashboard mode the environment set, before the player's and the theme's.
     std::optional<config::HomeMode> homeMode;
+    /// The screen is taken for a television's, whatever SDL calls it.
+    bool television{false};
     /// The window is never mapped and no pad is read, for maintainer runs and tests.
     bool hidden{false};
     /// openSU is the login session (`--session`), not an app on a desktop.
@@ -2207,8 +2209,8 @@ class ShellApp final {
                                     [this](library::Source source) {
                                         signInTo(source);
                                     }}};
-    std::unique_ptr<gamepad::PadSource> pads_{
-        gamepad::openPadSource(PadOwner::padsFor(environment_.dataDir, settings_.hidden))};
+    std::unique_ptr<gamepad::PadSource> pads_{gamepad::openPadSource(
+        PadOwner::padsFor(environment_.dataDir, settings_.hidden, settings_.television))};
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
     /// Main loop only.
     PadOwner padOwner_{*pads_, shell_.chords()};

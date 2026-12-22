@@ -25,7 +25,7 @@ public abstract class LandscapeActivity extends AndroidActivity {
     /** A TV remote's Back is the system's Back; SDL would make Escape of it, a key games take. */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK || !isAndroidTV() || !isRemote(event.getDevice())) {
+        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK || !(isAndroidTV() || RunnerEnvironment.television()) || !isRemote(event.getDevice())) {
             return super.dispatchKeyEvent(event);
         }
         if (event.getAction() == KeyEvent.ACTION_DOWN) {

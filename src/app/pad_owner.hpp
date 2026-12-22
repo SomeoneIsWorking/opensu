@@ -72,7 +72,7 @@ class PadOwner {
     /// what is linked into `<dataDir>/hidden-pads` and the bars `<dataDir>/hidden-hid` shows,
     /// which nothing is unless a maintainer tool puts a test pad or bar there.
     [[nodiscard]] static gamepad::PadSourceOptions padsFor(const std::filesystem::path& dataDir,
-                                                           bool hidden);
+                                                           bool hidden, bool television = false);
     /// The claim for `situation`.
     [[nodiscard]] static gamepad::Claim claimFor(const Situation& situation);
     /// Whether the shell acts on every pad event, rather than on Guide alone.

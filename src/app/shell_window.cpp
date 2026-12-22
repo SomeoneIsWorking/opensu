@@ -107,7 +107,7 @@ SDL_GPUCommandBuffer* acquireCommands(SDL_GPUDevice& device) {
 
 ShellWindow::ShellWindow(const Options& options)
     : window_{windowOptions(options)}, canvas_{window_.device()}, hidden_{options.hidden},
-      television_{SDL_IsTV()}, scale_{scaleSource(options)} {
+      television_{options.television || SDL_IsTV()}, scale_{scaleSource(options)} {
     // A hidden window is the screen a tool names, whatever its size.
     if (!options.hidden) {
         sizeInDp(window_.window(), {.width = options.width, .height = options.height});
