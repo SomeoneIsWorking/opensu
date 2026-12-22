@@ -3,6 +3,7 @@
 #include "gpu2d/ui/ground.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "progress_spinner.hpp"
 #include "round_shape.hpp"
@@ -13,6 +14,15 @@ namespace {
 
 /// How much of a backdrop picture shows through over the ground.
 constexpr float backdropOpacity = 0.14f;
+/// The stand-in's box over its card, its icon, and the icon's side against the box's width.
+constexpr float standInBox = 0.10f;
+constexpr float standInIcon = 0.45f;
+constexpr float standInShare = 0.35f;
+
+gpu2d::Colour thinned(gpu2d::Colour colour, float share) noexcept {
+    colour.a = static_cast<std::uint8_t>(static_cast<float>(colour.a) * share);
+    return colour;
+}
 
 } // namespace
 
@@ -40,6 +50,11 @@ gpu2d::Rect ImageView::box(float width, float height) const noexcept {
     return gpu2d::Rect{x, frame_.y, drawn, height * scale};
 }
 
+const gpu2d::Texture* ImageView::standInMask(Icon icon) const {
+    const float side = box(aspect_, 1.0f).width * standInShare;
+    return images_.icon(icon, static_cast<int>(std::lround(side)));
+}
+
 void ImageView::paint(gpu2d::ui::Painter& painter) const {
     const gpu2d::ui::Theme& theme = painter.theme;
     const float radius = painter.px(theme.shape.smallRadius);
@@ -59,6 +74,22 @@ void ImageView::paint(gpu2d::ui::Painter& painter) const {
         drawCoverLoading(painter.canvas,
                          Rect{placeholder.x, placeholder.y, placeholder.width, placeholder.height},
                          painter.alpha, painter.now);
+        return;
+    }
+    if (!standIn_) {
+        return;
+    }
+    painter.canvas.fillRoundRect(placeholder, radius,
+                                 painter.fade(thinned(theme.colours.inkMuted, standInBox)));
+    if (const gpu2d::Texture* const mask = standInMask(*standIn_)) {
+        const float side = placeholder.width * standInShare;
+        painter.canvas.image(mask->view(),
+                             gpu2d::Rect{0.0f, 0.0f, static_cast<float>(mask->width()),
+                                         static_cast<float>(mask->height())},
+                             gpu2d::Rect{placeholder.x + (placeholder.width - side) * 0.5f,
+                                         placeholder.y + (placeholder.height - side) * 0.5f, side,
+                                         side},
+                             painter.fade(thinned(theme.colours.inkMuted, standInIcon)));
     }
 }
 
@@ -68,6 +99,10 @@ void ImageView::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(texture);
     context.out.add(aspect_);
     context.out.add(whole_);
+    context.out.add(standIn_);
+    if (texture == nullptr && standIn_) {
+        context.out.add(standInMask(*standIn_));
+    }
     if (texture == nullptr && downloading_ && downloading_()) {
         context.out.add(context.now);
     }

@@ -45,6 +45,11 @@ std::string copyKey(const std::string& id) {
     return "peer:" + id;
 }
 
+/// A row fed by a paired openSU's side.
+bool fromPeer(DownloadKind kind) {
+    return kind == DownloadKind::LanCopy || kind == DownloadKind::LanInstall;
+}
+
 DownloadState steamState(const steam::Download& download) {
     if (download.active && !download.paused) {
         const bool moving =
@@ -85,6 +90,10 @@ int group(DownloadState state) {
 
 std::string emulatorDownloadKey(const std::string& id) {
     return "emulator:" + id;
+}
+
+std::string elsewhereKey(const std::string& id) {
+    return "on:" + id;
 }
 
 bool ended(DownloadState state) noexcept {
@@ -524,11 +533,12 @@ void DownloadsBoard::applyRomsetLists(const std::vector<RomsetListLook>& lists,
 void DownloadsBoard::applyCopies(const std::vector<CopyLook>& copies, std::set<std::string>& live) {
     std::set<std::string, std::less<>> listed;
     for (const CopyLook& copy : copies) {
-        Entry& at = entry(copyKey(copy.id));
+        Entry& at =
+            entry(copy.kind == DownloadKind::LanInstall ? elsewhereKey(copy.id) : copyKey(copy.id));
         listed.insert(at.row.key);
         DownloadRow& row = at.row;
         const bool wasLive = at.live || at.endedAt == 0;
-        row.kind = DownloadKind::LanCopy;
+        row.kind = copy.kind;
         row.id = copy.id;
         row.title = copy.title;
         row.from = copy.from;
@@ -538,7 +548,9 @@ void DownloadsBoard::applyCopies(const std::vector<CopyLook>& copies, std::set<s
         row.fraction =
             copy.total > 0
                 ? std::optional{static_cast<double>(copy.done) / static_cast<double>(copy.total)}
-                : std::nullopt;
+                : copy.fraction;
+        row.bytesPerSecond = copy.bytesPerSecond;
+        row.secondsLeft = copy.secondsLeft;
         row.detail = copy.detail;
         at.live = !ended(row.state);
         if (at.live) {
@@ -548,7 +560,7 @@ void DownloadsBoard::applyCopies(const std::vector<CopyLook>& copies, std::set<s
         }
     }
     for (auto& [key, at] : entries_) {
-        if (at.row.kind == DownloadKind::LanCopy && at.live && !listed.contains(key)) {
+        if (fromPeer(at.row.kind) && at.live && !listed.contains(key)) {
             at.live = false;
             at.row.state = DownloadState::Cancelled;
             at.endedAt = tick_;

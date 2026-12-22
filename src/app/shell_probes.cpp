@@ -172,6 +172,47 @@ std::optional<ControlAnswer> ShellApp::openDetailsOf(const std::string& id) {
     return std::nullopt;
 }
 
+ControlAnswer ShellApp::runInstallProbe(const ControlCommand& command) {
+    using Kind = ControlCommand::Kind;
+    if (command.kind == Kind::InstallGames) {
+        for (const InstallElsewhere::Device& device : installElsewhere_.devices()) {
+            if (device.host.id == command.argument ||
+                sameWords(device.host.name, command.argument)) {
+                closePages();
+                devicesScreen_.openAt(DevicesController::pairedTabId, {});
+                static_cast<void>(installGames_.open(device.host.id));
+                return done({{"installGames", device.host.name}});
+            }
+        }
+        return refused(404, "no device " + command.argument +
+                                " in reach lets this one install games there");
+    }
+    const std::vector<std::string> parts = steps(command.argument);
+    if (parts.size() != 2 || parts[0].empty() || parts[1].empty()) {
+        return refused(400, "body must be a paired device and a game, ` > ` between them: "
+                            "Fedora > I Am Fish");
+    }
+    if (command.kind == Kind::InstallOnCancel) {
+        for (const InstallElsewhere::Job& job : installElsewhere_.jobs()) {
+            if ((job.hostId == parts[0] || sameWords(job.hostName, parts[0])) &&
+                (job.status.game == parts[1] || sameWords(job.status.title, parts[1])) &&
+                !lan::wire::isOver(job.status.stage)) {
+                installElsewhere_.cancel(elsewhereId(job.hostId, job.status.game));
+                return done({{"cancelling", job.status.game}, {"on", job.hostName}});
+            }
+        }
+        return refused(404, "no install of " + parts[1] + " is under way on " + parts[0]);
+    }
+    std::string why;
+    const std::optional<InstallElsewhere::Target> target =
+        installElsewhere_.named(parts[0], parts[1], why);
+    if (!target) {
+        return refused(404, why);
+    }
+    installElsewhere_.install(target->host, target->gameId, target->title);
+    return done({{"asked", target->gameId}, {"on", target->host.name}});
+}
+
 ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     using Kind = ControlCommand::Kind;
     std::string argument = command.argument;
@@ -388,6 +429,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return refused(404, "Devices has no tab " + std::string{wantedTab} + "; its tabs: " + tabs);
     }
+    case Kind::InstallOn:
+    case Kind::InstallOnCancel:
+    case Kind::InstallGames:
+        return runInstallProbe(command);
     case Kind::ScreenPick: {
         gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
         if (!navigator.focus(argument)) {

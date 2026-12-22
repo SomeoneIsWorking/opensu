@@ -75,6 +75,9 @@ class DownloadsController {
         /// The copies from paired openSUs, and Cancel on one by its id.
         std::function<std::vector<CopyLook>()> copies;
         std::function<void(const std::string& id)> cancelCopy;
+        /// The installs asked of paired openSUs, and Cancel on one by its id.
+        std::function<std::vector<CopyLook>()> elsewhere;
+        std::function<void(const std::string& id)> cancelElsewhere;
     };
 
     struct Hooks {
@@ -116,6 +119,9 @@ class DownloadsController {
     [[nodiscard]] const std::vector<DownloadsEntry>& entries() const noexcept {
         return shown_;
     }
+    /// Stops store game `store`'s install `id` wherever it is: waiting in openSU's queue, run by
+    /// its installer, or in Steam's queue.
+    void cancelInstall(library::Source store, const std::string& id);
     /// Does button `action` of the row `key`.
     void press(const std::string& key, std::size_t action);
     /// Takes the ended downloads off the list (Clear finished).

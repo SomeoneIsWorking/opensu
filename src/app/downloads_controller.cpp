@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <memory>
 #include <utility>
 
@@ -51,6 +52,8 @@ std::string sourceText(const DownloadRow& row) {
         return "Wine runner";
     case DownloadKind::LanCopy:
         return "From " + row.from;
+    case DownloadKind::LanInstall:
+        return "On " + row.from;
     case DownloadKind::Game:
     case DownloadKind::Tool:
     case DownloadKind::Emulator:
@@ -288,6 +291,7 @@ void DownloadsController::service() {
 
     look.romsetLists = lookAtRomsetLists();
     look.copies = sources_.copies();
+    std::ranges::move(sources_.elsewhere(), std::back_inserter(look.copies));
     look.installsWaiting = sources_.installs.waiting();
     for (const std::string& id : sources_.emulators.waiting()) {
         look.emulatorsWaiting.push_back(
@@ -378,6 +382,8 @@ void DownloadsController::perform(const DownloadRow& row, DownloadAction action)
             sources_.runners.cancel();
         } else if (row.kind == DownloadKind::LanCopy) {
             sources_.cancelCopy(row.id);
+        } else if (row.kind == DownloadKind::LanInstall) {
+            sources_.cancelElsewhere(row.id);
         } else {
             sources_.emulators.cancel(row.id);
         }
@@ -397,6 +403,24 @@ void DownloadsController::cancelInstall(const DownloadRow& row) {
          install->job.phase == InstallJob::Phase::Licence)) {
         sources_.installs.cancel();
     }
+}
+
+void DownloadsController::cancelInstall(library::Source store, const std::string& id) {
+    if (sources_.installs.remove(store, id)) {
+        return;
+    }
+    const std::vector<DownloadRow>& rows = board_.rows();
+    const auto row = std::ranges::find_if(rows, [&](const DownloadRow& each) {
+        return each.store == store && each.id == id && !app::ended(each.state);
+    });
+    if (row == rows.end()) {
+        // Started since the board was last read.
+        cancelInstall(DownloadRow{.store = store, .id = id});
+        return;
+    }
+    // Copied: Steam's answer may take the row off the board.
+    const bool inSteamQueue = row->inSteamQueue;
+    perform(DownloadRow{*row}, inSteamQueue ? DownloadAction::Remove : DownloadAction::Cancel);
 }
 
 void DownloadsController::askSteam(const DownloadRow& row, DownloadAction action) {

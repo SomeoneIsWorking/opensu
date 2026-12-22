@@ -41,6 +41,7 @@ constexpr const char* disconnectId = "pads.disconnect";
 constexpr const char* noPadId = "pads.none";
 constexpr const char* pairPrefix = "xbox.pair:";
 constexpr const char* poweroffPrefix = "xbox.off:";
+constexpr const char* installGamesPrefix = "paired.install:";
 
 std::string joined(const std::vector<std::string>& parts, const char* between) {
     std::string text;
@@ -309,6 +310,11 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
         tabs_->push_back(controllersTab());
         tabs_->push_back(audioTab());
         tabs_->push_back(displayTab());
+        const std::vector<PairedDevice> paired =
+            hooks_.pairedDevices ? hooks_.pairedDevices() : std::vector<PairedDevice>{};
+        if (!paired.empty()) {
+            tabs_->push_back(pairedTab(paired));
+        }
     }
     return *tabs_;
 }
@@ -520,6 +526,30 @@ ui::SettingsCategory DevicesController::displayTab() const {
     return tab;
 }
 
+ui::SettingsCategory DevicesController::pairedTab(const std::vector<PairedDevice>& devices) {
+    ui::SettingsCategory tab{pairedTabId, "Paired devices", {}};
+    for (const PairedDevice& device : devices) {
+        tab.rows.push_back(ui::makeHeading(device.name));
+        const std::string id = installGamesPrefix + device.id;
+        if (!device.inReach) {
+            tab.rows.push_back(ui::makeRow(id, RowKind::Info, "Install games",
+                                           "It can't be reached on this network now.", "Away"));
+        } else if (!device.installs) {
+            tab.rows.push_back(
+                ui::makeRow(id, RowKind::Info, "Install games",
+                            "On " + device.name +
+                                ", turn on control for this device in Settings › LAN, or "
+                                "update " OPENSU_DISPLAY_NAME " there.",
+                            "Not allowed"));
+        } else {
+            tab.rows.push_back(ui::makePage(
+                id, "Install games", "Pick one here; it downloads on " + device.name + ".",
+                device.games ? std::to_string(*device.games) + " to install" : "Reading"));
+        }
+    }
+    return tab;
+}
+
 void DevicesController::open() {
     if (isOpen()) {
         return;
@@ -546,9 +576,7 @@ void DevicesController::open() {
 void DevicesController::openAt(const std::string& tab, const std::string& row) {
     open();
     choose(tab);
-    if (!row.empty()) {
-        static_cast<void>(navigator_.focus(row));
-    }
+    static_cast<void>(navigator_.focus(row.empty() ? "tabs/" + tab : row));
 }
 
 void DevicesController::close() {
@@ -664,6 +692,12 @@ bool DevicesController::chosen(const std::string& name) {
     }
     disconnecting_.erase(found);
     return true;
+}
+
+void DevicesController::openPage(const std::string& id) {
+    if (id.starts_with(installGamesPrefix)) {
+        hooks_.openInstallGames(id.substr(std::string_view{installGamesPrefix}.size()));
+    }
 }
 
 void DevicesController::run(const std::string& id, int step) {

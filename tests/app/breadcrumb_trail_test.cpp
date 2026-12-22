@@ -38,6 +38,12 @@ void devicesReplacesTheSectionTrail() {
     expect(ui::isPlace(trail[0]) && trail[0].kind == ui::CrumbKind::Devices &&
                !ui::isPlace(trail[1]),
            "the Devices level can be clicked, the tab is a page");
+    state.devices = "Paired devices";
+    state.installGames = true;
+    trail = app::trailOf(state);
+    expect(trail.size() == 3 && trail[2].label == "Install games" && !ui::isPlace(trail[2]),
+           "a paired device's Install games page is a level over its tab");
+    state.installGames = false;
     state.settings = "Audio";
     trail = app::trailOf(state);
     expect(trail[0].label == "Devices", "when both are named the Devices page, opened later, wins");

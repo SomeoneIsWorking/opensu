@@ -64,6 +64,9 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/settings/open", ControlCommand::Kind::OpenSettings, true},
     {"/devices/open", ControlCommand::Kind::OpenDevices, true},
     {"/updates/open", ControlCommand::Kind::OpenUpdates, true},
+    {"/install/on", ControlCommand::Kind::InstallOn, true},
+    {"/install/cancel", ControlCommand::Kind::InstallOnCancel, true},
+    {"/install/games", ControlCommand::Kind::InstallGames, true},
     {"/screen/pick", ControlCommand::Kind::ScreenPick, true},
     {"/library/add", ControlCommand::Kind::LibraryAdd, true},
     {"/library/configure", ControlCommand::Kind::LibraryConfigure, true},
@@ -305,6 +308,29 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
         text("figures", line.figures);
         out.append("\"percent\":")
             .append(line.percent ? std::to_string(*line.percent) : std::string{"null"})
+            .append("}");
+    }
+    out.append("],\"elsewhere\":[");
+    for (std::size_t i = 0; i < snapshot.elsewhere.size(); ++i) {
+        const ElsewhereLine& line = snapshot.elsewhere[i];
+        out.append(i == 0 ? "{" : ",{");
+        text("device", line.device);
+        text("game", line.game);
+        text("title", line.title);
+        text("state", line.state);
+        text("note", line.note);
+        flag("away", line.away);
+        out.append("\"percent\":")
+            .append(line.percent ? std::to_string(*line.percent) : std::string{"null"})
+            .append("}");
+    }
+    out.append("],\"installers\":[");
+    for (std::size_t i = 0; i < snapshot.installers.size(); ++i) {
+        const InstallerLine& line = snapshot.installers[i];
+        out.append(i == 0 ? "{" : ",{");
+        text("device", line.device);
+        out.append("\"games\":")
+            .append(line.games ? std::to_string(*line.games) : std::string{"null"})
             .append("}");
     }
     out.append("],");

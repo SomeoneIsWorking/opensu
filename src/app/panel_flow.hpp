@@ -43,6 +43,9 @@ class PanelFlow {
         std::function<void(const std::string& text, bool error)> say;
         /// Whether a game is running, over which the licence question waits.
         std::function<bool()> gameRunning;
+        /// Whether a paired openSU asked for the install of game `id`, whose player answers its
+        /// licence agreement there.
+        std::function<bool(const std::string& id)> askedElsewhere;
         /// The licence agreement a launch waits on, while the player has not answered.
         std::function<std::optional<LaunchMailbox::Licence>()> launchLicence;
         /// The player's answer to it.
@@ -118,6 +121,8 @@ class PanelFlow {
     ui::ProgressCard shown_;
     /// A licence question that arrived while it had to wait.
     bool eulaWaiting_{false};
+    /// The install's licence question went to the paired openSU that asked for it.
+    bool eulaElsewhere_{false};
     /// The launch licence question is up.
     bool launchLicenceUp_{false};
 };

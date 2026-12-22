@@ -189,6 +189,13 @@ target_compile_definitions(downloads_controller_test PRIVATE OPENSU_TEST_SCRATCH
 add_test(NAME downloads_controller COMMAND downloads_controller_test)
 set_tests_properties(downloads_controller PROPERTIES TIMEOUT 120)
 
+add_executable(install_elsewhere_test install_elsewhere_test.cpp)
+target_link_libraries(install_elsewhere_test PRIVATE opensu::app gpu2d::ui)
+opensu_warnings(install_elsewhere_test)
+target_compile_definitions(install_elsewhere_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME install_elsewhere COMMAND install_elsewhere_test)
+set_tests_properties(install_elsewhere PROPERTIES TIMEOUT 120)
+
 add_executable(update_job_test update_job_test.cpp)
 target_link_libraries(update_job_test PRIVATE opensu::app)
 opensu_warnings(update_job_test)

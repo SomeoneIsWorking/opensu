@@ -539,6 +539,11 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     std::vector<SettingsRow>& actions = details.actions;
     add(actions, top, playRows(top));
     add(actions, top, updateRows(top.game, top.settings.updating));
+    for (const ElsewhereInstall& there : marks.elsewhere) {
+        actions.push_back(
+            withIcon(action(std::string{detailsInstallOnPrefix} + there.deviceId, there.label),
+                     Icon::MonitorDown));
+    }
     if (page.size() == 1) {
         add(actions, top, copyHereRows(top.game, page, marks));
     }

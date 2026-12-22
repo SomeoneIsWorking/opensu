@@ -20,6 +20,8 @@ namespace opensu::lan::wire {
 [[nodiscard]] std::string textField(const nlohmann::json& document, const char* key);
 /// `key`'s boolean in `document`, or `otherwise` when it is missing or not a boolean.
 [[nodiscard]] bool flagField(const nlohmann::json& document, const char* key, bool otherwise);
+/// The strings of `key`'s array in `document`; anything else in it is left out.
+[[nodiscard]] std::vector<std::string> textsField(const nlohmann::json& document, const char* key);
 
 /// `GET /lan/hello`: who answers, the one thing an unpaired openSU learns.
 struct Hello {
@@ -107,6 +109,9 @@ struct Listing {
     std::vector<std::string> home{};
     /// Whether the openSU asking may start games here and continue or close the running one.
     bool control{false};
+    /// Changes when the games this openSU could install do (`installListRoute`); empty when it
+    /// lets the one asking install none.
+    std::string installs{};
 
     bool operator==(const Listing&) const = default;
 };

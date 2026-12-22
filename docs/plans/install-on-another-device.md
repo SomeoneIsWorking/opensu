@@ -29,6 +29,22 @@ one to do is I Am Fish (`steam:1472560`) on Fedora, which is wanted there anyway
 
 Not part of it: updating or uninstalling remotely, and picking the folder from afar.
 
+## Progress
+
+- Built: the wire (`/lan/installs`, `/lan/install*`), the host's queue side, the asking side, the
+  rows on a game's page and in Downloads, Devices › Paired devices with Install games, the licence
+  agreement asked where the install was, and the probes `/install/on`, `/install/cancel` and
+  `/install/games` ([lan.md](../design/lan.md#installing-on-a-paired-device)).
+- Epic's installer never asks for a licence agreement (legendary has none to show); Steam's does, and
+  that one is passed on.
+- Shown between hidden openSUs on one machine with a stand-in `legendary` that downloads nothing: the
+  row, the question and the choice of two devices, the percent on both sides, Cancel, a refusal in the
+  installing device's words, the end told, and the game then listed there as installed. The licence
+  question and a device that leaves and comes back are covered by tests only.
+- A cover the installing device has not fetched itself yet shows as an icon on the asking one until
+  that device next reads its catalog.
+- Open: the check below, with a real store install between two devices.
+
 ## Check
 
 I Am Fish installed on Fedora from another device's openSU, its progress seen on both, then played.

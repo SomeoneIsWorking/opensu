@@ -30,6 +30,9 @@ ui::Trail trailOf(const TrailState& state) {
     if (!state.devices.empty()) {
         trail.push_back(ui::Crumb{"Devices", ui::CrumbKind::Devices});
         trail.push_back(ui::Crumb{state.devices, ui::CrumbKind::Page});
+        if (state.installGames) {
+            trail.push_back(ui::Crumb{"Install games", ui::CrumbKind::Page});
+        }
         return trail;
     }
     if (!state.settings.empty()) {

@@ -33,11 +33,15 @@
 
 #include "lan/dns_sd.hpp"
 #include "lan/host_pairing.hpp"
+#include "lan/install_desk.hpp"
+#include "lan/install_shelf.hpp"
+#include "lan/install_wire.hpp"
 #include "lan/lan_listener.hpp"
 #include "lan/lan_node.hpp"
 #include "lan/pairing_keys.hpp"
 #include "lan/peer_book.hpp"
 #include "lan/peer_client.hpp"
+#include "lan/remote_installs.hpp"
 #include "lan/remote_library.hpp"
 #include "lan/request_signature.hpp"
 #include "lan/rom_import.hpp"
@@ -714,6 +718,242 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                return host.remote->games().empty();
            }),
            "and the guest's leave the host's");
+}
+
+/// How `game`'s install on a host stands as `guest` last heard; nothing when it asked for none.
+std::optional<lan::RemoteInstalls::Job> jobOf(Node& guest, const std::string& game) {
+    for (const lan::RemoteInstalls::Job& job : guest.node.remoteInstalls().jobs()) {
+        if (job.status.game == game) {
+            return job;
+        }
+    }
+    return std::nullopt;
+}
+
+bool waitForStage(Node& guest, const std::string& game, lan::wire::InstallStage stage) {
+    return waitFor([&] {
+        const std::optional<lan::RemoteInstalls::Job> job = jobOf(guest, game);
+        return job && job->status.stage == stage;
+    });
+}
+
+/// What the host's loop takes from its desk, waiting for the first.
+std::vector<lan::InstallDesk::Order> ordersAt(Node& host) {
+    std::vector<lan::InstallDesk::Order> orders;
+    static_cast<void>(waitFor([&] {
+        orders = host.node.installDesk().take(lan::InstallDesk::Clock::now());
+        return !orders.empty();
+    }));
+    return orders;
+}
+
+/// Games are installed on a paired openSU from another: listed only for one let control games
+/// there, asked for, followed while the asker is there and after it was away, their licence
+/// answered by the asker, called off, and refused in the host's words.
+void gamesAreInstalledOnAPairedOne(const fs::path& root) {
+    using lan::wire::InstallStage;
+    using Order = lan::InstallDesk::Order;
+    const auto now = [] {
+        return lan::InstallDesk::Clock::now();
+    };
+    Directory directory;
+    Node host{root, "Attic", directory};
+    Node guest{root, "Phone", directory};
+    const fs::path cover = root / "art" / "install.png";
+    writeFile(cover, "a cover");
+    library::Game fish = installedGame("steam:1472560", "I Am Fish", cover);
+    fish.source = library::Source::Steam;
+    fish.sourceId = "1472560";
+    fish.installed = false;
+    library::Game other = fish;
+    other.id = "steam:2";
+    other.sourceId = "2";
+    other.title = "Other";
+    other.artwork.clear();
+    host.node.share({installedGame("own:1", "Shared game", {}), fish}, {}, {});
+    host.node.shareInstallable({fish, other});
+    expect(waitFor([&guest] {
+               return !guest.node.sightings().empty();
+           }),
+           "the guest finds the host");
+    expect(pairUp(guest, host, true) == GuestPairing::Phase::Paired, "they pair");
+    std::string error;
+    expect(host.node.allow(guest.node.id(), false, false, error), "the guest may only join");
+    expect(waitFor([&guest] {
+               return guest.remote->games().size() == 1;
+           }),
+           "the shared listing holds the installed game alone");
+
+    net::WebClient web;
+    const lan::PeerClient toHost{web, host.endpoint(), std::stop_token{}};
+    const secrets::crypto::Bytes secret =
+        must(lan::PeerBook{root / "Phone" / "lan.json",
+                           secrets::SecretStore{root / "Phone" / "secrets", false}}
+                 .secretOf(host.node.id()),
+             "the guest's secret with the host");
+    const std::string guestId = guest.node.id();
+    const auto call = [&](const char* method, std::string_view route, const std::string& body) {
+        return toHost.call(method, route, body, lan::PeerClient::Signer{guestId, secret}, 1 << 20);
+    };
+    const auto list = call("GET", lan::wire::installListRoute, {});
+    const auto ask = call("POST", lan::wire::installRoute,
+                          lan::wire::write(lan::wire::GameRef{"steam:1472560"}));
+    expect(list && ask && list->status == 403 && ask->status == 403 &&
+               ask->body.find("lets it only join games") != std::string::npos,
+           "one that may only join neither reads what the host could install nor installs it");
+    expect(host.node.installDesk().take(now()).empty() &&
+               guest.node.remoteInstalls().offers().empty(),
+           "nothing reached the host's queue, and the guest offers nothing");
+    expect(host.node.allow(guest.node.id(), true, false, error), "the guest may control games");
+
+    lan::RemoteInstalls& remote = guest.node.remoteInstalls();
+    expect(waitFor([&remote] {
+               const auto offers = remote.offers();
+               return offers.size() == 1 && offers.front().games != nullptr;
+           }),
+           "the guest reads what the host could install");
+    const lan::RemoteInstalls::Offer offer = remote.offers().front();
+    expect(offer.host.name == "Attic" && offer.games->size() == 2 &&
+               guest.remote->games().size() == 1,
+           "both games that are not installed, which stay out of the guest's library");
+    const auto listed =
+        std::ranges::find(*offer.games, std::string{"steam:1472560"}, &lan::wire::ListedGame::id);
+    expect(listed != offer.games->end() && listed->title == "I Am Fish" && !listed->cover.empty(),
+           "with its title and a cover to ask for");
+    expect(!remote.cover(offer.host.id, listed->cover),
+           "a cover is not fetched before it is wanted");
+    remote.wantCover(offer.host.id, listed->cover);
+    expect(waitFor([&] {
+               return remote.cover(offer.host.id, listed->cover).has_value();
+           }) &&
+               readFile(must(remote.cover(offer.host.id, listed->cover), "a cover")) == "a cover",
+           "and is the host's once it is");
+
+    remote.install(offer.host, "steam:1472560", "I Am Fish");
+    std::vector<Order> orders = ordersAt(host);
+    expect(orders.size() == 1 && orders[0].kind == Order::Kind::Install &&
+               orders[0].game == "steam:1472560" && orders[0].by == "Phone",
+           "the host's loop hears who asks for which game");
+    expect(host.node.installDesk().asked("steam:1472560") &&
+               !host.node.installDesk().asked("steam:2"),
+           "the host knows its questions are the guest's to answer");
+    host.node.installDesk().report({.game = "steam:1472560",
+                                    .title = "I Am Fish",
+                                    .stage = InstallStage::Downloading,
+                                    .percent = 42,
+                                    .done = 42,
+                                    .total = 100,
+                                    .perSecond = 7,
+                                    .secondsLeft = 8},
+                                   now());
+    expect(waitForStage(guest, "steam:1472560", InstallStage::Downloading), "it is followed");
+    const lan::wire::InstallStatus seen = must(jobOf(guest, "steam:1472560"), "a job").status;
+    expect(seen.percent == 42 && seen.done == 42 && seen.total == 100 && seen.perSecond == 7 &&
+               seen.secondsLeft == 8,
+           "with every figure of the host's");
+
+    directory.hear(host.node.id(), false);
+    expect(waitFor([&guest] {
+               return must(jobOf(guest, "steam:1472560"), "a job").away;
+           }),
+           "a host out of reach is shown as away, its install kept");
+    host.node.installDesk().report(
+        {.game = "steam:1472560", .title = "I Am Fish", .stage = InstallStage::Licence}, now());
+    directory.hear(host.node.id(), true);
+    expect(waitForStage(guest, "steam:1472560", InstallStage::Licence) &&
+               !must(jobOf(guest, "steam:1472560"), "a job").away,
+           "back in reach, how it stands is picked up again");
+    remote.answer(offer.host.id, "steam:1472560", true);
+    orders = ordersAt(host);
+    expect(orders.size() == 1 && orders[0].kind == Order::Kind::Accept,
+           "the guest's player accepts the licence agreement");
+    host.node.installDesk().report(
+        {.game = "steam:1472560", .title = "I Am Fish", .stage = InstallStage::Finished}, now());
+    fish.installed = true;
+    host.node.share({installedGame("own:1", "Shared game", {}), fish}, {}, {});
+    host.node.shareInstallable({other});
+    expect(waitForStage(guest, "steam:1472560", InstallStage::Finished), "its end is heard");
+    expect(waitFor([&] {
+               const auto offers = remote.offers();
+               return guest.remote->games().size() == 2 && offers.size() == 1 &&
+                      offers.front().games != nullptr && offers.front().games->size() == 1;
+           }),
+           "and the game is listed as playable there, no longer as one to install");
+
+    remote.install(offer.host, "steam:2", "Other");
+    static_cast<void>(ordersAt(host));
+    host.node.installDesk().report(
+        {.game = "steam:2", .title = "Other", .stage = InstallStage::Queued}, now());
+    expect(waitForStage(guest, "steam:2", InstallStage::Queued), "a second install waits");
+    remote.cancel(offer.host.id, "steam:2");
+    orders = ordersAt(host);
+    expect(orders.size() == 1 && orders[0].kind == Order::Kind::Cancel &&
+               orders[0].game == "steam:2",
+           "Cancel reaches the host");
+    host.node.installDesk().report(
+        {.game = "steam:2", .title = "Other", .stage = InstallStage::Cancelled}, now());
+    expect(waitForStage(guest, "steam:2", InstallStage::Cancelled), "and its end the guest");
+    remote.install(offer.host, "steam:2", "Other");
+    static_cast<void>(ordersAt(host));
+    host.node.installDesk().report({.game = "steam:2",
+                                    .title = "Other",
+                                    .stage = InstallStage::Failed,
+                                    .note = "There is not enough space."},
+                                   now());
+    expect(waitForStage(guest, "steam:2", InstallStage::Failed) &&
+               must(jobOf(guest, "steam:2"), "a job").status.note == "There is not enough space.",
+           "a refusal is the host's own sentence");
+}
+
+/// The host's desk: one asker for a game at a time, ended installs told once, and a licence nobody
+/// answers declined.
+void theInstallDeskKeepsWhoAsked() {
+    using Kind = lan::InstallDesk::Order::Kind;
+    using lan::wire::InstallStage;
+    lan::InstallDesk desk;
+    const lan::Peer one{"one", "One"};
+    const lan::Peer two{"two", "Two"};
+    const lan::InstallDesk::Clock::time_point start{};
+    std::string refusal;
+    expect(desk.ask(one, "g", refusal) && desk.ask(one, "g", refusal) &&
+               desk.take(start).size() == 1,
+           "a game asked for again while it is under way goes on");
+    expect(!desk.ask(two, "g", refusal) && !refusal.empty(), "another asker is refused with why");
+    expect(!desk.cancel(two, "g") && desk.standing(two, {}).empty(),
+           "and neither calls it off nor hears of it");
+    desk.report({.game = "g", .title = "G", .stage = InstallStage::Licence}, start);
+    expect(desk.take(start + std::chrono::minutes{1}).empty(), "a licence waits for its answer");
+    const auto late =
+        desk.take(start + lan::InstallDesk::licencePatience + std::chrono::seconds{1});
+    expect(late.size() == 1 && late[0].kind == Kind::Decline,
+           "one nobody answers is declined, so the queue goes on");
+    desk.report({.game = "g", .title = "G", .stage = InstallStage::Cancelled}, start);
+    expect(desk.live().empty() && !desk.asked("g") && desk.standing(one, {}).size() == 1 &&
+               desk.standing(one, {}).size() == 1,
+           "an ended install is kept until its asker saw it");
+    expect(desk.standing(one, {.games = {"g"}}).empty(), "and then let go");
+}
+
+/// What the two sides send is read back whole; what an older or broken one sends is not taken for
+/// something else.
+void installMessagesReadBack() {
+    using namespace lan::wire;
+    const std::vector<InstallStatus> sent{
+        {.game = "a", .title = "A", .stage = InstallStage::Paused, .percent = 3, .note = "n"},
+        {.game = "b", .title = "B", .stage = InstallStage::Finished}};
+    expect(readInstalls(write(sent)) == sent, "installs read back");
+    expect(!readInstalls("[") && !readLicenceAnswer("{}") &&
+               must(readLicenceAnswer(write(LicenceAnswer{"a", true})), "an answer").accept,
+           "a broken body is refused");
+    expect(must(readInstallsSeen(write(InstallsSeen{{"a", "b"}})), "what was seen").games.size() ==
+               2,
+           "what was seen reads back");
+    Listing listing;
+    expect(write(listing).find("installs") == std::string::npos,
+           "a listing without the revision does not name it");
+    listing.installs = "r1";
+    expect(must(readListing(write(listing)), "a listing").installs == "r1",
+           "its revision reads back");
 }
 
 /// A bundle from another openSU names files inside their slots only.
@@ -1507,6 +1747,8 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
             }}};
     lan::NetplayAsks netplay;
     lan::CoverDesk covers;
+    lan::InstallShelf installable;
+    lan::InstallDesk installs;
     lan::LanListener listener{lan::LanListener::Sources{.book = book,
                                                         .pairing = pairing,
                                                         .library = library,
@@ -1517,6 +1759,8 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                                                         .netplay = netplay,
                                                         .roms = shelf,
                                                         .covers = covers,
+                                                        .installable = installable,
+                                                        .installs = installs,
                                                         .name =
                                                             [] {
                                                                 return std::string{"Host"};
@@ -1867,6 +2111,9 @@ int main(int argc, char** argv) try {
     sharedSavesFollowThePlayer(scratch.path());
     romsComeOverInChunks(scratch.path());
     installsComeOver(scratch.path());
+    installMessagesReadBack();
+    theInstallDeskKeepsWhoAsked();
+    gamesAreInstalledOnAPairedOne(scratch.path());
     std::printf("lan_node: all checks passed\n");
     return 0;
 } catch (...) {

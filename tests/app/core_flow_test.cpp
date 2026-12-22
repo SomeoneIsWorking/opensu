@@ -248,6 +248,11 @@ struct Rig {
                 return std::optional<std::string>{};
             },
             [](const library::Game&) {
+                return std::vector<ui::ElsewhereInstall>{};
+            },
+            [](const library::Game&, const std::string&) {
+            },
+            [](const library::Game&) {
             },
             [](const std::string&) {
             },

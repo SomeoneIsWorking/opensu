@@ -74,6 +74,18 @@ bool flagField(const json& document, const char* key, bool otherwise) {
     return found != document.end() && found->is_boolean() ? found->get<bool>() : otherwise;
 }
 
+std::vector<std::string> textsField(const json& document, const char* key) {
+    std::vector<std::string> texts;
+    if (const auto found = document.find(key); found != document.end() && found->is_array()) {
+        for (const json& each : *found) {
+            if (each.is_string()) {
+                texts.push_back(each.get<std::string>());
+            }
+        }
+    }
+    return texts;
+}
+
 std::string write(const Hello& hello) {
     return json{{"id", hello.id}, {"name", hello.name}, {"v", std::string{protocolVersion}}}.dump();
 }
@@ -233,25 +245,11 @@ std::string write(const Listing& listing) {
     if (!listing.home.empty()) {
         document["home"] = listing.home;
     }
+    if (!listing.installs.empty()) {
+        document["installs"] = listing.installs;
+    }
     return document.dump();
 }
-
-namespace {
-
-/// The strings of array `name` in `entry`; others are left out.
-std::vector<std::string> textsField(const json& entry, const char* name) {
-    std::vector<std::string> texts;
-    if (const auto found = entry.find(name); found != entry.end() && found->is_array()) {
-        for (const json& each : *found) {
-            if (each.is_string()) {
-                texts.push_back(each.get<std::string>());
-            }
-        }
-    }
-    return texts;
-}
-
-} // namespace
 
 std::optional<Listing> readListing(std::string_view body) {
     const std::optional<json> document = objectOf(body);
@@ -261,7 +259,8 @@ std::optional<Listing> readListing(std::string_view body) {
     Listing listing{.games = {},
                     .hosting = textField(*document, "hosting"),
                     .home = textsField(*document, "home"),
-                    .control = flagField(*document, "control", false)};
+                    .control = flagField(*document, "control", false),
+                    .installs = textField(*document, "installs")};
     for (const json& entry : (*document)["games"]) {
         if (!entry.is_object()) {
             continue;

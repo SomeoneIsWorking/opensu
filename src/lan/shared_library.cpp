@@ -1,39 +1,17 @@
 #include "shared_library.hpp"
 
+#include <algorithm>
 #include <chrono>
-#include <span>
-#include <system_error>
 
 #include "library/match_pick.hpp"
 #include "library/titles.hpp"
 #include "lucent/log.h"
-#include "secrets/crypto.hpp"
-#include "secrets/secret.hpp"
+#include "picture_token.hpp"
 
 namespace opensu::lan {
 namespace {
 
 namespace fs = std::filesystem;
-
-/// A token for `game`'s picture `file` as it is on disk now; empty when there is none.
-std::string pictureToken(const library::Game& game, const fs::path& file) {
-    std::error_code ec;
-    if (file.empty() || !fs::is_regular_file(file, ec)) {
-        return {};
-    }
-    const std::uintmax_t size = fs::file_size(file, ec);
-    // libc++'s file clock counts in a 128-bit type, which std::to_string does not take.
-    const auto written = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                             fs::last_write_time(file, ec).time_since_epoch())
-                             .count();
-    if (ec) {
-        return {};
-    }
-    const secrets::crypto::Bytes digest =
-        secrets::crypto::sha256(game.id + "\n" + file.string() + "\n" + std::to_string(size) +
-                                "\n" + std::to_string(written));
-    return secrets::hexText(std::span{digest}.first(wire::coverTokenBytes));
-}
 
 /// Whether a guest can read `file` as a cover is read: PNG, JPEG or WebP.
 bool sendsAsPicture(const fs::path& file) {
@@ -81,8 +59,8 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
         const library::EmulatorOption* runs = runnerOf(game);
         wire::ListedGame entry{.id = game.id,
                                .title = game.title,
-                               .cover = pictureToken(game, game.artwork),
-                               .icon = sendsAsPicture(game.icon) ? pictureToken(game, game.icon)
+                               .cover = pictureToken(game.id, game.artwork),
+                               .icon = sendsAsPicture(game.icon) ? pictureToken(game.id, game.icon)
                                                                  : std::string{},
                                .match = library::matchTargetOf(game),
                                .platform = library::versionPlatform(game),

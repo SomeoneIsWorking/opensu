@@ -1839,6 +1839,34 @@ void ShellApp::openDownloads(const std::string& key) {
     downloadsScreen_.open(key);
 }
 
+lan::RemoteInstalls* ShellApp::remoteInstalls() {
+    return lan_.node() != nullptr ? &lan_.node()->remoteInstalls() : nullptr;
+}
+
+std::vector<DevicesController::PairedDevice> ShellApp::pairedDevices() const {
+    std::vector<DevicesController::PairedDevice> paired;
+    if (lan_.node() == nullptr) {
+        return paired;
+    }
+    const std::vector<lan::Peer> announced = lan_.announced();
+    const std::vector<InstallElsewhere::Device> installers = installElsewhere_.devices();
+    for (const lan::Peer& peer : lan_.node()->paired()) {
+        const auto installer =
+            std::ranges::find_if(installers, [&peer](const InstallElsewhere::Device& device) {
+                return device.host.id == peer.id;
+            });
+        const bool installs = installer != installers.end();
+        paired.push_back(DevicesController::PairedDevice{
+            .id = peer.id,
+            .name = peer.name,
+            .inReach = installs ||
+                       std::ranges::find(announced, peer.id, &lan::Peer::id) != announced.end(),
+            .installs = installs,
+            .games = installs ? installer->games : std::nullopt});
+    }
+    return paired;
+}
+
 void ShellApp::toggleFlat() {
     if (search_.searching() || !browser_.hasFolders()) {
         return;
@@ -2140,6 +2168,7 @@ ui::Trail ShellApp::currentTrail() const {
     state.giveaways = giveaways_.isOpen();
     state.offer = giveaways_.openOffer();
     state.devices = devicesScreen_.tab();
+    state.installGames = installGames_.isOpen();
     state.downloads = downloadsScreen_.isOpen();
     state.updates = updatesScreen_.isOpen();
     state.nowPlaying = nowPlaying_.isOpen();
@@ -2328,6 +2357,19 @@ void ShellApp::publishSnapshot() {
     next.devicesTab = devicesScreen_.tab();
     next.downloadsOpen = downloadsScreen_.isOpen();
     next.downloads = downloadsScreen_.lines();
+    for (const InstallElsewhere::Job& job : installElsewhere_.jobs()) {
+        next.elsewhere.push_back(
+            ElsewhereLine{.device = job.hostName,
+                          .game = job.status.game,
+                          .title = job.status.title,
+                          .state = std::string{lan::wire::key(job.status.stage)},
+                          .percent = job.status.percent,
+                          .note = job.status.note,
+                          .away = job.away});
+    }
+    for (const InstallElsewhere::Device& device : installElsewhere_.devices()) {
+        next.installers.push_back(InstallerLine{.device = device.host.name, .games = device.games});
+    }
     next.steam = std::string{launch::name(steam_.state())};
     next.inputDevice = std::string{input::name(shell_.inputDevice().current())};
     next.pointing = shell_.inputDevice().pointing();
@@ -3025,6 +3067,8 @@ int ShellApp::run() {
         togetherQuestions_.service();
         closeAsks_.service();
         busyHost_.service(games_);
+        installElsewhere_.service();
+        installGames_.service();
         delivery_.service();
         covers_.service();
         serveGuests();
@@ -3046,6 +3090,7 @@ int ShellApp::run() {
         wineRunners_.service(std::chrono::steady_clock::now());
         prefixUpdates_.service();
         downloadsScreen_.service();
+        peerInstalls_.service();
         nowPlaying_.service();
         settingsScreen_.service();
         giveaways_.service();

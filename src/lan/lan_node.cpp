@@ -68,6 +68,8 @@ LanNode::LanNode(Setup setup)
                                      .netplay = netplay_,
                                      .roms = shelf_,
                                      .covers = covers_,
+                                     .installable = installable_,
+                                     .installs = installDesk_,
                                      .name =
                                          [this] {
                                              return name_;
@@ -119,6 +121,18 @@ LanNode::LanNode(Setup setup)
         return linkTo(host, why);
     };
     imports_ = std::make_unique<RomImport>(std::move(roms), web_);
+    remoteInstalls_ = std::make_unique<RemoteInstalls>(RemoteInstalls::Setup{
+        .ask =
+            [this](const std::stop_token& stop, const std::string& hostId, std::string_view method,
+                   std::string_view route, const std::string& body, std::string& error) {
+                return askHost(stop, hostId, method, route, body, largestListing, error);
+            },
+        .cover =
+            [this](const std::stop_token& stop, const std::string& hostId, const std::string& token,
+                   const fs::path& folder) {
+                return coverFrom(stop, hostId, token, folder);
+            },
+        .covers = coverCache_});
     if (!homeLock_.held()) {
         return;
     }
@@ -145,6 +159,7 @@ LanNode::~LanNode() {
     if (worker_.joinable()) {
         worker_.join();
     }
+    remoteInstalls_.reset();
     asking_.reset();
     discovery_.reset();
     listener_.stop();
@@ -373,6 +388,10 @@ std::optional<RomImport::Link> LanNode::linkTo(const std::string& hostId, std::s
 
 void LanNode::playing(std::string id, std::vector<std::string> profiles) {
     library_.playing(std::move(id), std::move(profiles));
+    tellNews();
+}
+
+void LanNode::tellNews() {
     {
         const std::lock_guard lock{mutex_};
         newsDue_ = true;
@@ -380,18 +399,27 @@ void LanNode::playing(std::string id, std::vector<std::string> profiles) {
     wake();
 }
 
+bool LanNode::allow(const std::string& peerId, bool control, bool copy, std::string& error) {
+    if (!book_.allow(peerId, control, copy, error)) {
+        return false;
+    }
+    tellNews();
+    return true;
+}
+
+void LanNode::shareInstallable(const std::vector<library::Game>& games) {
+    if (installable_.share(games)) {
+        tellNews();
+    }
+}
+
 void LanNode::share(const std::vector<library::Game>& games, std::string hosting,
                     const std::vector<std::string>& home) {
     const wire::Listing before = library_.listing();
     library_.share(games, std::move(hosting), home);
-    if (library_.listing() == before) {
-        return;
+    if (library_.listing() != before) {
+        tellNews();
     }
-    {
-        const std::lock_guard lock{mutex_};
-        newsDue_ = true;
-    }
-    wake();
 }
 
 std::optional<wire::CoverOffersAnswer> LanNode::coverOffers(const std::stop_token& stop,
@@ -434,6 +462,11 @@ bool LanNode::matchGame(const std::stop_token& stop, const std::string& hostId,
 
 fs::path LanNode::offeredCover(const std::stop_token& stop, const std::string& hostId,
                                const std::string& token) const {
+    return coverFrom(stop, hostId, token, offeredFolder(hostId));
+}
+
+fs::path LanNode::coverFrom(const std::stop_token& stop, const std::string& hostId,
+                            const std::string& token, const fs::path& folder) const {
     std::string why;
     std::optional<RomImport::Link> link = linkTo(hostId, why);
     const std::optional<Peer> host = book_.find(hostId);
@@ -442,7 +475,7 @@ fs::path LanNode::offeredCover(const std::stop_token& stop, const std::string& h
         return {};
     }
     const PeerClient client{web_, link->endpoint, stop};
-    fs::path file = coverOf(*host, client, link->secret, token, offeredFolder(hostId));
+    fs::path file = coverOf(*host, client, link->secret, token, folder);
     secrets::wipeBytes(link->secret.data(), link->secret.size());
     return file;
 }
@@ -733,6 +766,7 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
         }
     }
     RemoteLibrary::Answers answers;
+    std::vector<RemoteInstalls::Host> installers;
     for (const Sighting& sighting : online) {
         std::optional<secrets::crypto::Bytes> secret = book_.secretOf(sighting.id);
         if (!secret) {
@@ -781,6 +815,10 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
         }
         secrets::wipeBytes(secret->data(), secret->size());
         answers.hosts.insert(host.id);
+        if (!listing->installs.empty()) {
+            installers.push_back(RemoteInstalls::Host{
+                .id = host.id, .name = host.name, .revision = listing->installs});
+        }
         lucent::info("lan", "{} lists {} games{}{}", host.name, listing->games.size(),
                      listing->hosting.empty() ? "" : ", not streamable: ", listing->hosting);
         for (const fs::directory_entry& kept : fs::directory_iterator{coverCache_ / host.id, ec}) {
@@ -789,6 +827,7 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
             }
         }
     }
+    remoteInstalls_->reach(std::move(installers));
     return answers;
 }
 

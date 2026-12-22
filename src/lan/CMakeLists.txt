@@ -1,11 +1,11 @@
 # This openSU on the LAN: its paired peers, the listener they reach it on, pairing, the games each
-# shares, its paired openSUs as targets of shared saves, their ROMs, and its DNS-SD announcement.
+# shares, its paired openSUs as targets of shared saves, their ROMs, installs asked of one another, and its DNS-SD announcement.
 # Finding other openSUs is Avahi over the system bus on Linux, NsdManager through the shell Activity
 # on Android, mDNSResponder (dns_sd.h) on macOS and dnsapi.dll's DNS-SD calls on Windows.
 add_library(opensu_lan STATIC pairing_keys.cpp request_signature.cpp peer_book.cpp wire.cpp
-            shared_library.cpp cover_desk.cpp remote_library.cpp peer_client.cpp host_pairing.cpp guest_pairing.cpp
-            peer_save_target.cpp profile_copies.cpp login_copies.cpp netplay_asks.cpp rom_shelf.cpp rom_import.cpp lan_listener.cpp
-            lan_node.cpp)
+            shared_library.cpp picture_token.cpp cover_desk.cpp remote_library.cpp peer_client.cpp host_pairing.cpp guest_pairing.cpp
+            peer_save_target.cpp profile_copies.cpp login_copies.cpp netplay_asks.cpp rom_shelf.cpp rom_import.cpp install_wire.cpp
+            install_shelf.cpp install_desk.cpp remote_installs.cpp lan_listener.cpp lan_node.cpp)
 add_library(opensu::lan ALIAS opensu_lan)
 target_include_directories(opensu_lan PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_lan

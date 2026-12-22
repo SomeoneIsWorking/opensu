@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "install_wire.hpp"
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 #include "wire.hpp"
@@ -106,7 +107,8 @@ Response LanListener::handle(const Request& request) {
     const bool peerPath =
         (request.method == "GET" &&
          (path == "/lan/library" || path == wire::romListRoute || path == wire::profilesRoute ||
-          path == wire::frameGenModulesRoute || path.starts_with(coverPrefix))) ||
+          path == wire::frameGenModulesRoute || path == wire::installListRoute ||
+          path.starts_with(coverPrefix))) ||
         (request.method == "POST" &&
          (path == "/lan/unpair" || path == wire::playRoute || path == wire::playStatusRoute ||
           path == wire::closeRoute || path == wire::inviteRoute || path == wire::joinAskRoute ||
@@ -118,7 +120,9 @@ Response LanListener::handle(const Request& request) {
           path == wire::loginStatusRoute || path == wire::netplayRoute ||
           path == wire::netplayStatusRoute || path == wire::netplaySaveRoute ||
           path == wire::coverOffersRoute || path == wire::coverPickRoute ||
-          path == wire::gameMatchRoute));
+          path == wire::gameMatchRoute || path == wire::installRoute ||
+          path == wire::installStatusRoute || path == wire::installCancelRoute ||
+          path == wire::installLicenceRoute));
     if (!peerPath) {
         return refused(notFound, "Not Found", "no such route");
     }
@@ -165,6 +169,9 @@ Response LanListener::handle(const Request& request) {
             answer = romsRoute(path, *body, *verified);
         } else if (path == wire::installFilesRoute) {
             answer = installFilesRoute(*body, *verified);
+        } else if (path == wire::installRoute || path == wire::installStatusRoute ||
+                   path == wire::installCancelRoute || path == wire::installLicenceRoute) {
+            answer = installRoute(path, *body, *verified);
         } else {
             answer = peerRoute(request, *verified);
         }
@@ -214,7 +221,13 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
     if (path == "/lan/library") {
         wire::Listing listing = sources_.library.listing();
         listing.control = verified.peer.control;
+        if (listing.control) {
+            listing.installs = sources_.installable.revision();
+        }
         return Response::json(ok, "OK", wire::write(listing));
+    }
+    if (path == wire::installListRoute) {
+        return installRoute(path, {}, verified);
     }
     if (path == wire::romListRoute) {
         return Response::json(ok, "OK", wire::write(sources_.roms.listing()));
@@ -260,6 +273,9 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
     std::optional<fs::path> cover = sources_.library.cover(token);
     if (!cover) {
         cover = sources_.covers.thumb(token);
+    }
+    if (!cover && verified.peer.control) {
+        cover = sources_.installable.cover(token);
     }
     if (!cover) {
         return refused(notFound, "Not Found", "no such cover");
@@ -436,6 +452,50 @@ Response LanListener::installFilesRoute(std::string_view body, const Signed& ver
         return refused(forbidden, "Forbidden", "no install here is listed by that id");
     }
     return Response::json(ok, "OK", wire::write(*files));
+}
+
+Response LanListener::installRoute(std::string_view path, std::string_view body,
+                                   const Signed& verified) {
+    if (!verified.peer.control) {
+        lucent::info("lan", "refused {} from {}: it may only join games here", path,
+                     verified.peer.name);
+        return refused(forbidden, "Forbidden",
+                       "this " OPENSU_DISPLAY_NAME " lets it only join games");
+    }
+    if (path == wire::installListRoute) {
+        return Response::json(ok, "OK", wire::write(sources_.installable.listing()));
+    }
+    if (path == wire::installStatusRoute) {
+        const std::optional<wire::InstallsSeen> seen = wire::readInstallsSeen(body);
+        if (!seen) {
+            return refused(badRequest, "Bad Request", "not a list of games");
+        }
+        return Response::json(ok, "OK",
+                              wire::write(sources_.installs.standing(verified.peer, *seen)));
+    }
+    if (path == wire::installLicenceRoute) {
+        const std::optional<wire::LicenceAnswer> answer = wire::readLicenceAnswer(body);
+        if (!answer) {
+            return refused(badRequest, "Bad Request", "not an answer");
+        }
+        return sources_.installs.answer(verified.peer, *answer)
+                   ? Response::json(ok, "OK", "{}")
+                   : refused(notFound, "Not Found", "it asks no licence question now");
+    }
+    const std::optional<wire::GameRef> asked = wire::readGameRef(body);
+    if (!asked) {
+        return refused(badRequest, "Bad Request", "not a game");
+    }
+    if (path == wire::installCancelRoute) {
+        return sources_.installs.cancel(verified.peer, asked->game)
+                   ? Response::json(ok, "OK", "{}")
+                   : refused(notFound, "Not Found", "it is not being installed for this device");
+    }
+    std::string refusal;
+    if (!sources_.installs.ask(verified.peer, asked->game, refusal)) {
+        return refused(conflict, "Conflict", refusal);
+    }
+    return Response::json(ok, "OK", "{}");
 }
 
 Response LanListener::playRoute(std::string_view body, const Signed& verified) {

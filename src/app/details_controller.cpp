@@ -141,7 +141,8 @@ ui::GameDetails DetailsController::detailsOf(const library::Game& game) const {
     const library::wine::OwnPrefixes& own = preferences_.values().ownWinePrefixes;
     std::vector<ui::CopyPart> copies;
     ui::GameMarks marks{.hidden = preferences_.values().hidden.contains(game),
-                        .onHome = hooks_.onHome(game)};
+                        .onHome = hooks_.onHome(game),
+                        .elsewhere = hooks_.elsewhere(game)};
     const auto copying = [&marks, this](const library::Game& copy) {
         if (std::optional<std::string> state = hooks_.copyState(copy)) {
             marks.copying.emplace(copy.id, std::move(*state));
@@ -304,6 +305,8 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         }
     } else if (id == ui::detailsCopyHereId) {
         hooks_.copyHere(*game);
+    } else if (id.starts_with(ui::detailsInstallOnPrefix)) {
+        hooks_.installOn(*game, id.substr(ui::detailsInstallOnPrefix.size()));
     } else if (id == ui::detailsDownloadId) {
         downloadEmulator(*game);
     } else if (id == ui::detailsWinePrefixId) {

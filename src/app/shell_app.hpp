@@ -69,6 +69,8 @@
 #include "hosted_input.hpp"
 #include "hosted_picture.hpp"
 #include "input/keyboard_bindings.hpp"
+#include "install_elsewhere.hpp"
+#include "install_games_controller.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
 #include "integration_switch.hpp"
@@ -122,6 +124,7 @@
 #include "panel_flow.hpp"
 #include "passed_asks.hpp"
 #include "path_editor.hpp"
+#include "peer_installs.hpp"
 #include "play_wait.hpp"
 #include "player_files.hpp"
 #include "player_profiles.hpp"
@@ -294,6 +297,12 @@ class ShellApp final {
     /// Opens the Downloads page in place of any other page.
     /// Opens Downloads, on game or download `key`'s row when it has one.
     void openDownloads(const std::string& key = {});
+    /// Installing on paired openSUs; null while LAN is off.
+    [[nodiscard]] lan::RemoteInstalls* remoteInstalls();
+    /// The devices paired over the LAN, as Devices lists them.
+    [[nodiscard]] std::vector<DevicesController::PairedDevice> pairedDevices() const;
+    /// The probes about installing on a paired openSU.
+    [[nodiscard]] ControlAnswer runInstallProbe(const ControlCommand& command);
     /// Opens the page's layout, sort and filters over the shelf, as Select on Home does.
     void openShelfPanel();
     /// Shows the page without its folders, or with them again; the game in focus stays in focus.
@@ -1248,6 +1257,12 @@ class ShellApp final {
             [this](const library::Game& game) {
                 return lanRoms_.copyState(game);
             },
+            [this](const library::Game& game) {
+                return installElsewhere_.rowsFor(game);
+            },
+            [this](const library::Game& game, const std::string& deviceId) {
+                installElsewhere_.pick(game, deviceId);
+            },
             [this](const library::Game& version) {
                 versions_.makeDefault(version);
             },
@@ -1656,6 +1671,42 @@ class ShellApp final {
                             [this](const library::Game& game, const LaunchRequest& request) {
                                 static_cast<void>(launch(game, request));
                             }}};
+    /// Games installed on paired openSUs from this one.
+    InstallElsewhere installElsewhere_{
+        shell_.screens().navigator(), sounds_,
+        InstallElsewhere::Hooks{.remote =
+                                    [this] {
+                                        return remoteInstalls();
+                                    },
+                                .versions =
+                                    [this](const library::Game& game) {
+                                        return library::copiesOf(games_, game);
+                                    },
+                                .say =
+                                    [this](const std::string& text, bool error) {
+                                        shell_.setToast(text, error);
+                                    },
+                                .openDownloads =
+                                    [this](const std::string& key) {
+                                        openDownloads(key);
+                                    },
+                                .gameRunning =
+                                    [this] {
+                                        return shell_.inGame();
+                                    },
+                                .changed =
+                                    [this] {
+                                        details_.refresh();
+                                        installGames_.refresh();
+                                        devicesScreen_.refresh();
+                                    }}};
+    /// A paired openSU's Install games page, opened from Devices.
+    InstallGamesController installGames_{InstallGamesController::Place{shell_.screens().navigator(),
+                                                                       shell_.screens().chrome(),
+                                                                       shell_.screens().images()},
+                                         sounds_, installElsewhere_, [this] {
+                                             return remoteInstalls();
+                                         }};
     /// The details page's Saves fact and row for saves shared with paired openSUs.
     SharedSaves sharedSaves_{saveSharing_, shell_.screens().navigator(), sounds_};
     /// Settings › Saves.
@@ -2323,6 +2374,12 @@ class ShellApp final {
                                  },
                                  [this] {
                                      openWifi();
+                                 },
+                                 [this] {
+                                     return pairedDevices();
+                                 },
+                                 [this](const std::string& id) {
+                                     static_cast<void>(installGames_.open(id));
                                  }}};
     /// Installing session mode: its question and the root step through polkit. Null where there
     /// is no session mode.
@@ -2716,53 +2773,57 @@ class ShellApp final {
         environment_.dataDir,
         library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
             .program,
-        PanelFlow::Hooks{.cancelLaunch =
-                             [this] {
-                                 cancelLaunch();
-                             },
-                         .reloadCatalog =
-                             [this] {
-                                 reloadCatalog();
-                             },
-                         .uninstalled =
-                             [this](const std::string& id) {
-                                 appEntries_.uninstalled(id);
-                             },
-                         .installFolder =
-                             [this](library::Source store) {
-                                 return preferences_.values().installFolders.effective(store);
-                             },
-                         .windowsBuild =
-                             [this](const library::Game& game) {
-                                 return preferences_.values().windowsBuilds.contains(game.id);
-                             },
-                         .playing =
-                             [this](const library::Game& game) {
-                                 return launches_.runs(game);
-                             },
-                         .copying =
-                             [this](const library::Game& game) {
-                                 return std::ranges::any_of(everyCopy(game),
-                                                            [this](const library::Game& copy) {
-                                                                return lanRoms_.copying(copy.id);
-                                                            });
-                             },
-                         .say =
-                             [this](const std::string& text, bool isError) {
-                                 shell_.setToast(text, isError);
-                             },
-                         .gameRunning =
-                             [this] {
-                                 return shell_.inGame();
-                             },
-                         .launchLicence =
-                             [this] {
-                                 return mailbox_.openLicence();
-                             },
-                         .answerLicence =
-                             [this](const std::string& gameId, bool accepted) {
-                                 mailbox_.answerLicence(gameId, accepted);
-                             }}};
+        PanelFlow::Hooks{
+            .cancelLaunch =
+                [this] {
+                    cancelLaunch();
+                },
+            .reloadCatalog =
+                [this] {
+                    reloadCatalog();
+                },
+            .uninstalled =
+                [this](const std::string& id) {
+                    appEntries_.uninstalled(id);
+                },
+            .installFolder =
+                [this](library::Source store) {
+                    return preferences_.values().installFolders.effective(store);
+                },
+            .windowsBuild =
+                [this](const library::Game& game) {
+                    return preferences_.values().windowsBuilds.contains(game.id);
+                },
+            .playing =
+                [this](const library::Game& game) {
+                    return launches_.runs(game);
+                },
+            .copying =
+                [this](const library::Game& game) {
+                    return std::ranges::any_of(everyCopy(game), [this](const library::Game& copy) {
+                        return lanRoms_.copying(copy.id);
+                    });
+                },
+            .say =
+                [this](const std::string& text, bool isError) {
+                    shell_.setToast(text, isError);
+                },
+            .gameRunning =
+                [this] {
+                    return shell_.inGame();
+                },
+            .askedElsewhere =
+                [this](const std::string& id) {
+                    return lan_.node() != nullptr && lan_.node()->installDesk().asked(id);
+                },
+            .launchLicence =
+                [this] {
+                    return mailbox_.openLicence();
+                },
+            .answerLicence =
+                [this](const std::string& gameId, bool accepted) {
+                    mailbox_.answerLicence(gameId, accepted);
+                }}};
     /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
     /// from paired openSUs and the romset lists. After the sources it reads.
     DownloadsController downloadsScreen_{
@@ -2793,6 +2854,14 @@ class ShellApp final {
                                      .cancelCopy =
                                          [this](const std::string& id) {
                                              lanRoms_.cancelCopy(id);
+                                         },
+                                     .elsewhere =
+                                         [this] {
+                                             return installElsewhere_.downloads();
+                                         },
+                                     .cancelElsewhere =
+                                         [this](const std::string& id) {
+                                             installElsewhere_.cancel(id);
                                          }},
         updatesScreen_,
         sounds_,
@@ -2808,6 +2877,22 @@ class ShellApp final {
                                        [this](library::Source store, const std::string& id) {
                                            openGameOf(store, id);
                                        }}};
+    /// The installs paired openSUs ask of this one.
+    PeerInstalls peerInstalls_{panels_.installs(), downloadsScreen_,
+                               PeerInstalls::Hooks{.desk =
+                                                       [this] {
+                                                           return lan_.node() != nullptr
+                                                                      ? &lan_.node()->installDesk()
+                                                                      : nullptr;
+                                                       },
+                                                   .game =
+                                                       [this](const std::string& id) {
+                                                           return ownGame(id);
+                                                       },
+                                                   .say =
+                                                       [this](const std::string& text, bool error) {
+                                                           shell_.setToast(text, error);
+                                                       }}};
     /// What openSU's session runs and costs, looked at while Now playing is open.
     TaskSampler tasks_{environment_.session};
     /// The Now playing page: the games running here and on paired openSUs, and openSU's apps and

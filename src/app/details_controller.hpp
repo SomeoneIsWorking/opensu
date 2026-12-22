@@ -110,6 +110,11 @@ class DetailsController final : public ui::RowActions {
         /// Whether `game` can be copied here and how that stands: nothing when it cannot, empty
         /// while no copy runs.
         std::function<std::optional<std::string>(const library::Game& game)> copyState;
+        /// `game`'s installs on paired devices, on offer or under way.
+        std::function<std::vector<ui::ElsewhereInstall>(const library::Game& game)> elsewhere;
+        /// Installs `game` on the paired device `deviceId`, or shows how that goes; asks which one
+        /// when it is empty.
+        std::function<void(const library::Game& game, const std::string& deviceId)> installOn;
         /// Makes `version` its game's default and shows the library again.
         std::function<void(const library::Game& version)> makeDefault;
         /// Opens the Downloads page, where an install or update under way shows, on game `id`'s

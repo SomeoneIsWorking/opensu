@@ -42,6 +42,33 @@ struct DownloadLine {
     bool operator==(const DownloadLine&) const = default;
 };
 
+/// One install asked of a paired device as `/state` lists it.
+struct ElsewhereLine {
+    /// The device's name and the game's id there.
+    std::string device{};
+    std::string game{};
+    std::string title{};
+    /// `lan::wire::InstallStage`'s keys: asked, queued, downloading, paused, installing, licence,
+    /// finished, failed or cancelled.
+    std::string state{};
+    std::optional<int> percent{};
+    /// The device's own line, or why it failed.
+    std::string note{};
+    /// The device can't be reached now.
+    bool away{false};
+
+    bool operator==(const ElsewhereLine&) const = default;
+};
+
+/// One paired device in reach that lets this one install games there.
+struct InstallerLine {
+    std::string device{};
+    /// How many games it could install; nothing until it listed them.
+    std::optional<std::size_t> games{};
+
+    bool operator==(const InstallerLine&) const = default;
+};
+
 /// The shell's state as of the last frame, published so any thread can read it.
 struct ShellSnapshot {
     std::size_t games{0};
@@ -141,6 +168,9 @@ struct ShellSnapshot {
     std::string devicesTab;
     /// Every download the Downloads page lists, in its order.
     std::vector<DownloadLine> downloads{};
+    /// The installs asked of paired devices, and the devices that could take one.
+    std::vector<ElsewhereLine> elsewhere{};
+    std::vector<InstallerLine> installers{};
     /// The night light's temperature for now, and whether openSU shows it (its login
     /// session).
     std::size_t nightLightKelvin{0};
@@ -290,6 +320,13 @@ struct ControlCommand {
         /// `argument` is a widget id on the toolkit screen on top (`/state`'s `screenFocus` names
         /// them): focus it and press it, as A on it does.
         ScreenPick,
+        /// `argument` is a paired device by id or name and a game by id or title, ` > ` between
+        /// them (`Fedora > I Am Fish`): install it there, as Install in its question does.
+        InstallOn,
+        /// The same `argument`: cancel that install, as its row in Downloads does.
+        InstallOnCancel,
+        /// `argument` is a paired device by id or name: open its Install games page.
+        InstallGames,
         /// The settings as their file holds them.
         GetSettings,
         /// `argument` is a JSON object of settings keys: set them as the Settings screen would.

@@ -53,6 +53,8 @@ inline constexpr std::string_view detailsPlayOnlineId = "details.playOnline";
 inline constexpr std::string_view detailsMoreId = "details.more";
 /// A paired host's ROM game copied here.
 inline constexpr std::string_view detailsCopyHereId = "details.copyHere";
+/// An Install on row's id: this and the paired device's id, or this alone for a choice of them.
+inline constexpr std::string_view detailsInstallOnPrefix = "details.installOn:";
 /// A version's Make default on Versions.
 inline constexpr std::string_view detailsDefaultId = "details.default";
 inline constexpr std::string_view detailsBackId = "details.back";
@@ -195,6 +197,16 @@ struct CopyRow {
 
 [[nodiscard]] SettingsRow detailsFact(std::string label, std::string value);
 
+/// A paired device that could install the game, or is installing it.
+struct ElsewhereInstall {
+    /// Follows `detailsInstallOnPrefix`: the device's id, or empty for a choice of several.
+    std::string deviceId{};
+    /// "Install on Fedora" or "Installing on Fedora · 42%".
+    std::string label{};
+
+    bool operator==(const ElsewhereInstall&) const = default;
+};
+
 /// Where the player put a game.
 struct GameMarks {
     /// Whether the player hid it.
@@ -204,6 +216,8 @@ struct GameMarks {
     /// The page's paired hosts' games this device can copy, by id: how each copy stands, empty
     /// while none runs.
     std::map<std::string, std::string, std::less<>> copying{};
+    /// The game's installs on paired devices, on offer or under way.
+    std::vector<ElsewhereInstall> elsewhere{};
 };
 
 /// What the page shows for `game`, as `marks` place it. `download` is what the Download row reads:

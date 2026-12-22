@@ -1,4 +1,4 @@
-// devices_controller — what the Devices screen holds and does. Five tabs: Wi-Fi (on and off, the
+// devices_controller — what the Devices screen holds and does. Its tabs: Wi-Fi (on and off, the
 // networks in reach with their signal, the connected one first, to join, leave or forget, asking a
 // new secured network's password on the on-screen keyboard; shown only where NetworkManager runs
 // the Wi-Fi), Bluetooth (the adapter,
@@ -8,9 +8,10 @@
 // handheld has them, a DolphinBar's mode and Bluetooth Wii Remotes, each Xbox wireless adapter with
 // Start pairing and its controllers' Disconnect, and the way to the shortcut remapping), Audio
 // output (where the shown screen's sound plays: following the screen or a sink chosen for it, or,
-// with no screen known, the default output) and Display (the output's size). Volume, brightness and
-// the interface size are `SystemControls`'. Everything it changes goes through the owner of that
-// thing: `WifiSession`, `BluetoothSession`, `ScreenSound` and `AudioOutputs`.
+// with no screen known, the default output), Display (the output's size) and, while LAN is on with
+// devices paired, Paired devices (each one's Install games). Volume, brightness and the interface
+// size are `SystemControls`'. Everything it changes goes through the owner of that thing:
+// `WifiSession`, `BluetoothSession`, `ScreenSound` and `AudioOutputs`.
 #pragma once
 
 #include <chrono>
@@ -48,6 +49,17 @@ class DevicesController final : public ui::RowActions {
     /// How often the controllers' batteries are looked at while the tab shows.
     static constexpr std::chrono::seconds controllerRefresh{2};
 
+    /// A device paired over the LAN.
+    struct PairedDevice {
+        std::string id;
+        std::string name;
+        bool inReach{false};
+        /// Whether it lets this one install games there.
+        bool installs{false};
+        /// How many it could install; nothing until it answered.
+        std::optional<std::size_t> games;
+    };
+
     /// What the screen asks of the shell app.
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
@@ -63,6 +75,10 @@ class DevicesController final : public ui::RowActions {
         /// Opens the screen on its Wi-Fi tab from Quick settings, closing what covers it; the
         /// screen opens it itself without.
         std::function<void()> openWifi;
+        /// The devices paired over the LAN; empty, or no hook, leaves their tab out.
+        std::function<std::vector<PairedDevice>()> pairedDevices{};
+        /// Opens the Install games page of the paired device `id`.
+        std::function<void(const std::string& id)> openInstallGames{};
     };
 
     /// What the rows act on.
@@ -146,7 +162,10 @@ class DevicesController final : public ui::RowActions {
         return chosen_;
     }
     void choose(const std::string& tab);
+    /// The Paired devices tab's id.
+    static constexpr const char* pairedTabId = "paired";
     void run(const std::string& id, int step) override;
+    void openPage(const std::string& id) override;
     void setLevel(const std::string& id, int level) override;
     /// X on a paired device: forgets it, asking first.
     void secondary(const std::string& id) override;
@@ -164,6 +183,7 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory controllersTab() const;
     [[nodiscard]] ui::SettingsCategory audioTab() const;
     [[nodiscard]] ui::SettingsCategory displayTab() const;
+    [[nodiscard]] static ui::SettingsCategory pairedTab(const std::vector<PairedDevice>& devices);
     /// The device whose row is `id`, or null.
     [[nodiscard]] const host::BluetoothDevice* deviceOf(const std::string& id) const;
     void runBluetooth(const std::string& id);

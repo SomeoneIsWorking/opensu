@@ -221,6 +221,15 @@ void testProbes() {
                shell.commands.back().kind == Kind::OpenGameSettings &&
                shell.commands.back().argument == "gog:1",
            "/details/settings reaches the shell with the game");
+    expect(channel.handle(post("/install/on", "Fedora > I Am Fish")).status == 200 &&
+               shell.commands.back().kind == Kind::InstallOn &&
+               shell.commands.back().argument == "Fedora > I Am Fish" &&
+               channel.handle(post("/install/cancel", "Fedora > I Am Fish")).status == 200 &&
+               shell.commands.back().kind == Kind::InstallOnCancel &&
+               channel.handle(post("/install/games", "Fedora")).status == 200 &&
+               shell.commands.back().kind == Kind::InstallGames &&
+               channel.handle(post("/install/on")).status == 400,
+           "installing on a paired device, calling it off and its page reach the shell");
     expect(channel.handle(post("/details/row", "Dust > more > uninstall")).status == 200 &&
                shell.commands.back().kind == Kind::DetailsRow &&
                shell.commands.back().argument == "Dust > more > uninstall",
@@ -339,6 +348,25 @@ void testState() {
                listed["downloads"][1]["percent"].is_null() &&
                listed["downloads"][2]["state"] == "uninstalling",
            "every download is listed in order with its source, state, figures and percent");
+    expect(listed["elsewhere"].empty() && listed["installers"].empty(),
+           "with no paired device there is nothing to install on one");
+    shell.state.elsewhere = {{.device = "Fedora",
+                              .game = "steam:1472560",
+                              .title = "I Am Fish",
+                              .state = "downloading",
+                              .percent = 42,
+                              .note = "",
+                              .away = false}};
+    shell.state.installers = {{.device = "Fedora", .games = 1000},
+                              {.device = "Ally", .games = std::nullopt}};
+    const nlohmann::json there = nlohmann::json::parse(channel.handle(get).body);
+    expect(there["elsewhere"].size() == 1 && there["elsewhere"][0]["device"] == "Fedora" &&
+               there["elsewhere"][0]["game"] == "steam:1472560" &&
+               there["elsewhere"][0]["state"] == "downloading" &&
+               there["elsewhere"][0]["percent"] == 42 && there["elsewhere"][0]["away"] == false &&
+               there["installers"].size() == 2 && there["installers"][0]["games"] == 1000 &&
+               there["installers"][1]["games"].is_null(),
+           "installs on paired devices and the devices that take them are in the state");
 }
 
 void testSearchAndText() {

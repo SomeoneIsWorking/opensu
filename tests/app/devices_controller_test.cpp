@@ -81,6 +81,12 @@ struct Rig {
                       },
                       [this] {
                           controller.openAt("wifi", {});
+                      },
+                      [this] {
+                          return paired;
+                      },
+                      [this](const std::string& id) {
+                          calls.push_back("install games on " + id);
                       }}} {
         std::filesystem::remove_all(usb.devices);
         std::filesystem::create_directories(usb.devices);
@@ -167,6 +173,7 @@ struct Rig {
     app::ControllerRoster roster;
     audio::SdlSoundPlayer sounds;
     std::vector<std::string> calls;
+    std::vector<app::DevicesController::PairedDevice> paired;
     std::vector<std::string> said;
     app::Preferences preferences;
     app::RingLightSettings lights{preferences,
@@ -726,6 +733,23 @@ void displayShowsTheOutput() {
            "Use moves " OPENSU_DISPLAY_NAME " to that screen");
 }
 
+void pairedDevicesOfferTheirGames() {
+    Rig rig;
+    rig.paired = {{.id = "f", .name = "Fedora", .inReach = true, .installs = true, .games = 1000},
+                  {.id = "a", .name = "Ally", .inReach = true, .installs = false, .games = {}},
+                  {.id = "t", .name = "Tablet", .inReach = false, .installs = false, .games = {}}};
+    rig.controller.openAt(app::DevicesController::pairedTabId, {});
+    rig.ui.frame(1.0);
+    expect(rig.controller.tab() == "Paired devices", "paired devices have a tab");
+    expect(rig.row("paired.install:f").value == "1000 to install" &&
+               rig.row("paired.install:a").value == "Not allowed" &&
+               rig.row("paired.install:t").value == "Away",
+           "each says how many games it could install, or why it takes none");
+    rig.on("paired.install:f", Action::Accept);
+    expect(rig.calls == std::vector<std::string>{"install games on f"},
+           "Install games opens that device's list");
+}
+
 void backGoesToTheTabsThenCloses() {
     Rig rig;
     rig.openOn("audio");
@@ -794,6 +818,7 @@ int main() try {
     audioChoosesTheOutput();
     audioChoosesTheShownScreensSink();
     displayShowsTheOutput();
+    pairedDevicesOfferTheirGames();
     backGoesToTheTabsThenCloses();
     std::printf("devices_controller: all checks passed\n");
     return 0;

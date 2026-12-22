@@ -1,5 +1,6 @@
 #include "peer_question.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -35,15 +36,20 @@ void PeerQuestion::ask(std::string title, const std::string& body, std::string g
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(title_, body, std::move(choices), 0));
 }
 
-void PeerQuestion::close() {
+const gpu2d::ui::Screen* PeerQuestion::dialog() const {
     if (title_.empty()) {
-        return;
+        return nullptr;
     }
-    for (const gpu2d::ui::Screen* screen : navigator_.screens()) {
-        if (screen->id() == "dialog" && screen->title() == title_) {
-            navigator_.closeFrom(*screen);
-            break;
-        }
+    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
+    const auto found = std::ranges::find_if(open, [this](const gpu2d::ui::Screen* screen) {
+        return screen->id() == "dialog" && screen->title() == title_;
+    });
+    return found == open.end() ? nullptr : *found;
+}
+
+void PeerQuestion::close() {
+    if (const gpu2d::ui::Screen* const open = dialog()) {
+        navigator_.closeFrom(*open);
     }
     title_.clear();
 }

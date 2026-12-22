@@ -81,6 +81,7 @@ struct Rig {
     std::string updated;
     /// Whether a paired host's game can be copied here and how that stands.
     std::optional<std::string> copyState{std::string{}};
+    std::vector<ui::ElsewhereInstall> elsewhere;
     /// How the game's entry in Applications starts it.
     std::optional<std::string> appEntry;
     /// The store copies with rows of their own.
@@ -255,6 +256,12 @@ struct Rig {
                              return game.source == library::Source::Remote
                                         ? copyState
                                         : std::optional<std::string>{};
+                         },
+                         [this](const library::Game&) {
+                             return elsewhere;
+                         },
+                         [this](const library::Game& wanted, const std::string& deviceId) {
+                             calls.push_back("install " + wanted.id + " on " + deviceId);
                          },
                          [this](const library::Game& version) {
                              calls.push_back("default " + version.id);
@@ -514,6 +521,25 @@ void copyToThisDevice(const fs::path& dir) {
     steam.open();
     expect(ui::actionOf(*steam.controller.details(), ui::detailsCopyHereId) == nullptr,
            "a game nothing here can take over has no row");
+}
+
+void installOnAnotherDevice(const fs::path& dir) {
+    Rig rig{dir};
+    rig.open();
+    const std::string row = std::string{ui::detailsInstallOnPrefix} + "fedora";
+    expect(ui::actionOf(*rig.controller.details(), row) == nullptr,
+           "without a paired device that could install it there is no row");
+    rig.elsewhere = {{.deviceId = "fedora", .label = "Install on Fedora"}};
+    rig.controller.refresh();
+    const ui::SettingsRow* shown = ui::actionOf(*rig.controller.details(), row);
+    expect(shown != nullptr && shown->label == "Install on Fedora", "one offers it by name");
+    rig.controller.run(shown->id, 0);
+    expect(rig.calls == std::vector<std::string>{"install " + rig.game.id + " on fedora"},
+           "the row asks for that device");
+    rig.elsewhere = {{.deviceId = "fedora", .label = "Installing on Fedora · 42%"}};
+    rig.controller.refresh();
+    expect(ui::actionOf(*rig.controller.details(), row)->label == "Installing on Fedora · 42%",
+           "while it runs the row says how far it is");
 }
 
 void backClosesWithoutActing(const fs::path& dir) {
@@ -809,6 +835,7 @@ int main() try {
     aStoreSectionFollowsItsInstall(dir / "store-section");
     installShowsItsInstall(dir / "installing");
     copyToThisDevice(dir);
+    installOnAnotherDevice(dir);
     backClosesWithoutActing(dir);
     panelRowsActWithoutATile(dir / "panel");
     refreshFollowsTheGame(dir);

@@ -12,10 +12,13 @@
 // `/synced`), `POST /lan/play`, which asks to play a listed game here over remote play or to join
 // it while it runs here (`play`), and how such an ask stands (`/lan/play/status`), and ROM import's
 // routes (`RomShelf`: `GET /lan/roms`, `POST /lan/roms/file`, `/chunk`), and the frame generation
-// shaders of the player's Lossless.dll (`GET /lan/framegen/modules`). A request
+// shaders of the player's Lossless.dll (`GET /lan/framegen/modules`), and installing a store game
+// here (`InstallShelf`, `InstallDesk`: `GET /lan/installs`, `POST /lan/install`, `/status`,
+// `/cancel`, `/licence`). A request
 // that fails its signature, comes late, repeats or does not open is refused with 403, as are the
-// save routes of a profile not linked with the peer, `/lan/close` from a peer not let control
-// games here and the ROM and install file routes from one not let copy (`Peer::control`, `copy`).
+// save routes of a profile not linked with the peer, `/lan/close` and the install routes from a
+// peer not let control games here and the ROM and install file routes from one not let copy
+// (`Peer::control`, `copy`).
 #pragma once
 
 #include <cstdint>
@@ -25,6 +28,8 @@
 
 #include "cover_desk.hpp"
 #include "host_pairing.hpp"
+#include "install_desk.hpp"
+#include "install_shelf.hpp"
 #include "login_copies.hpp"
 #include "lucent/http.h"
 #include "netplay_asks.hpp"
@@ -72,6 +77,9 @@ class LanListener {
         RomShelf& roms;
         /// The asks about a listed game's cover and match.
         CoverDesk& covers;
+        /// The store games that could be installed here, and the installs peers ask for.
+        InstallShelf& installable;
+        InstallDesk& installs;
         /// The name this openSU goes by now.
         std::function<std::string()> name;
         /// A guest collected its accepted pairing and is kept; called on the listener's thread.
@@ -170,6 +178,9 @@ class LanListener {
     [[nodiscard]] lucent::http::Response playRoute(std::string_view body, const Signed& verified);
     /// `/lan/play/status`, `body` opened.
     [[nodiscard]] lucent::http::Response closeRoute(std::string_view body, const Signed& verified);
+    /// `/lan/install` and what follows it (`install_wire`), `body` opened; empty for the listing.
+    [[nodiscard]] lucent::http::Response installRoute(std::string_view path, std::string_view body,
+                                                      const Signed& verified);
     [[nodiscard]] lucent::http::Response playStatusRoute(std::string_view body,
                                                          const Signed& verified);
     /// `/lan/invite`, `body` opened.

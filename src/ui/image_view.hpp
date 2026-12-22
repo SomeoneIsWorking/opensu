@@ -1,7 +1,7 @@
 // image_view — a picture on an interface-toolkit screen: a file's image cropped to fill a rounded
 // box of a fixed aspect, or shown whole inside its frame; a plain box of the control colour while
-// it loads or when there is none, with the cover spinner while one is downloading; and a screen's
-// ground with a picture faded across it.
+// it loads or when there is none, with the cover spinner while one is downloading or an icon; and a
+// screen's ground with a picture faded across it.
 #pragma once
 
 #include <filesystem>
@@ -36,6 +36,11 @@ class ImageView final : public gpu2d::ui::Widget {
         downloading_ = std::move(downloading);
         return *this;
     }
+    /// Shows `icon` on a tinted box while there is no picture and none is on its way.
+    ImageView& standIn(Icon icon) noexcept {
+        standIn_ = icon;
+        return *this;
+    }
 
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
@@ -45,12 +50,15 @@ class ImageView final : public gpu2d::ui::Widget {
   private:
     /// The box a picture `width` x `height` is drawn in.
     [[nodiscard]] gpu2d::Rect box(float width, float height) const noexcept;
+    /// The stand-in's icon at its size here; null until it lands.
+    [[nodiscard]] const gpu2d::Texture* standInMask(Icon icon) const;
 
     ScreenImages& images_;
     std::filesystem::path file_;
     float aspect_;
     std::optional<gpu2d::ui::Align> whole_;
     std::function<bool()> downloading_;
+    std::optional<Icon> standIn_;
 };
 
 /// The theme's ground with `file` cropped to fill it, faded nearly away, under the children; the

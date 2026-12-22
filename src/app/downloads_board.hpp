@@ -2,12 +2,12 @@
 // Steam's queue (its own auto-updates included), the store install, update or uninstall that runs
 // (Epic, GOG, Steam's installer; a Steam update joins Steam's queue row), the emulator, core or
 // shader pack download, the Wine runner download (GE-Proton, umu-launcher), the copies taken from
-// paired openSUs (`LanRoms`), the arcade cores' romset lists (`library::roms::RomsetLists`),
-// and the installs, updates and uninstalls waiting in `Installs`' queue and the emulator and core
-// downloads waiting in `EmulatorDownloads`' queue, each with Remove. Each frame the sources' state
-// goes in and one row per download comes out, with its state, progress and the actions its owner
-// supports, and a game's a way to its page. A download that ended stays listed until openSU quits.
-// Pure; no UI and no threads.
+// paired openSUs (`LanRoms`) and the installs asked of them (`InstallElsewhere`), the arcade cores'
+// romset lists (`library::roms::RomsetLists`), and the installs, updates and uninstalls waiting in
+// `Installs`' queue and the emulator and core downloads waiting in `EmulatorDownloads`' queue, each
+// with Remove. Each frame the sources' state goes in and one row per download comes out, with its
+// state, progress and the actions its owner supports, and a game's a way to its page. A download
+// that ended stays listed until openSU quits. Pure; no UI and no threads.
 #pragma once
 
 #include <cstdint>
@@ -28,6 +28,7 @@ namespace opensu::app {
 /// `Tool`: what Steam lists as a tool (Proton, a Steam Linux Runtime, the redistributables).
 /// `WineRunner`: GE-Proton or umu-launcher, which openSU installs for Windows games.
 /// `LanCopy`: a game, ROM or BIOS file copied from a paired openSU.
+/// `LanInstall`: a game a paired openSU installs there because this one asked.
 enum class DownloadKind : std::uint8_t {
     Game,
     Tool,
@@ -37,7 +38,8 @@ enum class DownloadKind : std::uint8_t {
     OverlayArt,
     RomsetList,
     WineRunner,
-    LanCopy
+    LanCopy,
+    LanInstall
 };
 
 enum class DownloadState : std::uint8_t {
@@ -73,7 +75,7 @@ enum class DownloadAction : std::uint8_t {
 /// One download as the page lists it.
 struct DownloadRow {
     /// `steam:<app id>`, `epic:<app name>`, `gog:<id>`, `emulator:<id>`, `wine:<id>`,
-    /// `romsets:<core id>`, `update:<id>`, `peer:<import id>`:
+    /// `romsets:<core id>`, `update:<id>`, `peer:<import id>`, `on:<device id>:<game id>`:
     /// stable across frames.
     std::string key{};
     /// The store, for a game; nothing for an emulator or a core.
@@ -97,7 +99,7 @@ struct DownloadRow {
     std::optional<int> secondsLeft{};
     /// The owner's own line: an install's stage, or why it failed.
     std::string detail{};
-    /// The paired openSU a copy comes from.
+    /// The paired openSU a copy comes from, or that installs the game.
     std::string from{};
     /// Steam lists it, at this place of its queue (0 is the head, -1 out of the queue).
     bool inSteamQueue{false};
@@ -124,6 +126,8 @@ struct DownloadRow {
 [[nodiscard]] bool ended(DownloadState state) noexcept;
 /// The row key of emulator, core or pack `id`'s download ("emulator:<id>").
 [[nodiscard]] std::string emulatorDownloadKey(const std::string& id);
+/// The row key of the install `id` on a paired openSU ("on:<device id>:<game id>").
+[[nodiscard]] std::string elsewhereKey(const std::string& id);
 
 /// The emulator, core, shader pack or Wine runner downloading now.
 struct EmulatorLook {
@@ -149,9 +153,12 @@ struct RomsetListLook {
     std::string detail{};
 };
 
-/// One copy from a paired openSU, as `LanRoms` has it.
+/// One copy from a paired openSU, as `LanRoms` has it, or one install on one, as
+/// `InstallElsewhere` has it.
 struct CopyLook {
-    /// The import's id, which Cancel names.
+    /// `LanCopy` or `LanInstall`.
+    DownloadKind kind{DownloadKind::LanCopy};
+    /// The import's id, or the device's and the game's, which Cancel names.
     std::string id{};
     std::string title{};
     std::string from{};
@@ -160,6 +167,10 @@ struct CopyLook {
     DownloadState state{DownloadState::Queued};
     std::uint64_t done{0};
     std::uint64_t total{0};
+    /// How far it is where its bytes are not known.
+    std::optional<double> fraction{};
+    std::optional<std::uint64_t> bytesPerSecond{};
+    std::optional<int> secondsLeft{};
     /// Why it waits or failed.
     std::string detail{};
 };
@@ -199,7 +210,8 @@ class DownloadsBoard {
         std::optional<EmulatorLook> runner{};
         std::optional<EmulatorEnd> runnerEnded{};
         std::vector<RomsetListLook> romsetLists{};
-        /// Every copy asked for this run; one gone while live was cancelled.
+        /// Every copy, and every install on a paired openSU, asked for this run; one gone while
+        /// live was cancelled.
         std::vector<CopyLook> copies{};
         /// The jobs waiting in `Installs`' queue, in order.
         std::vector<Installs::Waiting> installsWaiting{};

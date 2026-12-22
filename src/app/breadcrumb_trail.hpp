@@ -33,6 +33,8 @@ struct TrailState {
     std::string settings;
     /// The tab on show while the Devices page is open; empty when it is not.
     std::string devices;
+    /// The Install games page of a paired device is open over it.
+    bool installGames{false};
     /// The Downloads page is open.
     bool downloads{false};
     /// The Downloads page shows its Updates tab.

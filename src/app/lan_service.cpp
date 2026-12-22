@@ -1,11 +1,13 @@
 #include "lan_service.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
 #include "ui/message_text.hpp"
 
+#include "installs.hpp"
 #include "lan/dns_sd.hpp"
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
@@ -141,8 +143,15 @@ void LanService::offerGames() {
     }
     if (preferences_.values().lanShareGames) {
         node_->share(shared_, hosting_, home_);
+        std::vector<library::Game> installable;
+        std::ranges::copy_if(shared_, std::back_inserter(installable),
+                             [](const library::Game& game) {
+                                 return !game.installed && Installs::supports(game.source);
+                             });
+        node_->shareInstallable(installable);
     } else {
         node_->share({}, {}, {});
+        node_->shareInstallable({});
     }
 }
 

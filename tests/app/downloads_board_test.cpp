@@ -468,6 +468,33 @@ void testCopies() {
            "a copy dropped while it ran reads as cancelled");
 }
 
+void testElsewhere() {
+    using opensu::app::CopyLook;
+    DownloadsBoard shown = board();
+    CopyLook look{.kind = DownloadKind::LanInstall,
+                  .id = "fedora:steam:1472560",
+                  .title = "I Am Fish",
+                  .from = "Fedora",
+                  .state = DownloadState::Downloading,
+                  .fraction = 0.42,
+                  .bytesPerSecond = 1000,
+                  .secondsLeft = 60};
+    shown.update({.copies = {look}});
+    const std::string key = opensu::app::elsewhereKey(look.id);
+    const DownloadRow* row = shown.find(key);
+    expect(row != nullptr && row->kind == DownloadKind::LanInstall && row->from == "Fedora" &&
+               row->fraction == 0.42 && row->bytesPerSecond == 1000 && row->secondsLeft == 60,
+           "an install on a paired " OPENSU_DISPLAY_NAME " is a row with its device's figures");
+    expect(opensu::app::actionsFor(*row) == std::vector{DownloadAction::Cancel},
+           "one under way can be cancelled");
+    look.state = DownloadState::Finished;
+    shown.update({.copies = {look}});
+    shown.update({});
+    expect(shown.find(key)->state == DownloadState::Finished &&
+               opensu::app::actionsFor(*shown.find(key)).empty(),
+           "one that ended stays listed, without a button");
+}
+
 void testRomsetLists() {
     using opensu::app::RomsetListLook;
     DownloadsBoard shown = board();
@@ -583,6 +610,7 @@ int main() try {
     testLabels();
     testRomsetLists();
     testCopies();
+    testElsewhere();
     testWaitingRows();
     testClearEnded();
     std::printf("downloads_board: all checks passed\n");

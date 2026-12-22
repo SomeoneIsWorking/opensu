@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "downloads_screen.hpp"
+#include "peer_installs.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/fake_steam.hpp"
 #include "support/release_server.hpp"
@@ -285,6 +286,14 @@ sleep 60
                     std::erase_if(copies, [&id](const app::CopyLook& copy) {
                         return copy.id == id;
                     });
+                },
+            .elsewhere =
+                [this] {
+                    return elsewhere;
+                },
+            .cancelElsewhere =
+                [this](const std::string& id) {
+                    cancelledElsewhere.push_back(id);
                 }},
         updates,
         sounds,
@@ -303,6 +312,8 @@ sleep 60
     bool steamReady{false};
     std::vector<app::CopyLook> copies;
     std::vector<std::string> cancelledCopies;
+    std::vector<app::CopyLook> elsewhere;
+    std::vector<std::string> cancelledElsewhere;
     std::vector<std::pair<library::Source, std::string>> opened;
     int listsEnded{0};
 };
@@ -426,6 +437,120 @@ void cancelReachesACopy(const fs::path& root) {
     expect(rig.cancelledCopies == std::vector<std::string>{"copy:pc:steam:504230"} &&
                rig.stateOf("peer:copy:pc:steam:504230") == DownloadState::Cancelled,
            "Cancel on the copy stops it at its owner");
+}
+
+void cancelReachesAPairedDevice(const fs::path& root) {
+    Rig rig{root};
+    rig.elsewhere = {app::CopyLook{.kind = app::DownloadKind::LanInstall,
+                                   .id = "fedora:steam:1472560",
+                                   .title = "I Am Fish",
+                                   .from = "Fedora",
+                                   .state = DownloadState::Downloading,
+                                   .fraction = 0.42}};
+    rig.controller.open();
+    rig.ui.frame(1.0);
+    rig.controller.service();
+    const app::DownloadsEntry& entry = rig.controller.entries().at(0);
+    expect(entry.title == "I Am Fish" && entry.source == "On Fedora" && entry.figures == "42%",
+           "an install on a paired device is on the page with its device and percent");
+    rig.press("on:fedora:steam:1472560", "Cancel");
+    expect(rig.cancelledElsewhere == std::vector<std::string>{"fedora:steam:1472560"},
+           "Cancel on it asks that device to stop");
+}
+
+/// The host's side: what a paired device asks for is queued as this device's own Install queues it,
+/// reported as Downloads shows it, called off from afar, and refused in this device's words.
+void aPairedDeviceInstallsHere(const fs::path& root) {
+    using lan::wire::InstallStage;
+    Rig rig{root};
+    lan::InstallDesk desk;
+    const lan::Peer tablet{"tablet", "Tablet"};
+    library::Game game = epicGame();
+    game.id = "epic:Fortnite";
+    library::Game second = epicGame();
+    second.id = "epic:Second";
+    second.sourceId = "Second";
+    second.title = "Second";
+    library::Game here = epicGame();
+    here.id = "epic:Here";
+    here.sourceId = "Here";
+    here.title = "Here";
+    here.installed = true;
+    const std::vector<library::Game> games{game, second, here};
+    app::PeerInstalls peers{
+        rig.installs, rig.controller,
+        app::PeerInstalls::Hooks{.desk =
+                                     [&desk] {
+                                         return &desk;
+                                     },
+                                 .game = [&games](const std::string& id) -> const library::Game* {
+                                     const auto found =
+                                         std::ranges::find(games, id, &library::Game::id);
+                                     return found == games.end() ? nullptr : &*found;
+                                 },
+                                 .say =
+                                     [&rig](const std::string& text, bool error) {
+                                         rig.said.emplace_back(text, error);
+                                     }}};
+    const auto standing = [&desk, &tablet](const std::string& id) {
+        for (const lan::wire::InstallStatus& status : desk.standing(tablet, {})) {
+            if (status.game == id) {
+                return status;
+            }
+        }
+        test::fail("the asker hears of its install");
+    };
+    const auto becomes = [&](const std::string& id, InstallStage stage, const char* what) {
+        rig.until(
+            [&] {
+                static_cast<void>(rig.installs.take());
+                peers.service();
+                return standing(id).stage == stage;
+            },
+            what);
+    };
+    const auto ask = [&](const std::string& id) {
+        std::string refusal;
+        expect(desk.ask(tablet, id, refusal), "the desk takes the ask");
+        peers.service();
+    };
+
+    ask("epic:Fortnite");
+    expect(rig.installs.underWay(game), "the install is this device's own");
+    expect(rig.said ==
+               std::vector<std::pair<std::string, bool>>{
+                   {"Tablet is installing Fortnite here.", false}},
+           "a player here is told who asked, and asked nothing");
+    expect(rig.ui.navigator.screens().empty(), "no question opens here");
+    becomes("epic:Fortnite", InstallStage::Downloading, "it is reported downloading");
+    rig.until(
+        [&] {
+            peers.service();
+            return standing("epic:Fortnite").percent == 42;
+        },
+        "with the percent Downloads shows");
+    ask("epic:Second");
+    becomes("epic:Second", InstallStage::Queued, "a second one waits its turn");
+    expect(desk.cancel(tablet, "epic:Second"), "the asker calls the waiting one off");
+    becomes("epic:Second", InstallStage::Cancelled, "it leaves the queue");
+    expect(rig.installs.waiting().empty(), "and is not started");
+
+    ask("epic:Here");
+    expect(standing("epic:Here").stage == InstallStage::Failed &&
+               standing("epic:Here").note == "Here is installed already.",
+           "a game installed here already is refused with why");
+    ask("epic:Gone");
+    expect(standing("epic:Gone").stage == InstallStage::Failed &&
+               !standing("epic:Gone").note.empty(),
+           "and one no longer in the library");
+
+    expect(desk.cancel(tablet, "epic:Fortnite"), "the asker calls the running one off");
+    becomes("epic:Fortnite", InstallStage::Cancelled, "it stops");
+    ask("epic:Fortnite");
+    expect(standing("epic:Fortnite").stage != InstallStage::Cancelled,
+           "asked for again, the end before is not taken for this one's");
+    expect(desk.cancel(tablet, "epic:Fortnite"), "called off again");
+    becomes("epic:Fortnite", InstallStage::Cancelled, "it stops again");
 }
 
 void updatesAreATab(const fs::path& root) {
@@ -661,6 +786,13 @@ void steamRefusalIsSaid(const fs::path& root) {
                 },
             .cancelCopy =
                 [](const std::string&) {
+                },
+            .elsewhere =
+                [] {
+                    return std::vector<app::CopyLook>{};
+                },
+            .cancelElsewhere =
+                [](const std::string&) {
                 }},
         rig.updates,
         rig.sounds,
@@ -811,6 +943,8 @@ int main() try {
         fs::remove_all(root, ec);
         cancelReachesEachOwner(root / "cancel");
         cancelReachesACopy(root / "copy");
+        cancelReachesAPairedDevice(root / "elsewhere");
+        aPairedDeviceInstallsHere(root / "for-a-peer");
         updatesAreATab(root / "updates");
         updateButtonFollowsItsDownload(root / "update-button");
         steamButtonsCallSteam(root / "steam");

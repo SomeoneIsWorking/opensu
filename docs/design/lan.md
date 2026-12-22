@@ -42,6 +42,10 @@ Module rows are in `docs/codemap.md` under LAN and Remote play.
 - `lan::RomShelf` (in the node) serves the catalog's ROM files and BIOS files to paired peers, and
   `lan::RomImport` (in the node) fetches the ones the player picked from a host; `app::LanRoms`
   (on the shell's loop) gives both to the shell. See [ROM import](#rom-import).
+- Installs asked for from afar have a side on each device: `lan::InstallShelf` and
+  `lan::InstallDesk` (in the node) with `app::PeerInstalls` where the game is installed,
+  `lan::RemoteInstalls` (in the node) with `app::InstallElsewhere` where it is asked for. See
+  [Installing on a paired device](#installing-on-a-paired-device).
 
 ## Discovery
 
@@ -142,6 +146,11 @@ It never shares the loopback control channel's port.
 | `POST /lan/roms/file` | paired, signed | `{"kind","root","path"}` → `{"bytes","sha256"}`; `sha256` is empty while the host still hashes a file over 16 MiB |
 | `POST /lan/roms/chunk` | paired, signed | `{"kind","root","path","offset","length"}` → at most 2 MiB of the file from `offset`, as raw bytes |
 | `POST /lan/roms/install` | paired, signed | `{"id"}` → `{"files":[{"path","bytes","x"}]}`, every file of that listed install's folder, links out of it left out |
+| `GET /lan/installs` | control, signed | a listing like `/lan/library`'s of the store games this openSU could install and has not; `/lan/library` carries its revision as `installs` to a peer with control |
+| `POST /lan/install` | control, signed | `{"game"}` → `{}`: installs that game here; 409 with why when another openSU asked for it and it is under way |
+| `POST /lan/install/status` | control, signed | `{"seen":[game]}` → `{"installs":[{"game","title","stage","percent","done","total","perSecond","secondsLeft","note"}]}`: how every install the caller asked for stands; the ended ones it has `seen` are let go |
+| `POST /lan/install/cancel` | control, signed | `{"game"}` → `{}`: calls the caller's install off; 404 when it has none under way |
+| `POST /lan/install/licence` | control, signed | `{"game","accept"}` → `{}`: the caller's player answers the game's licence agreement; 404 when none is asked |
 | `POST /lan/play` | paired, signed | `{"game","profile","salt"}` → `{"port","salt","waiting","joined","continued"}`: the host streams that listed game to the caller, played as `profile` (the caller's active one) when it is linked with the caller, else as the host's first profile; `joined` when the game already ran there, `waiting` (no port yet) while its player is asked; 404 for a game it does not list, 409 with why when it will not (another game running, four guests, outside Gamescope, no capture) |
 | `POST /lan/invite` | paired, signed | `{"game","title"}` → `{}`: the caller invites this openSU to its game running now; 409 with why when this one is in a game |
 | `POST /lan/covers` | paired, signed | `{"game","fresh"}` → `{"game","status","complete","offers":[{"id","width","height","thumb"}],"own","choice"}`: what this openSU offers as covers of a game it lists, with `/lan/cover/<token>` thumbnails, and how the last pick stands. `fresh` starts the listing; the guest asks about once a second until `complete`. One listing at a time: the last game asked for |
@@ -697,6 +706,45 @@ there are several, nothing more when none is paired (`SettingsController::openLa
   document of the same name and copies the staged file through `openOutputStream`, then deletes
   the staging copy.
 
+## Installing on a paired device
+
+A device let control games on another (`Peer::control`; the routes are 403 without it) installs that
+one's store games from afar. The device that has the game's store does all of it; the other asks and
+watches.
+
+Where it is installed:
+
+- `LanService::offerGames` gives the node the store games of the catalog that `app::Installs` can
+  install and that are not (`LanNode::shareInstallable`), none while games are not shared (`lanShareGames`).
+  They are many times the installed ones, so `/lan/library` carries only `InstallShelf::revision`;
+  the list is asked for when that changes, and a cover only when it is on the asking screen.
+- `InstallDesk` is where the listener's thread and the shell's loop meet. `app::PeerInstalls` takes
+  its orders each frame, starts the install in `app::Installs` as this device's own Install does,
+  into the store's own folder, and reports how it stands from `Installs` and its Downloads row. A
+  refusal is the sentence this device would show.
+- An install belongs to the device that asked. One asked for twice goes on; another device's ask for
+  it is refused. An ended one is kept until its asker has seen it, so an asker that left finds out.
+- Nothing is asked here: `PanelFlow` leaves the licence agreement to the asker
+  (`Hooks::askedElsewhere`), and one unanswered for `InstallDesk::licencePatience` (10 minutes) is
+  declined, since it holds up the queue. Turning LAN off brings the question back here.
+
+Where it is asked for:
+
+- `RemoteInstalls`, on a thread of its own, keeps each host's list and asks how the installs stand
+  every second while one is under way. A host out of reach marks its installs `away`; its first
+  answer after that has them again. One the host no longer knows of was ended by its restart.
+- `app::InstallElsewhere` matches a game of this library with the hosts' lists by the library's own
+  rule for versions (`library::copiesOf`), gives its page the rows (Install on <device>, one row for
+  a choice of several, "Installing on <device> · 42%"), Downloads its rows (`on:<device>:<game>`),
+  puts the licence question, and tells how each install ended.
+- `app::InstallGamesController` is the device's Install games page, from Devices › Paired devices:
+  every game on its list by name, searched, more of them listed as it scrolls.
+- When the host's catalog has the game installed its library news makes it a playable game here
+  (`/lan/library/news`), and it leaves the list.
+
+Giving or taking control is library news too, so the other device offers its installs, or stops,
+at once. An openSU from before this sends no revision, and is offered nothing.
+
 ## Keys and secrets
 
 `lan.json` (config dir) holds this openSU's peer id and each paired peer's id and name. Each
@@ -790,6 +838,14 @@ the guest walk Settings › LAN › ROMs on <host>, a console, Whole console, Ba
 reaches `done` for each game, the guest's library shows them and they play. Kill the host by its
 PID during a large file and start it again: the guest's log says "goes on from byte". A signed,
 sealed `/lan/roms/chunk` for `../x` or an unlisted file gets 403 and the host logs the refusal.
+
+Installing on a paired device: `gamesAreInstalledOnAPairedOne` in `lan_node_test.cpp` covers the
+control gate, the list and covers, the progress across an absence, the licence, Cancel and a refusal;
+`aPairedDeviceInstallsHere` in `downloads_controller_test.cpp` the host's queue against a stub
+legendary; `install_elsewhere_test.cpp` the asking side and its page. In the product, pair two
+`--hidden` openSUs, the host with a stand-in `legendary` whose `install` prints progress lines and
+sleeps, then on the guest `/install/games` `<host>`, `/install/on` `<host> > <game>` and
+`/install/cancel`; `/state`'s `elsewhere` there and `downloads` on the host tell the same story.
 
 Steam sign-in: `loginAsksAreAnsweredOnce` and `steamSignInComesOver` in `lan_node_test.cpp` cover
 the ask, the lapse and the sealed round trip; `wizardCopiesASignIn` in `integration_flow_test.cpp`

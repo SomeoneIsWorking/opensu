@@ -7,7 +7,8 @@
 // `RemoteLibrary` while they are announced (again when one comes or goes, a pairing changes, and
 // every minute), their covers cached under `coverCache`; a paired peer's request to play a game
 // here goes to `play`, and this one asks a host to play one of its games (`askToPlay`). It offers
-// its ROMs to paired peers (`RomShelf`) and imports theirs (`romsOf`, `imports`). A pairing
+// its ROMs to paired peers (`RomShelf`) and imports theirs (`romsOf`, `imports`). It installs games
+// on the peers that let it (`RemoteInstalls`) and takes their asks to (`InstallDesk`). A pairing
 // is one secret both sides keep, so each lists the other's games. Made on the shell's loop and
 // asked from it; its own threads only fill what it reports.
 #pragma once
@@ -29,12 +30,15 @@
 #include "fileio/instance_lock.hpp"
 #include "guest_pairing.hpp"
 #include "host_pairing.hpp"
+#include "install_desk.hpp"
+#include "install_shelf.hpp"
 #include "lan_listener.hpp"
 #include "net/web_client.hpp"
 #include "netplay_asks.hpp"
 #include "peer_book.hpp"
 #include "peer_client.hpp"
 #include "profile_copies.hpp"
+#include "remote_installs.hpp"
 #include "remote_library.hpp"
 #include "rom_import.hpp"
 #include "rom_shelf.hpp"
@@ -218,6 +222,18 @@ class LanNode {
         return *imports_;
     }
 
+    /// Offers `games`, the store games this openSU could install and has not, to the peers let
+    /// control games here; they read the list again when it changed.
+    void shareInstallable(const std::vector<library::Game>& games);
+    /// The installs paired openSUs ask of this one.
+    [[nodiscard]] InstallDesk& installDesk() noexcept {
+        return installDesk_;
+    }
+    /// What the paired openSUs in reach could install, and the installs asked of them.
+    [[nodiscard]] RemoteInstalls& remoteInstalls() noexcept {
+        return *remoteInstalls_;
+    }
+
     /// The pairing this one hosts that waits for the player.
     [[nodiscard]] std::optional<HostPairing::Question> question() const {
         return pairing_.question(HostPairing::Clock::now());
@@ -303,11 +319,9 @@ class LanNode {
     [[nodiscard]] bool answerJoinAsk(const std::stop_token& stop, const std::string& peerId,
                                      const wire::JoinAnswer& answer, std::string& error) const;
 
-    /// Sets what the paired `peerId` may do here (`PeerBook::allow`).
+    /// Sets what the paired `peerId` may do here (`PeerBook::allow`), and has it read that.
     [[nodiscard]] bool allow(const std::string& peerId, bool control, bool copy,
-                             std::string& error) {
-        return book_.allow(peerId, control, copy, error);
-    }
+                             std::string& error);
     /// Forgets `peerId` here, and tells it to forget this one when it is announced. False with
     /// `error` when it could not be forgotten here.
     [[nodiscard]] bool forget(const std::string& peerId, std::string& error);
@@ -320,6 +334,8 @@ class LanNode {
     };
 
     void wake();
+    /// Has the worker tell the paired peers the listing changed.
+    void tellNews();
     void work(const std::stop_token& stop);
     /// Every announced paired peer's games, their covers fetched as needed and those of peers no
     /// longer paired dropped; `complete` false when a peer's could not be listed or `stop` ended
@@ -331,6 +347,12 @@ class LanNode {
                                                 const secrets::crypto::Bytes& secret,
                                                 const std::string& token,
                                                 const std::filesystem::path& folder) const;
+    /// The cover `token` of the paired, announced `hostId`, kept in `folder`; empty when it cannot
+    /// be had.
+    [[nodiscard]] std::filesystem::path coverFrom(const std::stop_token& stop,
+                                                  const std::string& hostId,
+                                                  const std::string& token,
+                                                  const std::filesystem::path& folder) const;
     /// Where the thumbnails `hostId` offers are kept, apart from its listed covers.
     [[nodiscard]] std::filesystem::path offeredFolder(const std::string& hostId) const;
     void tell(const std::stop_token& stop, const Notice& notice) const;
@@ -364,11 +386,15 @@ class LanNode {
     mutable NetplayAsks netplay_;
     RomShelf shelf_;
     CoverDesk covers_;
+    InstallShelf installable_;
+    InstallDesk installDesk_;
     LanListener listener_;
     std::string problem_;
     std::unique_ptr<ServiceDiscovery> discovery_;
     /// Stopped first, so no import asks for a link while the node goes.
     std::unique_ptr<RomImport> imports_;
+    /// Stopped once the worker, which tells it who is in reach, is.
+    std::unique_ptr<RemoteInstalls> remoteInstalls_;
     /// Loop only.
     std::unique_ptr<GuestPairing> asking_;
     std::mutex mutex_;

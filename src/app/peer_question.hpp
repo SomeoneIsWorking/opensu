@@ -24,8 +24,15 @@ class PeerQuestion {
              std::function<void(bool)> answered);
     /// Closes the dialog while it is open.
     void close();
+    /// Whether the dialog is up; something else may have closed it unanswered.
+    [[nodiscard]] bool isOpen() const {
+        return dialog() != nullptr;
+    }
 
   private:
+    /// The open dialog, or null.
+    [[nodiscard]] const gpu2d::ui::Screen* dialog() const;
+
     gpu2d::ui::Navigator& navigator_;
     audio::SdlSoundPlayer& sounds_;
     /// The open dialog's title; empty when none is open.

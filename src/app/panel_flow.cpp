@@ -205,6 +205,12 @@ void PanelFlow::service() {
         eulaWaiting_ = true;
         use_ = Use::None;
     }
+    if (eulaElsewhere_ && !hooks_.askedElsewhere(install_.gameId())) {
+        // LAN was turned off here, and the ask went with it.
+        eulaElsewhere_ = false;
+        const std::optional<Installs::Status> status = install_.status();
+        eulaWaiting_ = status && status->job.phase == InstallJob::Phase::Licence;
+    }
     if (eulaWaiting_ && !licenceWaits()) {
         presentEula();
     }
@@ -218,6 +224,10 @@ void PanelFlow::service() {
         return;
     }
     if (report->licence) {
+        eulaElsewhere_ = hooks_.askedElsewhere(install_.gameId());
+        if (eulaElsewhere_) {
+            return;
+        }
         if (licenceWaits()) {
             eulaWaiting_ = true;
         } else {
@@ -225,6 +235,7 @@ void PanelFlow::service() {
         }
         return;
     }
+    eulaElsewhere_ = false;
     if (!report->finished) {
         return;
     }
