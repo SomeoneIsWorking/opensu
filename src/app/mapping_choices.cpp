@@ -84,12 +84,11 @@ ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::
                 tile.label =
                     choice.output ? input::describe(*choice.output) : std::string{stickTile};
                 tile.wide = !choice.output;
-            } else if constexpr (std::is_same_v<Value, input::MouseButton>) {
-                tile.label = input::describe(choice);
             } else if constexpr (std::is_same_v<Value, input::Action>) {
                 tile.label = std::string{input::label(choice)};
                 tile.wide = tile.label.size() > longLabel;
-            } else if constexpr (std::is_same_v<Value, input::Combo>) {
+            } else if constexpr (std::is_same_v<Value, input::Combo> ||
+                                 std::is_same_v<Value, input::MouseButton>) {
                 tile.label = input::describe(choice);
             } else {
                 tile.glyphs = glyphsOf(choice, back);

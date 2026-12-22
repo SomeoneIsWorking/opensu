@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <format>
 #include <fstream>
 #include <iterator>
 
@@ -54,7 +55,8 @@ std::optional<SetupWindows> SetupWindows::parse(std::string_view text, std::stri
         for (const auto& [store, id] : ids.items()) {
             const std::optional<Source> source = sourceOfKey(store);
             if (!source || !id.is_string()) {
-                error = title + "'s id for " + store + " is not text, or no such store is known";
+                error = std::format("{}'s id for {} is not text, or no such store is known", title,
+                                    store);
                 return std::nullopt;
             }
             listed.ids.emplace_back(*source, id.get<std::string>());

@@ -189,16 +189,16 @@ struct Settings {
     /// How large the interface is drawn, in percent (`minUiScale` to `maxUiScale`).
     int uiScale{defaultUiScale};
 
-    /// The shell stands in portrait where the screen can be turned (`app::screen_orientation`).
-    bool portrait{false};
-    /// The machine does not sleep by itself; the screen still dims.
-    bool keepAwake{false};
-
     /// The on-screen keyboard openSU's fields open, and its size.
     input::KeyboardChoice keyboard;
 
     /// The night light in session mode.
     NightLightChoice nightLight{NightLightChoice::Desktop};
+
+    /// The shell stands in portrait where the screen can be turned (`app::screen_orientation`).
+    bool portrait{false};
+    /// The machine does not sleep by itself; the screen still dims.
+    bool keepAwake{false};
 
     /// What the Quick settings panel holds; unset for its default layout.
     std::optional<QuickLayout> quickSettings;

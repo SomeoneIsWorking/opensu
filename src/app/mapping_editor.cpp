@@ -255,7 +255,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         // A stick shows on its click's chip while that sends itself.
         const std::optional<gamepad::Stick> stick = stickOf(button);
         const input::StickOutput mouse = stick ? map.stick(*stick) : input::StickOutput{};
-        if (mouse) {
+        if (stick && mouse) {
             source += " · " +
                       sourceLine(input::stickLabel(*stick), "moves the mouse",
                                  scopes_.sourceOf(every, *stick)) +

@@ -17,10 +17,9 @@ using gamepad::Stick;
 using input::MouseButton;
 using test::expect;
 
-const std::map<Button, MouseButton> presetClicks{{Button::L1, MouseButton::Right},
-                                                 {Button::R1, MouseButton::Left}};
-
 void theChoiceIsTheGames() {
+    const std::map<Button, MouseButton> presetClicks{{Button::L1, MouseButton::Right},
+                                                     {Button::R1, MouseButton::Left}};
     MouseMode mode;
     input::ButtonMap map;
     expect(map.setButton(Button::A, input::PadOutput{Button::B}).empty(), "a mapping of its own");
