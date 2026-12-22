@@ -23,5 +23,5 @@ GPU2D = GitPin(
 ANDROID_PORT = GitPin(
     "android-port",
     "https://github.com/SomeoneIsWorking/android-port.git",
-    "8dbec3ea2c54d944b718108a701e8f25460f13ec",
+    "826a2d28367c75100d4125579f49ad169266a188",
 )
