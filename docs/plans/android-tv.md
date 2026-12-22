@@ -10,7 +10,9 @@ created: 2026-12-19
 Asked 2026-12-19 (Fedora): the user installed openSU on their TV from Google Play, which avoids adb, and
 wants openSU made properly compatible with Android TV.
 
-Started 2026-12-22 at the user's word, the Google Play part included. Read the same day: the Play
+Started 2026-12-22 at the user's word, the Google Play part included. Later that day the user
+settled that openSU is not on Google Play yet and that putting it there, from creating the app on, is this
+plan's work. Read the same day: the Play
 Developer API answers "Package not found" for `io.github.someoneisworking.opensu` on the account the
 tools use, so whether the console holds the app at all comes first.
 
