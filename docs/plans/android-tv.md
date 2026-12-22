@@ -164,6 +164,10 @@ The Developer API reads the app but may not change it (403 on commit): its servi
 policy and deep link rights for every app, but not "Create, edit, and delete draft apps", and openSU is a draft until
 its first release. Ticking that one right is the likely cure; until then the console does the same work.
 
+Internal testing has version code 702498 (0.7.2-498-g12d940e29) since 2026-12-22, released to the account's existing
+testers list, not reviewed. Its manifest still makes Google Play require Wi-Fi hardware; the next upload does not.
+Closed testing, open testing and production are empty.
+
 Open, each needing the user:
 
 - **Contact email**, shown publicly in the listing.
