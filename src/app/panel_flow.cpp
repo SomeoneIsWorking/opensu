@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
+#include "lucent/log.h"
 #include "ui/message_text.hpp"
 
 namespace opensu::app {
@@ -77,6 +78,7 @@ void PanelFlow::closeCard() {
 
 void PanelFlow::leave() {
     if (use_ == Use::Launch) {
+        lucent::info("launch", "the player cancelled the start of {}", shown_.title);
         hooks_.cancelLaunch();
         // Nothing is left to press while the launch winds down.
         shown_.leave.clear();
