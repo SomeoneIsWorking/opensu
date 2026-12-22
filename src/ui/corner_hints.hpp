@@ -18,12 +18,16 @@ struct HintContext {
     bool select{false};
     /// A opens the focused game's details page, which the prompt says.
     bool details{false};
-    /// Start (and Select) open the focused tile's menu.
+    /// Start opens the focused tile's menu.
     bool menu{false};
     /// The search key, Y or a tap opens the search.
     bool search{false};
-    /// X (F on a keyboard) or a tap opens the page's layout, sort and filters.
+    /// Select (Tab on a keyboard) or a tap opens the page's layout, sort and filters.
     bool layout{false};
+    /// X (F on a keyboard) or a tap shows the page without its folders, or with them again.
+    bool flatten{false};
+    /// The page shows without its folders now.
+    bool flat{false};
     /// A pad was used last: Y names the search, since most pads have no Search button.
     bool pad{false};
 };
@@ -38,7 +42,7 @@ struct Prompt {
     bool operator==(const Prompt&) const = default;
 };
 
-/// The bottom-left panel: B Back or Clear search, Search, Layout.
+/// The bottom-left panel: B Back or Clear search, Search, Flat or Folders, Layout.
 [[nodiscard]] std::vector<Prompt> startPrompts(const HintContext& context);
 /// The bottom-right panel: A Select or Details, + Menu.
 [[nodiscard]] std::vector<Prompt> endPrompts(const HintContext& context);

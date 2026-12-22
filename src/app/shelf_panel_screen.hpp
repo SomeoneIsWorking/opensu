@@ -1,7 +1,7 @@
-// shelf_panel_screen — the page's layout, sort and filters in a panel at the right edge, from X or
-// the Layout prompt on Home and Library: `ShelfOptions`' rows for the section showing, each change
-// kept at once and seen on the shelf behind, and Refresh the library. B, X or a tap beside it
-// closes it.
+// shelf_panel_screen — the page's layout, sort and filters in a panel at the right edge, from
+// Select or the Layout prompt on Home and Library: `ShelfOptions`' rows for the section showing,
+// each change kept at once and seen on the shelf behind, and Refresh the library. B, Select or a
+// tap beside it closes it.
 #pragma once
 
 #include <functional>

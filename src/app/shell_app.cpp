@@ -180,11 +180,14 @@ void ShellApp::buildHome() {
                                              [this] {
                                                  pressTile();
                                              },
+                                         .flatten =
+                                             [this] {
+                                                 toggleFlat();
+                                             },
                                          .layout =
                                              [this] {
                                                  openShelfPanel();
                                              },
-                                         // iiSU `pb0.java:2086`: SELECT asks for the item's menu.
                                          .options =
                                              [this] {
                                                  contextMenu_.open();
@@ -956,6 +959,14 @@ void ShellApp::selectLauncher(library::Source source) {
         return launcher != nullptr && launcher->source == source;
     });
     if (tile == tiles.end()) {
+        // Shown flat, Library has the store's games and not its tile.
+        for (const library::ShelfItem& item : library::libraryShelf(games_, sources_, {}, {})) {
+            const auto* launcher = std::get_if<library::Launcher>(&item);
+            if (launcher != nullptr && launcher->source == source) {
+                openFolder(*launcher);
+                return;
+            }
+        }
         shell_.setToast("There's no " + std::string{library::label(source)} + " library here.",
                         false);
         return;
@@ -1535,6 +1546,24 @@ void ShellApp::openDownloads(const std::string& key) {
     downloadsScreen_.open(key);
 }
 
+void ShellApp::toggleFlat() {
+    if (search_.searching() || !browser_.hasFolders()) {
+        return;
+    }
+    ui::HomeGrid& grid = shell_.grid();
+    const std::string focused =
+        grid.focusedGame() != nullptr ? grid.focusedGame()->id : std::string{};
+    const std::string page = browser_.page();
+    preferences_.values().view.flat.toggle(page);
+    preferences_.save();
+    sounds_.play(preferences_.values().view.flat.contains(page) ? audio::Effect::EnterConsolesApps
+                                                                : audio::Effect::ExitConsolesApps);
+    refreshShelf();
+    if (const library::Game* now = grid.focusedGame(); now == nullptr || now->id != focused) {
+        grid.focusTile(0);
+    }
+}
+
 void ShellApp::openShelfPanel() {
     sounds_.play(audio::Effect::OpenContextMenu);
     shell_.screens().navigator().push(
@@ -1873,15 +1902,17 @@ ui::HintContext ShellApp::hints() const {
     const ui::HomeGrid& grid = shell_.grid();
     const bool game = grid.focusedGame() != nullptr;
     const bool folder = grid.focusedFolder().has_value();
-    return ui::HintContext{.back = browser_.canBack(),
-                           .clearSearch = search_.searching(),
-                           .select = game || folder || grid.focusedGiveaways() ||
-                                     grid.focusedAdd() != nullptr,
-                           .details = game,
-                           .menu = game || folder,
-                           .search = !shell_.gameInView(),
-                           .layout = !shell_.gameInView(),
-                           .pad = shell_.inputDevice().current() == input::Device::Pad};
+    return ui::HintContext{
+        .back = browser_.canBack(),
+        .clearSearch = search_.searching(),
+        .select = game || folder || grid.focusedGiveaways() || grid.focusedAdd() != nullptr,
+        .details = game,
+        .menu = game || folder,
+        .search = !shell_.gameInView(),
+        .layout = !shell_.gameInView(),
+        .flatten = !shell_.gameInView() && !search_.searching() && browser_.hasFolders(),
+        .flat = preferences_.values().view.flat.contains(browser_.page()),
+        .pad = shell_.inputDevice().current() == input::Device::Pad};
 }
 
 std::optional<launch::SteamState> ShellApp::steamClientState() const {
@@ -1972,6 +2003,8 @@ void ShellApp::publishSnapshot() {
         next.breadcrumb += (next.breadcrumb.empty() ? "" : " > ") + crumb.label;
     }
     next.iconSize = static_cast<std::size_t>(grid.iconSize());
+    next.shelfFlat =
+        browser_.hasFolders() && preferences_.values().view.flat.contains(browser_.page());
     next.shelf = browser_.folder() ? library::key(*browser_.folder()) : next.section;
     next.focusIndex = grid.focusIndex();
     next.page = static_cast<std::size_t>(std::max(grid.page(), 0));

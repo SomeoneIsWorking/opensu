@@ -14,9 +14,12 @@ std::vector<Prompt> startPrompts(const HintContext& context) {
         prompts.push_back(context.pad ? Prompt{"Y", "Search", gamepad::Button::Y}
                                       : Prompt{"SEARCH", "Search", gamepad::Button::Search});
     }
+    // A keyboard shows the button's key on its cap.
+    if (context.flatten) {
+        prompts.push_back(Prompt{"X", context.flat ? "Folders" : "Flat", gamepad::Button::X});
+    }
     if (context.layout) {
-        // A keyboard shows X's key (F) on its cap.
-        prompts.push_back(Prompt{"X", "Layout", gamepad::Button::X});
+        prompts.push_back(Prompt{"-", "Layout", gamepad::Button::Select});
     }
     return prompts;
 }

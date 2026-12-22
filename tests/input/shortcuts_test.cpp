@@ -30,7 +30,7 @@ void promptsNameTheBoundKeys() {
     expect(shortcuts.keyLabelForGlyph("B") == "Esc", "B backs out with Escape");
     expect(shortcuts.keyLabelForGlyph("X") == "F", "X refreshes with F");
     expect(shortcuts.keyLabelForGlyph("Y") == "Y", "Y shows details with Y");
-    expect(shortcuts.keyLabelForGlyph("-") == "Tab", "the details prompt, Select, is Tab");
+    expect(shortcuts.keyLabelForGlyph("-") == "Tab", "the layout prompt, Select, is Tab");
     expect(shortcuts.keyLabelForGlyph("+") == "E", "the menu prompt, Start, is E");
     expect(shortcuts.keyLabelForGlyph("LB") == "[" && shortcuts.keyLabelForGlyph("RB") == "]",
            "the shoulders are the brackets");
@@ -102,11 +102,12 @@ void aReleaseEndsWhatItsPressStarted() {
 
 void shippedKeysAreUnchanged() {
     const Shortcuts s;
-    expect(presses(s, FakeKeys{{keys::Tab}, {keys::Tab}}, Action::Select), "Tab asks for the menu");
-    expect(presses(s, FakeKeys{{keys::Menu}, {keys::Menu}}, Action::Select), "so does Menu");
-    expect(presses(s, FakeKeys{{keys::LeftShift, keys::F10}, {keys::F10}}, Action::Select),
+    expect(presses(s, FakeKeys{{keys::Tab}, {keys::Tab}}, Action::Select), "Tab opens the layout");
+    expect(presses(s, FakeKeys{{keys::Menu}, {keys::Menu}}, Action::Start),
+           "Menu asks for the menu");
+    expect(presses(s, FakeKeys{{keys::LeftShift, keys::F10}, {keys::F10}}, Action::Start),
            "and Shift+F10");
-    expect(!presses(s, FakeKeys{{keys::F10}, {keys::F10}}, Action::Select), "a bare F10 does not");
+    expect(!presses(s, FakeKeys{{keys::F10}, {keys::F10}}, Action::Start), "a bare F10 does not");
     expect(!presses(s, FakeKeys{{keys::LeftShift, keys::Tab}, {keys::Tab}}, Action::Select),
            "Shift+Tab is Guide's chord and does not open the menu");
     expect(presses(s, FakeKeys{{keys::LeftShift, keys::Tab}, {keys::Tab}}, Action::Guide),

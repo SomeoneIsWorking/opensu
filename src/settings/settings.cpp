@@ -31,6 +31,7 @@ constexpr const char* sourceKey = "source";
 constexpr const char* hiddenKey = "hidden";
 constexpr const char* lastPlayedKey = "lastPlayed";
 constexpr const char* homeKey = "home";
+constexpr const char* flatPagesKey = "flatPages";
 constexpr const char* foldersKey = "folders";
 constexpr const char* folderTabsKey = "folderTabs";
 constexpr const char* versionsKey = "versions";
@@ -660,6 +661,9 @@ Settings readDocument(const json& document, const std::string& file) {
     read.integrations(integrationsKey, settings.integrations);
     read.boolean(installedOnlyKey, settings.view.installedOnly, "showing every game");
     read.text(sourceKey, settings.view.source, "showing every source");
+    std::vector<std::string> flat;
+    read.texts(flatPagesKey, flat, "every page shows its folders");
+    settings.view.flat = library::FlatPages{std::move(flat)};
     std::vector<std::string> hidden;
     read.texts(hiddenKey, hidden, "no game is hidden");
     settings.hidden = library::HiddenGames{std::move(hidden)};
@@ -819,6 +823,7 @@ json documentOf(const Settings& settings) {
                   {sortKey, std::string{library::key(settings.view.sort)}},
                   {installedOnlyKey, settings.view.installedOnly},
                   {sourceKey, settings.view.source},
+                  {flatPagesKey, settings.view.flat.keys()},
                   {hiddenKey, settings.hidden.keys()},
                   {homeKey, home},
                   {foldersKey, playerFolders},

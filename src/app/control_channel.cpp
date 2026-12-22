@@ -288,6 +288,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     number("iconSize", snapshot.iconSize);
     text("breadcrumb", snapshot.breadcrumb);
     text("shelf", snapshot.shelf);
+    flag("shelfFlat", snapshot.shelfFlat);
     text("status", snapshot.status);
     text("toast", snapshot.toast);
     flag("toastIsError", snapshot.toastIsError);

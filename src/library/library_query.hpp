@@ -44,6 +44,8 @@ struct ViewOptions {
     bool hiddenOnly{false};
     /// Games whose title holds this text, best match first; empty for no search.
     std::string search;
+    /// The pages shown without their folders.
+    FlatPages flat{};
 
     bool operator==(const ViewOptions&) const = default;
 };

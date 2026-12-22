@@ -1,7 +1,6 @@
 // home_screen — Home as the navigator's root: the shelf's tiles in a `gpu2d::ui::CellGrid`, and
 // what the pad does on them. The D-pad, the pointer and the wheel move the grid's focus through
-// the cells; A, a click on a tile, Y, X (the layout panel), Select (or a right click), Search and
-// Start go to the
+// the cells; A, a click on a tile, Y, X, Select, Search and Start (or a right click) go to the
 // app's hooks; LB and RB reach the dock in the chrome. Back never closes it: it backs out of a
 // search or a folder. Over a running game it shows nothing.
 #pragma once
@@ -29,9 +28,11 @@ class HomeScreen final : public gpu2d::ui::Screen {
         std::function<bool()> inGame;
         /// A on the focused tile.
         std::function<void()> press;
-        /// X: the page's layout, sort and filters.
+        /// X: the page without its folders, or with them again.
+        std::function<void()> flatten;
+        /// Select: the page's layout, sort and filters.
         std::function<void()> layout;
-        /// Select, Start or a right click: the focused tile's menu.
+        /// Start or a right click: the focused tile's menu.
         std::function<void()> options;
         /// Y or Search: the search.
         std::function<void()> search;

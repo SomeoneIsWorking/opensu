@@ -608,6 +608,50 @@ class FakeProvider final : public opensu::library::Provider {
     Mode mode_;
 };
 
+void testFlatPages() {
+    using opensu::library::FlatPages;
+    const std::vector<Game> games = library();
+    PlayerFolders folders;
+    const std::string coop = folders.create("Co-op").value();
+    const std::string couch = folders.create("Couch", coop).value();
+    folders.add(coop, opensu::library::gameSlot(games, games.front()));
+    folders.add(couch, opensu::library::gameSlot(games, games.front()));
+    folders.add(couch, opensu::library::gameSlot(games, games.at(4)));
+    const auto foldersOn = [](const std::vector<ShelfItem>& shelf) {
+        return std::ranges::count_if(shelf, [](const ShelfItem& item) {
+            return opensu::library::folderOf(item).has_value();
+        });
+    };
+    const auto gamesOn = [](const std::vector<ShelfItem>& shelf) {
+        return static_cast<std::size_t>(std::ranges::count_if(shelf, [](const ShelfItem& item) {
+            return std::holds_alternative<Game>(item);
+        }));
+    };
+
+    ShelfBrowser browser;
+    (void)browser.cycle(1);
+    FlatPages flat;
+    flat.toggle("library");
+    const std::vector<ShelfItem> all =
+        browser.shelf(games, allReady(), oneAdd(), {}, folders, flat);
+    expect(browser.page() == "library" && browser.hasFolders() && foldersOn(all) == 0 &&
+               gamesOn(all) == everyGameShelf(games).size(),
+           "Library flat is every game once, with no folder");
+    expect(std::holds_alternative<opensu::library::AddTile>(all.back()),
+           "the tiles that are no folder follow the games");
+
+    browser.open(opensu::library::FolderTile{.id = coop}, 0);
+    expect(foldersOn(browser.shelf(games, allReady(), oneAdd(), {}, folders, flat)) == 1,
+           "a folder inside a flat page keeps its own folders");
+    flat.toggle("folder:" + coop);
+    expect(gamesOn(browser.shelf(games, allReady(), oneAdd(), {}, folders, flat)) == 2 &&
+               browser.page() == "folder:" + coop,
+           "flat, a folder lists its subfolders' games with its own, each once");
+    flat.toggle("folder:" + coop);
+    expect(foldersOn(browser.shelf(games, allReady(), oneAdd(), {}, folders, flat)) == 1,
+           "and the folders come back");
+}
+
 void testLoadingLauncher() {
     const std::vector<SourceStatus> sources{{Source::Steam, Availability::Ready, {}},
                                             {Source::Epic, Availability::Loading, {}}};
@@ -776,6 +820,7 @@ int main() try {
         testCycling();
         testFolders();
         testPlayerFolders();
+        testFlatPages();
         testTagFolders();
         testLoadingLauncher();
         testCatalogStatuses();

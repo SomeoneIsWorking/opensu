@@ -17,8 +17,9 @@ mouse there too; on Android that strip is kept from the Back gesture).
 | D-pad or left stick | arrows | Move focus; Up or Down past a list's end goes round to its other end; A opens a choice's list |
 | A | Enter, Space, click | Open a game's details page; Play, Install, change a ROM's emulator or Hide from there |
 | B | Escape | Back; on Home with nothing to go back to, the Guide menu |
-| X | F | The page's layout, sort and filters in a panel at the right edge (the Layout prompt in the bottom-left corner too); its last row refreshes the library |
-| Select or Start | Tab, E, Menu key, Shift+F10, right click | The focused tile's menu |
+| X | F | On a page with folders, shows it flat: every game in its folders, at any depth, listed once with the page's own (the Flat prompt in the bottom-left corner too); again brings the folders back. Each page keeps its choice |
+| Select | Tab | The page's layout, sort and filters in a panel at the right edge (the Layout prompt too); its last row refreshes the library |
+| Start | E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
 | Guide | Shift+Tab | The Guide menu: Home, Library, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
@@ -61,7 +62,7 @@ add tiles (Add a game, Add a ROM folder, Set up <integration>), All games and on
 - **Add to Home** puts any game on Home (a ROM, a game not installed yet, a game on another openSU
   on the LAN) or a console you took off. **Remove from Home** takes it off again, an installed game
   or a console too; its place in Library stays. A console opens its ROMs from Home as it does in
-  Library. Both are in the tile's menu (Select or a right click) and on a game's details page.
+  Library. Both are in the tile's menu (Start or a right click) and on a game's details page.
 - Consoles come first, in Library's order, then the games in the sort Quick settings picks
   (Recently played by default: installed first, then the latest played, then by name).
 - A hidden game stays off Home whatever you chose; the Sort and Show filters narrow Home too.

@@ -294,10 +294,12 @@ void testState() {
     shell.state.section = "library";
     shell.state.libraryMode = "carousel";
     shell.state.shelf = "ps2";
+    shell.state.shelfFlat = true;
     Response library = channel.handle(get);
     expect(contains(library.body, "\"section\":\"library\"") &&
                contains(library.body, "\"libraryMode\":\"carousel\"") &&
-               contains(library.body, "\"shelf\":\"ps2\""),
+               contains(library.body, "\"shelf\":\"ps2\"") &&
+               contains(library.body, "\"shelfFlat\":true"),
            "the state follows the shell");
 
     expect(contains(fresh.body, "\"pointing\":false"), "a fresh shell follows no pointer");

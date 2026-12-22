@@ -53,8 +53,8 @@ void ShelfPanelScreen::paintBackdrop(tk::Painter& painter, const gpu2d::Rect& vi
 }
 
 bool ShelfPanelScreen::act(tk::Action action, tk::ActContext& context) {
-    // X opened it, and closes it again.
-    if (action == tk::Action::Secondary || action == tk::Action::Menu) {
+    // Select opened it, and closes it again.
+    if (action == tk::Action::Options || action == tk::Action::Menu) {
         context.pop();
         return true;
     }

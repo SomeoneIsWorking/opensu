@@ -224,16 +224,53 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
 [[nodiscard]] std::vector<ShelfItem>
 folderShelf(const std::vector<Game>& games, const PlayerFolders& folders, const Folder& folder);
 
+/// `shelf` flat: every game on it and in its folders, at any depth, once as its title, in `games`'
+/// order, then its tiles that open no folder. A game shows as its preferred copy among those found.
+/// The games of an openSU that is offline show only where there are no others.
+[[nodiscard]] std::vector<ShelfItem> flatShelf(const std::vector<Game>& games,
+                                               const PlayerFolders& folders,
+                                               std::vector<ShelfItem> shelf);
+
+/// The pages the player shows flat, each by its tab's or its open folder's key.
+class FlatPages {
+  public:
+    FlatPages() = default;
+    explicit FlatPages(std::vector<std::string> keys);
+
+    [[nodiscard]] bool contains(std::string_view page) const;
+    /// Shows `page` flat, or with its folders when it was flat.
+    void toggle(const std::string& page);
+    /// The keys, sorted, as the settings file keeps them.
+    [[nodiscard]] const std::vector<std::string>& keys() const noexcept {
+        return keys_;
+    }
+
+    bool operator==(const FlatPages&) const = default;
+
+  private:
+    std::vector<std::string> keys_;
+};
+
 /// Which shelf the grid shows: a tab's, or a folder's inside it; the player's folders nest, so
 /// folders open one inside another.
 class ShelfBrowser {
   public:
     /// The shelf for the current place. A console or launcher that has emptied, or a player's
     /// folder that was deleted, returns to the shelf it was opened from, to the slot it was entered
-    /// from (`takeReturn`); a player's folder that empties stays open.
+    /// from (`takeReturn`); a player's folder that empties stays open. A page of `flat` shows as
+    /// `flatShelf` makes it.
     [[nodiscard]] std::vector<ShelfItem>
     shelf(const std::vector<Game>& games, const std::vector<SourceStatus>& sources,
-          const std::vector<AddTile>& adds, const HomeChoices& home, const PlayerFolders& folders);
+          const std::vector<AddTile>& adds, const HomeChoices& home, const PlayerFolders& folders,
+          const FlatPages& flat = {});
+
+    /// The page `shelf` last showed, as `FlatPages` keeps it: the innermost open folder's key, else
+    /// the tab's.
+    [[nodiscard]] std::string page() const;
+    /// Whether that page has folders, shown or flattened: whether showing it flat changes it.
+    [[nodiscard]] bool hasFolders() const noexcept {
+        return hasFolders_;
+    }
 
     /// The slot to focus in the section an emptied folder returned to, once; nothing when none
     /// did since the last call.
@@ -300,6 +337,13 @@ class ShelfBrowser {
     }
 
   private:
+    /// The current place's own shelf, its folders as tiles.
+    [[nodiscard]] std::vector<ShelfItem> foldedShelf(const std::vector<Game>& games,
+                                                     const std::vector<SourceStatus>& sources,
+                                                     const std::vector<AddTile>& adds,
+                                                     const HomeChoices& home,
+                                                     const PlayerFolders& folders);
+
     struct Opened {
         Folder folder;
         /// The focus it was entered from, in the shelf it was opened from.
@@ -312,6 +356,7 @@ class ShelfBrowser {
     std::optional<std::size_t> returned_;
     /// Where each tab was left, by its key.
     std::map<std::string, std::size_t> left_;
+    bool hasFolders_{false};
 };
 
 } // namespace opensu::library

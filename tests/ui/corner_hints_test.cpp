@@ -31,12 +31,15 @@ void searchAndOptions() {
     expect((opensu::ui::startPrompts(HintContext{.search = true, .pad = true}) ==
             std::vector<Prompt>{{"Y", "Search", Button::Y}}),
            "with a pad Y names the search");
-    expect((opensu::ui::startPrompts(HintContext{.search = true, .layout = true, .pad = true}) ==
-            std::vector<Prompt>{{"Y", "Search", Button::Y}, {"X", "Layout", Button::X}}),
-           "Layout follows Search, X with a pad");
-    expect((opensu::ui::startPrompts(HintContext{.layout = true}) ==
-            std::vector<Prompt>{{"X", "Layout", Button::X}}),
-           "off a pad too the prompt is X's, which a keyboard's cap names by its key");
+    expect((opensu::ui::startPrompts(
+                HintContext{.search = true, .layout = true, .flatten = true, .pad = true}) ==
+            std::vector<Prompt>{{"Y", "Search", Button::Y},
+                                {"X", "Flat", Button::X},
+                                {"-", "Layout", Button::Select}}),
+           "a page with folders offers the flat view between Search and Layout");
+    expect((opensu::ui::startPrompts(HintContext{.flatten = true, .flat = true}) ==
+            std::vector<Prompt>{{"X", "Folders", Button::X}}),
+           "shown flat, X brings the folders back");
 }
 
 void endCorner() {

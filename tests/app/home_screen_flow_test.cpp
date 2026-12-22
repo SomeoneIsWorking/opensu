@@ -108,7 +108,14 @@ struct Rig {
                                                      (grid.focusedFolder() ? "open " : "details ") +
                                                      grid.focusedTitle());
                                              },
-                                         .layout = {},
+                                         .flatten =
+                                             [this] {
+                                                 calls.emplace_back("flatten");
+                                             },
+                                         .layout =
+                                             [this] {
+                                                 calls.emplace_back("layout");
+                                             },
                                          .options =
                                              [this] {
                                                  calls.push_back("menu " + grid.focusedTitle());
@@ -226,10 +233,12 @@ void aAndYReachTheHooks() {
     expect(rig.last() == "details " + game, "A on a game opens its details");
     rig.ui.navigator.act(Action::Tertiary);
     expect(rig.last() == "search", "Y opens the search");
-    rig.ui.navigator.act(Action::Options);
-    expect(rig.last() == "menu " + game, "Select asks for its menu");
     rig.ui.navigator.act(Action::Menu);
-    expect(rig.last() == "menu " + game, "and so does Start");
+    expect(rig.last() == "menu " + game, "Start asks for its menu");
+    rig.ui.navigator.act(Action::Options);
+    expect(rig.last() == "layout", "Select opens the page's layout");
+    rig.ui.navigator.act(Action::Secondary);
+    expect(rig.last() == "flatten", "X shows the page without its folders");
     rig.ui.navigator.act(Action::Back);
     expect(rig.last() == "back" && rig.ui.navigator.atRoot(), "Back backs out, staying on Home");
 }

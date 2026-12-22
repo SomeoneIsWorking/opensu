@@ -107,8 +107,8 @@ struct Settings {
     /// How large Library's tiles are, 1 to 20 (iiSU `xmbIconSizeLevel`).
     int iconSize{defaultIconSize};
 
-    /// The sort, installed-only and source filters. The search text and the hidden-only filter
-    /// are for one run and are not kept.
+    /// The sort, installed-only and source filters, and the pages shown flat. The search text and
+    /// the hidden-only filter are for one run and are not kept.
     library::ViewOptions view;
 
     /// The games the player hid.

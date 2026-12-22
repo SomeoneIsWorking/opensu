@@ -278,8 +278,10 @@ class ShellApp final {
     /// Opens the Downloads page in place of any other page.
     /// Opens Downloads, on game or download `key`'s row when it has one.
     void openDownloads(const std::string& key = {});
-    /// Opens the page's layout, sort and filters over the shelf, as X on Home does.
+    /// Opens the page's layout, sort and filters over the shelf, as Select on Home does.
     void openShelfPanel();
+    /// Shows the page without its folders, or with them again; the game in focus stays in focus.
+    void toggleFlat();
     /// Opens the on-screen keyboard over the game running here, typing into it; refused with a
     /// toast saying why where it cannot.
     void openGameKeyboard();

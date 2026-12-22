@@ -1,7 +1,7 @@
 ---
 id: 397
 title: X shows the library flat; the Layout panel moves to Select
-status: planned
+status: in-progress
 created: 2026-12-22
 ---
 
@@ -26,6 +26,12 @@ menu (`docs/guide/controls.md`), so Start keeps the menu and Select is free.
 - X keeps its other meanings elsewhere (forget a device, the keyboard, the browser). On the keyboard, F goes with the
   flat view; the Layout panel needs a key of its own.
 - The guide, the prompts and the button hints change in the same commit (`interface_input`, `corner_hints`).
+
+## Progress
+
+Built 2026-12-22: `library::flatShelf` and `FlatPages` (the pages kept flat, `flatPages` in `settings.json`),
+`ShellApp::toggleFlat`, and the prompts. On the keyboard Tab is Select, so Tab opens Layout; the Menu key and Shift+F10
+go with Start. Tiles that open no folder (Giveaways, Add) stay, after the games.
 
 ## Done when
 

@@ -715,10 +715,81 @@ std::vector<ShelfItem> folderShelf(const std::vector<Game>& games, const PlayerF
     return std::visit(Visitor{games, folders}, folder);
 }
 
+std::vector<ShelfItem> flatShelf(const std::vector<Game>& games, const PlayerFolders& folders,
+                                 std::vector<ShelfItem> shelf) {
+    std::unordered_set<std::string> found;
+    std::vector<ShelfItem> others;
+    // `shelf` grows by what each folder on it holds; a folder never holds itself.
+    for (std::size_t at = 0; at < shelf.size(); ++at) {
+        if (const auto* game = std::get_if<Game>(&shelf[at])) {
+            found.insert(game->id);
+        } else if (const std::optional<Folder> folder = folderOf(shelf[at])) {
+            std::ranges::move(folderShelf(games, folders, *folder), std::back_inserter(shelf));
+        } else {
+            others.push_back(std::move(shelf[at]));
+        }
+    }
+    std::vector<ShelfItem> flat;
+    for (const Title& title : gameTitles(games)) {
+        const auto copy = std::ranges::find_if(title.copies, [&found](const Game* each) {
+            return found.contains(each->id);
+        });
+        if (copy != title.copies.end()) {
+            flat.emplace_back(entry(title, **copy));
+        }
+    }
+    if (flat.empty()) {
+        std::ranges::copy_if(games, std::back_inserter(flat), [&found](const Game& game) {
+            return found.contains(game.id);
+        });
+    }
+    std::ranges::move(others, std::back_inserter(flat));
+    return flat;
+}
+
+FlatPages::FlatPages(std::vector<std::string> keys) : keys_{std::move(keys)} {
+    std::ranges::sort(keys_);
+    const auto repeated = std::ranges::unique(keys_);
+    keys_.erase(repeated.begin(), repeated.end());
+}
+
+bool FlatPages::contains(std::string_view page) const {
+    return std::ranges::binary_search(keys_, page);
+}
+
+void FlatPages::toggle(const std::string& page) {
+    const auto at = std::ranges::lower_bound(keys_, page);
+    if (at != keys_.end() && *at == page) {
+        keys_.erase(at);
+    } else {
+        keys_.insert(at, page);
+    }
+}
+
+std::string ShelfBrowser::page() const {
+    return open_.empty() ? key(tab()) : key(open_.back().folder);
+}
+
 std::vector<ShelfItem> ShelfBrowser::shelf(const std::vector<Game>& games,
                                            const std::vector<SourceStatus>& sources,
                                            const std::vector<AddTile>& adds,
-                                           const HomeChoices& home, const PlayerFolders& folders) {
+                                           const HomeChoices& home, const PlayerFolders& folders,
+                                           const FlatPages& flat) {
+    std::vector<ShelfItem> shelf = foldedShelf(games, sources, adds, home, folders);
+    hasFolders_ = std::ranges::any_of(shelf, [](const ShelfItem& item) {
+        return folderOf(item).has_value();
+    });
+    if (hasFolders_ && flat.contains(page())) {
+        return flatShelf(games, folders, std::move(shelf));
+    }
+    return shelf;
+}
+
+std::vector<ShelfItem> ShelfBrowser::foldedShelf(const std::vector<Game>& games,
+                                                 const std::vector<SourceStatus>& sources,
+                                                 const std::vector<AddTile>& adds,
+                                                 const HomeChoices& home,
+                                                 const PlayerFolders& folders) {
     // A folder that stops being a tab while it shows leaves Library showing.
     if (sections_.setFolders(folders.tabs())) {
         open_.clear();

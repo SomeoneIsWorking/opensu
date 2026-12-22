@@ -112,6 +112,8 @@ struct ShellSnapshot {
     std::size_t iconSize{9};
     /// The open folder's key, else the section's.
     std::string shelf{"home"};
+    /// Whether it shows without its folders.
+    bool shelfFlat{false};
     std::string status;
     std::string toast;
     bool toastIsError{false};

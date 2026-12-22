@@ -330,8 +330,9 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
     LibraryView view = applyOptions(games, sources, options, hidden);
     view.adds = adds;
     std::vector<ShelfItem> shelf =
-        options.search.empty() ? browser.shelf(view.games, view.sources, view.adds, home, folders)
-                               : searchShelf(view, folders, options.search);
+        options.search.empty()
+            ? browser.shelf(view.games, view.sources, view.adds, home, folders, options.flat)
+            : searchShelf(view, folders, options.search);
     const TitleCopies titles{games};
     if (options.search.empty() && browser.section() == Section::Home && !browser.folder()) {
         leadHome(shelf, games, titles, running);
