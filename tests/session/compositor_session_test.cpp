@@ -22,6 +22,7 @@
 
 #include "launch/command.hpp"
 #include "launch/process_launcher.hpp"
+#include "support/no_core_dumps.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -276,6 +277,7 @@ void testRestartBudgetWindow() {
 } // namespace
 
 int main() try {
+    opensu::test::leaveNoCoreDumps();
     fs::create_directories(OPENSU_TEST_SCRATCH);
     testRunPassesArgumentsAndStopsLeftovers();
     testLoginSessionIsTopLevel();

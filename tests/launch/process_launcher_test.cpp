@@ -1,5 +1,6 @@
 // The process launcher, against real processes in real systemd scopes and under keepers.
 #include "launch/process_launcher.hpp"
+#include "support/no_core_dumps.hpp"
 #include "support/test_main.hpp"
 
 #include <chrono>
@@ -193,7 +194,7 @@ void checkKeeper(const fs::path& scratch) {
         return instance.exitStatus();
     };
     expect(endedWith("exit 7") == 7, "a game's exit code comes back as given");
-    expect(endedWith("ulimit -c 0; kill -SEGV $$") == 128 + SIGSEGV,
+    expect(endedWith("kill -SEGV $$") == 128 + SIGSEGV,
            "a game's crash comes back as 128 plus its signal");
     {
         ProcessLauncher instance{Containment::keeper};
@@ -395,6 +396,7 @@ void checkLauncher(Containment containment, const fs::path& scratch) {
 } // namespace
 
 int main(int argc, char** argv) try {
+    opensu::test::leaveNoCoreDumps();
     if (argc == 3 && std::string_view{argv[1]} == "parent") {
         return standInParent(argv[2]);
     }

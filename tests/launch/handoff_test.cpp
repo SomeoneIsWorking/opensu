@@ -19,6 +19,7 @@
 #include "launch/shared_sessions.hpp"
 #include "launch/steam_gate.hpp"
 #include "support/fake_steam_gate.hpp"
+#include "support/no_core_dumps.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -496,7 +497,7 @@ void testExitStatusIsReported() {
                     opensu::launch::chooseContainment(),
                     {}};
     Handoff::Run run{handoff};
-    const Game crashing = launchScript("segv", "ulimit -c 0\nsleep 1\nkill -SEGV $$\n");
+    const Game crashing = launchScript("segv", "sleep 1\nkill -SEGV $$\n");
     Shell crashed;
     std::future<Outcome> pending = startOnWorker(handoff, run, crashing, crashed);
     expect(awaitStart(pending, "a crashing game ends").ok, "a crash is not a launch failure");
@@ -1744,6 +1745,7 @@ void testTerminatedHintMatchesAWholeArgument() {
 } // namespace
 
 int main() {
+    opensu::test::leaveNoCoreDumps();
     testTerminatedHintMatchesAWholeArgument();
     testStartBlocksUntilTheGameIsOver();
     testFumaroleGameRunsWithoutSteam();

@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "host/runner.hpp"
+#include "support/no_core_dumps.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
 
@@ -96,6 +97,7 @@ void aSessionThatRanAWhileIsLeftAlone() {
 } // namespace
 
 int main() try {
+    opensu::test::leaveNoCoreDumps();
     fs::create_directories(OPENSU_TEST_SCRATCH);
     aFailingGamescopeHandsTheLoginBack();
     aMissingGamescopeHandsTheLoginBack();

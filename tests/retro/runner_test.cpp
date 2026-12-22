@@ -23,13 +23,13 @@
 #include <libretro.h>
 #include <nlohmann/json.hpp>
 #include <png.h>
-#include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include "check.hpp"
 #include "lucent/http_client.h"
 #include "scratch_dir.hpp"
+#include "support/no_core_dumps.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -53,9 +53,7 @@ pid_t spawn(const std::vector<std::string>& args, const std::filesystem::path& c
     argv.push_back(nullptr);
     const pid_t child = fork();
     if (child == 0) {
-        // The crashing core must not leave a core dump behind.
-        const rlimit none{0, 0};
-        setrlimit(RLIMIT_CORE, &none);
+        opensu::test::leaveNoCoreDumps();
         if (control.empty()) {
             unsetenv("OPENSU_RETRO_CONTROL");
         } else {
