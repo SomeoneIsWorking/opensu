@@ -231,7 +231,8 @@ def require_own_tree(cmake_dir: Path) -> None:
     """Refuse a tree configured from another checkout, whose build, lint and tests are not this
     checkout's."""
     source = configured_source(cmake_dir)
-    if source is not None and source != REPO:
+    # A container may show one checkout at two paths, neither a link (/home and /var/home).
+    if source is not None and not (source.is_dir() and source.samefile(REPO)):
         raise RuntimeError(f"{cmake_dir} is configured from {source}, not from {REPO}")
 
 

@@ -1,7 +1,7 @@
 ---
 id: 419
 title: Button mapping does not open from Game settings over a running game
-status: investigating
+status: resolved
 symptom: Guide, Game settings, Controls, Button mapping; A does nothing
 state_items: []
 tags: [guide, mapping, settings]
@@ -21,4 +21,5 @@ press was dropped. The rows under Compatibility had the same fault.
 Fix: the panel's rows look their game up in the library (`DetailsController::Hooks::owned`). The details page
 still goes by the grid, since it closes with its tile. `details_page_flow_test` covers it.
 
-Left: show it in the running product.
+Shown 2026-12-22 on Fedora (0.7.2-549, hidden, a small own game running, Library at its folders): A on Button
+mapping opens the mapping board over the game.
