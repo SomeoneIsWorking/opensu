@@ -115,6 +115,18 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   ends that Wine and holds the next one (`library/wine.cpp:ownBuildSession`).
   Seen after it: in the start that takes over, Wine opens a virtual Xbox 360 pad and its buttons skip
   Flashback's film and go through its menus to a new game.
-- Still open: times against umu in turns on a quiet machine, a GOG start through gogdl
+- 2026-12-23, Fedora: Play to Flashback's first window, twelve starts in one copy of the prefix, two of each
+  runner in turn. Nothing else of the build queue ran, but the machine was not quiet (load 13 to 21):
+
+  | Start | openSU's own Wine | GE-Proton through umu |
+  |---|---|---|
+  | settled | 7.4, 5.9, 6.5 s | 19.6, 10.5, 33.8 s |
+  | the first after the other runner | 31.8, 34.5, 48.3 s | 16.6, 19.7, 14.0 s |
+
+  Taking a prefix over is the one start where the own build is slower: Wine sets the whole prefix up and boots
+  again.
+- The same day the pad started a new game and reached the first level's tutorial in the start that took the
+  prefix over, with sound. Walking in the level was not shown.
+- Still open: times on a quiet machine, a GOG start through gogdl
   since the takeover was written, the first source build, 32-bit games in a prefix taken over, fumarole,
   publishing the repository and its release.
