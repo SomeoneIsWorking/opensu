@@ -5,13 +5,17 @@
 #include <fstream>
 #include <initializer_list>
 #include <system_error>
+#include <thread>
 
 #include "fileio/atomic_write.hpp"
 #include "fileio/host_path.hpp"
+#include "game_fixes.hpp"
 #include "ge_proton.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lutris_wine.hpp"
+#include "proton_prefix.hpp"
+#include "shell_word.hpp"
 
 namespace opensu::library::wine {
 namespace {
@@ -20,7 +24,9 @@ namespace fs = std::filesystem;
 
 constexpr const char* sharedPrefixName = "wine-prefix";
 constexpr const char* ownPrefixesName = "wine-prefixes";
-/// umu looks a game's fixes up by id; openSU knows none, so every game gets the default.
+constexpr std::string_view ownBuildName = "wine-opensu-";
+/// What comes before the Steam app id in a GAMEID.
+constexpr std::string_view umuIdPrefix = "umu-";
 
 /// The Wine binary inside Proton build `dir`: `files/bin/wine`, older builds `dist/bin/wine`.
 fs::path protonWine(const fs::path& dir) {
@@ -77,42 +83,70 @@ std::optional<SharedSession> prefixSession(const Runner& runner, const fs::path&
         .environment = std::move(environment)};
 }
 
-/// The line the Proton session's holder prints once Wine is up in its prefix.
-constexpr std::string_view protonSessionReady = "openSU-session-ready";
+/// The line a session's holder prints once Wine is up in its prefix.
+constexpr std::string_view sessionReady = "openSU-session-ready";
 
-/// The Proton session's holder in `prefix`: a script Wine's `cscript` runs, which says the session
-/// is up and sleeps for good; Proton booted the prefix before it runs. Windows programs under
-/// umu-run get no stdin, so nothing that waits on input can hold it.
-fs::path protonHolder(const fs::path& prefix) {
+/// The session's holder in `prefix`: a script Wine's `cscript` runs, which says the session is up
+/// and sleeps for good; the prefix is booted before it runs. Windows programs under umu-run get no
+/// stdin, so nothing that waits on input can hold it.
+fs::path sessionHolder(const fs::path& prefix) {
     return prefix / "opensu-session.js";
 }
 
-/// Writes `protonHolder(prefix)`; false with `error` when it cannot.
-bool writeProtonHolder(const fs::path& prefix, std::string& error) {
-    const std::string script = "WScript.Echo(\"" + std::string{protonSessionReady} +
+/// Writes `sessionHolder(prefix)`; false with `error` when it cannot.
+bool writeSessionHolder(const fs::path& prefix, std::string& error) {
+    const std::string script = "WScript.Echo(\"" + std::string{sessionReady} +
                                "\");\n"
                                "for (;;) WScript.Sleep(2147483647);\n";
-    return fileio::writeWhole(protonHolder(prefix), script, error);
+    return fileio::writeWhole(sessionHolder(prefix), script, error);
 }
 
-/// Proton `runner`'s session in `prefix` through `umuRun`, the shape of fumarole's: the holder
-/// (`protonHolder`) keeps a container whose wineserver, services and desktop the games' umu-run
-/// join; up once it prints `protonSessionReady` to the file the start watches. Ended by the
-/// build's own `wineserver -k` after the last game.
+/// `runner`'s session in `prefix`, held by a program `launcher` starts in `environment`: the holder
+/// keeps the wineserver, services and desktop the games there join; up once it prints
+/// `sessionReady` to the file the start watches. Ended by the build's own `wineserver -k` after the
+/// last game.
+SharedSession heldSession(const Runner& runner, const fs::path& prefix, const fs::path& launcher,
+                          std::vector<std::string> environment) {
+    return SharedSession{.key = prefix.string(),
+                         .start = {"/bin/sh", "-c",
+                                   R"(: >"$1" && { "$0" cscript //nologo "$2" >"$1" 2>&1 & }
+until grep -q "^$3" "$1"; do kill -0 $! 2>/dev/null || exit 1; sleep 0.05; done)",
+                                   launcher.string(), (prefix / "opensu-session.log").string(),
+                                   fileio::pathInWine(sessionHolder(prefix)),
+                                   std::string{sessionReady}},
+                         .stop = {(runner.wine.parent_path() / "wineserver").string(), "-k"},
+                         .environment = std::move(environment)};
+}
+
+/// Proton `runner`'s session, in a container the games' umu-run join.
 SharedSession protonSession(const Runner& runner, const fs::path& prefix, const fs::path& umuRun,
                             const fs::path& dataDir) {
     std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
     std::ranges::move(protonEnvironment(runner, dataDir, "", umu::unknownGameId),
                       std::back_inserter(environment));
-    return SharedSession{.key = prefix.string(),
-                         .start = {"/bin/sh", "-c",
-                                   R"(: >"$1" && { "$0" cscript //nologo "$2" >"$1" 2>&1 & }
-until grep -q "^$3" "$1"; do kill -0 $! 2>/dev/null || exit 1; sleep 0.2; done)",
-                                   umuRun.string(), (prefix / "opensu-session.log").string(),
-                                   fileio::pathInWine(protonHolder(prefix)),
-                                   std::string{protonSessionReady}},
-                         .stop = {(runner.wine.parent_path() / "wineserver").string(), "-k"},
-                         .environment = std::move(environment)};
+    return heldSession(runner, prefix, umuRun, std::move(environment));
+}
+
+/// openSU's own Wine build's session, which takes the prefix over from Proton first.
+SharedSession ownBuildSession(const Runner& runner, const fs::path& prefix) {
+    SharedSession session =
+        heldSession(runner, prefix, runner.wine, {"WINEPREFIX=" + prefix.string()});
+    session.ready = [](const std::string& place, std::string& failure) {
+        return proton_prefix::adopt(place, failure);
+    };
+    return session;
+}
+
+/// What plain Wine `runner` gets beside the prefix for the game of `gameId`. Proton's Wine, which
+/// openSU's own build is, finds its fixes for a game by these two.
+std::vector<std::string> plainEnvironment(const Runner& runner, std::string_view gameId) {
+    std::vector<std::string> environment = missingAddOns(runner);
+    if (isOwnBuild(runner.wine) && gameId != umu::unknownGameId &&
+        gameId.starts_with(umuIdPrefix)) {
+        const std::string app{gameId.substr(umuIdPrefix.size())};
+        environment.insert(environment.end(), {"SteamAppId=" + app, "SteamGameId=" + app});
+    }
+    return environment;
 }
 
 template <typename Accept>
@@ -131,8 +165,10 @@ std::vector<Runner> buildsIn(const fs::path& parent, Origin origin, Accept accep
                 Runner{.name = name, .wine = std::move(binary), .proton = build, .origin = origin});
         } else if (std::error_code ec; (origin == Origin::Lutris || origin == Origin::OpenSU) &&
                                        fs::is_regular_file(entry.path() / "bin" / "wine", ec)) {
-            runners.push_back(
-                Runner{.name = name, .wine = entry.path() / "bin" / "wine", .origin = origin});
+            runners.push_back(Runner{
+                .name = name,
+                .wine = entry.path() / "bin" / "wine",
+                .origin = isOwnBuild(entry.path() / "bin" / "wine") ? Origin::OpenSUWine : origin});
         }
     }
     return runners;
@@ -182,32 +218,6 @@ std::string_view umuStore(Source source) {
     return source == Source::Gog ? "gog" : "egs";
 }
 
-/// `word` as one word for a POSIX shell, which is how gogdl and legendary split `--wrapper`.
-std::string shellWord(const std::string& word) {
-    std::string quoted = "'";
-    for (const char c : word) {
-        if (c == '\'') {
-            quoted += "'\\''";
-        } else {
-            quoted += c;
-        }
-    }
-    return quoted + "'";
-}
-
-/// The Proton build that last set up `prefix`, from the library folder Proton's `config_info` names
-/// on its third line (`<build>/files/lib/`); empty when no Proton build did.
-fs::path lastProton(const fs::path& prefix) {
-    std::ifstream info{prefix / "config_info"};
-    std::string libraries;
-    for (int line = 0; line < 3; ++line) {
-        if (!std::getline(info, libraries)) {
-            return {};
-        }
-    }
-    return (fs::path{libraries} / "").parent_path().parent_path().parent_path();
-}
-
 /// Whether `a` and `b` are one folder, through any link on the way (`/home` to `/var/home`).
 bool sameFolder(const fs::path& a, const fs::path& b) {
     std::error_code error;
@@ -243,17 +253,45 @@ std::optional<SharedSession> sessionOf(const Game& game, const Runner& runner, c
                                        std::string& failure) {
     // Another build than `runner` here is one whose update the start waits for.
     lucent::info("wine", "the session of {} runs under {}; Proton build that last set it up: {}",
-                 prefix.string(), runner.name, lastProton(prefix).filename().string());
+                 prefix.string(), runner.name,
+                 proton_prefix::lastBuild(prefix).filename().string());
     if (game.fromFumarole) {
         return fumaroleSession(game, runner, choice, gameId);
     }
-    if (runner.proton.empty()) {
+    if (runner.proton.empty() && !isOwnBuild(runner.wine)) {
         return prefixSession(runner, prefix);
     }
-    if (!writeProtonHolder(prefix, failure)) {
+    if (!writeSessionHolder(prefix, failure)) {
         return std::nullopt;
     }
+    if (runner.proton.empty()) {
+        return ownBuildSession(runner, prefix);
+    }
     return protonSession(runner, prefix, choice.umuRun, choice.dataDir);
+}
+
+/// Gives `game`'s launch the fix openSU's own build `runner` has for `gameId`: its arguments, and
+/// the prefix's part to the session it starts in. What its environment gets.
+std::vector<std::string> applyFix(Game& game, const Runner& runner, const fs::path& prefix,
+                                  std::string_view gameId) {
+    if (!isOwnBuild(runner.wine)) {
+        return {};
+    }
+    const fs::path root = runner.wine.parent_path().parent_path();
+    const std::string_view store = isGameStore(game.source) ? umuStore(game.source) : "";
+    game_fixes::Fix fix =
+        game_fixes::read(root, store, gameId, std::thread::hardware_concurrency());
+    std::ranges::move(fix.arguments, std::back_inserter(game.launch.args));
+    std::string failure;
+    if (game.launch.shared && !game_fixes::applyOnce(root, prefix, gameId, fix.setup,
+                                                     game.launch.shared->once, failure)) {
+        lucent::warn("wine", "the fix of {} is not put in its prefix: {}", game.title, failure);
+    }
+    for (const std::string& left : fix.left) {
+        lucent::warn("wine", "the fix of {} asks for what openSU does not do: {}", game.title,
+                     left);
+    }
+    return std::move(fix.environment);
 }
 
 /// Whether openSU runs `game` under Wine: a Windows GOG or Epic install, an added `.exe` or a
@@ -266,11 +304,6 @@ bool runsUnderWine(const Game& game) {
 bool hasEntry(const fs::path& path) {
     std::error_code error;
     return fs::exists(fs::symlink_status(path, error));
-}
-
-/// umu gives a prefix Proton runs in a `pfx` link to itself.
-bool isProtonPrefix(const fs::path& prefix) {
-    return hasEntry(prefix / "pfx");
 }
 
 /// The game of `games` that says which runner `prefix` is for: the first there with no pin of its
@@ -293,7 +326,14 @@ const Game* gameIn(const fs::path& prefix, const std::vector<Game>& games, const
 
 } // namespace
 
+bool isOwnBuild(const fs::path& wine) {
+    return wine.parent_path().parent_path().filename().string().starts_with(ownBuildName);
+}
+
 std::string displayName(std::string_view name) {
+    if (name.starts_with(ownBuildName)) {
+        return OPENSU_DISPLAY_NAME " Wine " + std::string{name.substr(ownBuildName.size())};
+    }
     for (const std::string_view cpu : {"-x86_64", "-aarch64"}) {
         if (name.ends_with(cpu)) {
             name.remove_suffix(cpu.size());
@@ -449,14 +489,20 @@ fs::path pickOf(const Choice& choice, const std::string& gameId) {
 }
 
 std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId) {
-    if (const fs::path picked = pickOf(choice, gameId); !picked.empty()) {
+    const fs::path picked = pickOf(choice, gameId);
+    const bool steam = gameId.starts_with(key(Source::Steam) + ":");
+    if (!picked.empty() && !(steam && isOwnBuild(picked))) {
         const Reason reason = choice.pins.contains(gameId) ? Reason::Pinned : Reason::Picked;
         if (const auto found = std::ranges::find(choice.found, picked, &Runner::wine);
             found != choice.found.end()) {
             return Resolved{.runner = *found, .reason = reason};
         }
         return Resolved{
-            .runner = Runner{.name = picked.string(), .wine = picked, .proton = protonOf(picked)},
+            .runner = Runner{.name = isOwnBuild(picked)
+                                         ? picked.parent_path().parent_path().filename().string()
+                                         : picked.string(),
+                             .wine = picked,
+                             .proton = protonOf(picked)},
             .reason = reason};
     }
     if (std::optional<Resolved> ours = firstOf(choice, {Origin::OpenSU}, Reason::OpenSUGeProton)) {
@@ -488,7 +534,7 @@ Invocation invocationOf(const Runner& runner, const fs::path& prefix, const fs::
                         const fs::path& dataDir, std::string_view store, std::string_view gameId) {
     if (runner.proton.empty()) {
         std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
-        std::ranges::move(missingAddOns(runner), std::back_inserter(environment));
+        std::ranges::move(plainEnvironment(runner, gameId), std::back_inserter(environment));
         return Invocation{.command = {runner.wine.string()}, .environment = std::move(environment)};
     }
     std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
@@ -507,11 +553,13 @@ fs::path plainWinePrefix(const fs::path& prefix) {
 
 ReadyPrefix readyPrefix(const fs::path& prefix, const Runner& runner) {
     const bool proton = !runner.proton.empty();
-    const bool madeByProton = isProtonPrefix(prefix);
+    const bool madeByProton = proton_prefix::made(prefix);
+    // A prefix openSU's own build runs in is its own, whoever made it.
+    const bool stays = proton || isOwnBuild(runner.wine);
     const fs::path into = proton ? wineSavesCopy(prefix) : plainWinePrefix(prefix);
     const bool copy = proton ? hasEntry(prefix / "system.reg") && !madeByProton && !hasEntry(into)
-                             : madeByProton && !hasEntry(into / "drive_c" / "users");
-    const fs::path runsIn = proton || !madeByProton ? prefix : into;
+                             : !stays && madeByProton && !hasEntry(into / "drive_c" / "users");
+    const fs::path runsIn = stays || !madeByProton ? prefix : into;
     std::error_code error;
     fs::create_directories(runsIn, error);
     if (copy && !error) {
@@ -604,6 +652,8 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
                                 invocation.command.end());
         game.launch.program = invocation.command.front();
+        std::ranges::move(applyFix(game, *runner, prefix, gameId),
+                          std::back_inserter(invocation.environment));
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = std::move(invocation.environment)};
     }
@@ -611,7 +661,9 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string(),
                                                          "--wine-prefix", prefix.string()});
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
-        return {.refusal = {}, .environment = missingAddOns(*runner)};
+        std::vector<std::string> environment = plainEnvironment(*runner, gameId);
+        std::ranges::move(applyFix(game, *runner, prefix, gameId), std::back_inserter(environment));
+        return {.refusal = {}, .environment = std::move(environment)};
     }
     Invocation invocation =
         invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, umuStore(game.source), gameId);
@@ -625,13 +677,14 @@ Prepared prepare(Game& game, const Choice& choice) {
 std::vector<PrefixUpdate> prefixUpdates(const std::vector<Game>& games, const Choice& choice) {
     std::vector<PrefixUpdate> updates;
     for (const fs::path& prefix : {sharedPrefix(choice.dataDir), choice.fumarolePrefix}) {
-        const fs::path last = prefix.empty() ? fs::path{} : lastProton(prefix);
+        const fs::path last = prefix.empty() ? fs::path{} : proton_prefix::lastBuild(prefix);
         const Game* game = last.empty() ? nullptr : gameIn(prefix, games, choice);
         const std::optional<Runner> runner =
             game == nullptr ? std::nullopt : runnerOf(choice, game->id);
         std::error_code error;
-        if (!runner || runner->proton.empty() || !canRun(*runner, choice) ||
-            !fs::is_regular_file(runner->wine, error) || sameFolder(last, runner->proton)) {
+        if (!runner || (runner->proton.empty() && !isOwnBuild(runner->wine)) ||
+            !canRun(*runner, choice) || !fs::is_regular_file(runner->wine, error) ||
+            sameFolder(last, runner->proton)) {
             continue;
         }
         // No game starts, so none's fixes are applied.

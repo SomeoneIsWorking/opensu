@@ -9,6 +9,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -61,6 +62,9 @@ class Handoff {
         ProcessLauncher instance_;
         std::atomic<bool> forced_{false};
         std::mutex wakeMutex_;
+        /// Requested with `forced_`, for what a start waits on; under `wakeMutex_`, anew each
+        /// start.
+        std::stop_source stop_;
         std::condition_variable wake_;
         mutable std::mutex groupMutex_;
         std::string group_;

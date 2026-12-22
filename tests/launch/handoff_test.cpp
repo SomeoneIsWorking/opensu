@@ -857,6 +857,58 @@ void testSharedSessionOutlivesOneGame() {
            "and its group ends with it");
 }
 
+/// A place is readied once, before its first session's start; one it fails starts nothing, and a
+/// game that would ready it otherwise is kept out while it is in use.
+void testAPlaceIsReadiedBeforeItsSession() {
+    const Fixture fixture;
+    opensu::launch::SharedSessions sessions{
+        fixture.session(), opensu::launch::chooseContainment(), fixture.base / "ready", {}};
+    const fs::path place = fixture.base / "place";
+    opensu::library::SharedSession readied{
+        .key = place.string(),
+        .start = {"/bin/sh", "-c", R"(test -d "$0")", place.string()},
+        .stop = {},
+        .environment = {},
+        .ready = [](const std::string& key, std::string& failure) {
+            failure = "readied before";
+            return fs::create_directory(key);
+        }};
+    std::string failure;
+    expect(sessions.join(readied, failure), "the place is readied before the start needs it");
+    expect(sessions.join(readied, failure), "and only by the first game there");
+    opensu::library::SharedSession other = readied;
+    other.ready = nullptr;
+    expect(!sessions.join(other, failure) && failure.find("another runner") != std::string::npos,
+           "a game of another runner is kept out");
+    sessions.leave(readied);
+    sessions.leave(readied);
+    expect(!sessions.join(readied, failure) && failure == "readied before",
+           "a place that cannot be readied starts nothing");
+}
+
+void testAPlaceIsSetUpOnceWithNothingRunning() {
+    const Fixture fixture;
+    opensu::launch::SharedSessions sessions{
+        fixture.session(), opensu::launch::chooseContainment(), fixture.base / "once", {}};
+    const fs::path mark = fixture.base / "mark";
+    const opensu::library::SharedSession plain{.key = fixture.base.string(),
+                                               .start = {"/bin/sh", "-c", ":"},
+                                               .stop = {},
+                                               .environment = {}};
+    opensu::library::SharedSession fixed = plain;
+    fixed.start.back() = R"(test -e ")" + mark.string() + R"(")";
+    fixed.once = {"/bin/sh", "-c", R"(: >"$0"; exit 1)", mark.string()};
+    std::string failure;
+    expect(sessions.join(plain, failure), "a game holds the place");
+    expect(!sessions.join(fixed, failure) && !fs::exists(mark) &&
+               failure.find("close") != std::string::npos,
+           "one that must set it up first is refused while it runs");
+    sessions.leave(plain);
+    expect(sessions.join(fixed, failure) && fs::exists(mark),
+           "and sets it up before its session, which starts even when that failed");
+    sessions.leave(fixed);
+}
+
 /// A session whose start waits for `gate`, noting each start in `starts` and its stop in `stopped`.
 opensu::library::SharedSession gatedSession(const fs::path& dir) {
     fs::create_directories(dir);
@@ -1769,6 +1821,8 @@ int main() {
     testFirstFrameEndsTheCard();
     testGameLeavingBeforeAWindowFails();
     testFailingProgramNamesItsStatus();
+    testAPlaceIsReadiedBeforeItsSession();
+    testAPlaceIsSetUpOnceWithNothingRunning();
     testSharedSessionOutlivesOneGame();
     testJoinDuringAStartSharesIt();
     testStoppedJoinEndsItsStart();

@@ -5,11 +5,13 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <utility>
 
 #include "child_process.hpp"
+#include "command.hpp"
 #include "lucent/log.h"
 
 namespace opensu::launch {
@@ -17,8 +19,10 @@ namespace {
 
 /// How long a session's start may take: a new prefix is created on the first.
 constexpr auto startTimeout = std::chrono::minutes{3};
+/// How long a game that needs its place idle waits for it: an update's session goes by itself.
+constexpr auto idleTimeout = std::chrono::seconds{5};
 /// How often the start is looked at while it runs.
-constexpr auto startPoll = std::chrono::milliseconds{100};
+constexpr auto startPoll = std::chrono::milliseconds{20};
 /// How long a session's stop (`wineserver -k`) may take.
 constexpr auto stopTimeout = std::chrono::seconds{10};
 
@@ -61,6 +65,20 @@ void SharedSessions::drop(Held held) {
     }
 }
 
+bool SharedSessions::awaitIdle(std::unique_lock<std::mutex>& lock, const std::string& key,
+                               const std::stop_token& stop) {
+    const auto starting = [&] {
+        const Held held = usable(key);
+        return held != sessions_.end() && held->state == State::Starting;
+    };
+    const auto idle = [&] {
+        return usable(key) == sessions_.end() && !leaving(key);
+    };
+    return changed_.wait(lock, stop, [&] {
+        return !starting();
+    }) && changed_.wait_for(lock, stop, idleTimeout, idle);
+}
+
 bool SharedSessions::join(const library::SharedSession& shared, std::string& failure,
                           const std::stop_token& stop) {
     std::unique_lock lock{mutex_};
@@ -71,7 +89,18 @@ bool SharedSessions::join(const library::SharedSession& shared, std::string& fai
         failure = "stopped";
         return false;
     }
+    if (!shared.once.empty() && !awaitIdle(lock, shared.key, stop)) {
+        failure = stop.stop_requested()
+                      ? "stopped"
+                      : "it must be set up once in its Wine prefix, where another game runs; close "
+                        "that one first";
+        return false;
+    }
     if (const Held held = usable(shared.key); held != sessions_.end()) {
+        if (held->shared.ready != shared.ready) {
+            failure = "another game runs in its Wine prefix under another runner; close it first";
+            return false;
+        }
         ++held->games;
         const bool answered = changed_.wait(lock, stop, [&held] {
             return held->state != State::Starting;
@@ -98,9 +127,38 @@ bool SharedSessions::join(const library::SharedSession& shared, std::string& fai
     return up;
 }
 
+void SharedSessions::runOnce(const library::SharedSession& shared,
+                             const std::stop_token& stop) const {
+    const auto began = std::chrono::steady_clock::now();
+    std::stop_source ended;
+    const std::stop_callback cancelled{stop, [&ended] {
+                                           ended.request_stop();
+                                       }};
+    std::vector<std::string> args = displayEnvironment_;
+    args.insert(args.end(), shared.once.begin(), shared.once.end());
+    const auto log = [](std::string_view line) {
+        lucent::info("launch", "once: {}", line);
+    };
+    const std::optional<int> status = runStreaming("/usr/bin/env", args, log, ended.get_token());
+    lucent::info("launch", "what a game needs once in {} ended {} after {} ms", shared.key,
+                 status ? std::to_string(*status) : "early",
+                 milliseconds(std::chrono::steady_clock::now() - began));
+}
+
 bool SharedSessions::start(Session& session, const std::string& name, std::string& failure,
                            const std::stop_token& stop) const {
     const library::SharedSession& shared = session.shared;
+    if (shared.ready != nullptr && !shared.ready(shared.key, failure)) {
+        lucent::warn("launch", "{}", failure);
+        return false;
+    }
+    if (!shared.once.empty()) {
+        runOnce(shared, stop);
+    }
+    if (stop.stop_requested()) {
+        failure = "stopped";
+        return false;
+    }
     std::filesystem::path output;
     if (!ProcessLauncher::keepsOutput()) {
         std::error_code error;

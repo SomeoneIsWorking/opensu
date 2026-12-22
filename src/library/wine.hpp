@@ -36,6 +36,8 @@ namespace opensu::library::wine {
 enum class Origin : std::uint8_t {
     /// openSU's own GE-Proton builds.
     OpenSU,
+    /// openSU's own Wine build, which runs a Proton prefix with no umu (`isOwnBuild`).
+    OpenSUWine,
     /// Added to Steam's `compatibilitytools.d` (GE-Proton and other third-party builds), by
     /// whatever put them there.
     SteamTools,
@@ -57,6 +59,10 @@ struct Runner {
 
     bool operator==(const Runner&) const = default;
 };
+
+/// Whether `wine` belongs to openSU's own Wine build (`SomeoneIsWorking/wine-opensu`):
+/// `<...>/wine-opensu-<GE-Proton's version>-<revision>/bin/wine`.
+[[nodiscard]] bool isOwnBuild(const std::filesystem::path& wine);
 
 /// Where runners may be.
 struct Search {
@@ -168,7 +174,9 @@ struct Resolved {
 /// The runner game `gameId` launches with and why: its pin, else the player's pick (a binary not
 /// found is taken as plain Wine), else Automatic's first that can run: openSU's newest
 /// GE-Proton, Steam's newest Proton, Lutris's, system Wine, a Proton build only with a `umu-run`.
-/// Nothing when none can. The one rule the launch, the test and Settings' game counts share.
+/// openSU's own Wine build runs only when picked or pinned, and never a Steam game: fumarole's
+/// prefix is Proton's, so there the pick counts as Automatic. Nothing when none can. The one rule
+/// the launch, the test and Settings' game counts share.
 [[nodiscard]] std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId);
 
 /// `resolve`'s runner.
@@ -221,7 +229,8 @@ struct ReadyPrefix {
 /// Proton links its build's DLLs into `system32`, which plain Wine can neither load once that
 /// build is gone nor replace (`wineboot` fails with "file exists"), so it runs in
 /// `plainWinePrefix`, which starts from a copy of the Proton prefix's `drive_c/users` and
-/// `drive_c/ProgramData`.
+/// `drive_c/ProgramData`. openSU's own Wine build runs in either: its session takes a Proton prefix
+/// over first (`proton_prefix::adopt`).
 [[nodiscard]] ReadyPrefix readyPrefix(const std::filesystem::path& prefix, const Runner& runner);
 
 /// A launch prepared for its runner.
@@ -240,8 +249,8 @@ struct Prepared {
 /// (`invocationOf`); a Steam game fumarole installed gets `--wine <binary>`, fumarole keeping its
 /// own prefix, and under a Proton build also `--wrapper <umu-run>` with `protonEnvironment`, so
 /// Proton's launcher runs the game. A game in openSU's own prefix shares that prefix's session
-/// (`LaunchSpec::shared`): plain Wine's wineserver, or a Proton holder through umu-run. Any other
-/// game is left as it is.
+/// (`LaunchSpec::shared`): plain Wine's wineserver, or a holder, through umu-run under Proton and
+/// by itself under openSU's own Wine build. Any other game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);
 
 /// A prefix Proton updates when a session next starts in it.
@@ -257,8 +266,9 @@ struct PrefixUpdate {
 
 /// Which of the shared prefix and fumarole's another Proton build set up last than the one the
 /// `games` there run under now (`resolve`; the games pinned to a runner decide only when all are).
-/// A prefix that does not exist, that Proton never ran in, or whose games run under plain Wine is
-/// left out. Writes the session's holder into a prefix it names.
+/// openSU's own Wine build counts as another. A prefix that does not exist, that no Proton build
+/// set up last, or whose games run under any other plain Wine is left out. Writes the session's
+/// holder into a prefix it names.
 [[nodiscard]] std::vector<PrefixUpdate> prefixUpdates(const std::vector<Game>& games,
                                                       const Choice& choice);
 

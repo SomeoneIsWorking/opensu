@@ -96,5 +96,20 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   launcher into the opening film, on DXVK. openSU took it for plain Wine and so made a new prefix beside Proton's.
   Play to window took 34 to 42 s, 28 to 35 of them making that prefix; with umu in the existing prefix it took
   19.9 s (one run). The machine was busy (load 15 to 30), so these say nothing about which is faster.
-- Still open: the first source build, 32-bit programs in an adopted prefix, openSU's side (finding, choosing and launching the build, adopting prefixes, applying
-  fixes), fumarole without its prefix session, publishing the repository and its release.
+- 2026-12-22: openSU's side stands, as an option Automatic never picks. A folder `wine-opensu-<version>` in its
+  runners is a runner of its own; it runs in the prefix Proton made, taken over first (`library/proton_prefix`);
+  the per-game fixes come from the runner's `share/wine-opensu/fixes.json` (`library/game_fixes`), the prefix's
+  part once. A GOG or Epic game starts with the runner's `wine`; Steam's games keep Proton until fumarole follows.
+- Shown on Fedora with Flashback in one copy of the player's prefix, started by a hidden openSU, frames looked at:
+  the takeover removed 1698 files and the game played its film; the next start went straight to it; then
+  GE-Proton through umu took the same prefix back and played it, and the runner took it over again.
+  From Play to the first window, the machine shared with other builds (load 7 to 12): 30.5 s for the start that
+  takes over, 26 of them Wine setting the prefix up; 5.4 and 5.6 s after that; 22.1 s for umu's start that takes
+  it back.
+- The same run with a fix each: registry entries (GTA V's) and a winetricks verb (`openal`) went into the prefix
+  at the first start and not at the second. Closing the game during a long download ended it.
+- What the plan's design asked for and is not so: a held session stays, as Wine ends its services with the last
+  program and each start would pay for them; it costs 2.3 s and needs no umu.
+- Still open: times against umu in turns on a quiet machine, a controller in a game, a GOG start through gogdl
+  since the takeover was written, the first source build, 32-bit games in a prefix taken over, fumarole,
+  publishing the repository and its release.

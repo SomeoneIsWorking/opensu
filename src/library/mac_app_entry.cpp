@@ -9,6 +9,7 @@
 
 #include "fileio/atomic_write.hpp"
 #include "mac_bundle.hpp"
+#include "shell_word.hpp"
 
 namespace opensu::library {
 namespace {
@@ -38,19 +39,6 @@ std::string xmlText(std::string_view text) {
         }
     }
     return escaped;
-}
-
-/// `text` as one word of a shell command.
-std::string shellWord(std::string_view text) {
-    std::string word = "'";
-    for (const char c : text) {
-        if (c == '\'') {
-            word += "'\\''";
-        } else {
-            word += c;
-        }
-    }
-    return word + "'";
 }
 
 /// `title` as a file name: no separator, neither the path's nor Finder's, and not hidden.

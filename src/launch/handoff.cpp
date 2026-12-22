@@ -64,8 +64,9 @@ std::string Handoff::Run::group() const {
 }
 
 void Handoff::Run::forceClose() {
-    forced_.store(true);
     const std::lock_guard lock{wakeMutex_};
+    forced_.store(true);
+    stop_.request_stop();
     wake_.notify_all();
 }
 
@@ -342,15 +343,26 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
     }
 
     const bool viaSteam = library::startsThroughSteam(game);
-    run.forced_.store(false);
     {
         const std::lock_guard lock{run.groupMutex_};
         run.group_.clear();
     }
+    std::stop_token stop;
+    {
+        const std::lock_guard lock{run.wakeMutex_};
+        run.forced_.store(false);
+        run.stop_ = std::stop_source{};
+        stop = run.stop_.get_token();
+    }
     int baseline = 0;
     // Before the game, so what it shares runs outside its group.
-    if (!viaSteam && game.launch.shared && !shared_.join(*game.launch.shared, failure)) {
-        return false;
+    if (!viaSteam && game.launch.shared && !shared_.join(*game.launch.shared, failure, stop)) {
+        if (!run.forced_.load()) {
+            return false;
+        }
+        failure.clear();
+        lucent::info("launch", "{} was cancelled before it started", game.title);
+        return true;
     }
     const Begun begun = viaSteam ? beginSteam(run, game, hooks, baseline, failure)
                                  : beginScope(run, game, environment, failure);

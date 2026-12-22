@@ -33,7 +33,9 @@ class SharedSessions {
     ~SharedSessions();
 
     /// A game of `shared`'s place starts: the first one runs `start` in a new group and waits for
-    /// it to exit 0, one that comes meanwhile waits for the same start. False with `failure` when
+    /// it to exit 0, one that comes meanwhile waits for the same start. Another `ready` than the
+    /// session's own is refused: its processes are another Wine's. So is a game that needs
+    /// something run there `once` while others hold the place. False with `failure` when
     /// it cannot, or once `stop` is requested, which ends a start this call runs; the caller then
     /// holds nothing. Any thread.
     [[nodiscard]] bool join(const library::SharedSession& shared, std::string& failure,
@@ -63,6 +65,11 @@ class SharedSessions {
     [[nodiscard]] Held usable(const std::string& key);
     /// Whether `key`'s last session is still being ended. Under `mutex_`.
     [[nodiscard]] bool leaving(const std::string& key) const;
+    /// Waits for a start of `key` to end and its games to go; false when they stay, or on `stop`.
+    [[nodiscard]] bool awaitIdle(std::unique_lock<std::mutex>& lock, const std::string& key,
+                                 const std::stop_token& stop);
+    /// Runs what a game of `shared` needs once there, its output logged, until it ends or `stop`.
+    void runOnce(const library::SharedSession& shared, const std::stop_token& stop) const;
     /// Runs `session`'s start as the group `name`; false with `failure`, the group ended.
     [[nodiscard]] bool start(Session& session, const std::string& name, std::string& failure,
                              const std::stop_token& stop) const;

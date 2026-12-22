@@ -76,7 +76,7 @@ add_library(opensu_library STATIC
     ge_proton.cpp lutris_config.cpp lutris_wine.cpp
     steam_appinfo.cpp
     steam_compat.cpp
-    umu_launcher.cpp umu_database.cpp
+    umu_launcher.cpp umu_database.cpp proton_prefix.cpp game_fixes.cpp shell_word.cpp
     runtime_archive.cpp
     core_system_files.cpp
     own_games.cpp own_games_command.cpp

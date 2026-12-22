@@ -537,6 +537,81 @@ void prefixesOfAnotherBuildNeedAnUpdate(const fs::path& dir) {
     expect(wine::prefixUpdates({steam}, choice).empty(), "no umu-run: no Proton build runs");
 }
 
+void ownBuildRunsAProtonPrefix(const fs::path& dir) {
+    const fs::path build = dir / "data/wine/runners/wine-opensu-11-19-1";
+    const fs::path own = binary(build / "bin/wine");
+    fs::create_directories(build / "share/wine/mono");
+    fs::create_directories(build / "share/wine/gecko");
+    const fs::path proton = dir / "data/wine/runners/GE-Proton11-19";
+    binary(proton / "files/bin/wine");
+    std::ofstream{proton / "proton"} << "";
+    const umu::Database database = umu::Database::parse(
+        R"([{"title": "Age of Wonders", "umu_id": "umu-61500", "codename": "2", "store": "gog"}])");
+    wine::Choice choice{.runner = {},
+                        .found = wine::discover(wine::Search{.executablePath = {},
+                                                             .managed = dir / "data/wine/runners"}),
+                        .dataDir = dir / "data",
+                        .umuRun = {},
+                        .umu = &database};
+    expect(choice.found.size() == 2 && choice.found[1].origin == wine::Origin::OpenSUWine,
+           "openSU's own Wine build is found beside GE-Proton");
+    expect(wine::displayName("wine-opensu-11-19-1") == OPENSU_DISPLAY_NAME " Wine 11-19-1",
+           "and named for openSU");
+    expect(!wine::resolve(choice, "gog:2"), "Automatic never takes it");
+
+    choice.runner = own;
+    expect(!wine::resolve(choice, "steam:2"), "a Steam game takes a pick of it as Automatic");
+    const fs::path prefix = wine::sharedPrefix(choice.dataDir);
+    fs::create_directories(prefix);
+    fs::create_directory_symlink(".", prefix / "pfx");
+    setUpBy(prefix, proton);
+    Game game = windowsGame(Source::Gog, "2");
+    const wine::Prepared prepared = wine::prepare(game, choice);
+    expect(prepared.refusal.empty() && game.launch.args.back() == prefix.string(),
+           "it runs in the prefix Proton made");
+    expect(prepared.environment ==
+               std::vector<std::string>{"SteamAppId=61500", "SteamGameId=61500"},
+           "with the ids its Wine finds a game's fixes by");
+    expect(game.launch.shared && game.launch.shared->ready != nullptr &&
+               game.launch.shared->start.at(3) == own.string(),
+           "its session is held by its own Wine, after taking the prefix over");
+    expect(wine::prefixUpdates({game}, choice).size() == 1, "which the background does too");
+
+    const fs::path windows = prefix / "drive_c/windows";
+    fs::create_directories(windows / "system32");
+    fs::create_directories(windows / "syswow64");
+    const auto marked = [](const fs::path& file) {
+        std::ofstream{file} << std::string(0x40, 'M') << "Wine builtin DLL" << std::string(32, 0);
+    };
+    fs::create_symlink(proton / "files/lib/kernel32.dll", windows / "system32/kernel32.dll");
+    fs::create_symlink("d3dx.dll", windows / "system32/inside.dll");
+    marked(windows / "system32/ntdll.dll");
+    for (const char* name : {"system32/D3D11.dll", "system32/ddraw.dll", "syswow64/ddraw.dll",
+                             "syswow64/ddraw_.dll", "system32/d3dx.dll"}) {
+        std::ofstream{windows / name} << "MZ";
+    }
+    std::ofstream{prefix / ".update-timestamp"} << "1";
+    std::ofstream{prefix / "drive_c/save.dat"} << "1";
+    std::string failure;
+    const bool taken =
+        game.launch.shared && game.launch.shared->ready(game.launch.shared->key, failure);
+    expect(taken, "the prefix is taken over");
+    const auto there = [](const fs::path& path) {
+        return fs::exists(fs::symlink_status(path));
+    };
+    for (const char* gone : {"system32/kernel32.dll", "system32/ntdll.dll", "system32/D3D11.dll",
+                             "syswow64/ddraw.dll", "syswow64/ddraw_.dll"}) {
+        expect(!there(windows / gone), "Proton's links, Wine's files and the added DLLs go");
+    }
+    for (const char* kept : {"system32/inside.dll", "system32/ddraw.dll", "system32/d3dx.dll"}) {
+        expect(there(windows / kept), "what a game or winetricks put there stays");
+    }
+    expect(there(prefix / "drive_c/save.dat") && !there(prefix / ".update-timestamp") &&
+               !there(prefix / "config_info"),
+           "the saves stay, and Wine and Proton both set the prefix up again");
+    expect(wine::prefixUpdates({game}, choice).empty(), "it is taken over once");
+}
+
 int main() try {
     macRevisionsAreVersions();
     namesReadAsWords();
@@ -550,6 +625,7 @@ int main() try {
     plainWineIsStoppedAndAsksForNothing(scratch.path() / "plain");
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");
     prefixesOfAnotherBuildNeedAnUpdate(scratch.path() / "updates");
+    ownBuildRunsAProtonPrefix(scratch.path() / "own");
     std::printf("wine: all checks passed\n");
     return 0;
 } catch (...) {

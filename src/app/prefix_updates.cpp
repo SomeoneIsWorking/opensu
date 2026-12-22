@@ -13,7 +13,7 @@ void PrefixUpdates::service() {
     due_ = false;
     std::vector<library::wine::PrefixUpdate> outdated = hooks_.outdated();
     std::erase_if(outdated, [this](const library::wine::PrefixUpdate& found) {
-        return !tried_.emplace(found.prefix.string(), found.runner.proton.string()).second;
+        return !tried_.emplace(found.prefix.string(), found.runner.wine.string()).second;
     });
     if (outdated.empty()) {
         return;

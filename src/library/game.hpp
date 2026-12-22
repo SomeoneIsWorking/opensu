@@ -59,6 +59,12 @@ struct SharedSession {
     std::vector<std::string> stop;
     /// "NAME=value" pairs both run with, over the display the games show on.
     std::vector<std::string> environment;
+    /// Readies the place `key` before the first `start` there; false with `failure` when it cannot.
+    /// A game whose session is readied otherwise cannot join.
+    bool (*ready)(const std::string& key, std::string& failure){nullptr};
+    /// A command this game needs run there once, with none of the shared processes up; none when
+    /// empty. The game starts whether or not it succeeds.
+    std::vector<std::string> once{};
 
     bool operator==(const SharedSession&) const = default;
 };

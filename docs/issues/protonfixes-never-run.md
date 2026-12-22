@@ -26,3 +26,8 @@ runs' logs say so: `ProtonFixes WARN: Skipping fix execution. Execution conditio
 The default verb cannot come back while games share a prefix. [Plan 375](../plans/proton-without-umu.md)
 has openSU apply the fixes itself, prefix changes once and the rest at launch; that covers this for
 its own build. Until then a game that needs a fix lacks it.
+
+2026-12-22: done for openSU's own Wine build (`src/library/game_fixes.cpp`): environment, DLL orders, cores and
+arguments at each start, verbs and registry entries once in the prefix. A fix that copies files, edits a
+config or swaps the program is applied in part and the log names what is left. GE-Proton through umu still
+gets none, and neither do fumarole's games.

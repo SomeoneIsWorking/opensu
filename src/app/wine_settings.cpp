@@ -98,6 +98,8 @@ std::string whereOf(const library::wine::Runner& runner) {
     switch (runner.origin) {
     case library::wine::Origin::OpenSU:
         return "Downloaded by " OPENSU_DISPLAY_NAME;
+    case library::wine::Origin::OpenSUWine:
+        return OPENSU_DISPLAY_NAME "'s own Wine build, without umu; not picked by Automatic yet";
     case library::wine::Origin::SteamTools:
         return "Added to Steam's tools folder";
     case library::wine::Origin::Steam:
