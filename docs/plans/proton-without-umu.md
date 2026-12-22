@@ -76,5 +76,18 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   under a load of 30, where `umu-run cmd` took 6.8 to 9.0 s.
 - The Unix side's only libraries outside Wine's own folders are the build's FFmpeg and Piper
   (`lib/x86_64-linux-gnu`), so the build needs a search path to them of its own.
-- Still open: 32-bit programs, a real game, the media stack the container supplies (GStreamer), the
-  per-launch defaults of Proton's script, protonfixes, and existing Proton-made prefixes.
+- 2026-12-22: the runner's repository exists on Fedora only, `~/repo/wine-opensu`, with no remote and
+  nothing built from it yet. `build` compiles GE-Proton's patched sources in the shared image and
+  `repack` lays out GE's binaries the same way; its `docs/launch-defaults.md` says where each thing
+  Proton's script and protonfixes do goes.
+- Seen in the same trial tree, still by hand: 32-bit Direct3D 9, 11 and 12; H.264, AAC, WMV and WMA
+  through the build's own FFmpeg (this GE has no GStreamer); Mono and Gecko; writing into a child
+  process, which SteamStub's shell needs; ntsync on Fedora. The Ally has no `/dev/ntsync`, so there
+  it needs fsync turned on.
+- A Proton-made prefix links 1318 files into the runner that made it, so it stops working once that
+  runner is removed: openSU has to adopt the prefix, replacing those links, before the build runs there.
+- GE's binaries need glibc 2.38; only the source build reaches the 2.35 the design asks for.
+- Protonfixes do not run today either ([405](../issues/protonfixes-never-run.md)).
+- Still open: the first build and `repack` from the repository, 32-bit programs in an adopted prefix,
+  a real game, openSU's side (finding, choosing and launching the build, adopting prefixes, applying
+  fixes), fumarole without its prefix session, publishing the repository and its release.
