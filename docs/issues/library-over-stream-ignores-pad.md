@@ -3,6 +3,7 @@ id: 380
 title: The library opened over a remote play stream does not answer the pad
 status: open
 created: 2026-12-20
+updated: 2026-12-22
 ---
 
 # The library opened over a remote play stream does not answer the pad
@@ -19,4 +20,10 @@ as `stageHasControls` does for a local game, so the library over a stream never 
 
 ## Fix
 
-`remoteHasControls` is false while the library is over the game.
+`remoteHasControls` is false while the library is over the game (53e35d61f, 2026-12-20).
+
+## Left to show
+
+With a game streaming to the Ally: `POST /guide/pick Library` there, `/state` reads
+`libraryOverGame: true`, then the pad's d-pad on the device moves `focus` in `/state` and the
+game on the host does not move; `POST /game/front <id>` and the pad plays again.
