@@ -148,8 +148,11 @@ Phones need at least two of their own.
 
 Done in the console on 2026-12-22 (draft, nothing uploaded or sent for review): the app created as openSU,
 English (US), an App (it lists, streams and starts games and is none), Free, category Entertainment, with Google's installer check off; Google's own
-signing key generated on creation; the listing's text; the declarations Ads (none), Advertising ID (none), Government, Financial and Health (none),
+signing key generated on creation; the listing's text, icon and feature graphic; the declarations Ads (none), Advertising ID (none), Government, Financial and Health (none),
 and Sign in details (remote play needs a second openSU, with the steps to pair one).
+
+The Developer API reads the app but may not change it (403 on commit): its service account has no rights on a new
+app until they are given under Users and permissions. The console does the same work meanwhile.
 
 Open, each needing the user:
 
