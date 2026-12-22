@@ -25,10 +25,13 @@ Raised by the player 2026-12-22 as something to look at and maybe integrate: htt
 ## Terms
 
 The model is CC BY-NC 4.0, narrowed to non-commercial research and educational use; the host is a
-closed binary, free to pass on unmodified without charge. So openSU never ships or links it: a download the
-player asks for, with its licence shown and "MAKO FG" named in the setting, as those terms ask. Whether playing
-games is "research and educational use" is the author's to say; ask before it is offered. No Android or
-ARM build of the host exists.
+closed binary, free to pass on unmodified without charge. The model card allows integrating it into an
+app without separate permission under those terms, and names games as its intended use, so the author is not
+asked (decided with the player, 2026-12-22). To be looked at again if openSU ever charges money.
+
+openSU does not ship or link it. A Download button in the frame generation setting fetches it from the
+author's release, checked by its hash, with its licence and credit shown and "MAKO FG" as its name there. No
+Android or ARM build of the host exists.
 
 ## Steps
 
@@ -36,4 +39,4 @@ ARM build of the host exists.
    the same recorded frames (`tools/framegen_quality`), for picture and GPU time, on the Ally and Fedora.
 2. If it is clearly better than `flow` for a player without Lossless Scaling: a synthesizer in the fork that
    talks to the host, the fork's pacing unchanged, the host confined and restarted if it dies.
-3. A third choice in the frame generation setting, with its download.
+3. A third choice in the frame generation setting, with its Download button.
