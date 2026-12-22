@@ -47,3 +47,23 @@ Configuration" dialog, had drawn once and stood still: a `gamescopectl screensho
 Play! button, while openSU's presents did not advance. The window came at 01:29:12.359 and the stream was streaming at
 01:29:12.680. Enter, sent through `/key`, reached Play! and the game went on. The mGBA session of issue 395 had the same
 shape: its log counted 0 frames taken.
+
+## Cause
+
+`src/pipewire.cpp:dispatch_nudge` in the Gamescope fork. A new link renegotiates the stream, which removes the buffers.
+The one frame a still window sends was being painted into a removed buffer, and was destroyed with it; nothing asked
+for another, as the window had not changed. `src/steamcompmgr.cpp:paint_pipewire` could also paint into a buffer
+removed while it waited to be dequeued.
+
+Measured on Fedora 2026-12-22 with `tools/stage_frames.py` (an `xmessage` window, 4 Gamescopes, 6 links each, a new
+size asked for in each): the installed fork (0.7.2-421) and 30b92111 gave no picture after the new size on 24 of 24
+links, and none at all on 20.
+
+Ruled out: asking for the picture once the stream runs (`pw_stream_trigger_process`), dropped again the same day.
+
+## Fix
+
+The fork moves its picture serial when it destroys such a buffer, and never paints into a removed one, so the current
+picture is sent again. The same measurement gives a frame on 24 of 24 links, before and after the new size.
+
+Open until Flashback's configuration window is seen in openSU's window on Fedora.
