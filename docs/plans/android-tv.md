@@ -130,7 +130,8 @@ or that the upload key did not sign.
   (TV-G1), the name in the banner (TV-BN), nothing cut off at the edges (TV-OV), everything reachable by
   D-pad (TV-DP), no need for a Menu button (TV-DM), Back leading to the TV's home screen (TV-DB).
   TV-G6: since 2026-08-01 TV apps "must support both 32- and 64-bit architectures" and 16 KB pages.
-  **openSU has no 32-bit build (armeabi-v7a)**, and a TV whose Android is 32-bit cannot install it at all.
+  Both packages hold armeabi-v7a beside arm64-v8a, for the TVs whose Android is 32-bit; those have 4 KB pages, so the
+  16 KB check is for the 64-bit libraries alone.
 - **Production**: a personal account made after 2023-11-13 needs 12 testers in a closed test for 14 days
   first ([requirement](https://support.google.com/googleplay/android-developer/answer/14151465)). Internal
   testing does not.
@@ -145,7 +146,7 @@ or that the upload key did not sign.
   signature: neither installs over the other, and moving between them means uninstalling, which deletes the
   app's settings, saves and pairings.
 - **32-bit**: armeabi-v7a (android-port prefix, gpu2d, PyroWave) is built too, before the TV form factor is
-  sent for review. Not built yet.
+  sent for review. The code and android-port take it; no 32-bit library has been built or run yet.
 
 ## Google Play's side
 

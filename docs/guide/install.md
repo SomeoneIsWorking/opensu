@@ -86,7 +86,7 @@ the app. Wine is not offered on macOS; a store's Mac builds are installed and ru
 
 ## Android
 
-`OpenSU-<version>-android.apk` for arm64-v8a and x86_64, Android 9 or newer, signed with the
+`OpenSU-<version>-android.apk` for arm64-v8a, armeabi-v7a and x86_64, Android 9 or newer, signed with the
 certificate whose SHA-256 is
 `BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238`. Install it with the system
 installer (allow installs from your browser or file manager when asked). To point openSU at your

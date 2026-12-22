@@ -60,9 +60,11 @@ def test_a_missing_library_is_refused(tmp_path):
 def test_a_library_for_4k_pages_is_refused(tmp_path):
     with (
         written(tmp_path / "a.aab", manifest=GOOD, alignment=4096) as archive,
-        pytest.raises(SystemExit, match="16 KB"),
+        pytest.raises(SystemExit, match="16 KB") as refused,
     ):
         contents.require(archive, contents.LIBRARIES, "base/")
+    assert "arm64-v8a" in str(refused.value)
+    assert "armeabi-v7a" not in str(refused.value), "a 32-bit Android has no such pages"
 
 
 @pytest.mark.parametrize(

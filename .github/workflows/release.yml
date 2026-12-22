@@ -42,7 +42,7 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Signed Android APK (arm64-v8a, x86_64)
+    name: Signed Android APK (arm64-v8a, armeabi-v7a, x86_64)
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -68,7 +68,7 @@ jobs:
       - name: Ninja for the native builds
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
       - name: Rust targets for librashader
-        run: rustup target add aarch64-linux-android x86_64-linux-android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
       # The android-port prefix only changes with its pin; a miss rebuilds it.
       - name: The android-port pin
         id: port
@@ -197,7 +197,7 @@ jobs:
           MACOS: ${{ needs.macos.result }}
         run: |
           notes="Linux x86_64 AppImage (glibc 2.39 or newer; tested on Fedora 44 and Ubuntu 24.04), verified with the signing key in packaging/appimage/signing-key.asc."
-          if [ "$ANDROID" = success ]; then notes="$notes Android APK for arm64-v8a and x86_64 (Android 9 or newer), certificate SHA-256 BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238."; else notes="$notes No Android package in this release."; fi
+          if [ "$ANDROID" = success ]; then notes="$notes Android APK for arm64-v8a, armeabi-v7a and x86_64 (Android 9 or newer), certificate SHA-256 BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238."; else notes="$notes No Android package in this release."; fi
           if [ "$WINDOWS" = success ]; then notes="$notes Windows x64 per-user installer (Windows 10 or newer; unsigned, so SmartScreen asks once)."; else notes="$notes No Windows package in this release."; fi
           if [ "$MACOS" = success ]; then notes="$notes macOS app for Apple silicon (macOS 14 or newer; signed ad hoc, so the first start is right-click Open)."; else notes="$notes No macOS package in this release."; fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "openSU ${GITHUB_REF_NAME#v}" \

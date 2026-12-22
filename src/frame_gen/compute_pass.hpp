@@ -16,7 +16,7 @@
 namespace opensu::frame_gen {
 
 /// A Vulkan handle destroyed with its device.
-template <typename Handle, void (*destroy)(VkDevice, Handle, const VkAllocationCallbacks*)>
+template <typename Handle, void(VKAPI_PTR* destroy)(VkDevice, Handle, const VkAllocationCallbacks*)>
 class Owned {
   public:
     Owned() = default;

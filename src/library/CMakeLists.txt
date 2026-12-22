@@ -141,7 +141,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND opensu_cpu MATCHES "^(arm64|aarch
     set(opensu_core_folder "${opensu_buildbot}/apple/osx/arm64/latest/")
     set(opensu_core_build "macos-arm64")
     set(opensu_core_suffix ".dylib")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Android" AND CMAKE_ANDROID_ARCH_ABI MATCHES "^(arm64-v8a|x86_64)$")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Android" AND CMAKE_ANDROID_ARCH_ABI MATCHES "^(arm64-v8a|armeabi-v7a|x86_64)$")
     set(opensu_core_folder "${opensu_buildbot}/android/latest/${CMAKE_ANDROID_ARCH_ABI}/")
     set(opensu_core_build "android-${CMAKE_ANDROID_ARCH_ABI}")
     set(opensu_core_suffix "_android.so")

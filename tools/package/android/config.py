@@ -18,7 +18,8 @@ PLATFORM = "android-36"
 API_LEVEL = 28
 # The shared prefix is built for the android-port floor and links into any later API.
 PREFIX_API = 21
-ABIS = ("arm64-v8a", "x86_64")
+# Many TV boxes run a 32-bit Android, which takes armeabi-v7a alone.
+ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
 APPLICATION_ID = "io.github.someoneisworking.opensu"
 
 # The release key's certificate (OPENSU_ANDROID_KEYSTORE); every published APK carries it.

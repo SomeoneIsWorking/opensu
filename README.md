@@ -77,7 +77,7 @@ From [Releases](https://github.com/SomeoneIsWorking/opensu/releases/latest):
 
 - **Linux**: `OpenSU-<version>-x86_64.AppImage` (x86_64, glibc 2.39 or newer); `chmod +x` and run it.
 - **Windows**: `OpenSU-<version>-x86_64-setup.exe`, a per-user installer for Windows 10 or newer.
-- **Android**: `OpenSU-<version>-android.apk`, Android 9 or newer, arm64 or x86_64.
+- **Android**: `OpenSU-<version>-android.apk`, Android 9 or newer, 64-bit or 32-bit ARM, or x86_64.
 - **macOS**: not released yet.
 
 Checksums, signatures and requirements: [docs/guide/install.md](docs/guide/install.md).

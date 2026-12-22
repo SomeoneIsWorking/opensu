@@ -1,5 +1,5 @@
-"""What an APK and an app bundle must both hold: every ABI's libraries, each aligned for 16 KB
-pages, and the assets."""
+"""What an APK and an app bundle must both hold: every ABI's libraries, the 64-bit ones
+aligned for 16 KB pages, and the assets."""
 
 import struct
 import zipfile
@@ -14,6 +14,8 @@ LIBRARIES = (
 )
 # What loads and runs a libretro core; no store that forbids fetched code gets them.
 RUNNER_LIBRARIES = ("libopensu-retro.so", "librashader.so")
+# 32-bit Android has 4 KB pages only.
+ABIS_32 = ("armeabi-v7a",)
 ASSETS = ("assets/opensu/emulators.json", "assets/opensu/CalSans-Regular.ttf")
 PAGE = 16 * 1024
 PT_LOAD = 1
@@ -48,6 +50,11 @@ def require(archive: zipfile.ZipFile, names_wanted: tuple[str, ...], root: str =
     ]
     if missing:
         raise config.refuse(f"{label} lacks " + ", ".join(missing))
-    small = [name for name in libraries if load_alignment(archive.read(name)) < PAGE]
+    narrow = tuple(f"{root}lib/{abi}/" for abi in ABIS_32)
+    small = [
+        name
+        for name in libraries
+        if not name.startswith(narrow) and load_alignment(archive.read(name)) < PAGE
+    ]
     if small:
         raise config.refuse(f"{label}: not aligned for 16 KB pages: " + ", ".join(small))

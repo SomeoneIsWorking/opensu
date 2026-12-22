@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "nativeDependencies": {
+    "abi": "armeabi-v7a",
+    "api": 21,
+    "capabilities": ["sdl3", "image", "image_webp", "font", "text", "png", "shaping", "tls", "http", "webp", "vorbis", "sqlite", "json", "svg"]
+  },
+  "sharedEmulator": {
+    "serial": "emulator-5554"
+  }
+}
