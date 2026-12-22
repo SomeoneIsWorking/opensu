@@ -303,9 +303,8 @@ def test(plan: Plan, env: Mapping[str, str]) -> None:
         env = windows.lavapipe(plan.build_dir / "lavapipe", env)
     if plan.platform == "macos":
         env = macos.with_moltenvk(plan.build_dir / "moltenvk", env)
-    process.run(
-        ["ctest", "--test-dir", plan.cmake_dir, "--output-on-failure", "--parallel", str(plan.jobs)], env
-    )
+    ctest = ["ctest", "--test-dir", plan.cmake_dir, "--output-on-failure"]
+    process.run([*ctest, "--parallel", str(plan.jobs)], env)
 
 
 def install_to(plan: Plan, prefix: Path, component: str, env: Mapping[str, str]) -> None:

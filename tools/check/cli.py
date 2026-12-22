@@ -14,8 +14,8 @@ folder openSU updates itself in (tools/check/versioned.py), with the menu entry 
 too (tools/check/shortcut.py); `--destdir` stages a plain tree instead, as a package does.
 `--platform windows` builds on a Windows host with clang-cl and vcpkg (tools/check/windows.py),
 `--platform macos` on an Apple silicon Mac with Xcode's Clang and vcpkg (tools/check/macos.py).
-`--jobs` caps the compilers, clang-tidy processes and tests that run at once. On Linux the tree links with
-lld and keeps line tables only (`--debug-info full` for a debugger's build).
+`--jobs` caps the compilers, clang-tidy processes and tests that run at once. On Linux the tree
+links with lld and keeps line tables only (`--debug-info full` for a debugger's build).
 """
 
 import argparse

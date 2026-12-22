@@ -21,9 +21,24 @@ def run(
     showing `client`."""
     ready, tell = os.pipe()
     stage = subprocess.Popen(
-        [gamescope, "--backend", "headless", "-W", "1280", "-H", "720", "-r", "60",
-         "--ready-fd", f"/proc/self/fd/{tell}", "--", *shlex.split(client)],
-        pass_fds=(tell,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        [
+            gamescope,
+            "--backend",
+            "headless",
+            "-W",
+            "1280",
+            "-H",
+            "720",
+            "-r",
+            "60",
+            "--ready-fd",
+            f"/proc/self/fd/{tell}",
+            "--",
+            *shlex.split(client),
+        ],
+        pass_fds=(tell,),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
     os.close(tell)
     try:
