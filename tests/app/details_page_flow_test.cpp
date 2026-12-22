@@ -61,6 +61,8 @@ struct Rig {
     library::Game game;
     std::vector<std::string> calls;
     bool onHome{false};
+    /// Whether the grid shows the game's tile.
+    bool tileShown{true};
     /// Whether the game's cover is on its way.
     bool artComing{false};
     /// What the Copy saves row reads; empty for no row.
@@ -149,8 +151,12 @@ struct Rig {
                              return &game;
                          },
                          [this](const std::string& id) {
-                             return id == game.id || !copies.empty() ? std::optional{game}
-                                                                     : std::nullopt;
+                             return tileShown && (id == game.id || !copies.empty())
+                                        ? std::optional{game}
+                                        : std::nullopt;
+                         },
+                         [this](const std::string& id) {
+                             return id == game.id ? std::optional{game} : std::nullopt;
                          },
                          [this](const library::Game& launched) {
                              calls.push_back("launch " + launched.id);
@@ -532,6 +538,16 @@ void backClosesWithoutActing(const fs::path& dir) {
     expect(!rig.controller.isOpen() && rig.calls.empty(), "the Back row closes it too");
 }
 
+/// The Game settings panel over a running game acts whatever the grid behind it shows.
+void panelRowsActWithoutATile(const fs::path& dir) {
+    Rig rig{dir};
+    rig.tileShown = false;
+    rig.controller.openPage(ui::copyRowId(rig.game.id, ui::detailsControlsId));
+    expect(rig.calls == std::vector<std::string>{"controls rom:/r/Kirby.nsp"} &&
+               !rig.controller.isOpen(),
+           "Button mapping opens for the running game while the grid shows another page");
+}
+
 library::Game fortnite() {
     library::Game game;
     game.id = "epic:Fortnite";
@@ -794,6 +810,7 @@ int main() try {
     installShowsItsInstall(dir / "installing");
     copyToThisDevice(dir);
     backClosesWithoutActing(dir);
+    panelRowsActWithoutATile(dir / "panel");
     refreshFollowsTheGame(dir);
     coverSpinnerFollowsTheGame(dir);
     copySavesOpens(dir);

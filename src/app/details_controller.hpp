@@ -40,6 +40,8 @@ class DetailsController final : public ui::RowActions {
         /// The game with this id, or the tile of its title, as the grid shows it now, or nothing
         /// when it is gone.
         std::function<std::optional<library::Game>(const std::string& id)> find;
+        /// The library's game with this id, whatever the grid shows, or nothing when it is gone.
+        std::function<std::optional<library::Game>(const std::string& id)> owned;
         /// Launches `game`, or offers to install it.
         std::function<void(const library::Game& game)> launch;
         /// Hides or shows `game`, and shows the shelf again.

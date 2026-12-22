@@ -1120,6 +1120,10 @@ class ShellApp final {
             [this](const std::string& id) {
                 return shownGame(id);
             },
+            [this](const std::string& id) {
+                const library::Game* game = ownGame(id);
+                return game == nullptr ? std::nullopt : std::optional{*game};
+            },
             [this](const library::Game& game) {
                 static_cast<void>(
                     launch(game, LaunchRequest{.profile = profiles_.book().active().id}));
@@ -2895,10 +2899,9 @@ class ShellApp final {
     /// Puts the integrations in force into effect; after everything it drives.
     IntegrationSwitch integrationSwitch_{
         integrations_,
-        IntegrationSwitch::Targets{steam_, catalogLoader_, plugins_, lan_, emulatorDownloads_,
-                                   padOwner_, *pads_,
-                                   environment_.runtimeDir / (resolved_.session + "-pads"),
-                                   focusFollow_},
+        IntegrationSwitch::Targets{
+            steam_, catalogLoader_, plugins_, lan_, emulatorDownloads_, padOwner_, *pads_,
+            environment_.runtimeDir / (resolved_.session + "-pads"), focusFollow_},
         IntegrationSwitch::Hooks{
             .catalog =
                 [this](const library::CatalogStores& stores) {

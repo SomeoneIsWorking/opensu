@@ -184,6 +184,10 @@ struct Rig {
                 shown = game();
                 return std::optional{shown};
             },
+            [this](const std::string&) {
+                shown = game();
+                return std::optional{shown};
+            },
             [this](const library::Game& game) {
                 launched.push_back(game.launch.program);
             },

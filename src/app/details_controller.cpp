@@ -243,8 +243,9 @@ std::vector<library::Game> DetailsController::copiesOf(const library::Game& game
 
 std::optional<library::Game> DetailsController::rowGame(const std::string& gameId) const {
     if (!details_) {
-        // The Game settings panel over a running game names its game in each row.
-        return gameId.empty() ? std::nullopt : hooks_.find(gameId);
+        // The Game settings panel over a running game names its game in each row; the grid behind
+        // it may show another page.
+        return gameId.empty() ? std::nullopt : hooks_.owned(gameId);
     }
     std::optional<library::Game> game = hooks_.find(details_->gameId);
     if (!game || gameId.empty() || gameId == game->id) {
