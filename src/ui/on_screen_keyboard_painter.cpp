@@ -62,8 +62,8 @@ OnScreenKeyboardPainter::inksOf(const theme::Palette& palette) noexcept {
     return Inks{.dock = dock,
                 .card = colourOf(palette.control),
                 .wheel = colourOf(palette.selected),
-                .accent = colourOf(palette.accent),
-                .onAccent = colourOf(palette.onAccent),
+                .accent = colourOf(palette.focusFill),
+                .onAccent = colourOf(palette.onFocus),
                 .ink = colourOf(palette.ink),
                 .inkSoft = colourOf(palette.inkMuted)};
 }

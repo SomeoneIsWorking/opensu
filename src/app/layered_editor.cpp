@@ -82,9 +82,9 @@ Frame frameFor(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome
         column.grow();
         tk::Column& head = column.add<tk::Column>();
         head.pad(tk::Insets{pad, 0.0f, 0.0f, 0.0f}).space(theme.spacing.gap);
-        tk::Card& pane = column.add<tk::Card>();
+        tk::Column& pane = column.add<tk::Column>();
         pane.grow();
-        pane.pad(tk::Insets::all(theme.spacing.gap * 2.0f)).space(theme.spacing.gap * 2.0f);
+        pane.space(theme.spacing.gap * 2.0f);
         root->add<tk::HintBar>();
         return Frame{std::move(root), &head, &pane};
     }
@@ -95,9 +95,9 @@ Frame frameFor(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome
     tk::Column& head = row.add<tk::Column>();
     head.fixWidth(theme.spacing.sidebarWidth);
     head.pad(tk::Insets{theme.spacing.gap, pad, 0.0f, 0.0f}).space(theme.spacing.gap);
-    tk::Card& pane = row.add<tk::Card>();
+    tk::Column& pane = row.add<tk::Column>();
     pane.grow();
-    pane.pad(tk::Insets::all(theme.spacing.gap * 2.0f)).space(theme.spacing.gap * 2.0f);
+    pane.space(theme.spacing.gap * 2.0f);
     root->add<tk::HintBar>();
     return Frame{std::move(root), &head, &pane};
 }

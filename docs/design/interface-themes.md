@@ -25,11 +25,14 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | Owner | Does |
 | --- | --- |
 | `src/theme/interface_theme.*` | The tokens with their defaults (`InterfaceTheme`) and the strict reader (`parseTheme`, `readTheme`) |
+| `src/theme/contrast.*` | How readable one colour is on another, and the nearest shade that is |
+| `src/theme/game_colours.*` | A palette in the colours of a game's art (`inGameColours`), and between two palettes |
 | `src/theme/interface_themes.*` | The themes there are (`list`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
 | `src/theme/theme_folders.*` | Shipped and player folders, ids, `user/` |
-| `src/app/interface_theme_settings.*` | The setting's row, and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
+| `src/app/interface_theme_settings.*` | The rows (the theme, Colour from the game), and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
 | `src/ui/interface_theme.*` | The tokens as the toolkit's `gpu2d::ui::Theme` |
-| `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTiles`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
+| `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTheme`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
+| `src/ui/game_tint.*` | When the palette goes to the focused game's colours and back (`GameTint`); `ui::Shell` hands it to the HUD, the screens and the keyboard |
 | `src/ui/home_layout.*` | A page of set columns (`SetPage`): its cells' size, the fill order, the wells (`emptyCells`) |
 | `InterfaceThemeSettings::homeMode` | The Home layout (Scrolling, Pages, Dense): the player's, else `OPENSU_HOME_MODE`'s, else the theme's `home.scroll` |
 | `src/app/interface_sounds.*` | The interface sounds: the player's choice, else the theme's `sounds.set` with its folder's files over it (`theme::soundFile`) |
@@ -55,15 +58,37 @@ changes; everything else keeps the default, iiSU.
 | `tiles` | `style`: `glass` (iiSU's chrome and turning ring) or `channel` (a white glossy body, a thin edge, empty slots as wells, an accent outline on focus); `grow`, the focused tile's scale, 1 to 1.3; `body`, `edge`, `well`, `focus` colours; `aspect`, a tile's width over its height on a page of set columns, 1 to 2 |
 | `home` | `scroll`: `scrolling` or `pages`, the scroll mode until the player picks one; `columns` (1 to 8), `rows` (1 to 6, 3 unset) and `fill` (`rows` or `columns`), the page of pages mode, below; `clockBar`: a band along the bottom edge the dock stands on, with the time and the date; `pillClock`: the time in the top bar's pill |
 | `sounds` | `set`: `marimba`, `glass` or `pluck`; `folder`: a folder in the theme with the effects' files (`assets/sounds/README.md` names them), each Ogg Vorbis or WAV up to 4 MiB; an effect it lacks plays `set`'s |
+| `gameColours` | `true` or `false`: whether Colour from the game may tint the theme; unset, a theme that names its `accent` keeps its colours |
 | `music` | An Ogg Vorbis or WAV loop in the folder, at most 16 MiB, played behind the menus when Settings › Audio › Menu music is on |
 
 `palette` keys: the toolkit's `ground`, `surface`, `control`, `controlFocused`, `selected`, `ink`,
-`inkMuted`, `inkFaint`, `accent`, `onAccent`, `track`, `focusRing`, `scrim`, `toast`,
+`inkMuted`, `inkFaint`, `accent`, `accentEnd`, `onAccent`, `track`, `focusRing`, `focusFill`,
+`focusFillEnd`, `onFocus`, `accentInk`, `divider`, `cardShadow`, `washStart`, `washEnd`, `scrim`, `toast`,
 `toastError`, `onToast`, `danger` (gpu2d `ui::Palette` says what each colours), and the shell's
 `groundTop` and `groundBottom` (Home's ground, washed top to bottom), `groundDots` (a dot
 grid, `true` or `false`) and `chromeInk` (the top bar's pills, breadcrumbs, touch buttons, corner
 prompts and their glyphs). The HUD's glass under them is dark when `groundTop`'s luminance is under
 half (`ui::glassLook`), as the dock's pill is.
+
+### What a colour left out follows
+
+`accentEnd` and `focusFillEnd` are the far ends of the accent's and the focus fill's gradients,
+`accentInk` what values are written in, `washStart` and `washEnd` the wash over every ground from its top
+left and bottom right corners. A theme written before them states none, so its own colours decide:
+
+- It names `accent`: the accent and the focus are that one colour, no gradient; `focusRing` is the
+  accent, `onFocus` is `onAccent`, `focusFill` the accent moved just far enough for `onFocus` to read on
+  it, and `accentInk` the accent moved until it reads on `surface`.
+- It names `ink`: `divider` is a faint trace of it.
+- It names `ground`, `groundTop` or `groundBottom`: no wash.
+
+### Colour from the game
+
+The image loader reads two colours off each picture as it decodes it (gpu2d `image::swatchOf`), so a
+frame never does. `ui::Shell::tint` gives `GameTint` those of the focused tile; once the focus has rested
+180 ms the palette fades there in 280 ms and is then still. The accent, focus fill, ring, value ink,
+chosen tab, ground and wash change; the inks, cards and tiles stay the theme's. Whatever the art, body
+text keeps 4.5:1 (`theme::readable`). Gray art, and tiles that are no game, take the theme's own colours.
 
 ### The page
 
@@ -119,9 +144,10 @@ folder, links followed and checked: the sounds folder's files each time they are
 
 ## Checking it
 
-`interface_theme_test` opens the shipped themes, refuses broken manifests and sound files outside
+`interface_theme_test` measures the contrast of every shipped palette, plain and in the colours of art of
+every hue, checks what an older theme's missing colours follow, opens the shipped themes, refuses broken manifests and sound files outside
 the sounds folder; `settings_controller_test` (`interfaceThemeIsChosen`, `interfaceSoundsAreChosen`)
-steps the rows. In the running product, a hidden openSU in its own home with `"interfaceTheme"`
+steps the rows; `game_tint_test` the rest and the fade. In the running product, a hidden openSU in its own home with `"interfaceTheme"`
 set in `settings.json` logs `interface theme <name> from <folder>` and its frames show the theme;
 with the theme's sounds it logs `<n> of 12 UI sounds are <name>'s`, and with `--sound` and
 `"menuMusic": true`, `menu music <name>: <seconds> s from <file>` and `menu music plays`

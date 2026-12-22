@@ -16,6 +16,7 @@
 #include "gpu2d/fingerprint.hpp"
 #include "interface_theme.hpp"
 #include "progress_spinner.hpp"
+#include "theme/contrast.hpp"
 
 namespace opensu::ui {
 
@@ -87,10 +88,15 @@ constexpr std::array<Brand, 6> brands{
 // Giveaways' card: a warm red apart from the stores.
 constexpr Colour giveawaysFrom{0xB8, 0x3A, 0x52, 255};
 constexpr Colour giveawaysTo{0x5E, 0x1C, 0x33, 255};
-// The Add card: a teal apart from the stores and Giveaways.
-constexpr Colour addGameFrom{0x2E, 0x8C, 0x86, 255};
-constexpr Colour addGameTo{0x15, 0x45, 0x4A, 255};
-// The player's folders: a violet apart from the stores, Giveaways and the Add card.
+// The Add tile's outline: its width, and its dashes and the gaps between as many of those; how far
+// it is lighter than its words.
+constexpr float dashWidthShare = 0.016f;
+constexpr float dashLength = 4.0f;
+constexpr float dashGap = 3.0f;
+constexpr float dashAlpha = 0.6f;
+/// The plus's bars against its side.
+constexpr float plusBar = 0.11f;
+// The player's folders: a violet apart from the stores and Giveaways.
 constexpr Colour folderFrom{0x7A, 0x5C, 0xC8, 255};
 constexpr Colour folderTo{0x36, 0x27, 0x6A, 255};
 // A badge's disc, dark so a white logo reads over any cover.
@@ -248,6 +254,10 @@ void TilePainter::paintBody(Canvas& canvas, const TileVisual& tile) {
     }
     const TileGeometry geometry = tileGeometry(tile.rect, tile.cell);
     const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
+    if (tile.kind == TileKind::Add && !tile.placeholder) {
+        paintAdd(canvas, tile, geometry);
+        return;
+    }
     if (tiles_.style == theme::TileStyle::Channel) {
         paintChannel(canvas, tile, geometry);
         return;
@@ -309,10 +319,26 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
     strokeSoft(canvas, rim.grown(-0.5f * stroke), stroke, 0.0f, rim, [edge](Point, float) {
         return edge;
     });
-    if (!tile.focused) {
-        return;
+    if (tile.focused) {
+        paintOutline(canvas, body, stroke, alpha);
     }
-    // Focus: an accent outline just outside the body, with a soft glow around it.
+}
+
+void TilePainter::paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry) {
+    const RoundRect edge{geometry.outer, geometry.outerRadius};
+    const float width =
+        std::max(std::min(edge.rect.width, edge.rect.height) * dashWidthShare, 1.0f);
+    strokeDashed(canvas, edge.grown(-0.5f * width),
+                 Dashes{.width = width, .dash = width * dashLength, .gap = width * dashGap},
+                 withAlpha(accentInk_, tile.alpha * dashAlpha));
+    paintBlock(canvas, tile, geometry.content, accentInk_);
+    if (tile.focused && tiles_.style == theme::TileStyle::Channel) {
+        paintOutline(canvas, edge, std::max(geometry.outerStroke, 1.0f), tile.alpha);
+    }
+}
+
+void TilePainter::paintOutline(Canvas& canvas, const RoundRect& body, float stroke,
+                               float alpha) const {
     const float width = 1.8f * stroke;
     const RoundRect ring = body.grown(1.2f * stroke + 0.5f * width);
     const RoundRect reach = ring.grown(4.0f * width);
@@ -508,10 +534,6 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
         paintCard(canvas, tile, content, giveawaysFrom, giveawaysTo);
         return;
     }
-    if (tile.kind == TileKind::Add) {
-        paintCard(canvas, tile, content, addGameFrom, addGameTo);
-        return;
-    }
     if (tile.kind == TileKind::Folder) {
         paintCard(canvas, tile, content, folderFrom, folderTo);
         return;
@@ -633,6 +655,12 @@ void TilePainter::paintFrame(Canvas& canvas, const Rect& rect, const Platform& p
     };
     const RoundRect outer{rect, frame.outerRadius};
     fillBand(canvas, outer, outer.grown(-frame.stroke), colour);
+    // The tab is there for the console's glyph: a store's game, or a console without one, has none.
+    const int pixels = std::max(static_cast<int>(std::lround(frame.glyph.width)), 1);
+    const gpu2d::Texture* glyph = console.empty() ? nullptr : consoleArt_.glyph(console, pixels);
+    if (glyph == nullptr) {
+        return;
+    }
     fillRoundRect(canvas, RoundRect{Rect{rect.x, rect.y, frame.tab, frame.tab}, frame.tabRadius},
                   colour);
     // Only the tab's inner corner is round: square its other two inner corners.
@@ -642,24 +670,17 @@ void TilePainter::paintFrame(Canvas& canvas, const Rect& rect, const Platform& p
     };
     square(Rect{rect.x + frame.tab - corner, rect.y, corner, corner});
     square(Rect{rect.x, rect.y + frame.tab - corner, corner, corner});
-    if (console.empty()) {
-        return;
-    }
     // iiSU g24.e: the white glyph contain-fitted into a square at the tab's centre.
-    const int pixels = std::max(static_cast<int>(std::lround(frame.glyph.width)), 1);
-    if (const gpu2d::Texture* glyph = consoleArt_.glyph(console, pixels)) {
-        const auto side = static_cast<float>(pixels);
-        const auto width = static_cast<float>(glyph->width());
-        const auto height = static_cast<float>(glyph->height());
-        const float fit = side / std::max({width, height, 1.0f});
-        canvas.image(
-            glyph->view(), wholeOf(*glyph),
-            gpu2d::Rect{
-                std::round(frame.glyph.centreX() - side * 0.5f) + (side - width * fit) * 0.5f,
-                std::round(frame.glyph.centreY() - side * 0.5f) + (side - height * fit) * 0.5f,
-                width * fit, height * fit},
-            withAlpha(white, alpha));
-    }
+    const auto side = static_cast<float>(pixels);
+    const auto width = static_cast<float>(glyph->width());
+    const auto height = static_cast<float>(glyph->height());
+    const float fit = side / std::max({width, height, 1.0f});
+    canvas.image(
+        glyph->view(), wholeOf(*glyph),
+        gpu2d::Rect{std::round(frame.glyph.centreX() - side * 0.5f) + (side - width * fit) * 0.5f,
+                    std::round(frame.glyph.centreY() - side * 0.5f) + (side - height * fit) * 0.5f,
+                    width * fit, height * fit},
+        withAlpha(white, alpha));
 }
 
 void TilePainter::paintMark(Canvas& canvas, const TileVisual& tile, const Rect& box, Colour ink) {
@@ -715,7 +736,7 @@ void TilePainter::paintMark(Canvas& canvas, const TileVisual& tile, const Rect& 
     }
     if (tile.kind == TileKind::Add) {
         // A plus.
-        const float bar = box.width * 0.2f;
+        const float bar = box.width * plusBar;
         fill(Rect{box.centreX() - bar * 0.5f, box.y, bar, box.height}, bar * 0.3f);
         fill(Rect{box.x, box.centreY() - bar * 0.5f, box.width, bar}, bar * 0.3f);
         return;
@@ -767,7 +788,15 @@ void TilePainter::paintCard(Canvas& canvas, const TileVisual& tile, const Rect& 
                   [&content, from, to, alpha](Point point, float) {
                       return withAlpha(mix(from, to, diagonal(content, point)), alpha);
                   });
-    const Colour ink = luminance(mix(from, to, 0.5f)) > 0.6f ? consoleDarkInk : white;
+    const Colour ink =
+        theme::luminance(tokenOf(mix(from, to, 0.5f))) > 0.6f ? consoleDarkInk : white;
+    paintBlock(canvas, tile, content, ink);
+}
+
+void TilePainter::paintBlock(Canvas& canvas, const TileVisual& tile, const Rect& content,
+                             Colour ink) {
+    const FrameGeometry frame = frameGeometry(content);
+    const float alpha = tile.alpha;
 
     // One name size and one count size for every card, so the face rasterises two sizes; a
     // name or count too wide for one line breaks at spaces.

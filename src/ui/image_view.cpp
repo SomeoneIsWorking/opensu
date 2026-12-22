@@ -1,5 +1,7 @@
 #include "image_view.hpp"
 
+#include "gpu2d/ui/ground.hpp"
+
 #include <algorithm>
 
 #include "progress_spinner.hpp"
@@ -79,7 +81,8 @@ void PictureBackdrop::print(gpu2d::ui::PrintContext& context) const {
 }
 
 void PictureBackdrop::paint(gpu2d::ui::Painter& painter) const {
-    painter.canvas.fillRect(frame_, painter.fade(painter.theme.colours.ground));
+    gpu2d::ui::paintGround(painter.canvas, frame_, gpu2d::ui::Ground::of(painter.theme.colours),
+                           painter.alpha);
     if (const gpu2d::Texture* texture = images_.find(file_)) {
         const Rect target{frame_.x, frame_.y, frame_.width, frame_.height};
         painter.canvas.image(texture->view(),

@@ -54,7 +54,7 @@ void ChordHintPainter::paint(Canvas& canvas, const ChordHint& hint, Point size, 
         return withAlpha(palette::off, alpha);
     });
 
-    const Colour ink = withAlpha(palette::control, look.alpha);
+    const Colour ink = withAlpha(palette::ink, look.alpha);
     const Colour soft = withAlpha(palette::inkSoft, look.alpha);
     const float glyphX = panel.x + padding + column * 0.5f;
     const float textX = panel.x + padding + column + gap;

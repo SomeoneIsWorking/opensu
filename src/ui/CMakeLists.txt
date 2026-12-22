@@ -17,8 +17,9 @@ target_link_libraries(opensu_glyphs PUBLIC opensu::grid opensu::input gpu2d::ren
 target_compile_features(opensu_glyphs PUBLIC cxx_std_20)
 opensu_warnings(opensu_glyphs)
 
-# The interface theme's tokens as the toolkit's theme and the painters' colours.
-add_library(opensu_ui_theme STATIC interface_theme.cpp)
+# The interface theme's tokens as the toolkit's theme and the painters' colours, and the palette in
+# the focused game's.
+add_library(opensu_ui_theme STATIC interface_theme.cpp game_tint.cpp)
 add_library(opensu::ui_theme ALIAS opensu_ui_theme)
 target_include_directories(opensu_ui_theme PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_ui_theme PUBLIC opensu::theme gpu2d::ui)
@@ -53,7 +54,7 @@ add_library(opensu_ui STATIC
     tile_artwork.cpp dock_painter.cpp rail_painter.cpp
     volume_osd_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
     mapping_page_painter.cpp
-    interface_input.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp icon_widgets.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
+    interface_input.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp icon_widgets.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp picture_header.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
     platform.cpp)
 add_library(opensu::ui ALIAS opensu_ui)
 target_include_directories(opensu_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

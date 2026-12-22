@@ -19,6 +19,8 @@ struct Density {
 
 /// A theme's colour as the painters draw it.
 [[nodiscard]] gpu2d::Colour colourOf(theme::Colour colour) noexcept;
+/// A painter's colour as a theme's.
+[[nodiscard]] theme::Colour tokenOf(gpu2d::Colour colour) noexcept;
 
 /// The toolkit theme of `tokens` at the shell's dp, its touch lengths in the display's.
 [[nodiscard]] gpu2d::ui::Theme interfaceTheme(Density density,

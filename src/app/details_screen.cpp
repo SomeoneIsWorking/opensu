@@ -90,12 +90,9 @@ std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
         addFact(facts, theme, fact);
     }
 
-    tk::Card& pane = frame.body->add<tk::Card>();
-    pane.fixWidth(actionsDp);
-    pane.grow(3.0f);
-    pane.pad(tk::Insets::all(theme.spacing.gap * 2.0f));
-    tk::List& list = pane.add<tk::List>("details/actions", theme.spacing.gap);
-    list.grow();
+    tk::List& list = frame.body->add<tk::List>("details/actions", theme.spacing.gap * 2.0f);
+    list.fixWidth(actionsDp);
+    list.grow(3.0f);
     auto launch = [this, game = details->launch.gameId] {
         controller_.launch(game);
     };

@@ -3,9 +3,12 @@
 #include "gpu2d/ui/text_fit.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+
+#include "paint.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -86,6 +89,38 @@ void want(ScreenImages& images, const std::vector<RunnerMark>& marks) {
     }
 }
 
+struct ChipColour {
+    Icon icon;
+    gpu2d::Colour colour;
+};
+
+/// What an icon's chip on a tab is filled with, so a category is known by its colour.
+constexpr std::array chipColours{
+    ChipColour{Icon::Palette, unpack(0x8B5CF6)},
+    ChipColour{Icon::Books, unpack(0x3B82F6)},
+    ChipColour{Icon::QuickSliders, unpack(0xEC4899)},
+    ChipColour{Icon::Chip, unpack(0xD946EF)},
+    ChipColour{Icon::QuickSound, unpack(0xF97316)},
+    ChipColour{Icon::QuickPower, unpack(0xEAB308)},
+    ChipColour{Icon::QuickGamepad, unpack(0xEF4444)},
+    ChipColour{Icon::FolderDown, unpack(0x10B981)},
+    ChipColour{Icon::Picture, unpack(0x14B8A6)},
+    ChipColour{Icon::Glass, unpack(0xBE185D)},
+    ChipColour{Icon::Puzzle, unpack(0x84CC16)},
+    ChipColour{Icon::QuickNetwork, unpack(0x0EA5E9)},
+    ChipColour{Icon::Stream, unpack(0x6366F1)},
+    ChipColour{Icon::Globe, unpack(0x06B6D4)},
+    ChipColour{Icon::Person, unpack(0x22C55E)},
+    ChipColour{Icon::Floppy, unpack(0xA16207)},
+};
+/// About's, and that of an icon without its own.
+constexpr gpu2d::Colour plainChip = unpack(0x64748B);
+
+gpu2d::Colour chipColour(Icon icon) noexcept {
+    const auto found = std::ranges::find(chipColours, icon, &ChipColour::icon);
+    return found == chipColours.end() ? plainChip : found->colour;
+}
+
 } // namespace
 
 tk::Mark iconMark(ScreenImages& images, Icon icon) {
@@ -99,7 +134,9 @@ tk::Mark iconMark(ScreenImages& images, Icon icon) {
 }
 
 tk::Tabs::Tab markedTab(std::string key, std::string label, ScreenImages& images, Icon icon) {
-    return tk::Tabs::Tab{std::move(key), std::move(label), iconMark(images, icon)};
+    tk::Mark mark = iconMark(images, icon);
+    mark.chip = chipColour(icon);
+    return tk::Tabs::Tab{std::move(key), std::move(label), std::move(mark)};
 }
 
 std::vector<RunnerMark> playMarks(const std::optional<RunnerMark>& runner, bool streams) {
@@ -137,7 +174,7 @@ void IconItem::paintTrailing(tk::Painter& painter, const gpu2d::Rect& area) cons
     const float side = iconSide(painter.theme);
     const float marks = marksWidth(side, marks_.size());
     drawMarks(painter, images_, marks_, area.right() - marks, area.y + area.height * 0.5f, side,
-              painter.theme.colours.ink);
+              painter.theme.rowInk(focusedIn(painter)).words);
     const float rest = area.width - marks - side * gapShare;
     if (rest > 0.0f) {
         Item::paintTrailing(painter, gpu2d::Rect{area.x, area.y, rest, area.height});

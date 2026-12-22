@@ -110,7 +110,7 @@ void HomeGrid::setFrame(const Frame& frame) {
 
 void HomeGrid::setTheme(const theme::InterfaceTheme& tokens) {
     tokens_ = tokens;
-    tilePainter_.setTiles(tokens.tiles);
+    tilePainter_.setTheme(tokens);
     stillStale_ = true;
     relayout();
 }
@@ -710,8 +710,13 @@ const library::Game* HomeGrid::focusedGame() const {
     return std::get_if<library::Game>(&tiles_[focus_.index()].item);
 }
 
+const Tile* HomeGrid::focusedTile() const {
+    return focus_.index() < tiles_.size() ? &tiles_[focus_.index()] : nullptr;
+}
+
 const library::ShelfItem* HomeGrid::focusedItem() const {
-    return focus_.index() < tiles_.size() ? &tiles_[focus_.index()].item : nullptr;
+    const Tile* tile = focusedTile();
+    return tile == nullptr ? nullptr : &tile->item;
 }
 
 std::optional<library::Folder> HomeGrid::focusedFolder() const {

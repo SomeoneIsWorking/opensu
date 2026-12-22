@@ -110,7 +110,7 @@ HomeDock::Geometry HomeDock::geometry() const {
     }
     const DockMetrics metrics{frame_.width / dp, frame_.height / dp, itemWidths(tabs)};
     return Geometry{metrics, layoutDock(metrics, frame_.width, frame_.height, dp),
-                    DockStyle{frame_.dark, dp, visibility_.progress(nowMs())}};
+                    DockStyle{frame_.look, dp, visibility_.progress(nowMs())}};
 }
 
 std::optional<float> HomeDock::top() const {

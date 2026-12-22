@@ -30,6 +30,7 @@
 #include "corner_hints.hpp"
 #include "corner_hints_chrome.hpp"
 #include "edge_guide_chrome.hpp"
+#include "game_tint.hpp"
 #include "home_dock.hpp"
 #include "home_grid.hpp"
 #include "hud.hpp"
@@ -113,6 +114,8 @@ class Shell {
     [[nodiscard]] const theme::InterfaceTheme& theme() const noexcept {
         return *theme_;
     }
+    /// Whether the ground and the accent take the colours of the focused game's art.
+    void setGameColours(bool follows);
     /// Pixels in from each window edge the interface keeps clear of: a display cutout, rounded
     /// corners. The ground and backdrops still fill the window.
     void setSafeArea(const gpu2d::ui::Insets& safe);
@@ -337,6 +340,11 @@ class Shell {
     [[nodiscard]] Hud::Size hudSize() const noexcept;
     /// Logs what failed to load among `uploads`.
     void land(const gpu2d::ImageUploads& uploads);
+    /// Reads the focused tile's colours and draws everything but the tiles in the palette they
+    /// give, while it changes.
+    void tint();
+    /// Hands the palette in force to what is drawn in it.
+    void recolour();
     /// Gives the grid the window and the room the chrome keeps.
     void frameGrid();
     /// The volume display, while shown or fading out, over the shell or a game.
@@ -361,6 +369,10 @@ class Shell {
     /// The interface theme everything is drawn in; the tokens' defaults until one is set.
     std::shared_ptr<const theme::InterfaceTheme> theme_{
         std::make_shared<const theme::InterfaceTheme>()};
+    /// `theme_` with its palette in the focused game's colours: what the screens are drawn in.
+    theme::InterfaceTheme tinted_{*theme_};
+    GameTint tint_;
+    bool gameColours_{false};
     float uiScale_{1.0f};
     float displayDp_{1.0f};
     gpu2d::ui::Insets safe_;

@@ -26,32 +26,49 @@ struct Colour {
     bool operator==(const Colour&) const = default;
 };
 
+/// A colour a theme leaves out: what it would colour stays plain.
+inline constexpr Colour none{0, 0, 0, 0};
+
 /// The toolkit's colours (gpu2d `ui::Palette`) and the shell's own.
 struct Palette {
-    Colour ground{0xF4, 0xF3, 0xF7, 255};
-    Colour surface{0xF8, 0xF8, 0xFB, 255};
+    Colour ground{0xF3, 0xF1, 0xFB, 255};
+    Colour surface{0xFF, 0xFF, 0xFF, 255};
     Colour control{0xFF, 0xFF, 0xFF, 255};
     Colour controlFocused{0xFF, 0xFF, 0xFF, 255};
-    Colour selected{0xE6, 0xE4, 0xEE, 255};
-    Colour ink{0x2B, 0x27, 0x33, 255};
-    Colour inkMuted{0x6F, 0x68, 0x80, 255};
-    Colour inkFaint{0x93, 0x8C, 0xA1, 255};
-    Colour accent{0x4D, 0x46, 0x55, 255};
+    Colour selected{0xE4, 0xDD, 0xFA, 255};
+    Colour ink{0x2B, 0x25, 0x40, 255};
+    Colour inkMuted{0x5C, 0x55, 0x74, 255};
+    Colour inkFaint{0x5C, 0x55, 0x74, 255};
+    /// Switches, sliders and progress, running to `accentEnd` from left to right.
+    Colour accent{0x27, 0xC4, 0xF5, 255};
+    Colour accentEnd{0x7C, 0x5C, 0xF6, 255};
     Colour onAccent{0xFF, 0xFF, 0xFF, 255};
-    Colour track{0xB7, 0xB2, 0xC0, 255};
-    Colour focusRing{0x4D, 0x46, 0x55, 255};
-    Colour scrim{0x2B, 0x27, 0x33, 120};
-    Colour toast{0x2B, 0x27, 0x33, 240};
+    Colour track{0xCF, 0xC9, 0xDE, 255};
+    Colour focusRing{0x7C, 0x5C, 0xF6, 255};
+    /// A focused row's fill, the accents deep enough for `onFocus` to read on.
+    Colour focusFill{0x05, 0x7D, 0xB4, 255};
+    Colour focusFillEnd{0x78, 0x57, 0xF2, 255};
+    Colour onFocus{0xFF, 0xFF, 0xFF, 255};
+    /// The accent as words: values, ticks, the Add tile.
+    Colour accentInk{0x6D, 0x4B, 0xE8, 255};
+    /// Between rows of a card, and under it.
+    Colour divider{0x2B, 0x25, 0x40, 0x12};
+    Colour cardShadow{0x1A, 0x10, 0x30, 0x20};
+    Colour scrim{0x2B, 0x25, 0x40, 120};
+    Colour toast{0x2B, 0x25, 0x40, 240};
     Colour toastError{0xB3, 0x26, 0x1E, 240};
     Colour onToast{0xFF, 0xFF, 0xFF, 255};
     Colour danger{0xB3, 0x26, 0x1E, 255};
     /// Home's ground, washed from the top colour to the bottom one.
-    Colour groundTop{0xF4, 0xF3, 0xF7, 255};
-    Colour groundBottom{0xF4, 0xF3, 0xF7, 255};
+    Colour groundTop{0xF3, 0xF1, 0xFB, 255};
+    Colour groundBottom{0xF3, 0xF1, 0xFB, 255};
+    /// Over every ground, from its top left and bottom right corners.
+    Colour washStart{0xD9, 0xCC, 0xFF, 255};
+    Colour washEnd{0xBF, 0xEE, 0xFF, 255};
     /// iiSU's dot grid over Home's ground.
     bool groundDots{true};
     /// The top bar's title, the corner prompts and their glyphs.
-    Colour chromeInk{0x4D, 0x46, 0x55, 255};
+    Colour chromeInk{0x2B, 0x25, 0x40, 255};
 
     bool operator==(const Palette&) const = default;
 };
@@ -155,6 +172,9 @@ struct InterfaceTheme {
     std::string note;
     std::filesystem::path folder;
     Palette palette;
+    /// Whether the palette takes the focused game's colours when the player has that on
+    /// (`inGameColours`); a theme with an accent of its own keeps it unless it says so.
+    bool gameColours{true};
     Type type;
     Shape shape;
     Spacing spacing;

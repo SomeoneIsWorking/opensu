@@ -5,10 +5,15 @@
 #include <charconv>
 #include <fstream>
 #include <initializer_list>
+#include <iterator>
+#include <span>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
+
+#include "contrast.hpp"
 
 namespace opensu::theme {
 namespace {
@@ -62,6 +67,9 @@ class Reader {
 
     /// False, with the error set, when the object holds a key not in `known`.
     bool only(std::initializer_list<std::string_view> known) {
+        return only(std::span{known.begin(), known.size()});
+    }
+    bool only(std::span<const std::string_view> known) {
         for (const auto& [key, value] : object_.items()) {
             if (std::ranges::find(known, key) == known.end()) {
                 return fail(name(key) + " is not a key the format knows");
@@ -274,27 +282,92 @@ class Reader {
     std::string& error_;
 };
 
+/// A palette key and the token it sets.
+struct PaletteKey {
+    std::string_view key;
+    Colour Palette::* colour;
+};
+
+constexpr std::array paletteKeys{
+    PaletteKey{"ground", &Palette::ground},
+    PaletteKey{"surface", &Palette::surface},
+    PaletteKey{"control", &Palette::control},
+    PaletteKey{"controlFocused", &Palette::controlFocused},
+    PaletteKey{"selected", &Palette::selected},
+    PaletteKey{"ink", &Palette::ink},
+    PaletteKey{"inkMuted", &Palette::inkMuted},
+    PaletteKey{"inkFaint", &Palette::inkFaint},
+    PaletteKey{"accent", &Palette::accent},
+    PaletteKey{"accentEnd", &Palette::accentEnd},
+    PaletteKey{"onAccent", &Palette::onAccent},
+    PaletteKey{"track", &Palette::track},
+    PaletteKey{"focusRing", &Palette::focusRing},
+    PaletteKey{"focusFill", &Palette::focusFill},
+    PaletteKey{"focusFillEnd", &Palette::focusFillEnd},
+    PaletteKey{"onFocus", &Palette::onFocus},
+    PaletteKey{"accentInk", &Palette::accentInk},
+    PaletteKey{"divider", &Palette::divider},
+    PaletteKey{"cardShadow", &Palette::cardShadow},
+    PaletteKey{"scrim", &Palette::scrim},
+    PaletteKey{"toast", &Palette::toast},
+    PaletteKey{"toastError", &Palette::toastError},
+    PaletteKey{"onToast", &Palette::onToast},
+    PaletteKey{"danger", &Palette::danger},
+    PaletteKey{"groundTop", &Palette::groundTop},
+    PaletteKey{"groundBottom", &Palette::groundBottom},
+    PaletteKey{"washStart", &Palette::washStart},
+    PaletteKey{"washEnd", &Palette::washEnd},
+    PaletteKey{"chromeInk", &Palette::chromeInk},
+};
+
+/// Fills in what follows from the colours a theme names, so one that names its accent or its
+/// ground alone does not mix them with the defaults'.
+void derive(const Reader& reader, Palette& palette) {
+    const auto named = [&reader](std::string_view key) {
+        return reader.find(key) != nullptr;
+    };
+    const auto follow = [&named](std::string_view key, Colour& token, Colour value) {
+        if (!named(key)) {
+            token = value;
+        }
+    };
+    const bool accented = named("accent");
+    if (accented) {
+        follow("accentEnd", palette.accentEnd, none);
+        follow("focusRing", palette.focusRing, palette.accent);
+        follow("onFocus", palette.onFocus, palette.onAccent);
+        follow("focusFill", palette.focusFill, readable(palette.accent, palette.onFocus));
+    }
+    if (accented || named("focusFill")) {
+        follow("focusFillEnd", palette.focusFillEnd, none);
+    }
+    if (accented || named("surface")) {
+        follow("accentInk", palette.accentInk,
+               readable(accented ? palette.accent : palette.accentInk, palette.surface));
+    }
+    if (named("ink")) {
+        follow("divider", palette.divider,
+               Colour{palette.ink.r, palette.ink.g, palette.ink.b, palette.divider.a});
+    }
+    if (named("ground") || named("groundTop") || named("groundBottom")) {
+        follow("washStart", palette.washStart, none);
+        follow("washEnd", palette.washEnd, none);
+    }
+}
+
 bool readPalette(Reader& reader, Palette& palette) {
-    return reader.only({"ground",   "surface",   "control",   "controlFocused", "selected",
-                        "ink",      "inkMuted",  "inkFaint",  "accent",         "onAccent",
-                        "track",    "focusRing", "scrim",     "toast",          "toastError",
-                        "onToast",  "danger",    "groundTop", "groundBottom",   "groundDots",
-                        "chromeInk"}) &&
-           reader.colour("ground", palette.ground) && reader.colour("surface", palette.surface) &&
-           reader.colour("control", palette.control) &&
-           reader.colour("controlFocused", palette.controlFocused) &&
-           reader.colour("selected", palette.selected) && reader.colour("ink", palette.ink) &&
-           reader.colour("inkMuted", palette.inkMuted) &&
-           reader.colour("inkFaint", palette.inkFaint) && reader.colour("accent", palette.accent) &&
-           reader.colour("onAccent", palette.onAccent) && reader.colour("track", palette.track) &&
-           reader.colour("focusRing", palette.focusRing) && reader.colour("scrim", palette.scrim) &&
-           reader.colour("toast", palette.toast) &&
-           reader.colour("toastError", palette.toastError) &&
-           reader.colour("onToast", palette.onToast) && reader.colour("danger", palette.danger) &&
-           reader.colour("groundTop", palette.groundTop) &&
-           reader.colour("groundBottom", palette.groundBottom) &&
-           reader.flag("groundDots", palette.groundDots) &&
-           reader.colour("chromeInk", palette.chromeInk);
+    std::vector<std::string_view> known{"groundDots"};
+    std::ranges::transform(paletteKeys, std::back_inserter(known), &PaletteKey::key);
+    if (!reader.only(known) || !reader.flag("groundDots", palette.groundDots)) {
+        return false;
+    }
+    for (const PaletteKey& each : paletteKeys) {
+        if (!reader.colour(each.key, palette.*each.colour)) {
+            return false;
+        }
+    }
+    derive(reader, palette);
+    return true;
 }
 
 bool readType(Reader& reader, Type& type) {
@@ -438,7 +511,7 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
     theme.folder = folder;
     Reader top{document, {}, folder, error};
     if (!top.only({"format", "name", "author", "note", "palette", "type", "shape", "spacing",
-                   "tiles", "home", "sounds", "music"})) {
+                   "tiles", "home", "sounds", "music", "gameColours"})) {
         return std::nullopt;
     }
     const Json* format = top.find("format");
@@ -463,6 +536,11 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
                       nested(top, "sounds", folder, error, theme.sounds, readSounds) &&
                       top.file("music", theme.music, soundExtensions, musicLimit);
     if (!read) {
+        return std::nullopt;
+    }
+    const Json* palette = top.find("palette");
+    theme.gameColours = palette == nullptr || !palette->contains("accent");
+    if (!top.flag("gameColours", theme.gameColours)) {
         return std::nullopt;
     }
     return theme;

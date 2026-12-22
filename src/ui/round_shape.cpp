@@ -95,14 +95,6 @@ Colour withAlpha(Colour colour, float alpha) noexcept {
     return colour;
 }
 
-float luminance(Colour colour) noexcept {
-    const auto linear = [](std::uint8_t channel) {
-        const float c = static_cast<float>(channel) / 255.0f;
-        return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
-    };
-    return 0.2126f * linear(colour.r) + 0.7152f * linear(colour.g) + 0.0722f * linear(colour.b);
-}
-
 Colour mix(Colour from, Colour to, float t) noexcept {
     const float c = std::clamp(t, 0.0f, 1.0f);
     const auto lerp = [c](std::uint8_t a, std::uint8_t b) {
@@ -162,6 +154,57 @@ void fillBand(Canvas& canvas, const RoundRect& outer, const RoundRect& inner,
         indices.insert(indices.end(), {o0, i0, i1, o0, i1, o1});
     }
     canvas.mesh(gpu2d::TextureView{}, vertices, indices);
+}
+
+void strokeDashed(Canvas& canvas, const RoundRect& centre, const Dashes& dashes, Colour colour,
+                  Tessellation cut) {
+    const float period = dashes.dash + dashes.gap;
+    if (centre.rect.width <= 0.0f || centre.rect.height <= 0.0f || period <= 0.0f) {
+        return;
+    }
+    const std::vector<Point> middle = outline(centre, cut);
+    const std::vector<Point> out = outline(centre.grown(dashes.width * 0.5f), cut);
+    const std::vector<Point> in = outline(centre.grown(-dashes.width * 0.5f), cut);
+    const auto length = [&middle](std::size_t i) {
+        const Point& to = middle[(i + 1) % middle.size()];
+        return std::hypot(to.x - middle[i].x, to.y - middle[i].y);
+    };
+    float around = 0.0f;
+    for (std::size_t i = 0; i < middle.size(); ++i) {
+        around += length(i);
+    }
+    const float step = around / std::max(std::round(around / period), 1.0f);
+    const float dash = step * dashes.dash / period;
+    Mesh mesh{middle.size() * 4};
+    float at = 0.0f;
+    for (std::size_t i = 0; i < middle.size(); ++i) {
+        const float piece = length(i);
+        if (piece <= 0.0f) {
+            continue;
+        }
+        const std::size_t next = (i + 1) % middle.size();
+        const auto along = [&](const std::vector<Point>& line, float where) {
+            const float t = (where - at) / piece;
+            return Point{line[i].x + (line[next].x - line[i].x) * t,
+                         line[i].y + (line[next].y - line[i].y) * t};
+        };
+        const auto last = static_cast<int>(std::ceil((at + piece) / step));
+        for (int k = static_cast<int>(std::floor(at / step)); k < last; ++k) {
+            const float from = std::max(at, static_cast<float>(k) * step);
+            const float to = std::min(at + piece, static_cast<float>(k) * step + dash);
+            if (to <= from) {
+                continue;
+            }
+            const Point a = along(out, from);
+            const Point b = along(out, to);
+            const Point c = along(in, to);
+            const Point d = along(in, from);
+            mesh.triangle(a, colour, b, colour, c, colour);
+            mesh.triangle(a, colour, c, colour, d, colour);
+        }
+        at += piece;
+    }
+    mesh.draw(canvas);
 }
 
 void strokeSoft(Canvas& canvas, const RoundRect& centre, float width, float blur,

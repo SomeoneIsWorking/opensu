@@ -286,6 +286,7 @@ void ShellApp::applyLayout() {
         grid.setIconSize(chosen.iconSize);
     }
     shell_.setTheme(interfaceThemeSettings_.current());
+    shell_.setGameColours(interfaceThemeSettings_.gameColours());
     grid.setHomeMode(interfaceThemeSettings_.homeMode(settings_.homeMode));
     shell_.setUiScale(settings::uiScaleFactor(chosen.uiScale));
     shell_.setKeyboard(chosen.keyboard);

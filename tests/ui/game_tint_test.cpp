@@ -1,0 +1,83 @@
+// The palette in the focused game's colours: it waits for the focus to rest, fades there and comes
+// to a stop, passes by the games in between, and goes back to the theme's own.
+#include "game_tint.hpp"
+
+#include <chrono>
+#include <cstdio>
+#include <optional>
+
+#include "check.hpp"
+#include "support/test_main.hpp"
+
+namespace {
+
+using namespace std::chrono_literals;
+using opensu::test::expect;
+using opensu::theme::GameColours;
+using opensu::theme::Palette;
+using opensu::ui::GameTint;
+
+constexpr GameColours red{{0xC0, 0x20, 0x20, 255}, {0xE0, 0x90, 0x20, 255}};
+constexpr GameColours green{{0x20, 0xA0, 0x40, 255}, {0x20, 0x80, 0xC0, 255}};
+
+void fadesOnceTheFocusRests() {
+    const Palette own;
+    const Palette inRed = opensu::theme::inGameColours(own, red);
+    GameTint tint;
+    tint.setTheme(own, true);
+    const GameTint::Clock::time_point start{};
+    tint.follow(red, start);
+    expect(!tint.step(start) && tint.palette() == own, "a game just focused changes nothing");
+    tint.follow(red, start + GameTint::rest);
+    expect(tint.step(start + GameTint::rest), "once the focus rested the palette moves");
+    const auto middle = start + GameTint::rest + GameTint::fade / 2;
+    expect(tint.step(middle) && tint.palette() != own && tint.palette() != inRed,
+           "half way it is between the two");
+    const auto there = start + GameTint::rest + GameTint::fade;
+    expect(tint.step(there) && tint.palette() == inRed, "it ends in the game's colours");
+    expect(!tint.step(there + 1s), "and is still from there on");
+}
+
+void passesTheGamesInBetween() {
+    const Palette own;
+    GameTint tint;
+    tint.setTheme(own, true);
+    GameTint::Clock::time_point now{};
+    for (int i = 0; i < 20; ++i) {
+        tint.follow(i % 2 == 0 ? red : green, now);
+        expect(!tint.step(now), "a focus on the move never tints");
+        now += GameTint::rest / 2;
+    }
+}
+
+void goesBackToTheTheme() {
+    const Palette own;
+    GameTint tint;
+    tint.setTheme(own, true);
+    const GameTint::Clock::time_point now{};
+    tint.follow(red, now);
+    tint.settle();
+    expect(tint.palette() == opensu::theme::inGameColours(own, red), "a still frame is there");
+    tint.follow(std::nullopt, now);
+    static_cast<void>(tint.step(now + GameTint::rest));
+    expect(tint.step(now + GameTint::rest + GameTint::fade) && tint.palette() == own,
+           "what is no game takes the theme's own colours");
+    tint.follow(red, now);
+    tint.settle();
+    tint.setTheme(own, false);
+    expect(tint.palette() == own, "a theme that keeps its colours has them at once");
+    tint.follow(green, now + 1s);
+    expect(!tint.step(now + 5s) && tint.palette() == own, "and no game changes them");
+}
+
+} // namespace
+
+int main() try {
+    fadesOnceTheFocusRests();
+    passesTheGamesInBetween();
+    goesBackToTheTheme();
+    std::printf("game_tint: all checks passed\n");
+    return 0;
+} catch (...) {
+    return opensu::test::escaped();
+}

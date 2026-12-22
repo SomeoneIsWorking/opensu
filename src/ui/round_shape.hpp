@@ -44,6 +44,17 @@ void fillBand(Canvas& canvas, const RoundRect& outer, const RoundRect& inner,
 void strokeSoft(Canvas& canvas, const RoundRect& centre, float width, float blur,
                 const RoundRect& clip, const VertexColour& colour, Tessellation cut = {});
 
+/// A dashed stroke: its width, and how long a dash and the gap after it are.
+struct Dashes {
+    float width{};
+    float dash{};
+    float gap{};
+};
+
+/// A dashed stroke centred on `centre`; dash and gap stretch together so they meet up all round.
+void strokeDashed(Canvas& canvas, const RoundRect& centre, const Dashes& dashes, Colour colour,
+                  Tessellation cut = {});
+
 /// A filled shape whose edge fades over `blur` either side, as a blur mask softens it.
 void fillSoft(Canvas& canvas, const RoundRect& shape, float blur, const VertexColour& colour,
               Tessellation cut = {});
@@ -54,8 +65,6 @@ void drawTextureRound(Canvas& canvas, const RoundRect& shape, const gpu2d::Textu
 
 /// A colour with its alpha scaled.
 [[nodiscard]] Colour withAlpha(Colour colour, float alpha) noexcept;
-/// Relative luminance, 0 to 1, from sRGB as Compose's Color.luminance computes it.
-[[nodiscard]] float luminance(Colour colour) noexcept;
 /// Straight interpolation between two colours.
 [[nodiscard]] Colour mix(Colour from, Colour to, float t) noexcept;
 

@@ -1,5 +1,6 @@
 // context_menu_screen — the tile context menu on the interface toolkit: a card in the middle of the
-// dimmed home screen, titled with the tile and listing its entries; B closes it.
+// dimmed home screen, headed by the game's art with its name, or by the name of what is no game,
+// and listing its entries with their icons; B closes it.
 #pragma once
 
 #include <memory>

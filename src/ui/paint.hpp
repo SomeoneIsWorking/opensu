@@ -88,12 +88,15 @@ inline constexpr Colour ground{0xf4, 0xf3, 0xf7, 255};
 inline constexpr Colour panel{0xff, 0xff, 0xff, 255};
 inline constexpr Colour ink{0x2b, 0x27, 0x33, 255};
 inline constexpr Colour inkSoft{0x6f, 0x68, 0x80, 255};
-/// The focus outline, a switch's "on" and a slider's fill.
-inline constexpr Colour control{0x4D, 0x46, 0x55, 255};
+/// The focus outline and what is chosen.
+inline constexpr Colour control{0x6D, 0x4B, 0xE8, 255};
+/// The two ends a slider's fill runs between.
+inline constexpr Colour fillStart{0x27, 0xC4, 0xF5, 255};
+inline constexpr Colour fillEnd{0x7C, 0x5C, 0xF6, 255};
 /// A chosen entry, the lit part of a focused row.
-inline constexpr Colour chosen{0xE6, 0xE4, 0xEE, 255};
+inline constexpr Colour chosen{0xE4, 0xDD, 0xFA, 255};
 /// A switch's "off" and a slider's track.
-inline constexpr Colour off{0xB7, 0xB2, 0xC0, 255};
+inline constexpr Colour off{0xCF, 0xC9, 0xDE, 255};
 } // namespace palette
 
 } // namespace opensu::ui

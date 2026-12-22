@@ -12,6 +12,10 @@ gpu2d::Colour colourOf(theme::Colour colour) noexcept {
     return gpu2d::Colour{colour.r, colour.g, colour.b, colour.a};
 }
 
+theme::Colour tokenOf(gpu2d::Colour colour) noexcept {
+    return theme::Colour{colour.r, colour.g, colour.b, colour.a};
+}
+
 gpu2d::ui::Theme interfaceTheme(Density density, const theme::InterfaceTheme& tokens) noexcept {
     gpu2d::ui::Theme theme;
     const theme::Palette& from = tokens.palette;
@@ -33,6 +37,16 @@ gpu2d::ui::Theme interfaceTheme(Density density, const theme::InterfaceTheme& to
     colours.toastError = colourOf(from.toastError);
     colours.onToast = colourOf(from.onToast);
     colours.danger = colourOf(from.danger);
+    colours.accentEnd = colourOf(from.accentEnd);
+    colours.focusFill = colourOf(from.focusFill);
+    colours.focusFillEnd = colourOf(from.focusFillEnd);
+    colours.onFocus = colourOf(from.onFocus);
+    colours.accentInk = colourOf(from.accentInk);
+    colours.divider = colourOf(from.divider);
+    colours.cardShadow = colourOf(from.cardShadow);
+    colours.washStart = colourOf(from.washStart);
+    colours.washEnd = colourOf(from.washEnd);
+    theme.rows = gpu2d::ui::RowLook::Grouped;
 
     const theme::Spacing& lengths = tokens.spacing;
     gpu2d::ui::Spacing& spacing = theme.spacing;

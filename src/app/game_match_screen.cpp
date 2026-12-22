@@ -67,7 +67,7 @@ std::unique_ptr<tk::Widget> GameMatchScreen::build(const tk::Theme& theme) {
                                                     : candidate.title,
                             tk::TextRole::Body, true);
         if (now) {
-            cell.add<tk::Label>("Matched now", tk::TextRole::Caption).colour(theme.colours.accent);
+            cell.add<tk::Label>("Matched now", tk::TextRole::Caption).colour(theme.accentInk());
         }
         if (boxArt) {
             if (!candidate.system.empty()) {

@@ -60,6 +60,10 @@ struct Tile {
         const gpu2d::Texture* shown = portrait.texture();
         return shown != nullptr ? shown : wide.texture();
     }
+    /// The colours of the art it shows; nothing before it lands, or for art without colour.
+    [[nodiscard]] std::optional<gpu2d::image::Swatch> swatch() const noexcept {
+        return portrait.texture() != nullptr ? portrait.swatch() : wide.swatch();
+    }
 };
 
 } // namespace opensu::ui

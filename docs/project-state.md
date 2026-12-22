@@ -380,7 +380,7 @@ one for a system the gradient table lacks, such as PS4), openSU's drawing of the
 console's glyph in its tab. The name, and the count or caption under it, break at spaces onto as
 many lines as fit the card when one is too wide, at one size each so the face rasterises two sizes. A launcher tile is the same
 card in the store's brand colours with its Simple Icons logo above the name and count;
-the Add tile is a teal card with a plus. A opens a console or a launcher
+the Add tile is a dashed outline in the accent colour with a plus. A opens a console or a launcher
 (`library::ShelfBrowser`, `library::Folder`) on its games; B returns to
 Library with that tile focused. A launcher page holds the store's whole library, installed or
 not, in catalog order. Titles are merged across

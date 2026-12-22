@@ -23,10 +23,7 @@ CardFrame tallCard(const gpu2d::ui::Theme& theme, const Chrome& chrome, float wi
 
 gpu2d::ui::List& rowsPane(gpu2d::ui::Container& parent, const gpu2d::ui::Theme& theme,
                           std::string id) {
-    gpu2d::ui::Card& pane = parent.add<gpu2d::ui::Card>();
-    pane.grow();
-    pane.pad(gpu2d::ui::Insets::all(theme.spacing.gap * 2.0f));
-    gpu2d::ui::List& list = pane.add<gpu2d::ui::List>(std::move(id), theme.spacing.gap);
+    gpu2d::ui::List& list = parent.add<gpu2d::ui::List>(std::move(id), theme.spacing.gap);
     list.grow();
     return list;
 }

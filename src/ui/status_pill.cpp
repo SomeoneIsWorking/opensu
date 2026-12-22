@@ -125,7 +125,7 @@ void StatusPillPainter::paintLaunchers(Canvas& canvas, const StatusPillView& vie
     if (view.badges.cells.empty()) {
         return;
     }
-    badges_.paint(canvas, view.launchers, view.badges);
+    badges_.paint(canvas, view.launchers, view.badges, view.look);
     // The divider parts the badges from the text row; a theme may leave that row empty.
     if (view.clock.empty() && !view.battery) {
         return;

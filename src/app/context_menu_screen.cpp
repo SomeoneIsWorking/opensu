@@ -4,6 +4,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "ui/picture_header.hpp"
 #include "ui/row_widgets.hpp"
 
 namespace opensu::app {
@@ -12,7 +13,9 @@ namespace {
 namespace tk = gpu2d::ui;
 
 /// The card's width, in dp.
-constexpr float cardDp = 380.0f;
+constexpr float cardDp = 300.0f;
+/// The room round the rows, in dp.
+constexpr float rowsPadDp = 8.0f;
 
 } // namespace
 
@@ -25,10 +28,15 @@ std::unique_ptr<tk::Widget> ContextMenuScreen::build(const tk::Theme& theme) {
     auto root = std::make_unique<tk::Centre>(cardDp);
     root->pad(tk::Insets::all(spacing.pad));
     tk::Card& card = root->add<tk::Card>();
-    card.pad(tk::Insets::all(spacing.pad)).space(spacing.gap * 2.0f);
-    card.add<tk::Label>(title(), tk::TextRole::Heading);
+    if (controller_.onGame()) {
+        card.add<ui::PictureHeader>(controller_.images(), controller_.picture(), title());
+    } else {
+        tk::Column& head = card.add<tk::Column>();
+        head.pad(tk::Insets{spacing.pad, spacing.pad, spacing.pad, 0.0f});
+        head.add<tk::Label>(title(), tk::TextRole::Heading);
+    }
     tk::Column& rows = card.add<tk::Column>();
-    rows.space(spacing.gap);
+    rows.pad(tk::Insets::all(rowsPadDp));
     for (const ui::SettingsRow& row : controller_.entries()) {
         ui::addRow(rows, row, controller_, controller_.images());
     }

@@ -2,9 +2,13 @@
 // a manifest that breaks the format is refused with why, and a sound file is taken only from inside
 // the theme's sounds folder.
 #include "support/test_main.hpp"
+#include "theme/contrast.hpp"
+#include "theme/game_colours.hpp"
 #include "theme/interface_theme.hpp"
 #include "theme/interface_themes.hpp"
 
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -18,9 +22,14 @@
 namespace {
 
 namespace fs = std::filesystem;
+using opensu::theme::Colour;
+using opensu::theme::contrast;
 using opensu::theme::InterfaceTheme;
 using opensu::theme::InterfaceThemes;
+using opensu::theme::luminance;
+using opensu::theme::Palette;
 using opensu::theme::parseTheme;
+using opensu::theme::textContrast;
 
 void expect(bool condition, const std::string& what) {
     if (!condition) {
@@ -60,6 +69,103 @@ void shippedThemesOpen() {
     for (const std::shared_ptr<const InterfaceTheme>& theme : listed) {
         expect(themes.open(theme->id, error) != nullptr, theme->id + " opens: " + error);
     }
+}
+
+void luminanceIsLinear() {
+    expect(luminance(Colour{0, 0, 0, 255}) == 0.0f, "black has no luminance");
+    expect(std::fabs(luminance(Colour{255, 255, 255, 255}) - 1.0f) < 1e-5f, "white has it all");
+    expect(std::fabs(luminance(Colour{128, 128, 128, 255}) - 0.2158605f) < 1e-5f,
+           "mid grey is linearised");
+    // iiSU's backgrounds: tz5.q rgb(20,18,24) and tz5.x rgb(254,247,255).
+    expect(luminance(Colour{20, 18, 24, 255}) < 0.5f &&
+               luminance(Colour{254, 247, 255, 255}) >= 0.5f,
+           "a dark background is dark and a light one light");
+}
+
+/// The words of `palette` on what they stand on, each at body text's contrast.
+void readsWell(const Palette& palette, const std::string& name) {
+    struct Pair {
+        const char* what;
+        Colour words;
+        Colour under;
+    };
+    const Colour fillEnd =
+        palette.focusFillEnd == opensu::theme::none ? palette.focusFill : palette.focusFillEnd;
+    std::vector<Pair> pairs{
+        {"onFocus on the focus fill", palette.onFocus, palette.focusFill},
+        {"onFocus on the fill's end", palette.onFocus, fillEnd},
+        {"accentInk on a card", palette.accentInk, palette.surface},
+        {"ink on a card", palette.ink, palette.surface},
+        {"inkMuted on a card", palette.inkMuted, palette.surface},
+        {"ink on the ground", palette.ink, palette.ground},
+        {"inkMuted on the ground", palette.inkMuted, palette.ground},
+        {"ink on a chosen tab", palette.ink, palette.selected},
+    };
+    if (palette.washStart != opensu::theme::none) {
+        pairs.push_back({"ink on the wash", palette.ink, palette.washStart});
+        pairs.push_back({"ink on the wash's end", palette.ink, palette.washEnd});
+        pairs.push_back({"inkMuted on the wash", palette.inkMuted, palette.washStart});
+        pairs.push_back({"inkMuted on the wash's end", palette.inkMuted, palette.washEnd});
+    }
+    for (const Pair& pair : pairs) {
+        const float found = contrast(pair.words, pair.under);
+        expect(found >= textContrast,
+               name + ": " + pair.what + " has contrast " + std::to_string(found));
+    }
+}
+
+void shippedThemesReadWell() {
+    const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
+                                 fs::path{OPENSU_TEST_SCRATCH} / "no-user-themes"};
+    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
+        readsWell(theme->palette, theme->id);
+        if (!theme->gameColours) {
+            continue;
+        }
+        // Art of any colour, the pale and the near black included.
+        for (int r = 0; r < 256; r += 51) {
+            for (int g = 0; g < 256; g += 51) {
+                for (int b = 0; b < 256; b += 51) {
+                    const Colour first{static_cast<std::uint8_t>(r), static_cast<std::uint8_t>(g),
+                                       static_cast<std::uint8_t>(b), 255};
+                    const Colour second{first.b, first.r, first.g, 255};
+                    readsWell(opensu::theme::inGameColours(theme->palette, {first, second}),
+                              theme->id + " in the colours of " + std::to_string(r) + "," +
+                                  std::to_string(g) + "," + std::to_string(b));
+                }
+            }
+        }
+    }
+}
+
+/// A theme written before the gradient, the ink and the wash were tokens.
+void anOlderThemeKeepsItsLook() {
+    std::string error;
+    const std::optional<InterfaceTheme> theme =
+        parseTheme(R"({"format": 1, "name": "Old", "palette": {"ground": "#102010",
+                       "surface": "#203020", "ink": "#E0F0E0", "accent": "#F0C020",
+                       "onAccent": "#101010"}})",
+                   {}, "old", error);
+    expect(theme.has_value(), "it opens: " + error);
+    if (!theme) {
+        return;
+    }
+    const Palette& palette = theme->palette;
+    expect(palette.accentEnd == opensu::theme::none && palette.focusFillEnd == opensu::theme::none,
+           "its accent stays one colour");
+    expect(palette.focusFill == palette.accent && palette.onFocus == palette.onAccent &&
+               palette.focusRing == palette.accent,
+           "the focus is its accent, under the words it named for it");
+    expect(contrast(palette.accentInk, palette.surface) >= textContrast,
+           "values are tinted with it, readable");
+    expect(palette.washStart == opensu::theme::none && palette.washEnd == opensu::theme::none,
+           "its ground has no wash of another colour");
+    expect(palette.divider.r == palette.ink.r && palette.divider.a < 64, "dividers are its ink's");
+    expect(!theme->gameColours, "and it keeps its colours over a game");
+    const std::optional<InterfaceTheme> open = parseTheme(
+        R"({"format": 1, "name": "Open", "palette": {"accent": "#F0C020"}, "gameColours": true})",
+        {}, "open", error);
+    expect(open && open->gameColours, "unless it says otherwise");
 }
 
 void aThemeStatesWhatItChanges(const fs::path& root) {
@@ -239,6 +345,9 @@ int main() try {
     const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "interface-theme";
     fs::remove_all(root);
     shippedThemesOpen();
+    luminanceIsLinear();
+    shippedThemesReadWell();
+    anOlderThemeKeepsItsLook();
     aThemeStatesWhatItChanges(root / "small");
     brokenManifestsAreRefused(root / "broken");
     idsNameOnlyThemeFolders(root / "ids");

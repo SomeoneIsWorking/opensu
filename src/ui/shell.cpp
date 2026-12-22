@@ -71,10 +71,42 @@ void Shell::setTheme(std::shared_ptr<const theme::InterfaceTheme> tokens) {
     theme_ = std::move(tokens);
     text_.useFace(theme_->type.face);
     hud_.setTheme(*theme_);
-    keyboardChrome_.setPalette(theme_->palette);
     grid_.setTheme(*theme_);
+    tinted_ = *theme_;
+    tint_.setTheme(theme_->palette, gameColours_);
+    recolour();
     hud_.setSize(hudSize());
     frameGrid();
+}
+
+void Shell::setGameColours(bool follows) {
+    if (follows != gameColours_) {
+        gameColours_ = follows;
+        tint_.setTheme(theme_->palette, gameColours_);
+        recolour();
+    }
+}
+
+void Shell::recolour() {
+    tinted_.palette = tint_.palette();
+    hud_.recolour(tinted_.palette);
+    keyboardChrome_.setPalette(tinted_.palette);
+}
+
+void Shell::tint() {
+    const Tile* focused = grid_.focusedTile();
+    // Art on its way keeps the colours there are, rather than going by way of the theme's.
+    if (focused == nullptr || !(focused->artLoading() || focused->awaitingArt())) {
+        const std::optional<gpu2d::image::Swatch> swatch =
+            focused == nullptr ? std::nullopt : focused->swatch();
+        tint_.follow(swatch ? std::optional{theme::GameColours{tokenOf(swatch->first),
+                                                               tokenOf(swatch->second)}}
+                            : std::nullopt,
+                     now_);
+    }
+    if (tint_.step(now_)) {
+        recolour();
+    }
 }
 
 void Shell::frameGrid() {
@@ -154,6 +186,7 @@ void Shell::setTabs(std::vector<DockTab> tabs) {
 void Shell::tick(Clock::time_point now) {
     now_ = now;
     grid_.tick(now);
+    tint();
     volumeOsd_.tick(now_);
     hud_.tick(now);
     const gpu2d::ui::Navigator& navigator = screens_.navigator();
@@ -172,16 +205,19 @@ void Shell::tick(Clock::time_point now) {
                                    .shown = !gameInView() && !pages && !keyboard_.isOpen(),
                                    .live = !gameInView() && navigator.atRoot() &&
                                            !keyboard_.isOpen() && !mapping_.isOpen(),
-                                   .dark = chromeDark(theme_->palette)});
+                                   .look = glassLook(theme_->palette)});
     // Overlays stand above the docked keyboard, so the field it types into shows.
     screens_.layout(now_, gpu2d::Rect{0.0f, 0.0f, width, height}, height - keyboardChrome_.top(),
-                    Density{.dp = dp(), .display = displayDp_}, *theme_,
+                    Density{.dp = dp(), .display = displayDp_}, tinted_,
                     Chrome{.top = hud_.barHeight(), .width = width - safe_.left - safe_.right},
                     prompts_.device.touching(), safe_);
 }
 
 void Shell::settle() {
     grid_.settle();
+    tint();
+    tint_.settle();
+    recolour();
 }
 
 gpu2d::RenderTarget& Shell::sceneTarget() {

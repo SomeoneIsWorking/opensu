@@ -12,8 +12,9 @@
 namespace opensu::app {
 namespace {
 
-ui::SettingsRow entry(std::string_view id, std::string label) {
-    return ui::makeRow(std::string{id}, ui::RowKind::Action, std::move(label), {}, {});
+ui::SettingsRow entry(std::string_view id, std::string label, ui::Icon icon) {
+    return ui::withIcon(ui::makeRow(std::string{id}, ui::RowKind::Action, std::move(label), {}, {}),
+                        icon);
 }
 
 } // namespace
@@ -23,55 +24,59 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
                                                const FolderPlace& place) {
     std::vector<ui::SettingsRow> entries;
     const auto homeEntry = [onHome] {
-        return *onHome ? entry(menuRemoveHomeId, "Remove from Home")
-                       : entry(menuAddHomeId, "Add to Home");
+        return *onHome ? entry(menuRemoveHomeId, "Remove from Home", ui::Icon::House)
+                       : entry(menuAddHomeId, "Add to Home", ui::Icon::House);
     };
     if (const auto* game = std::get_if<library::Game>(&item)) {
-        ui::SettingsRow play =
-            game->installed ? entry(menuLaunchId, "Launch") : entry(menuInstallId, "Install");
+        ui::SettingsRow play = game->installed
+                                   ? entry(menuLaunchId, "Launch", ui::Icon::QuickPlay)
+                                   : entry(menuInstallId, "Install", ui::Icon::Downloads);
         play.streams = library::playsStreamed(*game);
         play.runner = ui::runnerMark(*game);
         entries.push_back(std::move(play));
         if (game->installed && game->updateAvailable && game->source != library::Source::Rom) {
-            entries.push_back(entry(menuUpdateId, "Update"));
+            entries.push_back(entry(menuUpdateId, "Update", ui::Icon::Downloads));
         }
-        entries.push_back(entry(menuDetailsId, "Details"));
-        entries.push_back(place.favourite ? entry(menuUnfavouriteId, "Remove from Favourites")
-                                          : entry(menuFavouriteId, "Add to Favourites"));
-        entries.push_back(entry(menuAddFolderId, "Add to folder…"));
+        entries.push_back(entry(menuDetailsId, "Details", ui::Icon::Info));
+        entries.push_back(
+            place.favourite
+                ? entry(menuUnfavouriteId, "Remove from Favourites", ui::Icon::QuickStar)
+                : entry(menuFavouriteId, "Add to Favourites", ui::Icon::QuickStar));
+        entries.push_back(entry(menuAddFolderId, "Add to folder…", ui::Icon::FolderFolder));
         if (!place.openId.empty() && place.openId != library::favouritesId) {
-            entries.push_back(entry(menuTakeOutId, "Remove from " + place.openName));
+            entries.push_back(
+                entry(menuTakeOutId, "Remove from " + place.openName, ui::Icon::Close));
         }
         if (place.filed) {
-            entries.push_back(entry(menuGoFolderId, "Go to folder…"));
+            entries.push_back(entry(menuGoFolderId, "Go to folder…", ui::Icon::FolderFolder));
         }
         if (onHome) {
             entries.push_back(homeEntry());
         }
-        entries.push_back(hidden ? entry(menuUnhideId, "Unhide game")
-                                 : entry(menuHideId, "Hide game"));
+        entries.push_back(hidden ? entry(menuUnhideId, "Unhide game", ui::Icon::Eye)
+                                 : entry(menuHideId, "Hide game", ui::Icon::Eye));
         if (game->installed && game->source != library::Source::Rom) {
-            entries.push_back(entry(menuUninstallId, "Uninstall"));
+            entries.push_back(entry(menuUninstallId, "Uninstall", ui::Icon::Trash));
         }
         return entries;
     }
     if (const auto* tile = std::get_if<library::FolderTile>(&item)) {
-        entries.push_back(entry(menuOpenId, "Open"));
-        entries.push_back(tile->tab ? entry(menuUnpinTabId, "Remove the tab")
-                                    : entry(menuPinTabId, "Show as a tab"));
+        entries.push_back(entry(menuOpenId, "Open", ui::Icon::FolderFolder));
+        entries.push_back(tile->tab ? entry(menuUnpinTabId, "Remove the tab", ui::Icon::Bookmark)
+                                    : entry(menuPinTabId, "Show as a tab", ui::Icon::Bookmark));
         if (!tile->builtIn) {
-            entries.push_back(entry(menuRenameFolderId, "Rename"));
+            entries.push_back(entry(menuRenameFolderId, "Rename", ui::Icon::Pencil));
         }
-        entries.push_back(entry(menuFolderIconId, "Change icon"));
-        entries.push_back(entry(menuNewInsideId, "New folder inside"));
+        entries.push_back(entry(menuFolderIconId, "Change icon", ui::Icon::Picture));
+        entries.push_back(entry(menuNewInsideId, "New folder inside", ui::Icon::QuickPlus));
         if (!tile->builtIn) {
-            entries.push_back(entry(menuMoveFolderId, "Move to…"));
+            entries.push_back(entry(menuMoveFolderId, "Move to…", ui::Icon::Exit));
         }
         if (onHome) {
             entries.push_back(homeEntry());
         }
         if (!tile->builtIn) {
-            entries.push_back(entry(menuDeleteFolderId, "Delete folder"));
+            entries.push_back(entry(menuDeleteFolderId, "Delete folder", ui::Icon::Trash));
         }
         return entries;
     }
@@ -80,16 +85,16 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
     // removes it.
     const bool there = library::withinHost(item);
     const bool folder = library::folderOf(item).has_value() && !there;
-    entries.push_back(entry(menuOpenId, "Open"));
+    entries.push_back(entry(menuOpenId, "Open", ui::Icon::FolderFolder));
     if (folder) {
-        entries.push_back(entry(menuConfigureId, "Configure"));
+        entries.push_back(entry(menuConfigureId, "Configure", ui::Icon::Gear));
     }
     if (onHome) {
         entries.push_back(homeEntry());
     }
-    entries.push_back(entry(menuRefreshId, "Refresh library"));
+    entries.push_back(entry(menuRefreshId, "Refresh library", ui::Icon::Sync));
     if (launcher != nullptr && removable && !there) {
-        entries.push_back(entry(menuRemoveId, "Remove"));
+        entries.push_back(entry(menuRemoveId, "Remove", ui::Icon::Trash));
     }
     return entries;
 }
@@ -128,6 +133,18 @@ void ContextMenuController::open() {
     // input-sound.md 3.4 OpenContextMenu: the home context menu becomes visible.
     sounds_.play(audio::Effect::OpenContextMenu);
     navigator_.push(std::make_unique<ContextMenuScreen>(*this));
+}
+
+bool ContextMenuController::onGame() const noexcept {
+    return target_ && std::holds_alternative<library::Game>(*target_);
+}
+
+std::filesystem::path ContextMenuController::picture() const {
+    const auto* game = target_ ? std::get_if<library::Game>(&*target_) : nullptr;
+    if (game == nullptr) {
+        return {};
+    }
+    return game->artworkWide.empty() ? game->artwork : game->artworkWide;
 }
 
 void ContextMenuController::close() {

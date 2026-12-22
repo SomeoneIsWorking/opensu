@@ -34,7 +34,7 @@ struct DockIcon {
 
 /// How the bar is drawn this frame.
 struct DockStyle {
-    bool dark{false};
+    GlassLook look;
     float dp{1.0f};
     /// 0 (out of view) to 1; the bar slides straight down and fades as it goes.
     float progress{1.0f};

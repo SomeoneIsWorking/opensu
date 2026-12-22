@@ -14,6 +14,7 @@
 #include "gpu2d/ui/typesetter.hpp"
 #include "paint.hpp"
 
+#include "glass.hpp"
 #include "home_layout.hpp"
 #include "library/game.hpp"
 #include "vector_icon.hpp"
@@ -65,12 +66,13 @@ class LauncherBadgePainter {
         : text_{text}, icons_{icons} {
     }
 
-    /// Draws the visible badges, each in its cell of `row`.
-    void paint(Canvas& canvas, std::span<const LauncherBadge> badges, const BadgeRow& row);
+    /// Draws the visible badges, each in its cell of `row`, in the ink of the glass they stand on.
+    void paint(Canvas& canvas, std::span<const LauncherBadge> badges, const BadgeRow& row,
+               const GlassLook& look);
 
   private:
     void paintOne(Canvas& canvas, const LauncherBadge& badge, const BadgeRow& row,
-                  std::size_t cell);
+                  const GlassLook& look, std::size_t cell);
 
     gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;

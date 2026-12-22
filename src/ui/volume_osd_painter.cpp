@@ -70,7 +70,7 @@ void VolumeOsdPainter::paint(Canvas& canvas, const VolumeLevel& level, Point siz
     });
 
     const float unit = dp * look.scale;
-    const Colour ink = withAlpha(palette::control, look.alpha);
+    const Colour ink = withAlpha(palette::ink, look.alpha);
     const float icon = iconDp * unit;
     const float left = pill.x + paddingDp * unit;
     const int waves = level.muted || level.percent == 0 ? 0 : (level.percent < 50 ? 1 : 2);
@@ -88,8 +88,10 @@ void VolumeOsdPainter::paint(Canvas& canvas, const VolumeLevel& level, Point siz
     const float shown = level.muted ? 0.0f : static_cast<float>(level.percent) / 100.0f;
     if (shown > 0.0f) {
         fillRoundRect(canvas, RoundRect{Rect{bar.x, bar.y, bar.width * shown, bar.height}, radius},
-                      [ink](Point, float) {
-                          return ink;
+                      [&bar, alpha = look.alpha](Point point, float) {
+                          return withAlpha(mix(palette::fillStart, palette::fillEnd,
+                                               (point.x - bar.x) / bar.width),
+                                           alpha);
                       });
     }
     const float percentSize = percentSp * unit;

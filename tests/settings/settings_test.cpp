@@ -343,6 +343,15 @@ void padCalibrations(const fs::path& root) {
            "a damaged axis, pull or gate is dropped and the rest kept");
 }
 
+void gameColours(const fs::path& root) {
+    const Store store{root / "colours" / "settings.json"};
+    expect(store.load().gameColours, "the screen takes the games' colours by default");
+    Settings saved;
+    saved.gameColours = false;
+    std::string error;
+    expect(store.save(saved, error) && !store.load().gameColours, "turned off, it stays off");
+}
+
 void interfaceSounds(const fs::path& root) {
     using opensu::settings::SoundSet;
     const Store store{root / "sounds" / "settings.json"};
@@ -507,6 +516,7 @@ int main() try {
     screenSinks(root);
     nightLight(root);
     padCalibrations(root);
+    gameColours(root);
     interfaceSounds(root);
     formerCopyChoices(root);
     integrationChoices(root);

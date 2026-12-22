@@ -21,6 +21,11 @@ foreach(name top_bar_metrics top_bar_layout corner_hints clock_text battery_icon
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
 
+add_executable(game_tint_test game_tint_test.cpp)
+target_link_libraries(game_tint_test PRIVATE opensu::ui_theme)
+opensu_warnings(game_tint_test)
+add_test(NAME game_tint COMMAND game_tint_test)
+
 add_executable(round_shape_test round_shape_test.cpp)
 target_link_libraries(round_shape_test PRIVATE opensu::ui)
 opensu_warnings(round_shape_test)

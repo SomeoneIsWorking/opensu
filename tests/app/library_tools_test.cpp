@@ -1,6 +1,7 @@
 // The search, context menu and options controllers, with the real preferences on a scratch file
 // and a silent sound player: the menu's entries per tile and their routing through the interface
 // toolkit, hide persistence, Uninstall asking first, icon size and filters.
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <initializer_list>
@@ -286,6 +287,11 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
     expect(controller.isOpen() && top() == "menu" && controller.title() == "Hades" &&
                controller.entries().size() == 6 && ui.navigator.focused() == app::menuLaunchId,
            "a game's menu, on its first entry");
+    expect(controller.onGame() && std::ranges::all_of(controller.entries(),
+                                                      [](const auto& row) {
+                                                          return row.icon.has_value();
+                                                      }),
+           "every entry has its icon");
     press({Action::Back});
     expect(!controller.isOpen() && log.empty(), "B closes without acting");
 

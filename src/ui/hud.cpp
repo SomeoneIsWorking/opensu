@@ -11,9 +11,11 @@
 #include "corner_hints.hpp"
 #include "dock_metrics.hpp"
 #include "gpu2d/fingerprint.hpp"
+#include "gpu2d/ui/ground.hpp"
 #include "gpu2d/ui/text_fit.hpp"
 #include "interface_theme.hpp"
 #include "round_shape.hpp"
+#include "theme/contrast.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -31,12 +33,16 @@ constexpr float clockRowDp = 26.0f;
 constexpr float clockRowTimeDp = 16.0f;
 constexpr float clockRowDateDp = 12.5f;
 constexpr float clockRowGapDp = 8.0f;
+/// How strong the clock bar's shadow and its rim are, by the ground's light.
+constexpr float clockShadeLight = 0.08f;
+constexpr float clockShadeDark = 0.3f;
+constexpr float clockRimDark = 0.07f;
 
 } // namespace
 
 bool chromeDark(const theme::Palette& palette) noexcept {
     // iiSU gh3.q: the grid chrome is dark when the theme background's luminance is under half.
-    return luminance(colourOf(palette.groundTop)) < 0.5f;
+    return theme::luminance(palette.groundTop) < 0.5f;
 }
 
 GlassLook glassLook(const theme::Palette& palette) noexcept {
@@ -49,6 +55,10 @@ void Hud::setTheme(const theme::InterfaceTheme& tokens) {
     }
     tokens_ = tokens;
     ++themeRevision_;
+}
+
+void Hud::recolour(const theme::Palette& palette) {
+    tokens_.palette = palette;
 }
 
 void Hud::addFrame(gpu2d::Fingerprint& print) const {
@@ -128,7 +138,8 @@ void Hud::printGround(gpu2d::Fingerprint& print) const {
     print.add(height_);
     print.add(unit());
     for (const Colour each :
-         {colourOf(colours.groundTop), colourOf(colours.groundBottom), colourOf(colours.ink)}) {
+         {colourOf(colours.groundTop), colourOf(colours.groundBottom), colourOf(colours.washStart),
+          colourOf(colours.washEnd), colourOf(colours.ink)}) {
         print.add(each);
     }
     print.add(colours.groundDots);
@@ -146,17 +157,11 @@ void Hud::drawGround(Canvas& canvas) {
 
 void Hud::paintGround(Canvas& canvas) const {
     const theme::Palette& colours = tokens_.palette;
-    const auto height = static_cast<float>(height_);
-    const Rect whole{0.0f, 0.0f, static_cast<float>(width_), height};
-    if (colours.groundTop == colours.groundBottom) {
-        canvas.fillRect(onCanvas(whole), colourOf(colours.groundTop));
-    } else {
-        const Colour top = colourOf(colours.groundTop);
-        const Colour bottom = colourOf(colours.groundBottom);
-        fillRoundRect(canvas, RoundRect{whole, 0.0f}, [top, bottom, height](Point point, float) {
-            return mix(top, bottom, point.y / std::max(height, 1.0f));
-        });
-    }
+    gpu2d::ui::paintGround(
+        canvas, gpu2d::Rect{0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_)},
+        gpu2d::ui::Ground{colourOf(colours.groundTop), colourOf(colours.groundBottom),
+                          colourOf(colours.washStart), colourOf(colours.washEnd)},
+        1.0f);
     if (!colours.groundDots) {
         return;
     }
@@ -186,8 +191,10 @@ void Hud::drawClockBar(Canvas& canvas) const {
     const Rect band{0.0f, top, width, height - top};
     // A soft shadow over the ground above the band, then the band washed downwards.
     const float shade = 6.0f * dp_;
-    const Colour dark = withAlpha(colourOf(colours.ink), 0.0f);
-    const Colour edge = withAlpha(colourOf(colours.ink), 0.08f);
+    const bool night = chromeDark(colours);
+    const Colour cast = night ? black : colourOf(colours.ink);
+    const Colour dark = withAlpha(cast, 0.0f);
+    const Colour edge = withAlpha(cast, night ? clockShadeDark : clockShadeLight);
     fillRoundRect(canvas, RoundRect{Rect{0.0f, top - shade, width, shade}, 0.0f},
                   [dark, edge, top, shade](Point point, float) {
                       return mix(dark, edge,
@@ -198,8 +205,9 @@ void Hud::drawClockBar(Canvas& canvas) const {
     fillRoundRect(canvas, RoundRect{band, 0.0f}, [upper, lower, band](Point point, float) {
         return mix(upper, lower, (point.y - band.y) / std::max(band.height, 1.0f));
     });
-    // A bright rim along its top.
-    canvas.fillRect(onCanvas(Rect{0.0f, top, width, std::max(1.5f * dp_, 1.0f)}), white);
+    // A rim along its top, bright on a light band and faint on a dark one.
+    canvas.fillRect(onCanvas(Rect{0.0f, top, width, std::max(1.5f * dp_, 1.0f)}),
+                    withAlpha(white, night ? clockRimDark : 1.0f));
     const Colour ink = colourOf(colours.inkMuted);
     const Colour faint = colourOf(colours.inkFaint);
     if (clockBesideDock()) {

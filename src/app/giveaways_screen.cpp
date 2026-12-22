@@ -166,7 +166,7 @@ std::unique_ptr<tk::Widget> GiveawayDetails::build(const tk::Theme& theme) {
             .add<tk::Label>("Owned: it is in your " + std::string{library::label(offer.store)} +
                                 " library",
                             tk::TextRole::Body)
-            .colour(theme.colours.accent);
+            .colour(theme.accentInk());
     }
     if (!controller_.claimable(offer)) {
         facts

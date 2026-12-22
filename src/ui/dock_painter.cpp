@@ -10,8 +10,6 @@
 namespace opensu::ui {
 namespace {
 
-// The badges' ink: the corner hints' (iiSU bell_icon.png).
-constexpr Colour badgeInk{0x4D, 0x46, 0x55, 255};
 // Round the bar in its layer, for the glass's shadow below it and the icons' pop, in dp.
 constexpr float layerMarginDp = 8.0f;
 
@@ -48,7 +46,8 @@ void DockPainter::paint(Canvas& canvas, const DockLayout& layout, const DockMetr
         }
     }
     print.add(metrics.borderWidth);
-    print.add(style.dark);
+    print.add(style.look.dark);
+    print.add(style.look.ink);
     print.add(style.dp);
     print.add(style.progress);
     for (const DockIcon& icon : icons) {
@@ -89,7 +88,7 @@ void DockPainter::paintBar(Canvas& canvas, const DockLayout& layout, const DockM
     }
     const float dy = slideOffset(layout, style);
     glass_.paintPill(canvas, shifted(layout.bar, dy),
-                     PillStyle{style.dark, metrics.borderWidth * style.dp, style.dp, alpha});
+                     PillStyle{style.look.dark, metrics.borderWidth * style.dp, style.dp, alpha});
 
     for (std::size_t i = 0; i < layout.icons.size() && i < icons.size(); ++i) {
         const Rect box = shifted(layout.icons[i], dy);
@@ -97,7 +96,7 @@ void DockPainter::paintBar(Canvas& canvas, const DockLayout& layout, const DockM
         if (icon.hovered) {
             const Rect item = shifted(layout.items[i], dy);
             canvas.fillRoundRect(onCanvas(item), cornerRadius(item, 1.0f),
-                                 withAlpha(badgeInk, 0.12f * alpha));
+                                 withAlpha(style.look.ink, 0.12f * alpha));
         }
         // Rasterised at the size it rests at, so a resting icon maps texel to pixel.
         const float rest = icon.selected ? IconPop::restSelected : 1.0f;
@@ -124,7 +123,7 @@ void DockPainter::paintBar(Canvas& canvas, const DockLayout& layout, const DockM
     if (prompts_.device.pointing()) {
         return;
     }
-    const Colour ink = withAlpha(badgeInk, alpha);
+    const Colour ink = withAlpha(style.look.ink, alpha);
     const Rect left = shifted(layout.leftBadge, dy);
     const Rect right = shifted(layout.rightBadge, dy);
     glyphs_.paint(canvas, "LB", Point{left.centreX(), left.centreY()}, left.width, ink);

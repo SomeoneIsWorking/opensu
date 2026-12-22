@@ -1,6 +1,7 @@
 // interface_theme_settings — the one owner of the interface theme in force: Settings › Appearance ›
 // Interface theme steps through the themes there are (`theme::InterfaceThemes`), and `current`
-// is the chosen one opened, or the default when it does not open. Choosing a theme gives back
+// is the chosen one opened, or the default when it does not open; and of whether the screen takes
+// the focused game's colours (Colour from the game). Choosing a theme gives back
 // what it sets to the theme: the scroll mode and the interface sounds the player had picked.
 #pragma once
 
@@ -27,14 +28,19 @@ class InterfaceThemeSettings {
           changed_{std::move(changed)} {
     }
 
-    /// The Appearance page's row.
+    /// The Appearance page's rows: the theme, and whether the screen takes the games' colours.
     [[nodiscard]] ui::SettingsRow row();
+    [[nodiscard]] ui::SettingsRow gameColoursRow();
     [[nodiscard]] static bool owns(const std::string& id);
-    /// Steps through the themes, wrapping; A steps forward.
+    /// Steps through the themes, wrapping, A forward; or flips the games' colours.
     void run(const std::string& id, int step);
 
     /// The theme in force, opened again only when the choice changed.
     [[nodiscard]] std::shared_ptr<const theme::InterfaceTheme> current();
+
+    /// Whether the screen takes the focused game's colours: the player's choice, in a theme that
+    /// does not keep its own.
+    [[nodiscard]] bool gameColours();
 
     /// How the home grid scrolls: the player's choice, else `environment`'s, else the theme's.
     [[nodiscard]] config::HomeMode homeMode(std::optional<config::HomeMode> environment);

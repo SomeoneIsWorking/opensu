@@ -31,3 +31,25 @@ rows on near-white; colour comes only from the games' and consoles' tiles.
   focused game's art.
 - Add is a dashed outline in the accent colour with a plus, no filled green tile.
 - Dark and light both, through the theme's tokens, so a player's theme can set them.
+
+## What is built
+
+The tokens and what follows from a colour a theme leaves out are in `docs/design/interface-themes.md`;
+the drawing is gpu2d's (`ui::Palette`, `RowLook::Grouped`, `Ground`, `Mark::chip`).
+
+- Focused rows, tabs, buttons, switches and sliders take the gradient. White on the drawn cyan reads at
+  2.0:1, so the fill under words is a deeper one (`#057DB4` to `#7857F2`, at least 4.5:1); switches and
+  sliders, which hold no words, keep the drawn cyan.
+- Rows that follow one another share a card on the ground's wash; Settings' tabs have coloured chips.
+- A game's menu is headed by its wide art, else its cover, else the accent; every entry has an icon.
+- Colour from the game (Settings, Appearance; on) in iiSU and iiSU Dark; Channels and a player's theme
+  with its own accent keep theirs. The colours are read once as the art is decoded, and the palette
+  fades to them once the focus has rested.
+- Add is a dashed outline with a plus, in the grid and in rails, under every theme.
+- The volume bar, the mapping card and the on-screen keyboard take the same accent.
+
+## Left to show
+
+Nothing here has been built or seen in the product yet. To see on the screens: Settings, a game's menu,
+details, Quick settings, the Guide menu, Library with the Add tile and the keyboard, each in the four
+shipped themes; Colour from the game moving along a row; an older player theme.

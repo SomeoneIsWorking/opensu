@@ -1,4 +1,4 @@
-// Colour helpers against iiSU's theme backgrounds (docs/reference/iisu/home-grid.md §4).
+// The shapes' colour and size arithmetic.
 #include "round_shape.hpp"
 
 #include <cstdio>
@@ -11,21 +11,35 @@ namespace {
 using opensu::test::expect;
 using opensu::test::near;
 using opensu::ui::Colour;
-using opensu::ui::luminance;
+using opensu::ui::Rect;
+using opensu::ui::RoundRect;
 
-void themeBackgrounds() {
-    near(luminance(Colour{0, 0, 0, 255}), 0.0f, "black has no luminance");
-    near(luminance(Colour{255, 255, 255, 255}), 1.0f, "white has full luminance");
-    near(luminance(Colour{128, 128, 128, 255}), 0.2158605f, "mid grey is linearised", 1e-5f);
-    // iiSU af8.e / af8.d backgrounds: tz5.q rgb(20,18,24) and tz5.x rgb(254,247,255).
-    expect(luminance(Colour{20, 18, 24, 255}) < 0.5f, "the dark theme background is dark");
-    expect(luminance(Colour{254, 247, 255, 255}) >= 0.5f, "the light theme background is light");
+bool same(Colour a, Colour b) {
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+void coloursMix() {
+    const Colour from{0, 100, 200, 255};
+    const Colour to{100, 200, 0, 55};
+    expect(same(opensu::ui::mix(from, to, 0.5f), Colour{50, 150, 100, 155}),
+           "half way of each channel");
+    expect(same(opensu::ui::mix(from, to, 2.0f), to), "no further than the end");
+    expect(opensu::ui::withAlpha(from, 0.2f).a == 51, "alpha scales");
+}
+
+void shapesGrow() {
+    const RoundRect shape{Rect{10.0f, 10.0f, 40.0f, 20.0f}, 6.0f};
+    const RoundRect smaller = shape.grown(-8.0f);
+    near(smaller.radius, 0.0f, "a radius stops at none");
+    near(smaller.rect.width, 24.0f, "both sides move");
+    near(shape.grown(2.0f).radius, 8.0f, "the radius follows");
 }
 
 } // namespace
 
 int main() try {
-    themeBackgrounds();
+    coloursMix();
+    shapesGrow();
     std::printf("round_shape: all checks passed\n");
     return 0;
 } catch (...) {

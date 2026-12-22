@@ -9,10 +9,9 @@
 namespace opensu::ui {
 namespace {
 
-// The levels above the current one in a softer ink, and the hover under a level.
+// The levels above the current one, and the hover under a level, as shares of the ink.
 constexpr float pastAlpha = 170.0f / 255.0f;
-constexpr Colour hoverFill{0x2B, 0x27, 0x33, 31};
-constexpr Colour darkHoverFill{0xFF, 0xFF, 0xFF, 31};
+constexpr float hoverShare = 0.12f;
 
 } // namespace
 
@@ -42,7 +41,7 @@ void BreadcrumbPainter::paint(Canvas& canvas, const Trail& trail, const Breadcru
         if (hovered == i && isPlace(trail[i])) {
             const Rect hover{cell.x, cell.y + cell.height * 0.14f, cell.width, cell.height * 0.72f};
             canvas.fillRoundRect(onCanvas(hover), cornerRadius(hover, 0.5f),
-                                 look.dark ? darkHoverFill : hoverFill);
+                                 withAlpha(look.ink, hoverShare));
         }
         const std::string label =
             gpu2d::ui::fitted(text_, trail[i].label, layout.textWidths[i], style);

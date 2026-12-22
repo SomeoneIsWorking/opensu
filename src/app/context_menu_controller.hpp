@@ -8,6 +8,7 @@
 // given an icon, given a folder inside it, moved and deleted (`FolderController`).
 #pragma once
 
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -129,6 +130,10 @@ class ContextMenuController final : public ui::RowActions {
     [[nodiscard]] const std::string& title() const noexcept {
         return title_;
     }
+    /// Whether the menu is a game's, and the art that heads it: the wide one, else the cover;
+    /// empty for a game without any.
+    [[nodiscard]] bool onGame() const noexcept;
+    [[nodiscard]] std::filesystem::path picture() const;
     [[nodiscard]] const std::vector<ui::SettingsRow>& entries() const noexcept {
         return entries_;
     }

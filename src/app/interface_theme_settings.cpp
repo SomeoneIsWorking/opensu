@@ -6,6 +6,7 @@ namespace opensu::app {
 namespace {
 
 constexpr const char* interfaceThemeId = "appearance.interfacetheme";
+constexpr const char* gameColoursId = "appearance.gamecolours";
 
 /// The id the settings file keeps for `id`: empty for the default.
 std::string kept(const std::string& id) {
@@ -31,10 +32,29 @@ ui::SettingsRow InterfaceThemeSettings::row() {
 }
 
 bool InterfaceThemeSettings::owns(const std::string& id) {
-    return id == interfaceThemeId;
+    return id == interfaceThemeId || id == gameColoursId;
 }
 
-void InterfaceThemeSettings::run(const std::string& /*id*/, int step) {
+ui::SettingsRow InterfaceThemeSettings::gameColoursRow() {
+    const std::shared_ptr<const theme::InterfaceTheme> theme = current();
+    return ui::makeToggle(gameColoursId, "Colour from the game",
+                          theme->gameColours ? "The screen takes the colours of the game in focus"
+                                             : theme->name + " keeps its own colours",
+                          preferences_.values().gameColours);
+}
+
+bool InterfaceThemeSettings::gameColours() {
+    return preferences_.values().gameColours && current()->gameColours;
+}
+
+void InterfaceThemeSettings::run(const std::string& id, int step) {
+    if (id == gameColoursId) {
+        settings::Settings& chosen = preferences_.values();
+        chosen.gameColours = !chosen.gameColours;
+        preferences_.save();
+        changed_();
+        return;
+    }
     std::vector<std::string> ids;
     for (const std::shared_ptr<const theme::InterfaceTheme>& theme : themes_.list()) {
         ids.push_back(kept(theme->id));

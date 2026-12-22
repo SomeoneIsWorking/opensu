@@ -8,7 +8,8 @@
 // game count outlined over its foot; otherwise the theme's drawing above the name and count, or no
 // picture when the theme has none for it; the platform frame carries
 // the theme's glyph in its tab. A launcher and the combined library are cards in the same shape,
-// with the store's logo or a library glyph above the name.
+// with the store's logo or a library glyph above the name; the Add tile is a dashed outline in the
+// theme's accent, with nothing filled.
 // A store game that is owned in more than one store carries a row of store icons in its
 // bottom-right corner, and one its store has an update for a down arrow on the same disc in its
 // top-right corner (openSU's own). An interface theme's `channel` style draws the tile
@@ -26,6 +27,7 @@
 #include "console_art.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 #include "home_layout.hpp"
+#include "interface_theme.hpp"
 #include "platform.hpp"
 #include "round_shape.hpp"
 #include "theme/interface_theme.hpp"
@@ -113,9 +115,10 @@ class TilePainter {
         : icons_{icons}, consoleArt_{consoleArt}, text_{text} {
     }
 
-    /// The interface theme's tile style and colours.
-    void setTiles(const theme::Tiles& tiles) noexcept {
-        tiles_ = tiles;
+    /// The interface theme's tile style and colours, and its accent for the Add tile.
+    void setTheme(const theme::InterfaceTheme& tokens) noexcept {
+        tiles_ = tokens.tiles;
+        accentInk_ = colourOf(tokens.palette.accentInk);
     }
 
     void paint(Canvas& canvas, const TileVisual& tile);
@@ -129,6 +132,8 @@ class TilePainter {
     void paintChannel(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry);
     void paintShadow(Canvas& canvas, const TileGeometry& geometry, const ChromeVariant& variant,
                      float alpha) const;
+    /// The `channel` style's focus: an accent outline just outside `body`, a soft glow round it.
+    void paintOutline(Canvas& canvas, const RoundRect& body, float stroke, float alpha) const;
     struct Ring {
         float inset;
         float degrees;
@@ -152,6 +157,10 @@ class TilePainter {
     /// A folder's card: a gradient with the mark, the name and the count centred on it.
     void paintCard(Canvas& canvas, const TileVisual& tile, const Rect& content, Colour from,
                    Colour to);
+    /// The Add tile: a dashed outline in the accent with a plus and its words, nothing filled.
+    void paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry);
+    /// A card's mark, name and count centred on it.
+    void paintBlock(Canvas& canvas, const TileVisual& tile, const Rect& content, Colour ink);
     void paintMark(Canvas& canvas, const TileVisual& tile, const Rect& box, Colour ink);
     /// A console's photo over `card`, its longer side spanning the card.
     void paintPhoto(Canvas& canvas, const TileVisual& tile, const RoundRect& card);
@@ -163,6 +172,7 @@ class TilePainter {
     ConsoleArt& consoleArt_;
     gpu2d::ui::Typesetter& text_;
     theme::Tiles tiles_;
+    Colour accentInk_{white};
 };
 
 /// A cover crop of a `width` x `height` image for a `target` (iiSU e01.k, centred anchors).

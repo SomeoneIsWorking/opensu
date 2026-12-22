@@ -245,6 +245,7 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     const settings::Settings& v = preferences_.values();
     ui::SettingsCategory page{"appearance", "Appearance", {}};
     page.rows.push_back(interfaceThemes_.row());
+    page.rows.push_back(interfaceThemes_.gameColoursRow());
     page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
     page.rows.push_back(shelf_.iconSize("How large the shelf's tiles are"));
     page.rows.push_back(shelf_.homeLayout("How Home lays out its tiles"));

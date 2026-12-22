@@ -192,6 +192,8 @@ class HomeGrid final : public gpu2d::ui::CellGrid::Cells {
     }
     /// The focused game, or null when a console or an empty slot has focus.
     [[nodiscard]] const library::Game* focusedGame() const;
+    /// The focused tile, or null for an empty slot.
+    [[nodiscard]] const Tile* focusedTile() const;
     /// The focused tile's entry, or null for an empty slot.
     [[nodiscard]] const library::ShelfItem* focusedItem() const;
     /// The folder the focused tile opens, or nothing for a game or an empty slot.

@@ -104,15 +104,14 @@ void OfferCard::paint(tk::Painter& painter) const {
                            line + painter.px(4.0f)};
     const float round = pill.height * 0.5f;
     if (text_.strongBadge) {
-        painter.canvas.fillRoundRect(pill, round, painter.fade(theme.colours.accent));
+        painter.canvas.fillRoundRect(pill, round, painter.fade(theme.focusAcross(pill)));
     } else {
         painter.canvas.strokeRoundRect(pill, round, painter.px(theme.shape.outline),
                                        painter.fade(theme.colours.inkFaint));
     }
     const float words = painter.text.measure(text_.badge, painter.px(theme.type.caption));
     painter.label(text_.badge, gpu2d::Point{pill.x + (pill.width - words) * 0.5f, lineY},
-                  theme.type.caption,
-                  text_.strongBadge ? theme.colours.onAccent : theme.colours.inkMuted);
+                  theme.type.caption, text_.strongBadge ? theme.onFocus() : theme.colours.inkMuted);
 }
 
 void OfferCard::print(gpu2d::ui::PrintContext& context) const {

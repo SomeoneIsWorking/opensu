@@ -1,0 +1,109 @@
+#include "game_colours.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+#include "contrast.hpp"
+
+namespace opensu::theme {
+namespace {
+
+/// An accent's saturation and lightness, whatever the art's: vivid, neither black nor pastel.
+constexpr float leastSaturation = 0.6f;
+constexpr float leastLightness = 0.48f;
+constexpr float mostLightness = 0.62f;
+/// How far round the wheel the second accent goes when the art has one colour.
+constexpr float secondTurn = 1.0f / 9.0f;
+/// How much of the accents the ground, its washes and a chosen tab take.
+constexpr float groundShare = 0.05f;
+constexpr float lightWashShare = 0.3f;
+constexpr float darkWashShare = 0.38f;
+constexpr float selectedShare = 0.18f;
+/// Above `textContrast`, for words on a tint of their own colour.
+constexpr float tintedContrast = 5.7f;
+
+struct Hsl {
+    float hue{};
+    float saturation{};
+    float lightness{};
+};
+
+Hsl hslOf(Colour colour) noexcept {
+    const float r = static_cast<float>(colour.r) / 255.0f;
+    const float g = static_cast<float>(colour.g) / 255.0f;
+    const float b = static_cast<float>(colour.b) / 255.0f;
+    const float high = std::max({r, g, b});
+    const float low = std::min({r, g, b});
+    const float span = high - low;
+    const float lightness = (high + low) * 0.5f;
+    if (span <= 0.0f) {
+        return Hsl{0.0f, 0.0f, lightness};
+    }
+    float sixth = (r - g) / span + 4.0f;
+    if (high == r) {
+        sixth = (g - b) / span + (g < b ? 6.0f : 0.0f);
+    } else if (high == g) {
+        sixth = (b - r) / span + 2.0f;
+    }
+    return Hsl{sixth / 6.0f, span / (1.0f - std::abs(2.0f * lightness - 1.0f)), lightness};
+}
+
+Colour colourOf(const Hsl& hsl) noexcept {
+    const float reach = hsl.saturation * std::min(hsl.lightness, 1.0f - hsl.lightness);
+    const auto channel = [&hsl, reach](float offset) {
+        const float k = std::fmod(offset + hsl.hue * 12.0f, 12.0f);
+        const float value =
+            hsl.lightness - reach * std::clamp(std::min(k - 3.0f, 9.0f - k), -1.0f, 1.0f);
+        return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
+    };
+    return Colour{channel(0.0f), channel(8.0f), channel(4.0f), 255};
+}
+
+/// `colour` as an accent, its hue turned by `turn` of the wheel.
+Colour vivid(Colour colour, float turn) noexcept {
+    Hsl hsl = hslOf(colour);
+    hsl.hue = std::fmod(hsl.hue + turn, 1.0f);
+    hsl.saturation = std::clamp(hsl.saturation, leastSaturation, 1.0f);
+    hsl.lightness = std::clamp(hsl.lightness, leastLightness, mostLightness);
+    return colourOf(hsl);
+}
+
+/// `ground` tinted by `share` of `accent`, still far enough from the inks that stand on it.
+Colour tinted(Colour ground, Colour accent, float share, const Palette& palette) noexcept {
+    return readable(readable(mixed(ground, accent, share), palette.inkFaint), palette.inkMuted);
+}
+
+} // namespace
+
+Palette inGameColours(const Palette& palette, const GameColours& game) noexcept {
+    const Colour first = vivid(game.first, 0.0f);
+    const Colour second = vivid(game.second, game.first == game.second ? secondTurn : 0.0f);
+    const float wash = luminance(palette.groundTop) < 0.5f ? darkWashShare : lightWashShare;
+    Palette out = palette;
+    out.accent = first;
+    out.accentEnd = second;
+    out.focusRing = second;
+    out.focusFill = readable(first, palette.onFocus);
+    out.focusFillEnd = readable(second, palette.onFocus);
+    out.accentInk = readable(second, palette.surface, tintedContrast);
+    out.selected = readable(mixed(palette.surface, first, selectedShare), palette.ink);
+    out.ground = tinted(palette.ground, first, groundShare, palette);
+    out.groundTop = tinted(palette.groundTop, first, groundShare, palette);
+    out.groundBottom = tinted(palette.groundBottom, second, groundShare, palette);
+    out.washStart = tinted(palette.ground, first, wash, palette);
+    out.washEnd = tinted(palette.ground, second, wash, palette);
+    return out;
+}
+
+Palette between(const Palette& from, const Palette& to, float t) noexcept {
+    Palette out = to;
+    for (const auto colour :
+         {&Palette::ground, &Palette::selected, &Palette::accent, &Palette::accentEnd,
+          &Palette::focusRing, &Palette::focusFill, &Palette::accentInk, &Palette::focusFillEnd,
+          &Palette::groundTop, &Palette::groundBottom, &Palette::washStart, &Palette::washEnd}) {
+        out.*colour = mixed(from.*colour, to.*colour, t);
+    }
+    return out;
+}
+
+} // namespace opensu::theme

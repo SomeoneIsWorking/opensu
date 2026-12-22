@@ -1894,6 +1894,17 @@ void interfaceThemeIsChosen(const fs::path& root) {
     expect(rig.onDisk().interfaceTheme.empty() &&
                rig.interfaceThemeSettings.current()->id == "glass",
            "Right wraps back to the default, kept as no choice");
+    expect(rig.rowOf("appearance.gamecolours").on && rig.interfaceThemeSettings.gameColours(),
+           "the screen takes the games' colours at first");
+    rig.focus("appearance.gamecolours");
+    const int changes = rig.themeChanges;
+    rig.act(Button::A);
+    expect(!rig.onDisk().gameColours && !rig.interfaceThemeSettings.gameColours() &&
+               rig.themeChanges == changes + 1,
+           "Colour from the game turns off, at once and on disk");
+    rig.preferences.values().gameColours = true;
+    rig.preferences.values().interfaceTheme = "channels";
+    expect(!rig.interfaceThemeSettings.gameColours(), "Channels keeps its own colours");
 }
 
 /// Settings > Audio: Interface sounds offer the theme's, openSU's three sets, and iiSU's only

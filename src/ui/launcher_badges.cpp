@@ -7,19 +7,23 @@
 #include <string>
 
 #include "progress_spinner.hpp"
+#include "round_shape.hpp"
 
 namespace opensu::ui {
 namespace {
 
-// The dock item's hover fill: the ink at 12 %.
-constexpr Colour hoverFill{0x2B, 0x27, 0x33, 31};
-constexpr Colour logo{0x2B, 0x27, 0x33, 255};
+/// Shares of the glass's ink: the hover fill, a badge that cannot be used, the progress track.
+constexpr float hoverShare = 0.12f;
+constexpr float unusableShare = 0.55f;
+constexpr float trackShare = 0.14f;
+/// The rim that cuts a dot or a bubble out of the logo, on light glass and on dark.
+constexpr Colour lightRim{0xFF, 0xFF, 0xFF, 235};
+constexpr Colour darkRim{0x1D, 0x1D, 0x1D, 235};
 constexpr Colour dotReady{0x3D, 0xDC, 0x84, 255};
 constexpr Colour dotWorking{0xF2, 0xB1, 0x34, 255};
 constexpr Colour dotFailed{0xE0, 0x4F, 0x5F, 255};
 // iiSU xe4.h's blue, the focus ring's.
 constexpr Colour progressInk{0x2C, 0x88, 0xFF, 255};
-constexpr Colour progressTrack{0x2B, 0x27, 0x33, 28};
 constexpr Colour countInk{0xFF, 0xFF, 0xFF, 255};
 /// The most a bubble counts; more reads as this with a plus.
 constexpr std::size_t countShown = 9;
@@ -37,18 +41,18 @@ Colour dotFor(ServiceState state) noexcept {
 } // namespace
 
 void LauncherBadgePainter::paint(Canvas& canvas, std::span<const LauncherBadge> badges,
-                                 const BadgeRow& row) {
+                                 const BadgeRow& row, const GlassLook& look) {
     std::size_t cell = 0;
     for (const LauncherBadge& badge : badges) {
         if (badge.state == ServiceState::Hidden || cell >= row.cells.size()) {
             continue;
         }
-        paintOne(canvas, badge, row, cell++);
+        paintOne(canvas, badge, row, look, cell++);
     }
 }
 
 void LauncherBadgePainter::paintOne(Canvas& canvas, const LauncherBadge& badge, const BadgeRow& row,
-                                    std::size_t index) {
+                                    const GlassLook& look, std::size_t index) {
     const Rect& cell = row.cells[index];
     const Point centre{cell.centreX(), cell.centreY()};
     const float diameter = cell.width;
@@ -66,7 +70,7 @@ void LauncherBadgePainter::paintOne(Canvas& canvas, const LauncherBadge& badge, 
                                 .outer = outer,
                                 .startDegrees = 0.0f,
                                 .endDegrees = 360.0f},
-                    progressTrack);
+                    withAlpha(look.ink, trackShare));
         canvas.ring(gpu2d::Ring{.centre = centre,
                                 .inner = inner,
                                 .outer = outer,
@@ -78,25 +82,24 @@ void LauncherBadgePainter::paintOne(Canvas& canvas, const LauncherBadge& badge, 
     }
 
     if (row.hovered == index) {
-        canvas.fillCircle(centre, ringRadius + line, hoverFill);
+        canvas.fillCircle(centre, ringRadius + line, withAlpha(look.ink, hoverShare));
     }
 
     const bool usable = badge.state == ServiceState::Ready || badge.state == ServiceState::Starting;
     const int pixels = std::max(static_cast<int>(std::lround(diameter * 0.9f)), 1);
     if (const gpu2d::Texture* mark = icons_.mask(badge.icon, pixels)) {
-        const Colour tint{logo.r, logo.g, logo.b, static_cast<std::uint8_t>(usable ? 255 : 110)};
         const auto side = static_cast<float>(pixels);
         canvas.image(mark->view(), wholeOf(*mark),
                      gpu2d::Rect{std::round(centre.x - side * 0.5f),
                                  std::round(centre.y - side * 0.5f), side, side},
-                     tint);
+                     withAlpha(look.ink, usable ? 1.0f : unusableShare));
     }
 
-    // A presence dot on the logo's lower right, cut out of it by a light rim.
+    // A presence dot on the logo's lower right, cut out of it by a rim.
     const float dot = diameter * 0.2f;
     const float along = radius * std::numbers::sqrt2_v<float> * 0.62f;
     const Point at{centre.x + along, centre.y + along};
-    canvas.fillCircle(at, dot + line * 0.8f, Colour{0xFF, 0xFF, 0xFF, 235});
+    canvas.fillCircle(at, dot + line * 0.8f, look.dark ? darkRim : lightRim);
     canvas.fillCircle(at, dot, dotFor(badge.state));
 
     if (badge.count == 0) {
@@ -108,7 +111,7 @@ void LauncherBadgePainter::paintOne(Canvas& canvas, const LauncherBadge& badge, 
     const float textSize = diameter * 0.42f;
     const float bubble = std::max(diameter * 0.3f, text_.measure(count, textSize) * 0.5f + line);
     const Point top{centre.x + along, centre.y - along};
-    canvas.fillCircle(top, bubble + line * 0.8f, Colour{0xFF, 0xFF, 0xFF, 235});
+    canvas.fillCircle(top, bubble + line * 0.8f, look.dark ? darkRim : lightRim);
     canvas.fillCircle(top, bubble, progressInk);
     text_.drawCentred(canvas, count, Point{top.x - text_.measure(count, textSize) * 0.5f, top.y},
                       textSize, countInk);
