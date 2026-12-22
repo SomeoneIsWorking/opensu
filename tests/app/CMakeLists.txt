@@ -255,6 +255,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(game_launch_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
     add_test(NAME game_launch COMMAND game_launch_test)
     set_tests_properties(game_launch PROPERTIES TIMEOUT 120)
+
+    # Prefix updates through the real shared sessions, against throwaway processes.
+    add_executable(prefix_updates_test prefix_updates_test.cpp)
+    target_link_libraries(prefix_updates_test PRIVATE opensu::app)
+    opensu_warnings(prefix_updates_test)
+    target_compile_definitions(prefix_updates_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    add_test(NAME prefix_updates COMMAND prefix_updates_test)
+    set_tests_properties(prefix_updates PROPERTIES TIMEOUT 120)
 endif()
 
 # The macOS embed socket's protocol; it needs Unix sockets.

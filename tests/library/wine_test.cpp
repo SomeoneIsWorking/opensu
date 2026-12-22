@@ -467,6 +467,76 @@ void protonLaunchesGetTheirUmuId(const fs::path& dir) {
            "no database read yet: umu-0");
 }
 
+/// Leaves in `prefix` what Proton build `build` writes there when it sets it up.
+void setUpBy(const fs::path& prefix, const fs::path& build) {
+    fs::create_directories(prefix);
+    std::ofstream{prefix / "config_info"} << "11.0-100\n"
+                                          << (build / "files/share/fonts/").string() << '\n'
+                                          << (build / "files/lib/").string() << "\n\n0\n";
+}
+
+void prefixesOfAnotherBuildNeedAnUpdate(const fs::path& dir) {
+    const fs::path older = dir / "runners/GE-Proton11-18";
+    const fs::path newer = dir / "runners/GE-Proton11-19";
+    const auto runner = [](const fs::path& build) {
+        return wine::Runner{.name = build.filename().string(),
+                            .wine = binary(build / "files/bin/wine"),
+                            .proton = build,
+                            .origin = wine::Origin::OpenSU};
+    };
+    wine::Choice choice{.runner = {},
+                        .found = {runner(newer), runner(older)},
+                        .dataDir = dir / "data",
+                        .own = {},
+                        .umuRun = binary(dir / "umu-run"),
+                        .fumarolePrefix = dir / "fumarole/prefix"};
+    const fs::path shared = wine::sharedPrefix(choice.dataDir);
+    Game steam = windowsGame(Source::Steam, "692890");
+    steam.id = "steam:692890";
+    steam.fromFumarole = true;
+    steam.launch = LaunchSpec{.program = "fumarole", .args = {"launch", "692890"}};
+    const Game gog = windowsGame(Source::Gog, "1");
+    const std::vector<Game> games{gog, steam};
+
+    expect(wine::prefixUpdates(games, choice).empty() && !fs::exists(shared),
+           "a prefix that does not exist is left alone");
+    setUpBy(shared, newer);
+    setUpBy(choice.fumarolePrefix, newer);
+    expect(wine::prefixUpdates(games, choice).empty(), "the build that set a prefix up runs there");
+
+    setUpBy(shared, older);
+    setUpBy(choice.fumarolePrefix, older);
+    const std::vector<wine::PrefixUpdate> updates = wine::prefixUpdates(games, choice);
+    expect(updates.size() == 2 && updates[0].prefix == shared && updates[0].from == older &&
+               updates[0].runner.proton == newer && updates[1].prefix == choice.fumarolePrefix,
+           "another build set both up: both need an update");
+    Game played = gog;
+    Game playedSteam = steam;
+    expect(wine::prepare(played, choice).refusal.empty() &&
+               wine::prepare(playedSteam, choice).refusal.empty(),
+           "the games can start");
+    expect(played.launch.shared == updates[0].session,
+           "a game started meanwhile joins its session");
+    expect(playedSteam.launch.shared && playedSteam.launch.shared->key == updates[1].session.key &&
+               playedSteam.launch.shared->start == updates[1].session.start,
+           "and so does a game of fumarole's");
+    expect(valueOf(updates[1].session.environment, "GAMEID") == umu::unknownGameId,
+           "an update applies no game's fixes");
+
+    expect(wine::prefixUpdates({}, choice).empty(), "a prefix without games is left alone");
+    choice.pins[gog.id] = older / "files/bin/wine";
+    expect(wine::prefixUpdates({gog}, choice).empty(),
+           "games pinned to the build that set it up need no update");
+    expect(wine::prefixUpdates({gog, windowsGame(Source::Epic, "2")}, choice).size() == 1,
+           "a game with no pin decides before a pinned one");
+    choice.pins.clear();
+    fs::remove(shared / "config_info");
+    expect(wine::prefixUpdates({gog}, choice).empty(),
+           "a prefix Proton never ran in is left alone");
+    choice.umuRun.clear();
+    expect(wine::prefixUpdates({steam}, choice).empty(), "no umu-run: no Proton build runs");
+}
+
 int main() try {
     macRevisionsAreVersions();
     namesReadAsWords();
@@ -479,6 +549,7 @@ int main() try {
     launchesGetTheRunnerAndPrefix(scratch.path() / "launch");
     plainWineIsStoppedAndAsksForNothing(scratch.path() / "plain");
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");
+    prefixesOfAnotherBuildNeedAnUpdate(scratch.path() / "updates");
     std::printf("wine: all checks passed\n");
     return 0;
 } catch (...) {

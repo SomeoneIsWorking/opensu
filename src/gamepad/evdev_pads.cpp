@@ -269,6 +269,16 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
     if (appliedMissed_) {
         return {};
     }
+    return {.environment = environmentWith(xbox, lock), .padGuid = VirtualPad::sdlGuid(xbox)};
+}
+
+std::vector<std::string> EvdevPads::gameEnvironment() const {
+    const std::unique_lock lock{mutex_};
+    return environmentWith(xboxKind(lock), lock);
+}
+
+std::vector<std::string>
+EvdevPads::environmentWith(VirtualPad::Kind xbox, const std::unique_lock<std::mutex>& held) const {
     // Only the virtual pads: an Xbox one, and a DualShock 4 for a pad with motion sensors.
     const VirtualPad::UsbId xboxId = VirtualPad::idOf(xbox);
     std::string allowed = std::format("0x{:04x}/0x{:04x}", xboxId.vendor, xboxId.product);
@@ -278,7 +288,7 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
         allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
     }
     std::vector<std::string> environment;
-    if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(lock)) {
+    if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(held)) {
         const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
         const std::string usb = std::format("0x{:04x}/0x{:04x}", id.vendor, id.product);
         allowed += "," + usb;
@@ -286,7 +296,7 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
         environment.push_back("PROTON_DISABLE_HIDRAW=" + usb);
     }
     environment.push_back("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed);
-    return {.environment = std::move(environment), .padGuid = VirtualPad::sdlGuid(xbox)};
+    return environment;
 }
 
 void EvdevPads::release(Claim after) {

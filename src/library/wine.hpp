@@ -244,4 +244,22 @@ struct Prepared {
 /// game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);
 
+/// A prefix Proton updates when a session next starts in it.
+struct PrefixUpdate {
+    std::filesystem::path prefix;
+    /// The Proton build that last set it up.
+    std::filesystem::path from;
+    /// The build its games run under now.
+    Runner runner;
+    /// The session its games share: joining it brings the prefix up to date.
+    SharedSession session;
+};
+
+/// Which of the shared prefix and fumarole's another Proton build set up last than the one the
+/// `games` there run under now (`resolve`; the games pinned to a runner decide only when all are).
+/// A prefix that does not exist, that Proton never ran in, or whose games run under plain Wine is
+/// left out. Writes the session's holder into a prefix it names.
+[[nodiscard]] std::vector<PrefixUpdate> prefixUpdates(const std::vector<Game>& games,
+                                                      const Choice& choice);
+
 } // namespace opensu::library::wine

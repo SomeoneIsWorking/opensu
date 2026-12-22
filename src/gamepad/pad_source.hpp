@@ -130,6 +130,12 @@ class PadSource {
     /// Remotes as `remotes` says, the kept pads as `kept` says. Returns what the game needs to read
     /// only the virtual pads and to know them.
     virtual HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) = 0;
+    /// The environment `hold` would give a game with the pads connected now, the kept pads Unseen,
+    /// for what starts before the game does; empty where a game reads the pads themselves. Any
+    /// thread.
+    [[nodiscard]] virtual std::vector<std::string> gameEnvironment() const {
+        return {};
+    }
     /// The game is over: the map is dropped and `after` (Free or Shell) applies.
     virtual void release(Claim after) = 0;
     /// While held, the virtual pads send what `map` says from now on, the same pads kept and

@@ -515,6 +515,10 @@ void WineSettings::test() {
     }
 }
 
+std::vector<library::wine::PrefixUpdate> WineSettings::prefixUpdates() const {
+    return library::wine::prefixUpdates(hooks_.games(), choice());
+}
+
 library::wine::Prepared WineSettings::prepare(library::Game& game) {
     if (!game.windowsInstall) {
         return {};

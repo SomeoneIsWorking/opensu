@@ -60,6 +60,10 @@ class WineSettings {
     /// (`library::wine::prepare`).
     [[nodiscard]] library::wine::Prepared prepare(library::Game& game);
 
+    /// The prefixes whose games now run under another Proton build than the last there
+    /// (`library::wine::prefixUpdates`), by the runners last found.
+    [[nodiscard]] std::vector<library::wine::PrefixUpdate> prefixUpdates() const;
+
     /// The GE-Proton builds a rotation must keep and why: a running game's, the player's pick,
     /// the games pinned to one.
     [[nodiscard]] WineRunners::InUse inUse() const;

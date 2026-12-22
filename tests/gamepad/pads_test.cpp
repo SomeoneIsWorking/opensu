@@ -937,6 +937,8 @@ int main() try {
     const std::vector<fs::path> fakes{physical->node(), motion.node()};
     const HeldPads held = pads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
     expect(!held.environment.empty(), "the game is told to read only the virtual pads");
+    expect(pads.gameEnvironment() == held.environment,
+           "a session started without a game is told the same");
     const auto names = [&held](std::string_view text) {
         return std::ranges::any_of(held.environment, [text](const std::string& entry) {
             return entry.find(text) != std::string::npos;

@@ -208,6 +208,12 @@ fs::path lastProton(const fs::path& prefix) {
     return (fs::path{libraries} / "").parent_path().parent_path().parent_path();
 }
 
+/// Whether `a` and `b` are one folder, through any link on the way (`/home` to `/var/home`).
+bool sameFolder(const fs::path& a, const fs::path& b) {
+    std::error_code error;
+    return fs::weakly_canonical(a, error) == fs::weakly_canonical(b, error);
+}
+
 /// The session of fumarole's one prefix (`fumarole prefix start|stop`) for its game `game` under
 /// `runner`, with the fixes of `gameId`.
 SharedSession fumaroleSession(const Game& game, const Runner& runner, const Choice& choice,
@@ -265,6 +271,24 @@ bool hasEntry(const fs::path& path) {
 /// umu gives a prefix Proton runs in a `pfx` link to itself.
 bool isProtonPrefix(const fs::path& prefix) {
     return hasEntry(prefix / "pfx");
+}
+
+/// The game of `games` that says which runner `prefix` is for: the first there with no pin of its
+/// own, else the first there; null when none is.
+const Game* gameIn(const fs::path& prefix, const std::vector<Game>& games, const Choice& choice) {
+    const Game* pinned = nullptr;
+    for (const Game& game : games) {
+        if (!runsUnderWine(game) ||
+            (game.fromFumarole ? choice.fumarolePrefix
+                               : prefixFor(choice.dataDir, game, choice.own)) != prefix) {
+            continue;
+        }
+        if (!choice.pins.contains(game.id)) {
+            return &game;
+        }
+        pinned = pinned == nullptr ? &game : pinned;
+    }
+    return pinned;
 }
 
 } // namespace
@@ -596,6 +620,33 @@ Prepared prepare(Game& game, const Choice& choice) {
     lucent::info("wine", "{} runs under {} through umu-run in {}, GAMEID {}", game.title,
                  runner->name, prefix.string(), gameId);
     return {.refusal = {}, .environment = std::move(invocation.environment)};
+}
+
+std::vector<PrefixUpdate> prefixUpdates(const std::vector<Game>& games, const Choice& choice) {
+    std::vector<PrefixUpdate> updates;
+    for (const fs::path& prefix : {sharedPrefix(choice.dataDir), choice.fumarolePrefix}) {
+        const fs::path last = prefix.empty() ? fs::path{} : lastProton(prefix);
+        const Game* game = last.empty() ? nullptr : gameIn(prefix, games, choice);
+        const std::optional<Runner> runner =
+            game == nullptr ? std::nullopt : runnerOf(choice, game->id);
+        std::error_code error;
+        if (!runner || runner->proton.empty() || !canRun(*runner, choice) ||
+            !fs::is_regular_file(runner->wine, error) || sameFolder(last, runner->proton)) {
+            continue;
+        }
+        // No game starts, so none's fixes are applied.
+        std::string failure;
+        std::optional<SharedSession> session =
+            sessionOf(*game, *runner, choice, prefix, umu::unknownGameId, failure);
+        if (!session) {
+            lucent::warn("wine", "{} cannot be updated for {}: {}", prefix.string(), runner->name,
+                         failure);
+            continue;
+        }
+        updates.push_back(PrefixUpdate{
+            .prefix = prefix, .from = last, .runner = *runner, .session = std::move(*session)});
+    }
+    return updates;
 }
 
 } // namespace opensu::library::wine

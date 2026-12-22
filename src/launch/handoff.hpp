@@ -124,6 +124,11 @@ class Handoff {
     bool start(Run& run, const library::Game& game, const Hooks& hooks,
                const std::vector<std::string>& environment, std::string& failure);
 
+    /// What games of one place share, for what else needs a place's session up.
+    [[nodiscard]] SharedSessions& sharedSessions() noexcept {
+        return shared_;
+    }
+
   private:
     /// How a launch got on: Returned is a game Steam already ran, which was not asked for again.
     enum class Begun : std::uint8_t { Started, Returned, Cancelled, Failed };

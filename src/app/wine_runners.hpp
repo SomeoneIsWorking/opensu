@@ -51,7 +51,7 @@ class WineRunners {
         std::function<bool()> keepCurrent;
         /// The builds that must stay. Main loop only.
         std::function<InUse()> inUse;
-        /// Whether a game runs now, which keeps every umu-launcher install.
+        /// Whether a game runs or a prefix is updated now, which keeps every umu-launcher install.
         std::function<bool()> gameRunning;
     };
 

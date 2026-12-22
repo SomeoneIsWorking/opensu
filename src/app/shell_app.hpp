@@ -129,6 +129,7 @@
 #include "pointing_pads.hpp"
 #include "polkit_prompt_controller.hpp"
 #include "preferences.hpp"
+#include "prefix_updates.hpp"
 #include "profile_settings.hpp"
 #include "quick_settings_panel.hpp"
 #include "remote_frame_gen.hpp"
@@ -1789,6 +1790,7 @@ class ShellApp final {
             .changed =
                 [this] {
                     wineSettings_.rescan();
+                    prefixUpdates_.look();
                     settingsScreen_.refresh();
                 },
             .refresh =
@@ -1812,7 +1814,7 @@ class ShellApp final {
                 },
             .gameRunning =
                 [this] {
-                    return launches_.running();
+                    return launches_.running() || prefixUpdates_.running();
                 }}};
     /// Settings › Wine, and the runner and prefix a Windows launch gets.
     WineSettings wineSettings_{
@@ -2796,6 +2798,22 @@ class ShellApp final {
     /// The game the shell runs; after the handoff, the mailbox and the runner session its thread
     /// uses, so destroying it closes the game and joins that thread before they go.
     GameLaunch launches_{handoff_, mailbox_, retro_, embed_};
+    /// The Wine prefixes brought up to date for a new Proton build before a game needs them. After
+    /// `launches_`, so quitting ends an update before a game waiting for its session is joined.
+    PrefixUpdates prefixUpdates_{
+        handoff_.sharedSessions(), !settings_.hidden && !gameDisplay_.x11Display.empty(),
+        PrefixUpdates::Hooks{.outdated =
+                                 [this] {
+                                     return wineSettings_.prefixUpdates();
+                                 },
+                             .busy =
+                                 [this] {
+                                     return launches_.running() || wineRunners_.busy();
+                                 },
+                             .padEnvironment =
+                                 [this] {
+                                     return pads_->gameEnvironment();
+                                 }}};
     /// The profile the game `launches_` started last plays as: the active one, or a remote guest's.
     std::string playingAs_;
     /// Opens a store's sign-in page; after the mailbox it posts to, so it is joined first.

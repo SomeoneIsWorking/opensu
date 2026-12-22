@@ -116,6 +116,7 @@ class EvdevPads final : public PadSource {
     /// it would leave the game without it; a pad another reader holds alone reaches no game
     /// anyway, so it is left to that reader and gets no virtual pad.
     HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) override;
+    [[nodiscard]] std::vector<std::string> gameEnvironment() const override;
     /// The game is over: the map is dropped and `after` (Free or Shell) applies; the virtual pads
     /// are gone on return.
     void release(Claim after) override;
@@ -325,6 +326,9 @@ class EvdevPads final : public PadSource {
     /// The DualShock 4 kind no connected pad shares an id with; the mutex held.
     [[nodiscard]] std::optional<VirtualPad::Kind>
     dualShock4Kind(const std::unique_lock<std::mutex>& held) const;
+    /// What keeps a game to the virtual pads, its Xbox one an `xbox`; the mutex held.
+    [[nodiscard]] std::vector<std::string>
+    environmentWith(VirtualPad::Kind xbox, const std::unique_lock<std::mutex>& held) const;
     /// Gives `pad` its extension, or takes it away when `extension` is nothing.
     void setExtension(Pad& pad, std::optional<EvdevDevice> extension);
     /// Reads `pad` with the layout for what its remote has plugged in now.

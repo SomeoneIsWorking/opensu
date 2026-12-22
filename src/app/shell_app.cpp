@@ -412,6 +412,7 @@ void ShellApp::loadCatalogNow() {
 void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     games_ = std::move(snapshot.games);
     ++catalogRevision_;
+    prefixUpdates_.look();
     tagsApplied_ = steamTags_.arrivals();
     steamTags_.apply(games_);
     preferences_.values().versionDefaults.apply(games_);
@@ -2744,6 +2745,7 @@ int ShellApp::run() {
         }
         emulatorDownloads_.service();
         wineRunners_.service(std::chrono::steady_clock::now());
+        prefixUpdates_.service();
         downloadsScreen_.service();
         nowPlaying_.service();
         settingsScreen_.service();

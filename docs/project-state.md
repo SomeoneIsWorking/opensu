@@ -1946,7 +1946,9 @@ games and pins. Verified (`docs/issues/ge-proton-default.md`): three real
 GE-Proton releases installed and checked, the rotation, `cmd /c ver` through GE-Proton and system
 Wine, and on the player's setup Nuclear Throne (Epic) under openSU's GE-Proton, under Steam's
 GE-Proton while openSU's downloaded, and under system Wine in the plain-Wine twin prefix.
-Unverified: a GOG game; a distinct Lutris runner (none on this machine).
+Unverified: a GOG game; a distinct Lutris runner (none on this machine); the background update of
+the shared and fumarole prefixes after a GE-Proton change (`PrefixUpdates`,
+`docs/plans/wine-session-warm-up.md`), written and not yet built.
 Missing: "Use <compatibility tool>" for Steam games (writing `CompatToolMapping`), not built until
 the running client's handling is measured (the card lists what).
 

@@ -76,3 +76,16 @@ Written 2026-12-22, checked for syntax only: not built, its tests not run, not s
 - The Proton holder runs no `wineboot`. `library::wine` builds every session in one place
   (`sessionOf`), which logs the build that last set the prefix up, so a start that waited for an
   update shows it.
+- `PrefixUpdates` updates openSU's shared prefix and fumarole's in the background. A prefix needs it
+  when the build named by the library folder in Proton's `config_info` is not the one its games
+  resolve to; `version` holds a prefix version (11.0-100), not the build. A prefix with no
+  `config_info` (plain Wine's, or none yet) is left to Play.
+- It waits for running games: a session of another build may be up in the prefix, and fumarole's
+  sessions are told apart by runner, so two could meet in one prefix.
+- The update's session gets the pads' environment a game's would (`PadSource::gameEnvironment`), or
+  a game joining it would bring back the camera spin of
+  [elden-ring-rt-spins-camera](../issues/elden-ring-rt-spins-camera.md).
+- Still to show: the check above, that an update puts nothing on the stage the player sees, and how
+  long a Play in one prefix takes while umu-run updates the other.
+- Open: a fumarole game pinned to another runner and started during the update gets a session of its
+  own in the same prefix, as two such games started together already do.
