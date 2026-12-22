@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "config/config.hpp"
+#include "config/interface_style.hpp"
 #include "settings/settings.hpp"
 
 namespace opensu::app {
@@ -32,6 +33,27 @@ std::string_view homeLayoutLabel(config::HomeMode mode) noexcept {
 }
 
 } // namespace
+
+bool ShelfOptions::tiled() const {
+    return preferences_.values().interfaceStyle == config::InterfaceStyle::Iisu;
+}
+
+ui::SettingsRow ShelfOptions::style() const {
+    ui::SettingsRow row = ui::makeChoice(std::string{optionStyleId}, "Interface style", {},
+                                         ui::optionsOf(config::allInterfaceStyles,
+                                                       preferences_.values().interfaceStyle,
+                                                       [](config::InterfaceStyle style) {
+                                                           return std::string{config::label(style)};
+                                                       }));
+    row.pinnable = false;
+    return row;
+}
+
+ui::SettingsRow ShelfOptions::picturedStyle() const {
+    ui::SettingsRow row = style();
+    row.previews = hooks_.previews();
+    return row;
+}
 
 ui::SettingsRow ShelfOptions::layout(std::string note) const {
     return ui::makeChoice(std::string{optionLayoutId}, "Library layout", std::move(note),
@@ -97,10 +119,13 @@ ui::SettingsRow ShelfOptions::hiddenOnly(std::string note) const {
 
 std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) const {
     std::vector<ui::SettingsRow> rows;
-    rows.push_back(section == library::Section::Home ? homeLayout() : layout());
-    rows.push_back(iconSize());
-    if (section != library::Section::Home) {
-        rows.push_back(pin());
+    rows.push_back(style());
+    if (tiled()) {
+        rows.push_back(section == library::Section::Home ? homeLayout() : layout());
+        rows.push_back(iconSize());
+        if (section != library::Section::Home) {
+            rows.push_back(pin());
+        }
     }
     rows.push_back(sort());
     rows.push_back(installedFirst());
@@ -112,7 +137,11 @@ std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) con
 
 bool ShelfOptions::run(const std::string& id, int step) {
     settings::Settings& values = preferences_.values();
-    if (id == optionLayoutId) {
+    if (id == optionStyleId) {
+        values.interfaceStyle =
+            ui::stepped(listOf(config::allInterfaceStyles), values.interfaceStyle, step);
+        lookChanged();
+    } else if (id == optionLayoutId) {
         values.libraryMode =
             ui::stepped(listOf(library::allLibraryModes), values.libraryMode, step);
         hooks_.applyLayout();

@@ -69,6 +69,10 @@ add_executable(library_query_test library_query_test.cpp)
 target_link_libraries(library_query_test PRIVATE opensu::library)
 add_test(NAME library_query COMMAND library_query_test)
 
+add_executable(shelf_rows_test shelf_rows_test.cpp)
+target_link_libraries(shelf_rows_test PRIVATE opensu::library)
+add_test(NAME shelf_rows COMMAND shelf_rows_test)
+
 add_executable(emulator_choice_test emulator_choice_test.cpp)
 target_link_libraries(emulator_choice_test PRIVATE opensu::library)
 add_test(NAME emulator_choice COMMAND emulator_choice_test)

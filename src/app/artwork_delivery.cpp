@@ -4,12 +4,19 @@ namespace opensu::app {
 
 void ArtworkDelivery::restart() {
     prioritised_.clear();
+    widePrioritised_.clear();
 }
 
 void ArtworkDelivery::service() {
     for (const artwork::Fetched& fetched : fetcher_.take()) {
         if (fetched.kind == artwork::Fetched::Kind::Icon) {
             shell_.shelf().setIcon(fetched.id, fetched.artwork);
+            continue;
+        }
+        if (fetched.kind == artwork::Fetched::Kind::Wide) {
+            if (fetched.saved) {
+                shell_.shelf().setWideArt(fetched.id, fetched.artwork, fetched.logo);
+            }
             continue;
         }
         if (!fetched.saved) {
@@ -28,9 +35,11 @@ void ArtworkDelivery::service() {
     }
     // The queue goes to the games on screen first.
     std::vector<std::string> onScreen = shell_.downloadingOnScreen();
-    if (onScreen != prioritised_) {
-        fetcher_.prioritize(onScreen);
+    std::vector<std::string> wide = shell_.wideArtWanted();
+    if (onScreen != prioritised_ || wide != widePrioritised_) {
+        fetcher_.prioritize(onScreen, wide);
         prioritised_ = std::move(onScreen);
+        widePrioritised_ = std::move(wide);
     }
 }
 

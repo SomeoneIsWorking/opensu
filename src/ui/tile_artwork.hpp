@@ -19,6 +19,12 @@ namespace opensu::ui {
 /// is never drawn that large, so larger ones are scaled down while decoding.
 inline constexpr int maxCoverSide = 768;
 
+/// The tiles near the canvas: one run of them, or one for each row in sight.
+using TileWindow = std::vector<SlotRange>;
+
+/// Whether slot `index` is in `window`.
+[[nodiscard]] bool within(const TileWindow& window, std::size_t index) noexcept;
+
 class TileArtwork {
   public:
     /// Tiles holding art at most; the oldest outside the window let theirs go beyond it.
@@ -34,16 +40,18 @@ class TileArtwork {
 
     /// Asks for the art of the window's tiles and the header, cancels what tiles that left the
     /// window are still waiting for, and lets the oldest go beyond the limit.
-    void request(std::vector<Tile>& tiles, std::optional<Tile>& header, const SlotRange& window);
+    void request(std::vector<Tile>& tiles, std::optional<Tile>& header, const TileWindow& window);
     /// The window's tiles and the header still awaiting art: downloading, or not yet landed.
     [[nodiscard]] static std::size_t pending(const std::vector<Tile>& tiles,
                                              const std::optional<Tile>& header,
-                                             const SlotRange& window);
+                                             const TileWindow& window);
 
   private:
     /// Asks for a tile's files; true when it now holds requests.
     bool ask(Tile& tile);
-    void trim(std::vector<Tile>& tiles, const SlotRange& window);
+    /// Asks for the wide art of a tile whose cover cannot be read.
+    void askInstead(Tile& tile);
+    void trim(std::vector<Tile>& tiles, const TileWindow& window);
 
     gpu2d::ImageLoader& loader_;
     /// Tiles holding requests, the oldest first.

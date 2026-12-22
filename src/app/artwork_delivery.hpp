@@ -1,5 +1,5 @@
-// artwork_delivery — hands the covers the artwork fetcher saved to the shell. Keeps the fetcher
-// working on the games on screen first.
+// artwork_delivery — hands the covers and the wide art the artwork fetcher saved to the shell.
+// Keeps the fetcher working on the games on screen first.
 #pragma once
 
 #include <filesystem>
@@ -39,6 +39,8 @@ class ArtworkDelivery {
     Hooks hooks_;
     /// The games whose art the shell wants first, as last sent to the fetcher.
     std::vector<std::string> prioritised_;
+    /// The games whose wide art it wants first, so too.
+    std::vector<std::string> widePrioritised_;
 };
 
 } // namespace opensu::app

@@ -1,8 +1,8 @@
 // home_screen — Home as the navigator's root: the shelf's tiles in a `gpu2d::ui::CellGrid`, and
 // what the pad does on them. The D-pad, the pointer and the wheel move the grid's focus through
 // the cells; A, a click on a tile, Y, X, Select, Search and Start (or a right click) go to the
-// app's hooks; LB and RB reach the dock in the chrome. Back never closes it: it backs out of a
-// search or a folder. Over a running game it shows nothing.
+// app's hooks; LB and RB reach the dock in the chrome, or a hook where the style shows none. Back
+// never closes it: it backs out of a search or a folder. Over a running game it shows nothing.
 #pragma once
 
 #include <cstdint>
@@ -38,17 +38,18 @@ class HomeScreen final : public gpu2d::ui::Screen {
         std::function<void()> search;
         /// B: out of the search or the folder.
         std::function<void()> back;
+        /// LB and RB where the style shows no dock: `by` sections along.
+        std::function<void(int by)> turn{};
     };
 
-    HomeScreen(ui::HomeStyle& style, Hooks hooks)
-        : Screen{"home", "Home"}, style_{style}, hooks_{std::move(hooks)} {
+    /// `style` gives the home style in force, which can change.
+    HomeScreen(std::function<ui::HomeStyle&()> style, Hooks hooks)
+        : Screen{"home", "Home"}, style_{std::move(style)}, hooks_{std::move(hooks)} {
     }
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
-    /// Whether a game runs: the grid it holds draws the tiles' own state.
-    [[nodiscard]] std::optional<std::uint64_t> revision() const override {
-        return inGame() ? 1 : 0;
-    }
+    /// Whether a game runs, and the style: the grid it holds draws the tiles' own state.
+    [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] BackReply back(gpu2d::ui::ActContext& context) override;
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     /// The corner hints stand for Home's prompts.
@@ -62,7 +63,7 @@ class HomeScreen final : public gpu2d::ui::Screen {
   private:
     [[nodiscard]] bool inGame() const;
 
-    ui::HomeStyle& style_;
+    std::function<ui::HomeStyle&()> style_;
     Hooks hooks_;
 };
 

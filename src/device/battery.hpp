@@ -17,6 +17,8 @@ struct BatteryStatus {
     int percent{};
     /// On the charger: charging, or full with the charger still in, which shows the same icon.
     bool charging{false};
+
+    bool operator==(const BatteryStatus&) const = default;
 };
 
 class BatteryReader {

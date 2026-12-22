@@ -29,9 +29,36 @@ std::string shelfKey(const library::ShelfItem& item) {
     return folder ? "folder:" + library::key(*folder) : std::string{};
 }
 
+const library::ShelfItem& itemOf(const library::ShelfItem& item) noexcept {
+    return item;
+}
+
+const library::ShelfItem& itemOf(const Tile& tile) noexcept {
+    return tile.item;
+}
+
+/// What each entry stands for across an update: itself, in the row it is in.
+template <typename Entry>
+std::vector<std::string> keysOf(const std::vector<Entry>& entries,
+                                const std::vector<library::ShelfRow>& rows) {
+    std::vector<std::string> keys;
+    keys.reserve(entries.size());
+    for (const Entry& entry : entries) {
+        keys.push_back(shelfKey(itemOf(entry)));
+    }
+    std::size_t at = 0;
+    for (const library::ShelfRow& row : rows) {
+        for (std::size_t i = 0; i < row.count && at < keys.size(); ++i, ++at) {
+            keys[at] += "@" + row.id;
+        }
+    }
+    return keys;
+}
+
+/// The files a tile's art comes from: its cover, else the wide art in its place.
 std::pair<std::filesystem::path, std::filesystem::path> artPaths(const library::ShelfItem& item) {
     if (const auto* game = std::get_if<library::Game>(&item)) {
-        return {game->artwork, game->artworkWide};
+        return {game->artwork, game->artwork.empty() ? game->artworkWide : std::filesystem::path{}};
     }
     return {{}, {}};
 }
@@ -101,66 +128,71 @@ void ShelfTiles::indexGames() {
     }
 }
 
-void ShelfTiles::set(std::vector<library::ShelfItem> items) {
+void ShelfTiles::set(library::RowedShelf shelf) {
     artwork_.beginShelf(tiles_, header_);
     tiles_.clear();
-    tiles_.reserve(items.size());
-    for (library::ShelfItem& item : items) {
+    tiles_.reserve(shelf.items.size());
+    for (library::ShelfItem& item : shelf.items) {
         tiles_.push_back(makeTile(std::move(item)));
     }
+    rows_ = std::move(shelf.rows);
     indexGames();
 }
 
-std::size_t ShelfTiles::update(std::vector<library::ShelfItem> items, std::size_t focus) {
-    const std::string focused =
-        focus < tiles_.size() ? shelfKey(tiles_[focus].item) : std::string{};
-    std::unordered_map<std::string, std::size_t> before;
-    for (std::size_t i = 0; i < tiles_.size(); ++i) {
-        before.emplace(shelfKey(tiles_[i].item), i);
+std::size_t ShelfTiles::update(library::RowedShelf shelf, std::size_t focus) {
+    std::vector<Tile> old = std::exchange(tiles_, {});
+    const std::vector<std::string> before = keysOf(old, rows_);
+    const std::string focused = focus < old.size() ? before[focus] : std::string{};
+    const std::string entry = focus < old.size() ? shelfKey(old[focus].item) : std::string{};
+    const bool regrouped = rows_.empty() != shelf.rows.empty();
+    std::unordered_map<std::string, std::size_t> place;
+    for (std::size_t i = 0; i < old.size(); ++i) {
+        place.emplace(before[i], i);
     }
-    std::vector<Tile> next;
-    next.reserve(items.size());
-    std::vector<bool> carried(tiles_.size(), false);
-    for (library::ShelfItem& item : items) {
-        const std::string key = shelfKey(item);
-        const auto found = before.find(key);
-        if (found != before.end() && !carried[found->second]) {
+    tiles_.reserve(shelf.items.size());
+    std::vector<bool> carried(old.size(), false);
+    const std::vector<std::string> keys = keysOf(shelf.items, shelf.rows);
+    for (std::size_t i = 0; i < shelf.items.size(); ++i) {
+        const auto found = place.find(keys[i]);
+        if (found != place.end() && !carried[found->second]) {
             carried[found->second] = true;
-            Tile& tile = tiles_[found->second];
+            Tile& tile = old[found->second];
             const auto art = artPaths(tile.item);
-            fillTile(tile, std::move(item));
+            fillTile(tile, std::move(shelf.items[i]));
             if (artPaths(tile.item) != art) {
                 TileArtwork::unload(tile);
             }
-            next.push_back(std::move(tile));
+            tiles_.push_back(std::move(tile));
         } else {
-            next.push_back(makeTile(std::move(item)));
+            tiles_.push_back(makeTile(std::move(shelf.items[i])));
         }
     }
-    for (std::size_t i = 0; i < tiles_.size(); ++i) {
-        if (!carried[i]) {
-            TileArtwork::unload(tiles_[i]);
-        }
-    }
-    tiles_ = std::move(next);
+    rows_ = std::move(shelf.rows);
     indexGames();
-    // A focused tile that went keeps its slot, so the focus goes to the tile now in it.
-    if (!focused.empty()) {
-        const auto at = std::ranges::find_if(tiles_, [&focused](const Tile& tile) {
-            return shelfKey(tile.item) == focused;
+    // Into rows or out of them, the focus stays on what it was on.
+    if (regrouped && !entry.empty()) {
+        const auto at = std::ranges::find_if(tiles_, [&entry](const Tile& tile) {
+            return shelfKey(tile.item) == entry;
         });
         if (at != tiles_.end()) {
             return static_cast<std::size_t>(at - tiles_.begin());
+        }
+        return 0;
+    }
+    // A focused tile that went keeps its slot, so the focus goes to the tile now in it.
+    if (!focused.empty()) {
+        if (const auto at = std::ranges::find(keys, focused); at != keys.end()) {
+            return static_cast<std::size_t>(at - keys.begin());
         }
     }
     return tiles_.empty() ? 0 : std::min(focus, tiles_.size() - 1);
 }
 
-void ShelfTiles::requestArtwork(const SlotRange& window) {
+void ShelfTiles::requestArtwork(const TileWindow& window) {
     artwork_.request(tiles_, header_, window);
 }
 
-std::size_t ShelfTiles::artworkPending(const SlotRange& window) const {
+std::size_t ShelfTiles::artworkPending(const TileWindow& window) const {
     return TileArtwork::pending(tiles_, header_, window);
 }
 
@@ -170,24 +202,42 @@ std::size_t ShelfTiles::loadedArtwork() const noexcept {
     }));
 }
 
-Tile* ShelfTiles::tileOf(std::string_view gameId) {
-    const auto found = gameTiles_.find(std::string{gameId});
-    return found == gameTiles_.end() ? nullptr : &tiles_[found->second];
+void ShelfTiles::eachTileOf(std::string_view gameId, const std::function<void(Tile&)>& change) {
+    const auto [first, last] = gameTiles_.equal_range(std::string{gameId});
+    for (auto at = first; at != last; ++at) {
+        change(tiles_[at->second]);
+    }
 }
 
 void ShelfTiles::setArtwork(std::string_view gameId, const std::filesystem::path& artwork) {
-    if (Tile* tile = tileOf(gameId)) {
-        std::get<library::Game>(tile->item).artwork = artwork;
-        TileArtwork::unload(*tile);
-        tile->artDownloading = false;
-    }
+    eachTileOf(gameId, [&artwork](Tile& tile) {
+        std::get<library::Game>(tile.item).artwork = artwork;
+        TileArtwork::unload(tile);
+        tile.artDownloading = false;
+    });
+}
+
+void ShelfTiles::setWideArt(std::string_view gameId, const std::filesystem::path& wide,
+                            const std::filesystem::path& logo) {
+    eachTileOf(gameId, [&wide, &logo](Tile& tile) {
+        auto& game = std::get<library::Game>(tile.item);
+        if (!logo.empty()) {
+            game.logo = logo;
+        }
+        if (!wide.empty() && wide != game.artworkWide) {
+            game.artworkWide = wide;
+            if (game.artwork.empty()) {
+                TileArtwork::unload(tile);
+            }
+        }
+    });
 }
 
 void ShelfTiles::setIcon(std::string_view gameId, const std::filesystem::path& icon) {
-    if (Tile* tile = tileOf(gameId)) {
-        std::get<library::Game>(tile->item).icon = icon;
-        TileArtwork::unload(*tile);
-    }
+    eachTileOf(gameId, [&icon](Tile& tile) {
+        std::get<library::Game>(tile.item).icon = icon;
+        TileArtwork::unload(tile);
+    });
 }
 
 void ShelfTiles::setArtworkDownloading(const std::vector<std::string>& gameIds) {
@@ -199,27 +249,30 @@ void ShelfTiles::setArtworkDownloading(const std::vector<std::string>& gameIds) 
     }
 }
 
-std::vector<std::string> ShelfTiles::downloading(const SlotRange& window) const {
+std::vector<std::string> ShelfTiles::downloading(const TileWindow& window) const {
     std::vector<std::string> ids;
-    for (std::size_t index = window.first; index < window.last; ++index) {
-        const auto* game = std::get_if<library::Game>(&tiles_[index].item);
-        if (game != nullptr && tiles_[index].artDownloading) {
-            ids.push_back(game->id);
+    for (const SlotRange& run : window) {
+        for (std::size_t index = run.first; index < run.last && index < tiles_.size(); ++index) {
+            const auto* game = std::get_if<library::Game>(&tiles_[index].item);
+            if (game != nullptr && tiles_[index].artDownloading &&
+                std::ranges::find(ids, game->id) == ids.end()) {
+                ids.push_back(game->id);
+            }
         }
     }
     return ids;
 }
 
 void ShelfTiles::artworkSettled(std::string_view gameId) {
-    if (Tile* tile = tileOf(gameId)) {
-        tile->artDownloading = false;
-    }
+    eachTileOf(gameId, [](Tile& tile) {
+        tile.artDownloading = false;
+    });
 }
 
 void ShelfTiles::artworkStarted(std::string_view gameId) {
-    if (Tile* tile = tileOf(gameId)) {
-        tile->artDownloading = true;
-    }
+    eachTileOf(gameId, [](Tile& tile) {
+        tile.artDownloading = true;
+    });
 }
 
 bool ShelfTiles::artworkDownloading(std::string_view gameId) const {

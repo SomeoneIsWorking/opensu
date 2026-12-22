@@ -6,15 +6,21 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "gpu2d/ui/cell_grid.hpp"
 
+#include "artwork/wide_art.hpp"
+#include "device/battery.hpp"
+#include "home_dock.hpp"
 #include "home_layout.hpp"
 #include "library/game.hpp"
 #include "library/sections.hpp"
 #include "library/shelf.hpp"
+#include "paint.hpp"
 #include "shelf_tiles.hpp"
 #include "theme/interface_theme.hpp"
 
@@ -33,11 +39,51 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         float bottomInset{};
         float leftInset{};
         float rightInset{};
+        /// The part of the top and bottom rooms the window's own edges take (a cutout).
+        float safeTop{};
+        float safeBottom{};
         /// The toolkit's touch slop in pixels and fling time in seconds, and pixels per dp of a
         /// finger's speed.
         float slop{};
         float flingSeconds{};
         float fingerDp{1.0f};
+    };
+
+    /// What the status in the top corner says.
+    struct Status {
+        std::string clock;
+        std::optional<device::BatteryStatus> battery;
+
+        bool operator==(const Status&) const = default;
+    };
+    /// The controls a finger needs, a style that draws its own bars showing them.
+    struct Touch {
+        bool touching{false};
+        /// Whether there is anywhere to go back to.
+        bool back{false};
+
+        bool operator==(const Touch&) const = default;
+    };
+    /// What a press on the focus does.
+    struct Press {
+        enum class Kind : std::uint8_t {
+            /// Opens the focused tile: a folder, a game's details.
+            Tile,
+            /// Starts the focused game.
+            Play,
+            Details,
+            Menu,
+            /// Goes to `tab`.
+            Tab,
+            Settings,
+            Search,
+            Back,
+            /// Opens the Guide menu.
+            Guide,
+            Nothing,
+        };
+        Kind kind{Kind::Tile};
+        library::Tab tab{};
     };
 
     /// The tiles are the shelf's, which every style shares.
@@ -53,8 +99,27 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     virtual void setFrame(const Frame& frame) = 0;
     /// The interface theme everything is drawn in.
     virtual void setTheme(const theme::InterfaceTheme& tokens) = 0;
-    /// The section the shelf belongs to.
-    virtual void setSection(library::Section section) = 0;
+    /// The theme's palette in the focused game's colours, as it changes.
+    virtual void recolour(const theme::Palette& /*palette*/) {
+    }
+    /// The tab the shelf belongs to, and every tab.
+    virtual void setSection(const library::Tab& tab) = 0;
+    virtual void setTabs(const std::vector<DockTab>& /*tabs*/) {
+    }
+    virtual void setStatus(const Status& /*status*/) {
+    }
+    virtual void setTouch(const Touch& /*touch*/) {
+    }
+
+    /// Whether the style draws the sections and the status itself, in place of the shell's bars
+    /// and corner prompts.
+    [[nodiscard]] virtual bool drawsBars() const {
+        return false;
+    }
+    /// Whether it shows the shelf in rows (`library::visibleRows`).
+    [[nodiscard]] virtual bool showsRows() const {
+        return false;
+    }
     /// The shelf was replaced: focuses tile `focus` and plays the entrance.
     virtual void shelfSet(std::size_t focus) = 0;
     /// The shelf changed in place: the focus rests on tile `focus`; `first` for the first tiles an
@@ -63,12 +128,33 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     /// Pictures landed in the image loader, which tiles may draw without naming them.
     virtual void picturesLanded() = 0;
     /// The tiles whose art is wanted now: those near the canvas.
-    [[nodiscard]] virtual SlotRange artWindow() const = 0;
+    [[nodiscard]] virtual TileWindow artWindow() const = 0;
+    /// The tiles whose wide art and logo are wanted first, the most wanted first; none for a style
+    /// that shows none.
+    [[nodiscard]] virtual std::vector<std::size_t> wideArtWanted() const {
+        return {};
+    }
+
+    /// Whether the games' wide art is shown, and for how large a screen.
+    [[nodiscard]] virtual artwork::WideArt wideArt() const {
+        return artwork::WideArt::None;
+    }
 
     /// Where the focus is, which can be a slot past the tiles.
     [[nodiscard]] virtual std::size_t focusIndex() const = 0;
     /// Focuses tile `index`; reports whether it moved.
     virtual bool focusTile(std::size_t index) = 0;
+    /// What a press does now.
+    [[nodiscard]] virtual Press pressed() const {
+        return {};
+    }
+    /// Whether spot `index` is a tile, with a menu of its own.
+    [[nodiscard]] virtual bool isTile(std::size_t /*index*/) const {
+        return true;
+    }
+    /// A finger drags from `at`; before each `drag`.
+    virtual void holdAt(Point /*at*/) {
+    }
     /// Starts the press pulse on the focused tile.
     virtual void pressFocused() = 0;
     /// Whether the controls round the tiles show: not while a page covers them.

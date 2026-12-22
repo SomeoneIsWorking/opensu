@@ -6,6 +6,11 @@
 namespace opensu::ui {
 namespace {
 
+// Art is cropped to its cell while the crop keeps this share of it, else stands whole inside this
+// margin, a share of the cell's short side.
+constexpr float leastCropped = 0.75f;
+constexpr float wholeArtMargin = 0.06f;
+
 // Measured on iiSU's 1024 px border sprites: 26 px stroke, 80 px outer and tab corners,
 // 180 px tab.
 constexpr float spriteSize = 1024.0f;
@@ -60,6 +65,22 @@ Rect outerForContent(const Rect& content) noexcept {
             inset(content, -tileGeometry(outer, std::min(outer.width, outer.height)).frameWidth);
     }
     return outer;
+}
+
+Rect artBox(float aspect, const Rect& content) noexcept {
+    if (aspect <= 0.0f || content.height <= 0.0f) {
+        return content;
+    }
+    const float cell = content.width / content.height;
+    if (std::min(aspect, cell) / std::max(aspect, cell) >= leastCropped) {
+        return content;
+    }
+    const float margin = std::min(content.width, content.height) * wholeArtMargin;
+    const float high = content.height - 2.0f * margin;
+    const float wide = content.width - 2.0f * margin;
+    const float width = std::min(wide, high * aspect);
+    const float height = width / aspect;
+    return Rect{content.centreX() - width * 0.5f, content.centreY() - height * 0.5f, width, height};
 }
 
 FrameGeometry frameGeometry(const Rect& rect) noexcept {

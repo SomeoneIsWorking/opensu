@@ -55,13 +55,13 @@ class HomeGrid final : public HomeStyle {
     void setFrame(const Frame& frame) override;
     void setTheme(const theme::InterfaceTheme& tokens) override;
     /// Home fills its pages with empty slots, Library does not.
-    void setSection(library::Section section) override;
+    void setSection(const library::Tab& tab) override;
     void shelfSet(std::size_t focus) override;
     void shelfUpdated(std::size_t focus, bool first) override;
     void picturesLanded() override {
         stillStale_ = true;
     }
-    [[nodiscard]] SlotRange artWindow() const override;
+    [[nodiscard]] TileWindow artWindow() const override;
     [[nodiscard]] std::size_t focusIndex() const override {
         return focus_.index();
     }
@@ -165,8 +165,6 @@ class HomeGrid final : public HomeStyle {
                                               std::size_t first) const;
     /// How far the entrance has run for a tile `distance` from the focus, or 1 when none runs.
     [[nodiscard]] float railAlpha(int distance) const noexcept;
-    /// Fills `visual` with what `tile` shows: its art, frame, names and badges.
-    void fillContent(TileVisual& visual, const Tile& tile) const;
     [[nodiscard]] TileVisual visualFor(std::size_t slot, const Rect& rect) const;
     /// Points focus at `index`, restarting the focus scale and bringing it into view.
     void focusOn(std::size_t index, int dx);

@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -38,6 +39,14 @@ enum class RowKind : std::uint8_t {
 /// What a row reads when the command line or the environment openSU was started with set it.
 inline constexpr std::string_view startedWith = "Set by how " OPENSU_DISPLAY_NAME " was started";
 
+/// The player's own pictures a choice's options are drawn from: covers, and one wide one.
+struct PreviewArt {
+    std::vector<std::filesystem::path> covers;
+    std::filesystem::path wide;
+
+    bool operator==(const PreviewArt&) const = default;
+};
+
 /// One line of a category.
 struct SettingsRow {
     /// The owner's name for the row, stable across refreshes.
@@ -59,6 +68,8 @@ struct SettingsRow {
     /// A choice's options; its owner moves `step` places among them for Left, Right or a pick.
     std::vector<std::string> choices;
     std::size_t chosen{0};
+    /// For the interface styles: shown as pictures of themselves, on a screen that has pictures.
+    std::optional<PreviewArt> previews{};
     /// For an action that throws something away: what the question asked before it runs says.
     std::string confirm;
     /// The question's button; empty for the label's first word ("Remove").

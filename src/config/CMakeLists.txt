@@ -1,4 +1,4 @@
-add_library(opensu_config STATIC config.cpp arguments.cpp locations_adopt.cpp)
+add_library(opensu_config STATIC config.cpp interface_style.cpp arguments.cpp locations_adopt.cpp)
 add_library(opensu::config ALIAS opensu_config)
 # The user directories and openSU's own files: Lucent's resolvers and the executable's folder on the
 # desktop; the Activity's storage and the APK's native libraries on Android.

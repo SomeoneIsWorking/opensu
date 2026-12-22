@@ -244,12 +244,15 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
 ui::SettingsCategory SettingsController::appearancePage() const {
     const settings::Settings& v = preferences_.values();
     ui::SettingsCategory page{"appearance", "Appearance", {}};
+    page.rows.push_back(shelf_.picturedStyle());
     page.rows.push_back(interfaceThemes_.row());
     page.rows.push_back(interfaceThemes_.gameColoursRow());
-    page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
-    page.rows.push_back(shelf_.iconSize("How large the shelf's tiles are"));
-    page.rows.push_back(shelf_.homeLayout("How Home lays out its tiles"));
-    page.rows.push_back(shelf_.pin("Keep the dock up on Library"));
+    if (shelf_.tiled()) {
+        page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
+        page.rows.push_back(shelf_.iconSize("How large the shelf's tiles are"));
+        page.rows.push_back(shelf_.homeLayout("How Home lays out its tiles"));
+        page.rows.push_back(shelf_.pin("Keep the dock up on Library"));
+    }
     for (const SystemControl setting : {SystemControl::Brightness, SystemControl::NightLight,
                                         SystemControl::InterfaceSize, SystemControl::Screen}) {
         std::ranges::move(system_.rows(setting), std::back_inserter(page.rows));

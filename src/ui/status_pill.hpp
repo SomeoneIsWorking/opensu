@@ -48,8 +48,6 @@ class StatusPillPainter {
 
   private:
     void paintLaunchers(Canvas& canvas, const StatusPillView& view);
-    void paintBattery(Canvas& canvas, float x, float centreY, float size,
-                      const device::BatteryStatus& battery, Colour ink) const;
 
     gpu2d::ui::Typesetter& text_;
     GlassPainter glass_;

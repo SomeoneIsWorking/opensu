@@ -1,4 +1,4 @@
-foreach(name home_layout grid_focus tile_motion tile_geometry rail_layout)
+foreach(name home_layout grid_focus tile_motion tile_geometry rail_layout showcase_layout)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE opensu::grid)
     opensu_warnings(${name}_test)
@@ -62,6 +62,11 @@ target_link_libraries(tile_artwork_test PRIVATE opensu::ui)
 target_compile_definitions(tile_artwork_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 opensu_warnings(tile_artwork_test)
 add_test(NAME tile_artwork COMMAND tile_artwork_test)
+
+add_executable(showcase_test showcase_test.cpp)
+target_link_libraries(showcase_test PRIVATE opensu::ui)
+opensu_warnings(showcase_test)
+add_test(NAME showcase COMMAND showcase_test)
 
 add_executable(cover_formats_test cover_formats_test.cpp)
 target_link_libraries(cover_formats_test PRIVATE gpu2d::image)

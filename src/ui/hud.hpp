@@ -88,6 +88,9 @@ class Hud {
     void setBattery(std::optional<device::BatteryStatus> battery) noexcept {
         battery_ = battery;
     }
+    [[nodiscard]] const std::optional<device::BatteryStatus>& battery() const noexcept {
+        return battery_;
+    }
     void setLaunchers(std::vector<LauncherBadge> launchers) {
         launchers_ = std::move(launchers);
     }

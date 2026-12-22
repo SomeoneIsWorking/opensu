@@ -69,6 +69,7 @@ constexpr const char* saveShareUserKey = "saveShareUser";
 constexpr const char* interfaceSoundsKey = "interfaceSounds";
 constexpr const char* menuMusicKey = "menuMusic";
 constexpr const char* gameColoursKey = "gameColours";
+constexpr const char* interfaceStyleKey = "interfaceStyle";
 constexpr const char* shortcutsKey = "shortcuts";
 constexpr const char* shortcutKeysKey = "keys";
 constexpr const char* shortcutPadsKey = "pads";
@@ -735,6 +736,13 @@ Settings readDocument(const json& document, const std::string& file) {
     read.soundSet(interfaceSoundsKey, settings.interfaceSounds, "playing the theme's");
     read.boolean(menuMusicKey, settings.menuMusic, "no menu music");
     read.boolean(gameColoursKey, settings.gameColours, "taking the games' colours");
+    std::string style{config::key(settings.interfaceStyle)};
+    read.text(interfaceStyleKey, style, "showing iiSU's");
+    if (const std::optional<config::InterfaceStyle> known = config::interfaceStyleOf(style)) {
+        settings.interfaceStyle = *known;
+    } else {
+        lucent::warn("settings", "{}: {} is not an interface style; showing iiSU's", file, style);
+    }
     std::string homeSpelling;
     read.text(homeModeKey, homeSpelling, "using the environment's");
     // Pages' spelling before it was named for what it shows.
@@ -868,6 +876,7 @@ json documentOf(const Settings& settings) {
                   {saveShareUserKey, settings.saveShareUser},
                   {menuMusicKey, settings.menuMusic},
                   {gameColoursKey, settings.gameColours},
+                  {interfaceStyleKey, std::string{config::key(settings.interfaceStyle)}},
                   {wineRunnerKey, settings.wineRunner.string()},
                   {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
                   {windowsBuildKey, settings.windowsBuilds},

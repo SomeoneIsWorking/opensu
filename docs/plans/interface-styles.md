@@ -64,8 +64,16 @@ Who draws the home screen today, all composed by `ui::Shell`:
 `ui::ShelfTiles` holds the tiles and their art apart from any style, so a style can change with the shelf
 and its covers in place. `TilePainter` and `ConsoleArt` are shared. `HomeGrid` is iiSU's style. The bars
 (`Hud`, `HomeDock` and their chromes) stay the shell's: pages and the game overlay use the same top bar,
-and a style without them only has the shell leave them out while Home is in front. What a second style
-needs beyond this (the shelf in rows, its places, which bars show) comes with Showcase, its first user.
+and a style without them only has the shell leave them out while Home is in front. What
+Showcase, the second, added:
+
+- **The shelf in rows:** `library::visibleRows` gives the same tiles as `visibleShelf` grouped, a game
+  standing in each row it belongs to; the tiles stay one flat list, so the focus is still an index.
+- **Its own bars:** a style that `drawsBars` gets the tabs, the clock and battery and whether a finger is
+  in use, and the shell leaves out its top bar, dock, prompts and ground while no page covers Home.
+- **Places beside the tiles:** `pressed()` says what A does on the focus (play, details, menu, a section,
+  Settings), as sections and buttons are the style's own spots.
+- **Wide art:** `wideArt()` says whether and how large, `wideArtWanted()` which games first.
 
 The check is a frame of Home, Library, a folder, XMB, List and a set page before and after, the same to
 the pixel, and the focused tests of the grid, dock and HUD.
@@ -130,15 +138,34 @@ third and stands the name and the rows under it.
 ### Moving quickly
 
 - The covers' row moves as the grid does now; only the art behind waits.
-- When the focus has rested 120 ms, the art is asked from the image loader, decoded and scaled on
-  its workers. Moving on drops the request, and a dropped one that no worker took is never decoded.
-- The one before stays until the next has landed, then they cross in 250 ms. The name, line and buttons
+- The art is asked from the image loader as the focus lands, decoded and scaled on its workers. Moving
+  on drops the request, and a dropped one that no worker took is never decoded.
+- The one before stays until the focus has rested 180 ms and the next has landed, then they cross in
+  280 ms. The name, line and buttons
   change at once, so nothing the player reads is late. After the cross nothing moves and no frame is drawn.
 - Kept: the shown one, the one crossing out, and those of the neighbours to either side, asked for once
   the shown one landed; four at most, 76 MB at 4K and 20 MB at 1280 x 800.
 - A step never downloads: art not on disk yet is the fallback above, and crosses in when it lands.
-- `GameTint`'s rest and fade are the same idea; Showcase uses one clock for both, so colour and art
-  arrive together.
+- The rest and the fade are `GameTint`'s own, so colour and art arrive together.
+
+## Showcase as built
+
+- A on a cover plays the game, which its lit Play button says; Up from the first row goes to the buttons
+  (Play, Details, menu), then to the sections. Start is still the menu and Y the search.
+- A finger's first press on a game shows it and the next plays it. A drag across moves the row under it,
+  one down steps the rows. With a finger the line of sections has Back, Search and the Guide menu too.
+- White words on a dark scene in every theme; a light theme lends its accent to a dark ground.
+- Left out, as in the drawing: the corner prompts, the launchers' and downloads' badges.
+- A shade under the sections was added to the drawing's, for heroes with a bright sky.
+- Other pages (Library, a folder, a search) show what they hold by kind, each kind wrapping in lines.
+- The game without wide art was judged on real ROM covers in a still made outside the product.
+
+## The style picker
+
+Settings › Appearance starts with a card of the styles as small pictures, drawn as it runs from the
+covers of the games played last and one wide picture, the chosen one outlined. Left and Right look, A
+chooses. The Layout panel has the same choice as a plain row. The rows of iiSU's style (Library layout,
+Icon size, Home layout, Pin navigation bar) show with it alone.
 
 ## Phases
 
@@ -156,5 +183,7 @@ third and stands the name and the rows under it.
   They are built as drawn.
 - 2026-12-22: wide art and logos are fetched for every store's games and, with a SteamGridDB key, the
   rest, once a style asks for them. Not built or run yet.
+- 2026-12-22: Showcase and the style picker are written and syntax-checked; not built or run yet. Left:
+  frames of both on a real library, then Wall and Split.
 - 2026-12-22: the seam is built: `HomeStyle` and `ShelfTiles` out of `HomeGrid`, the shell and the app on
   them. Its before and after frames are still to be compared.

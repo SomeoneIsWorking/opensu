@@ -16,6 +16,7 @@
 #include "ui/home_dock.hpp"
 #include "ui/home_grid.hpp"
 #include "ui/hud.hpp"
+#include "ui/showcase.hpp"
 #include "ui/top_bar_chrome.hpp"
 
 namespace {
@@ -62,6 +63,9 @@ struct Rig {
     ui::ConsoleArt consoleArt{icons, images};
     ui::ShelfTiles tiles{images};
     ui::HomeGrid grid{config::HomeMode::Pages, tiles, face, icons, consoleArt};
+    ui::Showcase showcase{tiles, ui.text, icons, consoleArt, images};
+    /// The style in force.
+    ui::HomeStyle* style{&grid};
     ui::Hud hud{prompts, ui.text, icons};
     ui::TopBarChrome topBar{hud};
     ui::HomeDock dock{prompts, ui.text, icons};
@@ -100,42 +104,52 @@ struct Rig {
         ui.navigator.addChrome(topBar);
         ui.navigator.addChrome(dock);
         ui.navigator.setRoot(std::make_unique<app::HomeScreen>(
-            grid, app::HomeScreen::Hooks{.inGame =
-                                             [] {
-                                                 return false;
-                                             },
-                                         .press =
-                                             [this] {
-                                                 calls.push_back(
-                                                     (grid.focusedFolder() ? "open " : "details ") +
-                                                     grid.focusedTitle());
-                                             },
-                                         .flatten =
-                                             [this] {
-                                                 calls.emplace_back("flatten");
-                                             },
-                                         .layout =
-                                             [this] {
-                                                 calls.emplace_back("layout");
-                                             },
-                                         .options =
-                                             [this] {
-                                                 calls.push_back("menu " + grid.focusedTitle());
-                                             },
-                                         .search =
-                                             [this] {
-                                                 calls.emplace_back("search");
-                                             },
-                                         .back =
-                                             [this] {
-                                                 calls.push_back("back");
-                                             }}));
+            [this]() -> ui::HomeStyle& {
+                return *style;
+            },
+            app::HomeScreen::Hooks{.inGame =
+                                       [] {
+                                           return false;
+                                       },
+                                   .press =
+                                       [this] {
+                                           calls.push_back(
+                                               (grid.focusedFolder() ? "open " : "details ") +
+                                               grid.focusedTitle());
+                                       },
+                                   .flatten =
+                                       [this] {
+                                           calls.emplace_back("flatten");
+                                       },
+                                   .layout =
+                                       [this] {
+                                           calls.emplace_back("layout");
+                                       },
+                                   .options =
+                                       [this] {
+                                           calls.push_back("menu " + grid.focusedTitle());
+                                       },
+                                   .search =
+                                       [this] {
+                                           calls.emplace_back("search");
+                                       },
+                                   .back =
+                                       [this] {
+                                           calls.push_back("back");
+                                       },
+                                   .turn =
+                                       [this](int by) {
+                                           calls.push_back("turn " + std::to_string(by));
+                                       }}));
         frame();
     }
 
     void frame() {
-        dock.setFrame(ui::HomeDock::Frame{
-            .width = width, .height = height, .dp = dp, .shown = true, .live = true});
+        dock.setFrame(ui::HomeDock::Frame{.width = width,
+                                          .height = height,
+                                          .dp = dp,
+                                          .shown = !style->drawsBars(),
+                                          .live = !style->drawsBars()});
         ui.viewport = gpu2d::Rect{0.0f, 0.0f, width, height};
         ui.frame(0.5);
     }
@@ -147,7 +161,7 @@ struct Rig {
 
     /// Replaces the shelf, from its first tile.
     void show(std::vector<library::ShelfItem> items) {
-        tiles.set(std::move(items));
+        tiles.set(library::RowedShelf{.items = std::move(items), .rows = {}});
         grid.shelfSet(0);
     }
 
@@ -229,6 +243,23 @@ void theShouldersStepTheDock() {
     rig.ui.navigator.act(Action::PreviousTab);
     expect(rig.last() == "section home", "LB steps back to Home");
     expect(rig.ui.navigator.focused() == app::HomeScreen::tilesId, "the grid keeps the focus");
+}
+
+void aStyleWithoutADockTurnsTheSectionsItself() {
+    Rig rig;
+    rig.showcase.setFrame(
+        {.width = static_cast<int>(width), .height = static_cast<int>(height), .dp = dp});
+    rig.showcase.shelfSet(0);
+    rig.style = &rig.showcase;
+    rig.frame();
+    expect(rig.ui.navigator.focused() == app::HomeScreen::tilesId, "the tiles keep the focus");
+    rig.ui.navigator.act(Action::Right);
+    expect(rig.showcase.focusIndex() == 1 && rig.grid.focusIndex() == 0,
+           "and the D-pad moves the style in force");
+    rig.ui.navigator.act(Action::NextTab);
+    expect(rig.last() == "turn 1", "RB goes to the next section");
+    rig.ui.navigator.act(Action::PreviousTab);
+    expect(rig.last() == "turn -1", "LB back");
 }
 
 void aAndYReachTheHooks() {
@@ -334,6 +365,7 @@ int main() try {
     theWheelAndAnArrowTurnPages();
     aSetPageTurnsAtItsEdges();
     theShouldersStepTheDock();
+    aStyleWithoutADockTurnsTheSectionsItself();
     aAndYReachTheHooks();
     thePointerFocusesAndOpensTiles();
     aClickOnACrumbReachesTheTopBar();

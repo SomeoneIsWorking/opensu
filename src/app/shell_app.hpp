@@ -170,6 +170,7 @@
 #include "top_bar_clock.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
+#include "ui/style_picker.hpp"
 #include "uninstall_prompt.hpp"
 #include "update_request.hpp"
 #include "updates_controller.hpp"
@@ -353,6 +354,8 @@ class ShellApp final {
     /// The games running now, which lead every list: the launch here; a paired openSU's come with
     /// plan 308.
     [[nodiscard]] library::RunningGames runningGames() const;
+    /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
+    [[nodiscard]] library::RowedShelf shelfShown();
     /// Shows the shelf the browser is on, focusing `focus`.
     void showShelf(std::size_t focus);
     /// Updates the shelf in place as the catalogue fills in, without replaying the entrance.
@@ -373,17 +376,19 @@ class ShellApp final {
     /// The control channel's folder probes.
     ControlAnswer changeFolders(const std::string& argument);
     ControlAnswer pickFromMenu(const std::string& argument);
-    /// Gives the screen the layout, pin and icon size the preferences hold.
+    /// Gives the screen the style, layout, pin and icon size the preferences hold.
     void applyLayout();
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
     /// The Settings categories and rows `text` names, as lines of the search results.
     /// Opens the search card on a menu alone.
     [[nodiscard]] OpenSearch openSearch();
-    /// Focuses tile `index` and presses A on it.
+    /// Focuses tile `index` and opens it.
     void openTile(std::size_t index);
-    /// A on the focused tile: opens its folder, the giveaways or its details.
-    void pressTile();
+    /// A on Home: what the style's focus does.
+    void pressHome();
+    /// Opens the focused tile: its folder, the giveaways or its details.
+    void openFocusedTile();
     /// Hides or shows `game` everywhere, and keeps it.
     void setHidden(const library::Game& game, bool hidden);
     /// Plays as the profile `id` from now on: its saves are the ones games load, Copy saves copies
@@ -648,8 +653,13 @@ class ShellApp final {
     std::shared_ptr<const artwork::ConsoleTheme> consoleTheme_;
     std::string consoleThemeId_;
     std::shared_ptr<const artwork::IisuPack> consoleThemeIisu_;
+    /// SteamGridDB's API, asked only with the player's key.
+    artwork::SteamGridDb steamGridDb_{environment_.steamGridDbApi.empty()
+                                          ? std::string{artwork::steamGridDbApi}
+                                          : environment_.steamGridDbApi};
     artwork::ArtworkFetcher artworkFetcher_{artworkStore_, artwork::RemoteSources::of(environment_),
-                                            library::roms::NameDb::under(environment_.cacheDir)};
+                                            library::roms::NameDb::under(environment_.cacheDir),
+                                            &steamGridDb_};
     /// The Steam games' store tags, whose genre Auto's touch layout follows and which fill the
     /// automatic folders.
     library::SteamTags steamTags_{environment_.dataDir / "steam-tags.json",
@@ -657,10 +667,6 @@ class ShellApp final {
                                   artwork::RemoteSources::of(environment_).steamTagList};
     /// `steamTags_.arrivals()` when the games last took their tags.
     std::uint64_t tagsApplied_{0};
-    /// SteamGridDB's API, asked only with the player's key.
-    artwork::SteamGridDb steamGridDb_{environment_.steamGridDbApi.empty()
-                                          ? std::string{artwork::steamGridDbApi}
-                                          : environment_.steamGridDbApi};
     /// The UI sounds, played from the loop's input handling.
     audio::SdlSoundPlayer sounds_;
     /// Whose sounds `sounds_` holds, as the preferences choose.
@@ -812,6 +818,11 @@ class ShellApp final {
                             },
                             [this] {
                                 return interfaceThemeSettings_.homeMode(settings_.homeMode);
+                            },
+                            [this] {
+                                return ui::previewArtOf(games_, [this](const library::Game& game) {
+                                    return !preferences_.values().hidden.contains(game);
+                                });
                             }}};
     SearchController search_{
         SearchController::Parts{.navigator = shell_.screens().navigator(),

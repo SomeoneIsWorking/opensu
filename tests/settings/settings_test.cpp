@@ -352,6 +352,20 @@ void gameColours(const fs::path& root) {
     expect(store.save(saved, error) && !store.load().gameColours, "turned off, it stays off");
 }
 
+void interfaceStyle(const fs::path& root) {
+    using opensu::config::InterfaceStyle;
+    const fs::path file = root / "style" / "settings.json";
+    const Store store{file};
+    expect(store.load().interfaceStyle == InterfaceStyle::Iisu, "iiSU's style by default");
+    Settings saved;
+    saved.interfaceStyle = InterfaceStyle::Showcase;
+    std::string error;
+    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Showcase,
+           "the chosen style stays");
+    write(file, R"({"interfaceStyle": "cinema"})");
+    expect(store.load().interfaceStyle == InterfaceStyle::Iisu, "an unknown one shows iiSU's");
+}
+
 void interfaceSounds(const fs::path& root) {
     using opensu::settings::SoundSet;
     const Store store{root / "sounds" / "settings.json"};
@@ -517,6 +531,7 @@ int main() try {
     nightLight(root);
     padCalibrations(root);
     gameColours(root);
+    interfaceStyle(root);
     interfaceSounds(root);
     formerCopyChoices(root);
     integrationChoices(root);

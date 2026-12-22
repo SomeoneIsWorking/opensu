@@ -39,14 +39,12 @@ std::string versionLabel(const library::Game& game) {
     return game.source == library::Source::Rom ? with(platform, game.emulator) : platform;
 }
 
-std::string minutesText(int minutes) {
-    if (minutes >= 60) {
-        return std::to_string(minutes / 60) + " h " + std::to_string(minutes % 60) + " min";
+std::string launchVerb(const library::Game& game) {
+    if (game.source == library::Source::Remote) {
+        return "Play on " + game.hostName;
     }
-    return std::to_string(minutes) + " min";
+    return game.installed ? "Play" : "Install";
 }
-
-namespace {
 
 std::string badgeOf(const library::Game& game) {
     if (game.source == library::Source::Rom) {
@@ -59,6 +57,15 @@ std::string badgeOf(const library::Game& game) {
     }
     return std::string{library::label(game.source)};
 }
+
+std::string minutesText(int minutes) {
+    if (minutes >= 60) {
+        return std::to_string(minutes / 60) + " h " + std::to_string(minutes % 60) + " min";
+    }
+    return std::to_string(minutes) + " min";
+}
+
+namespace {
 
 /// The ROM's emulator as a fact: its name and whether it is installed, or what to install.
 std::string emulatorText(const library::Game& game) {
@@ -177,14 +184,14 @@ LaunchButton launchOf(const PageCopy& copy) {
         // "Play on Desk: DuckStation", or by what it runs as there when it has one way.
         const std::string way =
             game.remote.option.empty() ? library::versionPlatform(game) : game.remote.option;
-        return LaunchButton{"Play on " + game.hostName + (way.empty() ? "" : ": " + way), game.id,
+        return LaunchButton{launchVerb(game) + (way.empty() ? "" : ": " + way), game.id,
                             library::playsStreamed(game), runnerMark(game)};
     }
     const std::optional<std::string>& installing = copy.settings.installing;
     const std::string verb = copy.game.installed
-                                 ? (copy.settings.continues ? "Continue here" : "Play")
+                                 ? (copy.settings.continues ? "Continue here" : launchVerb(game))
                              : installing ? "Installing"
-                                          : "Install";
+                                          : launchVerb(game);
     std::string label = copy.named ? verb + " (" + copy.store() + ")" : verb;
     if (!copy.game.installed && installing && !installing->empty()) {
         label += " · " + *installing;

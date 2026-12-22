@@ -25,6 +25,7 @@ using opensu::test::expect;
 using opensu::ui::SlotRange;
 using opensu::ui::Tile;
 using opensu::ui::TileArtwork;
+using opensu::ui::TileWindow;
 
 fs::path writeCover(const fs::path& dir) {
     fs::create_directories(dir);
@@ -56,7 +57,7 @@ void pendingUntilLanded(const fs::path& cover) {
     TileArtwork artwork{loader};
     std::vector<Tile> tiles = shelf(4, cover);
     std::optional<Tile> header;
-    const SlotRange window{.first = 0, .last = 3};
+    const TileWindow window{SlotRange{.first = 0, .last = 3}};
     tiles[3].artDownloading = true;
     expect(TileArtwork::pending(tiles, header, window) == 0, "nothing awaits before a request");
 
@@ -81,7 +82,7 @@ void failedArtSettles(const fs::path& dir) {
     TileArtwork artwork{loader};
     std::vector<Tile> tiles = shelf(2, dir / "missing.png");
     std::optional<Tile> header;
-    const SlotRange window{.first = 0, .last = 2};
+    const TileWindow window{SlotRange{.first = 0, .last = 2}};
     artwork.request(tiles, header, window);
     loader.waitAll();
     expect(TileArtwork::pending(tiles, header, window) == 0, "a cover that fails awaits no more");
@@ -95,9 +96,9 @@ void leavingTheWindowCancels(const fs::path& cover) {
     TileArtwork artwork{loader};
     std::vector<Tile> tiles = shelf(4, cover);
     std::optional<Tile> header;
-    artwork.request(tiles, header, SlotRange{.first = 0, .last = 2});
+    artwork.request(tiles, header, {SlotRange{.first = 0, .last = 2}});
     expect(tiles[0].artRequested && tiles[1].artRequested, "the window's tiles ask for art");
-    artwork.request(tiles, header, SlotRange{.first = 2, .last = 4});
+    artwork.request(tiles, header, {SlotRange{.first = 2, .last = 4}});
     expect(!tiles[0].artRequested && !tiles[1].artRequested &&
                tiles[0].portrait.state() == gpu2d::ImageState::Empty,
            "tiles that left before their art landed let it go");
@@ -105,11 +106,45 @@ void leavingTheWindowCancels(const fs::path& cover) {
     loader.waitAll();
 }
 
+void everyRowInSightAsks(const fs::path& cover) {
+    gpu2d::ImageLoader loader;
+    TileArtwork artwork{loader};
+    std::vector<Tile> tiles = shelf(6, cover);
+    std::optional<Tile> header;
+    artwork.request(tiles, header,
+                    {SlotRange{.first = 0, .last = 1}, SlotRange{.first = 4, .last = 6}});
+    expect(tiles[0].artRequested && !tiles[1].artRequested && !tiles[3].artRequested &&
+               tiles[4].artRequested && tiles[5].artRequested,
+           "each run of the window asks, and nothing between them");
+    loader.waitAll();
+}
+
+void wideArtStandsInForACover(const fs::path& cover, const fs::path& dir) {
+    gpu2d::ImageLoader loader;
+    TileArtwork artwork{loader};
+    std::vector<Tile> tiles = shelf(3, cover);
+    std::get<opensu::library::Game>(tiles[0].item).artworkWide = cover;
+    std::get<opensu::library::Game>(tiles[1].item).artwork.clear();
+    std::get<opensu::library::Game>(tiles[1].item).artworkWide = cover;
+    std::get<opensu::library::Game>(tiles[2].item).artwork = dir / "missing.png";
+    std::get<opensu::library::Game>(tiles[2].item).artworkWide = cover;
+    std::optional<Tile> header;
+    const TileWindow window{SlotRange{.first = 0, .last = 3}};
+    artwork.request(tiles, header, window);
+    expect(tiles[0].wide.state() == gpu2d::ImageState::Empty,
+           "a game with a cover leaves its wide art undecoded");
+    expect(tiles[1].wide.pending(), "one without shows the wide art");
+    loader.waitAll();
+    artwork.request(tiles, header, window);
+    expect(tiles[2].wide.pending(), "and so does one whose cover cannot be read");
+    loader.waitAll();
+}
+
 void headerCounts() {
     std::vector<Tile> tiles;
     std::optional<Tile> header = Tile{};
     header->artDownloading = true;
-    expect(TileArtwork::pending(tiles, header, SlotRange{}) == 1, "the header's art counts");
+    expect(TileArtwork::pending(tiles, header, {}) == 1, "the header's art counts");
 }
 
 } // namespace
@@ -120,6 +155,8 @@ int main() try {
     pendingUntilLanded(cover);
     failedArtSettles(dir);
     leavingTheWindowCancels(cover);
+    everyRowInSightAsks(cover);
+    wideArtStandsInForACover(cover, dir);
     headerCounts();
     std::printf("tile_artwork: all checks passed\n");
     return 0;

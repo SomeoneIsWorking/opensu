@@ -104,6 +104,13 @@ struct GameDetails {
     bool operator==(const GameDetails&) const = default;
 };
 
+/// The store or system the game is from, as the page badges it: "Steam", "PlayStation 2", "On
+/// Desk".
+[[nodiscard]] std::string badgeOf(const library::Game& game);
+
+/// What starting the game does, in a word or two: "Play", "Install", "Play on Desk".
+[[nodiscard]] std::string launchVerb(const library::Game& game);
+
 /// When the game was last played, in words: "Never played", "3 days ago", or the date past a month.
 [[nodiscard]] std::string
 lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,

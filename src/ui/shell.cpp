@@ -4,6 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include <utility>
+#include <variant>
 
 #include "display/letterbox.hpp"
 #include "lucent/log.h"
@@ -87,8 +88,26 @@ void Shell::setGameColours(bool follows) {
     }
 }
 
+bool Shell::setStyle(config::InterfaceStyle style) {
+    HomeStyle* next = &grid_;
+    if (style == config::InterfaceStyle::Showcase) {
+        next = &showcase_;
+    }
+    if (next == home_) {
+        return false;
+    }
+    home_ = next;
+    home().setTheme(*theme_);
+    home().recolour(tinted_.palette);
+    home().setSection(dock_.section());
+    home().setTabs(tabs_);
+    frameGrid();
+    return true;
+}
+
 void Shell::recolour() {
     tinted_.palette = tint_.palette();
+    home().recolour(tinted_.palette);
     hud_.recolour(tinted_.palette);
     keyboardChrome_.setPalette(tinted_.palette);
 }
@@ -119,6 +138,8 @@ void Shell::frameGrid() {
                                      .bottomInset = hud_.bottomInset(),
                                      .leftInset = safe_.left,
                                      .rightInset = safe_.right,
+                                     .safeTop = safe_.top,
+                                     .safeBottom = safe_.bottom,
                                      .slop = theme.px(theme.spacing.touchSlop),
                                      .flingSeconds = theme.motion.fling / 1000.0f,
                                      .fingerDp = fingerDp(density)});
@@ -139,15 +160,25 @@ void Shell::setUiScale(float factor) {
     }
 }
 
-void Shell::setShelf(std::vector<library::ShelfItem> items, std::size_t focus) {
-    shelf_.set(std::move(items));
+void Shell::setShelf(library::RowedShelf shelf, std::size_t focus) {
+    shelf_.set(std::move(shelf));
     home().shelfSet(focus);
 }
 
-void Shell::updateShelf(std::vector<library::ShelfItem> items) {
-    const bool first = shelf_.tiles().empty() && !items.empty();
-    const std::size_t focus = shelf_.update(std::move(items), home().focusIndex());
+void Shell::updateShelf(library::RowedShelf shelf) {
+    const bool first = shelf_.tiles().empty() && !shelf.items.empty();
+    const std::size_t focus = shelf_.update(std::move(shelf), home().focusIndex());
     home().shelfUpdated(focus, first);
+}
+
+std::vector<std::string> Shell::wideArtWanted() const {
+    std::vector<std::string> games;
+    for (const std::size_t index : home().wideArtWanted()) {
+        if (const auto* game = std::get_if<library::Game>(&shelf_.tiles()[index].item)) {
+            games.push_back(game->id);
+        }
+    }
+    return games;
 }
 
 void Shell::useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
@@ -191,7 +222,7 @@ void Shell::land(const gpu2d::ImageUploads& uploads) {
 }
 
 void Shell::setSection(const library::Tab& tab, bool revealDock) {
-    home().setSection(tab.section);
+    home().setSection(tab);
     dock_.setSection(tab, revealDock);
 }
 
@@ -202,11 +233,14 @@ void Shell::setTabs(std::vector<DockTab> tabs) {
         plain.push_back(each.tab);
     }
     hud_.setDockItems(itemWidths(plain));
+    home().setTabs(tabs);
+    tabs_ = tabs;
     dock_.setTabs(std::move(tabs));
 }
 
 void Shell::tick(Clock::time_point now) {
     now_ = now;
+    home().setStatus({.clock = hud_.clock(), .battery = hud_.battery()});
     home().tick(now);
     tint();
     volumeOsd_.tick(now_);
@@ -220,14 +254,15 @@ void Shell::tick(Clock::time_point now) {
     edgeGuide_.setFrame(frame, fingerDp(Density{.dp = dp(), .display = displayDp_}), safe_.left);
     const bool pages = navigator.pagesVisible();
     home().showPageControls(!pages);
-    dock_.setFrame(HomeDock::Frame{.width = width,
-                                   .height = height,
-                                   .dp = dp(),
-                                   .now = now_,
-                                   .shown = !gameInView() && !pages && !keyboard_.isOpen(),
-                                   .live = !gameInView() && navigator.atRoot() &&
-                                           !keyboard_.isOpen() && !mapping_.isOpen(),
-                                   .look = glassLook(theme_->palette)});
+    dock_.setFrame(
+        HomeDock::Frame{.width = width,
+                        .height = height,
+                        .dp = dp(),
+                        .now = now_,
+                        .shown = !gameInView() && !pages && !keyboard_.isOpen() && showsBars(),
+                        .live = !gameInView() && navigator.atRoot() && showsBars() &&
+                                !keyboard_.isOpen() && !mapping_.isOpen(),
+                        .look = glassLook(theme_->palette)});
     // Overlays stand above the docked keyboard, so the field it types into shows.
     screens_.layout(now_, gpu2d::Rect{0.0f, 0.0f, width, height}, height - keyboardChrome_.top(),
                     Density{.dp = dp(), .display = displayDp_}, tinted_,
@@ -236,6 +271,9 @@ void Shell::tick(Clock::time_point now) {
 }
 
 void Shell::settle() {
+    // A style can ask for its focused game's art as it is laid out.
+    images_.waitAll();
+    land(images_.upload(device(), std::numeric_limits<std::size_t>::max()));
     home().settle();
     tint();
     tint_.settle();
@@ -388,11 +426,16 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     // The scene goes to its own target so the dock's glass can blur what is behind it.
     const gpu2d::RenderTarget& scene = sceneTarget();
     canvas.begin(scene.surface(), clear);
-    hud_.drawGround(canvas);
-    hud_.drawClockBar(canvas);
+    const bool bars = showsBars();
+    if (bars) {
+        hud_.drawGround(canvas);
+        hud_.drawClockBar(canvas);
+    }
     screens_.paintPages(canvas);
-    navigator.paintChrome(canvas, topBar_);
-    hud_.drawHints(canvas);
+    if (bars) {
+        navigator.paintChrome(canvas, topBar_);
+        hud_.drawHints(canvas);
+    }
 
     canvas.begin(target, clear);
     const gpu2d::Rect whole{0.0f, 0.0f, static_cast<float>(scene.width()),

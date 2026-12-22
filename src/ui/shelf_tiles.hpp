@@ -1,10 +1,12 @@
 // shelf_tiles — the tiles of the shelf on Home and their art: what each entry shows, the folder's
-// card, and which covers are downloading. Every home style (`HomeStyle`) lays out and draws these.
+// card, the rows a style shows them in, and which covers are downloading. Every home style
+// (`HomeStyle`) lays out and draws these.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -14,6 +16,7 @@
 #include "gpu2d/image_loader.hpp"
 
 #include "library/shelf.hpp"
+#include "library/shelf_rows.hpp"
 #include "platform.hpp"
 #include "tile.hpp"
 #include "tile_artwork.hpp"
@@ -26,11 +29,11 @@ class ShelfTiles {
     explicit ShelfTiles(gpu2d::ImageLoader& images) noexcept : artwork_{images} {
     }
 
-    /// Replaces the entries, releasing their artwork.
-    void set(std::vector<library::ShelfItem> items);
+    /// Replaces the entries, releasing their artwork. A shelf without rows is one flat list.
+    void set(library::RowedShelf shelf);
     /// Replaces the entries in place, a tile that stays keeping its art; gives where the tile at
     /// `focus` is now, or its slot when it went.
-    [[nodiscard]] std::size_t update(std::vector<library::ShelfItem> items, std::size_t focus);
+    [[nodiscard]] std::size_t update(library::RowedShelf shelf, std::size_t focus);
 
     /// Sets the card the XMB's left column shows inside a folder, standing for the folder, or
     /// clears it (navigation.md §5.4).
@@ -50,19 +53,26 @@ class ShelfTiles {
     [[nodiscard]] const std::vector<Tile>& tiles() const noexcept {
         return tiles_;
     }
+    /// The rows the tiles are in, in order; empty for a flat shelf.
+    [[nodiscard]] const std::vector<library::ShelfRow>& rows() const noexcept {
+        return rows_;
+    }
 
     /// Asks the image loader for the art of the tiles in `window` and lets go of art far from it
     /// once many are held. Once a frame.
-    void requestArtwork(const SlotRange& window);
+    void requestArtwork(const TileWindow& window);
     /// Tiles in `window` still showing the loading placeholder.
-    [[nodiscard]] std::size_t artworkPending(const SlotRange& window) const;
+    [[nodiscard]] std::size_t artworkPending(const TileWindow& window) const;
     /// The games in `window` whose artwork is downloading or queued.
-    [[nodiscard]] std::vector<std::string> downloading(const SlotRange& window) const;
+    [[nodiscard]] std::vector<std::string> downloading(const TileWindow& window) const;
     /// How many tiles ended up with a loaded portrait texture.
     [[nodiscard]] std::size_t loadedArtwork() const noexcept;
 
     /// Gives a game's tile artwork that arrived after the shelf was set.
     void setArtwork(std::string_view gameId, const std::filesystem::path& artwork);
+    /// Gives a game's tiles its wide art and logo, whichever is there.
+    void setWideArt(std::string_view gameId, const std::filesystem::path& wide,
+                    const std::filesystem::path& logo);
     /// Gives a game's tile its own icon.
     void setIcon(std::string_view gameId, const std::filesystem::path& icon);
     /// Sets which games' artwork is downloading or queued, which is what a tile's spinner shows;
@@ -79,13 +89,15 @@ class ShelfTiles {
     [[nodiscard]] Tile makeTile(library::ShelfItem item);
     /// What `item` shows, leaving `tile`'s artwork and id.
     void fillTile(Tile& tile, library::ShelfItem item) const;
-    /// Notes where each game's tile is.
+    /// Notes where each game's tiles are.
     void indexGames();
-    [[nodiscard]] Tile* tileOf(std::string_view gameId);
+    /// Runs `change` on each tile of game `gameId`: it can stand in several rows.
+    void eachTileOf(std::string_view gameId, const std::function<void(Tile&)>& change);
 
     std::vector<Tile> tiles_;
-    /// A game's tile in `tiles_`, by game id.
-    std::unordered_map<std::string, std::size_t> gameTiles_;
+    std::vector<library::ShelfRow> rows_;
+    /// A game's tiles in `tiles_`, by game id.
+    std::unordered_multimap<std::string, std::size_t> gameTiles_;
     /// The id the next tile takes.
     std::uint64_t nextTileId_{1};
     TileArtwork artwork_;

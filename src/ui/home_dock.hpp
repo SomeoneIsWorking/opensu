@@ -22,10 +22,11 @@
 
 namespace opensu::ui {
 
-/// A tab as the dock draws it: the tab, and a folder tab's icon by name.
+/// A tab as a style shows it: the tab, its name, and a folder tab's icon by name.
 struct DockTab {
     library::Tab tab{};
     std::string icon{};
+    std::string label{};
 
     bool operator==(const DockTab&) const = default;
 };

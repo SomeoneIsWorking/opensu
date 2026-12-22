@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <map>
+#include <utility>
 
 #include "gpu2d/image_loader.hpp"
 #include "gpu2d/texture.hpp"
@@ -22,8 +23,11 @@ class ScreenImages {
 
     /// Asks for `file` when it was not, or was written since; an empty path asks for nothing.
     void want(const std::filesystem::path& file);
+    /// The same decoded to fit in `side` pixels, for a picture drawn much smaller than a cover.
+    void want(const std::filesystem::path& file, int side);
     /// The texture of `file`; null until it lands or when the file does not decode.
     [[nodiscard]] const gpu2d::Texture* find(const std::filesystem::path& file) const;
+    [[nodiscard]] const gpu2d::Texture* find(const std::filesystem::path& file, int side) const;
     /// How many of the asked-for pictures are still loading.
     [[nodiscard]] std::size_t pending() const noexcept;
     /// `icon` as a white mask `pixels` square, to draw tinted; null until it lands.
@@ -44,7 +48,8 @@ class ScreenImages {
 
     gpu2d::ImageLoader& loader_;
     IconAtlas& icons_;
-    std::map<std::filesystem::path, Image> images_;
+    /// By file and the size it is decoded to fit in.
+    std::map<std::pair<std::filesystem::path, int>, Image> images_;
 };
 
 } // namespace opensu::ui

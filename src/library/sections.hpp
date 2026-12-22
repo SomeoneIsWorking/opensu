@@ -45,6 +45,9 @@ inline constexpr std::array allLibraryModes{LibraryMode::Standard, LibraryMode::
 /// "folder".
 [[nodiscard]] std::string_view key(Section section) noexcept;
 
+/// The section as the player reads it: "Home", "Library"; empty for a folder, named by its own.
+[[nodiscard]] std::string_view label(Section section) noexcept;
+
 /// The tab as the control channel spells it: "home", "library", "folder:<id>".
 [[nodiscard]] std::string key(const Tab& tab);
 

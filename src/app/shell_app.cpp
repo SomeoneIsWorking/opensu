@@ -172,34 +172,41 @@ void ShellApp::askProfile() {
 
 void ShellApp::buildHome() {
     shell_.screens().navigator().setRoot(std::make_unique<HomeScreen>(
-        shell_.home(), HomeScreen::Hooks{.inGame =
-                                             [this] {
-                                                 return shell_.gameInView();
-                                             },
-                                         .press =
-                                             [this] {
-                                                 pressTile();
-                                             },
-                                         .flatten =
-                                             [this] {
-                                                 toggleFlat();
-                                             },
-                                         .layout =
-                                             [this] {
-                                                 openShelfPanel();
-                                             },
-                                         .options =
-                                             [this] {
-                                                 contextMenu_.open();
-                                             },
-                                         .search =
-                                             [this] {
-                                                 search_.open();
-                                             },
-                                         .back =
-                                             [this] {
-                                                 backOnHome();
-                                             }}));
+        [this]() -> ui::HomeStyle& {
+            return shell_.home();
+        },
+        HomeScreen::Hooks{.inGame =
+                              [this] {
+                                  return shell_.gameInView();
+                              },
+                          .press =
+                              [this] {
+                                  pressHome();
+                              },
+                          .flatten =
+                              [this] {
+                                  toggleFlat();
+                              },
+                          .layout =
+                              [this] {
+                                  openShelfPanel();
+                              },
+                          .options =
+                              [this] {
+                                  contextMenu_.open();
+                              },
+                          .search =
+                              [this] {
+                                  search_.open();
+                              },
+                          .back =
+                              [this] {
+                                  backOnHome();
+                              },
+                          .turn =
+                              [this](int by) {
+                                  cycleSection(by);
+                              }}));
     shell_.topBar().setHooks(ui::TopBarChrome::Hooks{
         .crumb =
             [this](std::size_t index) {
@@ -296,6 +303,10 @@ void ShellApp::applyLayout() {
     }
     sounds_.setMuted(!chosen.uiSounds);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
+    if (shell_.setStyle(chosen.interfaceStyle) && !sources_.empty()) {
+        refreshShelf();
+        requestArtwork();
+    }
 }
 
 std::vector<SearchResult> ShellApp::searchResults() const {
@@ -316,10 +327,51 @@ OpenSearch ShellApp::openSearch() {
 
 void ShellApp::openTile(std::size_t index) {
     shell_.home().focusTile(index);
-    pressTile();
+    openFocusedTile();
 }
 
-void ShellApp::pressTile() {
+void ShellApp::pressHome() {
+    using Kind = ui::HomeStyle::Press::Kind;
+    ui::HomeStyle& home = shell_.home();
+    const ui::HomeStyle::Press press = home.pressed();
+    switch (press.kind) {
+    case Kind::Tile:
+        openFocusedTile();
+        break;
+    case Kind::Play:
+        home.pressFocused();
+        if (const library::Game* game = home.focusedGame()) {
+            details_.launch(std::string{game->id});
+        }
+        break;
+    case Kind::Details:
+        details_.open();
+        break;
+    case Kind::Menu:
+        contextMenu_.open();
+        break;
+    case Kind::Tab:
+        goToSection(press.tab);
+        break;
+    case Kind::Settings:
+        settingsScreen_.open();
+        break;
+    case Kind::Search:
+        search_.open();
+        break;
+    case Kind::Back:
+        backOnHome();
+        break;
+    case Kind::Guide:
+        toggleGuide();
+        break;
+    case Kind::Nothing:
+        home.pressFocused();
+        break;
+    }
+}
+
+void ShellApp::openFocusedTile() {
     ui::HomeStyle& home = shell_.home();
     home.pressFocused();
     if (const std::optional<library::Folder> folder = home.focusedFolder()) {
@@ -478,7 +530,7 @@ void ShellApp::requestArtwork() {
     shell_.useConsoleArt(consoleTheme_, systems);
     // The iiSU file placed serves the sounds too.
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
-    artworkFetcher_.request(games_);
+    artworkFetcher_.request(games_, shell_.home().wideArt());
     steamTags_.want(games_);
     delivery_.restart();
 }
@@ -505,37 +557,45 @@ library::RunningGames ShellApp::runningGames() const {
     return running;
 }
 
-void ShellApp::showShelf(std::size_t focus) {
+library::RowedShelf ShellApp::shelfShown() {
     const settings::Settings& chosen = preferences_.values();
-    std::vector<library::ShelfItem> shelf =
-        library::visibleShelf(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                              chosen.hidden, chosen.home, chosen.folders, runningGames());
-    artworkStore_.apply(shelf);
-    covers_.apply(shelf);
+    const auto shown = [this, &chosen](auto query) {
+        return query(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
+                     chosen.hidden, chosen.home, chosen.folders, runningGames());
+    };
+    library::RowedShelf shelf =
+        shell_.home().showsRows()
+            ? shown(library::visibleRows)
+            : library::RowedShelf{.items = shown(library::visibleShelf), .rows = {}};
+    artworkStore_.apply(shelf.items);
+    covers_.apply(shelf.items);
+    return shelf;
+}
+
+void ShellApp::showShelf(std::size_t focus) {
+    library::RowedShelf shelf = shelfShown();
     shell_.setShelf(std::move(shelf), browser_.takeReturn().value_or(focus));
-    finishShelf(chosen);
+    finishShelf(preferences_.values());
 }
 
 void ShellApp::refreshShelf() {
-    const settings::Settings& chosen = preferences_.values();
-    std::vector<library::ShelfItem> shelf =
-        library::visibleShelf(browser_, games_, sources_, libraryAdditions_.tiles(), chosen.view,
-                              chosen.hidden, chosen.home, chosen.folders, runningGames());
-    artworkStore_.apply(shelf);
-    covers_.apply(shelf);
+    library::RowedShelf shelf = shelfShown();
     if (const std::optional<std::size_t> slot = browser_.takeReturn()) {
         shell_.setShelf(std::move(shelf), *slot);
     } else {
         shell_.updateShelf(std::move(shelf));
     }
-    finishShelf(chosen);
+    finishShelf(preferences_.values());
 }
 
 void ShellApp::finishShelf(const settings::Settings& chosen) {
     std::vector<ui::DockTab> tabs;
     for (const library::Tab& tab : browser_.tabs()) {
         const library::PlayerFolder* folder = chosen.folders.find(tab.folder);
-        tabs.push_back(ui::DockTab{.tab = tab, .icon = folder == nullptr ? "" : folder->icon});
+        tabs.push_back(ui::DockTab{
+            .tab = tab,
+            .icon = folder == nullptr ? "" : folder->icon,
+            .label = folder == nullptr ? std::string{library::label(tab.section)} : folder->name});
     }
     shell_.setTabs(std::move(tabs));
     if (shell_.dock().section() != browser_.tab()) {
@@ -1158,7 +1218,7 @@ void ShellApp::selectLauncher(library::Source source) {
     if (shell_.home().focusTile(static_cast<std::size_t>(tile - tiles.begin()))) {
         sounds_.play(audio::Effect::Navigation);
     }
-    pressTile();
+    openFocusedTile();
 }
 
 void ShellApp::clickSection(const library::Tab& tab) {
@@ -2178,10 +2238,11 @@ void ShellApp::syncChrome() {
         .back = touch && (!navigator.atRoot() || corner.back || corner.clearSearch),
         .menu = touch && (guideMenu_.inFront() || !menusBlocked()),
         .prompts = touch});
-    shell_.topBar().setLive(ui::TopBarChrome::Live{.crumbs = !shell_.gameInView() && free,
-                                                   .launchers = !shell_.gameInView() && free,
-                                                   .buttons = touch});
-    shell_.cornerHints().setLive(free);
+    const bool bars = free && shell_.showsBars();
+    shell_.topBar().setLive(ui::TopBarChrome::Live{.crumbs = bars && !shell_.gameInView(),
+                                                   .launchers = bars && !shell_.gameInView(),
+                                                   .buttons = bars && touch});
+    shell_.cornerHints().setLive(bars);
 }
 
 void ShellApp::publishSnapshot() {
@@ -2212,6 +2273,7 @@ void ShellApp::publishSnapshot() {
     for (const library::Tab& tab : browser_.tabs()) {
         next.tabs += (next.tabs.empty() ? "" : ",") + library::key(tab);
     }
+    next.interfaceStyle = std::string{config::key(preferences_.values().interfaceStyle)};
     next.libraryMode = std::string{library::key(preferences_.values().libraryMode)};
     next.searchOpen = search_.isOpen();
     next.searchText = preferences_.values().view.search;

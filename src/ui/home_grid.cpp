@@ -9,6 +9,7 @@
 #include "lucent/log.h"
 #include "moment_text.hpp"
 #include "progress_spinner.hpp"
+#include "tile_content.hpp"
 #include "tile_geometry.hpp"
 
 namespace opensu::ui {
@@ -24,25 +25,6 @@ constexpr float minFlingDp = 50.0f;
 constexpr float flipShare = 0.18f;
 /// How long a Paged grid takes to settle on its page once let go.
 constexpr float settleMs = 260.0f;
-
-TileKind kindOf(const library::ShelfItem& item) noexcept {
-    if (std::holds_alternative<library::Console>(item)) {
-        return TileKind::Console;
-    }
-    if (std::holds_alternative<library::Launcher>(item)) {
-        return TileKind::Launcher;
-    }
-    if (std::holds_alternative<library::Giveaways>(item)) {
-        return TileKind::Giveaways;
-    }
-    if (std::holds_alternative<library::AddTile>(item)) {
-        return TileKind::Add;
-    }
-    if (std::holds_alternative<library::FolderTile>(item)) {
-        return TileKind::Folder;
-    }
-    return TileKind::Game;
-}
 
 std::optional<DenseCells> denseCellsOf(config::HomeMode mode) noexcept {
     switch (mode) {
@@ -154,7 +136,7 @@ void HomeGrid::restFocus(std::size_t index) {
     focusAt_ = now_;
 }
 
-SlotRange HomeGrid::artWindow() const {
+TileWindow HomeGrid::artWindow() const {
     SlotRange window;
     if (presentation() == Presentation::Grid) {
         window = layout_.visibleSlots(scroll(), static_cast<float>(frame_.width),
@@ -165,11 +147,11 @@ SlotRange HomeGrid::artWindow() const {
     }
     window.last = std::min(window.last, tiles().size());
     window.first = std::min(window.first, window.last);
-    return window;
+    return {window};
 }
 
-void HomeGrid::setSection(library::Section section) {
-    section_ = section;
+void HomeGrid::setSection(const library::Tab& tab) {
+    section_ = tab.section;
     relayout();
 }
 
@@ -477,38 +459,6 @@ std::string HomeGrid::pillTitle() const {
     return presentation() == Presentation::Grid ? focusedHeading() : std::string{};
 }
 
-void HomeGrid::fillContent(TileVisual& visual, const Tile& tile) const {
-    visual.art = tile.art();
-    visual.icon = tile.icon.texture();
-    visual.platform = tile.platform;
-    const auto* launcher = std::get_if<library::Launcher>(&tile.item);
-    visual.loading = tile.awaitingArt() || (launcher != nullptr && launcher->loading &&
-                                            launcher->source != library::Source::Remote);
-    if (const auto* game = std::get_if<library::Game>(&tile.item)) {
-        visual.title = game->title;
-        if (tile.runner) {
-            visual.runner = tile.runner->icon;
-            visual.runnerPicture = tile.runnerPicture.texture();
-            visual.runnerLetters = tile.runner->letters;
-            visual.runnerRemote = tile.runner->remote;
-        }
-        visual.greyed = !game->installed;
-        visual.update = game->updateAvailable || game->updateOnCopy;
-        visual.playing = library::runsOnItsHost(*game);
-        if (game->source == library::Source::Rom) {
-            visual.console = game->sourceId;
-        }
-    } else {
-        if (const auto* console = std::get_if<library::Console>(&tile.item)) {
-            visual.console = console->system;
-        }
-        visual.title = tile.title;
-        visual.caption = tile.caption;
-        visual.logo = tile.logo;
-        visual.kind = kindOf(tile.item);
-    }
-}
-
 TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
     const bool grid = presentation() == Presentation::Grid;
     TileVisual visual;
@@ -543,7 +493,7 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
         visual.ringDegrees = motion::ringAngleDegrees(nowMs());
     }
     if (!visual.placeholder) {
-        fillContent(visual, tiles()[slot]);
+        showTile(visual, tiles()[slot]);
     }
     if (visual.loading) {
         visual.seconds = nowMs() / 1000.0;
@@ -846,7 +796,7 @@ void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
         card.dark = style.dark;
         card.selectionRing = false;
         card.alpha = columnStyle.alpha;
-        fillContent(card, *shelf().header());
+        showTile(card, *shelf().header());
         tilePainter_.paint(canvas, card);
         railPainter_.paintColumnMarker(canvas, column, columnStyle);
         return;

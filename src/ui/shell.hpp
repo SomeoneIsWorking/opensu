@@ -27,6 +27,7 @@
 #include "chord_hint.hpp"
 #include "chord_hint_painter.hpp"
 #include "config/config.hpp"
+#include "config/interface_style.hpp"
 #include "console_art.hpp"
 #include "corner_hints.hpp"
 #include "corner_hints_chrome.hpp"
@@ -47,6 +48,7 @@
 #include "paint.hpp"
 #include "screen_stack.hpp"
 #include "shelf_tiles.hpp"
+#include "showcase.hpp"
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
@@ -159,10 +161,18 @@ class Shell {
     }
     /// The home screen's style: its focus and what stands under it.
     [[nodiscard]] HomeStyle& home() noexcept {
-        return grid_;
+        return *home_;
     }
     [[nodiscard]] const HomeStyle& home() const noexcept {
-        return grid_;
+        return *home_;
+    }
+    /// Shows the home screen in `style`; true when it was another. The shelf is the caller's to
+    /// replace after, as a style can show it in rows.
+    bool setStyle(config::InterfaceStyle style);
+    /// Whether the shell's own bars and corner prompts show: not where the home screen's style
+    /// draws its own and no page covers it.
+    [[nodiscard]] bool showsBars() const {
+        return !home_->drawsBars() || screens_.navigator().pagesVisible() || gameInView();
     }
     /// iiSU's style, for the layouts it has.
     [[nodiscard]] HomeGrid& grid() noexcept {
@@ -176,9 +186,9 @@ class Shell {
         return shelf_;
     }
     /// Replaces the shelf, focuses tile `focus` and plays the entrance.
-    void setShelf(std::vector<library::ShelfItem> items, std::size_t focus);
+    void setShelf(library::RowedShelf shelf, std::size_t focus);
     /// Replaces the shelf in place: the focused tile keeps the focus, or its slot when it went.
-    void updateShelf(std::vector<library::ShelfItem> items);
+    void updateShelf(library::RowedShelf shelf);
     /// Shows `theme`'s console art for `systems` on the tiles, or none when `theme` is null.
     void useConsoleArt(std::shared_ptr<const artwork::ConsoleTheme> theme,
                        const std::vector<std::string>& systems);
@@ -187,6 +197,8 @@ class Shell {
     [[nodiscard]] std::vector<std::string> downloadingOnScreen() const {
         return shelf_.downloading(home().artWindow());
     }
+    /// The games whose wide art the home screen wants first; none in a style without any.
+    [[nodiscard]] std::vector<std::string> wideArtWanted() const;
     /// Pictures near the canvas still on their way.
     [[nodiscard]] std::size_t artworkPending() const {
         return shelf_.artworkPending(home().artWindow()) + consoleArt_.pending();
@@ -357,8 +369,9 @@ class Shell {
             frameGrid();
         }
     }
-    void setTouchButtons(Hud::TouchButtons buttons) noexcept {
+    void setTouchButtons(Hud::TouchButtons buttons) {
         hud_.setTouchButtons(buttons);
+        home().setTouch({.touching = buttons.menu || buttons.prompts, .back = buttons.back});
     }
     void setTitle(std::string title) {
         hud_.setTitle(std::move(title));
@@ -384,7 +397,7 @@ class Shell {
     void recolour();
     /// Asks the image loader for the tiles' and the consoles' art near the canvas.
     void requestArtwork();
-    /// Gives the grid the window and the room the chrome keeps.
+    /// Gives the home screen the window and the room the chrome keeps.
     void frameGrid();
     /// The volume display, while shown or fading out, over the shell or a game.
     void drawVolume(Canvas& canvas, Point size);
@@ -425,7 +438,12 @@ class Shell {
     ConsoleArt consoleArt_{icons_, images_};
     ShelfTiles shelf_{images_};
     HomeGrid grid_;
+    Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_};
+    /// The style in force: one of those above.
+    HomeStyle* home_{&grid_};
     HomeDock dock_{prompts_, text_, icons_};
+    /// The tabs, for a style that comes in force.
+    std::vector<DockTab> tabs_;
     TopBarChrome topBar_{hud_};
     CornerHintsChrome cornerHints_{hud_};
     KeyboardChrome keyboardChrome_{keyboard_, prompts_, text_};

@@ -86,6 +86,9 @@ class VisualIndexEaser {
     [[nodiscard]] float value() const noexcept {
         return value_;
     }
+    [[nodiscard]] float target() const noexcept {
+        return target_;
+    }
     [[nodiscard]] bool settled() const noexcept {
         return value_ == target_;
     }

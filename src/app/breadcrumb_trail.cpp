@@ -6,13 +6,10 @@
 namespace opensu::app {
 namespace {
 
-std::string sectionLabel(library::Section section) {
-    return section == library::Section::Home ? "Home" : "Library";
-}
-
 std::string tabLabel(const TrailState& state) {
-    return state.tab.section == library::Section::Folder ? state.tabName
-                                                         : sectionLabel(state.tab.section);
+    return state.tab.section == library::Section::Folder
+               ? state.tabName
+               : std::string{library::label(state.tab.section)};
 }
 
 } // namespace
@@ -49,8 +46,8 @@ ui::Trail trailOf(const TrailState& state) {
         return trail;
     }
     if (state.giveaways) {
-        trail.push_back(ui::Crumb{sectionLabel(library::Section::Library), ui::CrumbKind::Section,
-                                  library::Tab{library::Section::Library}});
+        trail.push_back(ui::Crumb{std::string{library::label(library::Section::Library)},
+                                  ui::CrumbKind::Section, library::Tab{library::Section::Library}});
         trail.push_back(ui::Crumb{std::string{library::giveawaysName}, ui::CrumbKind::Page});
         if (!state.offer.empty()) {
             trail.push_back(ui::Crumb{state.offer, ui::CrumbKind::Page});

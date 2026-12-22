@@ -28,6 +28,10 @@ struct TileGeometry {
 /// is `content`. A rail lays tiles out by the slot their frame fills, not by the chrome around it.
 [[nodiscard]] Rect outerForContent(const Rect& content) noexcept;
 
+/// Where art `aspect` wide over its height stands in `content`: all of it, or, when a crop would
+/// cut away more than a quarter, the largest box of the art's shape inside a margin.
+[[nodiscard]] Rect artBox(float aspect, const Rect& content) noexcept;
+
 /// A platform frame's proportions on its 1024 px sprite (iiSU assets/borders/*.png).
 struct FrameGeometry {
     float stroke{};

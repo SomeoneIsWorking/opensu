@@ -163,6 +163,9 @@ struct Rig {
                  },
                  [this] {
                      return interfaceThemeSettings.homeMode(std::nullopt);
+                 },
+                 [] {
+                     return ui::PreviewArt{};
                  }}},
           controller{screens.navigator,
                      chrome,
@@ -902,6 +905,32 @@ void findNamesCategoriesAndRows(const fs::path& root) {
            "and a result opens Settings there");
 }
 
+void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
+    Rig rig{root / "style"};
+    const auto listed = [&rig](std::string_view id) {
+        return std::ranges::any_of(rig.rows(), [id](const ui::SettingsRow& row) {
+            return row.id == id;
+        });
+    };
+    rig.controller.open();
+    rig.focus("interfaceStyle");
+    rig.act(Button::Right);
+    expect(rig.focused() == "interfaceStyle" && rig.applied == 0,
+           "Right looks at the next style and changes nothing");
+    rig.act(Button::A);
+    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Showcase && rig.applied == 1,
+           "A chooses it, kept and applied");
+    expect(!listed("layout") && !listed("homeLayout") && !listed("iconSize") && !listed("pinDock"),
+           "the rows of iiSU's style go with it");
+    expect(rig.focused() == "interfaceStyle", "the focus stays on the styles");
+    rig.act(Button::Left);
+    rig.act(Button::A);
+    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Iisu && listed("homeLayout"),
+           "and back");
+    rig.act(Button::Left);
+    expect(rig.focused() != "interfaceStyle", "Left off the first leaves the card");
+}
+
 void categoriesFollowTheSavedSettings(const fs::path& root) {
     Rig rig{root / "categories"};
     rig.recorded = {library::steam::LibraryFolder{"/mnt/games/SteamLibrary", "", {{"10", 2000}}}};
@@ -934,7 +963,7 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
     Rig rig{root / "persist"};
     rig.controller.open();
     rig.act(Button::A);
-    expect(rig.focused() == "appearance.interfacetheme" && rig.applied == 0,
+    expect(rig.focused() == "interfaceStyle" && rig.applied == 0,
            "A on a tab goes into its rows and changes nothing");
 
     rig.focus("pinDock");
@@ -2288,6 +2317,7 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
     categoriesFollowTheSavedSettings(root);
+    theInterfaceStyleIsPickedFromItsPictures(root);
     findNamesCategoriesAndRows(root);
     pagesFollowTheIntegrations(root);
     streamingHasItsOwnPage(root);

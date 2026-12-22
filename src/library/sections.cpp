@@ -16,6 +16,18 @@ std::string_view key(Section section) noexcept {
     return {};
 }
 
+std::string_view label(Section section) noexcept {
+    switch (section) {
+    case Section::Home:
+        return "Home";
+    case Section::Library:
+        return "Library";
+    case Section::Folder:
+        break;
+    }
+    return {};
+}
+
 std::string key(const Tab& tab) {
     std::string out{key(tab.section)};
     if (tab.section == Section::Folder) {

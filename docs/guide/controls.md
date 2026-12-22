@@ -12,6 +12,11 @@ mouse there too; on Android that strip is kept from the Back gesture).
 
 ## In the shell
 
+Settings › Appearance › Interface style chooses how Home and Library look. In **Showcase**, A on a game
+plays it (Install for one that is not), Up from the first row reaches Play, Details and the menu, then
+Home, Library and Settings along the top; on a touch screen the first tap shows a game and the next
+plays it. The table is for the iiSU style; what it does not say otherwise holds in both.
+
 | Pad | Keyboard | Action |
 | --- | --- | --- |
 | D-pad or left stick | arrows | Move focus; Up or Down past a list's end goes round to its other end; A opens a choice's list |
@@ -161,7 +166,7 @@ row that works as it does in Settings. Until you change it there are four tabs:
   page; changes reach the game at once. Game settings in the Guide menu opens the same categories
   as a panel of its own.
 - **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only, Library
-  layout and Icon size.
+  layout and Icon size, the last two with the iiSU interface style.
 - **Device** (pad): each connected controller with its player and battery, the mouse mode of the
   game being played, then the stick lights.
 

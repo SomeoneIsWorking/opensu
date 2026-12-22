@@ -147,8 +147,8 @@ class TilePainter {
     void paintChrome(Canvas& canvas, const TileGeometry& geometry, const ChromeVariant& variant,
                      bool focused, float alpha) const;
     void paintContent(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry);
-    /// Where a game's art stands in `content`: all of it, or, in the `channel` style when a crop
-    /// would cut away more than a quarter, the largest box of the art's shape inside a margin.
+    /// Where a game's art stands in `content`: all of it, but in the `channel` style by
+    /// `ui::artBox`.
     [[nodiscard]] Rect artBox(const TileVisual& tile, const Rect& content) const noexcept;
     void paintFrame(Canvas& canvas, const Rect& rect, const Platform& platform,
                     std::string_view console, float alpha);

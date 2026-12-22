@@ -33,6 +33,8 @@ add_library(opensu_library STATIC
     romset_match.cpp
     shelf.cpp
     library_query.cpp
+    shelf_order.cpp
+    shelf_rows.cpp
     home_choices.cpp
     player_folders.cpp
     play_history.cpp

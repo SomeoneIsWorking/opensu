@@ -7,6 +7,7 @@
 #include "gpu2d/ui/widgets.hpp"
 
 #include "icon_widgets.hpp"
+#include "style_picker.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -69,6 +70,13 @@ tk::Item* made(tk::Column& rows, const SettingsRow& row, RowActions& actions,
     case RowKind::Choice:
         if (row.choices.size() < 2) {
             return &rows.add<tk::Item>(row.id, text).value(row.value);
+        }
+        if (row.previews && images != nullptr) {
+            rows.add<StylePicker>(
+                row, *images, [&actions, id = row.id, chosen = row.chosen](std::size_t picked) {
+                    actions.run(id, static_cast<int>(picked) - static_cast<int>(chosen));
+                });
+            return nullptr;
         }
         return &rows.add<tk::Choice>(
             row.id, text, row.choices, row.chosen,

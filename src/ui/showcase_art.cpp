@@ -1,0 +1,317 @@
+#include "showcase_art.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <system_error>
+#include <variant>
+
+#include "gpu2d/image/decode.hpp"
+#include "gpu2d/image/resize.hpp"
+
+#include "platform.hpp"
+#include "round_shape.hpp"
+
+namespace opensu::ui {
+namespace {
+
+using gpu2d::image::Bitmap;
+
+// Where a wide picture is cut to its place, across and down: its subject stands right of the words.
+constexpr float cropAcross = 0.6f;
+constexpr float cropDown = 0.3f;
+
+// A blurred cover: averaged down to a few pixels, then enlarged on the worker, the canvas's linear
+// filter doing the rest.
+constexpr int blurWidth = 12;
+constexpr int blurredWidth = 160;
+/// Dimmed, so the whole cover on it stands out and white words read.
+constexpr Colour blurTint{190, 190, 190, 255};
+/// A small cover is enlarged no further than this.
+constexpr float mostEnlarged = 2.0f;
+constexpr float washAlpha = 0.45f;
+/// A logo's pixel this clear is its margin.
+constexpr std::uint8_t clearAlpha = 12;
+
+Bitmap scaled(const Bitmap& source, float by) {
+    if (by >= 1.0f) {
+        return source;
+    }
+    const auto side = [by](int length) {
+        return std::max(static_cast<int>(std::ceil(static_cast<float>(length) * by)), 1);
+    };
+    return gpu2d::image::resized(source, side(source.width), side(source.height));
+}
+
+float share(float length, int of) noexcept {
+    return length / static_cast<float>(std::max(of, 1));
+}
+
+/// Scaled down to just cover `width` x `height`.
+Bitmap covering(const Bitmap& source, float width, float height) {
+    return scaled(source, std::max(share(width, source.width), share(height, source.height)));
+}
+
+/// Scaled down to fit in `width` x `height`.
+Bitmap within(const Bitmap& source, float width, float height) {
+    return scaled(source, std::min(share(width, source.width), share(height, source.height)));
+}
+
+Bitmap blurred(const Bitmap& source) {
+    const float tall = share(static_cast<float>(source.height), source.width);
+    const auto rows = [tall](int width) {
+        return std::max(static_cast<int>(std::lround(static_cast<float>(width) * tall)), 2);
+    };
+    return gpu2d::image::resized(gpu2d::image::resized(source, blurWidth, rows(blurWidth)),
+                                 blurredWidth, rows(blurredWidth));
+}
+
+/// `source` without the clear rows and columns round it.
+Bitmap trimmed(const Bitmap& source) {
+    int left = source.width;
+    int top = source.height;
+    int right = 0;
+    int bottom = 0;
+    for (int y = 0; y < source.height; ++y) {
+        for (int x = 0; x < source.width; ++x) {
+            if (source.rgba[source.offset(x, y) + 3] > clearAlpha) {
+                left = std::min(left, x);
+                right = std::max(right, x + 1);
+                top = std::min(top, y);
+                bottom = y + 1;
+            }
+        }
+    }
+    if (right <= left || (right - left == source.width && bottom - top == source.height)) {
+        return source;
+    }
+    Bitmap out{.width = right - left, .height = bottom - top, .rgba = {}};
+    out.rgba.reserve(static_cast<std::size_t>(out.width) * static_cast<std::size_t>(out.height) *
+                     4);
+    for (int y = top; y < bottom; ++y) {
+        const auto row = source.rgba.begin() + static_cast<std::ptrdiff_t>(source.offset(left, y));
+        out.rgba.insert(out.rgba.end(), row, row + static_cast<std::ptrdiff_t>(out.width) * 4);
+    }
+    return out;
+}
+
+std::string stamped(const std::filesystem::path& file) {
+    std::error_code error;
+    const auto written = std::filesystem::last_write_time(file, error);
+    return file.string() +
+           (error ? std::string{} : "@" + std::to_string(written.time_since_epoch().count()));
+}
+
+/// `file` through `shape`, which makes it the size it is drawn at: `use` and that size name it.
+gpu2d::ImageHandle load(gpu2d::ImageLoader& images, const std::filesystem::path& file,
+                        std::string_view use, const Rect& place,
+                        std::function<Bitmap(const Bitmap&)> shape) {
+    if (file.empty()) {
+        return {};
+    }
+    std::string key{use};
+    key += ":" + stamped(file) + ":" + std::to_string(std::lround(place.width)) + "x" +
+           std::to_string(std::lround(place.height));
+    return images.load(gpu2d::ImageRequest{
+        .key = std::move(key),
+        .decode = [file, shape = std::move(shape)](std::string& error) -> std::optional<Bitmap> {
+            const std::optional<Bitmap> decoded = gpu2d::image::decodeFile(file, error);
+            return decoded ? std::optional{shape(*decoded)} : std::nullopt;
+        }});
+}
+
+struct Paths {
+    std::filesystem::path wide;
+    std::filesystem::path cover;
+    std::filesystem::path logo;
+};
+
+Paths pathsOf(const Tile& tile) {
+    const auto* game = std::get_if<library::Game>(&tile.item);
+    return game == nullptr ? Paths{} : Paths{game->artworkWide, game->artwork, game->logo};
+}
+
+/// The part of a `texture` wide art is cut to for `place`.
+gpu2d::Rect cropOf(const gpu2d::Texture& texture, const Rect& place) noexcept {
+    const auto width = static_cast<float>(texture.width());
+    const auto height = static_cast<float>(texture.height());
+    const float scale = std::max(place.width / width, place.height / height);
+    const float shownWidth = place.width / scale;
+    const float shownHeight = place.height / scale;
+    return gpu2d::Rect{(width - shownWidth) * cropAcross, (height - shownHeight) * cropDown,
+                       shownWidth, shownHeight};
+}
+
+} // namespace
+
+std::string ShowcaseArt::idOf(const Tile& tile) {
+    const Paths paths = pathsOf(tile);
+    std::string id = paths.wide.string() + "|" + paths.cover.string() + "|" + paths.logo.string();
+    if (id.size() == 2 && tile.platform != nullptr) {
+        id += std::to_string(tile.platform->strokeFrom) + "," +
+              std::to_string(tile.platform->strokeTo);
+    }
+    return id;
+}
+
+ShowcaseArt::Scene ShowcaseArt::sceneOf(const Tile& tile) const {
+    const Paths paths = pathsOf(tile);
+    Scene scene{.id = idOf(tile)};
+    scene.wide = !paths.wide.empty();
+    if (scene.wide) {
+        scene.ground = load(images_, paths.wide, "showcase wide", places_.art,
+                            [place = places_.art](const Bitmap& picture) {
+                                return covering(picture, place.width, place.height);
+                            });
+    } else {
+        scene.ground = load(images_, paths.cover, "showcase blur", {}, blurred);
+        scene.cover = load(images_, paths.cover, "showcase cover", places_.cover,
+                           [place = places_.cover](const Bitmap& picture) {
+                               return within(picture, place.width, place.height);
+                           });
+    }
+    scene.logo = load(images_, paths.logo, "showcase logo", places_.logo,
+                      [place = places_.logo](const Bitmap& picture) {
+                          return within(trimmed(picture), place.width, place.height);
+                      });
+    if (paths.cover.empty() && !scene.wide && tile.platform != nullptr) {
+        scene.wash = {unpack(tile.platform->strokeFrom), unpack(tile.platform->strokeTo)};
+    }
+    return scene;
+}
+
+void ShowcaseArt::setPlaces(const Places& places) {
+    const auto same = [](const Rect& a, const Rect& b) {
+        return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+    };
+    if (!same(places.art, places_.art) || !same(places.cover, places_.cover) ||
+        !same(places.logo, places_.logo)) {
+        places_ = places;
+        stale_ = true;
+    }
+}
+
+void ShowcaseArt::refresh() {
+    stale_ = true;
+}
+
+void ShowcaseArt::follow(const Tile* focused, const std::array<const Tile*, 2>& beside,
+                         Clock::time_point now) {
+    const std::string id = focused == nullptr ? std::string{} : idOf(*focused);
+    if (id != wanted_.id || stale_) {
+        if (id != wanted_.id) {
+            wantedAt_ = now;
+        }
+        wanted_ = focused == nullptr ? Scene{} : sceneOf(*focused);
+        if (stale_) {
+            beside_ = {};
+            stale_ = false;
+        }
+    }
+    // A picture that cannot be read leaves the cover to stand for it.
+    if (wanted_.wide && wanted_.ground.state() == gpu2d::ImageState::Failed && focused != nullptr) {
+        Tile covered;
+        if (const auto* game = std::get_if<library::Game>(&focused->item)) {
+            library::Game plain = *game;
+            plain.artworkWide.clear();
+            covered.item = std::move(plain);
+            wanted_ = sceneOf(covered);
+            wanted_.id = id;
+        }
+    }
+    if (!wanted_.pending()) {
+        for (std::size_t i = 0; i < beside.size(); ++i) {
+            const std::string next = beside[i] == nullptr ? std::string{} : idOf(*beside[i]);
+            if (next != beside_[i].id) {
+                beside_[i] = beside[i] == nullptr ? Scene{} : sceneOf(*beside[i]);
+            }
+        }
+        if (wanted_.id == shown_.id) {
+            // The same picture, decoded for another size.
+            shown_ = wanted_;
+        } else if (now - wantedAt_ >= GameTint::rest) {
+            show(now);
+        }
+    }
+    if (!moving(now)) {
+        before_ = Scene{};
+    }
+}
+
+void ShowcaseArt::show(Clock::time_point now) {
+    before_ = std::move(shown_);
+    shown_ = wanted_;
+    shownAt_ = now;
+}
+
+void ShowcaseArt::settle() {
+    before_ = Scene{};
+    shown_ = wanted_;
+    shownAt_ = {};
+}
+
+float ShowcaseArt::faded(Clock::time_point now) const noexcept {
+    const float t =
+        std::chrono::duration<float>(now - shownAt_) / std::chrono::duration<float>(GameTint::fade);
+    return std::clamp(t, 0.0f, 1.0f);
+}
+
+bool ShowcaseArt::moving(Clock::time_point now) const noexcept {
+    return faded(now) < 1.0f;
+}
+
+const gpu2d::Texture* ShowcaseArt::logo() const noexcept {
+    return wanted_.logo.texture();
+}
+
+void ShowcaseArt::paintGround(Canvas& canvas, const Scene& scene, float alpha) const {
+    const gpu2d::Rect place = onCanvas(places_.art);
+    if (const gpu2d::Texture* picture = scene.ground.texture()) {
+        canvas.image(picture->view(), cropOf(*picture, places_.art), place,
+                     withAlpha(scene.wide ? white : blurTint, alpha));
+    } else if (scene.wash) {
+        canvas.fillRoundRect(
+            place, 0.0f,
+            gpu2d::Gradient::across(place, withAlpha(scene.wash->first, alpha * washAlpha),
+                                    withAlpha(scene.wash->second, alpha * washAlpha)));
+    }
+}
+
+void ShowcaseArt::paintCover(Canvas& canvas, const Scene& scene, float alpha, float radius) const {
+    const gpu2d::Texture* cover = scene.cover.texture();
+    if (cover == nullptr || places_.cover.height <= 0.0f) {
+        return;
+    }
+    const float by = std::min({share(places_.cover.width, cover->width()),
+                               share(places_.cover.height, cover->height()), mostEnlarged});
+    const float width = static_cast<float>(cover->width()) * by;
+    const float height = static_cast<float>(cover->height()) * by;
+    const RoundRect at{Rect{places_.cover.centreX() - width * 0.5f,
+                            places_.cover.centreY() - height * 0.5f, width, height},
+                       radius};
+    fillSoft(canvas, at.grown(radius * 0.25f), radius * 2.0f, [alpha](Point, float) {
+        return withAlpha(black, alpha * 0.4f);
+    });
+    drawTextureRound(canvas, at, cover->view(), wholeOf(*cover), withAlpha(white, alpha));
+}
+
+void ShowcaseArt::paintGround(Canvas& canvas, float alpha, Clock::time_point now) const {
+    const float t = faded(now);
+    if (t < 1.0f) {
+        // Under a picture coming in the last one stays, so the ground does not flash through.
+        paintGround(canvas, before_,
+                    shown_.ground.texture() != nullptr ? alpha : alpha * (1.0f - t));
+    }
+    paintGround(canvas, shown_, alpha * t);
+}
+
+void ShowcaseArt::paintCover(Canvas& canvas, float alpha, float radius,
+                             Clock::time_point now) const {
+    const float t = faded(now);
+    if (t < 1.0f) {
+        paintCover(canvas, before_, alpha * (1.0f - t), radius);
+    }
+    paintCover(canvas, shown_, alpha * t, radius);
+}
+
+} // namespace opensu::ui

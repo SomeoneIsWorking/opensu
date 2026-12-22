@@ -5,6 +5,12 @@
 
 namespace opensu::ui {
 
+bool within(const TileWindow& window, std::size_t index) noexcept {
+    return std::ranges::any_of(window, [index](const SlotRange& run) {
+        return run.contains(index);
+    });
+}
+
 void TileArtwork::beginShelf(std::vector<Tile>& tiles, std::optional<Tile>& header) {
     resident_.clear();
     for (Tile& tile : tiles) {
@@ -36,7 +42,8 @@ bool TileArtwork::ask(Tile& tile) {
     if (!game->artwork.empty()) {
         tile.portrait = loader_.loadFile(game->artwork, gpu2d::Filter::Nearest, maxCoverSide);
     }
-    if (!game->artworkWide.empty()) {
+    // The wide art stands in for a cover, and is large to decode.
+    if (game->artwork.empty() && !game->artworkWide.empty()) {
         tile.wide = loader_.loadFile(game->artworkWide, gpu2d::Filter::Nearest, maxCoverSide);
     }
     if (!game->icon.empty()) {
@@ -49,11 +56,23 @@ bool TileArtwork::ask(Tile& tile) {
     return !game->artwork.empty() || !game->artworkWide.empty() || !game->icon.empty();
 }
 
+void TileArtwork::askInstead(Tile& tile) {
+    const auto* game = std::get_if<library::Game>(&tile.item);
+    if (game != nullptr && !game->artworkWide.empty() &&
+        tile.portrait.state() == gpu2d::ImageState::Failed &&
+        tile.wide.state() == gpu2d::ImageState::Empty) {
+        tile.wide = loader_.loadFile(game->artworkWide, gpu2d::Filter::Nearest, maxCoverSide);
+    }
+}
+
 void TileArtwork::request(std::vector<Tile>& tiles, std::optional<Tile>& header,
-                          const SlotRange& window) {
-    for (std::size_t index = window.first; index < window.last && index < tiles.size(); ++index) {
-        if (ask(tiles[index])) {
-            resident_.push_back(tiles[index].id);
+                          const TileWindow& window) {
+    for (const SlotRange& run : window) {
+        for (std::size_t index = run.first; index < run.last && index < tiles.size(); ++index) {
+            if (ask(tiles[index])) {
+                resident_.push_back(tiles[index].id);
+            }
+            askInstead(tiles[index]);
         }
     }
     if (header) {
@@ -62,9 +81,9 @@ void TileArtwork::request(std::vector<Tile>& tiles, std::optional<Tile>& header,
     trim(tiles, window);
 }
 
-void TileArtwork::trim(std::vector<Tile>& tiles, const SlotRange& window) {
+void TileArtwork::trim(std::vector<Tile>& tiles, const TileWindow& window) {
     const auto inWindow = [&tiles, &window](const std::vector<Tile>::iterator at) {
-        return window.contains(static_cast<std::size_t>(at - tiles.begin()));
+        return within(window, static_cast<std::size_t>(at - tiles.begin()));
     };
     // A tile that left the window before its art landed lets the decode go.
     std::erase_if(resident_, [&](std::uint64_t id) {
@@ -91,10 +110,12 @@ void TileArtwork::trim(std::vector<Tile>& tiles, const SlotRange& window) {
 }
 
 std::size_t TileArtwork::pending(const std::vector<Tile>& tiles, const std::optional<Tile>& header,
-                                 const SlotRange& window) {
+                                 const TileWindow& window) {
     std::size_t count = header && header->awaitingArt() ? 1 : 0;
-    for (std::size_t index = window.first; index < window.last && index < tiles.size(); ++index) {
-        count += tiles[index].awaitingArt() ? 1 : 0;
+    for (const SlotRange& run : window) {
+        for (std::size_t index = run.first; index < run.last && index < tiles.size(); ++index) {
+            count += tiles[index].awaitingArt() ? 1 : 0;
+        }
     }
     return count;
 }
