@@ -99,6 +99,12 @@ std::vector<HintPrompt> OnScreenKeyboardPainter::hints(const OnScreenKeyboard& k
         wheel.emplace_back("+", game ? "Enter" : "Done");
         return wheel;
     }
+    if (prompts_->device.current() == input::Device::Remote) {
+        // Space and Done are keys of the grid.
+        return {{"A", "Type"},
+                {"A", keyboard.shifted() ? "Hold for small letters" : "Hold for capitals"},
+                {"B", "Delete"}};
+    }
     std::vector<HintPrompt> grid{{"A", "Type"},
                                  {"B", "Delete"},
                                  {"X", keyboard.shifted() ? "Caps on" : "Caps"},

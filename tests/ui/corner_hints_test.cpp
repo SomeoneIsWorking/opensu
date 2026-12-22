@@ -57,12 +57,27 @@ void endCorner() {
            "both together");
 }
 
+void aRemote() {
+    const HintContext home{
+        .select = true, .menu = true, .search = true, .layout = true, .remote = true};
+    expect(opensu::ui::startPrompts(home).empty(), "a remote has no key for Search or Layout");
+    expect((opensu::ui::endPrompts(home) ==
+            std::vector<Prompt>{{"A", "Select", Button::A}, {"A", opensu::ui::remoteRest}}),
+           "OK selects, and held leads to them");
+    expect((opensu::ui::startPrompts(HintContext{.back = true, .remote = true}) ==
+            std::vector<Prompt>{{"B", "Back", Button::B}}),
+           "Back is a key it has");
+    expect(opensu::ui::endPrompts(HintContext{.remote = true}).empty(),
+           "with nothing more to do there is nothing to hold for");
+}
+
 } // namespace
 
 int main() try {
     startCorner();
     searchAndOptions();
     endCorner();
+    aRemote();
     std::printf("corner_hints: all checks passed\n");
     return 0;
 } catch (...) {

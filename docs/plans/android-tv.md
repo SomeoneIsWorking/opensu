@@ -24,11 +24,12 @@ from creating the app on, is this plan's work.
 - **Remote.** Android reports many remotes as a D-pad device, which SDL opens as a gamepad: Back became the
   pad's Select button and the remote took a player's place. On a television `SdlPads` sets
   `SDL_TV_REMOTE_AS_JOYSTICK` to 0, so a device with fewer than two axes and no hat is keys: the arrows,
-  and Select as Enter, confirm. `LandscapeActivity.dispatchKeyEvent` sends such a remote's Back as
+  and Select, which is OK. `LandscapeActivity.dispatchKeyEvent` sends such a remote's Back as
   Android's Back, which is back in the shell and the Guide menu in a game; SDL alone would make it
   Escape, a key games take. A remote has no Guide button, so Back on openSU's Home opens the Guide menu, as
   everywhere, and Back in that menu leaves for the TV's home screen (TV-DB). Home never reaches an app. A gamepad with sticks or a hat stays a gamepad;
-  one with neither works as keys on a TV.
+  one with neither works as keys on a TV. A remote is an input kind of its own: OK, Back and OK held for what
+  a page does beyond those (issue 410).
 - **Screen.** `titleSafe` keeps 5% clear at every edge on a television (`ShellWindow::contentInsets`); the
   background still fills the screen. `sensorLandscape` was there.
 - **No folder picker.** Some TVs ship without Android's Files app, where Add a ROM folder crashed the
@@ -45,7 +46,7 @@ Connect SteamGridDB (both seen on the tablet, 0.7.2-498). Giveaways has no tile 
 ## Seen on the tablet (0.7.2-498, 2026-12-22, the GitHub APK)
 
 Left for the launcher and reopened five times, openSU drew a whole, live frame each time (the lost surface), and About
-shows the policy's address in full. Still wrong there, most of it for a TV too:
+shows the policy's address in full. Wrong there, most of it for a TV too, and fixed since (not seen running yet):
 
 - A remote's keys turned the prompts into a keyboard's (Esc, Enter), and Choose artwork put Match a different game on
   F and Connect SteamGridDB on Y, which a remote has not: issue 410.

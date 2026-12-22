@@ -116,6 +116,8 @@ class MappingEditor {
 
     /// A button while the page is up and not listening.
     void act(gamepad::Button button);
+    /// The next tab of a list being picked from, round to the first.
+    void nextTab();
     /// Pad events while listening: the chord, or B alone to cancel.
     void capturePad(const std::vector<gamepad::Event>& events);
 

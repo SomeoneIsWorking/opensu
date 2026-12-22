@@ -30,7 +30,12 @@ struct HintContext {
     bool flat{false};
     /// A pad was used last: Y names the search, since most pads have no Search button.
     bool pad{false};
+    /// A TV remote was used last: OK and Back show, and OK held for the rest.
+    bool remote{false};
 };
+
+/// What OK on a TV remote does held: lists the actions it has no key for.
+inline constexpr const char* remoteRest = "Hold for more";
 
 struct Prompt {
     /// The glyph's key as `ButtonGlyphPainter` names it.
@@ -42,12 +47,12 @@ struct Prompt {
     bool operator==(const Prompt&) const = default;
 };
 
+/// How many prompts the bottom-left panel has on Home: Search, Flat and Layout.
+inline constexpr int homeStartPrompts = 3;
+
 /// The bottom-left panel: B Back or Clear search, Search, Flat or Folders, Layout.
 [[nodiscard]] std::vector<Prompt> startPrompts(const HintContext& context);
 /// The bottom-right panel: A Select or Details, + Menu.
 [[nodiscard]] std::vector<Prompt> endPrompts(const HintContext& context);
-
-/// How many prompts the bottom-left panel has on Home: Search, Flat and Layout.
-inline constexpr int homeStartPrompts = 3;
 
 } // namespace opensu::ui

@@ -41,12 +41,18 @@ class ButtonGlyphPainter {
     /// Whether glyphs draw as keyboard keys: the keyboard and mouse were last used, and the painter
     /// is not pad-only.
     [[nodiscard]] bool keys() const noexcept;
+    /// Whether A and B draw as a TV remote's OK and Back: one was last used, and the painter is not
+    /// pad-only.
+    [[nodiscard]] bool remote() const noexcept;
     /// Adds the device whose glyphs it draws.
     void print(gpu2d::Fingerprint& out) const;
     /// The key cap text to draw for `key`, or nothing to draw the controller's glyph.
     [[nodiscard]] std::optional<std::string> capLabel(std::string_view key) const;
 
   private:
+    /// The glyph shown for `key` on the device last used.
+    [[nodiscard]] std::string_view shown(std::string_view key) const noexcept;
+
     const input::Prompts* prompts_;
     gpu2d::ui::Typesetter& text_;
     bool padOnly_;

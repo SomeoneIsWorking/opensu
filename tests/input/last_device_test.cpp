@@ -50,6 +50,18 @@ void switchesOnRealInput() {
            "two of its seven inputs were the pad's");
 }
 
+void aRemoteSharesTheArrows() {
+    LastDevice device;
+    device.noteSharedKey();
+    expect(device.current() == Device::Remote, "on a television the arrows are a remote's");
+    device.noteKey();
+    device.noteSharedKey();
+    expect(device.current() == Device::KeyboardMouse, "but a keyboard's once it was typed on");
+    device.noteRemote();
+    expect(device.current() == Device::Remote && !device.pointing() && device.padInputs() == 0,
+           "a key only a remote has switches to it");
+}
+
 void ignoresNoise() {
     LastDevice device;
     device.noteKey();
@@ -70,6 +82,7 @@ void ignoresNoise() {
 int main() try {
     startsOnThePad();
     switchesOnRealInput();
+    aRemoteSharesTheArrows();
     ignoresNoise();
     std::puts("last_device: ok");
     return 0;

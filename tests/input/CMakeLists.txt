@@ -1,4 +1,4 @@
-foreach(name button_map gyro_pointer stick_pointer edge_swipe last_device shortcuts shortcut_chord)
+foreach(name button_map gyro_pointer stick_pointer edge_swipe last_device remote_ok shortcuts shortcut_chord)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE opensu::input)
     target_include_directories(${name}_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

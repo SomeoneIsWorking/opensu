@@ -339,6 +339,16 @@ void whoeverKeepsTheChoiceIsAskedBeforeItOpens() {
            "a style chosen as it opens is the one it opens in");
 }
 
+void aRemoteTypesOnTheGrid() {
+    Rig rig;
+    rig.device.noteRemote();
+    rig.pad.openOverGame(rig.game);
+    expect(rig.keyboard.style() == input::KeyboardStyle::Regular,
+           "a remote has no stick for the wheel, so the grid opens");
+    expect(rig.keyboard.choice().style == input::KeyboardStyle::DaisyWheel,
+           "and the player's choice stays");
+}
+
 } // namespace
 
 int main() try {
@@ -352,6 +362,7 @@ int main() try {
     theSettingsKeepTheText();
     theSettingsOpenOverAGame();
     whoeverKeepsTheChoiceIsAskedBeforeItOpens();
+    aRemoteTypesOnTheGrid();
     std::printf("keyboard_pad: all checks passed\n");
     return 0;
 } catch (...) {

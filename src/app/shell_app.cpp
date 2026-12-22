@@ -855,7 +855,10 @@ void ShellApp::handleKeyboard() {
         letGo();
         return;
     }
-    if (typing) {
+    // A remote's arrows walk the on-screen keyboard; a keyboard's move in the field.
+    const bool onKeyboard = keyboardPad_.isOpen() && window_->sharedKeysOnly() &&
+                            shell_.inputDevice().current() != input::Device::KeyboardMouse;
+    if (typing && !onKeyboard) {
         typeIntoField(input::readTextInput(frame));
         letGo();
         return;
@@ -870,7 +873,7 @@ void ShellApp::handleKeyboard() {
         return;
     }
     if (keys.any) {
-        shell_.inputDevice().noteKey();
+        noteKeys();
     }
     std::vector<gamepad::Event> guide;
     std::ranges::copy_if(keys.events, std::back_inserter(guide), [](const gamepad::Event& e) {
@@ -901,13 +904,71 @@ void ShellApp::handleKeyboard() {
     handleEvents(keys.events);
 }
 
+void ShellApp::noteKeys() {
+    if (window_->sharedKeysOnly()) {
+        shell_.inputDevice().noteSharedKey();
+    } else {
+        shell_.inputDevice().noteKey();
+    }
+}
+
+void ShellApp::handleRemote() {
+    using Said = input::RemoteOk::Said;
+    const Said said = window_->takeRemoteOk();
+    const bool more = said == Said::More || window_->remoteMenu();
+    if (said == Said::Nothing && !more) {
+        return;
+    }
+    shell_.inputDevice().noteRemote();
+    // A game in front has the remote's keys itself.
+    if (remoteHasControls() || stageHasControls() || relay_.forwarding()) {
+        return;
+    }
+    if (more) {
+        openRemoteActions();
+    } else {
+        actOn(gamepad::Button::A);
+    }
+}
+
+void ShellApp::openRemoteActions() {
+    if (keyboardPad_.isOpen()) {
+        // X on its grid: capitals.
+        keyboardPad_.act(gamepad::Button::X);
+        return;
+    }
+    if (mappings_.active()) {
+        mappings_.nextTab();
+        return;
+    }
+    if (shortcutEditor_.capturing()) {
+        return;
+    }
+    gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
+    if (!navigator.atRoot()) {
+        remoteActions_.open(RemoteActions::entriesOf(navigator.unboundHints()));
+        return;
+    }
+    ui::HintContext all = hints();
+    all.remote = false;
+    all.pad = true;
+    std::vector<ui::Prompt> prompts = ui::startPrompts(all);
+    std::ranges::move(ui::endPrompts(all), std::back_inserter(prompts));
+    std::vector<RemoteActions::Entry> entries = RemoteActions::entriesOf(prompts);
+    if (browser_.tabs().size() > 1) {
+        entries.push_back({"Next tab", gpu2d::ui::Action::NextTab});
+        entries.push_back({"Previous tab", gpu2d::ui::Action::PreviousTab});
+    }
+    remoteActions_.open(std::move(entries));
+}
+
 void ShellApp::typeIntoField(const input::TextInput& typed) {
     if (!typed.any()) {
         return;
     }
     // The system's on-screen keyboard is the finger's: it leaves the touch controls up.
     if (!keyboardPad_.systemTyping()) {
-        shell_.inputDevice().noteKey();
+        noteKeys();
     }
     gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     navigator.text(typed.text);
@@ -936,6 +997,9 @@ void ShellApp::handlePointer() {
     shell_.edgeGuide().follow(window_->fingers());
     // The phone's own navigation, not a keyboard: it leaves the touch controls up.
     if (window_->systemBack()) {
+        if (window_->television()) {
+            shell_.inputDevice().noteRemote();
+        }
         // A TV's Back has to end at the TV's own home screen, and a remote has no Guide button: on
         // Home it opens the Guide menu, and there it leaves openSU.
         const bool leaves = window_->television() && guideMenu_.inFront() && !guideMenu_.inGame();
@@ -956,6 +1020,7 @@ void ShellApp::handlePointer() {
     }
     // A controller in use hides the pointer until the mouse moves or a finger lands.
     window_->showPointer(shell_.inputDevice().current() != input::Device::Pad &&
+                         shell_.inputDevice().current() != input::Device::Remote &&
                          !padMouse_.pointer());
     const bool remote = remoteHasControls();
     // Read again each time the game has the controls back, so a change in the Guide applies.
@@ -2078,7 +2143,8 @@ ui::HintContext ShellApp::hints() const {
         .layout = !shell_.gameInView(),
         .flatten = !shell_.gameInView() && !search_.searching() && browser_.hasFolders(),
         .flat = preferences_.values().view.flat.contains(browser_.page()),
-        .pad = shell_.inputDevice().current() == input::Device::Pad};
+        .pad = shell_.inputDevice().current() == input::Device::Pad,
+        .remote = shell_.inputDevice().current() == input::Device::Remote};
 }
 
 std::optional<launch::SteamState> ShellApp::steamClientState() const {
@@ -2258,6 +2324,15 @@ void ShellApp::serviceControlRequests() {
     for (const auto& [event, device] : queued.buttons) {
         if (device == input::Device::KeyboardMouse) {
             shell_.inputDevice().noteKey();
+        } else if (device == input::Device::Remote) {
+            shell_.inputDevice().noteRemote();
+            // Its Menu key, which lists what the other keys do not do.
+            if (event.button == gamepad::Button::Start) {
+                if (event.pressed) {
+                    openRemoteActions();
+                }
+                continue;
+            }
         } else {
             shell_.inputDevice().notePad(event);
         }
@@ -2820,6 +2895,8 @@ int ShellApp::run() {
         followPadMouse();
         handleKeyboard();
         handlePointer();
+        remoteActions_.service();
+        handleRemote();
         handleGameKeys();
         if (host_.activity) {
             host_.activity->follow(shell_.inputDevice().padInputs(),

@@ -280,6 +280,8 @@ bool ShellWindow::pollEvents() {
     pointer_ = PointerFrame{};
     fingers_.clear();
     systemBack_ = false;
+    remoteMenu_ = false;
+    otherKeys_ = false;
     screenKeyboardHidden_ = false;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -303,6 +305,31 @@ bool ShellWindow::pollEvents() {
     return closeAsked_;
 }
 
+bool ShellWindow::takeRemoteKey(const SDL_KeyboardEvent& event) {
+    switch (event.scancode) {
+    // Android's D-pad centre.
+    case SDL_SCANCODE_SELECT:
+        if (event.down) {
+            remoteOk_.down(std::chrono::steady_clock::now());
+        } else {
+            remoteOk_.up(std::chrono::steady_clock::now());
+        }
+        return true;
+    case SDL_SCANCODE_MENU:
+        remoteMenu_ = remoteMenu_ || (event.down && !event.repeat);
+        return true;
+    case SDL_SCANCODE_UP:
+    case SDL_SCANCODE_DOWN:
+    case SDL_SCANCODE_LEFT:
+    case SDL_SCANCODE_RIGHT:
+    case SDL_SCANCODE_AC_BACK:
+        return false;
+    default:
+        otherKeys_ = true;
+        return false;
+    }
+}
+
 void ShellWindow::handle(const SDL_Event& event) {
     const float density = densityOf(window_.window());
     switch (event.type) {
@@ -318,7 +345,8 @@ void ShellWindow::handle(const SDL_Event& event) {
     case SDL_EVENT_KEY_DOWN:
         systemBack_ =
             systemBack_ || (event.key.scancode == SDL_SCANCODE_AC_BACK && !event.key.repeat);
-        if (const std::optional<int> key = keyOf(event.key.scancode)) {
+        if (const std::optional<int> key = keyOf(event.key.scancode);
+            !(television_ && takeRemoteKey(event.key)) && key) {
             keys_.keyDown(*key, event.key.repeat);
         }
         if (event.key.scancode <= SDL_SCANCODE_RGUI &&
@@ -327,7 +355,8 @@ void ShellWindow::handle(const SDL_Event& event) {
         }
         break;
     case SDL_EVENT_KEY_UP:
-        if (const std::optional<int> key = keyOf(event.key.scancode)) {
+        if (const std::optional<int> key = keyOf(event.key.scancode);
+            !(television_ && takeRemoteKey(event.key)) && key) {
             keys_.keyUp(*key);
         }
         if (event.key.scancode <= SDL_SCANCODE_RGUI) {
@@ -335,6 +364,7 @@ void ShellWindow::handle(const SDL_Event& event) {
         }
         break;
     case SDL_EVENT_TEXT_INPUT:
+        otherKeys_ = true;
         keys_.type(event.text.text);
         break;
     case SDL_EVENT_SCREEN_KEYBOARD_HIDDEN:

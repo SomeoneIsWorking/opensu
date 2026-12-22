@@ -30,6 +30,7 @@
 #include "display/scale.hpp"
 #include "input/key_names.hpp"
 #include "input/keyboard_bindings.hpp"
+#include "input/remote_ok.hpp"
 #include "touch/touch_surface.hpp"
 #include "ui/paint.hpp"
 
@@ -153,6 +154,18 @@ class ShellWindow {
     [[nodiscard]] bool systemBack() const noexcept {
         return systemBack_;
     }
+    /// What OK on a TV remote says now, once each.
+    [[nodiscard]] input::RemoteOk::Said takeRemoteOk() noexcept {
+        return remoteOk_.take(std::chrono::steady_clock::now());
+    }
+    /// A TV remote's Menu key went down this frame.
+    [[nodiscard]] bool remoteMenu() const noexcept {
+        return remoteMenu_;
+    }
+    /// On a television, whether the keys of this frame were all ones a remote has too (the arrows).
+    [[nodiscard]] bool sharedKeysOnly() const noexcept {
+        return television_ && !otherKeys_;
+    }
     /// What the fingers did this frame, oldest first.
     [[nodiscard]] const std::vector<touch::Finger>& fingers() const noexcept {
         return fingers_;
@@ -261,6 +274,9 @@ class ShellWindow {
     /// Encodes the canvas's frame into `commands` and submits it.
     void submit(SDL_GPUCommandBuffer* commands);
     void handle(const SDL_Event& event);
+    /// Takes `event`, a key's on a television, when it is one only a remote has; `Back` is
+    /// `systemBack`.
+    bool takeRemoteKey(const SDL_KeyboardEvent& event);
     /// Waits out what is left of the frame's interval.
     void pace();
     /// Where a hidden window draws: an offscreen target the window's size.
@@ -298,6 +314,10 @@ class ShellWindow {
     bool closeAsked_{false};
     bool windowClose_{false};
     bool systemBack_{false};
+    input::RemoteOk remoteOk_;
+    bool remoteMenu_{false};
+    /// A key no remote has went down or up this frame, or text was typed.
+    bool otherKeys_{false};
     bool typing_{false};
     bool screenKeyboard_{false};
     bool screenKeyboardHidden_{false};

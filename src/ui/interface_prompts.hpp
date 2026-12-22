@@ -3,6 +3,7 @@
 // the pad's on-screen keyboard is up, whose own row names its buttons.
 #pragma once
 
+#include <optional>
 #include <string_view>
 
 #include "button_glyph.hpp"
@@ -21,6 +22,8 @@ class InterfacePrompts final : public gpu2d::ui::Prompts {
     void draw(gpu2d::Canvas& canvas, gpu2d::ui::Action action, const gpu2d::Rect& box,
               gpu2d::Colour ink) override;
     [[nodiscard]] bool bound(gpu2d::ui::Action action, bool typing) override;
+    /// OK held, on a TV remote.
+    [[nodiscard]] std::optional<gpu2d::ui::Hint> rest() const override;
     void print(gpu2d::Fingerprint& out) const override;
 
   private:

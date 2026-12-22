@@ -76,6 +76,8 @@ class KeyboardPad {
     }
     /// Whether the focus is on what it types into: the field it opened on, or a game.
     [[nodiscard]] bool onField() const;
+    /// Whether only the grid can be typed on: with a finger, or a remote, which has no stick.
+    [[nodiscard]] bool gridOnly() const;
     /// Whether the field is typed into on the system's keyboard now.
     [[nodiscard]] bool systemTyping() const noexcept {
         return systemTyping_;

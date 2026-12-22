@@ -58,6 +58,8 @@ constexpr std::array<HintPrompt, 2> panelHints{{{"A", "Change"}, {"B", "Back"}}}
 constexpr std::array<HintPrompt, 2> pickHints{{{"A", "Choose"}, {"B", "Back"}}};
 constexpr std::array<HintPrompt, 4> tabbedPickHints{
     {{"LB", ""}, {"RB", "Tab"}, {"A", "Choose"}, {"B", "Back"}}};
+constexpr std::array<HintPrompt, 3> remotePickHints{
+    {{"A", "Choose"}, {"A", "Hold for next tab"}, {"B", "Back"}}};
 
 /// A right-pointing arrow from `x`, `length` long, centred on `centreY`.
 void paintArrow(Canvas& canvas, float x, float centreY, float length, float unit, Colour ink) {
@@ -498,8 +500,13 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
         hints = bindingsHints;
     }
     if (page.mode() == MappingMode::Picking) {
-        hints = page.picker().tabs.size() > 1 ? std::span<const HintPrompt>{tabbedPickHints}
-                                              : std::span<const HintPrompt>{pickHints};
+        if (page.picker().tabs.size() < 2) {
+            hints = pickHints;
+        } else if (glyphs_.remote()) {
+            hints = remotePickHints;
+        } else {
+            hints = tabbedPickHints;
+        }
     }
     paintHintRow(canvas, glyphs_, text_, hints,
                  Point{layout.card.centreX(), layout.hints.centreY()}, layout.unit,

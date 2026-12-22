@@ -456,6 +456,14 @@ void MappingEditor::show() {
     showPanel();
 }
 
+void MappingEditor::nextTab() {
+    const auto tabs = static_cast<int>(page_.picker().tabs.size());
+    if (page_.stepTab(1) || page_.stepTab(-tabs)) {
+        // input-sound.md 3.4 Navigation: a focus move.
+        sounds_.play(audio::Effect::Navigation);
+    }
+}
+
 void MappingEditor::act(Button button) {
     if (!page_.isOpen() || page_.mode() == ui::MappingMode::Listening) {
         return;

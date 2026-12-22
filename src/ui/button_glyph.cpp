@@ -50,6 +50,13 @@ constexpr float lensRadius = 0.62f;
 constexpr float lensOffset = 0.16f;
 constexpr float handleReach = 0.95f;
 
+// A TV remote's OK is a cap with the word, its Back an arrow turning back: the shaft's half length
+// and the turn's radius, in ring radii.
+constexpr std::string_view remoteOk = "OK";
+constexpr std::string_view remoteBack = "BACK";
+constexpr float returnReach = 0.42f;
+constexpr float returnTurn = 0.26f;
+
 bool isShoulder(std::string_view key) {
     return key == "LB" || key == "RB" || key == "LT" || key == "RT";
 }
@@ -74,8 +81,8 @@ Point arrowOf(std::string_view key) {
 /// Whether `key` has a glyph shape of its own; the rest (L3, GUIDE) draw as a cap with their name.
 bool hasShape(std::string_view key) {
     const Point arrow = arrowOf(key);
-    return key.size() == 1 || isShoulder(key) || key == "SEARCH" || arrow.x != 0.0f ||
-           arrow.y != 0.0f;
+    return key.size() == 1 || isShoulder(key) || key == "SEARCH" || key == remoteBack ||
+           arrow.x != 0.0f || arrow.y != 0.0f;
 }
 
 void roundBar(Canvas& canvas, Point from, Point to, float stroke, Colour ink) {
@@ -175,6 +182,29 @@ void paintMagnifier(Canvas& canvas, Point centre, float box, Colour ink) {
              1.5f * stroke, ink);
 }
 
+void paintReturn(Canvas& canvas, Point centre, float box, Colour ink) {
+    const float outer = pngRingOuter * box;
+    const float stroke = pngRingStroke * box;
+    ring(canvas, centre, outer - stroke, outer, ink);
+    const float reach = returnReach * outer;
+    const float turn = returnTurn * outer;
+    const float above = centre.y - turn;
+    const float below = centre.y + turn;
+    // The head points left at the end of the upper shaft, which bends round to the lower one.
+    const float bend = centre.x + reach - turn;
+    roundBar(canvas, Point{centre.x - reach * 0.5f, above}, Point{bend, above}, stroke, ink);
+    canvas.ring(gpu2d::Ring{.centre = Point{bend, centre.y},
+                            .inner = turn - stroke * 0.5f,
+                            .outer = turn + stroke * 0.5f,
+                            .startDegrees = -90.0f,
+                            .endDegrees = 90.0f},
+                ink);
+    roundBar(canvas, Point{centre.x - reach * 0.5f, below}, Point{bend, below}, stroke, ink);
+    canvas.triangle(Point{centre.x - reach - stroke, above},
+                    Point{centre.x - reach * 0.4f, above - turn},
+                    Point{centre.x - reach * 0.4f, above + turn}, ink);
+}
+
 void paintArrow(Canvas& canvas, Point direction, Point centre, float box, Colour ink) {
     const float outer = pngRingOuter * box;
     ring(canvas, centre, outer - pngRingStroke * box, outer, ink);
@@ -194,8 +224,20 @@ bool ButtonGlyphPainter::keys() const noexcept {
     return !padOnly_ && prompts_->device.current() == input::Device::KeyboardMouse;
 }
 
+bool ButtonGlyphPainter::remote() const noexcept {
+    return !padOnly_ && prompts_->device.current() == input::Device::Remote;
+}
+
+std::string_view ButtonGlyphPainter::shown(std::string_view key) const noexcept {
+    if (!remote()) {
+        return key;
+    }
+    return key == "A" ? remoteOk : key == "B" ? remoteBack : key;
+}
+
 void ButtonGlyphPainter::print(gpu2d::Fingerprint& out) const {
     out.add(keys());
+    out.add(remote());
 }
 
 std::optional<std::string> ButtonGlyphPainter::capLabel(std::string_view key) const {
@@ -205,7 +247,8 @@ std::optional<std::string> ButtonGlyphPainter::capLabel(std::string_view key) co
     return prompts_->shortcuts.keyLabelForGlyph(key);
 }
 
-float ButtonGlyphPainter::advance(std::string_view key, float box) const {
+float ButtonGlyphPainter::advance(std::string_view named, float box) const {
+    const std::string_view key = shown(named);
     const std::optional<std::string> label = capLabel(key);
     if (!label && hasShape(key)) {
         return box;
@@ -215,8 +258,9 @@ float ButtonGlyphPainter::advance(std::string_view key, float box) const {
            (box - 2.0f * pngRingOuter * box);
 }
 
-void ButtonGlyphPainter::paint(Canvas& canvas, std::string_view key, Point centre, float box,
+void ButtonGlyphPainter::paint(Canvas& canvas, std::string_view named, Point centre, float box,
                                Colour ink) const {
+    const std::string_view key = shown(named);
     if (const std::optional<std::string> label = capLabel(key)) {
         paintCap(canvas, text_, *label, centre, box, ink);
         return;
@@ -231,6 +275,10 @@ void ButtonGlyphPainter::paint(Canvas& canvas, std::string_view key, Point centr
     }
     if (isShoulder(key)) {
         paintShoulder(canvas, text_, key, centre, box, ink);
+        return;
+    }
+    if (key == remoteBack) {
+        paintReturn(canvas, centre, box, ink);
         return;
     }
     if (key == "SEARCH") {

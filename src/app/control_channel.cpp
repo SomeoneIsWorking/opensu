@@ -391,8 +391,8 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         const std::string_view body = trimmed(request.body);
         const std::size_t space = body.find_first_of(" \t");
         const std::string_view name = body.substr(0, space);
-        // Optional words after it: `keyboard` says the press came from the keyboard, `stick` that
-        // its directions are the left stick's, and `800ms` holds the buttons that long before
+        // Optional words after it: `keyboard` or `remote` says what the press came from, `stick`
+        // that its directions are the left stick's, and `800ms` holds the buttons that long before
         // they are released.
         input::Device device = input::Device::Pad;
         bool stick = false;
@@ -403,14 +403,16 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
             const std::string_view word = rest.substr(0, end);
             if (word == "keyboard") {
                 device = input::Device::KeyboardMouse;
+            } else if (word == "remote") {
+                device = input::Device::Remote;
             } else if (word == "stick") {
                 stick = true;
             } else if (const std::optional<std::chrono::milliseconds> held = holdNamed(word)) {
                 hold = *held;
             } else {
-                return refuse(
-                    "the words after a button are \"keyboard\", \"stick\" and a hold up to " +
-                    std::to_string(longestHold.count()) + "ms");
+                return refuse("the words after a button are \"keyboard\", \"remote\", \"stick\" "
+                              "and a hold up to " +
+                              std::to_string(longestHold.count()) + "ms");
             }
             rest = trimmed(rest.substr(end));
         }

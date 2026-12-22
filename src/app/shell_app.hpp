@@ -133,6 +133,7 @@
 #include "prefix_updates.hpp"
 #include "profile_settings.hpp"
 #include "quick_settings_panel.hpp"
+#include "remote_actions.hpp"
 #include "remote_frame_gen.hpp"
 #include "remote_input.hpp"
 #include "remote_mouse.hpp"
@@ -271,6 +272,13 @@ class ShellApp final {
     /// Maps held keys onto the buttons they stand in for, so the keyboard reaches
     /// the same actions a controller does rather than a parallel set.
     void handleKeyboard();
+    /// Notes the device of this frame's keys, which on a television may be a remote's.
+    void noteKeys();
+    /// OK and Menu on a TV remote.
+    void handleRemote();
+    /// OK held: lists what the screen in front does that a remote has no key for; on the keyboard,
+    /// capitals, and on a mapping's list, its next tab.
+    void openRemoteActions();
     /// Keyboard shortcuts pressed while a game has the keyboard (Shift+Tab is Guide).
     void handleGameKeys();
     /// Pad events, noting the pad as the device in use.
@@ -728,6 +736,7 @@ class ShellApp final {
     /// The on-screen keyboard the pad types into text fields with.
     KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), shell_.inputDevice(),
                              sounds_};
+    RemoteActions remoteActions_{shell_.screens().navigator()};
     /// Match a different game.
     GameMatchController gameMatch_{
         GameMatchController::Parts{shell_.screens().navigator(), shell_.screens().chrome(),
@@ -2001,6 +2010,9 @@ class ShellApp final {
                                   [this] {
                                       return updatesScreen_.summary();
                                   },
+                                  [this] {
+                                      return updatesScreen_.covers();
+                                  },
                                   openSearch(),
                                   [this] {
                                       openWifi();
@@ -2010,9 +2022,6 @@ class ShellApp final {
                                   }}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{
-                                  [this] {
-                                      return updatesScreen_.covers();
-                                  },
         library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
             .program,
         environment_.cacheDir / "fumarole" / "sign-in-qr.png"};

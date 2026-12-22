@@ -1,0 +1,47 @@
+---
+id: 410
+title: A TV remote gets a keyboard's prompts and cannot reach every action
+status: investigating
+symptom: on a TV the prompts read Esc, Enter, F and Y, and what those keys do cannot be done with a remote
+state_items: []
+tags: [ui, input, android, tv]
+created: 2026-12-22
+updated: 2026-12-22
+---
+
+# A TV remote gets a keyboard's prompts and cannot reach every action
+
+Asked 2026-12-22, from what openSU 0.7.2-498 showed on the tablet with a remote's keys: a remote is to be an input
+kind of its own with its own prompts, and every action of every page reachable with up, down, left, right, OK and Back.
+
+## Cause
+
+`ShellWindow::handle` took every key as a keyboard's and `ShellApp::handleKeyboard` noted a keyboard for it, so the
+prompts named keys a remote has not, and nothing else led to their actions. Typing was closed to it as well: a remote
+counted as a keyboard, for which no on-screen keyboard opens, and the default one is the wheel, which needs a stick.
+
+## Fix
+
+On a television (`SDL_IsTV`):
+
+- `input::LastDevice` has the device `Remote`. OK, Menu and Back are a remote's; the arrows are too, unless a keyboard was
+  typed on last.
+- OK presses when let go and, held for half a second (`input::RemoteOk`), asks for more. A remote's Menu key does the
+  same, and nothing needs it.
+- Asked for more, a page lists the actions its prompts name that a remote has no key for (`app::RemoteActions`, from
+  `gpu2d::ui::Navigator::unboundHints`), and OK on one does it. Home lists Search, Flat, Layout, Menu and the next and
+  previous tab. A page needs nothing of its own for this, only a prompt for each of its actions.
+- The prompts are OK, a back arrow, and "Hold for more" where there is more.
+- The on-screen keyboard opens as the grid; OK held is capitals. On Controller mapping's lists it is the next tab.
+
+`POST /input` with `remote` after the button shows it on any machine; `start remote` is the Menu key.
+
+## Not reached with a remote
+
+- A chord for a shortcut or a Guide menu chord is pressed on a controller; Back leaves the page that waits for one.
+- An action that a page has without a prompt for it. None is known; each page is still to be walked with a remote.
+
+## Check
+
+On a television, or with `/input ... remote`: Choose artwork's prompts are OK, Back and Hold for more, and holding OK
+lists Match a different game and Connect SteamGridDB, each of which opens. Not seen running yet.

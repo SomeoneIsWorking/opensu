@@ -39,7 +39,7 @@ void KeyboardPad::open() {
     if (navigator_.touch() && systemKeyboard_) {
         systemTyping_ = true;
     } else {
-        keyboard_.open(navigator_.touch());
+        keyboard_.open(gridOnly());
     }
     navigator_.edit(true);
 }
@@ -54,7 +54,7 @@ void KeyboardPad::openOverGame(GameTyping& game) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     game_ = &game;
-    keyboard_.openOverGame(navigator_.touch());
+    keyboard_.openOverGame(gridOnly());
 }
 
 void KeyboardPad::close() {
@@ -88,6 +88,10 @@ void KeyboardPad::follow(bool inGame) {
         systemTyping_ = false;
     }
     keyboard_.lend(keyboard_.isOpen() && !onField());
+}
+
+bool KeyboardPad::gridOnly() const {
+    return navigator_.touch() || device_.current() == input::Device::Remote;
 }
 
 bool KeyboardPad::onField() const {

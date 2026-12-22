@@ -27,6 +27,8 @@ std::string_view name(Device device) noexcept {
         return "keyboard";
     case Device::Touch:
         return "touch";
+    case Device::Remote:
+        return "remote";
     }
     return "pad";
 }

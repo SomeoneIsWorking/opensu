@@ -16,6 +16,8 @@ enum class Device : std::uint8_t {
     KeyboardMouse,
     /// A finger on the screen; prompts show the controller's buttons.
     Touch,
+    /// A TV remote: arrows, OK and Back.
+    Remote,
 };
 
 class LastDevice {
@@ -56,6 +58,23 @@ class LastDevice {
         ++inputs_;
     }
 
+    /// A TV remote's key.
+    void noteRemote() noexcept {
+        current_ = Device::Remote;
+        pointing_ = false;
+        ++inputs_;
+    }
+
+    /// Keys a remote and a keyboard both have (the arrows), on a television: the keyboard's while
+    /// one was used last, else the remote's.
+    void noteSharedKey() noexcept {
+        if (current_ == Device::KeyboardMouse) {
+            noteKey();
+        } else {
+            noteRemote();
+        }
+    }
+
     /// The pointer this frame: how far it moved, whether a button went down or came up, and
     /// whether a finger drove it. A still pointer is not input.
     void notePointer(float dx, float dy, bool button, bool touch) noexcept;
@@ -67,7 +86,7 @@ class LastDevice {
     std::uint64_t padInputs_{0};
 };
 
-/// The device as the control channel's `/state` spells it: "pad", "keyboard" or "touch".
+/// The device as the control channel's `/state` spells it: "pad", "keyboard", "touch" or "remote".
 [[nodiscard]] std::string_view name(Device device) noexcept;
 
 } // namespace opensu::input
