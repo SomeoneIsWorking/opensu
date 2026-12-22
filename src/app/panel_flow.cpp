@@ -42,7 +42,8 @@ PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
                fumarole.string(),
                hooks.installFolder,
                hooks.windowsBuild,
-               hooks.playing},
+               hooks.playing,
+               hooks.copying},
       hooks_{std::move(hooks)} {
 }
 

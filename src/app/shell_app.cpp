@@ -1455,6 +1455,14 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     return running;
 }
 
+std::vector<library::Game> ShellApp::everyCopy(const library::Game& game) const {
+    std::vector<library::Game> games = games_;
+    for (library::Game& listed : games) {
+        listed.hostOnline = true;
+    }
+    return library::copiesOf(games, game);
+}
+
 std::vector<library::Game> ShellApp::copiesOffered(const library::Game& game) const {
     const library::TitleCopies titles{games_};
     // A tile that stands for its own copy plays it by default and still offers the other copies.

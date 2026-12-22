@@ -271,6 +271,9 @@ exit 0
                       },
                       [&playing](const Game& game) {
                           return game.id == playing;
+                      },
+                      [](const Game&) {
+                          return false;
                       }};
     const Game epic = game(Source::Epic, "Fortnite", "Fortnite");
 

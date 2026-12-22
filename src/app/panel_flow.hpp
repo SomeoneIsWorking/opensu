@@ -37,6 +37,8 @@ class PanelFlow {
         Installs::WindowsBuild windowsBuild;
         /// Whether a launch of this game runs now, which no uninstall may remove.
         Installs::Playing playing;
+        /// Whether a copy of this game is on its way from a paired openSU.
+        Installs::Copying copying;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
         /// Whether a game is running, over which the licence question waits.

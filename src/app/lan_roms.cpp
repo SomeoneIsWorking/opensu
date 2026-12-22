@@ -158,6 +158,10 @@ bool LanRoms::copyHere(const library::Game& game) {
     if (copying(game.id)) {
         return false;
     }
+    if (hooks_.installing(game)) {
+        hooks_.say(game.title + " is already being installed on this device", false);
+        return false;
+    }
     copies_.erase(game.id);
     // The host's own id: a game it runs more than one way is listed here once per way.
     wanted_[game.id] = Wanted{game.hostId, game.sourceId, game.id, game.title};

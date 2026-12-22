@@ -35,13 +35,15 @@ class Installs {
     using Playing = std::function<bool(const library::Game&)>;
     /// Whether the player picked this game's Windows build over this OS's own.
     using WindowsBuild = std::function<bool(const library::Game&)>;
+    /// Whether a copy of this game is on its way from a paired openSU.
+    using Copying = std::function<bool(const library::Game&)>;
 
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
     /// each into the folder `folders` names for its store, the build `windowsBuild` picks.
-    /// `playing` says which game runs.
+    /// `playing` says which game runs, and `copying` which one is being copied here.
     Installs(steam::Client& steam, const std::string& legendary, const GogInstallJob::Options& gog,
              const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
-             Playing playing);
+             Playing playing, Copying copying);
 
     /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
     /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
@@ -61,7 +63,8 @@ class Installs {
     [[nodiscard]] std::string folderRefusal(library::Source store) const;
 
     /// Installs `game` through its store, now or after the jobs queued before it. Empty when it
-    /// started or waits, else why not: a store opensu cannot install from, or its folder's refusal.
+    /// started or waits, else why not: a store opensu cannot install from, a copy of the game on
+    /// its way from a paired openSU, or its folder's refusal.
     [[nodiscard]] std::string start(const library::Game& game);
 
     /// Starts taking over a copy of `game` that another openSU's files filled `folder` with,
@@ -178,6 +181,7 @@ class Installs {
     Folders folders_;
     WindowsBuild windowsBuild_;
     Playing playing_;
+    Copying copying_;
     std::string title_;
     std::string gameId_;
     /// The job started last, its store and what it does.

@@ -57,6 +57,8 @@ class LanRoms {
         std::function<void()> refresh;
         /// Whether copies of a game of `store` (`library::key`) can be taken here at all.
         std::function<bool(std::string_view store)> takesCopy;
+        /// Whether a store here installs `game` or has it waiting to.
+        std::function<bool(const library::Game& game)> installing;
         /// Where a paired host's install goes here; nothing, with `why`, when it cannot be taken.
         std::function<std::optional<std::filesystem::path>(const lan::wire::InstallCopy& install,
                                                            std::string& why)>
@@ -101,8 +103,11 @@ class LanRoms {
     /// Copies `game`, a paired host's game, here: asks the host what it offers, then imports the
     /// ROM listed as it, with the BIOS files its console lacks here, or the install listed as it
     /// into the folder its store here keeps it in, which that store then takes over.
-    /// False, starting nothing, while a copy of it is already under way.
+    /// False, starting nothing, while a copy of it is already under way or a store here installs
+    /// it, which it tells the player.
     [[nodiscard]] bool copyHere(const library::Game& game);
+    /// Whether the copy of paired game `remoteId` is asked for, under way or being taken over.
+    [[nodiscard]] bool copying(const std::string& remoteId) const;
     /// Every copy asked for this run, as Downloads lists it.
     [[nodiscard]] std::vector<CopyLook> downloads() const;
     /// Stops copy `id` (an import's id) and deletes what it took so far, the files an install copy
@@ -142,8 +147,6 @@ class LanRoms {
         bool picked{false};
     };
 
-    /// Whether the copy of paired game `remoteId` is asked for, under way or being taken over.
-    [[nodiscard]] bool copying(const std::string& remoteId) const;
     [[nodiscard]] static std::string gameKey(std::uint32_t root, const std::string& entry);
     /// The import item of game `key` from `peerId`.
     [[nodiscard]] static std::string itemId(const std::string& peerId, const std::string& key);

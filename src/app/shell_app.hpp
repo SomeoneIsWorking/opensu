@@ -526,6 +526,8 @@ class ShellApp final {
     /// Runs ROM `game` on emulator `name` from now on, and keeps the pick.
     /// The store copies with a launch button each on `game`'s page here.
     [[nodiscard]] std::vector<library::Game> copiesOffered(const library::Game& game) const;
+    /// Every copy of `game`'s title, those of an openSU that does not answer now included.
+    [[nodiscard]] std::vector<library::Game> everyCopy(const library::Game& game) const;
     /// Lists the games to the paired openSUs with the covers they show here.
     void shareLibrary();
     /// Answers what the paired openSUs ask about the covers and matches of games here.
@@ -1215,7 +1217,7 @@ class ShellApp final {
                 return board.figure(game.id);
             },
             [this](const library::Game& game) {
-                // A copy under way is shown where it runs.
+                // A copy or an install under way is shown where it runs.
                 if (!lanRoms_.copyHere(game)) {
                     openDownloads();
                 }
@@ -1730,6 +1732,13 @@ class ShellApp final {
                        .takesCopy =
                            [this](std::string_view store) {
                                return copyPlaces_.takes(store);
+                           },
+                       .installing =
+                           [this](const library::Game& game) {
+                               return std::ranges::any_of(
+                                   everyCopy(game), [this](const library::Game& copy) {
+                                       return panels_.installs().underWay(copy);
+                                   });
                            },
                        .copyFolder =
                            [this](const lan::wire::InstallCopy& install, std::string& why) {
@@ -2704,6 +2713,13 @@ class ShellApp final {
                          .playing =
                              [this](const library::Game& game) {
                                  return launches_.runs(game);
+                             },
+                         .copying =
+                             [this](const library::Game& game) {
+                                 return std::ranges::any_of(everyCopy(game),
+                                                            [this](const library::Game& copy) {
+                                                                return lanRoms_.copying(copy.id);
+                                                            });
                              },
                          .say =
                              [this](const std::string& text, bool isError) {

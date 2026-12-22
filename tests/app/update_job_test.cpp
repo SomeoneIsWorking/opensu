@@ -108,6 +108,7 @@ sleep 0.3
 exit 0
 )");
     std::string playing;
+    std::string copying;
     Installs installs{steam,
                       legendary.string(),
                       GogInstallJob::Options{.dataDir = dir / "data"},
@@ -118,6 +119,9 @@ exit 0
                       },
                       [&playing](const Game& game) {
                           return game.id == playing;
+                      },
+                      [&copying](const Game& game) {
+                          return game.id == copying;
                       }};
     const Game fortnite = updatable(Source::Epic, "Fortnite", "Fortnite");
 
@@ -145,6 +149,11 @@ exit 0
            "its state says it is an Epic update");
     Game other = updatable(Source::Epic, "Other", "Other");
     other.installed = false;
+    copying = other.id;
+    expect(installs.start(other) == "It is being copied from another device." &&
+               installs.waiting().empty(),
+           "a game a paired openSU's copy is bringing is not installed as well");
+    copying.clear();
     expect(installs.start(other).empty(), "an install asked for while an update runs waits");
     Game third = updatable(Source::Epic, "Third", "Third");
     third.installed = false;
@@ -221,6 +230,9 @@ void testGog(const fs::path& dir) {
                       },
                       [](const Game&) {
                           return false;
+                      },
+                      [](const Game&) {
+                          return false;
                       }};
     const InstallRecords records{data / "gog-installs.json"};
 
@@ -258,6 +270,9 @@ void testSteam(const fs::path& dir) {
                       GogInstallJob::Options{.dataDir = dir / "data"},
                       std::string{},
                       noFolders(),
+                      [](const Game&) {
+                          return false;
+                      },
                       [](const Game&) {
                           return false;
                       },

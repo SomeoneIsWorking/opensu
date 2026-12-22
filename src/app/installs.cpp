@@ -28,7 +28,7 @@ SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId
 
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
-                   WindowsBuild windowsBuild, Playing playing)
+                   WindowsBuild windowsBuild, Playing playing, Copying copying)
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
@@ -41,7 +41,8 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
       epic_{legendary}, gog_{gog}, fumarole_{fumarole}, hasFumarole_{!fumarole.empty()},
       uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
-      windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)} {
+      windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)},
+      copying_{std::move(copying)} {
 }
 
 bool Installs::supports(library::Source source) noexcept {
@@ -246,7 +247,7 @@ std::string Installs::check(const library::Game& game, Work work) {
             return OPENSU_DISPLAY_NAME " can't install " +
                    std::string{library::label(game.source)} + " games yet.";
         }
-        return {};
+        return copying_(game) ? "It is being copied from another device." : std::string{};
     case Work::Update:
         if (std::string refused = refusal(game, work); !refused.empty()) {
             return refused;

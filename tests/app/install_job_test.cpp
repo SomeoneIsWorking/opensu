@@ -516,6 +516,9 @@ exit 0
                       },
                       [](const opensu::library::Game&) {
                           return false;
+                      },
+                      [](const opensu::library::Game&) {
+                          return false;
                       }};
     opensu::library::Game behind;
     behind.source = Source::Steam;
@@ -571,6 +574,9 @@ void testInstalls(const fs::path& dir) {
                       [&asked](Source store) -> std::optional<fs::path> {
                           asked.push_back(store);
                           return std::nullopt;
+                      },
+                      [](const opensu::library::Game&) {
+                          return false;
                       },
                       [](const opensu::library::Game&) {
                           return false;
@@ -664,6 +670,9 @@ void testFolderRefusal(const fs::path& dir) {
                       std::string{},
                       [&chosen](Source) {
                           return chosen;
+                      },
+                      [](const opensu::library::Game&) {
+                          return false;
                       },
                       [](const opensu::library::Game&) {
                           return false;

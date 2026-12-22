@@ -567,7 +567,10 @@ struct Rig {
     app::LanRoms lanRoms{
         lan, paths, std::shared_ptr<const library::roms::RomTree>{library::roms::openRomTree()},
         config.home,
-        app::LanRoms::Hooks{.say = {},
+        app::LanRoms::Hooks{.say =
+                                [this](const std::string& text, bool error) {
+                                    said.push_back({text, error});
+                                },
                             .romFolders = {},
                             .addRomFolder = {},
                             .bios = {},
@@ -576,6 +579,10 @@ struct Rig {
                             .reloadCatalog = {},
                             .refresh = {},
                             .takesCopy = {},
+                            .installing =
+                                [](const library::Game&) {
+                                    return true;
+                                },
                             .copyFolder = {},
                             .adopt = {}}};
     app::NetplayRun netplayRun{{}, {}};
@@ -2220,6 +2227,20 @@ void viewPinsARowToQuickSettings(const fs::path& root) {
     expect(!hint().empty(), "a choice can be held too");
 }
 
+/// A game a store here installs is not copied from a paired openSU as well.
+void aCopyWaitsForNoInstall(const fs::path& root) {
+    Rig rig{root / "copy"};
+    library::Game game;
+    game.source = library::Source::Remote;
+    game.hostId = "den-id";
+    game.id = "lan:den-id:steam:220";
+    game.sourceId = "steam:220";
+    game.title = "Half-Life 2";
+    expect(!rig.lanRoms.copyHere(game) && !rig.lanRoms.copying(game.id) && !rig.said.empty() &&
+               rig.said.back().text == "Half-Life 2 is already being installed on this device",
+           "the copy is refused, and the player told why");
+}
+
 int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
@@ -2260,6 +2281,7 @@ int main() try {
     profilesAreAddedAndPlayedAs(root / "profiles");
     zeroTierIsTurnedOffAndOn(root / "zerotier");
     aboutOpensUpdates(root / "about-updates");
+    aCopyWaitsForNoInstall(root);
     std::printf("settings_controller: all checks passed\n");
     return 0;
 } catch (...) {
