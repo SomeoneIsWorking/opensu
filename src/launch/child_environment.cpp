@@ -20,7 +20,7 @@ ChildEnvironment::ChildEnvironment(const std::vector<std::string>& added) {
         const bool replaced = std::ranges::any_of(added, [value](const std::string& set) {
             return nameOf(set) == nameOf(value);
         });
-        if (nameOf(value) != gamescopeWsiOff && !replaced) {
+        if (!forOpenSuAlone(nameOf(value)) && !replaced) {
             owned_.emplace_back(value);
         }
     }

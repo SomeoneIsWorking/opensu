@@ -6,6 +6,7 @@
 #include <cwctype>
 #include <thread>
 
+#include "child_environment.hpp"
 #include "command.hpp"
 #include "lucent/log.h"
 #include "win32.hpp"
@@ -16,6 +17,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 using win32::Handle;
 using win32::lastError;
+using win32::narrow;
 using win32::wide;
 
 /// How long the group's windows have to close before what is left is terminated, as the
@@ -36,12 +38,15 @@ std::wstring nameOf(const std::wstring& entry) {
     return name;
 }
 
-/// openSU's environment with each of `added` set over it, as CreateProcessW's sorted block.
+/// openSU's environment, less what is meant for it alone, with each of `added` set over it, as
+/// CreateProcessW's sorted block.
 std::wstring environmentBlock(const std::vector<std::string>& added) {
     std::vector<std::wstring> entries;
     if (wchar_t* own = GetEnvironmentStringsW(); own != nullptr) {
         for (const wchar_t* at = own; *at != L'\0'; at += std::wcslen(at) + 1) {
-            entries.emplace_back(at);
+            if (std::wstring entry{at}; !forOpenSuAlone(narrow(nameOf(entry)))) {
+                entries.push_back(std::move(entry));
+            }
         }
         FreeEnvironmentStringsW(own);
     }

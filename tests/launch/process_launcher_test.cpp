@@ -332,6 +332,9 @@ void checkLauncher(Containment containment, const fs::path& scratch) {
     {
         // The shell's own Gamescope WSI switch stays with the shell; a game gets the layer.
         setenv("DISABLE_GAMESCOPE_WSI", "1", 1);
+        setenv("RECOMPLAUNCHER", "1", 1);
+        setenv("RECOMPLAUNCHER_DATA", "/opensu-own", 1);
+        setenv("RECOMPLAUNCHERS", "kept", 1);
         const fs::path seen = scratch / "wsi";
         ProcessLauncher instance{containment};
         std::string failure;
@@ -339,6 +342,9 @@ void checkLauncher(Containment containment, const fs::path& scratch) {
                               {"FROM_CALLER=given"}),
                "the environment probe starts");
         unsetenv("DISABLE_GAMESCOPE_WSI");
+        unsetenv("RECOMPLAUNCHER");
+        unsetenv("RECOMPLAUNCHER_DATA");
+        unsetenv("RECOMPLAUNCHERS");
         expect(waitUntil(
                    [&instance] {
                        return !instance.running();
@@ -349,12 +355,19 @@ void checkLauncher(Containment containment, const fs::path& scratch) {
         bool disabled = false;
         bool given = false;
         bool noUpdater = false;
+        bool launcherTold = false;
+        bool otherKept = false;
         for (std::string line; std::getline(in, line);) {
             disabled = disabled || line.starts_with("DISABLE_GAMESCOPE_WSI=");
             given = given || line == "FROM_CALLER=given";
             noUpdater = noUpdater || line == "DISABLE_AUTO_UPDATES=1";
+            launcherTold = launcherTold || line.starts_with("RECOMPLAUNCHER=") ||
+                           line.starts_with("RECOMPLAUNCHER_");
+            otherKept = otherKept || line == "RECOMPLAUNCHERS=kept";
         }
         expect(!disabled, "a started program has no DISABLE_GAMESCOPE_WSI");
+        expect(!launcherTold, "a started program is not told what openSU's own launcher told it");
+        expect(otherKept, "a variable of another name is kept");
         expect(given, "a started program keeps what the caller adds");
         expect(noUpdater, "an AppImage's own updater is kept from asking");
     }

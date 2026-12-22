@@ -13,6 +13,17 @@ namespace opensu::launch {
 /// swapchain, which SDL makes opaque. Games keep the layer, so no child is given it.
 inline constexpr std::string_view gamescopeWsiOff = "DISABLE_GAMESCOPE_WSI";
 
+/// What a launcher that starts openSU (RecompLauncher, Quiver) tells it with, each name starting
+/// so. A game given them would turn its own updater off and write in openSU's folder.
+inline constexpr std::string_view launcherVariables = "RECOMPLAUNCHER";
+
+/// Whether variable `name`, upper-cased where the system ignores case, was meant for openSU's
+/// process alone.
+[[nodiscard]] constexpr bool forOpenSuAlone(std::string_view name) noexcept {
+    return name == gamescopeWsiOff || name == launcherVariables ||
+           (name.starts_with(launcherVariables) && name[launcherVariables.size()] == '_');
+}
+
 /// Keeps the self-updater that pkgforge's AppImages run at start (`bin/10-self-updater.hook`) from
 /// asking to update before the program opens; openSU offers the updates itself.
 inline constexpr std::string_view appImageUpdatesOff = "DISABLE_AUTO_UPDATES=1";
