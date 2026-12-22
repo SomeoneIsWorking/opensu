@@ -20,12 +20,14 @@
 #include "gpu2d/ui/typesetter.hpp"
 
 #include "console_art.hpp"
+#include "cover_painter.hpp"
 #include "home_style.hpp"
-#include "showcase_art.hpp"
+#include "night_colours.hpp"
+#include "scene_art.hpp"
 #include "showcase_layout.hpp"
 #include "showcase_words.hpp"
+#include "status_line.hpp"
 #include "tile_motion.hpp"
-#include "tile_painter.hpp"
 #include "vector_icon.hpp"
 
 namespace opensu::ui {
@@ -125,11 +127,6 @@ class Showcase final : public HomeStyle {
         ShowcaseControl control;
         Rect rect;
     };
-    /// The colours the scene is drawn in.
-    struct Colours {
-        Colour ground{};
-        Colour accent{};
-    };
 
     void relayout();
     [[nodiscard]] std::size_t line() const noexcept {
@@ -151,6 +148,7 @@ class Showcase final : public HomeStyle {
     /// Whether anything moves of itself, so every frame differs.
     [[nodiscard]] bool animating() const;
 
+    [[nodiscard]] StatusLine statusLine() const;
     [[nodiscard]] float statusLeft() const;
     [[nodiscard]] std::vector<Placed> placedSections() const;
     [[nodiscard]] std::vector<Placed> placedButtons() const;
@@ -169,7 +167,6 @@ class Showcase final : public HomeStyle {
     void paintShades(Canvas& canvas, float alpha) const;
     void paintRows(Canvas& canvas, float alpha);
     void paintCover(Canvas& canvas, const Cover& cover, float alpha);
-    void paintGame(Canvas& canvas, const Tile& tile, const RoundRect& shape, float alpha) const;
     void paintOutline(Canvas& canvas, const RoundRect& shape, float alpha) const;
     void paintName(Canvas& canvas, float alpha) const;
     void paintFacts(Canvas& canvas, float alpha) const;
@@ -182,8 +179,8 @@ class Showcase final : public HomeStyle {
 
     gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;
-    TilePainter tilePainter_;
-    ShowcaseArt art_;
+    CoverPainter covers_;
+    SceneArt art_;
     ShowcaseLayout layout_{ShowcaseLayout::Input{}};
     std::vector<LineState> lines_;
 
@@ -210,7 +207,7 @@ class Showcase final : public HomeStyle {
     float heldDown_{};
 
     Frame frame_;
-    Colours colours_;
+    NightColours colours_;
     std::vector<DockTab> tabs_;
     library::Tab tab_{};
     Status status_;

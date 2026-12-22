@@ -1,0 +1,81 @@
+#include "cover_painter.hpp"
+
+#include <algorithm>
+#include <variant>
+
+#include "progress_spinner.hpp"
+#include "tile_content.hpp"
+#include "tile_geometry.hpp"
+
+namespace opensu::ui {
+namespace {
+
+constexpr float absentDim = 0.50f;
+constexpr float backdropShare = 0.35f;
+constexpr float placeholderFill = 0.08f;
+
+void fill(Canvas& canvas, const RoundRect& shape, Colour colour) {
+    fillRoundRect(canvas, shape, [colour](Point, float) {
+        return colour;
+    });
+}
+
+} // namespace
+
+void CoverPainter::paint(Canvas& canvas, const Tile& tile, const Look& look) {
+    const bool game = std::holds_alternative<library::Game>(tile.item);
+    if (game && (tile.art() != nullptr || tile.awaitingArt())) {
+        paintArt(canvas, tile, look);
+        return;
+    }
+    TileVisual visual;
+    visual.rect = outerForContent(look.shape.rect);
+    visual.cell = std::min(visual.rect.width, visual.rect.height);
+    visual.alpha = look.alpha;
+    visual.selectionRing = false;
+    visual.dark = true;
+    visual.chrome = false;
+    showTile(visual, tile);
+    if (game) {
+        // No badges here, as on the covers beside it.
+        visual.runner.reset();
+        visual.runnerPicture = nullptr;
+        visual.runnerLetters = {};
+        visual.update = false;
+        visual.playing = false;
+        fill(canvas, look.shape, withAlpha(white, look.alpha * placeholderFill));
+    }
+    visual.seconds = look.seconds;
+    tiles_.paint(canvas, visual);
+}
+
+void CoverPainter::paintArt(Canvas& canvas, const Tile& tile, const Look& look) const {
+    const RoundRect& shape = look.shape;
+    const gpu2d::Texture* art = tile.art();
+    if (art == nullptr) {
+        fill(canvas, shape, withAlpha(white, look.alpha * placeholderFill));
+        drawCoverLoading(canvas, shape.rect, look.alpha, look.seconds);
+        return;
+    }
+    const auto width = static_cast<float>(art->width());
+    const auto height = static_cast<float>(art->height());
+    gpu2d::TextureView view = art->view();
+    view.filter = gpu2d::Filter::Linear;
+    const Rect box = artBox(width / height, shape.rect);
+    if (box.width < shape.rect.width) {
+        // A cover of another shape stands whole on its own colours.
+        fill(canvas, shape, withAlpha(look.ground, look.alpha));
+        drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
+                         withAlpha(white, look.alpha * backdropShare));
+        drawTextureRound(canvas, RoundRect{box, shape.radius * 0.5f}, view, wholeOf(*art),
+                         withAlpha(white, look.alpha));
+    } else {
+        drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
+                         withAlpha(white, look.alpha));
+    }
+    if (!std::get<library::Game>(tile.item).installed) {
+        fill(canvas, shape, withAlpha(look.ground, look.alpha * absentDim));
+    }
+}
+
+} // namespace opensu::ui

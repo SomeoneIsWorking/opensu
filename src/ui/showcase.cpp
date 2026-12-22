@@ -7,12 +7,9 @@
 
 #include "gpu2d/ui/text_fit.hpp"
 
-#include "battery_painter.hpp"
-#include "hud.hpp"
+#include "control_mark.hpp"
 #include "progress_spinner.hpp"
 #include "round_shape.hpp"
-#include "tile_content.hpp"
-#include "tile_geometry.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -61,13 +58,7 @@ constexpr float restWords = 0.65f;
 constexpr float restTitle = 0.75f;
 constexpr float buttonFill = 0.15f;
 constexpr float focusFill = 0.20f;
-constexpr float absentDim = 0.50f;
-constexpr float backdropShare = 0.35f;
-constexpr float placeholderFill = 0.08f;
 
-/// The ground white words and logos stand on in a light theme, with a little of its accent.
-constexpr Colour nightGround = unpack(0x0b1018);
-constexpr float groundAccent = 0.10f;
 constexpr Colour factInk = unpack(0xdfe8f5);
 constexpr Colour favouriteInk = unpack(0xffd166);
 
@@ -89,8 +80,7 @@ Rect scaledAbout(const Rect& rect, float by) noexcept {
 
 Showcase::Showcase(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
                    ConsoleArt& consoleArt, gpu2d::ImageLoader& images)
-    : HomeStyle{shelf}, text_{text}, icons_{icons}, tilePainter_{icons, consoleArt, text},
-      art_{images} {
+    : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images} {
 }
 
 void Showcase::setFrame(const Frame& frame) {
@@ -100,14 +90,12 @@ void Showcase::setFrame(const Frame& frame) {
 }
 
 void Showcase::setTheme(const theme::InterfaceTheme& tokens) {
-    tilePainter_.setTheme(tokens);
+    covers_.setTheme(tokens);
     recolour(tokens.palette);
 }
 
 void Showcase::recolour(const theme::Palette& palette) {
-    colours_.accent = colourOf(palette.accent);
-    colours_.ground = chromeDark(palette) ? colourOf(palette.ground)
-                                          : mix(nightGround, colours_.accent, groundAccent);
+    colours_ = nightColours(palette);
     ++revision_;
 }
 
@@ -655,16 +643,15 @@ std::vector<Showcase::Cover> Showcase::coversOf(std::size_t line) const {
     return out;
 }
 
-float Showcase::statusLeft() const {
+StatusLine Showcase::statusLine() const {
     const float unit = layout_.unit();
-    const float size = sectionSize * unit;
-    float left = static_cast<float>(frame_.width) - layout_.right() + statusOut * unit;
-    left -= text_.measure(status_.clock, size);
-    if (status_.battery) {
-        left -= (2.0f * statusGap + batterySize) * unit +
-                text_.measure(std::to_string(status_.battery->percent) + "%", size);
-    }
-    return left;
+    return StatusLine{
+        .size = sectionSize * unit, .battery = batterySize * unit, .gap = statusGap * unit};
+}
+
+float Showcase::statusLeft() const {
+    return static_cast<float>(frame_.width) - layout_.right() + statusOut * layout_.unit() -
+           statusLine().width(text_, status_);
 }
 
 std::vector<Showcase::Placed> Showcase::placedSections() const {
@@ -821,69 +808,11 @@ void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {
             return withAlpha(black, alpha * 0.6f);
         });
     }
-    const bool game = std::holds_alternative<library::Game>(tile.item);
-    if (game && (tile.art() != nullptr || tile.awaitingArt())) {
-        paintGame(canvas, tile, shape, alpha);
-    } else {
-        TileVisual visual;
-        visual.rect = outerForContent(rect);
-        visual.cell = std::min(visual.rect.width, visual.rect.height);
-        visual.alpha = alpha;
-        visual.selectionRing = false;
-        visual.dark = true;
-        visual.chrome = false;
-        showTile(visual, tile);
-        if (game) {
-            // No badges here, as on the covers beside it.
-            visual.runner.reset();
-            visual.runnerPicture = nullptr;
-            visual.runnerLetters = {};
-            visual.update = false;
-            visual.playing = false;
-            fillRoundRect(canvas, shape, [alpha](Point, float) {
-                return withAlpha(white, alpha * placeholderFill);
-            });
-        }
-        visual.seconds = seconds();
-        tilePainter_.paint(canvas, visual);
-    }
+    covers_.paint(
+        canvas, tile,
+        {.shape = shape, .alpha = alpha, .ground = colours_.ground, .seconds = seconds()});
     if (focused && zone_ == Zone::Rows) {
         paintOutline(canvas, shape, alpha);
-    }
-}
-
-void Showcase::paintGame(Canvas& canvas, const Tile& tile, const RoundRect& shape,
-                         float alpha) const {
-    const gpu2d::Texture* art = tile.art();
-    if (art == nullptr) {
-        fillRoundRect(canvas, shape, [alpha](Point, float) {
-            return withAlpha(white, alpha * placeholderFill);
-        });
-        drawCoverLoading(canvas, shape.rect, alpha, seconds());
-        return;
-    }
-    const auto width = static_cast<float>(art->width());
-    const auto height = static_cast<float>(art->height());
-    gpu2d::TextureView view = art->view();
-    view.filter = gpu2d::Filter::Linear;
-    const Rect box = artBox(width / height, shape.rect);
-    if (box.width < shape.rect.width) {
-        // A cover of another shape stands whole on its own colours.
-        fillRoundRect(canvas, shape, [this, alpha](Point, float) {
-            return withAlpha(colours_.ground, alpha);
-        });
-        drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
-                         withAlpha(white, alpha * backdropShare));
-        drawTextureRound(canvas, RoundRect{box, shape.radius * 0.5f}, view, wholeOf(*art),
-                         withAlpha(white, alpha));
-    } else {
-        drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
-                         withAlpha(white, alpha));
-    }
-    if (!std::get<library::Game>(tile.item).installed) {
-        fillRoundRect(canvas, shape, [this, alpha](Point, float) {
-            return withAlpha(colours_.ground, alpha * absentDim);
-        });
     }
 }
 
@@ -952,12 +881,8 @@ void Showcase::paintFacts(Canvas& canvas, float alpha) const {
         Colour ink = factInk;
         if (favourite) {
             ink = favouriteInk;
-            const auto pixels = static_cast<int>(std::lround(size));
-            if (const gpu2d::Texture* star = icons_.mask(Icon::QuickStar, pixels)) {
-                canvas.image(star->view(), wholeOf(*star),
-                             onCanvas(about(Point{x + size * 0.5f, y}, size, size)),
-                             withAlpha(ink, alpha));
-            }
+            paintIconMark(canvas, icons_, Icon::QuickStar, Point{x + size * 0.5f, y}, size,
+                          withAlpha(ink, alpha));
         } else if (fact.tone == ShowcaseFact::Tone::Notice) {
             ink = mix(colours_.accent, white, 0.25f);
         }
@@ -969,19 +894,9 @@ void Showcase::paintFacts(Canvas& canvas, float alpha) const {
 void Showcase::paintMark(Canvas& canvas, const ShowcaseControl& control, Point centre, float size,
                          Colour ink) const {
     if (control.lines) {
-        const float stroke = std::max(size * 0.09f, 1.0f);
-        for (const float row : {-0.26f, 0.0f, 0.26f}) {
-            const Rect bar = about(Point{centre.x, centre.y + row * size}, size * 0.8f, stroke);
-            canvas.fillRoundRect(onCanvas(bar), stroke * 0.5f, ink);
-        }
-        return;
-    }
-    if (!control.icon) {
-        return;
-    }
-    if (const gpu2d::Texture* mark =
-            icons_.mask(*control.icon, static_cast<int>(std::lround(size)))) {
-        canvas.image(mark->view(), wholeOf(*mark), onCanvas(about(centre, size, size)), ink);
+        paintMenuLines(canvas, centre, size, ink);
+    } else if (control.icon) {
+        paintIconMark(canvas, icons_, *control.icon, centre, size, ink);
     }
 }
 
@@ -1049,18 +964,8 @@ void Showcase::paintButtons(Canvas& canvas, float alpha) {
 }
 
 void Showcase::paintStatus(Canvas& canvas, float alpha) const {
-    const float unit = layout_.unit();
-    const float size = sectionSize * unit;
-    const Colour ink = withAlpha(white, alpha);
-    float x = statusLeft();
-    if (status_.battery) {
-        const std::string percent = std::to_string(status_.battery->percent) + "%";
-        words(canvas, percent, Point{x, layout_.navY()}, size, ink);
-        x += text_.measure(percent, size) + statusGap * unit;
-        drawBattery(canvas, x, layout_.navY(), batterySize * unit, *status_.battery, ink);
-        x += (batterySize + statusGap) * unit;
-    }
-    words(canvas, status_.clock, Point{x, layout_.navY()}, size, ink);
+    statusLine().paint(canvas, text_, status_, Point{statusLeft(), layout_.navY()},
+                       withAlpha(white, alpha));
 }
 
 } // namespace opensu::ui

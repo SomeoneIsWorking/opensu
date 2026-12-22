@@ -1,7 +1,8 @@
-// showcase_art — the picture behind Showcase's home: the focused game's wide art once the focus
-// rests on it, faded over from the last one's, or for a game without any its cover blurred over the
-// place with the cover whole on it. It waits and fades as the palette does (`GameTint`). It also
-// keeps the games' logos. Those of the tiles beside the focus are decoded ahead.
+// scene_art — the picture behind a home style: the focused game's wide art once the focus rests on
+// it, faded over from the last one's, or for a game without any its cover blurred over the place
+// with the cover whole on it; or, for a style that asks, either one blurred dark. It waits and
+// fades as the palette does (`GameTint`). It also keeps the games' logos. Those of the tiles
+// beside the focus are decoded ahead.
 #pragma once
 
 #include <array>
@@ -22,19 +23,21 @@
 
 namespace opensu::ui {
 
-class ShowcaseArt {
+class SceneArt {
   public:
     using Clock = std::chrono::steady_clock;
 
-    /// Where the pictures stand, which they are decoded for.
+    /// Where the pictures stand, which they are decoded for; one with no place is not loaded.
     struct Places {
-        Rect art;
+        Rect art{};
         /// The cover of a game without wide art.
-        Rect cover;
-        Rect logo;
+        Rect cover{};
+        Rect logo{};
+        /// Whether the art is only colour and light behind what stands on it: blurred and dark.
+        bool blurred{false};
     };
 
-    explicit ShowcaseArt(gpu2d::ImageLoader& images) noexcept : images_{images} {
+    explicit SceneArt(gpu2d::ImageLoader& images) noexcept : images_{images} {
     }
 
     void setPlaces(const Places& places);
@@ -64,7 +67,7 @@ class ShowcaseArt {
     /// What one tile puts behind the home; none of it for a tile without pictures.
     struct Scene {
         std::string id;
-        /// Its wide art, or its cover blurred.
+        /// Its wide art, or its cover blurred, or either as `Places::blurred` has it.
         gpu2d::ImageHandle ground{};
         bool wide{false};
         gpu2d::ImageHandle cover{};
