@@ -1,7 +1,7 @@
 ---
 id: 363
 title: The Steam library does not put installed games first or show which are installed
-status: open
+status: resolved
 created: 2026-12-19
 updated: 2026-12-22
 ---
@@ -29,6 +29,5 @@ game that is not installed with grey, under its badges. Covered by `library_quer
 
 Shown on Fedora on 2026-12-22 (0.7.2-494) in the GOG folder, light theme.
 
-Left to show in the product, in the dark theme: `POST /menu/pick` `Steam > Open`, then `GET /frame.png`, with Sort by on
-Name (`POST /settings` `{"sort": "name"}`): installed games first in colour, the rest greyed and
-readable, in the light and the dark theme.
+And in the dark theme (0.7.2-516, Channels Dark): the two installed GOG games first in colour, the rest dimmed
+and readable.
