@@ -1,7 +1,7 @@
 ---
 id: 364
 title: Finished downloads cannot be cleared from Downloads
-status: resolved
+status: open
 created: 2026-12-19
 updated: 2026-12-19
 ---
