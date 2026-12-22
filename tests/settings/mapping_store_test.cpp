@@ -17,6 +17,7 @@ namespace {
 namespace fs = std::filesystem;
 using namespace opensu::input;
 using opensu::gamepad::Button;
+using opensu::gamepad::Stick;
 using opensu::settings::Layer;
 using opensu::settings::MappingStore;
 using opensu::test::expect;
@@ -41,6 +42,10 @@ MappingScopes sample() {
                global.setButton(Button::L4, Combo{keys::Escape}).empty() &&
                global.setButton(Button::R4, GyroMouse{150}).empty(),
            "the global swap, a back button sending Esc and one making the gyro the mouse");
+    expect(global.setStick(Stick::Left, StickMouse{200}).empty() &&
+               global.setStick(Stick::Right, std::nullopt).empty() &&
+               global.setButton(Button::R1, MouseButton::Left).empty(),
+           "the left stick as the mouse, the right one itself and R1 clicking");
     scopes.set(Layer{}, global);
     ButtonMap emulator;
     expect(emulator.setChord(PadChord{Button::Select, Button::R1}, Action::SaveState).empty() &&
@@ -88,6 +93,26 @@ void aGyroMouseReadsBack(const fs::path& dir) {
                global->gyroMice() == std::map<Button, GyroMouse>{{Button::L4, GyroMouse{300}},
                                                                  {Button::R4, GyroMouse{100}}},
            "a gyro mouse without a speed is at 100%, a damaged or out of range one left out");
+}
+
+void damagedMiceAreLeftOut(const fs::path& dir) {
+    const MappingStore store{dir / "mouse" / "mappings.json"};
+    write(store.file(), R"({
+        "global": {"buttons": {"r1": {"mouse": "left"}, "l1": {"mouse": "fourth"}},
+                   "sticks": {"left": {"mouse": {}}, "right": {"mouse": {"speed": "fast"}},
+                              "middle": "stick"}},
+        "emulators": {"pcsx2": {"sticks": "none"}}
+    })");
+    const MappingScopes loaded = store.load();
+    const ButtonMap* global = loaded.at(Layer{});
+    expect(global != nullptr && global->buttons().size() == 1 &&
+               global->clicks() == std::map<Button, MouseButton>{{Button::R1, MouseButton::Left}},
+           "a mouse button is read, one with no such name left out");
+    expect(global->sticks().size() == 1 &&
+               global->stickMice() == std::map<Stick, StickMouse>{{Stick::Left, StickMouse{100}}},
+           "a stick mouse without a speed is at 100%, damaged ones left out");
+    const ButtonMap* emulator = loaded.at(Layer{Kind::Emulator, "pcsx2"});
+    expect(emulator != nullptr && emulator->empty(), "as are sticks that are no list of them");
 }
 
 void damage(const fs::path& dir) {
@@ -146,6 +171,7 @@ int main() try {
         roundTrip(scratch.path());
         damage(scratch.path());
         aGyroMouseReadsBack(scratch.path());
+        damagedMiceAreLeftOut(scratch.path());
         aFailedSaveKeepsTheOldFile(scratch.path());
         std::printf("mapping_store: all checks passed\n");
         return 0;

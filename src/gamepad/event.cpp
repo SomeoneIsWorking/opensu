@@ -38,6 +38,19 @@ Button buttonNamed(std::string_view text) noexcept {
     return Button::None;
 }
 
+std::string_view name(Stick stick) noexcept {
+    return stick == Stick::Left ? "left" : "right";
+}
+
+std::optional<Stick> stickNamed(std::string_view text) noexcept {
+    for (const Stick stick : bothSticks) {
+        if (name(stick) == text) {
+            return stick;
+        }
+    }
+    return std::nullopt;
+}
+
 std::string_view prompt(Button button) {
     switch (button) {
     case Button::A:

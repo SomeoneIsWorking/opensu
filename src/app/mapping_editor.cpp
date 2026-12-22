@@ -16,6 +16,7 @@ using Kind = settings::Layer::Kind;
 
 constexpr std::string_view steamRow = "steam";
 constexpr std::string_view buttonRow = "button.";
+constexpr std::string_view stickRow = "stick.";
 constexpr std::string_view chordRow = "chord.";
 constexpr std::string_view addRow = "add";
 constexpr std::string_view resetRow = "reset";
@@ -52,6 +53,33 @@ std::optional<input::PadChord> chordOfId(std::string_view id) {
     }
     return input::PadChord{gamepad::buttonNamed(pair.substr(0, dot)),
                            gamepad::buttonNamed(pair.substr(dot + 1))};
+}
+
+/// The stick `button` is the click of.
+std::optional<gamepad::Stick> stickOf(Button button) {
+    if (button == Button::L3) {
+        return gamepad::Stick::Left;
+    }
+    if (button == Button::R3) {
+        return gamepad::Stick::Right;
+    }
+    return std::nullopt;
+}
+
+/// The stick's glyph key, drawn as a cap with this name.
+std::string stickGlyph(gamepad::Stick stick) {
+    return stick == gamepad::Stick::Left ? "LS" : "RS";
+}
+
+/// What a button sending `output` does, after its name: "sends B".
+std::string doing(const input::ButtonOutput& output) {
+    if (std::holds_alternative<input::GyroMouse>(output)) {
+        return "moves the mouse with the gyro while held";
+    }
+    if (const auto* click = std::get_if<input::MouseButton>(&output)) {
+        return "presses the mouse's " + std::string{input::spelling(*click)} + " button";
+    }
+    return "sends " + input::describe(output);
 }
 
 std::string onOff(bool on) {
@@ -218,22 +246,31 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
             itself && !named.empty() ? std::string{named} : input::describe(output);
         const std::optional<settings::Layer> from = scopes_.sourceOf(every, button);
         const bool gyro = std::holds_alternative<input::GyroMouse>(output);
-        const std::string does = itself ? "sends itself"
-                                 : gyro ? "moves the mouse with the gyro while held"
-                                        : "sends " + value;
-        items.push_back(ui::MappingItem{
-            std::string{buttonRow} + std::string{gamepad::name(button)},
-            button,
-            false,
-            {std::string{input::glyphOf(button, back_)}},
-            label,
-            value,
-            buttons != nullptr && !(itself && !named.empty()) ? glyphsOf(*buttons)
-                                                              : std::vector<std::string>{},
-            !itself,
-            from.has_value(),
-            mapped ? sourceLine(label, does, from) + (gyro ? gyroCaveat() : std::string{})
-                   : std::string{}});
+        const bool clicks = std::holds_alternative<input::MouseButton>(output);
+        std::string source =
+            sourceLine(label, itself ? std::string{"sends itself"} : doing(output), from) +
+            (gyro ? gyroCaveat() : std::string{}) + (clicks ? mouseCaveat() : std::string{});
+        // A stick shows on its click's chip while that sends itself.
+        const std::optional<gamepad::Stick> stick = stickOf(button);
+        const input::StickOutput mouse = stick ? map.stick(*stick) : input::StickOutput{};
+        if (mouse) {
+            source += " · " +
+                      sourceLine(input::stickLabel(*stick), "moves the mouse",
+                                 scopes_.sourceOf(every, *stick)) +
+                      mouseCaveat();
+        }
+        items.push_back(ui::MappingItem{std::string{buttonRow} + std::string{gamepad::name(button)},
+                                        button,
+                                        false,
+                                        {std::string{input::glyphOf(button, back_)}},
+                                        label,
+                                        itself && mouse ? input::describe(*mouse) : value,
+                                        buttons != nullptr && !(itself && (!named.empty() || mouse))
+                                            ? glyphsOf(*buttons)
+                                            : std::vector<std::string>{},
+                                        !itself || mouse.has_value(),
+                                        from.has_value() || mouse.has_value(),
+                                        mapped ? std::move(source) : std::string{}});
     }
     if (const auto mice = map.gyroMice(); !mice.empty()) {
         ui::MappingItem speed;
@@ -353,6 +390,19 @@ std::vector<ui::MappingItem> MappingEditor::panelRows(Button button) const {
         binding.origin = originOf(sets, false, scopes_.sourceOf(under, button));
         rows.push_back(std::move(binding));
 
+        if (const std::optional<gamepad::Stick> stick = stickOf(button)) {
+            const input::StickOutput mouse = map.stick(*stick);
+            const bool stickSet = own != nullptr && own->sticks().contains(*stick);
+            ui::MappingItem row;
+            row.id = mark + std::string{stickRow} + std::string{gamepad::name(*stick)};
+            row.glyphs = {stickGlyph(*stick)};
+            row.label = input::stickLabel(*stick);
+            row.value = mouse ? input::describe(*mouse) : row.label;
+            row.changed = mouse.has_value();
+            row.own = stickSet;
+            row.origin = originOf(stickSet, false, scopes_.sourceOf(under, *stick));
+            rows.push_back(std::move(row));
+        }
         for (const input::ChordMapping& mapping : map.chords()) {
             if (mapping.chord.modifier != button && mapping.chord.trigger != button) {
                 continue;
@@ -550,6 +600,10 @@ void MappingEditor::runPanelRow() {
                      hooks_.levelName(edited()));
     } else if (what.starts_with(buttonRow)) {
         pickButton(button->button);
+    } else if (const std::optional<gamepad::Stick> stick =
+                   what.starts_with(stickRow) ? gamepad::stickNamed(what.substr(stickRow.size()))
+                                              : std::nullopt) {
+        pickStick(*stick);
     } else if (const std::optional<input::PadChord> chord = chordOfId(what)) {
         pickChord(*chord);
     }
@@ -565,6 +619,13 @@ std::string MappingEditor::gyroCaveat() const {
         return {};
     }
     return " · no controller connected has a gyro, so it moves nothing";
+}
+
+std::string MappingEditor::mouseCaveat() const {
+    if (!hooks_.mouse || hooks_.mouse()) {
+        return {};
+    }
+    return " · a game's mouse cannot be moved on this device, so it stays itself";
 }
 
 void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
@@ -610,6 +671,15 @@ void MappingEditor::pickButton(Button button) {
     ui::MappingPick offered =
         offer.pick({std::string{input::glyphOf(button, back_)}},
                    std::string{gamepad::spokenName(button)}, choiceOf(shown().output(button)));
+    pick(std::move(offer), std::move(offered));
+}
+
+void MappingEditor::pickStick(gamepad::Stick stick) {
+    picking_ = stick;
+    const input::ButtonMap* own = scopes_.at(edited());
+    MappingOffer offer = MappingOffer::forStick(own != nullptr && own->sticks().contains(stick));
+    ui::MappingPick offered = offer.pick({stickGlyph(stick)}, input::stickLabel(stick),
+                                         StickChoice{shown().stick(stick)});
     pick(std::move(offer), std::move(offered));
 }
 
@@ -691,7 +761,19 @@ void MappingEditor::choose() {
             if (std::holds_alternative<GyroChoice>(*choice)) {
                 return map.setButton(*button, input::GyroMouse{gyroSpeed()});
             }
-            return "a button sends buttons or keys, or moves the mouse with the gyro";
+            if (const auto* click = std::get_if<input::MouseButton>(&*choice)) {
+                return map.setButton(*button, *click);
+            }
+            return "a button sends buttons or keys, or is the mouse's";
+        });
+    } else if (const auto* stick = std::get_if<gamepad::Stick>(&picking_);
+               choice && stick != nullptr) {
+        edit([&](input::ButtonMap& map) -> std::string {
+            if (const auto* does = std::get_if<StickChoice>(&*choice)) {
+                return map.setStick(*stick, does->output);
+            }
+            map.clearStick(*stick);
+            return {};
         });
     } else if (const auto* speed = choice ? std::get_if<SpeedChoice>(&*choice) : nullptr;
                speed != nullptr && std::holds_alternative<Speed>(picking_)) {

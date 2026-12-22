@@ -2,7 +2,8 @@
 // buttons, and the game chords with the virtual buttons each holds while its partner is down. The
 // shell builds it from the game's mapping (`input::forwardMap`); `PadTranslator` applies it to what
 // the game reads, never to the shell's own controls. A button or chord may press keyboard keys
-// instead, by evdev code, which a virtual keyboard sends. Sticks are not mapped.
+// instead, by evdev code, which a virtual keyboard sends. A stick is itself or still, as
+// when it moves the mouse.
 #pragma once
 
 #include <array>
@@ -48,6 +49,8 @@ struct ForwardMap {
     std::map<Button, std::vector<std::uint16_t>> keys{};
     /// The keyboard keys each game chord holds while its partner is held.
     std::map<Chord, std::vector<std::uint16_t>> chordKeys{};
+    /// The sticks the virtual pad keeps centred.
+    std::set<Stick> stilled{};
 
     /// What `button` presses on the virtual pad.
     [[nodiscard]] std::set<Button> outputOf(Button button) const;

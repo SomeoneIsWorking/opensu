@@ -405,6 +405,26 @@ void aMappedTriggerKeepsItsTravel() {
            "swapped triggers carry their travel to the other side");
 }
 
+void aStilledStickStaysCentred() {
+    PadTranslator pad{switchPro()};
+    feed(pad, {{EV_ABS, ABS_X, 32767}, {EV_ABS, ABS_RX, 32767}, {EV_KEY, BTN_SOUTH, 1}});
+    ForwardMap map;
+    map.stilled = {opensu::gamepad::Stick::Left};
+    map.buttons[Button::A] = {Button::B};
+    expect(pad.setForwardMap(map) ==
+               Events{{EV_KEY, BTN_SOUTH, 0}, {EV_ABS, ABS_X, 0}, {EV_SYN, SYN_REPORT, 0}},
+           "a map set with the left stick pushed and A held centres the one and lets the other go");
+    Run run = feed(pad, {{EV_ABS, ABS_X, -32767}, {EV_ABS, ABS_Y, 20000}});
+    expect(run.forward.empty() && fromStick(run, Button::Left),
+           "the left stick then moves nothing in the game, and opensu still hears it");
+    expect(pad.axes().sticks.leftX == -32768, "and still reads where it stands");
+    run = feed(pad, {{EV_ABS, ABS_RX, -32767}});
+    expect(run.forward == Events{{EV_ABS, ABS_RX, -32768}}, "the right stick is itself");
+    const Events back = pad.setForwardMap({});
+    expect(std::ranges::find(back, PadEvent{EV_ABS, ABS_X, -32768}) != back.end(),
+           "taking the map away gives the game the stick where it stands");
+}
+
 void guideIsNeverMapped() {
     PadTranslator pad{dualSense()};
     pad.setForwardMap(ForwardMap{{{Button::Guide, {Button::A}}}, {}});
@@ -836,6 +856,7 @@ int main() try {
     aButtonOrChordCanPressAKey();
     aMappedButtonSendsItsOutput();
     aMappedTriggerKeepsItsTravel();
+    aStilledStickStaysCentred();
     guideIsNeverMapped();
     aChordSendsGuideToTheGame();
     startAndSelectHeldAreGuide();

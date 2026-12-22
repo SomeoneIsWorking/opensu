@@ -68,7 +68,6 @@
 #include "host_services.hpp"
 #include "hosted_input.hpp"
 #include "hosted_picture.hpp"
-#include "input/gyro_pointer.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
@@ -117,6 +116,7 @@
 #include "online_play.hpp"
 #include "own_games_controller.hpp"
 #include "package_installer.hpp"
+#include "pad_mouse.hpp"
 #include "pad_owner.hpp"
 #include "panel_flow.hpp"
 #include "passed_asks.hpp"
@@ -422,9 +422,14 @@ class ShellApp final {
     [[nodiscard]] bool stageHasControls();
     /// Sends the keys and pointer to the game on the stage, or lets go of them while a menu is up.
     void sendStageInput();
-    /// Once a frame after the pads: the gyro mouse of the game in front (`input::GyroPointer`),
-    /// moving the stage's mouse while a pad holds its button and the game has the controls.
-    void aimWithGyro();
+    /// Once a frame after the pads: the pads as the mouse of the game in front (`PadMouse`), while
+    /// the game has the controls.
+    void followPadMouse();
+    /// Draws the pad's pointer over the stage's picture: the browser's, else the game's mouse.
+    void showPadPointer();
+    /// The mapping `game` plays with on this device: what would be the mouse is itself where a
+    /// game's mouse cannot be moved.
+    [[nodiscard]] input::ButtonMap playedMap(const library::Game& game) const;
     /// Opens `url` in openSU's browser for `run`; false with `failure` when it cannot.
     [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
                                    std::string& failure);
@@ -654,12 +659,12 @@ class ShellApp final {
     FrameTiming frameTiming_;
     /// What the keyboard types into the game with; opened the first time it is asked for.
     std::unique_ptr<GameTyping> gameTyping_;
-    /// The gyro mouse of the game in front, and the game its buttons are bound for (empty to bind
+    /// The pads as the mouse of the game in front, and the game it is bound for (empty to bind
     /// again, as after the mappings change).
-    input::GyroPointer gyroPointer_;
-    std::string gyroGame_;
-    /// The stage's mouse the gyro moves; opened the first time it moves in a game.
-    std::unique_ptr<GameMouse> gameMouse_;
+    PadMouse padMouse_{shell_.chords(), [this] {
+                           return openGameMouse(gameDisplay_);
+                       }};
+    std::string padMouseGame_;
     /// The window the stage puts in front: the browser's, else the chosen game's or its picked one.
     std::unique_ptr<StageFront> stageFront_{openStageFront(gameDisplay_, [this] {
         return launches_.processes();
@@ -968,7 +973,7 @@ class ShellApp final {
                              },
                              [this] {
                                  settingsScreen_.refresh();
-                                 gyroGame_.clear();
+                                 padMouseGame_.clear();
                                  // The game in front plays the saved mapping at once, not at its
                                  // next launch.
                                  padsGame_.clear();
@@ -990,6 +995,9 @@ class ShellApp final {
                              },
                              [this]() -> const library::Game* {
                                  return launches_.running() ? &launches_.front() : nullptr;
+                             },
+                             [this] {
+                                 return movesGameMouse(hostsGames_);
                              }},
         backButtons_};
     /// Copy saves over the details page; its backups under the state dir.
@@ -2438,8 +2446,6 @@ class ShellApp final {
     bool stagePictureRefused_{false};
     /// The keyboard and mouse could not reach the stage in this game.
     bool stageInputRefused_{false};
-    /// The gyro mouse could not reach the stage in this game.
-    bool gameMouseRefused_{false};
     /// Whether the pointer drove the shell last frame, so leaving is said once.
     bool pointerIn_{false};
     /// Whether the primary button or a finger is down.

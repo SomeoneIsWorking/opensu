@@ -34,12 +34,22 @@ std::vector<std::uint16_t> keyCodes(const Combo& /*combo*/) {
 }
 #endif
 
+/// Why a mouse cannot move at `speed` percent, or empty.
+std::string speedRefusal(int speed) {
+    return speed >= slowestMouse && speed <= fastestMouse
+               ? std::string{}
+               : "the mouse's speed runs from " + std::to_string(slowestMouse) + "% to " +
+                     std::to_string(fastestMouse) + "%";
+}
+
 /// Why `output` cannot be kept, or empty.
 std::string refusal(const GyroMouse& output) {
-    return output.speed >= slowestGyroMouse && output.speed <= fastestGyroMouse
-               ? std::string{}
-               : "the gyro mouse's speed runs from " + std::to_string(slowestGyroMouse) + "% to " +
-                     std::to_string(fastestGyroMouse) + "%";
+    return speedRefusal(output.speed);
+}
+
+/// A mouse button is never refused.
+std::string refusal(MouseButton /*button*/) {
+    return {};
 }
 
 /// Why `output` cannot be sent, or empty.
@@ -74,12 +84,56 @@ std::string describe(const GyroMouse& output) {
     return "Gyro mouse, " + std::to_string(output.speed) + "%";
 }
 
+std::string_view spelling(MouseButton button) noexcept {
+    switch (button) {
+    case MouseButton::Left:
+        return "left";
+    case MouseButton::Right:
+        return "right";
+    case MouseButton::Middle:
+        return "middle";
+    }
+    return {};
+}
+
+std::optional<MouseButton> mouseButtonNamed(std::string_view text) noexcept {
+    for (const MouseButton button : mouseButtons) {
+        if (spelling(button) == text) {
+            return button;
+        }
+    }
+    return std::nullopt;
+}
+
+std::string describe(MouseButton button) {
+    switch (button) {
+    case MouseButton::Left:
+        return "Left click";
+    case MouseButton::Right:
+        return "Right click";
+    case MouseButton::Middle:
+        return "Middle click";
+    }
+    return {};
+}
+
+std::string describe(const StickMouse& output) {
+    return "Mouse, " + std::to_string(output.speed) + "%";
+}
+
+std::string stickLabel(gamepad::Stick stick) {
+    return stick == gamepad::Stick::Left ? "Left stick" : "Right stick";
+}
+
 std::string describe(const ButtonOutput& output) {
     if (const auto* combo = std::get_if<Combo>(&output)) {
         return describe(*combo) + " key";
     }
     if (const auto* gyro = std::get_if<GyroMouse>(&output)) {
         return describe(*gyro);
+    }
+    if (const auto* click = std::get_if<MouseButton>(&output)) {
+        return describe(*click);
     }
     return describe(std::get<PadOutput>(output));
 }
@@ -114,6 +168,31 @@ std::map<Button, GyroMouse> ButtonMap::gyroMice() const {
     return mice;
 }
 
+std::map<Button, MouseButton> ButtonMap::clicks() const {
+    std::map<Button, MouseButton> clicks;
+    for (const auto& [button, output] : buttons_) {
+        if (const auto* click = std::get_if<MouseButton>(&output)) {
+            clicks.emplace(button, *click);
+        }
+    }
+    return clicks;
+}
+
+StickOutput ButtonMap::stick(gamepad::Stick stick) const {
+    const auto found = sticks_.find(stick);
+    return found == sticks_.end() ? StickOutput{} : found->second;
+}
+
+std::map<gamepad::Stick, StickMouse> ButtonMap::stickMice() const {
+    std::map<gamepad::Stick, StickMouse> mice;
+    for (const auto& [stick, output] : sticks_) {
+        if (output) {
+            mice.emplace(stick, *output);
+        }
+    }
+    return mice;
+}
+
 const ChordOutput* ButtonMap::chord(const PadChord& chord) const {
     const auto found = std::ranges::find(chords_, chord, &ChordMapping::chord);
     return found == chords_.end() ? nullptr : &found->output;
@@ -137,6 +216,20 @@ std::string ButtonMap::setButton(Button button, ButtonOutput output) {
 
 void ButtonMap::clearButton(Button button) {
     buttons_.erase(button);
+}
+
+std::string ButtonMap::setStick(gamepad::Stick stick, StickOutput output) {
+    if (output) {
+        if (std::string refused = speedRefusal(output->speed); !refused.empty()) {
+            return refused;
+        }
+    }
+    sticks_.insert_or_assign(stick, output);
+    return {};
+}
+
+void ButtonMap::clearStick(gamepad::Stick stick) {
+    sticks_.erase(stick);
 }
 
 std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
@@ -178,6 +271,9 @@ void ButtonMap::overlay(const ButtonMap& over) {
     for (const auto& [button, output] : over.buttons_) {
         buttons_.insert_or_assign(button, output);
     }
+    for (const auto& [stick, output] : over.sticks_) {
+        sticks_.insert_or_assign(stick, output);
+    }
     for (const ChordMapping& mapping : over.chords_) {
         const auto found = std::ranges::find(chords_, mapping.chord, &ChordMapping::chord);
         if (found != chords_.end()) {
@@ -194,17 +290,30 @@ void ButtonMap::dropBlocks() {
     });
 }
 
+void ButtonMap::dropMouse() {
+    std::erase_if(buttons_, [](const auto& entry) {
+        return std::holds_alternative<MouseButton>(entry.second);
+    });
+    std::erase_if(sticks_, [](const auto& entry) {
+        return entry.second.has_value();
+    });
+}
+
 gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
     gamepad::ForwardMap forward;
     for (const auto& [button, output] : map.buttons()) {
         if (const auto* combo = std::get_if<Combo>(&output)) {
             forward.buttons[button] = {};
             forward.keys[button] = keyCodes(*combo);
-        } else if (std::holds_alternative<GyroMouse>(output)) {
+        } else if (std::holds_alternative<GyroMouse>(output) ||
+                   std::holds_alternative<MouseButton>(output)) {
             forward.buttons[button] = {};
         } else {
             forward.buttons[button] = std::get<PadOutput>(output);
         }
+    }
+    for (const auto& [stick, mouse] : map.stickMice()) {
+        forward.stilled.insert(stick);
     }
     for (const ChordMapping& mapping : map.chords()) {
         if (shell.actionFor(mapping.chord)) {

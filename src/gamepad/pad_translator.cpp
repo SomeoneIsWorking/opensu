@@ -127,14 +127,21 @@ void PadTranslator::setChords(ChordTriggers chords) {
     applyTriggers();
 }
 
-void PadTranslator::setForwardMap(ForwardMap map) {
+std::vector<PadEvent> PadTranslator::setForwardMap(ForwardMap map) {
     map_ = std::move(map);
     chordHeld_.clear();
     chordKeysHeld_.clear();
     applyTriggers();
-    // The state follows the new map; the virtual pad takes it up on its next resume.
-    std::vector<PadEvent> unsent;
-    syncOutputs({padButtons.begin(), padButtons.end()}, unsent);
+    std::vector<PadEvent> changes;
+    syncOutputs({padButtons.begin(), padButtons.end()}, changes);
+    forwardSticks(changes);
+    std::erase_if(changes, [](const PadEvent& change) {
+        return change.type == EV_KEY && change.value != 0;
+    });
+    if (!changes.empty()) {
+        changes.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
+    }
+    return changes;
 }
 
 void PadTranslator::applyTriggers() {
@@ -212,7 +219,7 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             if (sticksJoined_) {
                 forwardSticks(forward);
             } else {
-                forwardAxis(in.code, value, forward);
+                forwardStick(in.code, value, forward);
             }
             stickControls(in, edges);
         } else if (in.code == ABS_Z || in.code == ABS_RZ || in.code == ABS_BRAKE ||
@@ -547,10 +554,16 @@ Sticks PadTranslator::correctedSticks() const {
 
 void PadTranslator::forwardSticks(std::vector<PadEvent>& forward) {
     const Sticks sticks = correctedSticks();
-    forwardAxis(ABS_X, sticks.leftX, forward);
-    forwardAxis(ABS_Y, sticks.leftY, forward);
-    forwardAxis(ABS_RX, sticks.rightX, forward);
-    forwardAxis(ABS_RY, sticks.rightY, forward);
+    forwardStick(ABS_X, sticks.leftX, forward);
+    forwardStick(ABS_Y, sticks.leftY, forward);
+    forwardStick(ABS_RX, sticks.rightX, forward);
+    forwardStick(ABS_RY, sticks.rightY, forward);
+}
+
+void PadTranslator::forwardStick(std::uint16_t code, std::int32_t value,
+                                 std::vector<PadEvent>& forward) {
+    const Stick stick = code == ABS_X || code == ABS_Y ? Stick::Left : Stick::Right;
+    forwardAxis(code, map_.stilled.contains(stick) ? 0 : value, forward);
 }
 
 void PadTranslator::control(Button button, bool pressed, std::vector<Event>& controls) {

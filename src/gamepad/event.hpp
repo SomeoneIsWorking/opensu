@@ -2,7 +2,9 @@
 // device.
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -48,6 +50,15 @@ enum class Button : std::uint8_t {
 [[nodiscard]] std::string_view name(Button button);
 /// The control spelled `text`, or `None` for another spelling.
 [[nodiscard]] Button buttonNamed(std::string_view text) noexcept;
+
+/// One of a pad's two sticks, as a mapping takes it.
+enum class Stick : std::uint8_t { Left, Right };
+inline constexpr std::array bothSticks{Stick::Left, Stick::Right};
+
+/// The stick's spelling in the settings file: "left" or "right".
+[[nodiscard]] std::string_view name(Stick stick) noexcept;
+/// The stick spelled `text`, or nothing for another spelling.
+[[nodiscard]] std::optional<Stick> stickNamed(std::string_view text) noexcept;
 
 /// The prompt glyph for a control, as the reference labels its buttons.
 [[nodiscard]] std::string_view prompt(Button button);

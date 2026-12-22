@@ -1,7 +1,7 @@
 ---
 id: 400
 title: The left stick as the mouse, for mouse games and setup windows
-status: planned
+status: in-progress
 created: 2026-12-22
 ---
 
@@ -11,10 +11,17 @@ Asked for 2026-12-22 (Fedora): a game made for the mouse, such as Bloons TD 6, c
 stick can be mapped to the mouse. The same is wanted in setup windows like Flashback's "Flashback Configuration": the
 left stick moves the pointer and R1 clicks.
 
-## Today
+## Progress
 
-A game's mapping sends pad buttons, a key, or the gyro as the mouse while a button is held (`input::GyroMouse`,
-`GyroPointer`). No stick moves the mouse.
+Written 2026-12-22, not yet shown in the product:
+
+- A stick as the mouse, with a speed, and a button as a mouse button (`input::StickMouse`, `input::MouseButton`): kept
+  in `mappings.json`, layered like any output, picked on the mapping card (a stick from L3's or R3's panel, a click from
+  the picker's Mouse tab) and played by `app::PadMouse`, which the gyro mouse now goes through as well. A chord cannot
+  be a mouse button. Remote play carries neither: the stick and the buttons stay themselves for the host.
+
+To check in a game on the stage: the stage's picture holds no cursor, so the shell draws an arrow where the stick
+points while the game shows its cursor. A game that hides its cursor gets motion alone.
 
 ## Design
 

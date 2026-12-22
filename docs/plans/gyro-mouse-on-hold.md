@@ -47,7 +47,7 @@ How it moves the mouse:
   has the controls, the turn moves the mouse: yaw to the left moves it left, the top tilted toward
   the player moves it up, at the button's speed, parts of a count kept while it is held.
 - The motion goes to the game's Gamescope as relative pointer motion through its input emulation
-  (`app::GameMouse`, libei client `opensu-gyro-mouse`), as remote play's pointer does, so a game's
+  (`app::GameMouse`, libei client `gamescope-picture-pointer`), as remote play's pointer does, so a game's
   pointer lock keeps it.
 - A pad without a gyro moves nothing, and the card says so when no controller connected has one.
 - `/mapping/pick` picks a tile by its label (`button.r4 > Mouse > Gyro as mouse while held`).

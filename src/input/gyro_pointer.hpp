@@ -16,16 +16,9 @@
 #include "button_map.hpp"
 #include "gamepad/event.hpp"
 #include "gamepad/motion_turn.hpp"
+#include "mouse_nudge.hpp"
 
 namespace opensu::input {
-
-/// Mouse motion in counts, right and down positive.
-struct MouseNudge {
-    int dx{0};
-    int dy{0};
-
-    bool operator==(const MouseNudge&) const = default;
-};
 
 /// The counts `turn` moves the mouse at `speed` percent, before rounding.
 [[nodiscard]] std::pair<double, double> gyroCounts(const gamepad::Turn& turn, int speed) noexcept;
@@ -55,9 +48,7 @@ class GyroPointer {
     std::map<gamepad::Button, GyroMouse> mice_;
     /// The pads and the aiming buttons each holds.
     std::set<std::pair<std::string, gamepad::Button>> held_;
-    /// The part of a count not yet sent.
-    double restX_{0.0};
-    double restY_{0.0};
+    NudgeSum sum_;
 };
 
 } // namespace opensu::input

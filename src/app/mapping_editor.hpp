@@ -8,7 +8,8 @@
 // override of its own that turns it off at that level; Remove override takes the level's own away,
 // so the level under it applies again. A button's or chord's output is picked
 // from the page's tabbed tiles (`MappingOffer`); a chord is added by holding a button and pressing
-// another (`ChordCapture`), then picking what it does. While Steam Input has a game, its mapping is
+// another (`ChordCapture`), then picking what it does. A stick is set from its click's panel (L3's
+// or R3's): itself or the mouse. While Steam Input has a game, its mapping is
 // refused and the page says why. The same page sets the global chords, the shell's own, active
 // whatever game or level (`openGuideChords`): the chord button they start from (Guide, another,
 // or none), and each board chip is the held button (the chord button unless another is chosen)
@@ -64,6 +65,8 @@ class MappingEditor {
         /// The game being played, whose levels the Button mapping row opens over; none out of a
         /// game, or unset.
         std::function<const library::Game*()> playing{};
+        /// Whether a game's mouse can be moved here (`movesGameMouse`); unset counts as yes.
+        std::function<bool()> mouse{};
     };
 
     /// `shell` is the shortcut table, whose chords a game chord may not take, and `shellChords`
@@ -93,9 +96,9 @@ class MappingEditor {
     /// Opens the page on the Guide chords, the shell's own.
     void openGuideChords();
     /// Acts on the item `id` as A on it does: its picker, or a button's bindings panel; a row of
-    /// the focused button's panel (`<kind>:button.up`, `<kind>:chord.start.up`, `<kind>:withChord`,
-    /// `kind` being global, system, emulator or game) acts at that level. False when the page is
-    /// closed or has no such item or row.
+    /// the focused button's panel (`<kind>:button.up`, `<kind>:stick.left`,
+    /// `<kind>:chord.start.up`, `<kind>:withChord`, `kind` being global, system, emulator or game)
+    /// acts at that level. False when the page is closed or has no such item or row.
     bool runItem(std::string_view id);
     void close();
     [[nodiscard]] bool active() const noexcept {
@@ -176,7 +179,7 @@ class MappingEditor {
     /// Clear for each level that sets anything.
     [[nodiscard]] std::vector<ui::MappingItem> items() const;
     /// `button`'s bindings panel: a heading per level, the most specific first, with the button's
-    /// output there, each chord it is in there, and Chord.
+    /// output there, its stick there for L3 and R3, each chord it is in there, and Chord.
     [[nodiscard]] std::vector<ui::MappingItem> panelRows(gamepad::Button button) const;
     /// Puts the focused board button's bindings in the panel.
     void showPanel();
@@ -194,11 +197,16 @@ class MappingEditor {
     void runGuideChordItem(const ui::MappingItem& item);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
+    /// Puts up what `stick` can do.
+    void pickStick(gamepad::Stick stick);
     /// The gyro mouse's speed as the mapping shown has it: its first gyro mouse button's, else
     /// 100%.
     [[nodiscard]] int gyroSpeed() const;
     /// What the page adds about the gyro mouse when no controller connected has a gyro.
     [[nodiscard]] std::string gyroCaveat() const;
+    /// What the page adds about a stick or button that is the mouse where no game's mouse can be
+    /// moved.
+    [[nodiscard]] std::string mouseCaveat() const;
     /// Puts up what `chord` can do, with Remove when the mapping has it.
     void pickChord(const input::PadChord& chord);
     /// Puts up the action a Guide chord can perform, with Remove when the shell has it.
@@ -224,9 +232,10 @@ class MappingEditor {
     /// What the page edits while it is open.
     Target target_;
     ChordCapture capture_;
-    /// What the picker up picks for: a button, a chord, the Guide chords' held button, or the
-    /// game's Steam Input.
-    std::variant<std::monostate, gamepad::Button, input::PadChord, Held, ChordButtonPick, Speed>
+    /// What the picker up picks for: a button, a stick, a chord, the Guide chords' held button, or
+    /// the game's Steam Input.
+    std::variant<std::monostate, gamepad::Button, gamepad::Stick, input::PadChord, Held,
+                 ChordButtonPick, Speed>
         picking_;
     bool pickingSteam_{false};
     MappingOffer offer_;

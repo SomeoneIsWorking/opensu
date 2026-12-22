@@ -305,5 +305,15 @@ first), kept with the mapping per game, per emulator or for every game. The mous
 while the game has the controls (no menu over it), inside openSU's Gamescope on Linux. A
 controller without a gyro moves nothing, and the card says so when none connected has one.
 
+A stick can be the game's mouse, for a game made for one. On the card, the panel of L3 (the left
+stick's press) has the left stick under each level, and R3's the right one: A on it picks the stick
+itself or the mouse, from 25% to 400%. The game then gets no stick from it. A small tilt moves the
+mouse slowly and a full one fast. Where the game shows a cursor openSU draws an arrow at it; a game
+that hides its cursor, as one that looks around with the mouse does, gets the motion alone. A
+button can be the mouse's left, right or middle button, on the picker's Mouse tab, but a chord
+cannot. Both are kept per game, per emulator or for every game like any output, and work inside
+openSU's Gamescope on Linux; elsewhere, and in a game played from another device, the stick and
+the buttons stay themselves.
+
 On Linux a mapping reaches any game through openSU's virtual pads. On Windows, macOS and Android
 mappings apply to the libretro cores' games only, inside the runner.

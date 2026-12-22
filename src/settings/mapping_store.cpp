@@ -41,6 +41,10 @@ constexpr const char* actionKey = "action";
 constexpr const char* keyKey = "key";
 constexpr const char* gyroMouseKey = "gyroMouse";
 constexpr const char* speedKey = "speed";
+constexpr const char* mouseKey = "mouse";
+constexpr const char* sticksKey = "sticks";
+/// A stick set to itself, over the mouse a layer under it makes it.
+constexpr const char* stickItself = "stick";
 
 json buttonsJson(const input::PadOutput& output) {
     json list = json::array();
@@ -58,6 +62,8 @@ json mapJson(const input::ButtonMap& map) {
             kept = json{{keyKey, input::describe(*combo)}};
         } else if (const auto* gyro = std::get_if<input::GyroMouse>(&output)) {
             kept = json{{gyroMouseKey, json{{speedKey, gyro->speed}}}};
+        } else if (const auto* click = std::get_if<input::MouseButton>(&output)) {
+            kept = json{{mouseKey, std::string{input::spelling(*click)}}};
         } else {
             kept = buttonsJson(std::get<input::PadOutput>(output));
         }
@@ -75,7 +81,12 @@ json mapJson(const input::ButtonMap& map) {
         }
         chords.push_back(std::move(chord));
     }
-    return json{{buttonsKey, std::move(buttons)}, {chordsKey, std::move(chords)}};
+    json kept{{buttonsKey, std::move(buttons)}, {chordsKey, std::move(chords)}};
+    for (const auto& [stick, output] : map.sticks()) {
+        kept[sticksKey][std::string{gamepad::name(stick)}] =
+            output ? json{{mouseKey, json{{speedKey, output->speed}}}} : json(stickItself);
+    }
+    return kept;
 }
 
 /// Reads one mapping, each entry on its own: a damaged one is reported and left out.
@@ -102,12 +113,13 @@ class MapReader {
             if (button == Button::None || !sends) {
                 warn("button " + name +
                      (button == Button::None ? " is not a button"
-                                             : " does not send a list of buttons, a key or the "
-                                               "gyro mouse"));
+                                             : " does not send a list of buttons, a key, a mouse "
+                                               "button or the gyro mouse"));
                 continue;
             }
             keep(map.setButton(button, *sends), "button " + name);
         }
+        readSticks(value.value(sticksKey, json::object()), map);
         const json chords = value.value(chordsKey, json::array());
         for (const json& chord : chords.is_array() ? chords : json::array()) {
             readChord(chord, map);
@@ -125,25 +137,61 @@ class MapReader {
     [[nodiscard]] static std::optional<input::ButtonOutput> buttonOutput(const json& value) {
         if (value.is_object()) {
             if (const auto gyro = value.find(gyroMouseKey); gyro != value.end()) {
-                return gyroMouse(*gyro);
+                const std::optional<int> speed = speedOf(*gyro);
+                return speed ? std::optional<input::ButtonOutput>{input::GyroMouse{*speed}}
+                             : std::nullopt;
+            }
+            if (const auto mouse = value.find(mouseKey); mouse != value.end()) {
+                const std::optional<input::MouseButton> click =
+                    mouse->is_string() ? input::mouseButtonNamed(mouse->get<std::string>())
+                                       : std::nullopt;
+                return click ? std::optional<input::ButtonOutput>{*click} : std::nullopt;
             }
             return combo(value);
         }
         return padOutput(value);
     }
 
-    [[nodiscard]] static std::optional<input::ButtonOutput> gyroMouse(const json& value) {
+    /// The speed of the mouse `value` describes, 100 percent when it names none; nothing when
+    /// damaged.
+    [[nodiscard]] static std::optional<int> speedOf(const json& value) {
         if (!value.is_object()) {
             return std::nullopt;
         }
         const auto speed = value.find(speedKey);
         if (speed == value.end()) {
-            return input::GyroMouse{};
+            return 100;
         }
         if (!speed->is_number_integer()) {
             return std::nullopt;
         }
-        return input::GyroMouse{speed->get<int>()};
+        return speed->get<int>();
+    }
+
+    void readSticks(const json& sticks, input::ButtonMap& map) const {
+        if (!sticks.is_object()) {
+            warn("sticks not an object");
+            return;
+        }
+        for (const auto& [name, output] : sticks.items()) {
+            const std::optional<gamepad::Stick> stick = gamepad::stickNamed(name);
+            if (!stick) {
+                warn("stick " + name + " is not a stick");
+                continue;
+            }
+            if (output == stickItself) {
+                keep(map.setStick(*stick, std::nullopt), "stick " + name);
+                continue;
+            }
+            const std::optional<int> speed = output.is_object() && output.contains(mouseKey)
+                                                 ? speedOf(output[mouseKey])
+                                                 : std::nullopt;
+            if (!speed) {
+                warn("stick " + name + " is neither itself nor the mouse");
+                continue;
+            }
+            keep(map.setStick(*stick, input::StickMouse{*speed}), "stick " + name);
+        }
     }
 
     [[nodiscard]] static std::optional<input::PadOutput> padOutput(const json& value) {

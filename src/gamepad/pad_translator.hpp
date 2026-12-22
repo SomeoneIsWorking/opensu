@@ -113,8 +113,9 @@ class PadTranslator {
         return forwarding_;
     }
     /// What the virtual pad sends for each button and game chord from now on. The game chords are
-    /// kept from the virtual pad as `setChords`'s are.
-    void setForwardMap(ForwardMap map);
+    /// kept from the virtual pad as `setChords`'s are. Returns what a virtual pad in use gets at
+    /// once: the buttons let go and the axes moved; a button the map adds waits for its next press.
+    std::vector<PadEvent> setForwardMap(ForwardMap map);
 
     /// The pad's measured axes, applied before everything else, and the trigger's pull, which
     /// turns on the hall-effect correction (`HallTerms`); empty reads them as reported.
@@ -144,6 +145,8 @@ class PadTranslator {
   private:
     void forwardKey(std::uint16_t code, std::int32_t value, std::vector<PadEvent>& forward);
     void forwardAxis(std::uint16_t code, std::int32_t value, std::vector<PadEvent>& forward);
+    /// Gives the virtual pad stick axis `code`, centred when the map stills its stick.
+    void forwardStick(std::uint16_t code, std::int32_t value, std::vector<PadEvent>& forward);
     /// Gives the virtual pad the sticks as `correctedSticks` reads them.
     void forwardSticks(std::vector<PadEvent>& forward);
     /// The sticks as the virtual pad and a remote host get them: through the hall correction in

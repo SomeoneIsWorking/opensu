@@ -1,13 +1,13 @@
-// game_mouse — the game's mouse moved by openSU, for the gyro mouse (`input::GyroPointer`,
-// docs/plans/gyro-mouse-on-hold.md): inside Gamescope on Linux, relative motion of Gamescope's own
-// pointer through its input emulation (`session::EiInput`), which reaches the window it focused and
-// keeps a game's pointer lock; elsewhere there is none (`game_mouse_none.cpp`). Motion made before
-// Gamescope hands over its device is dropped.
+// game_mouse — the game's mouse moved and clicked by openSU, for the pads (`PadMouse`): inside
+// Gamescope on Linux, Gamescope's own pointer through its input emulation (`session::EiInput`),
+// which reaches the window it focused; relative motion keeps a game's pointer lock. Elsewhere there
+// is none (`game_mouse_none.cpp`). What is made before Gamescope hands over its device is dropped.
 #pragma once
 
 #include <memory>
 
 #include "display/game_display.hpp"
+#include "input/button_map.hpp"
 
 namespace opensu::app {
 
@@ -22,6 +22,14 @@ class GameMouse {
 
     /// Moves the mouse by `dx`, `dy` counts, right and down positive.
     virtual void nudge(int dx, int dy) = 0;
+    /// Puts the mouse at `x`, `y` across and down the stage's picture, each 0 to 1.
+    virtual void point(double x, double y) = 0;
+    /// Presses or lets go of `button`.
+    virtual void press(input::MouseButton button, bool down) = 0;
+    /// Whether the mouse can be moved yet.
+    [[nodiscard]] virtual bool ready() = 0;
+    /// Whether the game hides its cursor, as one that reads only motion does.
+    [[nodiscard]] virtual bool hidesCursor() = 0;
 };
 
 /// Whether openSU can move the mouse of the games on its Gamescope here.

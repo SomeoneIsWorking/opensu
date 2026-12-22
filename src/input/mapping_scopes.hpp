@@ -1,5 +1,5 @@
 // mapping_scopes — every button mapping the player keeps, one per setting layer
-// (`settings::Layer`), and what applies to a game: like any layered setting, each button and each
+// (`settings::Layer`), and what applies to a game: like any layered setting, each button, stick and
 // chord comes from the first of the game's own layer, its emulator's (every game an emulator runs
 // shares that one), its system's and the global one that sets it, else the button sends itself.
 // Also the Steam Input switch, global and per game: while Steam Input has a game, no mapping
@@ -31,6 +31,9 @@ class MappingScopes {
     /// The first of `levels` that sets `button`, or nothing when it sends itself.
     [[nodiscard]] std::optional<settings::Layer> sourceOf(std::span<const settings::Layer> levels,
                                                           gamepad::Button button) const;
+    /// The first of `levels` that sets `stick`, or nothing when it is itself.
+    [[nodiscard]] std::optional<settings::Layer> sourceOf(std::span<const settings::Layer> levels,
+                                                          gamepad::Stick stick) const;
     /// The first of `levels` that keeps `chord`, or nothing.
     [[nodiscard]] std::optional<settings::Layer> sourceOf(std::span<const settings::Layer> levels,
                                                           const PadChord& chord) const;

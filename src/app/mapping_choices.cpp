@@ -80,6 +80,12 @@ ui::MappingChoice tileOf(const MappingChoiceValue& value, std::size_t tab, std::
                 tile.wide = true;
             } else if constexpr (std::is_same_v<Value, SpeedChoice>) {
                 tile.label = std::to_string(choice.speed) + "%";
+            } else if constexpr (std::is_same_v<Value, StickChoice>) {
+                tile.label =
+                    choice.output ? input::describe(*choice.output) : std::string{stickTile};
+                tile.wide = !choice.output;
+            } else if constexpr (std::is_same_v<Value, input::MouseButton>) {
+                tile.label = input::describe(choice);
             } else if constexpr (std::is_same_v<Value, input::Action>) {
                 tile.label = std::string{input::label(choice)};
                 tile.wide = tile.label.size() > longLabel;
@@ -102,6 +108,9 @@ MappingChoiceValue choiceOf(const input::ButtonOutput& output) {
     }
     if (const auto* combo = std::get_if<input::Combo>(&output)) {
         return *combo;
+    }
+    if (const auto* click = std::get_if<input::MouseButton>(&output)) {
+        return *click;
     }
     return std::get<input::PadOutput>(output);
 }
@@ -184,7 +193,24 @@ MappingOffer MappingOffer::forButton(bool removable) {
     offer.add(input::PadOutput{Button::Select, Button::Start}, pad, buttonGroups);
     offer.addKeys(offer.addTab(keyboardTab));
     offer.addShortcuts(offer.addTab(shortcutsTab));
-    offer.add(GyroChoice{}, offer.addTab(mouseTab), 0);
+    const std::size_t mouse = offer.addTab(mouseTab);
+    for (const input::MouseButton button : input::mouseButtons) {
+        offer.add(button, mouse, 0);
+    }
+    offer.add(GyroChoice{}, mouse, 1);
+    if (removable) {
+        offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
+    }
+    return offer;
+}
+
+MappingOffer MappingOffer::forStick(bool removable) {
+    MappingOffer offer;
+    const std::size_t tab = offer.addTab(stickTab);
+    offer.add(StickChoice{}, tab, 0);
+    for (const int speed : input::mouseSpeeds) {
+        offer.add(StickChoice{input::StickMouse{speed}}, tab, 1);
+    }
     if (removable) {
         offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
     }
@@ -194,7 +220,7 @@ MappingOffer MappingOffer::forButton(bool removable) {
 MappingOffer MappingOffer::forGyroSpeed() {
     MappingOffer offer;
     const std::size_t tab = offer.addTab(speedTab);
-    for (const int speed : input::gyroMouseSpeeds) {
+    for (const int speed : input::mouseSpeeds) {
         offer.add(SpeedChoice{speed}, tab, 0);
     }
     return offer;

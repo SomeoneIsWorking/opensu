@@ -836,12 +836,8 @@ void ShellApp::typeIntoField(const input::TextInput& typed) {
 
 void ShellApp::handlePads() {
     std::vector<gamepad::Event> taken = pads_->takeEvents();
-    // The gyro mouse's button is held in the game, where the shell is admitted none of them.
-    const bool aimed = gyroPointer_.aiming();
-    gyroPointer_.feed(taken);
-    if (gyroPointer_.aiming() != aimed) {
-        lucent::info("pads", "the gyro mouse {}", aimed ? "stops aiming" : "aims");
-    }
+    // The mouse's buttons are held in the game, where the shell is admitted none of them.
+    padMouse_.feed(taken, std::chrono::steady_clock::now());
     const std::vector<gamepad::Event> events = padOwner_.admit(std::move(taken));
     for (const gamepad::Event& event : events) {
         shell_.inputDevice().notePad(event);
@@ -869,7 +865,8 @@ void ShellApp::handlePointer() {
         pointer(window_->pointer());
     }
     // A controller in use hides the pointer until the mouse moves or a finger lands.
-    window_->showPointer(shell_.inputDevice().current() != input::Device::Pad);
+    window_->showPointer(shell_.inputDevice().current() != input::Device::Pad &&
+                         !padMouse_.pointer());
     const bool remote = remoteHasControls();
     // Read again each time the game has the controls back, so a change in the Guide applies.
     if (remote && !remoteTouchShow_) {
@@ -924,6 +921,10 @@ void ShellApp::pointer(const PointerFrame& frame) {
         hostedInput_->pointer(frame, window_->size(), stageLocksPointer() && !frame.touch);
         if (browserPad_ && (frame.delta.x != 0.0F || frame.delta.y != 0.0F)) {
             browserPad_->yield();
+        }
+        if (frame.point && (frame.delta.x != 0.0F || frame.delta.y != 0.0F)) {
+            padMouse_.yield(frame.point->x / static_cast<float>(window_->size().width),
+                            frame.point->y / static_cast<float>(window_->size().height));
         }
         return;
     }
@@ -1160,9 +1161,12 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             busyHost_.ask(*busy, game, request);
             return false;
         }
+        // The host has no mouse for these pads, so what is the mouse stays itself.
+        input::ButtonMap map = mappings_.forGame(game);
+        map.dropMouse();
         remotePlay_.start(
             game,
-            stream::wire::PadMapping{.map = padOwner_.forwarding(mappings_.forGame(game)),
+            stream::wire::PadMapping{.map = padOwner_.forwarding(map),
                                      .holdDelay = input::holdDelay},
             window_->importsDmabuf() ? stream::PictureMemory::Dmabuf : stream::PictureMemory::Cpu,
             stream::PictureSize{.width = window_->size().width, .height = window_->size().height},
@@ -1303,7 +1307,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         wiiRemoteSettings_.realRemotes() && device::findWiiRemotes(hidPlaces_).present());
     // A Wii game on real remotes plays them itself: openSU lets them go for it.
     gamepad::HeldPads held = padOwner_.hold(
-        mappings_.forGame(game),
+        playedMap(game),
         setup && setup->realWiiRemotes ? gamepad::WiiRemoteHold::ToGame
                                        : gamepad::WiiRemoteHold::AsPads,
         library::startsThroughSteam(game) ? gamepad::KeptPads::Read : gamepad::KeptPads::Unseen);
@@ -1443,8 +1447,16 @@ void ShellApp::padsFollowFront() {
         return;
     }
     padsGame_ = front.id;
-    padOwner_.playWith(mappings_.forGame(front));
+    padOwner_.playWith(playedMap(front));
     lucent::info("pads", "the pads play with {}'s mapping", front.title);
+}
+
+input::ButtonMap ShellApp::playedMap(const library::Game& game) const {
+    input::ButtonMap map = mappings_.forGame(game);
+    if (!movesGameMouse(hostsGames_)) {
+        map.dropMouse();
+    }
+    return map;
 }
 
 const library::Game& ShellApp::gamePlaying() const {
@@ -2351,7 +2363,10 @@ void ShellApp::serviceWebBrowser() {
     } else if (browserPad_) {
         browserPad_->follow(std::chrono::steady_clock::now());
     }
-    const auto pointer = browserPad_ ? browserPad_->pointer() : std::nullopt;
+}
+
+void ShellApp::showPadPointer() {
+    const auto pointer = browserPad_ ? browserPad_->pointer() : padMouse_.pointer();
     shell_.setPicturePointer(pointer ? std::optional{ui::Point{pointer->first, pointer->second}}
                                      : std::nullopt);
 }
@@ -2376,44 +2391,26 @@ void ShellApp::sendStageInput() {
     }
 }
 
-void ShellApp::aimWithGyro() {
+void ShellApp::followPadMouse() {
     // Taken every frame, so a hold starts from the turn since its own press.
-    const std::map<std::string, gamepad::Turn> turns = pads_->takeTurns();
+    PadMouse::Pads pads{.turns = pads_->takeTurns(), .axes = {}};
     if (!launches_.running() || remotePlay_.streaming()) {
-        gyroGame_.clear();
-        gyroPointer_.bind({});
-        gameMouse_.reset();
-        gameMouseRefused_ = false;
+        padMouseGame_.clear();
+        padMouse_.end();
         return;
     }
     const library::Game& front = launches_.front();
-    if (front.id != gyroGame_) {
-        gyroGame_ = front.id;
-        gyroPointer_.bind(mappings_.forGame(front).gyroMice());
+    if (front.id != padMouseGame_) {
+        padMouseGame_ = front.id;
+        padMouse_.play(playedMap(front));
     }
-    if (!gyroPointer_.bound() || !movesGameMouse(hostsGames_)) {
+    if (!padMouse_.bound() || !movesGameMouse(hostsGames_)) {
         return;
     }
     const bool controls = shell_.inGame() && !guideMenu_.isOpen() && !menusBlocked() &&
                           !shell_.screens().navigator().active();
-    if (!controls) {
-        gyroPointer_.release();
-        return;
-    }
-    const input::MouseNudge nudge = gyroPointer_.move(turns);
-    if (nudge == input::MouseNudge{} || gameMouseRefused_) {
-        return;
-    }
-    if (!gameMouse_) {
-        try {
-            gameMouse_ = openGameMouse(gameDisplay_);
-        } catch (const std::runtime_error& refused) {
-            lucent::error("pads", "the gyro mouse cannot reach the game: {}", refused.what());
-            gameMouseRefused_ = true;
-            return;
-        }
-    }
-    gameMouse_->nudge(nudge.dx, nudge.dy);
+    pads.axes = pads_->axes();
+    padMouse_.follow(controls, pads, window_->size(), std::chrono::steady_clock::now());
 }
 
 std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
@@ -2669,7 +2666,7 @@ int ShellApp::run() {
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),
                          display::takesPads(gameScreen_.mode()), window_->hasFocus());
         handlePads();
-        aimWithGyro();
+        followPadMouse();
         handleKeyboard();
         handlePointer();
         handleGameKeys();
@@ -2703,6 +2700,7 @@ int ShellApp::run() {
         sendRemoteInput();
         sendStageInput();
         serviceWebBrowser();
+        showPadPointer();
         serviceRequests();
         serviceCatalog();
         servicePlay();

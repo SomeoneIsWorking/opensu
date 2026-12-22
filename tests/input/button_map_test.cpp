@@ -3,6 +3,7 @@
 // the global one, none while Steam Input has it.
 #include "input/button_map.hpp"
 
+#include <array>
 #include <cstdio>
 
 #if defined(__linux__)
@@ -18,6 +19,7 @@ namespace {
 using namespace opensu::input;
 using opensu::gamepad::Button;
 using opensu::gamepad::Chord;
+using opensu::gamepad::Stick;
 using opensu::settings::Layer;
 using opensu::settings::LayerKeys;
 using opensu::test::expect;
@@ -106,7 +108,7 @@ void aButtonCanMakeTheGyroTheMouse() {
                                                              {Button::R4, GyroMouse{100}}},
            "each such button is found with its speed");
     expect(!map.setButton(Button::A, GyroMouse{0}).empty() &&
-               !map.setButton(Button::A, GyroMouse{fastestGyroMouse + 1}).empty(),
+               !map.setButton(Button::A, GyroMouse{fastestMouse + 1}).empty(),
            "a speed outside its range is refused");
     const opensu::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
     expect(forward.outputOf(Button::R4).empty() && forward.keysOf(Button::R4).empty(),
@@ -117,6 +119,42 @@ void aButtonCanMakeTheGyroTheMouse() {
     under.overlay(game);
     expect(under.gyroMice() == std::map<Button, GyroMouse>{{Button::L4, GyroMouse{250}}},
            "a level over it takes the button back, button by button");
+}
+
+void aStickCanBeTheMouse() {
+    ButtonMap map;
+    expect(map.setStick(Stick::Left, StickMouse{150}).empty() &&
+               map.stickMice() == std::map<Stick, StickMouse>{{Stick::Left, StickMouse{150}}} &&
+               !map.empty(),
+           "the left stick can be the mouse, with a speed");
+    expect(describe(StickMouse{150}) == "Mouse, 150%", "and is named for it");
+    expect(!map.setStick(Stick::Right, StickMouse{slowestMouse - 1}).empty() &&
+               !map.sticks().contains(Stick::Right),
+           "a speed outside its range is refused");
+    expect(map.setButton(Button::R1, MouseButton::Left).empty() &&
+               map.clicks() == std::map<Button, MouseButton>{{Button::R1, MouseButton::Left}} &&
+               describe(map.output(Button::R1)) == "Left click",
+           "a button can be a mouse button");
+    const opensu::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
+    expect(forward.stilled == std::set{Stick::Left} && forward.outputOf(Button::R1).empty(),
+           "the game's pad gets neither the stick nor the button");
+
+    const Layer emulator{Kind::Emulator, "mgba"};
+    const Layer game{Kind::Game, "rom:/r/Kirby.gba"};
+    MappingScopes scopes;
+    scopes.set(emulator, map);
+    ButtonMap own;
+    expect(own.setStick(Stick::Left, std::nullopt).empty(), "a game's own left stick");
+    scopes.set(game, own);
+    const std::array levels{game, emulator};
+    expect(
+        !scopes.merged(levels).stick(Stick::Left) && scopes.merged(levels).clicks().size() == 1 &&
+            scopes.sourceOf(levels, Stick::Left) == game && !scopes.sourceOf(levels, Stick::Right),
+        "the game takes its stick back from the emulator, and only the stick");
+    expect(map.setButton(Button::R4, GyroMouse{}).empty(), "a gyro mouse beside them");
+    map.dropMouse();
+    expect(map.stickMice().empty() && map.clicks().empty() && map.gyroMice().size() == 1,
+           "without the mouse, stick and button are themselves and the gyro mouse stays");
 }
 
 void thePadsGetButtonsAndPadChords() {
@@ -238,6 +276,7 @@ int main() try {
     aMapTakesPadButtonsOnly();
     aButtonOrChordCanSendAKey();
     aButtonCanMakeTheGyroTheMouse();
+    aStickCanBeTheMouse();
     thePadsGetButtonsAndPadChords();
     theNearestScopeApplies();
     steamInputTakesTheGame();

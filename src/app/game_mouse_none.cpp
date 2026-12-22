@@ -9,7 +9,7 @@ bool movesGameMouse(bool /*onGamescope*/) noexcept {
 }
 
 std::unique_ptr<GameMouse> openGameMouse(const display::GameDisplay& /*stage*/) {
-    throw std::runtime_error{"the gyro mouse needs Gamescope"};
+    throw std::runtime_error{"a game's mouse is moved through Gamescope"};
 }
 
 } // namespace opensu::app

@@ -1,7 +1,6 @@
 #include "gyro_pointer.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 namespace opensu::input {
 namespace {
@@ -45,8 +44,7 @@ void GyroPointer::feed(const std::vector<gamepad::Event>& events) {
         }
     }
     if (held_.empty()) {
-        restX_ = 0.0;
-        restY_ = 0.0;
+        sum_.clear();
     }
 }
 
@@ -66,20 +64,14 @@ MouseNudge GyroPointer::move(const std::map<std::string, gamepad::Turn>& turns) 
             continue;
         }
         const auto [x, y] = gyroCounts(turn->second, speed);
-        restX_ += x;
-        restY_ += y;
+        sum_.add(x, y);
     }
-    const double dx = std::trunc(restX_);
-    const double dy = std::trunc(restY_);
-    restX_ -= dx;
-    restY_ -= dy;
-    return MouseNudge{static_cast<int>(dx), static_cast<int>(dy)};
+    return sum_.take();
 }
 
 void GyroPointer::release() noexcept {
     held_.clear();
-    restX_ = 0.0;
-    restY_ = 0.0;
+    sum_.clear();
 }
 
 } // namespace opensu::input

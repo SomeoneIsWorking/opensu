@@ -23,6 +23,8 @@ Requested: custom button mappings for games and emulators (emulated games sharin
   takes pad outputs only; actions are only on chords. `forwardMap` turns a map into the pads'
   `gamepad::ForwardMap` (`gamepad/forward_map`), leaving out action chords and any chord the
   shell binds.
+- **Mouse outputs** (`docs/plans/stick-as-mouse.md`): a stick can be the game's mouse and a button
+  one of its buttons, played by `app/pad_mouse`; the virtual pad gets neither.
 - **Scopes** (`input/mapping_scopes`, on `settings::Layer`): like any layered setting, each button
   and each chord comes from the game's level, else its emulator's (catalog id), else its system's,
   else the global one, else the button sends itself; the keys come from `library::layerKeysOf`.

@@ -367,9 +367,9 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                reachable(rig.page) == app::frequentShortcuts().size(),
            "then the key combinations");
     rig.editor.act(Button::R1);
-    expect(rig.page.tabName() == "Mouse" && rig.current() == "Gyro as mouse while held" &&
-               reachable(rig.page) == 1,
-           "then the gyro mouse");
+    expect(rig.page.tabName() == "Mouse" && rig.current() == "Left click" &&
+               reachable(rig.page) == input::mouseButtons.size() + 1,
+           "then the mouse's buttons and the gyro mouse");
     rig.editor.act(Button::R1);
     expect(rig.page.tabName() == "Mouse", "RB stops at the last tab");
     rig.editor.act(Button::L1);
@@ -939,6 +939,59 @@ void anAllyNamesItsTwoBackButtons(const fs::path& dir) {
     expect(rig.row("chord.r4.a").label == "M1 + A", "on Guide's board it is M1 + A");
 }
 
+void theLeftStickIsTheMouse(const fs::path& dir) {
+    Rig rig{dir};
+    const library::Game game = romGame("rom:/r/Kirby.gba");
+    rig.editor.openGame(game);
+    rig.focus("button.l3");
+    rig.editor.act(Button::A);
+    expect(rig.panelRow("game:stick.left").origin == "Default" &&
+               rig.panelRow("game:stick.left").value == "Left stick" &&
+               !rig.panelRow("game:stick.left").changed,
+           "L3's bindings have the left stick, itself by default");
+    rig.toRow("global:stick.left");
+    rig.editor.act(Button::A);
+    expect(rig.page.picker().glyphs == std::vector<std::string>{"LS"} &&
+               rig.current() == "The stick itself" &&
+               rig.page.picker().choices.size() == input::mouseSpeeds.size() + 1,
+           "A on it offers the stick itself and the mouse at each speed");
+    rig.choose("Mouse, 150%");
+    expect(rig.panelRow("global:stick.left").own &&
+               rig.panelRow("game:stick.left").value == "Mouse, 150%" &&
+               rig.panelRow("game:stick.left").origin == "From All games",
+           "set for every game, the game has it from there");
+    expect(rig.row("button.l3").value == "Mouse, 150%" && rig.row("button.l3").changed &&
+               rig.row("button.l3").source ==
+                   "L3 sends itself · Left stick moves the mouse, set for All games",
+           "and L3's chip says so");
+    expect(rig.editor.forGame(game).stickMice() ==
+               std::map<gamepad::Stick, input::StickMouse>{
+                   {gamepad::Stick::Left, input::StickMouse{150}}},
+           "a game plays with it");
+
+    expect(rig.editor.runItem("game:stick.left"), "the game's own stick can be set by its id");
+    rig.choose("The stick itself");
+    const input::MappingScopes saved = rig.onDisk();
+    const input::ButtonMap* own = saved.at(settings::Layer{Kind::Game, game.id});
+    expect(own != nullptr && own->sticks().size() == 1 && !own->stick(gamepad::Stick::Left) &&
+               rig.editor.forGame(game).stickMice().empty() && !rig.row("button.l3").changed,
+           "the game takes its stick back, and keeps that on disk");
+    expect(rig.editor.runItem("game:stick.left"), "its picker again");
+    rig.choose("Remove override");
+    expect(rig.row("button.l3").value == "Mouse, 150%", "without its own, every game's applies");
+
+    rig.focus("button.r1");
+    rig.editor.act(Button::A);
+    rig.choose("Left click");
+    expect(
+        rig.row("button.r1").value == "Left click" &&
+            rig.row("button.r1").source.starts_with("R1 presses the mouse's left button, set for "),
+        "R1 can press the mouse's left button");
+    expect(rig.editor.forGame(game).clicks() ==
+               std::map<Button, input::MouseButton>{{Button::R1, input::MouseButton::Left}},
+           "in the game");
+}
+
 void m1AimsWithTheGyro(const fs::path& dir) {
     Rig rig{dir, gamepad::allyBackButtons};
     const library::Game game = romGame("rom:/r/Kirby.gba");
@@ -964,7 +1017,7 @@ void m1AimsWithTheGyro(const fs::path& dir) {
     rig.focus("gyro");
     rig.editor.act(Button::A);
     expect(rig.page.state() == "picking" && rig.current() == "100%" &&
-               rig.page.picker().choices.size() == input::gyroMouseSpeeds.size(),
+               rig.page.picker().choices.size() == input::mouseSpeeds.size(),
            "A on the speed puts up the speeds, on the one in force");
     rig.choose("150%");
     expect(rig.row("gyro").value == "150%" && rig.row("button.r4").value == "Gyro mouse, 150%",
@@ -1024,6 +1077,7 @@ int main() try {
         steamInputRefusesTheMapping(scratch.path() / "steam");
         settingsControlsHoldsTheOtherScopes(scratch.path() / "settings");
         anAllyNamesItsTwoBackButtons(scratch.path() / "ally");
+        theLeftStickIsTheMouse(scratch.path() / "stick");
         m1AimsWithTheGyro(scratch.path() / "gyro");
         guideChordsAreSetOnTheSameCard(scratch.path() / "guide");
         std::printf("mapping_editor: all checks passed\n");

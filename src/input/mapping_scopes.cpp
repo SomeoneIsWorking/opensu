@@ -37,6 +37,16 @@ std::optional<settings::Layer> MappingScopes::sourceOf(std::span<const settings:
 }
 
 std::optional<settings::Layer> MappingScopes::sourceOf(std::span<const settings::Layer> levels,
+                                                       gamepad::Stick stick) const {
+    for (const settings::Layer& level : levels) {
+        if (const ButtonMap* kept = at(level); kept != nullptr && kept->sticks().contains(stick)) {
+            return level;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<settings::Layer> MappingScopes::sourceOf(std::span<const settings::Layer> levels,
                                                        const PadChord& chord) const {
     for (const settings::Layer& level : levels) {
         if (const ButtonMap* kept = at(level); kept != nullptr && kept->chord(chord) != nullptr) {

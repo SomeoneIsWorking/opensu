@@ -1576,7 +1576,10 @@ void EvdevPads::run(const std::stop_token& stop) {
         if (wanted.map != applied_.map) {
             // Before a hold, so a new virtual pad resumes from the mapped state.
             for (const auto& pad : pads_) {
-                pad->translator.setForwardMap(wanted.map);
+                const std::vector<PadEvent> changes = pad->translator.setForwardMap(wanted.map);
+                if (pad->live && !changes.empty()) {
+                    write(*pad, changes);
+                }
             }
             if (wanted.map.pressesKeys() && !keyboard_) {
                 try {
