@@ -11,6 +11,10 @@ pin bump rebuilds only the components it names. Each is built in a directory of 
 it and moved into place whole, so a reader never sees half of one and two builds of the same one
 cannot mix. Every prefix under a root takes its sources from the root's `sources/`, where each
 pinned commit is fetched once.
+
+A prefix is marked each time a tree asks for it. Once a component's prefix is in place, the others
+of the same component and platform that nothing asked for in `UNUSED_DAYS` go, and with them the
+sources no prefix left was built from.
 """
 
 import hashlib
@@ -19,6 +23,7 @@ import re
 import shutil
 import stat
 import subprocess
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,8 +39,12 @@ ROOT_IN_HOME = Path(".local", "share", "opensu-thirdparty")
 DEFAULT_ROOT = Path.home() / ROOT_IN_HOME
 # Pinned sources fetched once for every prefix under a root (cmake/thirdparty/PinnedSource.cmake).
 SOURCES = "sources"
-# Written last, so its presence says the prefix is whole.
+# Written last, so its presence says the prefix is whole; touched by each use.
 COMPLETE = "complete.txt"
+# How long a superseded prefix is kept for the trees that may still be on its revision.
+UNUSED_DAYS = 2.0
+# What starts the name of one being removed.
+DROPPING = ".dropping-"
 # The build image a Linux step runs in names itself here (tools/check/container.py, the AppImage's).
 IMAGE_VARIABLE = "OPENSU_BUILD_IMAGE"
 
@@ -173,6 +182,7 @@ def require(toolchain: Toolchain, env: Mapping[str, str], root: Path = DEFAULT_R
     for path in paths:
         if not (path / COMPLETE).is_file():
             raise RuntimeError(f"no third-party prefix at {path}; `tools.check deps` builds it")
+        (path / COMPLETE).touch()
     return paths
 
 
@@ -181,7 +191,54 @@ def ensure(
 ) -> list[Path]:
     """The prefixes for `toolchain`, each built first when it is missing, with `jobs` compilers
     at once (the Gamescope fork's ninja included)."""
-    return [_ensure(component, toolchain, env, jobs, root) for component in components(toolchain)]
+    paths = [_ensure(component, toolchain, env, jobs, root) for component in components(toolchain)]
+    drop_unused(root, paths)
+    return paths
+
+
+def _idle_days(path: Path) -> float:
+    return (time.time() - path.stat().st_mtime) / 86400
+
+
+def drop_unused(root: Path, current: Sequence[Path], days: float = UNUSED_DAYS) -> list[Path]:
+    """Removes the prefixes of `current`'s components and platforms that are not in it and were not
+    asked for in `days`, then every source older than that which no prefix left names; what went."""
+    families = {path.name.rpartition("-")[0] for path in current}
+    dropped = []
+    for path in sorted(root.iterdir()):
+        if path.name.startswith(DROPPING):
+            # Left by a removal that was stopped.
+            if time.time() - path.stat().st_ctime >= days * 86400:
+                _remove(path)
+            continue
+        name, _, _ = path.name.rpartition("-")
+        if path in current or name not in families:
+            continue
+        # One without the mark is a build that broke off, or one that still runs.
+        mark = path / COMPLETE
+        if _idle_days(mark if mark.is_file() else path) >= days:
+            dropped.append(path)
+    left = {path for path in root.iterdir() if (path / COMPLETE).is_file()} - set(dropped)
+    named = "\n".join((path / COMPLETE).read_text() for path in left)
+    sources = root / SOURCES
+    for path in sorted(sources.iterdir()) if sources.is_dir() else []:
+        commit = path.name.rpartition("-")[2].split(".")[0]
+        if path.is_dir() and commit not in named and _idle_days(path) >= days:
+            dropped.append(path)
+    return [path for path in dropped if _drop(root, path)]
+
+
+def _drop(root: Path, path: Path) -> bool:
+    """Removes `path`, moved aside first so that of two builds at it only one does; whether this
+    one did."""
+    aside = root / f"{DROPPING}{os.getpid()}-{path.name}"
+    try:
+        path.rename(aside)
+    except FileNotFoundError:
+        return False
+    print(f"+ removing unused {path}", flush=True)
+    _remove(aside)
+    return True
 
 
 def _ensure(
@@ -193,6 +250,7 @@ def _ensure(
 ) -> Path:
     path = prefix(component, toolchain, env, root)
     if (path / COMPLETE).is_file():
+        (path / COMPLETE).touch()
         print(f"+ third-party prefix {path} (built)", flush=True)
         return path
     work = root / f"{path.name}.{os.getpid()}"

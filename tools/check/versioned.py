@@ -3,9 +3,10 @@
 install points <prefix>/lib/opensu/current at it, a later one points `next` at it, and openSU moves
 `current` there at its next start, keeping the previous version. Reinstalling the version current
 installs over it. The commands in <prefix>/bin link through `current`, and the menu entry, the file
-manager's Add to openSU and the icons are placed in <prefix>/share, both entries starting <prefix>/bin/opensu. The copies of the
-shipped assets an install of the old unversioned layout left in <prefix>/share/opensu, which is
-also openSU's data folder, are removed, so the player's folders hold only the player's own."""
+manager's Add to openSU and the icons are placed in <prefix>/share, both entries starting
+<prefix>/bin/opensu. The copies of the shipped assets an install of the old unversioned layout left
+in <prefix>/share/opensu, which is also openSU's data folder, are removed, so the player's folders
+hold only the player's own."""
 
 import os
 import re

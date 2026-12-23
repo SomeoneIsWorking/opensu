@@ -40,8 +40,15 @@ void shippedParses() {
                shipped.chosen("none", "nes") == nullptr,
            "Auto Console picks the console's own, a console without one runs as None");
     for (const PresetArt& art : shipped.art()) {
-        expect(art.url.starts_with("https://raw.githubusercontent.com/libretro/common-overlays/"),
-               "every image comes from libretro common-overlays, pinned");
+        constexpr std::string_view raw = "https://raw.githubusercontent.com/";
+        const std::string_view url = art.url;
+        const std::string_view path = url.substr(std::min(raw.size(), url.size()));
+        const std::size_t repository = path.find('/', path.find('/') + 1);
+        expect(url.starts_with(raw) && (path.starts_with("libretro/common-overlays/") ||
+                                        path.starts_with("SomeoneIsWorking/port-assets/")),
+               "every image comes from libretro common-overlays or port-assets");
+        expect(path.substr(repository + 1).find_first_not_of("0123456789abcdef") == 40,
+               "at a commit, never a branch");
         expect(shipped.fileOf(art) == fs::path{"/data/overlays"} / (art.id + ".png"),
                "and is kept under the data folder's overlays");
     }

@@ -123,7 +123,9 @@ and checkout with the same pins, compilers and image shares them. An Android bui
 ABI with the NDK's toolchain, and the AppImage's container mounts this root over its own. Each pinned
 commit is fetched once, at depth 1 with only the submodules it needs, into the root's `sources/`
 (`cmake/thirdparty/PinnedSource.cmake`), and every prefix copies its sources from there, so a pin
-bump fetches only the source that changed. `configure` starts a tree's cache afresh when the
+bump fetches only the source that changed. Once `deps` has a component's prefix, the superseded ones
+that no tree asked for in two days are removed, and the sources only they were built from
+(`drop_unused`). `configure` starts a tree's cache afresh when the
 third-party prefixes or the vcpkg triplet it was configured against have changed, so no find
 result points into the old ones.
 
