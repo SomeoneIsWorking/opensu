@@ -121,6 +121,8 @@ void twoGamesRunAndCloseApart() {
     expect(launches.games().size() == 2 && !launches.games()[0].group.empty() &&
                launches.games()[0].group != launches.games()[1].group,
            "each runs in a group of its own");
+    expect(launches.playing().get() == std::vector<std::string>{"first", "second"},
+           "both are told as playing, in the order started");
 
     expect(launches.close("first"), "the game behind is closed by its id");
     expect(waitUntil(
@@ -142,6 +144,8 @@ void twoGamesRunAndCloseApart() {
                launches.runs(second),
            "the other game goes on");
     expect(launches.front().id == "second", "and stays in front");
+    expect(launches.playing().get() == std::vector<std::string>{"second"},
+           "the ended game plays no more");
 
     expect(launches.start(first, {}, false), "the first game starts again");
     expect(launches.front().id == "first", "the game started last is in front");

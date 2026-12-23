@@ -41,8 +41,6 @@ class FolderController final : public ui::RowActions {
     struct Hooks {
         /// `game` as the folders see it (`library::gameSlot` over the catalog).
         std::function<library::GameSlot(const library::Game& game)> slotOf;
-        /// The folders changed and were saved: the shelf shows them.
-        std::function<void()> changed;
         /// Shows folder `id` open in Library, with the game `gameId` focused when it is there.
         std::function<void(const std::string& id, const std::string& gameId)> show;
         std::function<void(const std::string& text, bool isError)> say;
@@ -97,8 +95,6 @@ class FolderController final : public ui::RowActions {
     [[nodiscard]] const library::PlayerFolders& folders() const noexcept {
         return preferences_.values().folders;
     }
-    /// Saves, and has the shelf show the change.
-    void commit();
     void pushPage(std::string id, ui::SettingsCategory (FolderController::*page)() const,
                   bool icons = false);
     /// Makes the automatic folder of store tag `number`, or opens the one there is.

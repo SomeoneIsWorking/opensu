@@ -164,6 +164,8 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
         return installElsewhere_.rowsFor(page.game);
     });
     installGames_.follow(installElsewhere_.observed());
+    // Home's shelf follows the library, the preferences and the style itself.
+    homeShelf_.follow(launches_.playing());
     // And for Devices, whose controllers' buttons show on their own tab alone.
     if (wifi_) {
         devicesScreen_.follow(wifi_->observed());
@@ -399,7 +401,9 @@ void ShellApp::applyLayout() {
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     if (shell_.setStyle(chosen.interfaceStyle) && !library_.sources().empty()) {
         covers_.catalogChanged(library_.games());
-        homeShelf_.refresh();
+        // This style has not seen the tiles, and its places among them are asked for before the
+        // turn is over.
+        homeShelf_.catchUp();
         requestArtwork();
     }
 }
@@ -427,6 +431,7 @@ void ShellApp::openTile(std::size_t index) {
 
 void ShellApp::pressHome() {
     using Kind = ui::HomeStyle::Press::Kind;
+    homeShelf_.catchUp();
     ui::HomeStyle& home = shell_.home();
     const ui::HomeStyle::Press press = home.pressed();
     switch (press.kind) {
@@ -494,6 +499,7 @@ void ShellApp::pressHome() {
 }
 
 void ShellApp::openFocusedTile() {
+    homeShelf_.catchUp();
     ui::HomeStyle& home = shell_.home();
     home.pressFocused();
     if (const std::optional<library::Folder> folder = home.focusedFolder()) {
@@ -546,7 +552,8 @@ void ShellApp::applyVersions() {
         preferences_.values().versionDefaults.apply(games);
         library::markCopies(games);
     });
-    homeShelf_.refresh();
+    // The page the pick was made on reads its game's tile next.
+    homeShelf_.catchUp();
 }
 
 void ShellApp::serviceCatalog() {
@@ -561,7 +568,6 @@ void ShellApp::serviceCatalog() {
         library_.amend([this](std::vector<library::Game>& games) {
             steamFacts_.apply(games);
         });
-        homeShelf_.refresh();
     }
 }
 
@@ -624,7 +630,6 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
         }
     }
     lucent::info("catalog", "{} games loaded", library_.games().size());
-    homeShelf_.refresh();
 }
 
 void ShellApp::requestArtwork() {
@@ -684,6 +689,7 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
     if (folders.find(id) == nullptr) {
         return;
     }
+    homeShelf_.catchUp();
     closePages();
     search_.clear();
     // Shown in the tab of the outermost folder above it that is one, else in Library.
@@ -1222,6 +1228,7 @@ void ShellApp::selectLauncher(library::Source source) {
     if (shell_.gameInView() || !shell_.screens().navigator().atRoot()) {
         return;
     }
+    homeShelf_.catchUp();
     // Selecting the store's tile in Library: from its top, whatever is open now.
     search_.clear();
     if (browser_.section() != library::Section::Library) {
@@ -1635,8 +1642,6 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                 game.title + " runs without it",
             false);
     }
-    // Last, since it replaces the tile `game` may be: this copy may now top its title.
-    homeShelf_.refresh();
     return running;
 }
 
@@ -1934,7 +1939,7 @@ void ShellApp::toggleFlat() {
     preferences_.save();
     sounds_.play(preferences_.values().view.flat.contains(page) ? audio::Effect::EnterConsolesApps
                                                                 : audio::Effect::ExitConsolesApps);
-    homeShelf_.refresh();
+    homeShelf_.catchUp();
     if (const library::Game* now = home.focusedGame(); now == nullptr || now->id != focused) {
         home.focusTile(0);
     }
@@ -2077,7 +2082,6 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
 void ShellApp::setHidden(const library::Game& game, bool hidden) {
     preferences_.values().hidden.set(game, hidden);
     preferences_.save();
-    homeShelf_.refresh();
     shell_.setToast(game.title + (hidden ? " hidden" : " shown again"));
 }
 
@@ -2088,7 +2092,6 @@ std::optional<bool> ShellApp::onHome(const library::ShelfItem& item) const {
 void ShellApp::setOnHome(const library::ShelfItem& item, bool on) {
     library::setOnHome(library_.games(), item, on, preferences_.values().home);
     preferences_.save();
-    homeShelf_.refresh();
     // Paired openSUs show this Home after theirs.
     shareLibrary();
     const auto* game = std::get_if<library::Game>(&item);
@@ -2516,6 +2519,7 @@ void ShellApp::serviceControlRequests() {
         bridge_.answerFrame(remotePicture_->pixels(remotePlay_.picture()));
         return;
     }
+    homeShelf_.catchUp();
     bridge_.answerFrame(FramePixels{.pixels = renderShell(*window_, shell_), .number = 0});
 }
 
@@ -2900,8 +2904,6 @@ void ShellApp::serviceRequests() {
     }
     saveSharing_.playing(std::move(playing));
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
-        // The game leaves the lists' running band.
-        homeShelf_.refresh();
         embed_.close();
         layered_.keepScreenTurn(*ended);
         lanNetplay_.ended(*ended);
@@ -3147,6 +3149,8 @@ int ShellApp::run() {
         nowPlaying_.service();
         profiles_.service();
         settingsScreen_.service();
+        // After every owner whose values it shows, and before the page that reads its tiles.
+        homeShelf_.catchUp();
         // After every owner whose values its page shows.
         details_.service();
         giveaways_.service();
@@ -3273,6 +3277,7 @@ bool ShellApp::renderToFile(const std::string& path, bool keyboardPrompts) {
     }
     if (library_.games().empty()) {
         loadCatalogNow();
+        homeShelf_.catchUp();
     } else {
         homeShelf_.show(shell_.home().focusIndex());
     }

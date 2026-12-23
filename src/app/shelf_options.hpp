@@ -37,8 +37,6 @@ class ShelfOptions {
     struct Hooks {
         /// Gives the screen the layout, pin and icon size the settings now hold.
         std::function<void()> applyLayout;
-        /// Shows the shelf again, after the layout or the view changed.
-        std::function<void()> reshow;
         /// The sources the source row steps through.
         std::function<std::vector<library::SourceChoice>()> sourceChoices;
         /// Home's layout in force: the player's, else the environment's, else the theme's.
@@ -85,8 +83,6 @@ class ShelfOptions {
     bool setLevel(const std::string& id, int level);
 
   private:
-    /// Keeps a change that moved or narrowed what the shelf shows.
-    void shelfChanged();
     /// Keeps a change the screen takes from the settings.
     void lookChanged();
 

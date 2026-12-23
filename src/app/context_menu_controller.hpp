@@ -83,11 +83,11 @@ class ContextMenuController final : public ui::RowActions {
         /// Launches the focused game, or offers to install it.
         std::function<void()> launch;
         std::function<void()> details;
-        /// Hides or shows `game`, and shows the shelf again.
+        /// Hides or shows `game`.
         std::function<void(const library::Game& game, bool hidden)> setHidden;
         /// Whether the tile is on Home; nothing for one that cannot be put there.
         std::function<std::optional<bool>(const library::ShelfItem& item)> onHome;
-        /// Puts the tile on Home or takes it off, and shows the shelf again.
+        /// Puts the tile on Home or takes it off.
         std::function<void(const library::ShelfItem& item, bool on)> setOnHome;
         std::function<void(const library::Folder& folder)> open;
         std::function<void()> refresh;

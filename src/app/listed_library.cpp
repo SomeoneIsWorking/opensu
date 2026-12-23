@@ -19,6 +19,7 @@ void ListedLibrary::list(library::CatalogSnapshot catalog) {
             return library::runsOnItsHost(game);
         }));
     ++listings_;
+    changes_.set(changes_.get() + 1);
 }
 
 void ListedLibrary::keepWideArt(const std::string& id, const std::filesystem::path& wide,

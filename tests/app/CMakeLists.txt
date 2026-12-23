@@ -31,6 +31,12 @@ target_link_libraries(home_screen_flow_test PRIVATE opensu::app)
 opensu_warnings(home_screen_flow_test)
 add_test(NAME home_screen_flow COMMAND home_screen_flow_test)
 
+add_executable(home_shelf_test home_shelf_test.cpp)
+target_link_libraries(home_shelf_test PRIVATE opensu::app)
+opensu_warnings(home_shelf_test)
+target_compile_definitions(home_shelf_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME home_shelf COMMAND home_shelf_test)
+
 add_executable(library_tools_test library_tools_test.cpp)
 target_link_libraries(library_tools_test PRIVATE opensu::app)
 opensu_warnings(library_tools_test)

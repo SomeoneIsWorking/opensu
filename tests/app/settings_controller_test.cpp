@@ -152,8 +152,6 @@ struct Rig {
                      ++applied;
                  },
                  [] {
-                 },
-                 [] {
                      return std::vector<library::SourceChoice>{{"", "All sources"},
                                                                {"launcher:epic", "Epic"}};
                  },
@@ -197,9 +195,6 @@ struct Rig {
                      {.applyLayout =
                           [this] {
                               ++applied;
-                          },
-                      .reshow =
-                          [] {
                           },
                       .reloadCatalog =
                           [] {

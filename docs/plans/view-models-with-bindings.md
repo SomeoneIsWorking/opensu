@@ -69,4 +69,15 @@ the user takes that for a case this structure prevents.
    outside, and Devices' tabs show as before. Not seen moving yet: an install's percent, a picked
    cover, a save read, a profile switch, a controller or Bluetooth device coming and going.
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
+   The library's games have one owner (`ListedLibrary`) and what Home shows of them another
+   (`HomeShelf`), which follows the library, the preferences the shelf is made of (sort, filters,
+   hidden games, Home's choices, folders), the style and the games running. A turn's changes build
+   it once, before a game's page reads its tiles; `refreshShelf` is gone. Where the tiles of a change
+   are read in the same turn (a probe, a press, X, Make default, another style) `catchUp` is asked
+   for first, and builds only when something changed. Going to a tab, a folder or a search is a
+   command (`show`), not a redraw.
+   It does not follow the profile, a download or an install on their own: the shelf shows none of
+   them, and what an install changes comes with the next catalog. Covers and wide art go to
+   their tiles as they land.
+   Done 2026-12-23, with tests, not yet seen in the product.
 5. No `refresh()` is left for `ShellApp` to call.

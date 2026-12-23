@@ -821,9 +821,6 @@ class ShellApp final {
                                 applyLayout();
                             },
                             [this] {
-                                homeShelf_.refresh();
-                            },
-                            [this] {
                                 return library::sourceChoices(library_.games(), library_.sources());
                             },
                             [this] {
@@ -871,14 +868,6 @@ class ShellApp final {
                          .adds =
                              [this] {
                                  return libraryAdditions_.tiles();
-                             },
-                         .playing =
-                             [this] {
-                                 std::vector<std::string> ids;
-                                 for (const GameLaunch::Running& here : launches_.games()) {
-                                     ids.push_back(here.game.id);
-                                 }
-                                 return ids;
                              },
                          .dress =
                              [this](std::vector<library::ShelfItem>& items) {
@@ -930,10 +919,6 @@ class ShellApp final {
         FolderController::Hooks{.slotOf =
                                     [this](const library::Game& game) {
                                         return library::gameSlot(library_.games(), game);
-                                    },
-                                .changed =
-                                    [this] {
-                                        homeShelf_.refresh();
                                     },
                                 .show =
                                     [this](const std::string& id, const std::string& gameId) {
@@ -1933,7 +1918,6 @@ class ShellApp final {
                                                         [this](std::vector<library::Game>& games) {
                                                             plugins_.apply(games);
                                                         });
-                                                    homeShelf_.refresh();
                                                 }}};
     PluginSettings pluginSettings_{plugins_, shell_.screens().navigator(), sounds_,
                                    environment_.home};
@@ -2053,9 +2037,6 @@ class ShellApp final {
         environment_,
         SettingsController::Hooks{[this] {
                                       applyLayout();
-                                  },
-                                  [this] {
-                                      homeShelf_.refresh();
                                   },
                                   [this] {
                                       reloadCatalog();

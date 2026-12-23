@@ -118,6 +118,7 @@ bool Shell::setStyle(config::InterfaceStyle style) {
     home().setSection(dock_.section());
     home().setTabs(tabs_);
     frameGrid();
+    style_.set(style);
     return true;
 }
 

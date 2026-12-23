@@ -73,6 +73,19 @@ std::vector<GameLaunch::Running> GameLaunch::games() const {
     return games;
 }
 
+void GameLaunch::notePlaying() {
+    std::vector<std::string> ids;
+    {
+        const std::lock_guard lock{mutex_};
+        for (const Slot& slot : slots_) {
+            if (slot.running) {
+                ids.push_back(slot.game.id);
+            }
+        }
+    }
+    playing_.set(std::move(ids));
+}
+
 bool GameLaunch::bringToFront(const std::string& id) {
     const std::lock_guard lock{mutex_};
     const Slot* slot = find(id);
@@ -130,6 +143,7 @@ bool GameLaunch::start(library::Game game, std::vector<std::string> environment,
                                  convert = std::move(convert), setup = std::move(setup)] {
         run(*slot, environment, convert, setup);
     }};
+    notePlaying();
     return true;
 }
 
@@ -231,20 +245,24 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
 }
 
 std::optional<library::Game> GameLaunch::takeEnded() {
-    const std::lock_guard lock{mutex_};
-    if (ended_.empty()) {
-        return std::nullopt;
-    }
-    library::Game ended = std::move(ended_.front());
-    ended_.pop_front();
-    if (find(front_.game.id) == nullptr) {
-        const auto last = std::ranges::find_if(slots_.rbegin(), slots_.rend(), &Slot::running);
-        if (last != slots_.rend()) {
-            front_ =
-                Running{.game = last->game, .started = last->started, .group = last->run.group()};
-            lucent::info("launch", "{} is in front", front_.game.title);
+    library::Game ended;
+    {
+        const std::lock_guard lock{mutex_};
+        if (ended_.empty()) {
+            return std::nullopt;
+        }
+        ended = std::move(ended_.front());
+        ended_.pop_front();
+        if (find(front_.game.id) == nullptr) {
+            const auto last = std::ranges::find_if(slots_.rbegin(), slots_.rend(), &Slot::running);
+            if (last != slots_.rend()) {
+                front_ = Running{
+                    .game = last->game, .started = last->started, .group = last->run.group()};
+                lucent::info("launch", "{} is in front", front_.game.title);
+            }
         }
     }
+    notePlaying();
     return ended;
 }
 

@@ -45,6 +45,7 @@
 #include "library/sections.hpp"
 #include "mapping_chrome.hpp"
 #include "mapping_page.hpp"
+#include "observe/observable.hpp"
 #include "on_screen_keyboard.hpp"
 #include "paint.hpp"
 #include "screen_stack.hpp"
@@ -174,6 +175,10 @@ class Shell {
     /// Shows the home screen in `style`; true when it was another. The shelf is the caller's to
     /// replace after, as a style can show it in rows.
     bool setStyle(config::InterfaceStyle style);
+    /// The style shown, to watch.
+    [[nodiscard]] const observe::Observable<config::InterfaceStyle>& style() const noexcept {
+        return style_;
+    }
     /// Whether the shell's own bars and corner prompts show: not where the home screen's style
     /// draws its own and no page covers it.
     [[nodiscard]] bool showsBars() const {
@@ -461,6 +466,7 @@ class Shell {
     Split split_{shelf_, text_, icons_, consoleArt_, images_};
     /// The style in force: one of those above.
     HomeStyle* home_{&grid_};
+    observe::Observable<config::InterfaceStyle> style_{config::InterfaceStyle::Iisu};
     HomeDock dock_{prompts_, text_, icons_};
     /// The tabs, for a style that comes in force.
     std::vector<DockTab> tabs_;

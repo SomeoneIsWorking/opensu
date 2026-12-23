@@ -65,11 +65,6 @@ std::string_view iconOfTag(std::string_view name) {
 
 } // namespace
 
-void FolderController::commit() {
-    preferences_.save();
-    hooks_.changed();
-}
-
 void FolderController::pushPage(std::string id,
                                 ui::SettingsCategory (FolderController::*page)() const,
                                 bool icons) {
@@ -132,7 +127,7 @@ void FolderController::takeOut(const std::string& id, const library::Game& game)
     }
     const std::string name = folder->name;
     if (folders().take(id, hooks_.slotOf(game))) {
-        commit();
+        preferences_.save();
         hooks_.say(game.title + " taken out of " + name, false);
     }
 }
@@ -141,7 +136,7 @@ void FolderController::favourite(const library::Game& game, bool on) {
     const library::GameSlot slot = hooks_.slotOf(game);
     const std::string id{library::favouritesId};
     if (on ? folders().add(id, slot) : folders().take(id, slot)) {
-        commit();
+        preferences_.save();
         hooks_.say(game.title + (on ? " added to " : " taken out of ") +
                        std::string{library::favouritesName},
                    false);
@@ -155,7 +150,7 @@ void FolderController::showAsTab(const std::string& id, bool on) {
     }
     const std::string name = folder->name;
     if (on ? folders().pin(id) : folders().unpin(id)) {
-        commit();
+        preferences_.save();
         hooks_.say(name + (on ? " is a tab" : " is no longer a tab"), false);
     }
 }
@@ -164,7 +159,7 @@ void FolderController::newFolder(const std::string& parent) {
     game_.reset();
     askName("New folder", {}, [this, parent = parent](const std::string& name) {
         if (const std::optional<std::string> made = folders().create(name, parent)) {
-            commit();
+            preferences_.save();
             hooks_.say(name + " made", false);
         }
     });
@@ -199,7 +194,7 @@ void FolderController::rename(const std::string& id) {
     }
     askName("Rename " + folder->name, folder->name, [this, id = id](const std::string& name) {
         if (folders().rename(id, name)) {
-            commit();
+            preferences_.save();
         }
     });
 }
@@ -269,7 +264,7 @@ void FolderController::remove(const std::string& id) {
                                (nested ? " The folders inside it move up a level." : ""),
                            "Delete", [this, id = id, name = name] {
                                if (folders().remove(id)) {
-                                   commit();
+                                   preferences_.save();
                                    hooks_.say(name + " deleted", false);
                                }
                            }));
@@ -282,12 +277,12 @@ void FolderController::run(const std::string& id, int /*step*/) {
         if (!folders().add(folder, slot_)) {
             folders().take(folder, slot_);
         }
-        commit();
+        preferences_.save();
     } else if (pick == newId) {
         askName("New folder", {}, [this](const std::string& name) {
             if (const std::optional<std::string> made = folders().create(name)) {
                 folders().add(*made, slot_);
-                commit();
+                preferences_.save();
             }
         });
     } else if (pick.starts_with(goPrefix)) {
@@ -298,7 +293,7 @@ void FolderController::run(const std::string& id, int /*step*/) {
     } else if (pick.starts_with(iconPrefix)) {
         navigator_.pop();
         if (folders().setIcon(folder_, pick.substr(iconPrefix.size()))) {
-            commit();
+            preferences_.save();
         }
     } else if (pick.starts_with(tagPrefix)) {
         navigator_.pop();
@@ -306,7 +301,7 @@ void FolderController::run(const std::string& id, int /*step*/) {
     } else if (pick.starts_with(movePrefix)) {
         navigator_.pop();
         if (folders().setParent(folder_, pick.substr(movePrefix.size()))) {
-            commit();
+            preferences_.save();
         }
     }
 }
@@ -327,7 +322,7 @@ void FolderController::pickTag(std::string_view number) {
     }
     if (const std::optional<std::string> id = folders().create(found->name, {}, rule)) {
         folders().setIcon(*id, iconOfTag(found->name));
-        commit();
+        preferences_.save();
         hooks_.say(found->name + " made: every game tagged so", false);
     }
 }

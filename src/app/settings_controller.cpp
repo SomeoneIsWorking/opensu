@@ -865,7 +865,6 @@ void SettingsController::runLibrary(const std::string& id, int step) {
     settings::Settings& v = preferences_.values();
     if (id == hiddenId) {
         v.hidden = library::HiddenGames{};
-        hooks_.reshow();
     } else if (id == emulatorsId) {
         layers_.clearGamePicks();
         hooks_.reloadCatalog();

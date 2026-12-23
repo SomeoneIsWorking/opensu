@@ -214,6 +214,8 @@ ControlAnswer ShellApp::runInstallProbe(const ControlCommand& command) {
 }
 
 ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
+    // A probe finds its tile as the one before it left the shelf.
+    homeShelf_.catchUp();
     using Kind = ControlCommand::Kind;
     std::string argument = command.argument;
     if (command.kind == Kind::LaunchGame || command.kind == Kind::OpenDetails ||
@@ -492,9 +494,6 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         // As the Settings screen applies a change.
         preferences_.save();
         applyLayout();
-        if (values.view != before.view || values.listSort != before.listSort) {
-            homeShelf_.refresh();
-        }
         integrations_.choose(values.integrations);
         applyIntegrations();
         ringLights_.applySaved();
@@ -858,7 +857,6 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
         return refused(409, op + " changed nothing");
     }
     preferences_.save();
-    homeShelf_.refresh();
     return done(answer);
 }
 

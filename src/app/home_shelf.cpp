@@ -6,6 +6,24 @@
 
 namespace opensu::app {
 
+HomeShelf::HomeShelf(Parts parts, Hooks hooks) : parts_{parts}, hooks_{std::move(hooks)} {
+    madeOf_.add(parts_.library.changes());
+    madeOf_.add(parts_.shell.style());
+    madeOf_.add(parts_.preferences.observed(), [this] {
+        return chosen();
+    });
+}
+
+void HomeShelf::follow(const observe::Observable<std::vector<std::string>>& playing) {
+    playing_ = &playing;
+    madeOf_.add(playing);
+}
+
+HomeShelf::Chosen HomeShelf::chosen() const {
+    const settings::Settings& chosen = parts_.preferences.values();
+    return {chosen.view, chosen.listSort, chosen.hidden, chosen.home, chosen.folders};
+}
+
 library::FlatPages HomeShelf::flatPages() const {
     library::FlatPages flat = parts_.preferences.values().view.flat;
     const std::string library = library::key(library::Tab{library::Section::Library});
@@ -34,7 +52,10 @@ library::RowedShelf HomeShelf::shelf() const {
         }
     }
     const std::vector<library::Game>& games = parts_.library.games();
-    library::RunningGames running{.here = hooks_.playing()};
+    library::RunningGames running;
+    if (playing_ != nullptr) {
+        running.here = playing_->get();
+    }
     for (const library::Game& game : games) {
         if (library::runsOnItsHost(game)) {
             running.paired.push_back(game.id);
@@ -58,7 +79,10 @@ void HomeShelf::show(std::size_t focus) {
     finish();
 }
 
-void HomeShelf::refresh() {
+void HomeShelf::catchUp() {
+    if (!madeOf_.stale() || parts_.library.listings() == 0) {
+        return;
+    }
     library::RowedShelf next = shelf();
     if (const std::optional<std::size_t> slot = parts_.browser.takeReturn()) {
         parts_.shell.setShelf(std::move(next), *slot);
@@ -93,6 +117,7 @@ void HomeShelf::finish() {
                     std::to_string(parts_.library.installed()) + " installed" +
                     (library::narrowing(chosen.view) ? " · filtered" : ""));
     shell.shelf().setArtworkDownloading(hooks_.downloading());
+    madeOf_.built();
 }
 
 ui::HomeStyle::Places HomeShelf::placesListed() const {

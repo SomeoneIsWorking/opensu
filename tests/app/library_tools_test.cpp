@@ -194,10 +194,6 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                        [](const library::Game& game) {
                                            return library::GameSlot{.key = "id:" + game.id};
                                        },
-                                   .changed =
-                                       [&] {
-                                           log.emplace_back("folders changed");
-                                       },
                                    .show =
                                        [&](const std::string& id, const std::string& gameId) {
                                            log.push_back("show " + id + " " + gameId);
@@ -391,10 +387,6 @@ void foldersFromTheMenu(const fs::path& root) {
                                   {.slotOf =
                                        [](const library::Game& game) {
                                            return library::GameSlot{.key = "id:" + game.id};
-                                       },
-                                   .changed =
-                                       [&] {
-                                           log.emplace_back("changed");
                                        },
                                    .show =
                                        [&](const std::string& id, const std::string& gameId) {

@@ -180,8 +180,7 @@ bool ShelfOptions::run(const std::string& id, int step) {
     } else if (id == optionLayoutId) {
         values.libraryMode =
             ui::stepped(listOf(library::allLibraryModes), values.libraryMode, step);
-        hooks_.applyLayout();
-        shelfChanged();
+        lookChanged();
     } else if (id == optionHomeLayoutId) {
         values.homeMode = ui::stepped(listOf(config::allHomeModes), hooks_.homeMode(), step);
         lookChanged();
@@ -190,10 +189,10 @@ bool ShelfOptions::run(const std::string& id, int step) {
         lookChanged();
     } else if (id == optionSortId) {
         values.view.sort = ui::stepped(listOf(library::allSortKeys), values.view.sort, step);
-        shelfChanged();
+        preferences_.save();
     } else if (id == optionListSortId) {
         values.listSort = ui::stepped(listOf(library::allSortKeys), values.listSort, step);
-        shelfChanged();
+        preferences_.save();
     } else if (id == optionSourceId) {
         std::vector<std::string> keys;
         for (library::SourceChoice& choice : hooks_.sourceChoices()) {
@@ -201,17 +200,17 @@ bool ShelfOptions::run(const std::string& id, int step) {
         }
         if (!keys.empty()) {
             values.view.source = ui::stepped(keys, values.view.source, step);
-            shelfChanged();
+            preferences_.save();
         }
     } else if (id == optionInstalledFirstId) {
         values.view.installedFirst = !values.view.installedFirst;
-        shelfChanged();
+        preferences_.save();
     } else if (id == optionInstalledId) {
         values.view.installedOnly = !values.view.installedOnly;
-        shelfChanged();
+        preferences_.save();
     } else if (id == optionHiddenId) {
         values.view.hiddenOnly = !values.view.hiddenOnly;
-        shelfChanged();
+        preferences_.save();
     } else {
         return false;
     }
@@ -229,11 +228,6 @@ bool ShelfOptions::setLevel(const std::string& id, int level) {
         lookChanged();
     }
     return true;
-}
-
-void ShelfOptions::shelfChanged() {
-    hooks_.reshow();
-    preferences_.save();
 }
 
 void ShelfOptions::lookChanged() {

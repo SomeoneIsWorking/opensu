@@ -91,8 +91,6 @@ class SettingsController final : public ui::RowActions {
         /// Gives the screen the layout, pin, icon size, scroll mode, sound, keyboard and hosted
         /// games settings the preferences now hold.
         std::function<void()> applyLayout;
-        /// Shows the shelf again from its start, after what the library shows changed.
-        std::function<void()> reshow;
         /// Reads the stores again.
         std::function<void()> reloadCatalog;
         /// Where each store installs when no folder is set, as far as it is known now.

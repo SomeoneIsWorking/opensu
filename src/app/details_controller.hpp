@@ -49,13 +49,13 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<library::Game>(const std::string& id)> owned;
         /// Launches `game`, or offers to install it.
         std::function<void(const library::Game& game)> launch;
-        /// Hides or shows `game`, and shows the shelf again.
+        /// Hides or shows `game`.
         std::function<void(const library::Game& game, bool hidden)> setHidden;
         /// Whether `game` is on Home.
         std::function<bool(const library::Game& game)> onHome;
         /// Whether `game`, running on another openSU, has a seat of the profile played here.
         std::function<bool(const library::Game& game)> continues;
-        /// Puts `game` on Home or takes it off, and shows the shelf again.
+        /// Puts `game` on Home or takes it off.
         std::function<void(const library::Game& game, bool on)> setOnHome;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;

@@ -24,6 +24,7 @@
 #include "launch_mailbox.hpp"
 #include "library/emulator_launch_config.hpp"
 #include "library/game.hpp"
+#include "observe/observable.hpp"
 #include "retro_session.hpp"
 
 namespace opensu::app {
@@ -81,6 +82,11 @@ class GameLaunch {
     };
     /// Every game launching or running, in the order they were started. Main loop only.
     [[nodiscard]] std::vector<Running> games() const;
+    /// The ids of the games launching or running, in that order, to watch: a game goes as
+    /// `takeEnded` gives it. Main loop only.
+    [[nodiscard]] const observe::Observable<std::vector<std::string>>& playing() const noexcept {
+        return playing_;
+    }
     /// Puts the running game `id` in front; false when no such game runs. Main loop only.
     bool bringToFront(const std::string& id);
     /// The processes of the game in front (`launch::Handoff::Run::processes`). Main loop only.
@@ -122,6 +128,8 @@ class GameLaunch {
         std::jthread thread;
     };
 
+    /// Notes which games run for `playing`.
+    void notePlaying();
     /// The slot of the running game `id`, or null. Under `mutex_`.
     Slot* find(const std::string& id);
     /// The game `slot` runs, shown or not: the shell is hidden while any game shows.
@@ -138,6 +146,7 @@ class GameLaunch {
     const EmbedSocket& embed_;
     /// The game in front; kept as the last one when none runs. Main loop only.
     Running front_;
+    observe::Observable<std::vector<std::string>> playing_;
     mutable std::mutex mutex_;
     std::deque<library::Game> ended_;
     std::size_t showing_{0};
