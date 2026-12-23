@@ -2,12 +2,13 @@
 // them. Run by tools/stage_frames.py, which starts the Gamescope and the window it shows.
 
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
-#include <cstdlib>
 #include <exception>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 
 #include "stage_capture.hpp"
@@ -20,7 +21,13 @@ int main(int argc, char** argv) {
                   "taken after asking for another picture size.");
         return argc == 2 ? 0 : 2;
     }
-    const std::chrono::milliseconds each{std::atoi(argv[2])};
+    const std::string_view wanted{argv[2]};
+    int count = 0;
+    if (std::from_chars(wanted.data(), wanted.data() + wanted.size(), count).ec != std::errc{}) {
+        std::fputs("the milliseconds are not a number\n", stderr);
+        return 2;
+    }
+    const std::chrono::milliseconds each{count};
     try {
         std::atomic<int> frames{0};
         const auto stage =

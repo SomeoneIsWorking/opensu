@@ -51,6 +51,7 @@ std::string_view name(ui::Icon icon) {
         return "downloads";
     case ui::Icon::Monitor:
         return "nowPlaying";
+    case ui::Icon::MonitorOff:
     case ui::Icon::FolderFolder:
     case ui::Icon::FolderHeart:
     case ui::Icon::FolderTrophy:
