@@ -79,5 +79,10 @@ the user takes that for a case this structure prevents.
    It does not follow the profile, a download or an install on their own: the shelf shows none of
    them, and what an install changes comes with the next catalog. Covers and wide art go to
    their tiles as they land.
-   Done 2026-12-23, with tests, not yet seen in the product.
+   The clock, the date, the battery and the kernel's Wi-Fi have one owner (`MachineStatus`), which
+   the top bar and Quick settings' status line follow; each read them for itself before. The top bar
+   shows no Wi-Fi: Quick settings alone does, NetworkManager's (`WifiSession`) before the kernel's.
+   Done 2026-12-23, with tests, not yet seen in the product: a charger plugged in with Quick
+   settings open, a game ending on Home, a store's games arriving with a tile focused, each
+   interface style picked while games show.
 5. No `refresh()` is left for `ShellApp` to call.

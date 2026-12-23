@@ -15,7 +15,7 @@ Reported 2026-12-22 (the Ally, openSU 0.7.2-406): the charger was unplugged and 
 much later. It should change at once, both ways.
 
 Read in the source: openSU already hears the kernel's `power_supply` events and reads the battery again at each
-(`src/app/top_bar_clock.cpp:TopBarClock::service`, since 8d4660a68, which the Ally's build has). It reads through
+(`src/app/machine_status.cpp:MachineStatus::service`, in `TopBarClock` until 2026-12-23, since 8d4660a68, which the Ally's build has). It reads through
 `SDL_GetPowerInfo`, which asks UPower. If UPower has not taken in the change by then, the old state stays until
 another event or the next minute. Not measured yet.
 

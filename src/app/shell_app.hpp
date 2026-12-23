@@ -112,12 +112,14 @@
 #include "loop_cost.hpp"
 #include "loop_rest.hpp"
 #include "lucent/log.h"
+#include "machine_status.hpp"
 #include "mapping_editor.hpp"
 #include "menu_music.hpp"
 #include "mouse_mode.hpp"
 #include "netplay_run.hpp"
 #include "night_light.hpp"
 #include "now_playing_controller.hpp"
+#include "observe/observable.hpp"
 #include "offer_claim.hpp"
 #include "online_play.hpp"
 #include "own_games_controller.hpp"
@@ -173,7 +175,6 @@
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
 #include "together_questions.hpp"
-#include "top_bar_clock.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
 #include "ui/style_picker.hpp"
@@ -707,8 +708,12 @@ class ShellApp final {
     /// The player's controls while a remote game has them.
     RemoteInput remoteInput_;
     std::unique_ptr<RemoteTouch> remoteTouch_;
-    TopBarClock clock_{shell_, environment_.clock24Hour,
-                       device::BatteryReader{environment_.batteryStandIn}};
+    /// The clock, the battery and the kernel's Wi-Fi, which the top bar and Quick settings show.
+    MachineStatus machine_{environment_.clock24Hour,
+                           device::BatteryReader{environment_.batteryStandIn},
+                           device::WifiReader{}};
+    /// The top bar's hold on what it shows of `machine_`.
+    std::vector<observe::Subscription> topBarFollows_;
     FrameTiming frameTiming_;
     /// What the keyboard types into the game with; opened the first time it is asked for.
     std::unique_ptr<GameTyping> gameTyping_;
@@ -2427,7 +2432,7 @@ class ShellApp final {
                                      .layered = layered_,
                                      .devices = devicesScreen_,
                                      .chrome = shell_.screens().chrome(),
-                                     .battery = device::BatteryReader{environment_.batteryStandIn}},
+                                     .machine = machine_},
         sounds_,
         QuickSettingsPanel::Hooks{.say =
                                       [this](const std::string& text, bool error) {
@@ -2436,10 +2441,6 @@ class ShellApp final {
                                   .game = [this]() -> const library::Game* {
                                       return shell_.inGame() ? &gamePlaying() : nullptr;
                                   },
-                                  .clock =
-                                      [this] {
-                                          return shell_.clock();
-                                      },
                                   .search = openSearch()}};
     /// The menu Guide opens, over the home screen or a running game.
     GuideMenuController guideMenu_{

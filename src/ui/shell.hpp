@@ -351,10 +351,6 @@ class Shell {
     [[nodiscard]] const std::string& toast() const noexcept {
         return hud_.toast();
     }
-    /// The time as the top bar spells it, set each minute.
-    [[nodiscard]] const std::string& clock() const noexcept {
-        return hud_.clock();
-    }
     [[nodiscard]] bool toastIsError() const noexcept {
         return hud_.toastIsError();
     }

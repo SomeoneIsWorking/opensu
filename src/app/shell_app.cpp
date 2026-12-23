@@ -188,6 +188,16 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     devicesScreen_.follow(installElsewhere_.observed(), [this] {
         return pairedDevices();
     });
+    topBarFollows_.push_back(machine_.clock().subscribe([this](const std::string& time) {
+        shell_.setClock(time);
+    }));
+    topBarFollows_.push_back(machine_.date().subscribe([this](const std::string& date) {
+        shell_.setDate(date);
+    }));
+    topBarFollows_.push_back(
+        machine_.battery().subscribe([this](const std::optional<device::BatteryStatus>& battery) {
+            shell_.setBattery(battery);
+        }));
     // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
     shell_.shortcuts() =
         input::Shortcuts{preferences_.values().shortcuts,
@@ -214,7 +224,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     buildHome();
     padOwner_.syncChords();
     applyRumble(nullptr);
-    clock_.service(std::chrono::steady_clock::now());
+    machine_.service(std::chrono::steady_clock::now());
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
         shell_.setToast(
@@ -3219,7 +3229,7 @@ int ShellApp::run() {
         if (!pictured) {
             showGamePicture();
         }
-        clock_.service(std::chrono::steady_clock::now());
+        machine_.service(std::chrono::steady_clock::now());
         if (loopCost_) {
             loopCost_->pass();
         }

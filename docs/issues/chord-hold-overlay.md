@@ -52,7 +52,7 @@ checked on a Deck here, and the 500 ms delay is ours.
 - `POST /input guide 3000ms` holds buttons for a duration (`app/control_bridge` keeps every later
   edge queued behind the release), and `/state` reports `chordHint` ("guide" or empty).
 - To keep `shell_app.cpp` from growing, the clock and battery tick moved out into
-  `app/top_bar_clock`.
+  `app/machine_status`.
 
 Game chords from per-game mappings (`per-game-button-mappings.md`) are not listed; that card adds
 them to `chordsOn`'s source when it lands.

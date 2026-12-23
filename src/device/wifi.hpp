@@ -14,6 +14,8 @@ struct WifiStatus {
     bool connected{false};
     /// Signal strength, 0 to 100; nothing when not connected or when it is not known.
     std::optional<int> percent;
+
+    bool operator==(const WifiStatus&) const = default;
 };
 
 class WifiReader {

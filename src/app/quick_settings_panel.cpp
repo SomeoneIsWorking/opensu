@@ -117,7 +117,7 @@ void QuickSettingsPanel::open(std::size_t tab, bool customize) {
     sounds_.play(audio::Effect::OpenContextMenu);
     system_.read();
     settings_.refresh();
-    statusStale_ = true;
+    machine_.read();
     navigator_.push(std::make_unique<QuickSettingsScreen>(*this, tab, customize));
 }
 
@@ -242,25 +242,18 @@ void QuickSettingsPanel::say(const std::string& text) const {
     hooks_.say(text, false);
 }
 
-std::string QuickSettingsPanel::status() {
-    std::string line = hooks_.clock();
-    // `changed` first: it drains what was heard even when the clock already asks for a read.
-    if (power_.changed() || statusStale_ || line != statusClock_) {
-        statusStale_ = false;
-        statusClock_ = line;
-        batteryNow_ = battery_.read();
-        wifiNow_ = wifi_.read();
-    }
-    if (batteryNow_) {
-        line += "  ·  Battery " + std::to_string(batteryNow_->percent) + "%";
-        if (batteryNow_->charging) {
+std::string QuickSettingsPanel::status() const {
+    std::string line = machine_.clock().get();
+    if (const std::optional<device::BatteryStatus>& battery = machine_.battery().get()) {
+        line += "  ·  Battery " + std::to_string(battery->percent) + "%";
+        if (battery->charging) {
             line += ", charging";
         }
     }
     // NetworkManager's reading when it has one: the kernel's table is missing on some kernels.
     std::optional<device::WifiStatus> wifi = devices_.wifiStatus();
     if (!wifi) {
-        wifi = wifiNow_;
+        wifi = machine_.wifi().get();
     }
     if (wifi) {
         line += !wifi->connected ? std::string{"  ·  No Wi-Fi"}

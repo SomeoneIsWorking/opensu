@@ -37,6 +37,12 @@ opensu_warnings(home_shelf_test)
 target_compile_definitions(home_shelf_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME home_shelf COMMAND home_shelf_test)
 
+add_executable(machine_status_test machine_status_test.cpp)
+target_link_libraries(machine_status_test PRIVATE opensu::app)
+opensu_warnings(machine_status_test)
+target_compile_definitions(machine_status_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME machine_status COMMAND machine_status_test)
+
 add_executable(library_tools_test library_tools_test.cpp)
 target_link_libraries(library_tools_test PRIVATE opensu::app)
 opensu_warnings(library_tools_test)
