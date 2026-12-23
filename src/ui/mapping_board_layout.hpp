@@ -14,6 +14,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "gamepad/event.hpp"
@@ -110,13 +111,11 @@ struct MappingSlot {
     CalloutSide side{CalloutSide::Inside};
 };
 
-/// The faint controller drawn under the board's chips.
-struct MappingSilhouette {
-    Rect body;
-    Rect leftGrip;
-    Rect rightGrip;
-    float bodyRadius{};
-    float gripRadius{};
+/// The controller the board's buttons are laid out on.
+enum class MappingPad : std::uint8_t {
+    Gamepad,
+    /// A screen between two grips, the left stick over the d-pad (the ROG Ally).
+    Handheld,
 };
 
 /// The picker beside the focused chip.
@@ -163,7 +162,8 @@ struct MappingLayout {
     Rect title;
     Rect note;
     Rect board;
-    MappingSilhouette silhouette;
+    /// The square the pad's drawing (`padDrawing`) fills, the board across its middle.
+    Rect drawing;
     /// One per item, the strip's scrolling chips scrolled to the focused one.
     std::vector<MappingSlot> slots;
     /// The strip's scrolling chips scroll inside this.
@@ -176,7 +176,10 @@ struct MappingLayout {
 };
 
 /// The chips of `items` at design size, unscrolled: what focus moves over on the board.
-[[nodiscard]] std::vector<Rect> mappingFocusBoxes(const std::vector<MappingItem>& items);
+[[nodiscard]] std::vector<Rect> mappingFocusBoxes(const std::vector<MappingItem>& items,
+                                                  MappingPad pad);
+/// The drawing of `pad` under the assets folder.
+[[nodiscard]] std::string_view padDrawing(MappingPad pad) noexcept;
 /// The tiles of `pick`'s tab `tab` at design size, unscrolled, one per choice and empty for a
 /// choice on another tab: what focus moves over in the picker.
 [[nodiscard]] std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab);
@@ -184,9 +187,9 @@ struct MappingLayout {
 /// The page for `items` with `focus` in view and, when `pick` is set, its picker beside the
 /// focused chip on tab `tab` with `choice` in view and, when `panel` is set, the bindings panel
 /// right of the board (the card wider for it), in `frame` at `dp` pixels per dp.
-[[nodiscard]] MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
-                                          const MappingPick* pick, std::size_t tab,
-                                          std::size_t choice,
+[[nodiscard]] MappingLayout layoutMapping(const std::vector<MappingItem>& items, MappingPad pad,
+                                          std::size_t focus, const MappingPick* pick,
+                                          std::size_t tab, std::size_t choice,
                                           const std::optional<MappingPanelRows>& panel,
                                           const Rect& frame, float dp);
 

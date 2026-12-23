@@ -18,8 +18,8 @@ namespace opensu::ui {
 class MappingChrome final : public gpu2d::ui::Screen {
   public:
     MappingChrome(const MappingPage& page, const input::Prompts& prompts,
-                  gpu2d::ui::Typesetter& text)
-        : Screen{"mapping", "Mapping"}, page_{page}, painter_{prompts, text} {
+                  gpu2d::ui::Typesetter& text, IconAtlas& icons)
+        : Screen{"mapping", "Mapping"}, page_{page}, painter_{prompts, text, icons} {
     }
 
     /// Before the navigator lays it out; follows the editor opening and closing.

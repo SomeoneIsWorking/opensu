@@ -1,10 +1,10 @@
 // mapping_page_painter — draws the button mapping editor in the context menu's look: a white card
-// over the dimmed screen with the title and note on top, a faint controller with a chip per pad
-// button and what it sends beside it (dim when it sends itself, in the accent when changed), the
-// strip of chords and settings under it, the focused button's bindings panel right of them, the
-// picker popover of tiles in its tabs with the scroll bar beside them, the listening prompt over
-// the dimmed board, and the button hints along the foot. The card's buttons draw as the pad's
-// glyphs whatever device was used last; only the hints follow it.
+// over the dimmed screen with the title and note on top, the pad's faint drawing (`padDrawing`)
+// with a chip per pad button and what it sends beside it (dim when it sends itself, in the accent
+// when changed), the strip of chords and settings under it, the focused button's bindings panel
+// right of them, the picker popover of tiles in its tabs with the scroll bar beside them, the
+// listening prompt over the dimmed board, and the button hints along the foot. The card's buttons
+// draw as the pad's glyphs whatever device was used last; only the hints follow it.
 #pragma once
 
 #include <span>
@@ -14,13 +14,15 @@
 #include "gpu2d/ui/typesetter.hpp"
 #include "mapping_page.hpp"
 #include "panel_fade.hpp"
+#include "vector_icon.hpp"
 
 namespace opensu::ui {
 
 class MappingPagePainter {
   public:
-    MappingPagePainter(const input::Prompts& prompts, gpu2d::ui::Typesetter& text) noexcept
-        : text_{text}, glyphs_{prompts, text}, padGlyphs_{prompts, text, true} {
+    MappingPagePainter(const input::Prompts& prompts, gpu2d::ui::Typesetter& text,
+                       IconAtlas& icons) noexcept
+        : text_{text}, icons_{icons}, glyphs_{prompts, text}, padGlyphs_{prompts, text, true} {
     }
 
     /// Draws `page` into a frame of `size` at `dp` pixels per dp, as faded and scaled by `look`.
@@ -66,6 +68,7 @@ class MappingPagePainter {
                         float box, Colour ink) const;
 
     gpu2d::ui::Typesetter& text_;
+    IconAtlas& icons_;
     /// The hints', as the device last used.
     ButtonGlyphPainter glyphs_;
     /// The card's pad buttons, always the pad's: what the layout sizes chips and tiles for.

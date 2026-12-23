@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <span>
 
 namespace opensu::ui {
 namespace {
@@ -46,11 +47,6 @@ constexpr float innerCalloutDp = 72.0f;
 constexpr float shoulderCalloutDp = 72.0f;
 constexpr float middleCalloutDp = 64.0f;
 constexpr float stickCalloutDp = 92.0f;
-constexpr Rect bodyBox{150.0f, 50.0f, 500.0f, 172.0f};
-constexpr float bodyRadiusDp = 72.0f;
-constexpr Rect leftGripBox{150.0f, 120.0f, 186.0f, 152.0f};
-constexpr Rect rightGripBox{464.0f, 120.0f, 186.0f, 152.0f};
-constexpr float gripRadiusDp = 76.0f;
 
 /// A pad button's place: its chip's centre and where its callout goes.
 struct Place {
@@ -61,7 +57,7 @@ struct Place {
     float calloutWidth;
 };
 
-constexpr std::array<Place, 20> places{{
+constexpr std::array<Place, 20> gamepadPlaces{{
     {Button::L2, 210.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
     {Button::L1, 290.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
     {Button::R1, 510.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
@@ -83,6 +79,33 @@ constexpr std::array<Place, 20> places{{
     {Button::R4, 610.0f, 214.0f, CalloutSide::Right, sideCalloutDp},
     {Button::R5, 610.0f, 252.0f, CalloutSide::Right, sideCalloutDp},
 }};
+
+constexpr std::array<Place, 18> handheldPlaces{{
+    {Button::L2, 176.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
+    {Button::L1, 250.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
+    {Button::R1, 550.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
+    {Button::R2, 624.0f, 42.0f, CalloutSide::Above, shoulderCalloutDp},
+    {Button::Select, 326.0f, 82.0f, CalloutSide::Above, middleCalloutDp},
+    {Button::Start, 474.0f, 82.0f, CalloutSide::Above, middleCalloutDp},
+    {Button::L3, 212.0f, 88.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::Up, 212.0f, 136.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::Left, 170.0f, 174.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::Right, 254.0f, 174.0f, CalloutSide::Right, innerCalloutDp},
+    {Button::Down, 212.0f, 212.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::Y, 588.0f, 82.0f, CalloutSide::Right, sideCalloutDp},
+    {Button::X, 546.0f, 120.0f, CalloutSide::Left, innerCalloutDp},
+    {Button::B, 630.0f, 120.0f, CalloutSide::Right, sideCalloutDp},
+    {Button::A, 588.0f, 158.0f, CalloutSide::Right, sideCalloutDp},
+    {Button::R3, 588.0f, 206.0f, CalloutSide::Right, sideCalloutDp},
+    {Button::L4, 158.0f, 250.0f, CalloutSide::Left, sideCalloutDp},
+    {Button::R4, 642.0f, 250.0f, CalloutSide::Right, sideCalloutDp},
+}};
+
+/// Where `pad`'s buttons stand on the board.
+constexpr std::span<const Place> placesOn(MappingPad pad) noexcept {
+    return pad == MappingPad::Handheld ? std::span<const Place>{handheldPlaces}
+                                       : std::span<const Place>{gamepadPlaces};
+}
 
 // The strip.
 constexpr float chipGapDp = 8.0f;
@@ -138,19 +161,20 @@ Rect calloutOf(const Rect& chip, CalloutSide side, float width) noexcept {
     return chip;
 }
 
-const Place* placeOf(Button button) noexcept {
+const Place* placeOf(MappingPad pad, Button button) noexcept {
+    const std::span<const Place> places = placesOn(pad);
     const auto found = std::ranges::find(places, button, &Place::button);
     return found == places.end() ? nullptr : &*found;
 }
 
 /// Whether `item` is a chip on the strip: not a pad button with a place on the board.
-bool onStrip(const MappingItem& item) noexcept {
-    return placeOf(item.button) == nullptr;
+bool onStrip(MappingPad pad, const MappingItem& item) noexcept {
+    return placeOf(pad, item.button) == nullptr;
 }
 
 /// Whether `item` is one of the strip's scrolling chips, left of the trailing ones.
-bool scrolls(const MappingItem& item) noexcept {
-    return onStrip(item) && !item.trailing;
+bool scrolls(MappingPad pad, const MappingItem& item) noexcept {
+    return onStrip(pad, item) && !item.trailing;
 }
 
 float stripChipWidth(const MappingItem& item) noexcept {
@@ -161,11 +185,11 @@ float stripChipWidth(const MappingItem& item) noexcept {
 }
 
 /// Every item's slot at design size, card at the origin, strip unscrolled.
-std::vector<MappingSlot> placeItems(const std::vector<MappingItem>& items) {
+std::vector<MappingSlot> placeItems(const std::vector<MappingItem>& items, MappingPad pad) {
     std::vector<MappingSlot> slots(items.size());
     float trailingLeft = stripBox.right();
     for (std::size_t i = items.size(); i-- > 0;) {
-        if (onStrip(items[i]) && items[i].trailing) {
+        if (onStrip(pad, items[i]) && items[i].trailing) {
             const float width = stripChipWidth(items[i]);
             trailingLeft -= width;
             slots[i].chip = Rect{trailingLeft, stripBox.y, width, stripBox.height};
@@ -175,7 +199,7 @@ std::vector<MappingSlot> placeItems(const std::vector<MappingItem>& items) {
     }
     float x = stripBox.x;
     for (std::size_t i = 0; i < items.size(); ++i) {
-        const Place* place = placeOf(items[i].button);
+        const Place* place = placeOf(pad, items[i].button);
         if (place == nullptr) {
             if (!items[i].trailing) {
                 const float width = stripChipWidth(items[i]);
@@ -194,11 +218,11 @@ std::vector<MappingSlot> placeItems(const std::vector<MappingItem>& items) {
 }
 
 /// The right edge of the strip's scrolling part, left of the trailing chips.
-float chordWindowRight(const std::vector<MappingItem>& items,
+float chordWindowRight(const std::vector<MappingItem>& items, MappingPad pad,
                        const std::vector<MappingSlot>& slots) noexcept {
     float right = stripBox.right();
     for (std::size_t i = 0; i < items.size(); ++i) {
-        if (onStrip(items[i]) && items[i].trailing) {
+        if (onStrip(pad, items[i]) && items[i].trailing) {
             right = std::min(right, slots[i].chip.x - trailingGapDp);
         }
     }
@@ -364,10 +388,14 @@ MappingPanel placePanel(const MappingPanelRows& rows) {
 
 } // namespace
 
-std::vector<Rect> mappingFocusBoxes(const std::vector<MappingItem>& items) {
+std::string_view padDrawing(MappingPad pad) noexcept {
+    return pad == MappingPad::Handheld ? "pad-board/handheld.svg" : "pad-board/gamepad.svg";
+}
+
+std::vector<Rect> mappingFocusBoxes(const std::vector<MappingItem>& items, MappingPad pad) {
     std::vector<Rect> boxes;
     boxes.reserve(items.size());
-    for (const MappingSlot& slot : placeItems(items)) {
+    for (const MappingSlot& slot : placeItems(items, pad)) {
         boxes.push_back(slot.chip);
     }
     return boxes;
@@ -415,18 +443,18 @@ std::vector<Rect> pickerFocusBoxes(const MappingPick& pick, std::size_t tab) {
     return tiles;
 }
 
-MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t focus,
-                            const MappingPick* pick, std::size_t tab, std::size_t choice,
-                            const std::optional<MappingPanelRows>& panel, const Rect& frame,
-                            float dp) {
-    std::vector<MappingSlot> slots = placeItems(items);
-    const Rect window{stripBox.x, stripBox.y, chordWindowRight(items, slots) - stripBox.x,
+MappingLayout layoutMapping(const std::vector<MappingItem>& items, MappingPad pad,
+                            std::size_t focus, const MappingPick* pick, std::size_t tab,
+                            std::size_t choice, const std::optional<MappingPanelRows>& panel,
+                            const Rect& frame, float dp) {
+    std::vector<MappingSlot> slots = placeItems(items, pad);
+    const Rect window{stripBox.x, stripBox.y, chordWindowRight(items, pad, slots) - stripBox.x,
                       stripBox.height};
-    if (focus < items.size() && scrolls(items[focus])) {
+    if (focus < items.size() && scrolls(pad, items[focus])) {
         const float scroll =
             scrollFor(slots[focus].chip.x, slots[focus].chip.right(), window.x, window.right());
         for (std::size_t i = 0; i < items.size(); ++i) {
-            if (scrolls(items[i])) {
+            if (scrolls(pad, items[i])) {
                 slots[i].chip = moved(slots[i].chip, -scroll, 0.0f);
                 slots[i].callout = slots[i].chip;
             }
@@ -450,10 +478,8 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, std::size_t f
     // With the panel, the note runs above the board only.
     layout.note = at(Rect{sideDp, noteTopDp, panel ? boardBox.width : across, noteHeightDp});
     layout.board = at(boardBox);
-    layout.silhouette = MappingSilhouette{at(moved(bodyBox, boardBox.x, boardBox.y)),
-                                          at(moved(leftGripBox, boardBox.x, boardBox.y)),
-                                          at(moved(rightGripBox, boardBox.x, boardBox.y)),
-                                          bodyRadiusDp * layout.unit, gripRadiusDp * layout.unit};
+    layout.drawing = at(Rect{boardBox.x, boardBox.centreY() - boardBox.width * 0.5f, boardBox.width,
+                             boardBox.width});
     layout.chordWindow = at(window);
     layout.hints = at(Rect{sideDp, hintsTopDp, across, hintsHeightDp});
     if (panel) {

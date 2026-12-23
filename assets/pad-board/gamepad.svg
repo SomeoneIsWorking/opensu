@@ -1,0 +1,9 @@
+<!-- A gamepad under the button mapping page's chips (src/ui/mapping_board_layout.cpp), drawn as a mask. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -264 800 800" width="800" height="800">
+<path d="M212 38 H288 Q300 38 306 48 L314 60 H486 L494 48 Q500 38 512 38 H588 Q640 40 654 92 C672 150 690 214 676 250 C664 276 628 274 610 248 L574 204 Q560 190 540 196 L506 206 Q480 240 448 240 H352 Q320 240 294 206 L260 196 Q240 190 226 204 L190 248 C172 274 136 276 124 250 C110 214 128 150 146 92 Q160 40 212 38 Z" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="255" cy="128" r="70" fill="#fff" fill-opacity=".45"/><circle cx="255" cy="128" r="70" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="545" cy="128" r="70" fill="#fff" fill-opacity=".45"/><circle cx="545" cy="128" r="70" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="352" cy="204" r="32" fill="#fff" fill-opacity=".45"/><circle cx="352" cy="204" r="32" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="448" cy="204" r="32" fill="#fff" fill-opacity=".45"/><circle cx="448" cy="204" r="32" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<rect x="336" y="112" width="128" height="52" rx="10" fill="#fff" fill-opacity=".45"/>
+</svg>

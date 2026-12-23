@@ -453,12 +453,36 @@ void thePickerHasTabsAndShowsMoreBelow() {
     expect(page.tabName().empty(), "back on the board no tab is named");
 }
 
+void aHandheldHasItsOwnBoard() {
+    std::vector<MappingItem> items = gameItems(0);
+    std::erase_if(items, [](const MappingItem& item) {
+        return item.button == Button::L5 || item.button == Button::R5;
+    });
+    MappingPage page;
+    page.drawOn(MappingPad::Handheld);
+    page.open("Controls · Kirby", std::move(items), "This game's own mapping");
+    const MappingLayout layout = page.layout(Rect{0, 0, 1920, 1080}, 1.5f);
+    for (std::size_t i = 0; i < layout.slots.size(); ++i) {
+        const MappingSlot& slot = layout.slots[i];
+        expect(inside(slot.chip, layout.card) && inside(slot.callout, layout.card),
+               "every chip and callout is on the card");
+        for (std::size_t j = i + 1; j < layout.slots.size(); ++j) {
+            expect(!overlaps(slot.chip, layout.slots[j].chip), "no two chips overlap");
+        }
+    }
+    expect(page.focusItem("button.l3") && step(page, Direction::Down) == "button.up",
+           "the d-pad is under the left stick");
+    expect(page.focusItem("button.a") && step(page, Direction::Down) == "button.r3",
+           "the right stick is under the face buttons");
+}
+
 } // namespace
 
 int main() try {
     focusMovesOverTheBoard();
     theStripScrollsToTheFocusedChord();
     theBoardFitsTheCard();
+    aHandheldHasItsOwnBoard();
     thePickerIsAGrid();
     theBindingsPanelSitsRightOfTheBoard();
     thePopoverStaysInsideTheCardBesideTheChip();

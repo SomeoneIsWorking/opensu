@@ -1,0 +1,9 @@
+<!-- A handheld under the button mapping page's chips (src/ui/mapping_board_layout.cpp), drawn as a mask. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -264 800 800" width="800" height="800">
+<path d="M190 52 H610 Q664 54 676 108 L690 206 Q696 252 660 258 Q628 262 606 246 Q596 238 580 238 H220 Q204 238 194 246 Q172 262 140 258 Q104 252 110 206 L124 108 Q136 54 190 52 Z" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<rect x="292" y="106" width="216" height="122" rx="6" fill="#fff" fill-opacity=".9" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="212" cy="86" r="26" fill="#fff" fill-opacity=".45"/><circle cx="212" cy="86" r="26" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="588" cy="208" r="26" fill="#fff" fill-opacity=".45"/><circle cx="588" cy="208" r="26" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="212" cy="174" r="58" fill="#fff" fill-opacity=".45"/><circle cx="212" cy="174" r="58" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+<circle cx="588" cy="120" r="58" fill="#fff" fill-opacity=".45"/><circle cx="588" cy="120" r="58" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+</svg>

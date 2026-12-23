@@ -3,6 +3,7 @@ id: 179
 title: Button mapping overrides from the button, on a pad that looks like the pad
 status: in-progress
 created: 2026-12-03
+updated: 2026-12-23
 ---
 
 # Button mapping overrides from the button, on a pad that looks like the pad
@@ -62,3 +63,13 @@ layer.
   that game's. Taking a layer's override away and overriding to do nothing are two different
   choices: turning a chord off (or a button to nothing) is an override of its own at that layer,
   and removing the override lets the layer under it apply again.
+
+## The pad drawn as a pad (2026-12-23)
+
+The board draws a gamepad of its own outline, wells under the d-pad, the face buttons and the sticks
+(`assets/pad-board/gamepad.svg`), and on an Ally a handheld: a screen between the grips, the left
+stick over the d-pad, the right one under the face buttons, M2 and M1 at the grips' feet
+(`handheld.svg`, `ui::MappingPad`). The chips stand where those buttons are, so moving between them
+follows the pad in hand. `mapping_page` covers both boards.
+
+Left: the Ally's board seen on the Ally.

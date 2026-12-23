@@ -478,7 +478,7 @@ class Shell {
     TopBarChrome topBar_{hud_};
     CornerHintsChrome cornerHints_{hud_};
     KeyboardChrome keyboardChrome_{keyboard_, prompts_, text_};
-    MappingChrome mappingChrome_{mapping_, prompts_, text_};
+    MappingChrome mappingChrome_{mapping_, prompts_, text_, icons_};
     EdgeGuideChrome edgeGuide_;
 
     Clock::time_point now_{Clock::now()};

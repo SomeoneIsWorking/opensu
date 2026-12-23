@@ -169,6 +169,9 @@ void MappingEditor::open(Target target) {
     pickingSteam_ = false;
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
+    // Only an Ally's pad has these two (`gamepad::allyBackButtons`).
+    page_.drawOn(back_.size() == gamepad::allyBackButtons.size() ? ui::MappingPad::Handheld
+                                                                 : ui::MappingPad::Gamepad);
     page_.open(target_.title, items(), note(), !target_.guideChords);
     showPanel();
 }

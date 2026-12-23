@@ -51,6 +51,14 @@ class MappingPage {
         return open_;
     }
 
+    /// The controller the board draws, a gamepad until told.
+    void drawOn(MappingPad pad) noexcept {
+        pad_ = pad;
+    }
+    [[nodiscard]] MappingPad pad() const noexcept {
+        return pad_;
+    }
+
     /// Shows `items` and `note` in place of the ones shown, keeping the focused item (by id) where
     /// it still is.
     void refresh(std::vector<MappingItem> items, std::string note);
@@ -155,6 +163,7 @@ class MappingPage {
     std::string title_;
     std::string note_;
     std::vector<MappingItem> items_;
+    MappingPad pad_{MappingPad::Gamepad};
     std::size_t focus_{0};
     MappingMode mode_{MappingMode::Board};
     MappingPick pick_;

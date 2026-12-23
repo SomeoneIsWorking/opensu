@@ -144,8 +144,8 @@ MappingLayout MappingPage::layout(const Rect& frame, float dp) const {
             panel->headings.push_back(row.heading);
         }
     }
-    return layoutMapping(items_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr, tab_,
-                         choice_, panel, frame, dp);
+    return layoutMapping(items_, pad_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr,
+                         tab_, choice_, panel, frame, dp);
 }
 
 bool MappingPage::move(Direction direction) {
@@ -174,7 +174,7 @@ bool MappingPage::move(Direction direction) {
         }
     }
     const std::vector<Rect> laid =
-        picking ? pickerFocusBoxes(pick_, tab_) : mappingFocusBoxes(items_);
+        picking ? pickerFocusBoxes(pick_, tab_) : mappingFocusBoxes(items_, pad_);
     std::size_t& at = picking ? choice_ : focus_;
     if (at >= laid.size()) {
         return false;

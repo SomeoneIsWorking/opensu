@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
 
 #include "gpu2d/ui/scroll_bar.hpp"
@@ -22,7 +23,7 @@ constexpr Colour accent = palette::control;
 constexpr Colour accentWash = palette::chosen;
 constexpr Colour tileFill{0xF1, 0xF0, 0xF5, 255};
 constexpr Colour shadow{0, 0, 0, 50};
-constexpr float silhouetteShade = 0.05f;
+constexpr float silhouetteShade = 0.12f;
 constexpr float listeningVeil = 0.8f;
 constexpr float titleSp = 19.0f;
 constexpr float noteSp = 13.0f;
@@ -150,12 +151,13 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
 void MappingPagePainter::paintBoard(Canvas& canvas, const MappingPage& page,
                                     const MappingLayout& layout, float alpha) const {
     const float unit = layout.unit;
-    const MappingSilhouette& body = layout.silhouette;
-    // Opaque, so the grips and the body do not darken where they overlap.
-    const Colour shade = mix(cardFill, palette::ink, silhouetteShade);
-    fillShape(canvas, RoundRect{body.leftGrip, body.gripRadius}, shade, alpha);
-    fillShape(canvas, RoundRect{body.rightGrip, body.gripRadius}, shade, alpha);
-    fillShape(canvas, RoundRect{body.body, body.bodyRadius}, shade, alpha);
+    const auto pixels = static_cast<int>(std::lround(layout.drawing.width));
+    if (const gpu2d::Texture* drawing = icons_.mask(padDrawing(page.pad()), pixels)) {
+        canvas.image(drawing->view(), wholeOf(*drawing),
+                     gpu2d::Rect{layout.drawing.x, layout.drawing.y, layout.drawing.width,
+                                 layout.drawing.height},
+                     withAlpha(palette::ink, alpha * silhouetteShade));
+    }
 
     const bool board = page.mode() == MappingMode::Board;
     const float glyph = glyphDp * unit;
