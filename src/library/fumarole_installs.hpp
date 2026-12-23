@@ -37,6 +37,19 @@ class SignedOut : public std::runtime_error {
     }
 };
 
+/// The status fumarole exits with when Steam refuses, for now, a sign-in it accepted before.
+inline constexpr int signInsRefusedStatus{75};
+/// What the player is told then: the sign-in kept is good, so a new one would not help.
+inline constexpr const char* signInsRefusedWords{
+    "Steam is refusing sign-ins for now. Try again later."};
+
+/// Steam refuses the sign-in fumarole keeps for now (`signInsRefusedStatus`).
+class SignInsRefused : public std::runtime_error {
+  public:
+    SignInsRefused() : std::runtime_error{signInsRefusedWords} {
+    }
+};
+
 /// The one Wine prefix fumarole keeps for its games in its data directory `dataDir`; empty for an
 /// empty one.
 [[nodiscard]] std::filesystem::path prefixIn(const std::filesystem::path& dataDir);
@@ -59,13 +72,14 @@ struct Installs {
 
     /// Each install fumarole and the Steam client made here, checked against Steam's servers
     /// (`fumarole updates --json`, `parseUpdates`); nothing, logged, when fumarole cannot check.
+    /// Throws `SignInsRefused`.
     [[nodiscard]] std::optional<std::vector<InstallUpdate>> updates() const;
 
     /// The account's owned games fumarole can install here (`parseOwned`), as Steam games not
     /// installed here that `fumarole install` installs; `listing`, when given, gets the list as
-    /// fumarole printed it. Throws `SignedOut` when fumarole keeps no account, else
-    /// std::runtime_error with fumarole's own error when it cannot list or prints an unreadable
-    /// list.
+    /// fumarole printed it. Throws `SignInsRefused`, `SignedOut` when fumarole keeps no account,
+    /// else std::runtime_error with fumarole's own error when it cannot list or prints an
+    /// unreadable list.
     [[nodiscard]] std::vector<Game> owned(std::string* listing = nullptr) const;
 
     /// The Steam account fumarole keeps (`fumarole auth --status`, offline): its name, else
@@ -74,6 +88,7 @@ struct Installs {
 
     /// The account's Steam web login, the `steamLoginSecure` cookie `fumarole web-session`
     /// prints; a secret, never logged. Nothing when fumarole is not signed in or cannot be reached.
+    /// Throws `SignInsRefused`.
     [[nodiscard]] std::optional<std::string> webLogin() const;
 
     /// The Steam sign-in fumarole keeps, else the one this PC's Steam client saved, as one line
@@ -94,7 +109,8 @@ struct Installs {
 [[nodiscard]] std::optional<std::string> installFailure(std::string_view line);
 
 /// `game`, installed in its `installFolder`, launched by `fumarole launch` from `program`: a
-/// `windows` install under the player's Wine, whose processes are named by their Windows path.
+/// `windows` install under the player's Wine, whose processes are named by their Windows path. The
+/// launch knows fumarole's `signInsRefusedStatus`.
 void launchThrough(Game& game, const std::filesystem::path& program, bool windows);
 
 /// Steam's shared redistributables, which fumarole installs as an app but is no game.

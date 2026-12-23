@@ -127,6 +127,10 @@ that account. A setup from before fumarole was a way to get Steam, with Steam of
 through fumarole on its first start when fumarole has installs or an account, so its games stay
 listed.
 
+After many sign-ins in a short time Steam refuses the account's next ones for a while. openSU then says
+"Steam is refusing sign-ins for now. Try again later.", keeps the games listed and asks again after half an
+hour, or when you refresh the library. The sign-in is still good: signing in again does not help.
+
 ## Downloads
 
 Guide › Downloads lists every download openSU knows of: Steam's queue (its updates too), the Epic,

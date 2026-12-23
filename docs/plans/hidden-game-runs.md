@@ -41,4 +41,4 @@ player's own, read in place, and nothing is uploaded to Steam's cloud. `--fumaro
 Shown with I Am Fish and Snakebird. Every such run signs in to Steam several times: after about 110 sign-ins in
 half an hour Steam refused the next ones (EResult 5), and still did 16 minutes later, with a stored sign-in
 that is unchanged and valid until May 2027. The next try, 80 minutes
-later, was accepted: it is a limit that lifts (fumarole issue 17). Such runs stay few and spaced.
+later, was accepted: it is a limit that lifts (fumarole issue 17). Such runs stay few and spaced: each makes five sign-ins, two as openSU starts and three for the game.

@@ -9,6 +9,7 @@
 #include <array>
 #include <cctype>
 #include <charconv>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -644,7 +645,20 @@ Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClien
       throughFumarole_{throughFumarole}, ownedKept_{std::move(ownedKept)} {
 }
 
+bool Provider::refusing() const {
+    return refusedUntil_ && std::chrono::steady_clock::now() < *refusedUntil_;
+}
+
+std::string Provider::notice() const {
+    return refusedUntil_ ? fumarole::signInsRefusedWords : "";
+}
+
 std::optional<std::chrono::seconds> Provider::listAgainIn() const {
+    if (refusedUntil_) {
+        return std::max(std::chrono::seconds{1},
+                        std::chrono::ceil<std::chrono::seconds>(*refusedUntil_ -
+                                                                std::chrono::steady_clock::now()));
+    }
     if (ownedStale_) {
         return ownedRetryAfter;
     }
@@ -658,6 +672,7 @@ void Provider::askAnew() {
 
 void Provider::listOwned() {
     std::string printed;
+    refusedUntil_.reset();
     try {
         owned_ = fumarole_.owned(&printed);
         ownedStale_ = false;
@@ -672,6 +687,12 @@ void Provider::listOwned() {
         std::error_code removed;
         fs::remove(ownedKept_, removed);
         throw;
+    } catch (const fumarole::SignInsRefused& refused) {
+        ownedStale_ = true;
+        refusedUntil_ = std::chrono::steady_clock::now() + refusedRetryAfter;
+        lucent::warn("library", "{} The last list is kept and asked for again in {} min",
+                     refused.what(),
+                     std::chrono::duration_cast<std::chrono::minutes>(refusedRetryAfter).count());
     } catch (const std::runtime_error& error) {
         ownedStale_ = true;
         lucent::warn("library", "{}; the last list is kept and asked for again in {} s",
@@ -710,14 +731,23 @@ constexpr auto updateCheckAge = std::chrono::minutes{30};
 
 void Provider::markUpdates(std::vector<Game>& games, const std::string& listing) {
     const auto now = std::chrono::steady_clock::now();
-    if (std::exchange(updatesAnew_, false) || !updates_ || listing != updatesListing_ ||
-        now - updatesAsked_ >= updateCheckAge) {
-        if (std::optional<std::vector<fumarole::InstallUpdate>> checked = fumarole_.updates()) {
-            updates_ = std::move(*checked);
+    const bool due = updatesAnew_ || !updates_ || listing != updatesListing_ ||
+                     now - updatesAsked_ >= updateCheckAge;
+    if (due && !refusing()) {
+        try {
+            if (std::optional<std::vector<fumarole::InstallUpdate>> checked = fumarole_.updates()) {
+                updates_ = std::move(*checked);
+            }
+            // A failed check keeps the last one and is not asked again until the next is due.
+            updatesAnew_ = false;
+            updatesListing_ = listing;
+            updatesAsked_ = now;
+            refusedUntil_.reset();
+        } catch (const fumarole::SignInsRefused& refused) {
+            // Still due, once the refusal is over.
+            refusedUntil_ = now + refusedRetryAfter;
+            lucent::warn("library", "no update check: {}", refused.what());
         }
-        // A failed check keeps the last one and is not asked again until the next is due.
-        updatesListing_ = listing;
-        updatesAsked_ = now;
     }
     for (Game& game : games) {
         game.updateAvailable =
@@ -745,7 +775,8 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     // fumarole is the store with no Steam here, or when Steam is added through it: every owned
     // game it can install is listed.
     const bool ownedListed = !fumarole_.program.empty() && (!steamHere || throughFumarole_);
-    if (ownedListed && (std::exchange(ownedAnew_, false) || !owned_ || ownedStale_)) {
+    const bool anew = ownedListed && std::exchange(ownedAnew_, false);
+    if (ownedListed && (anew || ((!owned_ || ownedStale_) && !refusing()))) {
         listOwned();
     }
     if (ownedListed && owned_) {

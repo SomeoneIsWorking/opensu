@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -81,6 +82,8 @@ struct LaunchSpec {
     std::optional<RomConversion> conversion{};
     /// What it shares with other games of its place; none for a game that shares nothing.
     std::optional<SharedSession> shared{};
+    /// Why its program ends before the game shows, for the player, by the exit status that says so.
+    std::map<int, std::string> refusals{};
 
     [[nodiscard]] bool empty() const noexcept {
         return program.empty();
@@ -350,7 +353,7 @@ enum class Availability : std::uint8_t {
 struct SourceStatus {
     Source source{Source::Steam};
     Availability availability{Availability::Ready};
-    /// Why the store is absent or needs attention.
+    /// Why the store is absent or needs attention; for a ready one its `Provider::notice`.
     std::string detail;
 };
 
@@ -381,6 +384,10 @@ class Provider {
     /// part for one that failed; nothing when it has no reason to.
     [[nodiscard]] virtual std::optional<std::chrono::seconds> listAgainIn() const {
         return std::nullopt;
+    }
+    /// What the player is to know about the last listing though its games stand; empty for nothing.
+    [[nodiscard]] virtual std::string notice() const {
+        return {};
     }
     /// The next listing asks the store anew for what this one keeps from an earlier listing.
     virtual void askAnew() {

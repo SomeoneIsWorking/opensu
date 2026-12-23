@@ -124,6 +124,7 @@ std::optional<SourceListing> readProvider(Provider& provider, const std::stop_to
     SourceListing listing{.status = SourceStatus{.source = provider.source()}, .games = {}};
     try {
         listing.games = provider.list(stop);
+        listing.status.detail = provider.notice();
     } catch (const RequestStopped&) {
         return std::nullopt;
     } catch (const SourceAbsent& absent) {

@@ -21,6 +21,10 @@ namespace opensu::library::steam {
 /// How long after a failed listing of fumarole's owned games it is asked again.
 inline constexpr std::chrono::seconds ownedRetryAfter{std::chrono::minutes{2}};
 
+/// How long fumarole is not asked again after Steam refused its sign-in for now: each try is one
+/// more sign-in, and the refusal lasts between 20 and 100 minutes.
+inline constexpr std::chrono::seconds refusedRetryAfter{std::chrono::minutes{30}};
+
 /// One place Steam keeps games.
 struct LibraryFolder {
     std::filesystem::path path;
@@ -94,8 +98,11 @@ class Provider final : public library::Provider {
         return Source::Steam;
     }
     [[nodiscard]] std::vector<Game> list(const std::stop_token& stop) override;
-    /// `ownedRetryAfter` while the owned games are the last good list kept for a failed listing.
+    /// `ownedRetryAfter` while the owned games are the last good list kept for a failed listing;
+    /// what is left of `refusedRetryAfter` while Steam refuses sign-ins.
     [[nodiscard]] std::optional<std::chrono::seconds> listAgainIn() const override;
+    /// That Steam refuses sign-ins for now, while it does.
+    [[nodiscard]] std::string notice() const override;
     /// The next listing asks fumarole again for the owned games and for the updates.
     void askAnew() override;
 
@@ -115,6 +122,12 @@ class Provider final : public library::Provider {
     std::string updatesListing_;
     std::chrono::steady_clock::time_point updatesAsked_;
     bool updatesAnew_{false};
+    /// Until when fumarole is not asked what needs a sign-in, after Steam refused one for now; only
+    /// the player's refresh asks sooner.
+    std::optional<std::chrono::steady_clock::time_point> refusedUntil_;
+
+    /// Whether Steam refused a sign-in and `refusedUntil_` is still to come.
+    [[nodiscard]] bool refusing() const;
 
     /// Marks each installed game behind as fumarole's update check says, asking it again when
     /// fumarole's install list (`listing`) changed, the last check is old or the player refreshes.

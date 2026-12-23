@@ -19,10 +19,16 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// `args` run with fumarole logged on to Steam, its stderr kept apart from what it prints.
+/// `args` run with fumarole logged on to Steam, its stderr kept apart from what it prints. Throws
+/// `SignInsRefused`.
 std::optional<launch::Captured> loggedOn(const Installs& installs,
                                          const std::vector<std::string>& args) {
-    return launch::runCaptured(installs.program.string(), args, launch::CaptureErrors::Apart);
+    std::optional<launch::Captured> result =
+        launch::runCaptured(installs.program.string(), args, launch::CaptureErrors::Apart);
+    if (result && result->status == signInsRefusedStatus) {
+        throw SignInsRefused{};
+    }
+    return result;
 }
 
 /// What went wrong in a failed fumarole run, in its own words: its last error line, else its
@@ -302,7 +308,9 @@ std::vector<Game> parseInstalled(std::string_view text, const fs::path& program)
 void launchThrough(Game& game, const fs::path& program, bool windows) {
     game.windowsInstall = windows;
     game.fromFumarole = true;
-    game.launch = LaunchSpec{.program = program.string(), .args = {"launch", game.sourceId}};
+    game.launch = LaunchSpec{.program = program.string(),
+                             .args = {"launch", game.sourceId},
+                             .refusals = {{signInsRefusedStatus, signInsRefusedWords}}};
     // Wine starts the game's programs outside fumarole's process group, named by their Windows
     // path.
     game.processHint =

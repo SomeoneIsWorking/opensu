@@ -627,6 +627,15 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     library::applyNamePicks(gameSettings_.layers(), read);
     plugins_.apply(read);
     artworkStore_.apply(read);
+    for (const library::SourceStatus& source : snapshot.sources) {
+        // Said once, not at each listing that still finds it so.
+        if (source.availability == library::Availability::Ready && !source.detail.empty() &&
+            std::ranges::none_of(library_.sources(), [&source](const library::SourceStatus& known) {
+                return known.source == source.source && known.detail == source.detail;
+            })) {
+            shell_.setToast(source.detail, true);
+        }
+    }
     library_.list(std::move(snapshot));
     prefixUpdates_.look();
     plugins_.request(library_.games());

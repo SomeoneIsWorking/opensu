@@ -377,6 +377,75 @@ void fumaroleFailedListKeepsGames(const Fixture& fixture) {
     }
 }
 
+/// While Steam refuses the kept sign-in for now, the last list stays, the player is told to wait
+/// and fumarole is asked nothing more that signs in until the wait is over or the player refreshes.
+void fumaroleRefusedSignInWaits(const Fixture& fixture) {
+    using opensu::library::fumarole::SignInsRefused;
+    const fs::path data = fixture.base / "fumarole-refused";
+    const fs::path program = fixture.base / "bin" / "fumarole-refused";
+    const fs::path asked = fixture.base / "fumarole-refused-asked";
+    const fs::path kept = fixture.base / "cache" / "fumarole-refused-owned.json";
+    const std::string note = "echo x >> '" + asked.string() + "'; ";
+    const auto stub = [&](const std::string& list, const std::string& updates) {
+        write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '[]' ;;\nlist) " + note + list +
+                           " ;;\nupdates) " + note + updates +
+                           " ;;\nweb-session) exit 75 ;;\nauth) echo player ;;\nesac\n");
+        fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
+    };
+    const auto timesAsked = [&asked] {
+        std::error_code none;
+        const std::uintmax_t bytes = fs::file_size(asked, none);
+        return none ? std::uintmax_t{0} : bytes / 2;
+    };
+    const std::string good =
+        "echo '[{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\"]}]'";
+    const Library none = Library::discover(fixture.base / "no-steam-home", {});
+    const opensu::library::fumarole::Installs installs{.program = program, .dataDir = data};
+    stub(good, "echo '[]'");
+    opensu::library::steam::Provider before{none, installs, true, false, kept};
+    static_cast<void>(before.list(std::stop_token{}));
+    expect(before.notice().empty() && timesAsked() == 2, "an accepted sign-in has nothing to say");
+
+    stub("exit 75", "exit 75");
+    opensu::library::steam::Provider provider{none, installs, true, false, kept};
+    const std::vector<Game> games = provider.list(std::stop_token{});
+    expect(find(games, "steam:858710") != nullptr && fs::exists(kept),
+           "a refused listing keeps the list kept on disk");
+    expect(provider.notice() == opensu::library::fumarole::signInsRefusedWords,
+           "the player is told to try later");
+    expect(timesAsked() == 3, "a refused listing asks for no update check");
+    const std::optional<std::chrono::seconds> wait = provider.listAgainIn();
+    expect(wait && *wait > opensu::library::steam::ownedRetryAfter &&
+               *wait <= opensu::library::steam::refusedRetryAfter,
+           "it is asked again after the longer wait");
+    static_cast<void>(provider.list(std::stop_token{}));
+    expect(timesAsked() == 3, "a listing during the wait signs in nowhere");
+
+    stub(good, "exit 75");
+    provider.askAnew();
+    static_cast<void>(provider.list(std::stop_token{}));
+    expect(timesAsked() == 5 && !provider.notice().empty(),
+           "the player's refresh asks at once; a refused update check is told too");
+    stub(good, "echo '[]'");
+    provider.askAnew();
+    static_cast<void>(provider.list(std::stop_token{}));
+    expect(timesAsked() == 7 && provider.notice().empty() && !provider.listAgainIn(),
+           "an accepted sign-in ends the wait");
+
+    bool refused = false;
+    try {
+        static_cast<void>(installs.webLogin());
+    } catch (const SignInsRefused&) {
+        refused = true;
+    }
+    expect(refused, "a refused web login is told apart from having none");
+    Game game;
+    game.sourceId = "858710";
+    opensu::library::fumarole::launchThrough(game, program, true);
+    expect(game.launch.refusals.contains(opensu::library::fumarole::signInsRefusedStatus),
+           "a launch knows fumarole's status for it");
+}
+
 /// With Steam added through fumarole, the Steam client's installs are listed installed beside the
 /// owned games fumarole can install, each once.
 void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
@@ -417,6 +486,7 @@ int main() try {
     Fixture fixture;
     fumaroleOwnedWithoutSteam(fixture);
     fumaroleFailedListKeepsGames(fixture);
+    fumaroleRefusedSignInWaits(fixture);
 
     const Library library = Library::discover(fixture.base / "", {fixture.root});
     expect(library.roots().size() == 1, "one install root discovered");

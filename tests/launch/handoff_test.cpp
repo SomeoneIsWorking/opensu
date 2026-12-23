@@ -1144,6 +1144,28 @@ void testInstanceExitEndsTheWait() {
            "a game that never appeared never hid the shell");
 }
 
+/// A program that ends with a status its launch knows is told in the launch's words.
+void testKnownRefusalIsToldInWords() {
+    const Fixture fixture;
+    Game entry = makeGame("refused", "/bin/sh", {"-c", "exit 75"}, fixture.marker("refused"));
+    entry.launch.refusals = {{75, "Try again later."}};
+    Shell shell;
+    FakeSteam steam;
+    Handoff handoff{searchPath(),
+                    fixture.session(),
+                    steam,
+                    nullptr,
+                    fixture.base / "games",
+                    opensu::launch::chooseContainment(),
+                    {}};
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
+    const Outcome outcome =
+        awaitStart(pending, "start() returns when the instance exits", std::chrono::seconds{20});
+    expect(!outcome.ok && outcome.failure.ends_with(" did not start. Try again later."),
+           "a status the launch knows is told in its words");
+}
+
 /// A `steam` that answers `-applaunch <id>` the way a running client does: it
 /// starts the game under a shell whose last argument is `AppId=<id>`, outside the
 /// caller's process group, and exits at once. Returns the directory it lives in.
@@ -1809,6 +1831,7 @@ int main() {
     testForceCloseEndsTheStartPhase();
     testForceCloseReturnsWhileTheStopIsSlow();
     testInstanceExitEndsTheWait();
+    testKnownRefusalIsToldInWords();
     testEnvironmentReachesTheGame();
     testExitStatusIsReported();
     testSteamWaitsForReadiness();
