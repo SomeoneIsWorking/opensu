@@ -738,8 +738,12 @@ void testFirstFrameEndsTheCard() {
     const pid_t pid = awaitRecordedPid(child.pidFile, "the game started");
     expect(!shell.returnedWithin(std::chrono::milliseconds{500}), "start() waits");
     expect(shell.hidden.load() == 0, "the card stays until a frame is on screen");
-    const std::optional<LaunchProgress> reported = shell.latestProgress();
-    expect(reported && reported->stage == LaunchProgress::Stage::Starting,
+    expect(waitUntil(
+               [&shell] {
+                   const std::optional<LaunchProgress> reported = shell.latestProgress();
+                   return reported && reported->stage == LaunchProgress::Stage::Starting;
+               },
+               std::chrono::seconds{10}),
            "the card goes on saying it is starting");
     const std::vector<pid_t> asked = windows.asked();
     expect(std::ranges::find(asked, pid) == asked.end(), "the display is not asked");

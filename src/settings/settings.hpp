@@ -205,6 +205,9 @@ struct Settings {
     bool portrait{false};
     /// The machine does not sleep by itself; the screen still dims.
     bool keepAwake{false};
+    /// The power profile last picked here, kept over a start and a change of charger; empty until
+    /// one is.
+    std::string powerProfile;
     /// In session mode, the minutes without a touch until the screen turns off; 0 for never.
     int screenOffAfter{defaultScreenOffAfter};
 

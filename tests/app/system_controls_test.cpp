@@ -1,6 +1,7 @@
 // The machine's own controls as Settings rows: what the machine lacks is not offered, and each
 // row's change reaches its owner and is kept.
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -27,6 +28,13 @@ class FakeProfiles final : public host::PowerProfiles {
         state.profile = profile;
         return {};
     }
+    std::string keep(const std::string& profile) override {
+        kept.push_back(profile);
+        return keepRefusal;
+    }
+
+    std::vector<std::string> kept;
+    std::string keepRefusal;
 
     host::PowerProfileState state{.profile = "balanced",
                                   .profiles = {"quiet", "balanced", "performance"},
@@ -178,6 +186,7 @@ void changesReachTheirOwners() {
     expect(rig.light.level == 30, "Brightness sets the backlight");
     rig.quick.run("system.powerProfile", 1);
     expect(rig.profiles.state.profile == "performance", "Right on Power profile steps it");
+    expect(rig.onDisk().powerProfile == "performance", "and the pick is saved");
     rig.quick.setLevel("system.scale", 120);
     expect(rig.onDisk().uiScale == 120 && rig.layouts == 1,
            "Interface size is kept and the screen follows");
@@ -189,6 +198,22 @@ void changesReachTheirOwners() {
     }
 }
 
+void thePickedProfileIsKept() {
+    Rig rig;
+    const std::chrono::steady_clock::time_point start{std::chrono::hours{1}};
+    rig.quick.poll(start);
+    expect(rig.profiles.kept.empty(), "without a pick the machine's profile is left alone");
+    rig.quick.run("system.powerProfile", 1);
+    rig.quick.poll(start);
+    rig.quick.poll(start + std::chrono::seconds{1});
+    expect(rig.profiles.kept == std::vector<std::string>{"performance"},
+           "a pick is kept every few seconds");
+    rig.profiles.keepRefusal = "no";
+    rig.quick.poll(start + std::chrono::seconds{10});
+    rig.quick.poll(start + std::chrono::seconds{20});
+    expect(rig.profiles.kept.size() == 2, "a refusal is not asked for again");
+}
+
 } // namespace
 
 int main() try {
@@ -196,6 +221,7 @@ int main() try {
     keepAwakeIsKept();
     screenOffTimeIsKept();
     changesReachTheirOwners();
+    thePickedProfileIsKept();
     readingsListWhatRunsNow();
     std::printf("system controls: all checks passed\n");
     return 0;

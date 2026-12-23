@@ -1,9 +1,9 @@
 ---
 id: 242
 title: The Ally's power limits go back to the firmware's defaults after openSU sets them
-status: open
+status: investigating
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-23
 ---
 
 # The Ally's power limits go back to the firmware's defaults after openSU sets them
@@ -23,7 +23,18 @@ The limits the profile set hold until a profile is chosen again.
 
 ## Cause
 
-Not traced. The sustained maximum moved from 25 to 30 W between the set and the read, which points at
-asus-armoury applying its defaults for a new power source (battery to charger); confirm it by
-reading the limits before and after plugging the charger in, then set the profile's limits again
-on that change (`host::PowerProfiles`).
+The kernel's asus-armoury driver holds two sets of limits, one for the charger and one for the battery
+(`asus-armoury.c:get_current_tunables`), each with its own range: at most 30 W sustained on the charger and 25 W on
+the battery. openSU set the limits once, as the profile was picked (`host::ArmouryPowerProfiles::set`), so the other
+set still held the firmware's defaults when the charger went in or out, and after every start.
+
+## Fix
+
+The profile picked in openSU is saved (`settings::Settings::powerProfile`), and every 5 s
+`app::SystemControls::poll` has it kept (`host::PowerProfiles::keep`): the limits are set again when the range changed
+or the firmware's default is back. A limit another program set is left alone, and nothing is kept until a profile was
+picked. `power_profiles_test` and `system_controls_test` cover it.
+
+## Left
+
+- Seen on the Ally: a profile picked, the charger taken out and put in, the limits read each time.

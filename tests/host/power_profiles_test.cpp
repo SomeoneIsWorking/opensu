@@ -191,6 +191,37 @@ void armouryLimitsGoThroughTheHelper() {
     expect(state && state->profile == "performance", "no other profile does, whatever its limit");
 }
 
+void theFirmwaresLimitsGiveWayToThePick() {
+    const std::filesystem::path sys = armourySys();
+    const std::filesystem::path spl =
+        sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl";
+    write(spl / "default_value", "30");
+    FakeHelper helper;
+    helper.isInstalled = true;
+    const auto profiles = opensu::host::withArmouryLimits(helper, sys, nullptr);
+    expect(profiles->keep("balanced").empty() && helper.powers.empty(),
+           "a pick in force is left alone");
+    write(spl / "current_value", "18");
+    expect(profiles->keep("balanced").empty() && helper.powers.empty(),
+           "and so is a limit another program set");
+    write(spl / "current_value", "30");
+    expect(profiles->keep("balanced").empty() &&
+               helper.powers == std::vector<std::string>{"balanced 15"},
+           "the firmware's default is replaced by the pick's limit");
+    write(spl / "current_value", "15");
+    write(spl / "max_value", "25");
+    write(spl / "default_value", "25");
+    expect(profiles->keep("balanced").empty() && helper.powers.back() == "balanced 12",
+           "off the charger the pick's limit is the battery range's");
+    write(spl / "current_value", "12");
+    const std::size_t sets = helper.powers.size();
+    expect(profiles->keep("balanced").empty() && helper.powers.size() == sets,
+           "and it is set once");
+    write(spl / "current_value", "25");
+    expect(profiles->keep("performance").empty() && helper.powers.back() == "performance 25",
+           "another platform profile than the pick's is put right with it");
+}
+
 void armouryWithoutPowerStation() {
     FakeHelper helper;
     const auto profiles = opensu::host::withArmouryLimits(helper, armourySys(), nullptr);
@@ -237,6 +268,7 @@ int main() try {
     hiddenRunsOnlyRead();
     withoutPowerStation();
     armouryLimitsGoThroughTheHelper();
+    theFirmwaresLimitsGiveWayToThePick();
     armouryWithoutPowerStation();
     std::puts("power_profiles: all checks passed");
     return 0;

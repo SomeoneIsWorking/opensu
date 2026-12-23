@@ -3158,6 +3158,7 @@ int ShellApp::run() {
         if (settingsScreen_.isOpen() || quickPanel_.isOpen()) {
             brightness_.poll(std::chrono::steady_clock::now());
         }
+        systemControls_.poll(std::chrono::steady_clock::now());
         screenSound_.poll(std::chrono::steady_clock::now());
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
         paths_.poll();

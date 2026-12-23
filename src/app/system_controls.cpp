@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "interface_size_setting.hpp"
+#include "lucent/log.h"
 #include "screen_orientation.hpp"
 #include "settings/night_light_choice.hpp"
 
@@ -30,6 +31,8 @@ constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
 constexpr std::string_view readingPrefix{"system.reading."};
+
+constexpr std::chrono::seconds keepEvery{5};
 
 /// The minutes offered until the untouched screen turns off; 0 for never.
 constexpr std::array<int, 7> screenOffTimes{1, 2, 5, 10, 15, 30, 0};
@@ -169,6 +172,18 @@ void SystemControls::read() {
     readSensors();
 }
 
+void SystemControls::poll(std::chrono::steady_clock::time_point now) {
+    const std::string& picked = preferences_.values().powerProfile;
+    if (powerProfiles_ == nullptr || picked.empty() || keepRefused_ || now < nextKeep_) {
+        return;
+    }
+    nextKeep_ = now + keepEvery;
+    if (const std::string reason = powerProfiles_->keep(picked); !reason.empty()) {
+        keepRefused_ = true;
+        lucent::warn("power", "the power profile {} cannot be kept: {}", picked, reason);
+    }
+}
+
 void SystemControls::readSensors() {
     reading_.set(sensors_ != nullptr ? std::optional{sensors_->read()} : std::nullopt);
 }
@@ -306,7 +321,14 @@ void SystemControls::run(const std::string& id, int step) {
         if (powerProfiles_ == nullptr || !power || power->profiles.empty()) {
             return;
         }
-        refuse(powerProfiles_->set(ui::stepped(power->profiles, power->profile, step)));
+        const std::string picked = ui::stepped(power->profiles, power->profile, step);
+        const std::string reason = powerProfiles_->set(picked);
+        refuse(reason);
+        if (reason.empty()) {
+            values.powerProfile = picked;
+            keepRefused_ = false;
+            preferences_.save();
+        }
         powerProfile_.set(powerProfiles_->read());
     } else if (id == nightLightId) {
         const std::vector<settings::NightLightChoice> all{settings::allNightLightChoices.begin(),

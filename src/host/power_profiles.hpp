@@ -53,6 +53,11 @@ class PowerProfiles {
     [[nodiscard]] virtual std::optional<PowerProfileState> read() = 0;
     /// Puts `profile` in force; empty when done, else why not.
     virtual std::string set(const std::string& profile) = 0;
+    /// Puts `profile`, the player's pick, back in force where the firmware dropped its limits;
+    /// empty when it holds or the machine keeps it by itself, else why not.
+    virtual std::string keep(const std::string& /*profile*/) {
+        return {};
+    }
 };
 
 /// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,

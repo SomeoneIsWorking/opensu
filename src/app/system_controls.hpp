@@ -6,6 +6,7 @@
 // shows each on its page; a control the machine cannot change is not offered.
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -77,6 +78,9 @@ class SystemControls final : public ui::RowActions {
 
     /// Reads what is slow to read: the brightness and the power profile. As a panel opens.
     void read();
+    /// Every few seconds puts the power profile the player picked back where the firmware dropped
+    /// it: after a start, or as the charger goes in or out.
+    void poll(std::chrono::steady_clock::time_point now);
     /// Reads the sensors again, for the readings shown while their page is open.
     void readSensors();
     /// The power profile and the sensors' reading as last read, to watch; the volume and the
@@ -115,6 +119,9 @@ class SystemControls final : public ui::RowActions {
     Hooks hooks_;
     observe::Observable<std::optional<host::PowerProfileState>> powerProfile_;
     observe::Observable<std::optional<host::PerformanceReading>> reading_;
+    std::chrono::steady_clock::time_point nextKeep_;
+    /// Keeping the profile was refused; it is not tried again until the player picks one.
+    bool keepRefused_{false};
 };
 
 } // namespace opensu::app

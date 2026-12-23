@@ -202,7 +202,25 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         if (!low || !high || *low > *high) {
             return "the firmware did not give the power limit's range";
         }
+        rangeKept_ = high;
         return helper_.power(platformProfile(profile), profileWatts(profile, *low, *high));
+    }
+
+    std::string keep(const std::string& profile) override {
+        const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
+        const std::optional<int> low = watts(spl / "min_value");
+        const std::optional<int> high = watts(spl / "max_value");
+        const std::optional<int> now = watts(spl / "current_value");
+        if (!helper_.installed() || !low || !high || !now || *low > *high) {
+            return {};
+        }
+        // The driver keeps one set of limits and ranges for the charger and one for the battery.
+        const bool sourceChanged = rangeKept_ != high;
+        rangeKept_ = high;
+        const bool dropped = now == watts(spl / "default_value");
+        const bool holds = *now == profileWatts(profile, *low, *high) &&
+                           firstLineOf(acpi_ / "platform_profile") == platformProfile(profile);
+        return (sourceChanged || dropped) && !holds ? set(profile) : std::string{};
     }
 
   private:
@@ -226,6 +244,8 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     std::filesystem::path acpi_;
     std::filesystem::path attributes_;
     std::unique_ptr<PowerProfiles> fallback_;
+    /// The most the sustained limit could be when the profile was last set or kept.
+    std::optional<int> rangeKept_;
 };
 
 class ReadOnlyPowerProfiles final : public PowerProfiles {
