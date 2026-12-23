@@ -62,6 +62,7 @@ void addBalancedPlus(PowerProfileState& state, std::optional<int> watts, std::op
     if (balanced == state.profiles.end() || !low || !high || *low > *high) {
         return;
     }
+    state.range = PowerRange{.lowest = *low, .highest = *high};
     const int under = profileWatts("balanced", *low, *high);
     const int plus = profileWatts(balancedPlus, *low, *high);
     if (plus <= under) {
@@ -106,16 +107,42 @@ class PowerStationProfiles final : public PowerProfiles {
     }
 
     std::string set(const std::string& profile) override {
+        held_.reset();
+        const std::optional<PowerRange> range = rangeNow();
+        return range ? put(platformProfile(profile),
+                           profileWatts(profile, range->lowest, range->highest))
+                     : noRange;
+    }
+
+    std::string hold(int watts) override {
+        if (held_ == watts) {
+            return {};
+        }
+        const std::optional<PowerRange> range = rangeNow();
+        std::string refused =
+            range ? put("balanced", std::clamp(watts, range->lowest, range->highest)) : noRange;
+        if (refused.empty()) {
+            held_ = watts;
+        }
+        return refused;
+    }
+
+  private:
+    static constexpr const char* noRange = "PowerStation did not give the power limit's range";
+
+    [[nodiscard]] std::optional<PowerRange> rangeNow() const {
         const std::optional<json> properties = propertiesOf(run_, card_);
         const std::optional<int> low =
             properties ? wattsOf(*properties, "MinTdp") : std::optional<int>{};
         const std::optional<int> high =
             properties ? wattsOf(*properties, "MaxTdp") : std::optional<int>{};
-        if (!low || !high || *low > *high) {
-            return "PowerStation did not give the power limit's range";
-        }
-        std::string refused =
-            setProperty("PowerProfile", "s", platformProfile(profile), "set the power profile");
+        return low && high && *low <= *high
+                   ? std::optional{PowerRange{.lowest = *low, .highest = *high}}
+                   : std::nullopt;
+    }
+
+    std::string put(const std::string& platform, int watts) {
+        std::string refused = setProperty("PowerProfile", "s", platform, "set the power profile");
         if (!refused.empty()) {
             return refused;
         }
@@ -125,11 +152,9 @@ class PowerStationProfiles final : public PowerProfiles {
         if (!refused.empty()) {
             return refused;
         }
-        return setProperty("TDP", "d", std::to_string(profileWatts(profile, *low, *high)),
-                           "set the power limit");
+        return setProperty("TDP", "d", std::to_string(watts), "set the power limit");
     }
 
-  private:
     std::string setProperty(const char* property, const char* signature, const std::string& value,
                             const std::string& what) {
         return refusalOf("busctl",
@@ -140,6 +165,8 @@ class PowerStationProfiles final : public PowerProfiles {
 
     Runner run_;
     std::string card_;
+    /// The limit `hold` last set; nothing once a profile has set its own.
+    std::optional<int> held_;
 };
 
 /// The profiles the root helper takes, in order.
@@ -223,6 +250,23 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         return (sourceChanged || dropped) && !holds ? set(profile) : std::string{};
     }
 
+    std::string hold(int limit) override {
+        if (!helper_.installed()) {
+            return fallback_ ? fallback_->hold(limit)
+                             : "Allow " OPENSU_DISPLAY_NAME "'s root helper to set the power limit";
+        }
+        const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
+        const std::optional<int> low = watts(spl / "min_value");
+        const std::optional<int> high = watts(spl / "max_value");
+        if (!low || !high || *low > *high) {
+            return "the firmware did not give the power limit's range";
+        }
+        const int wanted = std::clamp(limit, *low, *high);
+        const bool holds = watts(spl / "current_value") == wanted &&
+                           firstLineOf(acpi_ / "platform_profile") == "balanced";
+        return holds ? std::string{} : helper_.power("balanced", wanted);
+    }
+
   private:
     [[nodiscard]] static std::optional<int> watts(const std::filesystem::path& file) {
         const std::optional<std::int64_t> number = numberIn(file);
@@ -257,6 +301,9 @@ class ReadOnlyPowerProfiles final : public PowerProfiles {
         return inner_->read();
     }
     std::string set(const std::string& /*profile*/) override {
+        return reason_;
+    }
+    std::string hold(int /*watts*/) override {
         return reason_;
     }
 

@@ -22,18 +22,12 @@ constexpr const char* volumeId = "system.volume";
 constexpr const char* volumeMissingId = "system.volumeMissing";
 constexpr const char* muteId = "system.mute";
 constexpr const char* brightnessId = "system.brightness";
-constexpr const char* powerProfileId = "system.powerProfile";
-constexpr const char* powerOtherId = "system.powerProfileOther";
-constexpr const char* powerAllowId = "system.powerAllow";
-constexpr const char* powerHelperId = "system.powerHelper";
 constexpr const char* keepAwakeId = "system.keepAwake";
 constexpr const char* screenOffAfterId = "system.screenOffAfter";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
 constexpr std::string_view readingPrefix{"system.reading."};
-
-constexpr std::chrono::seconds keepEvery{5};
 
 /// The minutes offered until the untouched screen turns off; 0 for never.
 constexpr std::array<int, 7> screenOffTimes{1, 2, 5, 10, 15, 30, 0};
@@ -56,26 +50,6 @@ std::string screenOffLabel(int minutes) {
     }
     return "After " + std::to_string(minutes) + (minutes == 1 ? " minute" : " minutes");
 }
-
-/// How a power profile reads.
-std::string profileLabel(const std::string& profile) {
-    if (profile == "quiet") {
-        return "Quiet";
-    }
-    if (profile == "balanced") {
-        return "Balanced";
-    }
-    if (profile == host::balancedPlus) {
-        return "Balanced+";
-    }
-    if (profile == "performance") {
-        return "Performance";
-    }
-    return profile;
-}
-
-/// The label of the first choice for the battery: whatever is picked for the charger.
-constexpr const char* sameProfile = "The same";
 
 /// Joins the parts present with " · ".
 std::string joined(const std::vector<std::string>& parts) {
@@ -118,11 +92,15 @@ constexpr std::array<LimitText, 4> limitTexts{{
 
 SystemControls::SystemControls(Services services, Hooks hooks)
     : volume_{services.volume}, brightness_{services.brightness},
-      powerProfiles_{services.powerProfiles}, sensors_{services.sensors},
-      preferences_{services.preferences}, lights_{services.lights},
+      power_{{.profiles = services.powerProfiles,
+              .sensors = services.sensors,
+              .preferences = services.preferences,
+              .onCharger = std::move(services.onCharger)},
+             {.refused = hooks.refused, .allowRootHelper = std::move(hooks.allowRootHelper)}},
+      sensors_{services.sensors}, preferences_{services.preferences}, lights_{services.lights},
       nightLight_{services.nightLight}, blocksSleep_{services.blocksSleep},
       turnsScreenOff_{services.turnsScreenOff}, loginSession_{services.loginSession},
-      onCharger_{std::move(services.onCharger)}, hooks_{std::move(hooks)} {
+      hooks_{std::move(hooks)} {
 }
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
@@ -157,7 +135,7 @@ std::vector<ui::SettingsRow> SystemControls::readingRows() const {
             rows.clear();
         }
     }
-    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+    const std::optional<host::PowerProfileState>& power = power_.state().get();
     if (power && !power->limits.empty()) {
         rows.push_back(ui::makeHeading("Limits"));
         for (const host::PowerLimit& limit : power->limits) {
@@ -172,79 +150,12 @@ std::vector<ui::SettingsRow> SystemControls::readingRows() const {
 
 void SystemControls::read() {
     brightness_.refresh();
-    powerProfile_.set(powerProfiles_ != nullptr ? powerProfiles_->read() : std::nullopt);
+    power_.read();
     readSensors();
 }
 
-bool SystemControls::onBattery() const {
-    return onCharger_ && !onCharger_().value_or(true);
-}
-
-const std::string& SystemControls::pickedProfile() const {
-    const settings::Settings& values = preferences_.values();
-    return onBattery() && !values.powerProfileOnBattery.empty() ? values.powerProfileOnBattery
-                                                                : values.powerProfile;
-}
-
 void SystemControls::poll(std::chrono::steady_clock::time_point now) {
-    const std::string& picked = pickedProfile();
-    if (powerProfiles_ == nullptr || picked.empty() || keepRefused_ || now < nextKeep_) {
-        return;
-    }
-    nextKeep_ = now + keepEvery;
-    const bool battery = onBattery();
-    const bool another =
-        keptOnBattery_ != battery && !preferences_.values().powerProfileOnBattery.empty();
-    keptOnBattery_ = battery;
-    const std::string reason = another ? powerProfiles_->set(picked) : powerProfiles_->keep(picked);
-    if (!reason.empty()) {
-        keepRefused_ = true;
-        lucent::warn("power", "the power profile {} cannot be kept: {}", picked, reason);
-    } else if (another) {
-        powerProfile_.set(powerProfiles_->read());
-    }
-}
-
-void SystemControls::stepProfile(int step) {
-    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
-    if (powerProfiles_ == nullptr || !power || power->profiles.empty()) {
-        return;
-    }
-    const std::string picked = ui::stepped(power->profiles, power->profile, step);
-    const std::string reason = powerProfiles_->set(picked);
-    refuse(reason);
-    if (reason.empty()) {
-        settings::Settings& values = preferences_.values();
-        (onBattery() && !values.powerProfile.empty() ? values.powerProfileOnBattery
-                                                     : values.powerProfile) = picked;
-        keepRefused_ = false;
-        keptOnBattery_ = onBattery();
-        preferences_.save();
-    }
-    powerProfile_.set(powerProfiles_->read());
-}
-
-void SystemControls::stepOtherProfile(int step) {
-    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
-    if (!power || power->profiles.empty()) {
-        return;
-    }
-    settings::Settings& values = preferences_.values();
-    if (values.powerProfile.empty()) {
-        values.powerProfile = power->profile;
-    }
-    if (onBattery()) {
-        // The battery keeps the profile it has now.
-        const std::string now = pickedProfile();
-        values.powerProfile = ui::stepped(power->profiles, values.powerProfile, step);
-        values.powerProfileOnBattery = now;
-    } else {
-        std::vector<std::string> choices{std::string{}};
-        choices.insert(choices.end(), power->profiles.begin(), power->profiles.end());
-        values.powerProfileOnBattery = ui::stepped(choices, values.powerProfileOnBattery, step);
-    }
-    keepRefused_ = false;
-    preferences_.save();
+    power_.poll(now);
 }
 
 void SystemControls::readSensors() {
@@ -252,7 +163,7 @@ void SystemControls::readSensors() {
 }
 
 bool SystemControls::offered(SystemControl setting) const {
-    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+    const std::optional<host::PowerProfileState>& power = power_.state().get();
     switch (setting) {
     case SystemControl::Volume:
         // Without a mixer its row says why.
@@ -262,7 +173,7 @@ bool SystemControls::offered(SystemControl setting) const {
     case SystemControl::Brightness:
         return brightness_.percent().has_value();
     case SystemControl::PowerProfile:
-        return power && std::ranges::find(power->profiles, power->profile) != power->profiles.end();
+        return power_.offered();
     case SystemControl::KeepAwake:
         return blocksSleep_;
     case SystemControl::ScreenOffAfter:
@@ -308,48 +219,8 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         return {ui::makeSlider(brightnessId, "Brightness", {},
                                ui::SliderRange{*level, 1, 100, brightnessStep})};
     }
-    case SystemControl::PowerProfile: {
-        const std::optional<host::PowerProfileState>& power = powerProfile_.get();
-        if (!power) {
-            return {};
-        }
-        ui::Options profiles;
-        for (const std::string& profile : power->profiles) {
-            if (profile == power->profile) {
-                profiles.chosen = profiles.labels.size();
-            }
-            profiles.labels.push_back(profileLabel(profile));
-        }
-        std::vector<ui::SettingsRow> rows{
-            ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
-        if (onCharger_ && onCharger_()) {
-            const bool battery = onBattery();
-            const std::string& other = battery ? values.powerProfile : values.powerProfileOnBattery;
-            ui::Options others;
-            if (!battery) {
-                others.labels.emplace_back(sameProfile);
-            }
-            for (const std::string& profile : power->profiles) {
-                if (profile == (other.empty() && battery ? power->profile : other)) {
-                    others.chosen = others.labels.size();
-                }
-                others.labels.push_back(profileLabel(profile));
-            }
-            rows.push_back(ui::makeChoice(powerOtherId, battery ? "When plugged in" : "On battery",
-                                          "The power profile it changes to", std::move(others)));
-        }
-        using Helper = host::PowerProfileState::Helper;
-        if (power->helper == Helper::Wanted) {
-            rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
-                                       "PowerStation sets them now. One administrator password "
-                                       "lets " OPENSU_DISPLAY_NAME " set them itself",
-                                       "Allow"));
-        } else if (power->helper == Helper::Installed) {
-            rows.push_back(ui::makeRow(powerHelperId, ui::RowKind::Info, "Power limits",
-                                       OPENSU_DISPLAY_NAME " sets them itself", "Installed"));
-        }
-        return rows;
-    }
+    case SystemControl::PowerProfile:
+        return power_.rows();
     case SystemControl::KeepAwake:
         return {ui::makeToggle(keepAwakeId, "Keep awake",
                                "No sleep by itself. The screen still turns off", values.keepAwake)};
@@ -390,12 +261,8 @@ void SystemControls::run(const std::string& id, int step) {
         lights_.run(id, step);
     } else if (id == muteId) {
         refuse(volume_.toggleMute());
-    } else if (id == powerAllowId) {
-        hooks_.allowRootHelper();
-    } else if (id == powerProfileId) {
-        stepProfile(step);
-    } else if (id == powerOtherId) {
-        stepOtherProfile(step);
+    } else if (PowerControl::owns(id)) {
+        power_.run(id, step);
     } else if (id == nightLightId) {
         const std::vector<settings::NightLightChoice> all{settings::allNightLightChoices.begin(),
                                                           settings::allNightLightChoices.end()};
@@ -418,6 +285,8 @@ void SystemControls::run(const std::string& id, int step) {
 void SystemControls::setLevel(const std::string& id, int level) {
     if (RingLightSettings::owns(id)) {
         lights_.setLevel(id, level);
+    } else if (PowerControl::owns(id)) {
+        power_.setLevel(id, level);
     } else if (id == volumeId) {
         refuse(volume_.setPercent(level));
     } else if (id == brightnessId) {

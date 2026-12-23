@@ -59,6 +59,11 @@ target_link_libraries(input_plumber_test PRIVATE opensu::host)
 opensu_warnings(input_plumber_test)
 add_test(NAME input_plumber COMMAND input_plumber_test)
 
+add_executable(power_governor_test power_governor_test.cpp)
+target_link_libraries(power_governor_test PRIVATE opensu::host)
+opensu_warnings(power_governor_test)
+add_test(NAME power_governor COMMAND power_governor_test)
+
 add_executable(power_profiles_test power_profiles_test.cpp)
 target_link_libraries(power_profiles_test PRIVATE opensu::host)
 opensu_warnings(power_profiles_test)

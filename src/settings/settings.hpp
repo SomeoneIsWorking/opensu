@@ -117,6 +117,16 @@ struct BrowserShortcut {
 /// The shortcuts there are until the player changes them.
 [[nodiscard]] std::vector<BrowserShortcut> defaultBrowserShortcuts();
 
+/// The most a power profile that holds a limit in watts may take.
+struct PowerCeiling {
+    /// 0 for all the machine takes.
+    int watts{0};
+    /// The warmest the processor may get; 0 for no such limit.
+    int celsius{0};
+
+    bool operator==(const PowerCeiling&) const = default;
+};
+
 struct Settings {
     /// How Library lays out its folders (iiSU `romCategoryLayoutMode`).
     library::LibraryMode libraryMode{library::LibraryMode::Standard};
@@ -231,6 +241,9 @@ struct Settings {
     std::string powerProfile;
     /// The one for running on the battery; empty while it is the same.
     std::string powerProfileOnBattery;
+    /// What Fixed limit and Adaptive hold to, and the battery's own while its profile is.
+    PowerCeiling powerCeiling;
+    PowerCeiling powerCeilingOnBattery;
     /// In session mode, the minutes without a touch until the screen turns off; 0 for never.
     int screenOffAfter{defaultScreenOffAfter};
 

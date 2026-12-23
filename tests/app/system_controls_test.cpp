@@ -32,6 +32,12 @@ class FakeProfiles final : public host::PowerProfiles {
         kept.push_back(profile);
         return keepRefusal;
     }
+    std::string hold(int watts) override {
+        held = watts;
+        return {};
+    }
+
+    int held{0};
 
     std::vector<std::string> kept;
     std::string keepRefusal;
@@ -39,7 +45,8 @@ class FakeProfiles final : public host::PowerProfiles {
     host::PowerProfileState state{.profile = "balanced",
                                   .profiles = {"quiet", "balanced", "performance"},
                                   .helper = host::PowerProfileState::Helper::Unused,
-                                  .limits = {}};
+                                  .limits = {},
+                                  .range = {}};
 };
 
 class FakeSensors final : public host::PerformanceSensors {
@@ -252,6 +259,41 @@ void theBatteryHasAProfileOfItsOwn() {
     expect(rig.profiles.state.profile == "performance", "plugged in, the charger's is back");
 }
 
+void aLimitOfThePlayersOwn() {
+    Rig rig;
+    rig.profiles.state.range = host::PowerRange{.lowest = 7, .highest = 30};
+    rig.sensors.reading.packageWatts = 7;
+    rig.quick.read();
+    rig.quick.run("system.powerProfile", 2);
+    expect(rig.onDisk().powerProfile == "fixed" && rig.profiles.held == 30,
+           "Fixed limit starts at all the machine takes");
+    rig.quick.setLevel("system.powerCeiling", 18);
+    expect(rig.profiles.held == 18 && rig.onDisk().powerCeiling.watts == 18,
+           "and holds the watts the player sets");
+    rig.quick.run("system.powerProfile", 1);
+    const std::vector<ui::SettingsRow> rows = rig.quick.rows(app::SystemControl::PowerProfile);
+    expect(rig.onDisk().powerProfile == "adaptive" && rows.size() == 3 &&
+               rows[2].id == "system.powerWarmest",
+           "Adaptive adds the warmest it may get");
+    std::chrono::steady_clock::time_point now{std::chrono::hours{1}};
+    const auto play = [&](int wanted) {
+        for (int i = 0; i < 20; ++i) {
+            rig.sensors.reading.packageWatts = std::min(wanted, rig.profiles.held);
+            now += std::chrono::seconds{5};
+            rig.quick.poll(now);
+        }
+    };
+    play(60);
+    expect(rig.profiles.held == 18, "a heavy game gets the ceiling and no more");
+    play(9);
+    expect(rig.profiles.held > 9 && rig.profiles.held < 16, "a light one just above its draw");
+    rig.sensors.reading.cpuCelsius = 88;
+    rig.quick.run("system.powerWarmest", 1);
+    expect(rig.onDisk().powerCeiling.celsius == 70, "the temperature is kept");
+    play(60);
+    expect(rig.profiles.held == 7, "past it the limit goes down");
+}
+
 } // namespace
 
 int main() try {
@@ -261,6 +303,7 @@ int main() try {
     changesReachTheirOwners();
     thePickedProfileIsKept();
     theBatteryHasAProfileOfItsOwn();
+    aLimitOfThePlayersOwn();
     readingsListWhatRunsNow();
     std::printf("system controls: all checks passed\n");
     return 0;

@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "power_governor.hpp"
 #include "root_helper.hpp"
 #include "runner.hpp"
 
@@ -41,6 +42,8 @@ struct PowerProfileState {
     enum class Helper : std::uint8_t { Unused, Wanted, Installed } helper{Helper::Unused};
     /// The limits in force, whoever set them; one the machine does not have is left out.
     std::vector<PowerLimit> limits;
+    /// What `PowerProfiles::hold` takes now; nothing where the machine gives no range.
+    std::optional<PowerRange> range;
 
     bool operator==(const PowerProfileState&) const = default;
 };
@@ -58,6 +61,9 @@ class PowerProfiles {
     virtual std::string keep(const std::string& /*profile*/) {
         return {};
     }
+    /// Holds the sustained limit at `watts`, kept within `PowerProfileState::range`, on the
+    /// platform's Balanced. Changes nothing while it already holds. Empty when done, else why not.
+    virtual std::string hold(int watts) = 0;
 };
 
 /// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,

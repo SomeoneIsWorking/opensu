@@ -44,8 +44,8 @@ needs, held under a limit the player sets, in place of a fixed middle step. One 
     temperature ceiling.
 - Only laptops and handhelds get power profiles (2026-12-20, the Ally): a desktop PC has no power
   settings and runs on the kernel's defaults.
-- Whether these replace the fixed Quiet, Balanced and Performance steps or sit beside them is
-  still open.
+- They sit beside the fixed Quiet, Balanced and Performance steps (decided 2026-12-23): those need
+  nothing set.
 
 ## Progress
 
@@ -65,13 +65,24 @@ Settings › Performance (On battery, or When plugged in) picks the other; "The 
 picks one for the battery. `app::SystemControls::poll` changes to it within five seconds of the
 charger going in or out.
 
-Left: seen on the Ally with the charger pulled, with the frame times and temperatures above. The
-adaptive mode and a ceiling in watts are not built.
-
 ## On the Ally (2026-12-23)
 
 A hidden run there offers Balanced+, and Settings › Performance has On battery beside it with the
 limits it works out to (22, 32 and 39 W on Balanced+).
 
-Left: the charger pulled with a battery profile chosen, with the frame times and temperatures above.
-The adaptive mode and a ceiling in watts are not built.
+## Fixed limit and Adaptive (2026-12-23)
+
+Two more steps, on a machine that gives a range for its limit, one ceiling each for the charger and
+the battery (`app::PowerControl`):
+
+- Fixed limit holds the watts the player sets (Limit).
+- Adaptive starts at the least and every five seconds raises the limit by 3 W while the chip draws
+  all it may, up to At most; it lowers it to 3 W over the draw once 6 W are unused, and by 2 W while
+  the processor is over Warmest (70 to 95 °C, or no limit). The draw at the limit is what tells that
+  a game is held back: a game held by its own frame cap leaves the rest unused.
+
+Both run on the platform's Balanced, its fan curve included. `power_governor`, `system_controls` and
+`power_profiles` cover the steps, the rows and what reaches the root helper.
+
+Left: played on the Ally with Adaptive and with the charger pulled, for the frame times, temperature
+and fan speed above.

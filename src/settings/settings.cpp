@@ -49,6 +49,12 @@ constexpr const char* portraitKey = "portrait";
 constexpr const char* keepAwakeKey = "keepAwake";
 constexpr const char* powerProfileKey = "powerProfile";
 constexpr const char* powerProfileOnBatteryKey = "powerProfileOnBattery";
+constexpr const char* powerWattsKey = "powerCeilingWatts";
+constexpr const char* powerCelsiusKey = "powerCeilingCelsius";
+constexpr const char* powerWattsOnBatteryKey = "powerCeilingWattsOnBattery";
+constexpr const char* powerCelsiusOnBatteryKey = "powerCeilingCelsiusOnBattery";
+constexpr int mostCeilingWatts = 999;
+constexpr int mostCeilingCelsius = 120;
 constexpr const char* screenOffAfterKey = "screenOffAfter";
 constexpr const char* realWiiRemotesKey = "realWiiRemotes";
 constexpr const char* ringLightColourKey = "ringLightColour";
@@ -700,6 +706,14 @@ Settings readDocument(const json& document, const std::string& file) {
     read.text(powerProfileKey, settings.powerProfile, "the machine's power profile is left alone");
     read.text(powerProfileOnBatteryKey, settings.powerProfileOnBattery,
               "the power profile is the same on battery");
+    read.integer(powerWattsKey, 0, mostCeilingWatts, settings.powerCeiling.watts,
+                 "up to all the machine takes");
+    read.integer(powerCelsiusKey, 0, mostCeilingCelsius, settings.powerCeiling.celsius,
+                 "with no temperature limit");
+    read.integer(powerWattsOnBatteryKey, 0, mostCeilingWatts, settings.powerCeilingOnBattery.watts,
+                 "up to all the machine takes");
+    read.integer(powerCelsiusOnBatteryKey, 0, mostCeilingCelsius,
+                 settings.powerCeilingOnBattery.celsius, "with no temperature limit");
     read.boolean(keepAwakeKey, settings.keepAwake, "the machine may sleep by itself");
     read.integer(screenOffAfterKey, 0, longestScreenOffAfter, settings.screenOffAfter,
                  "using the default");
@@ -934,6 +948,10 @@ json documentOf(const Settings& settings) {
                   {keepAwakeKey, settings.keepAwake},
                   {powerProfileKey, settings.powerProfile},
                   {powerProfileOnBatteryKey, settings.powerProfileOnBattery},
+                  {powerWattsKey, settings.powerCeiling.watts},
+                  {powerCelsiusKey, settings.powerCeiling.celsius},
+                  {powerWattsOnBatteryKey, settings.powerCeilingOnBattery.watts},
+                  {powerCelsiusOnBatteryKey, settings.powerCeilingOnBattery.celsius},
                   {screenOffAfterKey, settings.screenOffAfter},
                   {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboard.style)}},
                   {std::string{keyboardSizeKey}, settings.keyboard.size},

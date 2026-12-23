@@ -1,6 +1,6 @@
 // system_controls — the machine's own controls as Settings rows: the volume and mute through
 // `VolumeControl`, the brightness through `BrightnessControl`, the power profile through
-// `host::PowerProfiles` with the limits in force and what the machine runs at now
+// `PowerControl` with the limits in force and what the machine runs at now
 // (`host::PerformanceSensors`), the interface size, night light, the screen's turn and keeping
 // the machine awake through `Preferences`, the stick lights through `RingLightSettings`. Settings
 // shows each on its page; a control the machine cannot change is not offered.
@@ -18,6 +18,7 @@
 #include "host/performance_sensors.hpp"
 #include "host/power_profiles.hpp"
 #include "observe/observable.hpp"
+#include "power_control.hpp"
 #include "preferences.hpp"
 #include "ring_light_settings.hpp"
 #include "ui/row_widgets.hpp"
@@ -89,7 +90,7 @@ class SystemControls final : public ui::RowActions {
     /// brightness are their own owners' to watch.
     [[nodiscard]] const observe::Observable<std::optional<host::PowerProfileState>>&
     powerProfile() const noexcept {
-        return powerProfile_;
+        return power_.state();
     }
     [[nodiscard]] const observe::Observable<std::optional<host::PerformanceReading>>&
     reading() const noexcept {
@@ -106,18 +107,11 @@ class SystemControls final : public ui::RowActions {
 
   private:
     void refuse(const std::string& reason) const;
-    [[nodiscard]] bool onBattery() const;
-    /// The profile the player picked for how the machine is powered now; empty without one.
-    [[nodiscard]] const std::string& pickedProfile() const;
-    /// Puts the profile `step` away in force and keeps it for how the machine is powered now.
-    void stepProfile(int step);
-    /// Keeps the profile `step` away for the way the machine is not powered now.
-    void stepOtherProfile(int step);
     [[nodiscard]] std::vector<ui::SettingsRow> readingRows() const;
 
     VolumeControl& volume_;
     BrightnessControl& brightness_;
-    host::PowerProfiles* powerProfiles_;
+    PowerControl power_;
     const host::PerformanceSensors* sensors_;
     Preferences& preferences_;
     RingLightSettings& lights_;
@@ -125,15 +119,8 @@ class SystemControls final : public ui::RowActions {
     bool blocksSleep_;
     bool turnsScreenOff_;
     bool loginSession_;
-    std::function<std::optional<bool>()> onCharger_;
     Hooks hooks_;
-    observe::Observable<std::optional<host::PowerProfileState>> powerProfile_;
     observe::Observable<std::optional<host::PerformanceReading>> reading_;
-    std::chrono::steady_clock::time_point nextKeep_;
-    /// How the machine was powered when its profile was last seen to; unset before the first time.
-    std::optional<bool> keptOnBattery_;
-    /// Keeping the profile was refused; it is not tried again until the player picks one.
-    bool keepRefused_{false};
 };
 
 } // namespace opensu::app

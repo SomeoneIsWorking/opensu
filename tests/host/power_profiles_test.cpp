@@ -186,6 +186,13 @@ void armouryLimitsGoThroughTheHelper() {
     expect(state && state->profile == "balanced", "the firmware's own limit does not");
     write(sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value",
           "22");
+    const std::size_t asked = helper.powers.size();
+    expect(state && state->range == opensu::host::PowerRange{.lowest = 7, .highest = 30} &&
+               profiles->hold(22).empty() && helper.powers.size() == asked,
+           "a limit that already holds is not set again");
+    expect(profiles->hold(18).empty() && helper.powers.back() == "balanced 18" &&
+               profiles->hold(99).empty() && helper.powers.back() == "balanced 30",
+           "a player's own limit is set on balanced, within the firmware's range");
     write(sys / "firmware/acpi/platform_profile", "performance");
     state = profiles->read();
     expect(state && state->profile == "performance", "no other profile does, whatever its limit");
