@@ -80,9 +80,10 @@ the user takes that for a case this structure prevents.
    The clock, the date, the battery and the kernel's Wi-Fi have one owner (`MachineStatus`), which
    the top bar and Quick settings' status line follow; each read them for itself before. The top bar
    shows no Wi-Fi: Quick settings alone does, NetworkManager's (`WifiSession`) before the kernel's.
-   Done 2026-12-23, with tests, not yet seen in the product: a charger plugged in with Quick
-   settings open, a game ending on Home, a store's games arriving with a tile focused, each
-   interface style picked while games show.
+   Done 2026-12-23, with tests. Seen on the desktop: Home and Library in all four styles, picked
+   while games show, look and stand as before, and the focused game keeps its place as Sort and
+   Installed only change from outside. Not seen yet: a charger plugged in with Quick settings open,
+   a game ending on Home, a store's games arriving with a tile focused.
 5. No `refresh()` is left for `ShellApp` to call: what it calls so (`catalogLoader_`) reads the
    stores again. Quick settings has Settings read its rows again only as it opens, for the interface
    themes, the console art themes and iiSU's file on disk, which no owner watches; its own rows'
