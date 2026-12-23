@@ -90,4 +90,8 @@ class SettingLayers {
     std::map<Layer, Values> layers_;
 };
 
+/// `key` for `keys` as a percentage from 0 to 100; `fallback` when nothing or nonsense is kept.
+[[nodiscard]] int resolvePercent(const SettingLayers& layers, const LayerKeys& keys,
+                                 std::string_view key, int fallback);
+
 } // namespace opensu::settings

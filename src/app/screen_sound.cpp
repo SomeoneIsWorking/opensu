@@ -166,8 +166,16 @@ std::string ScreenSound::deviceName() const {
     return playing ? playing->description : std::string{};
 }
 
-std::vector<std::string> ScreenSound::environment() const {
-    const std::optional<audio::NamedSink> playing = target();
+std::vector<std::string> ScreenSound::environment(const std::string& chosen) const {
+    std::optional<audio::NamedSink> playing = target();
+    if (reading() && !chosen.empty()) {
+        const auto found = std::ranges::find(reading()->sinks, chosen, &audio::NamedSink::sink);
+        if (found != reading()->sinks.end()) {
+            playing = *found;
+        } else {
+            lucent::info("audio", "the game's own sound output {} is not there", chosen);
+        }
+    }
     if (!playing) {
         return {};
     }

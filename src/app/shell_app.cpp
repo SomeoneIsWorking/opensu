@@ -41,6 +41,7 @@
 #include "screen_orientation.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
+#include "settings/sound_settings.hpp"
 #include "shelf_panel_screen.hpp"
 #include "shell_frame.hpp"
 #include "stream/remote_reach.hpp"
@@ -53,6 +54,8 @@ namespace {
 
 /// How often openSU looks for a newer release of itself while it idles.
 constexpr std::chrono::hours updateCheckEvery{24};
+/// How soon a second Guide press still belongs to the first.
+constexpr std::chrono::milliseconds guideTwiceWithin{350};
 
 /// A launch held for its saves, shared by the held call so copying it cannot throw.
 struct HeldLaunch {
@@ -1434,7 +1437,9 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
     if (request.audience == LaunchAudience::Player &&
         (!settings_.hidden || hiddenSound_.silences())) {
         std::vector<std::string> sound =
-            hiddenSound_.silences() ? hiddenSound_.environment() : screenSound_.environment();
+            hiddenSound_.silences() ? hiddenSound_.environment()
+                                    : screenSound_.environment(settings::resolveSoundOutput(
+                                          gameSettings_.layers(), library::layerKeysOf(game)));
         request.environment.insert(request.environment.end(), sound.begin(), sound.end());
     }
     if (!game.installed) {
@@ -1925,7 +1930,33 @@ bool ShellApp::stillOpen(bool closeAsked) {
     return !quitting_ || launches_.running();
 }
 
+void ShellApp::followBackgroundGames() {
+    BackgroundGames::Look look{.games = {},
+                               .front = launches_.running() && !remotePlay_.streaming()
+                                            ? launches_.front().id
+                                            : std::string{},
+                               .guests = !remotePlay_.guests().empty()};
+    for (const GameLaunch::Running& here : launches_.games()) {
+        look.games.push_back({.id = here.game.id, .keys = library::layerKeysOf(here.game)});
+    }
+    background_.follow(look, BackgroundGames::Clock::now());
+}
+
+void ShellApp::openNowPlaying() {
+    closePages();
+    guideMenu_.close();
+    nowPlaying_.open();
+}
+
 void ShellApp::toggleGuide() {
+    // A second press right after the first asks for the open games instead.
+    const auto now = std::chrono::steady_clock::now();
+    const bool twice = now - guidePressed_ < guideTwiceWithin;
+    guidePressed_ = twice ? std::chrono::steady_clock::time_point{} : now;
+    if (twice && launches_.running() && guideMenu_.inFront()) {
+        openNowPlaying();
+        return;
+    }
     if (quickPanel_.isOpen()) {
         quickPanel_.close();
     }
@@ -2988,6 +3019,7 @@ void ShellApp::serviceRequests() {
         playing.push_back(here.game.id);
     }
     saveSharing_.playing(std::move(playing));
+    followBackgroundGames();
     hiddenSound_.follow(HiddenGameSound::Clock::now(), [this] {
         return launches_.allProcesses();
     });

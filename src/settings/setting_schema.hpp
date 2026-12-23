@@ -61,6 +61,7 @@ class LayerKinds {
 /// The categories settings stand in (`Setting::section`), in the order the editor lists them.
 inline constexpr std::string_view emulatorSection = "Emulator";
 inline constexpr std::string_view videoSection = "Video";
+inline constexpr std::string_view soundSection = "Sound";
 inline constexpr std::string_view controlsSection = "Controls";
 /// A game's own category for how each copy runs (build, Wine prefix); no setting stands in it.
 inline constexpr std::string_view compatibilitySection = "Compatibility";
@@ -68,9 +69,9 @@ inline constexpr std::string_view frameGenSection = "Frame generation";
 inline constexpr std::string_view streamingSection = "Streaming";
 inline constexpr std::string_view scalingSection = "Resolution and upscaling";
 inline constexpr std::string_view coreOptionSection = "Core options";
-inline constexpr std::array<std::string_view, 6> sectionOrder{emulatorSection, videoSection,
-                                                              scalingSection,  controlsSection,
-                                                              frameGenSection, coreOptionSection};
+inline constexpr std::array<std::string_view, 7> sectionOrder{
+    emulatorSection, videoSection,    scalingSection,   soundSection,
+    controlsSection, frameGenSection, coreOptionSection};
 
 /// A choice as it is kept and as the player reads it.
 struct SettingChoice {

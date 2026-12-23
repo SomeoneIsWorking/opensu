@@ -25,6 +25,7 @@
 #include "artwork_store.hpp"
 #include "audio/sdl_sound_player.hpp"
 #include "audio_outputs.hpp"
+#include "background_games.hpp"
 #include "bluetooth_session.hpp"
 #include "breadcrumb_trail.hpp"
 #include "brightness_control.hpp"
@@ -527,6 +528,10 @@ class ShellApp final {
     void postPointer(const PointerInjection& injected);
     /// Guide: opens the Guide menu, Quick settings closed first, or closes it.
     void toggleGuide();
+    /// Pauses and silences the games behind the one in front.
+    void followBackgroundGames();
+    /// Opens Now playing, the open games to switch between, over whatever page is up.
+    void openNowPlaying();
     /// The Quick settings shortcut: opens the panel, the Guide menu closed first, or closes it.
     void toggleQuickSettings();
     /// Closes the details, Settings, Devices and Downloads pages, which a Guide menu entry leaves.
@@ -1036,7 +1041,11 @@ class ShellApp final {
                                  },
                                  emulatorDownloads_.shaderPack(), emulatorDownloads_.presets(),
                                  presentation_, retro_,
-                                 CoreOptionStore{environment_.cacheDir / "core-options"}},
+                                 CoreOptionStore{environment_.cacheDir / "core-options"},
+                                 [this] {
+                                     const auto& read = screenSound_.reading();
+                                     return read ? read->sinks : std::vector<audio::NamedSink>{};
+                                 }},
         LayeredSettings::Hooks{[this](const std::string& id) -> std::optional<library::Game> {
                                    if (const library::Game* game = ownGame(id)) {
                                        return *game;
@@ -1363,6 +1372,17 @@ class ShellApp final {
     /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
     ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
     HiddenGameSound hiddenSound_{settings_.silencesGames};
+    /// The games behind the one in front, and each game's volume.
+    BackgroundGames background_{
+        gameSettings_.layers(),
+        BackgroundGames::Hooks{.processes =
+                                   [this](const std::string& id) {
+                                       return launches_.processes(id);
+                                   },
+                               .freeze =
+                                   [this](const std::string& id, bool frozen) {
+                                       return launches_.freeze(id, frozen);
+                                   }}};
     BrightnessControl brightness_{host_.backlight.get()};
     /// The night light the player chose, shown by openSU's Gamescope when openSU is the
     /// login session; on a desktop the desktop's own warms the shell's window.
@@ -2301,6 +2321,8 @@ class ShellApp final {
     std::unique_ptr<update::SelfUpdate> selfUpdate_{makeSelfUpdate()};
     /// When openSU next looks for a newer release of itself.
     std::chrono::steady_clock::time_point nextUpdateCheck_{};
+    /// When Guide was last pressed on its own.
+    std::chrono::steady_clock::time_point guidePressed_{};
     /// How the openSU OS image's updater is reached; null off the image.
     std::unique_ptr<update::OsImageTransport> osImageTransport_{update::systemOsImageTransport()};
     /// The OS image's update; null off the image.
@@ -2938,10 +2960,12 @@ class ShellApp final {
                 [this] {
                     std::vector<NowPlayingHere> here;
                     for (GameLaunch::Running& running : launches_.games()) {
-                        const bool front = running.game.id == launches_.front().id;
+                        const std::string id = running.game.id;
+                        const bool front = id == launches_.front().id;
                         NowPlayingHere game{.game = std::move(running.game),
                                             .started = running.started,
                                             .scope = std::move(running.group),
+                                            .paused = background_.paused(id),
                                             // Guests play only a game that runs alone.
                                             .players = front ? remotePlay_.seats()
                                                              : std::vector<std::string>{}};

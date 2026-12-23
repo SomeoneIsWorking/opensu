@@ -376,3 +376,8 @@ add_executable(wifi_session_test wifi_session_test.cpp)
 target_link_libraries(wifi_session_test PRIVATE opensu::app)
 opensu_warnings(wifi_session_test)
 add_test(NAME wifi_session COMMAND wifi_session_test)
+
+add_executable(background_games_test background_games_test.cpp)
+target_link_libraries(background_games_test PRIVATE opensu::app)
+opensu_warnings(background_games_test)
+add_test(NAME background_games COMMAND background_games_test)

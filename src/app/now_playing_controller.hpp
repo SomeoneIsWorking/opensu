@@ -5,10 +5,8 @@
 // when and its CPU and memory (`TaskSampler`). Its advanced view adds every process on the
 // machine. Resume brings the game here back; Play here starts a paired one through the normal
 // launch path, which asks first when another profile plays it (`BusyHost`); Close asks, then ends
-// the game here or asks its host to (`BusyHost::closeThere`), offered for a paired game only when
-// the profile here plays it or its openSU lets this one control its games (`Game::hostControl`).
-// Stop closes the browser through its owner, and asks before stopping another scope or one of the
-// player's own processes.
+// the game here or asks its host to (`BusyHost::closeThere`); Stop closes the browser through its
+// owner, and asks before stopping another scope or one of the player's own processes.
 #pragma once
 
 #include <chrono>
@@ -39,6 +37,8 @@ struct NowPlayingHere {
     std::chrono::system_clock::time_point started;
     /// The scope it runs in, whose cost it shows; empty for none.
     std::string scope;
+    /// Held still behind another game.
+    bool paused{false};
     /// The profiles playing a seat in it.
     std::vector<std::string> players;
 };

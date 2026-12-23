@@ -93,6 +93,11 @@ class GameLaunch {
     [[nodiscard]] std::vector<launch::ProcessId> processes();
     /// The processes of every game here. Main loop only.
     [[nodiscard]] std::vector<launch::ProcessId> allProcesses();
+    /// The processes of the running game `id`; none when no such game runs. Main loop only.
+    [[nodiscard]] std::vector<launch::ProcessId> processes(const std::string& id);
+    /// Holds the running game `id` still, or lets it go (`launch::Handoff::Run::freeze`). Main
+    /// loop only.
+    bool freeze(const std::string& id, bool frozen);
     /// A game whose launch ended since last asked, once each, oldest first; the game in front
     /// moves to the one started last of those left. Main loop only.
     [[nodiscard]] std::optional<library::Game> takeEnded();

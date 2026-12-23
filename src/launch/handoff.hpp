@@ -53,6 +53,10 @@ class Handoff {
         /// The scope the last start() ran its game in (`<session>-game-N.scope`); empty for a
         /// Steam game or before one started. Any thread.
         [[nodiscard]] std::string group() const;
+        /// Holds the game's whole scope still, or lets it go; whether it took: never for a Steam
+        /// game, one of no scope or one asked to end. Ending the launch lets it go first. Any
+        /// thread.
+        bool freeze(const library::Game& game, bool frozen);
 
       private:
         friend class Handoff;
@@ -68,6 +72,8 @@ class Handoff {
         std::condition_variable wake_;
         mutable std::mutex groupMutex_;
         std::string group_;
+        /// A process of the scope held still, 0 for none; under `groupMutex_`.
+        ProcessId frozen_{0};
     };
 
     /// How long a game has to appear in the process table after the launcher

@@ -100,8 +100,18 @@ bool GameLaunch::bringToFront(const std::string& id) {
 }
 
 std::vector<launch::ProcessId> GameLaunch::processes() {
+    return processes(front_.game.id);
+}
+
+bool GameLaunch::freeze(const std::string& id, bool frozen) {
     const std::lock_guard lock{mutex_};
-    Slot* slot = find(front_.game.id);
+    Slot* slot = find(id);
+    return slot != nullptr && slot->run.freeze(slot->game, frozen);
+}
+
+std::vector<launch::ProcessId> GameLaunch::processes(const std::string& id) {
+    const std::lock_guard lock{mutex_};
+    Slot* slot = find(id);
     return slot == nullptr ? std::vector<launch::ProcessId>{} : slot->run.processes(slot->game);
 }
 

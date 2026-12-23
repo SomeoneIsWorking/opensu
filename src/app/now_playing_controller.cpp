@@ -98,7 +98,7 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
             .title = game.title,
             .cover = coverOf(game),
             .where = "Here",
-            .running = runningText(here.started, look.now),
+            .running = here.paused ? std::string{"Paused"} : runningText(here.started, look.now),
             .players = playersText(players, look),
             .cost = scope == look.scopes.end() ? std::string{}
                                                : costText(scope->cpuPercent, scope->memoryBytes),
@@ -108,7 +108,6 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
         if (!library::runsOnItsHost(game)) {
             continue;
         }
-        const bool mine = std::ranges::find(game.playingAs, look.profile) != game.playingAs.end();
         NowPlayingEntry entry{.key = game.id,
                               .section = TaskSection::Games,
                               .title = game.title,
@@ -116,10 +115,7 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
                               .where = "On " + game.hostName,
                               .running = runningText(game.runningSince, look.now),
                               .players = playersText(game.playingAs, look),
-                              .actions = {NowPlayingAction::PlayHere}};
-        if (mine || game.hostControl) {
-            entry.actions.push_back(NowPlayingAction::Close);
-        }
+                              .actions = {NowPlayingAction::PlayHere, NowPlayingAction::Close}};
         entries.push_back(std::move(entry));
     }
     for (const TaskSection section : {TaskSection::Apps, TaskSection::Services}) {

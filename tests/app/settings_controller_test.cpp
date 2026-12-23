@@ -595,7 +595,8 @@ struct Rig {
                             .copyFolder = {},
                             .adopt = {}}};
     app::NetplayRun netplayRun{{}, {}};
-    app::OnlinePlay online{screens.navigator, sounds, netplayRun, pad, preferences, {}, {}};
+    app::OnlinePlay online{screens.navigator, screens.text, sounds, netplayRun, pad,
+                           preferences,       {},           {}};
     app::LanProfiles lanProfiles{
         lan,
         profiles,

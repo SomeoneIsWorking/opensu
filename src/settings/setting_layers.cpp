@@ -1,6 +1,8 @@
 #include "setting_layers.hpp"
 
 #include <algorithm>
+#include <charconv>
+#include <system_error>
 
 namespace opensu::settings {
 
@@ -91,6 +93,15 @@ std::optional<Layer> SettingLayers::over(const LayerKeys& keys, const Layer& lay
         }
     }
     return std::nullopt;
+}
+
+int resolvePercent(const SettingLayers& layers, const LayerKeys& keys, std::string_view key,
+                   int fallback) {
+    const std::string kept = layers.resolve(keys, key, std::to_string(fallback)).value;
+    int percent = fallback;
+    const auto [end, error] = std::from_chars(kept.data(), kept.data() + kept.size(), percent);
+    const bool whole = error == std::errc{} && end == kept.data() + kept.size();
+    return whole && percent >= 0 && percent <= 100 ? percent : fallback;
 }
 
 } // namespace opensu::settings

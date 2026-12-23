@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "command.hpp"
+#include "group_freeze.hpp"
 #include "library/game.hpp"
 #include "lucent/log.h"
 #include "process_tree.hpp"
@@ -65,9 +66,32 @@ std::string Handoff::Run::group() const {
     return group_;
 }
 
+bool Handoff::Run::freeze(const library::Game& game, bool frozen) {
+    const std::vector<ProcessId> members = processes(game);
+    const std::lock_guard lock{groupMutex_};
+    if (forced_.load() || group_.empty()) {
+        return false;
+    }
+    const auto held = std::ranges::find_if(members, [this, frozen](ProcessId member) {
+        return freezeGroup(member, group_, frozen);
+    });
+    if (held == members.end()) {
+        return false;
+    }
+    frozen_ = frozen ? *held : 0;
+    return true;
+}
+
 void Handoff::Run::forceClose() {
+    {
+        // A frozen process answers no SIGTERM.
+        const std::lock_guard lock{groupMutex_};
+        forced_.store(true);
+        if (frozen_ != 0) {
+            freezeGroup(std::exchange(frozen_, 0), group_, false);
+        }
+    }
     const std::lock_guard lock{wakeMutex_};
-    forced_.store(true);
     stop_.request_stop();
     wake_.notify_all();
 }

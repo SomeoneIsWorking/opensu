@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "audio/screen_sink.hpp"
 #include "core_option_store.hpp"
 #include "game_presentation.hpp"
 #include "game_settings.hpp"
@@ -67,6 +68,8 @@ class LayeredSettings {
         GamePresentation& presentation;
         RetroSession& retro;
         CoreOptionStore coreOptions;
+        /// The sound outputs there are now; empty, or none, leaves the choice of one out.
+        std::function<std::vector<audio::NamedSink>()> soundOutputs{};
     };
 
     LayeredSettings(Sources sources, Hooks hooks);
@@ -136,6 +139,10 @@ class LayeredSettings {
     coreOptionsOf(const std::string& core) const;
     /// The pick's default for `system`: "Automatic: mGBA", what the search found.
     [[nodiscard]] std::string automaticLabel(const std::string& system) const;
+    /// The sound output for `context`, the one kept there among its choices though it is gone;
+    /// nothing with no output to choose.
+    [[nodiscard]] std::optional<settings::Setting>
+    soundOutputOf(const EditorContext& context) const;
     /// The emulator pick for `context`, or nothing where there is none to make.
     [[nodiscard]] std::optional<settings::Setting>
     emulatorPickOf(const EditorContext& context) const;
@@ -151,6 +158,7 @@ class LayeredSettings {
     GamePresentation& presentation_;
     RetroSession& retro_;
     CoreOptionStore coreOptions_;
+    std::function<std::vector<audio::NamedSink>()> soundOutputs_;
     Hooks hooks_;
     /// Each core's options as last read, from the running core or the store.
     mutable std::map<std::string, std::vector<settings::CoreOptionDefinition>, std::less<>>

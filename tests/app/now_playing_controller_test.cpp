@@ -50,11 +50,10 @@ void entriesSayWhereHowLongAndWho() {
         .game = local, .started = now - std::chrono::minutes{65}, .scope = {}, .players = {}};
     library::Game theirs = paired("lan:desk:1", "Celeste", {"ben", "cy"});
     theirs.runningSince = now - std::chrono::seconds{20};
-    library::Game controlled = paired("lan:desk:2", "Hades", {"cy"});
-    controlled.hostControl = true;
+    library::Game unknownStart = paired("lan:desk:2", "Hades", {"cy"});
     const library::Game idle = paired("lan:desk:3", "Idle", {});
     library::Game mine = paired("lan:desk:4", "Tunic", {"ana"});
-    const std::vector<library::Game> games{theirs, idle, controlled, mine};
+    const std::vector<library::Game> games{theirs, idle, unknownStart, mine};
     const std::vector<app::NowPlayingEntry> entries = app::nowPlayingEntries(app::NowPlayingLook{
         .here = {&here, 1}, .games = games, .profile = "ana", .nameOf = nameOf, .now = now});
     expect(entries.size() == 4, "the game here and the three running there; an idle one is not");
@@ -68,12 +67,13 @@ void entriesSayWhereHowLongAndWho() {
     expect(entries[1].where == "On Desk" && entries[1].running == "Just started" &&
                entries[1].players == "Played by Ben and a profile not here",
            "a paired game says where, since when and who");
-    expect(entries[1].actions == std::vector<NowPlayingAction>{NowPlayingAction::PlayHere},
-           "another profile's game there, with no control, is only played here");
+    expect(entries[1].actions ==
+               std::vector<NowPlayingAction>{NowPlayingAction::PlayHere, NowPlayingAction::Close},
+           "another profile's game there is played here or closed");
     expect(entries[2].running == "Running" &&
                entries[2].actions == std::vector<NowPlayingAction>{NowPlayingAction::PlayHere,
                                                                    NowPlayingAction::Close},
-           "with control it can be closed; with no start told, it just runs");
+           "with no start told, it just runs");
     expect(entries[3].actions ==
                std::vector<NowPlayingAction>{NowPlayingAction::PlayHere, NowPlayingAction::Close},
            "the profile's own game there can be closed");
@@ -233,7 +233,6 @@ void buttonsReachTheirOwners() {
     rig.here = {app::NowPlayingHere{
         .game = local, .started = Clock::now(), .scope = {}, .players = {"ana"}}};
     library::Game hades = paired("lan:desk:2", "Hades", {"cy"});
-    hades.hostControl = true;
     rig.games = {hades};
     rig.controller.open();
     rig.ui.frame(1.0);

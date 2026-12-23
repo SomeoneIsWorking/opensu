@@ -46,10 +46,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             FEDORA pipewire-devel DEBIAN libpipewire-0.3-dev)
     endif()
     target_sources(opensu_stream PRIVATE pipewire_session.cpp stage_link_pipewire.cpp
-        game_sound_pipewire.cpp host_input.cpp screen_input.cpp game_window_gamescope.cpp)
+        game_sound_pipewire.cpp game_streams_pipewire.cpp host_input.cpp screen_input.cpp game_window_gamescope.cpp)
     target_link_libraries(opensu_stream PRIVATE PkgConfig::PIPEWIRE opensu::session)
 else()
-    target_sources(opensu_stream PRIVATE stage_link_none.cpp game_sound_none.cpp
+    target_sources(opensu_stream PRIVATE stage_link_none.cpp game_sound_none.cpp game_streams_none.cpp
         host_input_none.cpp screen_input_none.cpp game_window_none.cpp)
 endif()
 # Opus from the system, from vcpkg, or on Android from the shared third-party prefix.

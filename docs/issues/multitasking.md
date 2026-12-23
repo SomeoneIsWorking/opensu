@@ -3,7 +3,7 @@ id: 30
 title: Several things open at once: browse, launch, switch
 status: open
 created: 2026-10-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Several things open at once: browse, launch, switch
@@ -32,3 +32,14 @@ Decided:
 
 To find out: whether Gamescope keeps a frozen client's last frame or drops its window; memory with
 two GPU cores loaded; how Steam treats a second game launch while one runs (it refuses some).
+
+## In the background, and the switcher (2026-12-23)
+
+Built: Game settings › Sound › When another game is in front: Automatic (a ROM game pauses, any
+other falls silent), Keeps playing, Silent, Paused (`app::BackgroundGames`). Pausing freezes the
+game's whole scope (`launch::freezeGroup`); it is let go when it comes to the front and before it is
+closed. While a guest plays here nothing is paused. Guide pressed twice opens Now playing, where a
+held game reads Paused. A game on openSU's own runner still runs alone, so it is never behind
+another.
+
+Left: two games in one run, the one behind frozen, silent, resumed and closed.

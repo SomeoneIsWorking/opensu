@@ -108,6 +108,11 @@ void followsTheScreen() {
                    std::vector<std::string>{std::string{"PIPEWIRE_NODE="} + tvSink,
                                             std::string{"PULSE_SINK="} + tvSink},
            "the TV's own sink plays, for openSU and the games it starts");
+    expect(sound.environment(speakers) ==
+                   std::vector<std::string>{std::string{"PIPEWIRE_NODE="} + speakers,
+                                            std::string{"PULSE_SINK="} + speakers} &&
+               sound.environment("gone") == sound.environment(),
+           "a game's own output is its own, and the screen's while that output is gone");
     expect(sound.chosen().empty() && sound.reading() && sound.reading()->sinks.size() == 2,
            "it follows the screen, with both sinks to choose from");
     expect(sound.summary() == "58UHD_LCD_TV (DP-2) plays on its own sound, TV", "and says so");

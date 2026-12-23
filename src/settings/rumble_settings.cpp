@@ -1,8 +1,6 @@
 #include "rumble_settings.hpp"
 
-#include <charconv>
 #include <string>
-#include <system_error>
 
 namespace opensu::settings {
 
@@ -20,11 +18,7 @@ void declareRumble(Schema& schema) {
 }
 
 int resolveRumble(const SettingLayers& layers, const LayerKeys& keys) {
-    const std::string kept = layers.resolve(keys, rumbleKey, std::to_string(rumbleDefault)).value;
-    int percent = rumbleDefault;
-    const auto [end, error] = std::from_chars(kept.data(), kept.data() + kept.size(), percent);
-    const bool whole = error == std::errc{} && end == kept.data() + kept.size();
-    return whole && percent >= 0 && percent <= 100 ? percent : rumbleDefault;
+    return resolvePercent(layers, keys, rumbleKey, rumbleDefault);
 }
 
 } // namespace opensu::settings

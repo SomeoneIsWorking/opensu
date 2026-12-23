@@ -73,9 +73,9 @@ class ScreenSound {
 
     /// SDL's name for the target, or empty for the system default.
     [[nodiscard]] std::string deviceName() const;
-    /// For a game openSU starts: `PIPEWIRE_NODE` and `PULSE_SINK` naming the target; none for the
-    /// system default.
-    [[nodiscard]] std::vector<std::string> environment() const;
+    /// For a game openSU starts: `PIPEWIRE_NODE` and `PULSE_SINK` naming `chosen`, the sink set for
+    /// the game, while it is there, else the target; none for the system default.
+    [[nodiscard]] std::vector<std::string> environment(const std::string& chosen = {}) const;
 
   private:
     [[nodiscard]] std::optional<Reading> read() const;

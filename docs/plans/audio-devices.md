@@ -3,6 +3,7 @@ id: 92
 title: Audio devices, per-game audio, and one volume display
 status: in-progress
 created: 2026-11-25
+updated: 2026-12-23
 ---
 
 # Audio devices, per-game audio, and one volume display
@@ -40,3 +41,12 @@ moves.
 In progress. Built: Devices › Audio picks the output for each screen (bf84a9e07), and openSU's volume
 display stays hidden on a desktop that draws its own (e187dc437). Not built: per-game audio. What the
 Audio page still lacks of element 2, and how far element 1 has come, is not checked here.
+
+## Per-game audio (2026-12-23)
+
+Game settings › Sound: Play through (`sound.output`, applied as the game starts) and Volume
+(`sound.volume`, live). Volume is a level beside the stream's own, which the session manager does
+not remember, so a game never comes back quiet in the desktop's mixer (`stream::GameStreams`). A
+Steam game takes the volume but not the output: the Steam client starts it.
+
+Left: a game's volume changed while it plays, measured on its stream.

@@ -10,6 +10,7 @@
 #include "settings/framegen_settings.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
+#include "settings/sound_settings.hpp"
 #include "settings/video_settings.hpp"
 
 namespace opensu::app {
@@ -23,6 +24,7 @@ settings::Schema keptSchema() {
     settings::declareRemoteStream(schema);
     settings::declareScaling(schema, std::nullopt, settings::Upscaler::Gamescope);
     settings::declareCoreOptionFamily(schema);
+    schema.addOpen(std::string{settings::soundOutputKey});
     schema.addOpen(std::string{library::emulatorKey});
     schema.addOpen(std::string{library::matchKey});
     schema.addOpen(std::string{library::matchTitleKey});

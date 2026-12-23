@@ -3,7 +3,7 @@
 # the per-launch file and opensu-pads the vibration strength with the same owner the shell writes them
 # with.
 add_library(opensu_setting_layers STATIC setting_layers.cpp setting_choices.cpp setting_schema.cpp
-    setting_scope.cpp video_settings.cpp rumble_settings.cpp framegen_settings.cpp scaling_settings.cpp
+    setting_scope.cpp video_settings.cpp rumble_settings.cpp sound_settings.cpp framegen_settings.cpp scaling_settings.cpp
     core_option_settings.cpp game_settings_store.cpp)
 add_library(opensu::setting_layers ALIAS opensu_setting_layers)
 target_link_libraries(opensu_setting_layers PRIVATE nlohmann_json::nlohmann_json)

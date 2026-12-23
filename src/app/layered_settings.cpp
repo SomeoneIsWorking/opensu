@@ -10,7 +10,9 @@
 #include "settings/framegen_settings.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
+#include "settings/sound_settings.hpp"
 #include "settings/video_settings.hpp"
+#include "stream/game_streams.hpp"
 
 namespace opensu::app {
 namespace {
@@ -29,7 +31,7 @@ LayeredSettings::LayeredSettings(Sources sources, Hooks hooks)
     : gameSettings_{sources.gameSettings}, found_{std::move(sources.found)},
       shaders_{sources.shaders}, presets_{sources.presets}, presentation_{sources.presentation},
       retro_{sources.retro}, coreOptions_{std::move(sources.coreOptions)},
-      hooks_{std::move(hooks)} {
+      soundOutputs_{std::move(sources.soundOutputs)}, hooks_{std::move(hooks)} {
 }
 
 EditorContext LayeredSettings::forGame(const library::Game& game) const {
@@ -147,6 +149,23 @@ LayeredSettings::emulatorPickOf(const EditorContext& context) const {
     return library::emulatorPickSetting(names, automaticLabel(context.keys.system));
 }
 
+std::optional<settings::Setting>
+LayeredSettings::soundOutputOf(const EditorContext& context) const {
+    std::vector<settings::SettingChoice> outputs;
+    if (soundOutputs_) {
+        for (const audio::NamedSink& sink : soundOutputs_()) {
+            outputs.push_back({.key = sink.sink, .label = sink.description});
+        }
+    }
+    const std::string kept = settings::resolveSoundOutput(gameSettings_.layers(), context.keys);
+    if (!kept.empty() &&
+        std::ranges::find(outputs, kept, &settings::SettingChoice::key) == outputs.end()) {
+        outputs.push_back({.key = kept, .label = kept + " (not connected)"});
+    }
+    return outputs.empty() ? std::nullopt
+                           : std::optional{settings::soundOutputSetting(std::move(outputs))};
+}
+
 settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     settings::Schema schema;
     if (context.streaming) {
@@ -165,6 +184,12 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     // A game on another openSU rumbles the pads there.
     if (!game || game->hostId.empty()) {
         settings::declareRumble(schema);
+        if (std::optional<settings::Setting> output = soundOutputOf(context)) {
+            schema.add(std::move(*output));
+        }
+        if (stream::GameStreams::supported()) {
+            settings::declareGameSound(schema);
+        }
     }
     if (game && !game->hostId.empty()) {
         if (RemoteFrameGen::built()) {
