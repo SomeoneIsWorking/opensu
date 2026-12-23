@@ -6,7 +6,7 @@ namespace opensu::stream {
 
 struct ScreenInput::Devices {};
 
-ScreenInput::ScreenInput(const Screen& /*screen*/) {
+ScreenInput::ScreenInput(const display::GameDisplaySource& /*screen*/) {
     throw std::runtime_error{"this system cannot play keys and a pointer into a Gamescope"};
 }
 

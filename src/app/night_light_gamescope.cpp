@@ -10,7 +10,9 @@ namespace {
 class GamescopeNightLight final : public NightLightOutput {
   public:
     explicit GamescopeNightLight(const std::string& display)
-        : root_{display, "set Gamescope's night light"} {
+        : root_{display::GameDisplaySource::fixed(
+                    {.x11Display = {}, .waylandDisplay = display, .eiSocket = {}}),
+                "set Gamescope's night light"} {
     }
 
     void show(int kelvin) override {

@@ -52,12 +52,13 @@ std::vector<fs::path> gpuNodes(const fs::path& dev) {
 }
 
 std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
+                                          const display::GameDisplay& display,
                                           const SandboxDevices& devices, const fs::path& secretBus,
                                           std::string& failure) {
-    const std::optional<int> number = x11DisplayNumber(places.display);
+    const std::optional<int> number = x11DisplayNumber(display.x11Display);
     if (!number) {
         failure = "Isolated Steam needs " OPENSU_DISPLAY_NAME "'s Gamescope display; DISPLAY is '" +
-                  places.display + "'";
+                  display.x11Display + "'";
         return {};
     }
     const std::string x11 = "/tmp/.X11-unix/X" + std::to_string(*number);
@@ -86,8 +87,8 @@ std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
     add(args, {"--tmpfs", "/tmp", "--dir", "/tmp/.X11-unix", "--bind", x11, x11});
     add(args, {"--tmpfs", runtime, "--chmod", "0700", runtime});
     std::vector<std::string> sockets{"pipewire-0", "pulse/native"};
-    if (!places.gamescopeWayland.empty()) {
-        sockets.push_back(places.gamescopeWayland);
+    if (!display.waylandDisplay.empty()) {
+        sockets.push_back(display.waylandDisplay);
     }
     for (const std::string& socket : sockets) {
         const std::string path = (places.runtimeDir / socket).string();
@@ -97,15 +98,15 @@ std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
         add(args, {"--unsetenv", variable});
     }
     // A Wayland game reaches Gamescope's socket, the one Wayland socket the sandbox has.
-    if (places.gamescopeWayland.empty()) {
+    if (display.waylandDisplay.empty()) {
         add(args, {"--unsetenv", "WAYLAND_DISPLAY"});
     } else {
-        add(args, {"--setenv", "WAYLAND_DISPLAY", places.gamescopeWayland});
+        add(args, {"--setenv", "WAYLAND_DISPLAY", display.waylandDisplay});
     }
     const std::string bus = (places.runtimeDir / "bus").string();
     add(args, {"--bind", secretBus.string(), bus});
     add(args, {"--setenv", "DBUS_SESSION_BUS_ADDRESS", "unix:path=" + bus});
-    add(args, {"--setenv", "DISPLAY", places.display, "--new-session", "--"});
+    add(args, {"--setenv", "DISPLAY", display.x11Display, "--new-session", "--"});
     return args;
 }
 

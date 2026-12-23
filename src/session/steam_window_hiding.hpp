@@ -10,9 +10,9 @@ namespace opensu::session {
 
 class SteamWindowHiding {
   public:
-    /// On the Gamescope of Wayland display `display`, where Steam runs. Throws
+    /// On the Gamescope `display`, where Steam runs. Throws
     /// std::runtime_error when the display cannot be opened.
-    explicit SteamWindowHiding(const std::string& display);
+    explicit SteamWindowHiding(const display::GameDisplaySource& display);
 
     void hide(bool hides);
 

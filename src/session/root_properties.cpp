@@ -22,8 +22,8 @@ struct RootProperties::Connection {
     WaylandLink stage;
 };
 
-RootProperties::RootProperties(const std::string& display, std::string_view purpose)
-    : connection_{display, "to " + std::string{purpose}} {
+RootProperties::RootProperties(const display::GameDisplaySource& display, std::string_view purpose)
+    : connection_{display, &display::GameDisplay::waylandDisplay, "to " + std::string{purpose}} {
 }
 
 RootProperties::~RootProperties() = default;

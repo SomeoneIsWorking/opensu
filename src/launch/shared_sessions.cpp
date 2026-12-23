@@ -34,10 +34,9 @@ std::int64_t milliseconds(std::chrono::steady_clock::duration span) {
 } // namespace
 
 SharedSessions::SharedSessions(std::string session, Containment containment,
-                               std::filesystem::path outputDir,
-                               std::vector<std::string> displayEnvironment)
+                               std::filesystem::path outputDir, display::GameDisplaySource display)
     : session_{std::move(session)}, containment_{containment}, outputDir_{std::move(outputDir)},
-      displayEnvironment_{std::move(displayEnvironment)} {
+      display_{std::move(display)} {
 }
 
 SharedSessions::~SharedSessions() {
@@ -129,13 +128,13 @@ bool SharedSessions::join(const library::SharedSession& shared, std::string& fai
 }
 
 void SharedSessions::runOnce(const library::SharedSession& shared,
-                             const std::stop_token& stop) const {
+                             const display::GameDisplay& display, const std::stop_token& stop) {
     const auto began = std::chrono::steady_clock::now();
     std::stop_source ended;
     const std::stop_callback cancelled{stop, [&ended] {
                                            ended.request_stop();
                                        }};
-    std::vector<std::string> args = displayEnvironment_;
+    std::vector<std::string> args = display.environment();
     args.insert(args.end(), shared.once.begin(), shared.once.end());
     const auto log = [](std::string_view line) {
         lucent::info("launch", "once: {}", line);
@@ -153,8 +152,13 @@ bool SharedSessions::start(Session& session, const std::string& name, std::strin
         lucent::warn("launch", "{}", failure);
         return false;
     }
+    const std::optional<display::GameDisplay> display = display_.now();
+    if (!display) {
+        failure = display::displayAway;
+        return false;
+    }
     if (!shared.once.empty()) {
-        runOnce(shared, stop);
+        runOnce(shared, *display, stop);
     }
     if (stop.stop_requested()) {
         failure = "stopped";
@@ -166,7 +170,7 @@ bool SharedSessions::start(Session& session, const std::string& name, std::strin
         std::filesystem::create_directories(outputDir_, error);
         output = outputDir_ / (name + ".log");
     }
-    std::vector<std::string> environment = displayEnvironment_;
+    std::vector<std::string> environment = display->environment();
     environment.insert(environment.end(), shared.environment.begin(), shared.environment.end());
     const std::vector<std::string> args{shared.start.begin() + 1, shared.start.end()};
     const auto began = std::chrono::steady_clock::now();

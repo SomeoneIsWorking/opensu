@@ -5,14 +5,14 @@
 namespace opensu::stream {
 
 struct GameWindow::Connection {
-    explicit Connection(const std::string& display) : windows{display} {
+    explicit Connection(const display::GameDisplaySource& display) : windows{display} {
     }
 
     session::GamescopeWindows windows;
 };
 
-GameWindow::GameWindow(const std::string& waylandDisplay)
-    : connection_{std::make_unique<Connection>(waylandDisplay)} {
+GameWindow::GameWindow(const display::GameDisplaySource& display)
+    : connection_{std::make_unique<Connection>(display)} {
 }
 
 GameWindow::~GameWindow() = default;

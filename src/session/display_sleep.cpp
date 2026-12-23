@@ -19,8 +19,8 @@ struct DisplaySleep::Connection {
     WaylandLink stage;
 };
 
-DisplaySleep::DisplaySleep(const std::string& display)
-    : connection_{display, "to turn the screen off"} {
+DisplaySleep::DisplaySleep(const display::GameDisplaySource& display)
+    : connection_{display, &display::GameDisplay::waylandDisplay, "to turn the screen off"} {
 }
 
 DisplaySleep::~DisplaySleep() = default;

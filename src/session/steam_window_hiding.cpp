@@ -6,7 +6,7 @@
 
 namespace opensu::session {
 
-SteamWindowHiding::SteamWindowHiding(const std::string& display)
+SteamWindowHiding::SteamWindowHiding(const display::GameDisplaySource& display)
     : root_{display, "hide Steam's windows"} {
 }
 

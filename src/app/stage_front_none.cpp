@@ -24,7 +24,7 @@ class NoStageFront final : public StageFront {
 
 } // namespace
 
-std::unique_ptr<StageFront> openStageFront(const display::GameDisplay& /*stage*/,
+std::unique_ptr<StageFront> openStageFront(const display::GameDisplaySource& /*stage*/,
                                            const StageFront::GameProcesses& /*processes*/) {
     return std::make_unique<NoStageFront>();
 }

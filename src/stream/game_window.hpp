@@ -6,17 +6,16 @@
 #pragma once
 
 #include <memory>
-#include <string>
 
+#include "display/game_display.hpp"
 #include "stage_capture.hpp"
 
 namespace opensu::stream {
 
 class GameWindow {
   public:
-    /// Watches the Gamescope Wayland display `waylandDisplay`; throws std::runtime_error when it
-    /// cannot be opened.
-    explicit GameWindow(const std::string& waylandDisplay);
+    /// Watches the Gamescope `display`; throws std::runtime_error when it cannot be opened.
+    explicit GameWindow(const display::GameDisplaySource& display);
     ~GameWindow();
     GameWindow(const GameWindow&) = delete;
     GameWindow& operator=(const GameWindow&) = delete;

@@ -5,24 +5,17 @@
 #pragma once
 
 #include <memory>
-#include <string>
 
+#include "display/game_display.hpp"
 #include "stream_wire.hpp"
 
 namespace opensu::stream {
 
 class ScreenInput {
   public:
-    /// The Gamescope the keys and pointer go to.
-    struct Screen {
-        /// Its Wayland display, for the game's window (`GameWindow`).
-        std::string waylandDisplay;
-        /// Its libei socket (`LIBEI_SOCKET`), for the keys and the pointer.
-        std::string eiSocket;
-    };
-
-    /// Opens `screen`'s keyboard and pointer; throws `std::runtime_error` saying why it cannot.
-    explicit ScreenInput(const Screen& screen);
+    /// Opens the keyboard and pointer of the Gamescope `screen`; throws `std::runtime_error` saying
+    /// why it cannot.
+    explicit ScreenInput(const display::GameDisplaySource& screen);
     /// Lets go of everything held.
     ~ScreenInput();
     ScreenInput(const ScreenInput&) = delete;
@@ -36,7 +29,7 @@ class ScreenInput {
     void release();
 
   private:
-    /// The X display and the pointer, and what each was last given.
+    /// The keyboard and the pointer, and what each was last given.
     struct Devices;
     std::unique_ptr<Devices> devices_;
 };

@@ -28,10 +28,10 @@ unsigned evdevButton(input::MouseButton button) {
 
 class StageGameMouse final : public GameMouse {
   public:
-    explicit StageGameMouse(const display::GameDisplay& stage)
-        : input_{stage.eiSocket, session::EiInput::pictureClient} {
+    explicit StageGameMouse(const display::GameDisplaySource& stage)
+        : input_{stage, session::EiInput::pictureClient} {
         try {
-            window_ = std::make_unique<stream::GameWindow>(stage.waylandDisplay);
+            window_ = std::make_unique<stream::GameWindow>(stage);
         } catch (const std::runtime_error& refused) {
             // Without the fork there is no picture to point across either: motion alone works.
             lucent::warn("pads", "the game's cursor cannot be read; its mouse gets motion only: {}",
@@ -78,7 +78,7 @@ bool movesGameMouse(bool onGamescope) noexcept {
     return onGamescope;
 }
 
-std::unique_ptr<GameMouse> openGameMouse(const display::GameDisplay& stage) {
+std::unique_ptr<GameMouse> openGameMouse(const display::GameDisplaySource& stage) {
     return std::make_unique<StageGameMouse>(stage);
 }
 

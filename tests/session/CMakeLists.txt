@@ -46,3 +46,18 @@ add_executable(game_stage_test game_stage_test.cpp)
 target_link_libraries(game_stage_test PRIVATE opensu::session)
 add_test(NAME game_stage COMMAND game_stage_test)
 target_compile_definitions(game_stage_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+
+# A stage that restarts, its Gamescope a fake that serves Wayland (libwayland-server) and input
+# emulation (libeis).
+pkg_check_modules(WAYLAND_SERVER IMPORTED_TARGET wayland-server)
+pkg_check_modules(LIBEIS IMPORTED_TARGET libeis-1.0)
+if(NOT WAYLAND_SERVER_FOUND OR NOT LIBEIS_FOUND)
+    opensu_missing_package("stage_return_test needs libwayland-server and libeis to stand in for Gamescope"
+        FEDORA wayland-devel libei-devel DEBIAN libwayland-dev libeis-dev)
+endif()
+add_executable(stage_return_test stage_return_test.cpp fake_gamescope.cpp)
+target_link_libraries(stage_return_test PRIVATE opensu::session opensu::launch opensu_gamescope_protocols
+    PkgConfig::WAYLAND_SERVER PkgConfig::LIBEIS lucent::lucent Threads::Threads)
+add_test(NAME stage_return COMMAND stage_return_test)
+set_tests_properties(stage_return PROPERTIES TIMEOUT 120)
+target_compile_definitions(stage_return_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")

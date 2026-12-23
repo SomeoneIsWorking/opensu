@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "display/game_display.hpp"
 #include "gpu2d/imported_picture.hpp"
 
 namespace opensu::stream {
@@ -127,8 +128,8 @@ class StageCapture {
         std::uint64_t id_;
     };
 
-    /// The stage whose Gamescope's Wayland socket is `gamescopeSocket`.
-    explicit StageCapture(const std::filesystem::path& gamescopeSocket);
+    /// The stage `display`, whose Wayland socket is in `runtimeDir`.
+    StageCapture(std::filesystem::path runtimeDir, display::GameDisplaySource display);
     /// A stage linked through `open`.
     explicit StageCapture(Opener open);
     ~StageCapture() = default;

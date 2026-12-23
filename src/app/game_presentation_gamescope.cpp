@@ -19,8 +19,8 @@ constexpr long scalerInteger = 1;
 /// but the DLL's path.
 class GamescopePresentation final : public PresentationOutput {
   public:
-    explicit GamescopePresentation(const std::string& display)
-        : root_{display, "set Gamescope's frame generation, resolution and upscaling"} {
+    explicit GamescopePresentation(const display::GameDisplaySource& stage)
+        : root_{stage, "set Gamescope's frame generation, resolution and upscaling"} {
     }
 
     void generate(const FrameGenRequest& request) override {
@@ -93,12 +93,12 @@ bool presentationOnPlatform() noexcept {
     return true;
 }
 
-std::unique_ptr<PresentationOutput> openPresentationOutput(bool onGamescope,
-                                                           const std::string& waylandDisplay) {
+std::unique_ptr<PresentationOutput>
+openPresentationOutput(bool onGamescope, const display::GameDisplaySource& stage) {
     if (!onGamescope) {
         return nullptr;
     }
-    return std::make_unique<GamescopePresentation>(waylandDisplay);
+    return std::make_unique<GamescopePresentation>(stage);
 }
 
 } // namespace opensu::app

@@ -59,7 +59,7 @@ struct GameKeys::Connection {
     std::map<int, int> keys;
 };
 
-GameKeys::GameKeys() : connection_{std::string{}, "for game shortcuts"} {
+GameKeys::GameKeys() : connection_{{}, &display::GameDisplay::x11Display, "for game shortcuts"} {
 }
 
 GameKeys::~GameKeys() = default;

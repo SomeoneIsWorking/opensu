@@ -36,7 +36,8 @@ int titlesFromAServer() {
         XCreateSimpleWindow(program, DefaultRootWindow(program), 0, 0, 10, 10, 0, 0, 0);
     XSync(program, False);
 
-    opensu::session::WindowTitles titles{name};
+    opensu::session::WindowTitles titles{opensu::display::GameDisplaySource::fixed(
+        {.x11Display = name, .waylandDisplay = {}, .eiSocket = {}})};
     expect(titles.of(window).empty(), "a window without a title");
     setText(program, window, XA_WM_NAME, XA_STRING, "Caf\xe9");
     XSync(program, False);

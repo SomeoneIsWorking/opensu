@@ -62,8 +62,8 @@ struct WindowTitles::Connection {
     Atom utf8Text;
 };
 
-WindowTitles::WindowTitles(const std::string& display)
-    : connection_{display, "to read window titles"} {
+WindowTitles::WindowTitles(const display::GameDisplaySource& display)
+    : connection_{display, &display::GameDisplay::x11Display, "to read window titles"} {
 }
 
 WindowTitles::~WindowTitles() = default;

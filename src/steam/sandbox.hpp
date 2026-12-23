@@ -14,6 +14,8 @@
 #include <string_view>
 #include <vector>
 
+#include "display/game_display.hpp"
+
 namespace opensu::steam {
 
 /// The fixed virtual pads Isolated Steam gets in place of the player's controllers: XInput's four.
@@ -27,11 +29,6 @@ inline constexpr std::string_view sandboxPadNodes{"/dev/opensu-pads"};
 struct SandboxPlaces {
     /// The player's XDG_RUNTIME_DIR; Steam gets an empty one in its place.
     std::filesystem::path runtimeDir;
-    /// openSU's Gamescope Xwayland, `:1`.
-    std::string display;
-    /// Gamescope's Wayland socket name in the runtime dir, the sandbox's WAYLAND_DISPLAY; may be
-    /// empty.
-    std::string gamescopeWayland;
     /// The GPU's device nodes (`gpuNodes`).
     std::vector<std::filesystem::path> gpu;
 };
@@ -53,10 +50,11 @@ struct SandboxDevices {
 /// `/dev/dri` and every `/dev/nvidia*` under `dev`.
 [[nodiscard]] std::vector<std::filesystem::path> gpuNodes(const std::filesystem::path& dev);
 
-/// bwrap's arguments for Steam, ending in `--`, with `secretBus` (`SecretBus`'s socket) as the
-/// sandbox's session bus; empty with `failure` set when `places.display` is not a local X
-/// display.
+/// bwrap's arguments for Steam on the Gamescope `display`, ending in `--`, with `secretBus`
+/// (`SecretBus`'s socket) as the sandbox's session bus; empty with `failure` set when its Xwayland
+/// is not a local X display.
 [[nodiscard]] std::vector<std::string> sandboxArguments(const SandboxPlaces& places,
+                                                        const display::GameDisplay& display,
                                                         const SandboxDevices& devices,
                                                         const std::filesystem::path& secretBus,
                                                         std::string& failure);

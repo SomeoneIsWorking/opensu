@@ -60,6 +60,6 @@ class StageFront {
 /// The front of the stage `stage`; one that sets nothing where openSU hosts no games. `processes`
 /// is asked only when a window's owner matters.
 [[nodiscard]] std::unique_ptr<StageFront>
-openStageFront(const display::GameDisplay& stage, const StageFront::GameProcesses& processes);
+openStageFront(const display::GameDisplaySource& stage, const StageFront::GameProcesses& processes);
 
 } // namespace opensu::app

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "containment.hpp"
+#include "display/game_display.hpp"
 #include "library/game.hpp"
 #include "process_launcher.hpp"
 
@@ -23,10 +24,10 @@ namespace opensu::launch {
 class SharedSessions {
   public:
     /// `session` names the groups (`<session>-shared-N.scope`); `outputDir` holds their output
-    /// where the launcher keeps none; `displayEnvironment` is the display the games show on,
+    /// where the launcher keeps none; `display` is where the games show,
     /// which the shared processes must use too.
     SharedSessions(std::string session, Containment containment, std::filesystem::path outputDir,
-                   std::vector<std::string> displayEnvironment);
+                   display::GameDisplaySource display);
     SharedSessions(const SharedSessions&) = delete;
     SharedSessions& operator=(const SharedSessions&) = delete;
     /// Ends every session still held.
@@ -68,8 +69,10 @@ class SharedSessions {
     /// Waits for a start of `key` to end and its games to go; false when they stay, or on `stop`.
     [[nodiscard]] bool awaitIdle(std::unique_lock<std::mutex>& lock, const std::string& key,
                                  const std::stop_token& stop);
-    /// Runs what a game of `shared` needs once there, its output logged, until it ends or `stop`.
-    void runOnce(const library::SharedSession& shared, const std::stop_token& stop) const;
+    /// Runs what a game of `shared` needs once there on `display`, its output logged, until it ends
+    /// or `stop`.
+    static void runOnce(const library::SharedSession& shared, const display::GameDisplay& display,
+                        const std::stop_token& stop);
     /// Runs `session`'s start as the group `name`; false with `failure`, the group ended.
     [[nodiscard]] bool start(Session& session, const std::string& name, std::string& failure,
                              const std::stop_token& stop) const;
@@ -81,7 +84,7 @@ class SharedSessions {
     std::string session_;
     Containment containment_;
     std::filesystem::path outputDir_;
-    std::vector<std::string> displayEnvironment_;
+    display::GameDisplaySource display_;
     std::mutex mutex_;
     /// A session's state changed, or one is gone.
     std::condition_variable_any changed_;

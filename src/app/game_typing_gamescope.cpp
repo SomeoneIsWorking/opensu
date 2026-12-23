@@ -20,8 +20,8 @@ constexpr auto deviceWait = std::chrono::seconds{2};
 
 class StageGameTyping final : public GameTyping {
   public:
-    explicit StageGameTyping(const display::GameDisplay& stage)
-        : input_{stage.eiSocket, typingClient}, keymap_{stage.waylandDisplay} {
+    explicit StageGameTyping(const display::GameDisplaySource& stage)
+        : input_{stage, typingClient}, keymap_{stage} {
         if (!input_.awaitReady(deviceWait)) {
             throw std::runtime_error{"Gamescope gave no input device to type with"};
         }
@@ -48,8 +48,11 @@ class StageGameTyping final : public GameTyping {
 
   private:
     /// Presses and lets go of the key typing `keysym`, Shift held around it where the map puts it
-    /// on the second level; false when the map has no key for it.
+    /// on the second level; false when the map has no key for it or the stage is away.
     bool tap(std::uint32_t keysym) {
+        if (!input_.awaitReady(deviceWait)) {
+            return false;
+        }
         const std::optional<session::KeyStroke> stroke = keymap_.strokeFor(keysym);
         if (!stroke) {
             return false;
@@ -77,7 +80,7 @@ bool typesIntoGames(bool onGamescope, const EmbedSocket& /*embed*/) noexcept {
     return onGamescope;
 }
 
-std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& stage,
+std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplaySource& stage,
                                            EmbedSocket& /*embed*/) {
     return std::make_unique<StageGameTyping>(stage);
 }

@@ -18,7 +18,7 @@ constexpr std::string_view frontWindow = "GAMESCOPECTRL_BASELAYER_WINDOW";
 
 class GamescopeStageFront final : public StageFront {
   public:
-    GamescopeStageFront(display::GameDisplay stage, GameProcesses processes)
+    GamescopeStageFront(display::GameDisplaySource stage, GameProcesses processes)
         : stage_{std::move(stage)}, processes_{std::move(processes)} {
     }
 
@@ -67,7 +67,7 @@ class GamescopeStageFront final : public StageFront {
     std::string title(std::uint64_t window) override {
         if (!titles_ && !titlesRefused_) {
             try {
-                titles_ = std::make_unique<session::WindowTitles>(stage_.x11Display);
+                titles_ = std::make_unique<session::WindowTitles>(stage_);
             } catch (const std::runtime_error& refused) {
                 titlesRefused_ = true;
                 lucent::warn("stage", "windows have no titles: {}", refused.what());
@@ -100,18 +100,18 @@ class GamescopeStageFront final : public StageFront {
 
   private:
     /// Whether the stage can be asked and told; opens what that takes the first time. False
-    /// outside Gamescope, where there is no stage.
+    /// outside Gamescope, where there is no stage, and while the stage is away.
     bool connected() {
-        if (stage_.waylandDisplay.empty()) {
+        const std::optional<display::GameDisplay> stage = stage_.now();
+        if (!stage || stage->waylandDisplay.empty()) {
             return false;
         }
         if (windows_ && root_) {
             return true;
         }
         try {
-            windows_ = std::make_unique<session::GamescopeWindows>(stage_.waylandDisplay);
-            root_ = std::make_unique<session::RootProperties>(stage_.waylandDisplay,
-                                                              "put a window in front");
+            windows_ = std::make_unique<session::GamescopeWindows>(stage_);
+            root_ = std::make_unique<session::RootProperties>(stage_, "put a window in front");
             return true;
         } catch (const std::runtime_error& refused) {
             lucent::warn("stage", "cannot put a window in front: {}", refused.what());
@@ -148,7 +148,7 @@ class GamescopeStageFront final : public StageFront {
         lucent::info("stage", "nothing held in front");
     }
 
-    display::GameDisplay stage_;
+    display::GameDisplaySource stage_;
     GameProcesses processes_;
     std::string game_;
     bool amongOthers_{false};
@@ -164,7 +164,7 @@ class GamescopeStageFront final : public StageFront {
 
 } // namespace
 
-std::unique_ptr<StageFront> openStageFront(const display::GameDisplay& stage,
+std::unique_ptr<StageFront> openStageFront(const display::GameDisplaySource& stage,
                                            const StageFront::GameProcesses& processes) {
     return std::make_unique<GamescopeStageFront>(stage, processes);
 }

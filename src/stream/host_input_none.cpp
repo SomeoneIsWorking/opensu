@@ -6,7 +6,7 @@ namespace opensu::stream {
 
 class HostInput::Devices {};
 
-HostInput::HostInput(const std::optional<Screen>& /*screen*/,
+HostInput::HostInput(const std::optional<display::GameDisplaySource>& /*screen*/,
                      const std::shared_ptr<gamepad::VirtualPad>& /*seat*/, bool /*lent*/) {
     throw std::runtime_error{"this system cannot play a remote player's input into a game"};
 }

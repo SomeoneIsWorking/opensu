@@ -166,8 +166,9 @@ void Client::startNormal() {
     lucent::info("steam", "Normal mode: no desktop Steam runs; a launch will start it");
 }
 
-bool Client::sandbox(const SandboxDevices& devices, std::string& command,
-                     std::vector<std::string>& args, std::filesystem::path& proxy) const {
+bool Client::sandbox(const display::GameDisplay& display, const SandboxDevices& devices,
+                     std::string& command, std::vector<std::string>& args,
+                     std::filesystem::path& proxy) const {
     const std::filesystem::path bwrap = launch::resolveExecutable("bwrap", options_.executablePath);
     if (bwrap.empty()) {
         lucent::error("steam", "Isolated Steam needs bwrap: install bubblewrap (Fedora: sudo dnf "
@@ -186,7 +187,7 @@ bool Client::sandbox(const SandboxDevices& devices, std::string& command,
     }
     std::string failure;
     std::vector<std::string> wrapped =
-        sandboxArguments(options_.sandbox, devices, options_.secretBusSocket, failure);
+        sandboxArguments(options_.sandbox, display, devices, options_.secretBusSocket, failure);
     if (wrapped.empty()) {
         lucent::error("steam", "{}", failure);
         return false;
@@ -212,10 +213,15 @@ void Client::startOwn(Mode mode, const SandboxDevices& devices) {
         setState(SteamState::Failed);
         return;
     }
+    const std::optional<display::GameDisplay> display = options_.display.now();
+    if (!display) {
+        lucent::warn("steam", "Steam is not started: {}", display::displayAway);
+        return;
+    }
     std::string command = program_.string();
     std::vector<std::string> args{"-silent", "-cef-enable-debugging"};
     std::filesystem::path proxy;
-    if (isolated && !sandbox(devices, command, args, proxy)) {
+    if (isolated && !sandbox(*display, devices, command, args, proxy)) {
         setState(SteamState::Failed);
         return;
     }
@@ -240,7 +246,7 @@ void Client::startOwn(Mode mode, const SandboxDevices& devices) {
     // Managed: Steam's tray icon needs the desktop's StatusNotifierWatcher: on a bus of its own
     // Steam falls back to XEmbed, which the desktop's proxy shows as an icon that ignores clicks.
     const std::string scope = options_.session + "-steam.scope";
-    if (!instance_.start(scope, command, args, failure, options_.displayEnvironment)) {
+    if (!instance_.start(scope, command, args, failure, display->environment())) {
         lucent::error("steam", "{}", failure);
         secretBus_.stop();
         setState(SteamState::Failed);

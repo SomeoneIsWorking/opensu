@@ -58,8 +58,8 @@ struct GamescopeWindows::Connection {
                                                          .cursor_empty = onCursorEmpty};
 };
 
-GamescopeWindows::GamescopeWindows(const std::string& display)
-    : connection_{display, "to watch Gamescope's windows"} {
+GamescopeWindows::GamescopeWindows(const display::GameDisplaySource& display)
+    : connection_{display, &display::GameDisplay::waylandDisplay, "to watch Gamescope's windows"} {
 }
 
 GamescopeWindows::~GamescopeWindows() = default;

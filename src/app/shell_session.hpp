@@ -49,8 +49,8 @@ class ShellSession {
     /// `hidesWindow`.
     virtual void hideWindow(SDL_Window* shell, bool hidden) = 0;
     /// The stage games run on and show from inside the shell's window; nothing when they run
-    /// beside the shell in its own Gamescope.
-    [[nodiscard]] virtual std::optional<display::GameDisplay> stageDisplay() const = 0;
+    /// beside the shell in its own Gamescope. Outlived by this.
+    [[nodiscard]] virtual std::optional<display::GameDisplaySource> stageDisplay() const = 0;
 };
 
 /// The session the shell runs in: on Linux the stage games run on, the shell a window on the

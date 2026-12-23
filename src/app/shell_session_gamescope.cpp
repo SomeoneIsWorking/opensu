@@ -54,8 +54,8 @@ class GamescopeShellSession final : public ShellSession {
     GamescopeShellSession(const config::Config& config, launch::Containment containment)
         : onDesktop_{!config.insideGamescope},
           pads_{onDesktop_ ? host::makeReadablePads(host::systemRunner()) : nullptr},
-          stage_{openStage(config, containment)}, gameDisplay_{stage_->display().value()},
-          windows_{gameDisplay_.waylandDisplay}, steamWindowHiding_{gameDisplay_.waylandDisplay} {
+          stage_{openStage(config, containment)}, windows_{stage_->source()},
+          steamWindowHiding_{stage_->source()} {
     }
 
     launch::GameWindows* gameWindows() noexcept override {
@@ -65,7 +65,7 @@ class GamescopeShellSession final : public ShellSession {
         steamWindowHiding_.hide(hides);
     }
     std::unique_ptr<display::FocusSource> focusSource() override {
-        return std::make_unique<session::GamescopeWindows>(gameDisplay_.waylandDisplay);
+        return std::make_unique<session::GamescopeWindows>(stage_->source());
     }
     bool coversMonitor() const noexcept override {
         return true;
@@ -83,8 +83,8 @@ class GamescopeShellSession final : public ShellSession {
             SDL_ShowWindow(shell);
         }
     }
-    std::optional<display::GameDisplay> stageDisplay() const override {
-        return gameDisplay_;
+    std::optional<display::GameDisplaySource> stageDisplay() const override {
+        return stage_->source();
     }
 
   private:
@@ -93,7 +93,6 @@ class GamescopeShellSession final : public ShellSession {
     /// On a desktop the run's own; a login session's are held around its Gamescope.
     std::unique_ptr<host::ReadablePads> pads_;
     std::unique_ptr<session::GameStage> stage_;
-    display::GameDisplay gameDisplay_;
     session::GamescopeWindows windows_;
     session::SteamWindowHiding steamWindowHiding_;
 };

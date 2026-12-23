@@ -123,7 +123,7 @@ std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::Str
         }
     }
     guest->input = std::make_unique<stream::HostInput>(
-        seat.withKeys ? std::optional{screen_.input} : std::nullopt, pad, lent);
+        seat.withKeys ? std::optional{screen_.display} : std::nullopt, pad, lent);
     const std::uint16_t port = openStream(hosted, *guest, keys);
     lucent::info("remote", "{} is guest {} of {}, its pad {}, its stream on UDP port {}",
                  seat.peer.name, hosted.guests.size() + 1,
@@ -197,7 +197,7 @@ void RemotePlay::hostOwnGame(const std::string& gameId) {
     hosted->launched = true;
     hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
     hosted->audio = std::make_unique<stream::HostAudio>(hosted->audience, std::string{});
-    hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
+    hosted->window = std::make_unique<stream::GameWindow>(screen_.display);
     lucent::info("remote", "streaming {} as it plays here", hosted->title);
     hosted_ = std::move(hosted);
 }
@@ -339,7 +339,7 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
         hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
         hosted->audio = std::make_unique<stream::HostAudio>(
             hosted->audience, "opensu.remote." + std::to_string(port));
-        hosted->window = std::make_unique<stream::GameWindow>(screen_.input.waylandDisplay);
+        hosted->window = std::make_unique<stream::GameWindow>(screen_.display);
         hosted_ = std::move(hosted);
         return lan::PlayOutcome{
             .port = port, .waiting = false, .joined = false, .continued = false, .refusal = {}};

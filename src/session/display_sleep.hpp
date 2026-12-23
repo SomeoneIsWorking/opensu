@@ -10,9 +10,9 @@ namespace opensu::session {
 
 class DisplaySleep {
   public:
-    /// Connects to the Gamescope Wayland display `display`. Throws std::runtime_error when it
+    /// Connects to the Gamescope `display`. Throws std::runtime_error when it
     /// cannot, or when that Gamescope cannot switch a screen.
-    explicit DisplaySleep(const std::string& display);
+    explicit DisplaySleep(const display::GameDisplaySource& display);
     ~DisplaySleep();
 
     DisplaySleep(const DisplaySleep&) = delete;

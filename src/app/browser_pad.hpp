@@ -29,7 +29,7 @@ class BrowserPad {
 
     /// Opens the stage's keyboard and pointer, the pointer in the middle; throws
     /// std::runtime_error when it cannot.
-    explicit BrowserPad(const display::GameDisplay& stage);
+    explicit BrowserPad(const display::GameDisplaySource& stage);
 
     /// Presses or lets go of `event`'s button at `now`.
     void button(const gamepad::Event& event, Clock::time_point now);

@@ -57,9 +57,8 @@ double BrowserPad::pointerSpeed(Clock::duration held) {
     return std::min(slowest + (gainPerSecond * std::max(seconds, 0.0)), fastest);
 }
 
-BrowserPad::BrowserPad(const display::GameDisplay& stage)
-    : screen_{{.waylandDisplay = stage.waylandDisplay, .eiSocket = stage.eiSocket}},
-      x_{pointerSpan / 2}, y_{pointerSpan / 2} {
+BrowserPad::BrowserPad(const display::GameDisplaySource& stage)
+    : screen_{stage}, x_{pointerSpan / 2}, y_{pointerSpan / 2} {
     mouse_.x = static_cast<std::uint16_t>(x_);
     mouse_.y = static_cast<std::uint16_t>(y_);
     screen_.mouse(mouse_);

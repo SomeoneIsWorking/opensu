@@ -6,7 +6,7 @@ namespace opensu::stream {
 
 struct GameWindow::Connection {};
 
-GameWindow::GameWindow(const std::string& /*waylandDisplay*/) {
+GameWindow::GameWindow(const display::GameDisplaySource& /*display*/) {
     throw std::runtime_error{"this system cannot watch a game's cursor"};
 }
 

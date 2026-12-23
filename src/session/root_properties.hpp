@@ -16,9 +16,9 @@ namespace opensu::session {
 
 class RootProperties {
   public:
-    /// Connects to the Gamescope Wayland display `display`; `purpose` completes the error's "cannot
+    /// Connects to the Gamescope `display`; `purpose` completes the error's "cannot
     /// open the Wayland display ... to ...". Throws std::runtime_error when it cannot.
-    RootProperties(const std::string& display, std::string_view purpose);
+    RootProperties(const display::GameDisplaySource& display, std::string_view purpose);
     ~RootProperties();
 
     RootProperties(const RootProperties&) = delete;

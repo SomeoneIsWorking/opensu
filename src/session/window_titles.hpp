@@ -12,9 +12,9 @@ namespace opensu::session {
 
 class WindowTitles {
   public:
-    /// Connects to the X display `display`, and again after the stage restarts. Throws
+    /// Connects to the Xwayland of `display`, and again after the stage restarts. Throws
     /// std::runtime_error when it cannot be opened.
-    explicit WindowTitles(const std::string& display);
+    explicit WindowTitles(const display::GameDisplaySource& display);
     ~WindowTitles();
 
     WindowTitles(const WindowTitles&) = delete;

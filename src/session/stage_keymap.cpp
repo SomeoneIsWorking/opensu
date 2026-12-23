@@ -105,8 +105,9 @@ struct StageKeymap::Connection {
                                                    .repeat_info = nullptr};
 };
 
-StageKeymap::StageKeymap(const std::string& display)
-    : connection_{display, "to read the game stage's key map"} {
+StageKeymap::StageKeymap(const display::GameDisplaySource& display)
+    : connection_{display, &display::GameDisplay::waylandDisplay,
+                  "to read the game stage's key map"} {
 }
 
 StageKeymap::~StageKeymap() = default;

@@ -20,9 +20,9 @@ struct KeyStroke {
 
 class StageKeymap {
   public:
-    /// Connects to the Gamescope Wayland display `display` and reads its key map. Throws
+    /// Connects to the Gamescope `display` and reads its key map. Throws
     /// std::runtime_error when it cannot, or the stage sends no XKB map.
-    explicit StageKeymap(const std::string& display);
+    explicit StageKeymap(const display::GameDisplaySource& display);
     ~StageKeymap();
     StageKeymap(const StageKeymap&) = delete;
     StageKeymap& operator=(const StageKeymap&) = delete;

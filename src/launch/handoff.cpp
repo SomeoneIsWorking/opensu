@@ -48,11 +48,11 @@ std::string Error::message() const {
 
 Handoff::Handoff(std::vector<std::filesystem::path> executablePath, std::string session,
                  SteamGate& steam, GameWindows* windows, std::filesystem::path outputDir,
-                 Containment containment, std::vector<std::string> displayEnvironment)
+                 Containment containment, display::GameDisplaySource display)
     : executablePath_{std::move(executablePath)}, session_{std::move(session)},
-      outputDir_{std::move(outputDir)}, displayEnvironment_{std::move(displayEnvironment)},
-      steam_{steam}, windows_{windows}, containment_{containment},
-      shared_{session_, containment, outputDir_, displayEnvironment_} {
+      outputDir_{std::move(outputDir)}, display_{std::move(display)}, steam_{steam},
+      windows_{windows}, containment_{containment},
+      shared_{session_, containment, outputDir_, display_} {
 }
 
 void Handoff::Run::pause(std::chrono::milliseconds interval) {
@@ -138,6 +138,11 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
         failure = "could not start " + programName(game.launch.program);
         return Begun::Failed;
     }
+    const std::optional<display::GameDisplay> display = display_.now();
+    if (!display) {
+        failure = display::displayAway;
+        return Begun::Failed;
+    }
     const std::string name = session_ + "-game-" + std::to_string(launches_.fetch_add(1));
     std::filesystem::path output;
     if (!ProcessLauncher::keepsOutput()) {
@@ -150,7 +155,7 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
         output = outputDir_ / (name + ".log");
         lucent::info("launch", "{} writes its output to {}", game.title, output.string());
     }
-    std::vector<std::string> set = displayEnvironment_;
+    std::vector<std::string> set = display->environment();
     set.insert(set.end(), environment.begin(), environment.end());
     {
         const std::lock_guard lock{run.groupMutex_};

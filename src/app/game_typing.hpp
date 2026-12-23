@@ -44,7 +44,7 @@ class EmbedSocket;
 [[nodiscard]] bool typesIntoGames(bool onGamescope, const EmbedSocket& embed) noexcept;
 /// Typing into the games on the Gamescope stage `stage`, or the game embedded through `embed`;
 /// throws std::runtime_error saying why it cannot.
-[[nodiscard]] std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplay& stage,
+[[nodiscard]] std::unique_ptr<GameTyping> openGameTyping(const display::GameDisplaySource& stage,
                                                          EmbedSocket& embed);
 
 } // namespace opensu::app

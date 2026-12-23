@@ -4,10 +4,8 @@
 
 namespace opensu::app {
 
-HostedInput::HostedInput(const display::GameDisplay& stage)
-    : screen_{{.waylandDisplay = stage.waylandDisplay, .eiSocket = stage.eiSocket}},
-      window_{stage.waylandDisplay} {
-    lucent::info("stage", "the window's keys and pointer go to {}", stage.eiSocket);
+HostedInput::HostedInput(const display::GameDisplaySource& stage) : screen_{stage}, window_{stage} {
+    lucent::info("stage", "the window's keys and pointer go to the stage");
 }
 
 void HostedInput::pointer(const PointerFrame& frame, gpu2d::PixelSize window, bool held) {

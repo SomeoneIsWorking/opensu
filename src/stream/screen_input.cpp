@@ -65,8 +65,8 @@ std::optional<unsigned> keyOf(std::uint8_t usage) {
 } // namespace
 
 struct ScreenInput::Devices {
-    explicit Devices(const Screen& screen)
-        : input{screen.eiSocket, session::EiInput::pictureClient} {
+    explicit Devices(const display::GameDisplaySource& screen)
+        : input{screen, session::EiInput::pictureClient} {
     }
 
     session::EiInput input;
@@ -74,7 +74,8 @@ struct ScreenInput::Devices {
     std::optional<wire::MouseState> mouse;
 };
 
-ScreenInput::ScreenInput(const Screen& screen) : devices_{std::make_unique<Devices>(screen)} {
+ScreenInput::ScreenInput(const display::GameDisplaySource& screen)
+    : devices_{std::make_unique<Devices>(screen)} {
 }
 
 ScreenInput::~ScreenInput() {

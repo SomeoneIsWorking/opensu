@@ -5,12 +5,14 @@
 // whole. Relative motion is Gamescope's own pointer motion, which a game's pointer lock keeps. Keys
 // are evdev codes, which Gamescope gives the focused window under its own key map. Input before
 // Gamescope has handed over its device is dropped, except the last absolute point, sent once it
-// has. Called from one thread only.
+// has. Opened again after the stage restarts, with nothing held. Called from one thread only.
 #pragma once
 
 #include <chrono>
 #include <memory>
-#include <string>
+
+#include "display/game_display.hpp"
+#include "reconnecting.hpp"
 
 namespace opensu::session {
 
@@ -19,16 +21,17 @@ class EiInput {
     /// The client name the fork maps over its stream's picture.
     static constexpr const char* pictureClient = "gamescope-picture-pointer";
 
-    /// Connects to the libei socket `socket` (relative to XDG_RUNTIME_DIR unless absolute) as
-    /// `client`; throws std::runtime_error when it cannot.
-    EiInput(const std::string& socket, const char* client);
+    /// Connects to the input emulation of the Gamescope `display` as `client`; throws
+    /// std::runtime_error when it cannot.
+    EiInput(const display::GameDisplaySource& display, const char* client);
     ~EiInput();
     EiInput(const EiInput&) = delete;
     EiInput& operator=(const EiInput&) = delete;
     EiInput(EiInput&&) = delete;
     EiInput& operator=(EiInput&&) = delete;
 
-    /// Waits up to `limit` for Gamescope's device; false when it has not come.
+    /// Waits up to `limit` for Gamescope's device; false when it has not come or the
+    /// stage is away.
     bool awaitReady(std::chrono::milliseconds limit);
 
     /// Moves the pointer to `x`, `y` across the streamed picture, each 0 to 1.
@@ -46,7 +49,7 @@ class EiInput {
 
   private:
     struct Connection;
-    std::unique_ptr<Connection> connection_;
+    Reconnecting<Connection> connection_;
 };
 
 } // namespace opensu::session

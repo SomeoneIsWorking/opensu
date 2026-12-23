@@ -668,18 +668,18 @@ class ShellApp final {
     std::unique_ptr<ShellSession> session_{
         openShellSession(environment_, containment_, !settings_.opensSession)};
     /// Where games show and are driven: the session's stage, else the Gamescope the shell is in.
-    const display::GameDisplay gameDisplay_{
-        session_ ? session_->stageDisplay().value_or(ownGameDisplay(environment_))
-                 : ownGameDisplay(environment_)};
+    const display::GameDisplaySource gameDisplay_{
+        (session_ ? session_->stageDisplay() : std::nullopt)
+            .value_or(display::GameDisplaySource::fixed(ownGameDisplay(environment_)))};
     /// Games run on the session's stage and show inside the shell's window.
     const bool hostsGames_{session_ && session_->stageDisplay().has_value()};
     /// The stage's picture, for the shell's own picture of it and remote play's host; null outside
     /// Gamescope. Before both, which subscribe to it.
     const std::unique_ptr<stream::StageCapture> stageCapture_{
-        gameDisplay_.waylandDisplay.empty()
-            ? nullptr
-            : std::make_unique<stream::StageCapture>(environment_.runtimeDir.parent_path() /
-                                                     gameDisplay_.waylandDisplay)};
+        hostsGames_ || environment_.insideGamescope
+            ? std::make_unique<stream::StageCapture>(environment_.runtimeDir.parent_path(),
+                                                     gameDisplay_)
+            : nullptr};
     /// The per-console, per-core and per-game setting layers, read at start and saved on change.
     GameSettings gameSettings_{settings::GameSettingsStore{files_.gameSettingsFile()},
                                files_.settingsFile(), [this](const std::string& why) {
@@ -712,10 +712,10 @@ class ShellApp final {
     library::steam::CopyPicks steamCopies_{preferences_.values().throughFumarole};
     /// Frame generation for the game in front and the running game's resolution and upscaling:
     /// Gamescope's atoms, set from their layers.
-    GamePresentation presentation_{
-        gameSettings_, openPresentationOutput(hostsGames_, gameDisplay_.waylandDisplay), [this] {
-            return losslessDll();
-        }};
+    GamePresentation presentation_{gameSettings_, openPresentationOutput(hostsGames_, gameDisplay_),
+                                   [this] {
+                                       return losslessDll();
+                                   }};
     /// The paired openSUs' games, which `lan_` fills and the catalog lists; before the
     /// catalog.
     std::shared_ptr<lan::RemoteLibrary> remoteGames_{
@@ -1575,9 +1575,7 @@ class ShellApp final {
     /// Remote play with the paired openSUs, both ways; before `lan_`, whose listener offers
     /// to it.
     RemotePlay remotePlay_{
-        RemotePlay::Screen{.stage = stageCapture_.get(),
-                           .input = {.waylandDisplay = gameDisplay_.waylandDisplay,
-                                     .eiSocket = gameDisplay_.eiSocket}},
+        RemotePlay::Screen{.stage = stageCapture_.get(), .display = gameDisplay_},
         RemotePlay::Hooks{
             .say =
                 [this](const std::string& text, bool isError) {
@@ -3433,7 +3431,8 @@ class ShellApp final {
     /// The Wine prefixes brought up to date for a new Proton build before a game needs them. After
     /// `launches_`, so quitting ends an update before a game waiting for its session is joined.
     PrefixUpdates prefixUpdates_{
-        handoff_.sharedSessions(), !settings_.hidden && !gameDisplay_.x11Display.empty(),
+        handoff_.sharedSessions(),
+        !settings_.hidden && (hostsGames_ || !environment_.x11Display.empty()),
         PrefixUpdates::Hooks{.outdated =
                                  [this] {
                                      return wineSettings_.prefixUpdates();

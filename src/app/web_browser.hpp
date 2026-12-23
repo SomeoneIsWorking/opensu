@@ -57,7 +57,7 @@ struct WebBrowserPlaces {
     /// The systemd scope it runs in.
     std::string group;
     launch::Containment containment{};
-    display::GameDisplay stage;
+    display::GameDisplaySource stage;
 };
 
 /// Whether this build has a browser to open.

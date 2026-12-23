@@ -28,8 +28,10 @@ std::string loginName() {
 /// The screens openSU's own Gamescope drives; none when it cannot be asked to switch.
 std::unique_ptr<host::Screens> sessionScreens(const std::string& waylandDisplay) {
     try {
-        auto root =
-            std::make_shared<session::RootProperties>(waylandDisplay, "move between the screens");
+        auto root = std::make_shared<session::RootProperties>(
+            display::GameDisplaySource::fixed(
+                {.x11Display = {}, .waylandDisplay = waylandDisplay, .eiSocket = {}}),
+            "move between the screens");
         return host::makeSessionScreens("/sys/class/drm", [root](bool builtIn) {
             root->setCardinal("GAMESCOPE_DISPLAY_FORCE_INTERNAL", builtIn ? 1 : 0);
             root->flush();

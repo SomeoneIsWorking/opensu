@@ -5,6 +5,7 @@
 #include <cstring>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 #include <libei.h>
@@ -25,9 +26,29 @@ constexpr std::int32_t notchSteps = 120;
 } // namespace
 
 struct EiInput::Connection {
-    ei* context{};
+    /// Connects to the libei socket `socket` (relative to XDG_RUNTIME_DIR unless absolute).
+    Connection(const std::string& socket, const std::string& client)
+        : name{socket}, context{ei_new_sender(nullptr)} {
+        if (context == nullptr) {
+            throw std::runtime_error{"cannot make a libei context"};
+        }
+        ei_configure_name(context, client.c_str());
+        if (const int failed = ei_setup_backend_socket(context, socket.c_str()); failed != 0) {
+            ei_unref(context);
+            throw std::runtime_error{"cannot reach Gamescope's input emulation at " + socket +
+                                     ": " + std::strerror(-failed)};
+        }
+    }
+    Connection(const Connection&) = delete;
+    Connection& operator=(const Connection&) = delete;
+    Connection(Connection&&) = delete;
+    Connection& operator=(Connection&&) = delete;
+
+    std::string name;
+    ei* context;
     ei_device* device{};
     bool emulating{};
+    bool closed{};
     std::uint32_t sequence{};
     /// Whether anything was made since the last frame.
     bool pending{};
@@ -37,6 +58,10 @@ struct EiInput::Connection {
     ~Connection() {
         dropDevice();
         ei_unref(context);
+    }
+
+    [[nodiscard]] bool lost() const noexcept {
+        return closed;
     }
 
     void dropDevice() {
@@ -67,7 +92,7 @@ struct EiInput::Connection {
                 if (ei_event_get_device(event) == device && !emulating) {
                     ei_device_start_emulating(device, ++sequence);
                     emulating = true;
-                    lucent::info("session", "Gamescope's input emulation is ready");
+                    lucent::info("session", "Gamescope's input emulation at {} is ready", name);
                     if (point) {
                         absolute(point->first, point->second);
                         frame();
@@ -85,7 +110,8 @@ struct EiInput::Connection {
                 }
                 break;
             case EI_EVENT_DISCONNECT:
-                lucent::warn("session", "Gamescope closed its input-emulation socket");
+                lucent::warn("session", "Gamescope closed its input-emulation socket {}", name);
+                closed = true;
                 dropDevice();
                 break;
             default:
@@ -113,33 +139,24 @@ struct EiInput::Connection {
     }
 };
 
-EiInput::EiInput(const std::string& socket, const char* client)
-    : connection_{std::make_unique<Connection>()} {
-    connection_->context = ei_new_sender(nullptr);
-    if (connection_->context == nullptr) {
-        throw std::runtime_error{"cannot make a libei context"};
-    }
-    ei_configure_name(connection_->context, client);
-    if (const int failed = ei_setup_backend_socket(connection_->context, socket.c_str());
-        failed != 0) {
-        throw std::runtime_error{"cannot reach Gamescope's input emulation at " + socket + ": " +
-                                 std::strerror(-failed)};
-    }
+EiInput::EiInput(const display::GameDisplaySource& display, const char* client)
+    : connection_{display, &display::GameDisplay::eiSocket, client} {
     connection_->pump();
 }
 
 bool EiInput::awaitReady(std::chrono::milliseconds limit) {
     const auto deadline = std::chrono::steady_clock::now() + limit;
-    connection_->pump();
-    while (!connection_->ready()) {
+    Connection& connection = connection_.get();
+    connection.pump();
+    while (!connection.ready()) {
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
             deadline - std::chrono::steady_clock::now());
-        if (left.count() <= 0) {
+        if (left.count() <= 0 || connection.lost()) {
             return false;
         }
-        pollfd events{ei_get_fd(connection_->context), POLLIN, 0};
+        pollfd events{ei_get_fd(connection.context), POLLIN, 0};
         ::poll(&events, 1, static_cast<int>(left.count()));
-        connection_->pump();
+        connection.pump();
     }
     return true;
 }
@@ -147,43 +164,48 @@ bool EiInput::awaitReady(std::chrono::milliseconds limit) {
 EiInput::~EiInput() = default;
 
 void EiInput::move(double x, double y) {
-    connection_->pump();
-    connection_->point = {x, y};
-    if (connection_->ready()) {
-        connection_->absolute(x, y);
+    Connection& connection = connection_.get();
+    connection.pump();
+    connection.point = {x, y};
+    if (connection.ready()) {
+        connection.absolute(x, y);
     }
 }
 
 void EiInput::nudge(int dx, int dy) {
-    connection_->pump();
-    if (connection_->ready()) {
-        ei_device_pointer_motion(connection_->device, dx, dy);
-        connection_->pending = true;
+    Connection& connection = connection_.get();
+    connection.pump();
+    if (connection.ready()) {
+        ei_device_pointer_motion(connection.device, dx, dy);
+        connection.pending = true;
     }
 }
 
 void EiInput::button(unsigned button, bool down) {
-    connection_->pump();
-    if (connection_->ready()) {
-        ei_device_button_button(connection_->device, button, down);
-        connection_->pending = true;
+    Connection& connection = connection_.get();
+    connection.pump();
+    if (connection.ready()) {
+        ei_device_button_button(connection.device, button, down);
+        connection.pending = true;
     }
 }
 
 void EiInput::wheel(int notches) {
-    connection_->pump();
-    if (connection_->ready() && notches != 0) {
+    Connection& connection = connection_.get();
+    connection.pump();
+    if (connection.ready() && notches != 0) {
         // libei's y grows towards the player.
-        ei_device_scroll_discrete(connection_->device, 0, -notches * notchSteps);
-        connection_->pending = true;
+        ei_device_scroll_discrete(connection.device, 0, -notches * notchSteps);
+        connection.pending = true;
     }
 }
 
 void EiInput::key(unsigned key, bool down) {
-    connection_->pump();
-    if (connection_->ready()) {
-        ei_device_keyboard_key(connection_->device, key, down);
-        connection_->pending = true;
+    Connection& connection = connection_.get();
+    connection.pump();
+    if (connection.ready()) {
+        ei_device_keyboard_key(connection.device, key, down);
+        connection.pending = true;
     }
 }
 

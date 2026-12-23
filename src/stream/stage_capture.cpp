@@ -16,9 +16,10 @@ void StageCapture::Subscription::fit(PictureSize size) {
     stage_.fit(id_, size);
 }
 
-StageCapture::StageCapture(const std::filesystem::path& gamescopeSocket)
-    : StageCapture{[gamescopeSocket = gamescopeSocket](StageLink::Hand hand) {
-          return StageLink::open(gamescopeSocket, std::move(hand));
+StageCapture::StageCapture(std::filesystem::path runtimeDir, display::GameDisplaySource display)
+    : StageCapture{[runtimeDir = std::move(runtimeDir),
+                    display = std::move(display)](StageLink::Hand hand) {
+          return StageLink::open(runtimeDir / display.require().waylandDisplay, std::move(hand));
       }} {
 }
 

@@ -23,6 +23,7 @@
 #include "big_picture.hpp"
 #include "desktop_steam.hpp"
 #include "devtools.hpp"
+#include "display/game_display.hpp"
 #include "download_control.hpp"
 #include "downloads.hpp"
 #include "install_wizard.hpp"
@@ -64,8 +65,8 @@ class Client final : public launch::SteamGate {
         bool mayStart{true};
         /// Where the client's DevTools listen.
         std::uint16_t devToolsPort{steam::devToolsPort};
-        /// The session Isolated's sandbox lets Steam reach: openSU's Gamescope display, the
-        /// runtime dir and the GPU.
+        /// What Isolated's sandbox lets Steam reach beside the display: the runtime dir and the
+        /// GPU.
         SandboxPlaces sandbox{};
         /// The desktop's session bus, which Isolated relays only the Secret Service of.
         std::string desktopBus{};
@@ -75,8 +76,8 @@ class Client final : public launch::SteamGate {
         std::filesystem::path secretBusProxy{};
         /// What holds the client and the proxy (`launch::chooseContainment`).
         launch::Containment containment;
-        /// The "NAME=value"s that put the client on the display games show on.
-        std::vector<std::string> displayEnvironment{};
+        /// Where games show, which openSU's own client runs on.
+        display::GameDisplaySource display{};
     };
 
     explicit Client(Options options);
@@ -162,8 +163,9 @@ class Client final : public launch::SteamGate {
     void shutdownLocked();
     /// Wraps `command` and `args` in Isolated's bwrap and names the proxy for its Secret Service;
     /// false, logged, when bwrap or the proxy is missing or there is no Gamescope display.
-    [[nodiscard]] bool sandbox(const SandboxDevices& devices, std::string& command,
-                               std::vector<std::string>& args, std::filesystem::path& proxy) const;
+    [[nodiscard]] bool sandbox(const display::GameDisplay& display, const SandboxDevices& devices,
+                               std::string& command, std::vector<std::string>& args,
+                               std::filesystem::path& proxy) const;
     void startNormal();
     /// Whether the client watched is there: the scope, or the desktop's Steam process.
     [[nodiscard]] bool clientAlive();

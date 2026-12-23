@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "display/game_display.hpp"
 #include "game_windows.hpp"
 #include "launch_progress.hpp"
 #include "library/game.hpp"
@@ -96,10 +97,11 @@ class Handoff {
     /// `windows` tells when a game shows a window, or is null where there is no display to
     /// watch, and a game then counts as shown once it runs; `outputDir` holds each launch's
     /// output (`<session>-game-N.log`) where the launcher keeps none
-    /// (`ProcessLauncher::keepsOutput`); `containment` holds each game (`chooseContainment`).
+    /// (`ProcessLauncher::keepsOutput`); `containment` holds each game (`chooseContainment`);
+    /// `display` is where the games show.
     Handoff(std::vector<std::filesystem::path> executablePath, std::string session,
             SteamGate& steam, GameWindows* windows, std::filesystem::path outputDir,
-            Containment containment, std::vector<std::string> displayEnvironment);
+            Containment containment, display::GameDisplaySource display);
 
     /// What a launch tells its caller, from the thread running start().
     struct Hooks {
@@ -188,8 +190,8 @@ class Handoff {
     std::vector<std::filesystem::path> executablePath_;
     std::string session_;
     std::filesystem::path outputDir_;
-    /// Set over every launch: the display games show on.
-    std::vector<std::string> displayEnvironment_;
+    /// Where games show, whose environment every launch gets.
+    display::GameDisplaySource display_;
     SteamGate& steam_;
     GameWindows* windows_;
     Containment containment_;

@@ -78,21 +78,19 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
           .steamRoots = resolved_.steamRoots,
           .mayStart = settings_.startSteam,
           .sandbox = steam::SandboxPlaces{.runtimeDir = environment_.runtimeDir.parent_path(),
-                                          .display = gameDisplay_.x11Display,
-                                          .gamescopeWayland = gameDisplay_.waylandDisplay,
                                           .gpu = steam::gpuNodes("/dev")},
           .desktopBus = environment_.sessionBus,
           .secretBusSocket = environment_.runtimeDir / (resolved_.session + "-secret-bus"),
           .secretBusProxy = environment_.dbusProxy,
           .containment = containment_,
-          .displayEnvironment = gameDisplay_.environment()}},
+          .display = gameDisplay_}},
       handoff_{environment_.executablePath,
                environment_.session,
                steam_,
                session_ ? session_->gameWindows() : nullptr,
                environment_.gameOutputDir,
                containment_,
-               gameDisplay_.environment()},
+               gameDisplay_},
       signIn_{signInPlaces()} {
     shell_.split().follow(gamePage_.facts());
     gamePage_.follow(shell_.split().asks());

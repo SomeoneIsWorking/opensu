@@ -66,6 +66,9 @@ class GameStage {
     /// The stage's display once its keeper has reported it; nothing while it starts or is down.
     [[nodiscard]] std::optional<GameDisplay> display() const;
 
+    /// `display()` for whoever connects to the stage or starts a program on it. Outlived by this.
+    [[nodiscard]] display::GameDisplaySource source() const;
+
     /// The stage's display once its keeper has reported it, waiting at most `wait`.
     [[nodiscard]] std::optional<GameDisplay> waitForDisplay(std::chrono::milliseconds wait);
 

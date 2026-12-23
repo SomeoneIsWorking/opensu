@@ -21,7 +21,7 @@ namespace opensu::app {
 class HostedInput {
   public:
     /// Opens the stage's keyboard and pointer; throws std::runtime_error when it cannot.
-    explicit HostedInput(const display::GameDisplay& stage);
+    explicit HostedInput(const display::GameDisplaySource& stage);
 
     /// Whether the game hides its cursor now, so the window holds the pointer and sends motion.
     [[nodiscard]] bool hidesCursor() {

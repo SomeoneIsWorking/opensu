@@ -145,6 +145,12 @@ std::optional<GameDisplay> GameStage::display() const {
     return display_;
 }
 
+display::GameDisplaySource GameStage::source() const {
+    return display::GameDisplaySource{[this] {
+        return display();
+    }};
+}
+
 std::optional<GameDisplay> GameStage::waitForDisplay(std::chrono::milliseconds wait) {
     std::unique_lock lock{mutex_};
     reported_.wait_for(lock, wait, [this] {
@@ -190,7 +196,8 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     lucent::info("stage", "the stage starts at {}x{}, its output in {}", options_.output.width,
                  options_.output.height, log.string());
     bool reported = false;
-    while (!stop.stop_requested() && stage.running() && stage.exitStatus() < 0) {
+    // The stage is its Gamescope: the keeper can outlive one that crashed.
+    while (!stop.stop_requested() && stage.startedRunning()) {
         if (!reported) {
             if (std::optional<GameDisplay> display = readStageReport(report_)) {
                 reported = true;

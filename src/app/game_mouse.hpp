@@ -38,6 +38,6 @@ class GameMouse {
 [[nodiscard]] bool movesGameMouse(bool onGamescope) noexcept;
 /// The mouse of the games on the Gamescope stage `stage`; throws std::runtime_error saying why it
 /// cannot.
-[[nodiscard]] std::unique_ptr<GameMouse> openGameMouse(const display::GameDisplay& stage);
+[[nodiscard]] std::unique_ptr<GameMouse> openGameMouse(const display::GameDisplaySource& stage);
 
 } // namespace opensu::app

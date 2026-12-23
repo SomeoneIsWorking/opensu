@@ -25,7 +25,7 @@ class ActivityTaskSession final : public ShellSession {
     }
     void hideWindow(SDL_Window* /*shell*/, bool /*hidden*/) override {
     }
-    [[nodiscard]] std::optional<display::GameDisplay> stageDisplay() const override {
+    [[nodiscard]] std::optional<display::GameDisplaySource> stageDisplay() const override {
         return std::nullopt;
     }
 };

@@ -21,10 +21,10 @@ namespace opensu::session {
 
 class GamescopeWindows final : public launch::GameWindows, public display::FocusSource {
   public:
-    /// Opens its own connection to the Wayland display `display` (a socket name under
-    /// XDG_RUNTIME_DIR), for the thread that asks, and again after the stage restarts. Throws
-    /// std::runtime_error when the display cannot be opened or offers no gamescope_windows.
-    explicit GamescopeWindows(const std::string& display);
+    /// Opens its own connection to the Gamescope `display`, for the thread that asks, and again
+    /// after the stage restarts. Throws std::runtime_error when it cannot be opened or offers no
+    /// gamescope_windows.
+    explicit GamescopeWindows(const display::GameDisplaySource& display);
     ~GamescopeWindows() override;
 
     GamescopeWindows(const GamescopeWindows&) = delete;

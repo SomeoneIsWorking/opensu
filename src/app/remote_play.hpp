@@ -44,6 +44,7 @@
 #include <vector>
 
 #include "audio/live_sound.hpp"
+#include "display/game_display.hpp"
 #include "game_left_empty.hpp"
 #include "lan/lan_listener.hpp"
 #include "lan/lan_node.hpp"
@@ -166,7 +167,7 @@ class RemotePlay {
     /// in that Gamescope the keys and pointer of the guest a game was started for go.
     struct Screen {
         stream::StageCapture* stage{nullptr};
-        stream::HostInput::Screen input;
+        display::GameDisplaySource display;
     };
     RemotePlay(Screen screen, Hooks hooks);
     ~RemotePlay();

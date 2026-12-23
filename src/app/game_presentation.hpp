@@ -20,6 +20,7 @@
 #include <string>
 #include <utility>
 
+#include "display/game_display.hpp"
 #include "game_settings.hpp"
 #include "library/game.hpp"
 #include "settings/framegen_settings.hpp"
@@ -70,11 +71,10 @@ class PresentationOutput {
 /// Whether this OS has an output at all, inside Gamescope or not.
 [[nodiscard]] bool presentationOnPlatform() noexcept;
 
-/// The platform's output for the games on the Gamescope Wayland display `waylandDisplay`, or null
-/// where it has none (another OS, or no Gamescope stage). Throws std::runtime_error when it has one
-/// that cannot be opened.
+/// The platform's output for the games on the Gamescope `stage`, or null where it has none (another
+/// OS, or no Gamescope stage). Throws std::runtime_error when it has one that cannot be opened.
 [[nodiscard]] std::unique_ptr<PresentationOutput>
-openPresentationOutput(bool onGamescope, const std::string& waylandDisplay);
+openPresentationOutput(bool onGamescope, const display::GameDisplaySource& stage);
 
 /// A summary line the editor shows over a section, and the note under it.
 struct PresentationSummary {

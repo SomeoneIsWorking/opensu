@@ -9,7 +9,9 @@ namespace {
 
 class GamescopeScreens final : public ScreenPower {
   public:
-    explicit GamescopeScreens(const std::string& display) : screens_{display} {
+    explicit GamescopeScreens(const std::string& display)
+        : screens_{display::GameDisplaySource::fixed(
+              {.x11Display = {}, .waylandDisplay = display, .eiSocket = {}})} {
     }
 
     bool set(bool on) override {

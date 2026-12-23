@@ -14,7 +14,8 @@ class StageWebBrowser final : public WebBrowser {
   public:
     StageWebBrowser(WebBrowserPlaces places, StageFront& front)
         : places_{std::move(places)}, launcher_{places_.containment}, front_{front} {
-        if (places_.stage.waylandDisplay.empty()) {
+        const std::optional<display::GameDisplay> stage = places_.stage.now();
+        if (stage && stage->waylandDisplay.empty()) {
             throw std::runtime_error{OPENSU_DISPLAY_NAME
                                      "'s browser runs only on its Gamescope stage for now"};
         }
@@ -34,6 +35,11 @@ class StageWebBrowser final : public WebBrowser {
 
     bool open(const std::string& url, const BrowserRun& run, std::string& failure) override {
         close();
+        const std::optional<display::GameDisplay> stage = places_.stage.now();
+        if (!stage) {
+            failure = display::displayAway;
+            return false;
+        }
         std::error_code error;
         std::filesystem::create_directories(places_.profile, error);
         std::filesystem::remove(places_.output, error);
@@ -48,7 +54,7 @@ class StageWebBrowser final : public WebBrowser {
             args.emplace_back("--pick-image");
         }
         args.push_back(url);
-        std::vector<std::string> environment = places_.stage.environment();
+        std::vector<std::string> environment = stage->environment();
         // Its window an X one, which Gamescope can be told to put in front.
         environment.emplace_back("GDK_BACKEND=x11");
         if (!launcher_.start(places_.group, places_.program.string(), args, failure, environment,

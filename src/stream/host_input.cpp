@@ -10,8 +10,8 @@ namespace opensu::stream {
 
 class HostInput::Devices {
   public:
-    Devices(const std::optional<Screen>& screen, const std::shared_ptr<gamepad::VirtualPad>& seat,
-            bool lent)
+    Devices(const std::optional<display::GameDisplaySource>& screen,
+            const std::shared_ptr<gamepad::VirtualPad>& seat, bool lent)
         : pad{seat, lent} {
         if (screen) {
             this->screen.emplace(*screen);
@@ -32,11 +32,11 @@ class HostInput::Devices {
     }
 };
 
-HostInput::HostInput(const std::optional<Screen>& screen,
+HostInput::HostInput(const std::optional<display::GameDisplaySource>& screen,
                      const std::shared_ptr<gamepad::VirtualPad>& seat, bool lent)
     : devices_{std::make_unique<Devices>(screen, seat, lent)} {
     if (screen) {
-        lucent::info("remote", "the guest's keys and pointer go to {}", screen->eiSocket);
+        lucent::info("remote", "the guest's keys and pointer go to the stage");
     }
 }
 
