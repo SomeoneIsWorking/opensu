@@ -61,6 +61,8 @@ void Screenshots::take(Clock::time_point now, std::chrono::system_clock::time_po
         return;
     }
     const std::filesystem::path file = freeName(folder_, nameAt(at));
+    // Not `gamescope_control.take_screenshot`: Gamescope tells Steam of those, and Steam moves the
+    // file.
     std::unique_ptr<host::Holder> asker = spawn_("gamescopectl", {"screenshot", file.string()});
     if (!asker) {
         say_("Couldn't take a screenshot: gamescopectl is not installed.", true);
