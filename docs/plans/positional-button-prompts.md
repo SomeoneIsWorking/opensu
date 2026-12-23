@@ -1,8 +1,9 @@
 ---
 id: 391
 title: Option to show face button prompts by position
-status: planned
+status: in-progress
 created: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Option to show face button prompts by position
@@ -32,3 +33,10 @@ by its label, so a prompt reads the same on an Xbox, PlayStation or Nintendo pad
 
 The setting switches every face button prompt in the shell between label glyphs and the diamond,
 shown in frames with an Xbox pad and a Nintendo pad in hand.
+
+## Built (2026-12-23)
+
+Settings › Controls › Button prompts by position (`facePositions`). `ButtonGlyphPainter` draws the
+diamond itself, one filled circle of four, each with an outward triangle, so it takes the theme's
+colours at any size; port-assets has no such glyph. Prompts name the button by its place whatever
+pad is held. The drawn pad on the mapping page keeps its letters.

@@ -13,8 +13,8 @@
 namespace opensu::ui {
 
 Shell::Shell(int width, int height, config::HomeMode mode, const std::filesystem::path& assetsDir)
-    : text_{assetsDir}, icons_{assetsDir, images_}, grid_{mode, shelf_, text_, icons_, consoleArt_},
-      width_{width}, height_{height} {
+    : text_{assetsDir}, codeText_{assetsDir, codeFace}, icons_{assetsDir, images_},
+      grid_{mode, shelf_, text_, icons_, consoleArt_}, width_{width}, height_{height} {
     hud_.setSize(hudSize());
     frameGrid();
     // The pointer reaches the last added first: the keyboard, the mapping editor, the dock, the
@@ -30,6 +30,7 @@ Shell::Shell(int width, int height, config::HomeMode mode, const std::filesystem
 
 void Shell::attach(SDL_GPUDevice& device) {
     text_.load(device);
+    codeText_.load(device);
     device_ = &device;
 }
 
@@ -274,14 +275,14 @@ void Shell::tick(Clock::time_point now) {
     const auto width = static_cast<float>(width_);
     const auto height = static_cast<float>(height_);
     const ChromeFrame frame{width, height, dp(), now_};
-    keyboardChrome_.setFrame(frame);
+    keyboardChrome_.setFrame(frame, safe_.bottom);
     mappingChrome_.setFrame(frame);
     edgeGuide_.setFrame(frame, fingerDp(Density{.dp = dp(), .display = displayDp_}), safe_.left);
     const bool pages = navigator.pagesVisible();
     home().showPageControls(!pages);
     dock_.setFrame(
         HomeDock::Frame{.width = width,
-                        .height = height,
+                        .height = height - safe_.bottom,
                         .dp = dp(),
                         .now = now_,
                         .shown = !gameInView() && !pages && !keyboard_.isOpen() && showsBars(),
@@ -402,6 +403,7 @@ std::uint64_t Shell::framePrint() const {
 void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     // The previous frame was submitted, so the labels it did not draw can go.
     text_.retire();
+    codeText_.retire();
     const Point size{static_cast<float>(target.width), static_cast<float>(target.height)};
     gpu2d::ui::Navigator& navigator = screens_.navigator();
     // Transparent only where a compositor shows the game below; the desktop never shows through.

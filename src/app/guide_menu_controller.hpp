@@ -39,6 +39,8 @@ namespace opensu::app {
 struct GuideContext {
     /// A game is running; its title heads the menu.
     bool inGame{false};
+    /// Back leaves openSU, as a TV remote's does.
+    bool backLeaves{false};
     /// The game runs on another openSU and streams here: Close game ends remote play.
     bool remote{false};
     /// That game was running there before this one joined, and goes on when it leaves.
@@ -156,6 +158,10 @@ class GuideMenuController final : public ui::RowActions {
     // What the screens ask.
     /// The menu's heading: the game's title, or openSU's name.
     [[nodiscard]] std::string title() const;
+    /// What Back does here, for its prompt.
+    [[nodiscard]] std::string_view backLabel() const noexcept {
+        return context_.inGame ? "Resume" : context_.backLeaves ? "Leave" : "Close";
+    }
     [[nodiscard]] bool inGame() const noexcept {
         return context_.inGame;
     }

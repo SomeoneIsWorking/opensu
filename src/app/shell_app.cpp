@@ -410,6 +410,7 @@ void ShellApp::applyLayout() {
     grid.setHomeMode(interfaceThemeSettings_.homeMode(settings_.homeMode));
     shell_.setUiScale(settings::uiScaleFactor(chosen.uiScale));
     shell_.setKeyboard(chosen.keyboard);
+    shell_.setFacePositions(chosen.facePositions);
     if (standing_ != chosen.portrait) {
         standing_ = chosen.portrait;
         screen_orientation::stand(chosen.portrait);

@@ -9,6 +9,8 @@
 #include "input/keyboard_bindings.hpp"
 #include "input/shortcuts.hpp"
 #include "interface_text.hpp"
+#include "interface_theme.hpp"
+#include "theme/contrast.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -57,6 +59,13 @@ constexpr std::string_view remoteBack = "BACK";
 constexpr float returnReach = 0.42f;
 constexpr float returnTurn = 0.26f;
 
+// The four face buttons as a diamond: how far each sits from the centre, its radius, its stroke
+// and the triangle on it, in boxes.
+constexpr float faceReach = 0.29f;
+constexpr float faceRadius = 0.17f;
+constexpr float faceStroke = 0.035f;
+constexpr float faceTriangle = 0.085f;
+
 bool isShoulder(std::string_view key) {
     return key == "LB" || key == "RB" || key == "LT" || key == "RT";
 }
@@ -73,6 +82,23 @@ Point arrowOf(std::string_view key) {
         return {-1.0f, 0.0f};
     }
     if (key == "RIGHT") {
+        return {1.0f, 0.0f};
+    }
+    return {0.0f, 0.0f};
+}
+
+/// Which way from the diamond's centre a face button sits, or (0, 0) for any other key.
+Point faceSideOf(std::string_view key) {
+    if (key == "Y") {
+        return {0.0f, -1.0f};
+    }
+    if (key == "A") {
+        return {0.0f, 1.0f};
+    }
+    if (key == "X") {
+        return {-1.0f, 0.0f};
+    }
+    if (key == "B") {
         return {1.0f, 0.0f};
     }
     return {0.0f, 0.0f};
@@ -218,7 +244,40 @@ void paintArrow(Canvas& canvas, Point direction, Point centre, float box, Colour
                     Point{base.x - across.x, base.y - across.y}, ink);
 }
 
+/// The four face buttons, each a circle holding a triangle that points outward; the one on `side`
+/// is filled with its triangle cut out of it, the others are outlined.
+void paintFaceDiamond(Canvas& canvas, Point side, Point centre, float box, Colour ink) {
+    constexpr std::array<Point, 4> sides{Point{0.0f, -1.0f}, Point{1.0f, 0.0f}, Point{0.0f, 1.0f},
+                                         Point{-1.0f, 0.0f}};
+    const float radius = faceRadius * box;
+    const Colour dark{0, 0, 0, ink.a};
+    const Colour light{255, 255, 255, ink.a};
+    const Colour cut =
+        theme::contrast(tokenOf(ink), tokenOf(dark)) > theme::contrast(tokenOf(ink), tokenOf(light))
+            ? dark
+            : light;
+    for (const Point& at : sides) {
+        const Point button{centre.x + at.x * faceReach * box, centre.y + at.y * faceReach * box};
+        if (at.x == side.x && at.y == side.y) {
+            canvas.fillCircle(button, radius, ink);
+        } else {
+            ring(canvas, button, radius - faceStroke * box, radius, ink);
+        }
+        const Point across{-at.y * faceTriangle * box, at.x * faceTriangle * box};
+        const float tip = faceTriangle * box;
+        const float base = tip * 0.6f;
+        canvas.triangle(Point{button.x + at.x * tip, button.y + at.y * tip},
+                        Point{button.x - at.x * base + across.x, button.y - at.y * base + across.y},
+                        Point{button.x - at.x * base - across.x, button.y - at.y * base - across.y},
+                        at.x == side.x && at.y == side.y ? cut : ink);
+    }
+}
+
 } // namespace
+
+bool ButtonGlyphPainter::positions() const noexcept {
+    return !padOnly_ && prompts_->facePositions;
+}
 
 bool ButtonGlyphPainter::keys() const noexcept {
     return !padOnly_ && prompts_->device.current() == input::Device::KeyboardMouse;
@@ -238,6 +297,7 @@ std::string_view ButtonGlyphPainter::shown(std::string_view key) const noexcept 
 void ButtonGlyphPainter::print(gpu2d::Fingerprint& out) const {
     out.add(keys());
     out.add(remote());
+    out.add(positions());
 }
 
 std::optional<std::string> ButtonGlyphPainter::capLabel(std::string_view key) const {
@@ -296,6 +356,10 @@ void ButtonGlyphPainter::paint(Canvas& canvas, std::string_view named, Point cen
         if (key == "+") {
             roundBar(canvas, {centre.x, centre.y - bar}, {centre.x, centre.y + bar}, stroke, ink);
         }
+        return;
+    }
+    if (const Point side = faceSideOf(key); positions() && (side.x != 0.0f || side.y != 0.0f)) {
+        paintFaceDiamond(canvas, side, centre, box, ink);
         return;
     }
     const float outer = pngRingOuter * box;

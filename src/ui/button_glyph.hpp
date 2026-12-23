@@ -23,7 +23,8 @@ namespace opensu::ui {
 
 /// With the keyboard and mouse last used, a glyph draws as the key bound to its button: a rounded
 /// outline in the ring's size and stroke around the key's label. A pad-only painter always draws
-/// the controller's glyph, for a page about the pad's buttons.
+/// the controller's glyph with its letter, for a page about the pad's buttons. With face positions
+/// chosen, A, B, X and Y draw as the four buttons with the one meant filled.
 class ButtonGlyphPainter {
   public:
     ButtonGlyphPainter(const input::Prompts& prompts, gpu2d::ui::Typesetter& text,
@@ -44,6 +45,8 @@ class ButtonGlyphPainter {
     /// Whether A and B draw as a TV remote's OK and Back: one was last used, and the painter is not
     /// pad-only.
     [[nodiscard]] bool remote() const noexcept;
+    /// Whether A, B, X and Y draw as where they sit.
+    [[nodiscard]] bool positions() const noexcept;
     /// Adds the device whose glyphs it draws.
     void print(gpu2d::Fingerprint& out) const;
     /// The key cap text to draw for `key`, or nothing to draw the controller's glyph.

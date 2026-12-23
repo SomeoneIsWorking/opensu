@@ -135,6 +135,10 @@ class Shell {
         keyboard_.setStyle(choice.style);
         keyboard_.setSize(choice.size);
     }
+    /// Whether prompts draw A, B, X and Y as where they sit on the pad.
+    void setFacePositions(bool positions) noexcept {
+        prompts_.facePositions = positions;
+    }
     /// What the next `draw` would draw, as of the last `tick`: two frames that print alike draw
     /// alike, so the frame loop leaves a frame that prints as the last one undrawn.
     [[nodiscard]] std::uint64_t framePrint() const;
@@ -250,6 +254,10 @@ class Shell {
     }
     [[nodiscard]] const input::LastDevice& inputDevice() const noexcept {
         return prompts_.device;
+    }
+    /// The face codes are drawn in, whatever the theme's is.
+    [[nodiscard]] gpu2d::ui::Typesetter& codeText() noexcept {
+        return codeText_;
     }
     /// The shortcut table the prompts name keys from; the app rebinds it.
     [[nodiscard]] input::Shortcuts& shortcuts() noexcept {
@@ -432,6 +440,7 @@ class Shell {
     gpu2d::ImageLoader images_;
     /// Before the painters that draw with it.
     InterfaceText text_;
+    InterfaceText codeText_;
     IconAtlas icons_;
     /// Before the painters that read it.
     input::Prompts prompts_;

@@ -1,7 +1,7 @@
 ---
 id: 410
 title: A TV remote gets a keyboard's prompts and cannot reach every action
-status: investigating
+status: open
 symptom: on a TV the prompts read Esc, Enter, F and Y, and what those keys do cannot be done with a remote
 state_items: []
 tags: [ui, input, android, tv]
@@ -68,3 +68,11 @@ Left:
 
 On a television, with `OPENSU_TELEVISION=1` and a remote's keys, or with `/input ... remote`: Choose artwork's prompts are OK, Back and Hold for more, and holding OK
 lists Match a different game and Connect SteamGridDB, each of which opens.
+
+## What was left (2026-12-23)
+
+All three are changed: Back's prompt in the Guide on a television says Leave when a remote is in
+hand, the on-screen keyboard names no R3 for a remote, and the dock and the keyboard keep out of the
+title-safe margin.
+
+Left: those three seen in one run with `OPENSU_TELEVISION=1`.

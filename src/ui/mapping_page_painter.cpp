@@ -328,8 +328,12 @@ void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
         const RoundRect shape{row, tileRadiusDp * unit};
         fillShape(canvas, shape, chipFill, alpha);
         if (item.glyphs.empty()) {
-            text_.drawCentred(canvas, item.label, Point{row.x + inset, row.centreY()},
-                              stripSp * unit, withAlpha(palette::ink, alpha));
+            const std::string says =
+                item.value.empty() ? item.label : item.label + " · " + item.value;
+            text_.drawCentred(
+                canvas, gpu2d::ui::fitted(text_, says, row.width - 2.0f * inset, stripSp * unit),
+                Point{row.x + inset, row.centreY()}, stripSp * unit,
+                withAlpha(palette::ink, alpha));
         } else {
             paintBinding(canvas, item, row.x + inset, row.y + row.height * rowLineDp,
                          row.right() - inset, unit, alpha);

@@ -55,7 +55,7 @@ bool GuideMenuScreen::act(tk::Action action, tk::ActContext& /*context*/) {
 }
 
 std::vector<tk::Hint> GuideMenuScreen::hints() const {
-    return {tk::Hint{{tk::Action::Back}, controller_.inGame() ? "Resume" : "Close"}};
+    return {tk::Hint{{tk::Action::Back}, std::string{controller_.backLabel()}}};
 }
 
 std::optional<std::uint64_t> GuideListScreen::revision() const {

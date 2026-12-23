@@ -7,15 +7,20 @@
 
 namespace opensu::ui {
 
-void KeyboardChrome::setFrame(const ChromeFrame& frame) noexcept {
+void KeyboardChrome::setFrame(const ChromeFrame& frame, float below) noexcept {
     frame_ = frame;
-    keyboard_.setRoom(Rect{0.0f, 0.0f, frame.width, frame.height}, frame.dp);
+    below_ = below;
+    keyboard_.setRoom(room(), frame.dp);
     fade_.follow(keyboard_.isOpen(), frame.now);
 }
 
+Rect KeyboardChrome::room() const noexcept {
+    return Rect{0.0f, 0.0f, frame_.width, frame_.height - below_};
+}
+
 KeyboardLayout KeyboardChrome::layout() const {
-    return layoutKeyboard(Rect{0.0f, 0.0f, frame_.width, frame_.height}, frame_.dp,
-                          keyboard_.style(), keyboard_.preview().has_value(), keyboard_.size());
+    return layoutKeyboard(room(), frame_.dp, keyboard_.style(), keyboard_.preview().has_value(),
+                          keyboard_.size());
 }
 
 std::unique_ptr<ChromePart> KeyboardChrome::settingsPart(std::string id,
@@ -46,7 +51,7 @@ std::optional<std::uint64_t> KeyboardChrome::revision() const {
 std::unique_ptr<gpu2d::ui::Widget> KeyboardChrome::build(const gpu2d::ui::Theme& /*theme*/) {
     auto root = std::make_unique<ChromePanel>(
         [this](gpu2d::ui::Painter& painter) {
-            painter_.paint(painter.canvas, keyboard_, Point{frame_.width, frame_.height}, frame_.dp,
+            painter_.paint(painter.canvas, keyboard_, Point{room().width, room().height}, frame_.dp,
                            fade_.look(frame_.now));
         },
         [this](gpu2d::ui::PrintContext& context) {

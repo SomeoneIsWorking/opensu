@@ -37,8 +37,9 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
     void setPalette(const theme::Palette& palette) noexcept {
         painter_.setPalette(palette);
     }
-    /// Before the navigator lays it out; follows the keyboard opening and closing.
-    void setFrame(const ChromeFrame& frame) noexcept;
+    /// Before the navigator lays it out; follows the keyboard opening and closing. It stands clear
+    /// of the `below` pixels at the bottom that the screen may hide.
+    void setFrame(const ChromeFrame& frame, float below) noexcept;
     /// Where the window's room above the keyboard ends, in pixels: its top while it is up, else
     /// the window's bottom.
     [[nodiscard]] float top() const;
@@ -47,6 +48,8 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
 
   private:
+    /// The window without what the screen may hide at its bottom.
+    [[nodiscard]] Rect room() const noexcept;
     [[nodiscard]] KeyboardLayout layout() const;
     /// What takes the presses on `part` of the settings.
     [[nodiscard]] std::unique_ptr<ChromePart> settingsPart(std::string id,
@@ -58,6 +61,7 @@ class KeyboardChrome final : public gpu2d::ui::Screen {
     std::function<void()> pressed_;
     std::function<void(KeyboardSettingsPart)> settled_;
     ChromeFrame frame_;
+    float below_{};
 };
 
 } // namespace opensu::ui

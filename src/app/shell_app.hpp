@@ -2560,6 +2560,8 @@ class ShellApp final {
                     const bool here = inGame && !remote;
                     return GuideContext{
                         .inGame = inGame,
+                        .backLeaves = window_->television() &&
+                                      shell_.inputDevice().current() == input::Device::Remote,
                         .remote = remote,
                         .joined = remote && remotePlay_.joined(),
                         .title = remote ? remotePlay_.game().title : launches_.front().title,

@@ -30,6 +30,8 @@ constexpr std::string_view performanceId = "power";
 /// How often the Performance page reads the sensors again while it is shown.
 constexpr std::chrono::seconds readingsEvery{1};
 constexpr const char* keyboardId = "keyboard";
+constexpr const char* facePositionsId = "facePositions";
+constexpr const char* heroPagesId = "heroPages";
 constexpr const char* keyboardSizeId = "keyboardSize";
 constexpr const char* hiddenId = "hidden";
 constexpr const char* emulatorsId = "emulators";
@@ -253,6 +255,10 @@ ui::SettingsCategory SettingsController::appearancePage() const {
         page.rows.push_back(
             shelf_.coverBehind("What fills the rest of a tile whose cover has another shape"));
     }
+    page.rows.push_back(ui::makeToggle(heroPagesId, "Wide picture on a game's page",
+                                       "The game's wide picture and logo across the top, where "
+                                       "it has them, in place of its cover",
+                                       v.heroPages));
     if (shelf_.tiled()) {
         page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
     }
@@ -375,6 +381,10 @@ ui::SettingsCategory SettingsController::controlsPage() const {
     ui::SettingsCategory page{"controls", "Controls", {}};
     page.rows.push_back(ui::makeHeading("Controllers"));
     std::ranges::move(mappings_.settingsRows(), std::back_inserter(page.rows));
+    page.rows.push_back(ui::makeToggle(facePositionsId, "Button prompts by position",
+                                       "Prompts show where A, B, X and Y sit instead of their "
+                                       "letters, the same on every controller",
+                                       preferences_.values().facePositions));
     page.rows.push_back(
         ui::makeChoice(keyboardId, "Keyboard", "The on-screen keyboard the fields open",
                        ui::optionsOf(input::allKeyboardStyles, preferences_.values().keyboard.style,
@@ -853,6 +863,14 @@ void SettingsController::run(const std::string& id, int step) {
         chooseFolder(id);
     } else if (id == soundsId) {
         preferences_.values().uiSounds = !preferences_.values().uiSounds;
+        changed();
+        return;
+    } else if (id == heroPagesId) {
+        preferences_.values().heroPages = !preferences_.values().heroPages;
+        changed();
+        return;
+    } else if (id == facePositionsId) {
+        preferences_.values().facePositions = !preferences_.values().facePositions;
         changed();
         return;
     } else {
