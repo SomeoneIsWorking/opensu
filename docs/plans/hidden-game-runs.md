@@ -33,5 +33,10 @@ could link to the player's own Documents and Downloads. Shown with Flashback: ev
 no link in its prefix left the copy.
 
 2026-12-23: a run on the player's own home is silent too, as a copy's was: its sound goes to the sink nobody hears.
-Shown with I Am Fish, whose streams stood on that sink alone. A Steam game needs this kind of run, since the copy
-holds no Steam sign-in.
+Shown with I Am Fish, whose streams stood on that sink alone.
+
+2026-12-23: `--copy` takes a Steam game of fumarole's as well, so a run cannot touch its prefix or saves. The copy
+holds fumarole's prefix with the links into the player's home cut, and the game; the Steam sign-in is the
+player's own, read in place, and nothing is uploaded to Steam's cloud. `--fumarole` names another build of it.
+Shown with I Am Fish and Snakebird. Every such run signs in to Steam several times: after about 110 sign-ins in
+half an hour Steam refused the next ones (EResult 5), so runs are few and spaced.

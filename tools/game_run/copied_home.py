@@ -3,11 +3,11 @@
 import json
 import os
 import shutil
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.game_run.copied_fumarole import CopiedFumarole, copy_tree
 from tools.game_run.silent_sink import playing_to
 
 # Left out: the pairings, with which the run would answer other openSUs as this machine.
@@ -31,12 +31,6 @@ TOKEN_SPARE_SECONDS = 600
 ADDED = "own:1000"
 
 
-def _copy(source: Path, target: Path) -> None:
-    if source.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["cp", "-a", "--reflink=auto", str(source), str(target)], check=True)
-
-
 @dataclass(frozen=True)
 class CopiedHome:
     """A copy of openSU's config and data under `root`, made by `make`; `prepare` picks the runner
@@ -50,6 +44,16 @@ class CopiedHome:
     # The GOG product whose program is added to the copy as an own game, `ADDED`, in a copy of the
     # shared prefix; the copy then needs no GOG sign-in and gets none.
     added: str = ""
+    # The Steam games of fumarole's in the copy, which then gets no GOG sign-in, and the fumarole
+    # that runs them.
+    steam_apps: tuple[str, ...] = ()
+    fumarole: Path | None = None
+
+    def _fumarole(self) -> CopiedFumarole | None:
+        if self.fumarole is None:
+            return None
+        share = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+        return CopiedFumarole(self.root / "data/fumarole", share / "fumarole", self.fumarole)
 
     def environment(self) -> dict[str, str]:
         env = dict(os.environ)
@@ -60,6 +64,8 @@ class CopiedHome:
             XDG_DATA_HOME=str(self.root / "data"),
             OPENSU_SECRET_STORE="file",
         )
+        if fumarole := self._fumarole():
+            env.update(fumarole.environment(dict(os.environ)))
         if self.sink:
             env.update(playing_to(self.sink))
         return env
@@ -71,7 +77,7 @@ class CopiedHome:
         home = Path.home()
         config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "opensu"
         data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "opensu"
-        if not self.added:
+        if not self.added and not self.steam_apps:
             self._check_token(data / "gog-token.json")
         shutil.rmtree(self.root, ignore_errors=True)
         shutil.copytree(
@@ -80,7 +86,7 @@ class CopiedHome:
         (self.root / "home").mkdir()
         copy = self.root / "data/opensu"
         for name in (*COPIED, UMU):
-            _copy(data / name, copy / name)
+            copy_tree(data / name, copy / name)
         for name in LINKED:
             if (data / name).exists():
                 (copy / name).parent.mkdir(parents=True, exist_ok=True)
@@ -88,6 +94,9 @@ class CopiedHome:
         self._copy_gog_games(copy)
         if self.added:
             self._add_program(copy)
+        if fumarole := self._fumarole():
+            (copy / "gog-token.json").unlink(missing_ok=True)
+            fumarole.make(self.steam_apps)
         settings = self.root / "config/opensu/settings.json"
         chosen = json.loads(settings.read_text())
         chosen.setdefault("integrations", {})["lan"] = False
@@ -122,7 +131,7 @@ class CopiedHome:
         for game, install in installs.items():
             source = Path(install["path"])
             target = copy / "gog-games" / game / source.name
-            _copy(source, target)
+            copy_tree(source, target)
             install["path"] = str(target)
         records.write_text(json.dumps(installs))
 
@@ -137,4 +146,4 @@ class CopiedHome:
         game = {"id": own, "title": info["name"], "file": str(program), "origin": "file"}
         game["workingDirectory"] = str(program.parent)
         (copy / "own-games.json").write_text(json.dumps({"next": int(own) + 1, "games": [game]}))
-        _copy(copy / "wine-prefix", copy / "wine-prefixes" / f"{kind}-{own}")
+        copy_tree(copy / "wine-prefix", copy / "wine-prefixes" / f"{kind}-{own}")

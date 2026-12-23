@@ -27,6 +27,7 @@ from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
 
+from tools.game_run.copied_fumarole import installed_program
 from tools.game_run.copied_home import ADDED, CopiedHome
 from tools.game_run.silent_sink import loudness, playing_to, recorded, silent_sink
 from tools.game_run.test_pad import CONTROLS, TestPad
@@ -113,6 +114,11 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         help="with --copy, run a GOG game's program as an added .exe in a copy of the shared "
         "prefix, which needs no GOG sign-in",
     )
+    parser.add_argument(
+        "--fumarole",
+        type=Path,
+        help="with --copy and a steam: game, the fumarole that runs it (default: the one on PATH)",
+    )
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
     args = parser.parse_args(argv)
@@ -120,6 +126,8 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         parser.error("--runner needs --copy: it would change the player's own pick")
     if args.no_gog and not (args.copy and args.game.startswith("gog:")):
         parser.error("--no-gog needs --copy and a gog: game")
+    if args.fumarole and not (args.copy and args.game.startswith("steam:")):
+        parser.error("--fumarole needs --copy and a steam: game")
     for runner in args.runner:
         if not runner.is_file():
             parser.error(f"no Wine binary at {runner}")
@@ -137,9 +145,11 @@ class SilentHome(RealHome):
 
 
 @contextlib.contextmanager
-def _copied_home(added: str) -> Iterator[CopiedHome]:
+def _copied_home(
+    added: str, steam_apps: tuple[str, ...], fumarole: Path | None
+) -> Iterator[CopiedHome]:
     """A copy that goes with the run, as it holds the player's sign-ins."""
-    copy = CopiedHome(WORK / "home", added=added)
+    copy = CopiedHome(WORK / "home", added=added, steam_apps=steam_apps, fumarole=fumarole)
     with silent_sink() as sink:
         try:
             copy.make()
@@ -214,7 +224,9 @@ def _play_in_copy(args: argparse.Namespace, out: Path) -> bool:
     added = args.game.removeprefix("gog:") if args.no_gog else ""
     if added:
         args.game = ADDED
-    with _copied_home(added) as home:
+    app = args.game.removeprefix("steam:") if args.game.startswith("steam:") else ""
+    fumarole = (args.fumarole or installed_program()) if app else None
+    with _copied_home(added, (app,) if app else (), fumarole) as home:
         for number, runner in enumerate(args.runner or [None], 1):
             shot = out.with_stem(f"{out.stem}-{number}") if len(args.runner) > 1 else out
             print(f"-- {runner or 'the runner of the settings'}")
