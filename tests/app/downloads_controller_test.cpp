@@ -289,6 +289,14 @@ sleep 60
             .cancelElsewhere =
                 [this](const std::string& id) {
                     cancelledElsewhere.push_back(id);
+                },
+            .workshop =
+                [this] {
+                    return workshopItems;
+                },
+            .cancelWorkshop =
+                [this] {
+                    ++workshopStops;
                 }},
         updates,
         sounds,
@@ -309,6 +317,8 @@ sleep 60
     std::vector<std::string> cancelledCopies;
     std::vector<app::CopyLook> elsewhere;
     std::vector<std::string> cancelledElsewhere;
+    std::vector<app::CopyLook> workshopItems;
+    int workshopStops{0};
     std::vector<std::pair<library::Source, std::string>> opened;
     int listsEnded{0};
 };
@@ -452,6 +462,28 @@ void cancelReachesAPairedDevice(const fs::path& root) {
     rig.press("on:fedora:steam:1472560", "Cancel");
     expect(rig.cancelledElsewhere == std::vector<std::string>{"fedora:steam:1472560"},
            "Cancel on it asks that device to stop");
+}
+
+void workshopItemsAreOnThePage(const fs::path& root) {
+    Rig rig{root};
+    rig.workshopItems = {app::CopyLook{.kind = app::DownloadKind::Workshop,
+                                       .id = "521890",
+                                       .title = "Hello Neighbor",
+                                       .state = DownloadState::Downloading,
+                                       .done = 1'000'000,
+                                       .total = 4'000'000}};
+    rig.controller.open();
+    rig.ui.frame(1.0);
+    const app::DownloadsEntry entry = rig.controller.entries().front();
+    expect(entry.key == "workshop:521890" && entry.title == "Hello Neighbor" &&
+               entry.source == "Workshop items" && entry.figures.starts_with("25%"),
+           "a game's Workshop items are on the page with how far they are");
+    rig.press("workshop:521890", "Cancel");
+    expect(rig.workshopStops == 1, "Cancel on them stops them");
+    rig.workshopItems.clear();
+    rig.controller.service();
+    expect(rig.controller.board().find("workshop:521890")->state == DownloadState::Cancelled,
+           "and they read cancelled");
 }
 
 /// The host's side: what a paired device asks for is queued as this device's own Install queues it,
@@ -790,6 +822,13 @@ void steamRefusalIsSaid(const fs::path& root) {
                 },
             .cancelElsewhere =
                 [](const std::string&) {
+                },
+            .workshop =
+                [] {
+                    return std::vector<app::CopyLook>{};
+                },
+            .cancelWorkshop =
+                [] {
                 }},
         rig.updates,
         rig.sounds,
@@ -941,6 +980,7 @@ int main() try {
         cancelReachesEachOwner(root / "cancel");
         cancelReachesACopy(root / "copy");
         cancelReachesAPairedDevice(root / "elsewhere");
+        workshopItemsAreOnThePage(root / "for-a-peer");
         aPairedDeviceInstallsHere(root / "for-a-peer");
         updatesAreATab(root / "updates");
         updateButtonFollowsItsDownload(root / "update-button");

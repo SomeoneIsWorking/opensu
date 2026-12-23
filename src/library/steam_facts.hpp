@@ -1,8 +1,8 @@
 // steam_facts — what Steam's public `GetItems` says of the Steam games openSU shows: their store
-// tags, most voted first, who made them and when they came out; and the tags' names from its
-// `GetTagList`. Asked in the background and kept in a file between runs. Auto's touch layout reads
-// a game's genre from the tags, the automatic folders hold the games carrying one (`Game::tags`),
-// and a game's page says its maker and year.
+// tags, most voted first, who made them, when they came out and whether they have a Workshop; and
+// the tags' names from its `GetTagList`. Asked in the background and kept in a file between runs.
+// Auto's touch layout reads a game's genre from the tags, the automatic folders hold the games
+// carrying one (`Game::tags`), and a game's page says its maker and year.
 #pragma once
 
 #include <atomic>
@@ -32,6 +32,7 @@ class SteamFacts {
         std::string developer{};
         /// 0 when it has no date.
         int year{0};
+        bool workshop{false};
 
         bool operator==(const App&) const = default;
     };
@@ -48,7 +49,7 @@ class SteamFacts {
     void want(const std::vector<Game>& games);
     /// What is known of `app`; nothing until it arrived.
     [[nodiscard]] std::optional<App> of(std::uint32_t app) const;
-    /// Sets each Steam game's `tags`, `developer` and `releaseYear` to those known.
+    /// Sets each Steam game's `tags`, `developer`, `releaseYear` and `workshop` to those known.
     void apply(std::vector<Game>& games) const;
     /// Every tag's name by its id; empty until they arrived.
     [[nodiscard]] std::map<std::uint32_t, std::string> names() const;

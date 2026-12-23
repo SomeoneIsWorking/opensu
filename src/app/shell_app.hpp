@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "app_entry_controller.hpp"
+#include "artwork/web_pictures.hpp"
 #include "artwork_delivery.hpp"
 #include "artwork_fetcher.hpp"
 #include "artwork_settings.hpp"
@@ -190,6 +191,9 @@
 #include "volume_control.hpp"
 #include "web_browser.hpp"
 #include "wifi_session.hpp"
+#include "workshop_controller.hpp"
+#include "workshop_launch.hpp"
+#include "workshop_service.hpp"
 
 namespace opensu::app {
 
@@ -368,6 +372,8 @@ class ShellApp final {
     /// asked of it; the game already running behind the library comes back instead. False when it
     /// was refused.
     bool launch(const library::Game& game, LaunchRequest request);
+    /// The rest of `launch` once the game can start: its saves synced, then started.
+    bool launchWithSaves(const library::Game& game, LaunchRequest request);
     /// The installed game here with this id.
     [[nodiscard]] std::optional<library::Game> localGame(const std::string& id) const;
     /// Starts downloading the visual presets' missing art, saying so, unless it is under way.
@@ -1372,6 +1378,12 @@ class ShellApp final {
             },
             [this](const library::Game& game) {
                 appEntries_.open(game);
+            },
+            [this](const library::Game& game) {
+                return workshop_.offers(game);
+            },
+            [this](const library::Game& game) {
+                workshop_.open(game);
             }}};
     /// The volume shortcuts and the display that follows every change of the volume.
     VolumeControl volume_{
@@ -2894,6 +2906,46 @@ class ShellApp final {
                 emulatorDownloads_.cancel(id);
             },
     }};
+    /// The Steam Workshop of the games fumarole starts: its one session, a game's Workshop pages,
+    /// and the wait of a launch for the game's items. Main loop only.
+    WorkshopService workshopService_{
+        library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
+            .program.string(),
+        [this](std::uint32_t app) {
+            const library::Game* game = storeGame(library::Source::Steam, std::to_string(app));
+            return game != nullptr ? game->title : "Steam app " + std::to_string(app);
+        }};
+    artwork::WebPictures workshopPictures_{environment_.cacheDir / "artwork" / "workshop"};
+    WorkshopController workshop_{
+        WorkshopController::Parts{.navigator = shell_.screens().navigator(),
+                                  .chrome = shell_.screens().chrome(),
+                                  .images = shell_.screens().images(),
+                                  .keyboard = keyboardPad_,
+                                  .sounds = sounds_,
+                                  .service = workshopService_,
+                                  .pictures = workshopPictures_,
+                                  .dataDir = environment_.fumaroleDataDir,
+                                  .say = [this](const std::string& text, bool isError) {
+                                      shell_.setToast(text, isError);
+                                  }}};
+    WorkshopLaunch workshopLaunch_{
+        workshopService_, environment_.fumaroleDataDir,
+        WorkshopLaunch::Hooks{.play =
+                                  [this](const library::Game& game, LaunchRequest request) {
+                                      static_cast<void>(launchWithSaves(game, std::move(request)));
+                                  },
+                              .show =
+                                  [this](const library::Game& game) {
+                                      panels_.showLaunch(game.title, game.artwork);
+                                  },
+                              .update =
+                                  [this](std::string line, std::optional<double> fraction) {
+                                      panels_.update(std::move(line), fraction);
+                                  },
+                              .say =
+                                  [this](const std::string& text) {
+                                      shell_.setToast(text, true);
+                                  }}};
     /// What the launch panel is up for, and the one install that runs. After steam_, so the
     /// install is stopped before the client it drives. Main loop only.
     PanelFlow panels_{
@@ -2993,6 +3045,14 @@ class ShellApp final {
                                      .cancelElsewhere =
                                          [this](const std::string& id) {
                                              installElsewhere_.cancel(id);
+                                         },
+                                     .workshop =
+                                         [this] {
+                                             return workshopService_.downloads();
+                                         },
+                                     .cancelWorkshop =
+                                         [this] {
+                                             workshopService_.stop();
                                          }},
         updatesScreen_,
         sounds_,

@@ -85,7 +85,8 @@ std::vector<std::string> steps(std::string_view text) {
 bool opensPage(std::string_view row) {
     return row == ui::detailsMoreId || row == ui::detailsSettingsId ||
            row == ui::detailsEmulatorId || row == ui::detailsArtworkId ||
-           row == ui::detailsControlsId || row == ui::detailsMatchId || row == ui::detailsSavesId;
+           row == ui::detailsControlsId || row == ui::detailsMatchId || row == ui::detailsSavesId ||
+           row == ui::detailsWorkshopId;
 }
 
 } // namespace

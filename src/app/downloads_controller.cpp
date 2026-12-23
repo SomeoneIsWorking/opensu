@@ -40,6 +40,8 @@ std::string sourceText(const DownloadRow& row) {
         return "From " + row.from;
     case DownloadKind::LanInstall:
         return "On " + row.from;
+    case DownloadKind::Workshop:
+        return "Workshop items";
     case DownloadKind::Game:
     case DownloadKind::Tool:
     case DownloadKind::Emulator:
@@ -284,6 +286,7 @@ void DownloadsController::service() {
     look.romsetLists = lookAtRomsetLists();
     look.copies = sources_.copies();
     std::ranges::move(sources_.elsewhere(), std::back_inserter(look.copies));
+    std::ranges::move(sources_.workshop(), std::back_inserter(look.copies));
     look.installsWaiting = sources_.installs.waiting();
     look.installsPaused = sources_.installs.paused();
     for (const std::string& id : sources_.emulators.waiting()) {
@@ -402,6 +405,8 @@ void DownloadsController::perform(const DownloadRow& row, DownloadAction action)
             sources_.cancelCopy(row.id);
         } else if (row.kind == DownloadKind::LanInstall) {
             sources_.cancelElsewhere(row.id);
+        } else if (row.kind == DownloadKind::Workshop) {
+            sources_.cancelWorkshop();
         } else {
             sources_.emulators.cancel(row.id);
         }

@@ -136,6 +136,9 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<std::string>(const library::Game& game)> appEntry;
         /// Asks how `game`'s entry starts it, or whether to remove it.
         std::function<void(const library::Game& game)> chooseAppEntry;
+        /// Whether openSU shows `game`'s Steam Workshop, and opens it over the page.
+        std::function<bool(const library::Game& game)> hasWorkshop;
+        std::function<void(const library::Game& game)> openWorkshop;
     };
 
     /// What the rows act on.

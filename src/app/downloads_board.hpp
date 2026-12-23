@@ -30,6 +30,7 @@ namespace opensu::app {
 /// `WineRunner`: GE-Proton or umu-launcher, which openSU installs for Windows games.
 /// `LanCopy`: a game, ROM or BIOS file copied from a paired openSU.
 /// `LanInstall`: a game a paired openSU installs there because this one asked.
+/// `Workshop`: a game's Steam Workshop items.
 enum class DownloadKind : std::uint8_t {
     Game,
     Tool,
@@ -40,7 +41,8 @@ enum class DownloadKind : std::uint8_t {
     RomsetList,
     WineRunner,
     LanCopy,
-    LanInstall
+    LanInstall,
+    Workshop
 };
 
 enum class DownloadState : std::uint8_t {
@@ -77,8 +79,8 @@ enum class DownloadAction : std::uint8_t {
 /// One download as the page lists it.
 struct DownloadRow {
     /// `steam:<app id>`, `epic:<app name>`, `gog:<id>`, `emulator:<id>`, `wine:<id>`,
-    /// `romsets:<core id>`, `update:<id>`, `peer:<import id>`, `on:<device id>:<game id>`:
-    /// stable across frames.
+    /// `romsets:<core id>`, `update:<id>`, `peer:<import id>`, `on:<device id>:<game id>`,
+    /// `workshop:<app id>`: stable across frames.
     std::string key{};
     /// The store, for a game; nothing for an emulator or a core.
     std::optional<library::Source> store{};
@@ -161,12 +163,12 @@ struct RomsetListLook {
     std::string detail{};
 };
 
-/// One copy from a paired openSU, as `LanRoms` has it, or one install on one, as
-/// `InstallElsewhere` has it.
+/// One copy from a paired openSU, as `LanRoms` has it, one install on one, as
+/// `InstallElsewhere` has it, or one game's Workshop items, as `WorkshopService` has them.
 struct CopyLook {
-    /// `LanCopy` or `LanInstall`.
+    /// `LanCopy`, `LanInstall` or `Workshop`.
     DownloadKind kind{DownloadKind::LanCopy};
-    /// The import's id, or the device's and the game's, which Cancel names.
+    /// The import's id, the device's and the game's, or the Steam app, which Cancel names.
     std::string id{};
     std::string title{};
     std::string from{};
@@ -220,8 +222,8 @@ class DownloadsBoard {
         std::optional<EmulatorLook> runner{};
         std::optional<EmulatorEnd> runnerEnded{};
         std::vector<RomsetListLook> romsetLists{};
-        /// Every copy, and every install on a paired openSU, asked for this run; one gone while
-        /// live was cancelled.
+        /// Every copy, every install on a paired openSU and every game's Workshop items asked for
+        /// this run; one gone while live was cancelled.
         std::vector<CopyLook> copies{};
         /// The jobs waiting in `Installs`' queue, in order.
         std::vector<Installs::Waiting> installsWaiting{};

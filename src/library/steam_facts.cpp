@@ -20,13 +20,16 @@ using nlohmann::json;
 
 /// Apps asked of `GetItems` at once.
 constexpr std::size_t batch = 50;
+/// What the file keeps of an app; one more with each fact added.
+constexpr int fileKind = 2;
+
 struct Kept {
     std::map<std::uint32_t, SteamFacts::App> apps;
     std::map<std::uint32_t, std::string> names;
 };
 
-/// What `file` keeps; nothing from a file asked with another `tagCount`, so its apps are asked
-/// again.
+/// What `file` keeps; nothing from a file of another `fileKind` or `tagCount`, so its apps are
+/// asked again.
 Kept load(const std::filesystem::path& file) {
     Kept kept;
     std::error_code exists;
@@ -36,8 +39,9 @@ Kept load(const std::filesystem::path& file) {
     std::string error;
     const std::optional<std::string> text = fileio::readWhole(file, error);
     const json document = text ? json::parse(*text, nullptr, false) : json{};
-    if (!document.is_object() || document.value("tagCount", 0) != steam_items::tagCount ||
-        !document.contains("apps") || !document["apps"].is_object()) {
+    if (!document.is_object() || document.value("kind", 0) != fileKind ||
+        document.value("tagCount", 0) != steam_items::tagCount || !document.contains("apps") ||
+        !document["apps"].is_object()) {
         lucent::info("library", "Steam facts in {} are of an older kind; asking again",
                      file.string());
         return kept;
@@ -59,6 +63,7 @@ Kept load(const std::filesystem::path& file) {
         if (const json year = facts.value("year", json{}); year.is_number_integer()) {
             known.year = year.get<int>();
         }
+        known.workshop = facts.value("workshop", json{}) == true;
         kept.apps.emplace(*number, std::move(known));
     }
     if (const auto names = document.find("names"); names != document.end() && names->is_object()) {
@@ -134,6 +139,7 @@ void SteamFacts::apply(std::vector<Game>& games) const {
             game.tags = facts.tags;
             game.developer = facts.developer;
             game.releaseYear = facts.year;
+            game.workshop = facts.workshop;
         }
     }
 }
@@ -209,8 +215,10 @@ void SteamFacts::run(const std::stop_token& stop) {
                 known_[app] = {};
             }
             for (const steam_items::Item& item : items) {
-                known_[item.app] = App{
-                    .tags = item.tags, .developer = item.developer, .year = yearOf(item.released)};
+                known_[item.app] = App{.tags = item.tags,
+                                       .developer = item.developer,
+                                       .year = yearOf(item.released),
+                                       .workshop = item.workshop};
             }
         }
         ++arrivals_;
@@ -224,14 +232,17 @@ void SteamFacts::save() const {
     {
         const std::lock_guard lock{mutex_};
         for (const auto& [app, facts] : known_) {
-            apps[std::to_string(app)] = {
-                {"tags", facts.tags}, {"developer", facts.developer}, {"year", facts.year}};
+            apps[std::to_string(app)] = {{"tags", facts.tags},
+                                         {"developer", facts.developer},
+                                         {"year", facts.year},
+                                         {"workshop", facts.workshop}};
         }
         for (const auto& [id, name] : names_) {
             names[std::to_string(id)] = name;
         }
     }
-    const json document{{"tagCount", steam_items::tagCount},
+    const json document{{"kind", fileKind},
+                        {"tagCount", steam_items::tagCount},
                         {"apps", std::move(apps)},
                         {"names", std::move(names)}};
     if (std::string error; !fileio::writeWhole(file_, document.dump() + "\n", error)) {

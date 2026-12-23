@@ -53,6 +53,8 @@ struct Item {
     /// When the game first came out, or else when Steam released it, in seconds since the epoch;
     /// 0 for neither.
     std::int64_t released{0};
+    /// It has a Steam Workshop.
+    bool workshop{false};
 
     bool operator==(const Item&) const = default;
 };

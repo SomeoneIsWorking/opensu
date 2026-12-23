@@ -79,6 +79,9 @@ class DownloadsController {
         /// The installs asked of paired openSUs, and Cancel on one by its id.
         std::function<std::vector<CopyLook>()> elsewhere;
         std::function<void(const std::string& id)> cancelElsewhere;
+        /// The games' Workshop items, and Cancel on what downloads of them.
+        std::function<std::vector<CopyLook>()> workshop;
+        std::function<void()> cancelWorkshop;
     };
 
     struct Hooks {

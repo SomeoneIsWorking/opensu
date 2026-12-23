@@ -28,6 +28,9 @@ struct TrailState {
     std::vector<std::string> filters;
     /// The title of the game whose details page is open; empty for none.
     std::string game;
+    /// That game's Workshop is open, and the title of the item open over it (empty for none).
+    bool workshop{false};
+    std::string workshopItem;
     /// The category on show while the Settings screen is open, then each page open over it,
     /// joined by " › "; empty when it is not.
     std::string settings;

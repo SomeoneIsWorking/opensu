@@ -578,6 +578,13 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     actions.push_back(
         withIcon(action(detailsHiddenId, marks.hidden ? "Show game" : "Hide game"), Icon::Eye));
     std::ranges::move(settingsRows(page), std::back_inserter(actions));
+    for (const PageCopy& copy : page) {
+        if (copy.settings.workshop) {
+            SettingsRow row = withIcon(makePage(std::string{detailsWorkshopId}, "Workshop", {}, {}),
+                                       Icon::Puzzle);
+            actions.push_back(&copy == &top ? std::move(row) : copy.asNamed(std::move(row)));
+        }
+    }
     std::vector<SettingsRow>& more = details.more;
     const bool versions = page.size() > 1;
     if (versions) {

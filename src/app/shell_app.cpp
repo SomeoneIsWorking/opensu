@@ -1541,10 +1541,19 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             game.unavailable.empty() ? "no way to start " + game.title : game.unavailable, true);
         return false;
     }
-    if (saveSharing_.holding()) {
-        shell_.setToast("A game is waiting for its saves.", false);
+    if (saveSharing_.holding() || workshopLaunch_.waiting()) {
+        shell_.setToast(saveSharing_.holding() ? "A game is waiting for its saves."
+                                               : "A game is waiting for its Workshop items.",
+                        false);
         return false;
     }
+    if (workshopLaunch_.begin(game, request)) {
+        return true;
+    }
+    return launchWithSaves(game, std::move(request));
+}
+
+bool ShellApp::launchWithSaves(const library::Game& game, LaunchRequest request) {
     const auto held =
         std::make_shared<const HeldLaunch>(HeldLaunch{.game = game, .request = request});
     if (saveSharing_.before(game, request.profile, [this, held] {
@@ -1761,6 +1770,7 @@ std::vector<library::Game> ShellApp::copiesOffered(const library::Game& game) co
 
 void ShellApp::cancelLaunch() {
     playWait_.cancel();
+    workshopLaunch_.cancel();
     remotePlay_.cancel();
     launches_.cancel();
 }
@@ -1911,11 +1921,12 @@ bool ShellApp::closeGameHere(const std::string& id) {
     // The overlay holds until no game is left; another game here takes the screen instead.
     const bool last = launches_.count() == 1;
     if (!launches_.close(id)) {
-        if (!playWait_.holds(id)) {
+        if (!playWait_.holds(id) && !workshopLaunch_.holds(id)) {
             return false;
         }
         lucent::info("launch", "{} will not start: closed while it waited", id);
         playWait_.cancel();
+        workshopLaunch_.cancel();
         panels_.endLaunch();
         return true;
     }
@@ -2359,6 +2370,8 @@ ui::Trail ShellApp::currentTrail() const {
     }
     if (const ui::GameDetails* details = details_.details()) {
         state.game = details->title;
+        state.workshop = workshop_.isOpen();
+        state.workshopItem = workshop_.openItem();
     }
     state.settings = settingsScreen_.category();
     state.giveaways = giveaways_.isOpen();
@@ -3092,6 +3105,8 @@ void ShellApp::serviceRequests() {
         remotePlay_.hostStage(launch::describe(*progress));
     }
     playWait_.service();
+    workshopService_.service();
+    workshopLaunch_.service();
     // Here, not in the wait's hook: a guest's launch starts the wait under the host's lock.
     if (std::optional<std::string> line = playWait_.newLine()) {
         remotePlay_.hostStage(std::move(*line));
@@ -3103,7 +3118,8 @@ void ShellApp::serviceRequests() {
         }
         panels_.update(remoteStage, std::nullopt);
     }
-    if (!launching && !playWait_.waiting() && !launches_.running() && remoteStage.empty()) {
+    if (!launching && !playWait_.waiting() && !workshopLaunch_.waiting() && !launches_.running() &&
+        remoteStage.empty()) {
         panels_.endLaunch();
         relay_.close();
     }
@@ -3296,7 +3312,8 @@ int ShellApp::run() {
         lanNetplay_.service();
         onlinePlay_.service();
         saveSharing_.service();
-        remotePlay_.service(launches_.running() || saveSharing_.holding() || playWait_.waiting(),
+        remotePlay_.service(launches_.running() || saveSharing_.holding() || playWait_.waiting() ||
+                                workshopLaunch_.waiting(),
                             // A guest is offered the game here only while it runs alone.
                             launches_.count() == 1 ? &launches_.front() : nullptr, playingAs_,
                             mailbox_.gameRunning());
@@ -3335,6 +3352,7 @@ int ShellApp::run() {
         // After every owner whose values its page shows.
         details_.service();
         giveaways_.service();
+        workshop_.service();
         ownGames_.service();
         gameMatch_.service();
         saveCopy_.service();

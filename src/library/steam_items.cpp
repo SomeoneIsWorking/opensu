@@ -16,6 +16,8 @@ using nlohmann::json;
 // Steam's content descriptors: adult-only sexual content, and frequent nudity or sexual content.
 constexpr int adultOnlyDescriptor = 3;
 constexpr int frequentNudityDescriptor = 4;
+/// Steam's store category for a game with a Workshop.
+constexpr int workshopCategory = 30;
 
 /// A number written as a JSON number or string.
 std::int64_t numberOf(const json& value) {
@@ -116,6 +118,11 @@ std::vector<Item> parseItems(std::string_view body, std::string_view host) {
             descriptors.is_array() && std::ranges::any_of(descriptors, [](const json& descriptor) {
                 return descriptor == adultOnlyDescriptor || descriptor == frequentNudityDescriptor;
             });
+        const json::json_pointer features{"/categories/feature_categoryids"};
+        item.workshop = entry.contains(features) && entry.at(features).is_array() &&
+                        std::ranges::any_of(entry.at(features), [](const nlohmann::json& feature) {
+                            return feature == workshopCategory;
+                        });
         const json purchase = entry.value("best_purchase_option", json{});
         if (purchase.is_object()) {
             item.freeToKeep = purchase.value("is_free_to_keep", false);

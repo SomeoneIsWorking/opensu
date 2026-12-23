@@ -2,11 +2,13 @@
 // helper is: started in a process group of its own with stderr discarded, its lines read as they
 // come without blocking. Dropping it closes its stdin and stdout, as polkit's own agents end their
 // helper; a child still running 200 ms later has its group sent SIGTERM, then SIGKILL, each result
-// logged, and one no signal reaches is left to end on its closed pipes. POSIX only
-// (`posix_child.cpp`).
+// logged, and one no signal reaches is left to end on its closed pipes. `posix_child.cpp`; on
+// Windows nothing is spoken with yet and `start` gives none (`conversation_none.cpp`).
 #pragma once
 
+#include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,16 +42,25 @@ class Conversation {
     bool say(std::string_view line);
     /// The whole lines the child has written since the last call, reading only what is there.
     [[nodiscard]] std::vector<std::string> heard();
+    /// Waits up to `most` for the child to write or end.
+    void wait(std::chrono::milliseconds most) const;
     /// Whether the child has closed its output.
     [[nodiscard]] bool ended() const noexcept {
         return ended_;
     }
+    /// Closes the child's stdin and waits up to `most` for it to exit; its status, nothing when it
+    /// still runs.
+    [[nodiscard]] std::optional<int> finish(std::chrono::milliseconds most);
 
   private:
+    void closeInput();
+
     int pid_;
     int input_;
     int output_;
     bool ended_{false};
+    /// It exited and was reaped.
+    std::optional<int> status_;
     std::string pending_;
 };
 

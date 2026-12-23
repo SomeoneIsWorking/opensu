@@ -195,6 +195,15 @@ target_link_libraries(downloads_board_test PRIVATE opensu::app)
 opensu_warnings(downloads_board_test)
 add_test(NAME downloads_board COMMAND downloads_board_test)
 
+# Its stand-in fumarole is a shell script.
+if(NOT WIN32)
+    add_executable(workshop_service_test workshop_service_test.cpp)
+    target_link_libraries(workshop_service_test PRIVATE opensu::app)
+    opensu_warnings(workshop_service_test)
+    target_compile_definitions(workshop_service_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    add_test(NAME workshop_service COMMAND workshop_service_test)
+endif()
+
 add_executable(downloads_controller_test downloads_controller_test.cpp)
 target_link_libraries(downloads_controller_test PRIVATE opensu::app gpu2d::ui)
 opensu_warnings(downloads_controller_test)

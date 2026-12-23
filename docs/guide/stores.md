@@ -135,6 +135,26 @@ sign-in has run out, or Steam has refused it for a day, openSU says so, and Libr
 openSU needs a fumarole that has `fumarole library`. With an older one it says that fumarole is too old, and shows the
 games installed and the last list of the others until fumarole is updated.
 
+## Steam Workshop
+
+A Steam game that comes through fumarole and has a Workshop has a Workshop row on its details page. The page has two
+tabs:
+
+- Subscribed: the items the account is subscribed to, with what each one is doing (downloading, waiting, up to date).
+- Browse: the game's Workshop, thirty items a page, sorted as picked, by one tag if wanted, and searched by words typed
+  on the on-screen keyboard.
+
+An item opens with its pictures, its text, size, author's tags and what it needs, and Subscribe or Unsubscribe.
+Subscribing downloads the item; Downloads shows it and can cancel it, also after the page is closed.
+
+Subscribed items are brought up to date before the game starts, with the progress on the launch card. If that fails,
+the game starts with the items it has. Cancel on the card stops the start.
+
+The row costs no Steam sign-in. The page signs in once when it opens. When Steam refuses for signing in too often, the
+page says so and has a Try again row; nothing is retried by itself.
+
+With the Steam client as the source of games, the client keeps the items and the row is not shown.
+
 ## Downloads
 
 Guide › Downloads lists every download openSU knows of: Steam's queue (its updates too), the Epic,

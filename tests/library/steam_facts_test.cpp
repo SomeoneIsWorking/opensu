@@ -73,6 +73,7 @@ void testFetchAndKeep(const fs::path& dir) {
                           request.target.find("include_release") != std::string::npos;
         return both ? reply(200, R"({"response":{"store_items":[
             {"appid":730,"success":1,"name":"Counter-Strike 2","tagids":[1663,1774,3859],
+             "categories":{"feature_categoryids":[22,30]},
              "basic_info":{"developers":[{"name":"Valve"},{"name":"Hidden Path"}]},
              "release":{"steam_release_date":1345564800,"original_release_date":0}},
             {"appid":1145360,"success":1,"name":"Hades","tagids":[42804,3959],
@@ -80,7 +81,7 @@ void testFetchAndKeep(const fs::path& dir) {
                     : reply(404, "{}");
     }};
     const SteamFacts::App counterStrike{
-        .tags = {1663, 1774, 3859}, .developer = "Valve", .year = 2012};
+        .tags = {1663, 1774, 3859}, .developer = "Valve", .year = 2012, .workshop = true};
     const fs::path file = dir / "steam-tags.json";
     {
         SteamFacts facts{file, steam.base() + "/items", steam.base() + "/taglist"};
@@ -91,7 +92,7 @@ void testFetchAndKeep(const fs::path& dir) {
         }
         expect(facts.of(730) == counterStrike,
                "an app's tags arrive in their order, with its first "
-               "maker and the year Steam released it");
+               "maker, the year Steam released it and that it has a Workshop");
         expect(facts.of(1145360) == SteamFacts::App{.tags = {42804, 3959}, .year = 2018},
                "both apps in one request, a game's own first release before Steam's");
         while (facts.names().empty() && std::chrono::steady_clock::now() < until) {
@@ -102,7 +103,8 @@ void testFetchAndKeep(const fs::path& dir) {
         std::vector<Game> games{steamGame("730"), steamGame("1"), Game{}};
         facts.apply(games);
         expect(games[0].tags == counterStrike.tags && games[0].developer == "Valve" &&
-                   games[0].releaseYear == 2012 && games[1].tags.empty() && games[2].tags.empty(),
+                   games[0].releaseYear == 2012 && games[0].workshop && !games[1].workshop &&
+                   games[1].tags.empty() && games[2].tags.empty(),
                "a Steam game takes what is known of it; one not known and a game of no app none");
         facts.want({steamGame("730")});
     }
@@ -115,7 +117,7 @@ void testFetchAndKeep(const fs::path& dir) {
     std::this_thread::sleep_for(std::chrono::milliseconds{50});
     expect(namesAsked == 1, "names kept are not asked again");
     std::filesystem::path older = dir / "older.json";
-    std::ofstream{older} << R"({"tagCount":20,"apps":{"730":[1663]},"names":{}})";
+    std::ofstream{older} << R"({"tagCount":20,"apps":{"730":{"tags":[1663]}},"names":{}})";
     SteamFacts oldKind{older, steam.base() + "/items", steam.base() + "/taglist"};
     expect(!oldKind.of(730), "a file of the older kind is asked again");
 }

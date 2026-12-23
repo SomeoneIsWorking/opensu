@@ -68,19 +68,24 @@ constexpr auto termGrace = std::chrono::seconds{2};
 /// How long a dropped conversation's child has to end on its closed pipes before it is signalled.
 constexpr auto closeGrace = std::chrono::milliseconds{200};
 
-/// Whether `pid` ended, and was reaped, within `wait`.
-bool reapedWithin(pid_t pid, Clock::duration wait) {
+/// The exit code of `pid` once it ended, and was reaped, within `wait`.
+std::optional<int> exitWithin(pid_t pid, Clock::duration wait) {
     const Clock::time_point until = Clock::now() + wait;
     int status = 0;
     for (;;) {
         if (waitpid(pid, &status, WNOHANG) == pid) {
-            return true;
+            return exitCode(status);
         }
         if (Clock::now() >= until) {
-            return false;
+            return std::nullopt;
         }
         std::this_thread::sleep_for(step);
     }
+}
+
+/// Whether `pid` ended, and was reaped, within `wait`.
+bool reapedWithin(pid_t pid, Clock::duration wait) {
+    return exitWithin(pid, wait).has_value();
 }
 
 /// Sends `signal` (`name`) to the group `pid` leads, logging what came of it; true when sent.
@@ -377,15 +382,34 @@ Conversation::Conversation(int pid, Ends ends) noexcept
 
 Conversation::~Conversation() {
     // As polkit's own agents end their helper: pipes closed, a signal only if that is not enough.
-    ::close(input_);
+    closeInput();
     ::close(output_);
-    if (!reapedWithin(pid_, closeGrace)) {
+    if (!status_ && !reapedWithin(pid_, closeGrace)) {
         endGroup(pid_);
     }
 }
 
+void Conversation::closeInput() {
+    if (input_ >= 0) {
+        ::close(std::exchange(input_, -1));
+    }
+}
+
+std::optional<int> Conversation::finish(std::chrono::milliseconds most) {
+    closeInput();
+    if (!status_) {
+        status_ = exitWithin(pid_, most);
+    }
+    return status_;
+}
+
+void Conversation::wait(std::chrono::milliseconds most) const {
+    pollfd watch{.fd = output_, .events = POLLIN, .revents = 0};
+    static_cast<void>(poll(&watch, 1, static_cast<int>(most.count())));
+}
+
 bool Conversation::say(std::string_view line) {
-    return writeAll(input_, line) && writeAll(input_, "\n");
+    return input_ >= 0 && writeAll(input_, line) && writeAll(input_, "\n");
 }
 
 std::vector<std::string> Conversation::heard() {

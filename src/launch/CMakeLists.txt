@@ -3,7 +3,7 @@ add_library(opensu::command ALIAS opensu_command)
 # A short-lived child: posix_spawn in a process group, or CreateProcessW in a Job Object. Its pipes
 # close on exec through pipe2, which macOS lacks.
 if(WIN32)
-    target_sources(opensu_command PRIVATE win32_child.cpp win32.cpp)
+    target_sources(opensu_command PRIVATE win32_child.cpp win32.cpp conversation_none.cpp)
 else()
     target_sources(opensu_command PRIVATE posix_child.cpp child_environment.cpp)
     if(APPLE)

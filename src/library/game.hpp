@@ -289,6 +289,8 @@ struct Game {
     /// metadata); empty and 0 where none does.
     std::string developer{};
     int releaseYear{0};
+    /// Steam says it has a Workshop (`SteamFacts::apply`).
+    bool workshop{false};
     bool favourite{false};
     /// A store copy of a title two stores own, so what names it says which (`markCopies`).
     bool severalStores{false};

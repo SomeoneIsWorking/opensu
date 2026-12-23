@@ -302,3 +302,8 @@ target_include_directories(lossless_scaling_test PRIVATE "${CMAKE_CURRENT_SOURCE
 target_compile_definitions(lossless_scaling_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 opensu_warnings(lossless_scaling_test)
 add_test(NAME lossless_scaling COMMAND lossless_scaling_test)
+
+add_executable(fumarole_workshop_test fumarole_workshop_test.cpp)
+target_link_libraries(fumarole_workshop_test PRIVATE opensu::library)
+opensu_warnings(fumarole_workshop_test)
+add_test(NAME fumarole_workshop COMMAND fumarole_workshop_test)

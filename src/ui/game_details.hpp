@@ -32,6 +32,7 @@ inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
 /// Which build an install takes, this OS's own or the Windows one.
 inline constexpr std::string_view detailsBuildId = "details.build";
 inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
+inline constexpr std::string_view detailsWorkshopId = "details.workshop";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
 inline constexpr std::string_view detailsUninstallId = "details.uninstall";
@@ -177,6 +178,8 @@ struct GameSettingsView {
     /// How its entry in Applications starts it ("Starts on its own"), empty without one; nothing,
     /// and no row, where it can have none.
     std::optional<std::string> appEntry{};
+    /// openSU shows its Steam Workshop: the Workshop row.
+    bool workshop{false};
 };
 
 /// One store copy of a title two stores own, with what its rows show.
