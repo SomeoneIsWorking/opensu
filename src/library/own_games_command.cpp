@@ -31,6 +31,16 @@ std::optional<Entry> entryNamed(const Records& records, const std::string& named
     return found == all.end() ? std::nullopt : std::optional<Entry>{*found};
 }
 
+/// The entry that starts what `entry` does, as a shortcut's keeps its program and not the shortcut.
+std::optional<Entry> startingAs(const Records& records, const Entry& entry) {
+    const std::vector<Entry> all = records.all();
+    const auto found = std::ranges::find_if(all, [&entry](const Entry& kept) {
+        return kept.file == entry.file && kept.args == entry.args &&
+               kept.command == entry.command && kept.workingDirectory == entry.workingDirectory;
+    });
+    return found == all.end() ? std::nullopt : std::optional<Entry>{*found};
+}
+
 /// The title the files give `entry`, as "Add a game" guesses it before the store is asked.
 std::string titleOf(const Entry& entry) {
     const identify::Guess guess = identify::identify(
@@ -60,18 +70,18 @@ int add(std::span<const std::string> args, const Records& records, std::ostream&
         err << gamesUsage;
         return 2;
     }
-    if (const std::optional<Entry> kept = entryNamed(records, file->string())) {
-        if (title && *title != kept->title) {
-            static_cast<void>(records.rename(kept->id, *title));
-        }
-        out << gameOf(*kept).id << '\t' << title.value_or(kept->title) << '\n';
-        return 0;
-    }
     std::string refused;
     std::optional<Entry> entry = pickedEntry(*file, refused);
     if (!entry) {
         err << "games add: " << refused << '\n';
         return 1;
+    }
+    if (const std::optional<Entry> kept = startingAs(records, *entry)) {
+        if (title && *title != kept->title) {
+            static_cast<void>(records.rename(kept->id, *title));
+        }
+        out << gameOf(*kept).id << '\t' << title.value_or(kept->title) << '\n';
+        return 0;
     }
     entry->title = title.value_or(titleOf(*entry));
     entry->id = records.add(*entry);

@@ -56,6 +56,16 @@ void addsListsRemoves(const fs::path& dir) {
     expect(again.status == 0 && again.out == "own:1\tDevoid (dev)\n" && records.all().size() == 1 &&
                records.all().front().title == "Devoid (dev)",
            "adding it again keeps its entry and takes the new title");
+    const fs::path launcher = dir / "reset.desktop";
+    std::ofstream{launcher} << "[Desktop Entry]\nType=Application\nName=Reset\nExec=\""
+                            << program.string() << "\" --windowed\n";
+    const own::Records launched{own::recordsFile(dir / "launched")};
+    const Ran first = run(launched, {"add", launcher.string()});
+    const Ran second = run(launched, {"add", launcher.string()});
+    expect(first.status == 0 && second.out == first.out && launched.all().size() == 1,
+           "a shortcut to a program, added twice, is one entry");
+    expect(run(launched, {"add", program.string()}).status == 0 && launched.all().size() == 2,
+           "the program without the shortcut's arguments is another");
     const Ran programAdded = run(records, {"add", program.string()});
     expect(programAdded.status == 0 && programAdded.out == "own:2\tNebula Reset\n",
            "a program is titled from its files");
