@@ -85,6 +85,11 @@ void SdlRunnerWindow::destroySurface(VkInstance instance, VkSurfaceKHR surface) 
     SDL_Vulkan_DestroySurface(instance, surface, nullptr);
 }
 
+touch::Finger SdlRunnerWindow::heldMouse(float x, float y, touch::Finger::Phase phase) const {
+    const float density = SDL_GetWindowPixelDensity(window_);
+    return touch::Finger{.id = 0, .x = x * density, .y = y * density, .phase = phase};
+}
+
 WindowInput SdlRunnerWindow::poll() {
     WindowInput input;
     SDL_Event event;
@@ -108,6 +113,22 @@ WindowInput SdlRunnerWindow::poll() {
         case SDL_EVENT_FINGER_UP:
         case SDL_EVENT_FINGER_CANCELED:
             input.fingers.push_back(touch::fingerOf(window_, event.tfinger));
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID) {
+                input.mouse.push_back(heldMouse(event.button.x, event.button.y,
+                                                event.type == SDL_EVENT_MOUSE_BUTTON_DOWN
+                                                    ? touch::Finger::Phase::Down
+                                                    : touch::Finger::Phase::Up));
+            }
+            break;
+        case SDL_EVENT_MOUSE_MOTION:
+            if ((event.motion.state & SDL_BUTTON_LMASK) != 0 &&
+                event.motion.which != SDL_TOUCH_MOUSEID) {
+                input.mouse.push_back(
+                    heldMouse(event.motion.x, event.motion.y, touch::Finger::Phase::Move));
+            }
             break;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:

@@ -64,6 +64,10 @@ class TouchLayer {
     bool finger(const Finger& finger);
     /// Lets every finger go; reports whether any button was held.
     bool releaseAll();
+    /// Whether finger `id` is on a control.
+    [[nodiscard]] bool onControl(std::uint64_t id) const {
+        return touches_.contains(id);
+    }
     /// The buttons the fingers hold now.
     [[nodiscard]] std::vector<gamepad::Button> held() const;
     /// Whether a finger holds `button`.

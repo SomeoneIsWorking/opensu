@@ -42,6 +42,11 @@ class RunnerTouch {
     bool follow(const touch::WindowSurface& surface, bool shown,
                 std::span<const touch::Finger> fingers);
 
+    /// Whether finger `id` is on a control.
+    [[nodiscard]] bool onControl(std::uint64_t id) const {
+        return layer_.onControl(id);
+    }
+
     /// The core ran a frame, which counts against the presses still owed one.
     void ran();
 

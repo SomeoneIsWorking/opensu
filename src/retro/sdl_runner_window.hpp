@@ -38,6 +38,9 @@ class SdlRunnerWindow final : public RunnerWindow {
     void inject(const touch::Finger& finger) override;
 
   private:
+    /// The mouse at `x`, `y` in window units, as the finger it stands for.
+    [[nodiscard]] touch::Finger heldMouse(float x, float y, touch::Finger::Phase phase) const;
+
     bool hidden_;
     mutable display::DisplayScale scale_;
     SDL_Window* window_{nullptr};

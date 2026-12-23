@@ -25,6 +25,8 @@ struct WindowInput {
     bool surfaceLost{false};
     std::vector<Key> keys;
     std::vector<touch::Finger> fingers;
+    /// The mouse with its left button held, as a finger.
+    std::vector<touch::Finger> mouse;
     /// The window took (true) or lost (false) the input, as Android does under another Activity.
     std::optional<bool> focused;
 };

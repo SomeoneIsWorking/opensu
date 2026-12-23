@@ -17,6 +17,7 @@
 #include "core_environment.hpp"
 #include "joypad.hpp"
 #include "port_input.hpp"
+#include "screen_pointer.hpp"
 #include "shared_library.hpp"
 #include "video_frame.hpp"
 
@@ -42,6 +43,8 @@ struct CoreHost {
     VideoFrame& video;
     AudioSink& audio;
     const PortInput& input;
+    /// What points at the picture; null for nothing, as in netplay, which carries no pointer.
+    const ScreenPointer* pointer{nullptr};
 };
 
 class Core {

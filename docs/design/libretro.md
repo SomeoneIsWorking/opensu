@@ -316,8 +316,13 @@ guests, each guest's `RemotePad` one more evdev pad. An analogue trigger is L2 o
 (`gamepad::triggerPressAt`). Both sticks are also `RETRO_DEVICE_ANALOG` (`gamepad::Pads::sticks`,
 on the virtual pad's -32768 to 32767, y down; of several pads, each axis the one furthest out);
 `RETRO_DEVICE_INDEX_ANALOG_BUTTON` reads 0. The control channel's pad (`POST /input`) is one more
-source beside the pads. Under `--netplay` the core reads `NetplayLink` instead (next section). There is no mouse, so `RETRO_DEVICE_POINTER` reads 0: melonDS DS's touch
-screen is its joystick mode, the right stick moving its cursor and R2 touching.
+source beside the pads. Under `--netplay` the core reads `NetplayLink` instead (next section).
+`RETRO_DEVICE_POINTER` is what points at the picture (`ScreenPointer`): each finger that went down on
+it and is on no touch control, and the mouse with its left button held, a remote guest's pointer
+included, which reaches the window as a mouse. They are placed on the core's whole frame, so
+a core finds its touch screen in whatever layout it draws (shown with melonDS DS). A tap shorter than a
+frame is held for one. In netplay it reads 0. melonDS DS also moves a cursor with the right stick and
+touches with R2, for a pad alone.
 
 **Touch controls.** Where the runner draws its own (`shell_handoff`, or hidden with `--touch`) the
 controls show while no pad is connected and nothing covers the game. Each finger keeps the control

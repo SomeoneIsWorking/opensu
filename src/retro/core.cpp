@@ -238,6 +238,11 @@ std::int16_t Core::input(const InputQuery& query) const {
         return host_.input.state(query.port, query.id);
     case RETRO_DEVICE_ANALOG:
         return host_.input.analog(query.port, query.index, query.id);
+    case RETRO_DEVICE_POINTER:
+        // One screen, the first player's.
+        return host_.pointer != nullptr && query.port == 0
+                   ? host_.pointer->state(query.index, query.id)
+                   : 0;
     default:
         return 0;
     }

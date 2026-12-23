@@ -250,13 +250,15 @@ RunnerExit RunnerApp::run() {
         lucent::info("retro", "netplay: player {} of {} on UDP port {}", netplay->slot() + 1,
                      options_.netplay->session.players, netplay->port());
     }
+    ScreenPointer pointer;
     std::unique_ptr<Core> core;
     try {
         const PortInput& input = netplay ? static_cast<const PortInput&>(*netplay) : joypad;
         if (coreName(options_.core) == lrps2Core) {
             adoptLrps2SharedCard(options_.system, options_.saves, options_.rom);
         }
-        core = std::make_unique<Core>(options_.core, CoreHost{environment, video, sink, input});
+        core = std::make_unique<Core>(
+            options_.core, CoreHost{environment, video, sink, input, netplay ? nullptr : &pointer});
         core->loadGame(options_.rom);
     } catch (const CoreError& failure) {
         std::string reason = failure.what();
@@ -465,6 +467,18 @@ RunnerExit RunnerApp::run() {
         if (touch && touch->follow(presenter->surface(), touchShown, input.fingers)) {
             openShellMenu("the pause button");
         }
+        if (covered || waiting) {
+            pointer.release();
+        } else {
+            for (const touch::Finger& finger : input.fingers) {
+                if (!touch || !touch->onControl(finger.id)) {
+                    pointer.take(finger);
+                }
+            }
+            for (const touch::Finger& held : input.mouse) {
+                pointer.take(held);
+            }
+        }
         // Noted after the layer took the frame, so the touch that brings it back presses nothing.
         for (const touch::Finger& finger : input.fingers) {
             if (finger.phase == touch::Finger::Phase::Down) {
@@ -531,6 +545,7 @@ RunnerExit RunnerApp::run() {
             if (touch) {
                 touch->ran();
             }
+            pointer.ran();
             if (netplay) {
                 netplay->ran(*core);
             }
@@ -587,6 +602,9 @@ RunnerExit RunnerApp::run() {
             if (control && options_.arcade) {
                 control->reportPanel(touch::panelText(panelOf(*named, *options_.arcade)));
             }
+        }
+        if (shown.width != 0) {
+            pointer.shownAt(presenter->picture(shown));
         }
         if (touch) {
             if (shown.width != 0) {
