@@ -1838,8 +1838,9 @@ std::chrono::nanoseconds ShellApp::presentInterval() const {
 
 std::vector<std::filesystem::path> ShellApp::achievementFolders() const {
     std::vector<std::filesystem::path> folders;
-    for (const std::filesystem::path& root :
-         library::steam::Library::discover(resolved_.home, resolved_.steamRoots).roots()) {
+    const library::steam::Library steam =
+        library::steam::Library::discover(resolved_.home, resolved_.steamRoots);
+    for (const std::filesystem::path& root : steam.roots()) {
         folders.push_back(library::statsFolder(root));
     }
     folders.push_back(environment_.fumaroleDataDir / "stats");
