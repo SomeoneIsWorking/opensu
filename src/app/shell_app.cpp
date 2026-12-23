@@ -3491,8 +3491,9 @@ int ShellApp::run() {
             remotePlay_.presented(*shown, stream::wire::microsOf(presented.submitted),
                                   presented.drawn);
         }
-        // Nothing was drawn: the picture is taken for the next pass, which reports it.
-        if (!pictured) {
+        // Nothing was drawn: the picture is taken for the next pass, which reports it. A stage's
+        // frames nobody can see go back to Gamescope instead.
+        if (!pictured && (!screenOff_.off() || remotePlay_.streaming())) {
             showGamePicture();
         }
         machine_.service(std::chrono::steady_clock::now());
