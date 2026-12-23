@@ -1,7 +1,7 @@
 ---
 id: 210
 title: A started openSU sometimes never finds a paired one Avahi lists
-status: in-progress
+status: investigating
 created: 2026-12-03
 updated: 2026-12-23
 ---
