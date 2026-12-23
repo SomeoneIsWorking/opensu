@@ -1,9 +1,9 @@
 ---
 id: 31
 title: An on-screen keyboard for everything: daisy wheel by default
-status: open
+status: resolved
 created: 2026-10-22
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # An on-screen keyboard for everything: daisy wheel by default
@@ -69,3 +69,8 @@ zenity printed `hello` and exited 0, and openSU toasted "Typing Probe closed". F
 Not shown by that run: the hidden window is never mapped, so the overlay's focus handover rests
 on Gamescope's documented behaviour (`session/gamescope_overlay.hpp`), not on a frame of the
 keyboard drawn over the game.
+
+## Seen over a game (2026-12-23)
+
+The frame the earlier run could not give: the keyboard drawn over the running game on its stage,
+both styles, with what was typed on its line. See [402](../plans/keyboard-settings-button.md).

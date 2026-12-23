@@ -57,8 +57,9 @@ class PipeWireSession {
         RealTime,
     };
 
-    /// Connects `stream` to take buffers in, mapped, from the node its properties target, offering
-    /// `params`; throws `std::runtime_error` saying why it cannot, as `what`.
+    /// Connects `stream` to take buffers in, mapped, from the node its properties target
+    /// (whatever PIPEWIRE_NODE says), offering `params`; throws `std::runtime_error` saying why it
+    /// cannot, as `what`.
     static void connectInput(pw_stream* stream, std::span<const spa_pod*> params,
                              const std::string& what, Processing processing);
 

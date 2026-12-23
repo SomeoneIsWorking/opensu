@@ -1,7 +1,7 @@
 ---
 id: 391
 title: Option to show face button prompts by position
-status: in-progress
+status: done
 created: 2026-12-21
 updated: 2026-12-23
 ---
@@ -40,3 +40,10 @@ Settings › Controls › Button prompts by position (`facePositions`). `ButtonG
 diamond itself, one filled circle of four, each with an outward triangle, so it takes the theme's
 colours at any size; port-assets has no such glyph. Prompts name the button by its place whatever
 pad is held. The drawn pad on the mapping page keeps its letters.
+
+## Shown (2026-12-23)
+
+With the setting on in a hidden run, Home's Search, Flat and Select and the keyboard's prompts read
+as diamonds with the button's place filled, sharp at 1280x800, and Menu and Layout keep their own
+glyphs. The place is what the prompt names, so it is the same for every pad; which physical button a
+Joy-Con sends is [390](../issues/joycon-x-y-swapped.md).

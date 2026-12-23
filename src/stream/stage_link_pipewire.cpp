@@ -207,7 +207,7 @@ class PipeWireStageLink final : public StageLink {
     }
 
     void openStream(const std::string& serial) {
-        // Without these WirePlumber links any other Gamescope's screen when it misses this one.
+        // Another Gamescope's screen is never taken for this one's.
         pw_properties* props = pw_properties_new(
             PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE,
             "Screen", PW_KEY_TARGET_OBJECT, serial.c_str(), "node.dont-fallback", "true",

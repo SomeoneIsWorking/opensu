@@ -1,9 +1,9 @@
 ---
 id: 402
 title: A settings button on the on-screen keyboard, with its size
-status: in-progress
+status: done
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A settings button on the on-screen keyboard, with its size
@@ -32,3 +32,12 @@ rather than larger for everyone.
   Layout; Settings › Controls has Keyboard size beside Keyboard. `opensu-input-method` opens the same
   card and keeps the choice in `settings.json`, which the shell takes over. To show: both styles in
   openSU and over a game, and the input method in a nested KWin with its window growing for the card.
+
+## Shown over a game (2026-12-23)
+
+Hidden run on a stage, Kirby & the Amazing Mirror behind: Guide › Keyboard opens the wheel over the
+running game, Settings opens the card above it, 110% and Regular change the keyboard at once, and
+"hi" typed shows on its line. The regular keys said Delete for B with nothing typed, where B closes;
+over a game the prompt says Close then.
+
+The input method's window in KWin belongs to [keyboard-input-method](keyboard-input-method.md).

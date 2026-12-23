@@ -1,7 +1,7 @@
 ---
 id: 33
 title: Details page themes: Cover (today) and Steam-style hero and logo
-status: open
+status: resolved
 created: 2026-10-22
 updated: 2026-12-23
 ---
@@ -37,4 +37,7 @@ strip into the ground's own colour behind it, and the badge has a gap above (`ui
 The class was called `PictureHeader`, as another in `picture_header.hpp` is: two definitions of one
 name in one program. This one is `WideBackdrop`.
 
-Left: the faded foot seen in a run.
+## Shown (2026-12-23)
+
+The page with the setting on, seen again: the picture fades into the ground with no edge, the logo
+and facts stand on it, and with the setting off the cover page is as before.

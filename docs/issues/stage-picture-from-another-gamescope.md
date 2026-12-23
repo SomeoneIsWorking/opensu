@@ -1,27 +1,34 @@
 ---
 id: 447
-title: The picture behind the Guide can be another Gamescope's
-status: open
+title: With PIPEWIRE_NODE set, the picture behind the Guide is black or another Gamescope's
+status: resolved
 created: 2026-12-23
 updated: 2026-12-23
 ---
 
-# The picture behind the Guide can be another Gamescope's
+# With PIPEWIRE_NODE set, the picture behind the Guide is black or another Gamescope's
 
-Found by the agent on Fedora: with a second openSU's stage running, the Guide menu, Quick settings
-and the chord list stood on black, and the shell's log said `Gamescope streams 3840x2160` for a stage of
-1920x1080 and `took 0 frames`.
+Found by the agent on Fedora: in a run whose sound goes to a sink of its own, the Guide menu, Quick
+settings and the chord list stood on black, and the shell's log said `Gamescope streams 3840x2160` for a stage
+of 1920x1080 and `took 0 frames`. A player who starts openSU with `PIPEWIRE_NODE` naming an output
+gets the same.
 
 ## Cause
 
-`stream::PipeWireStageLink::openStream` names its own stage's node as `target.object` and lets the
-session manager choose another when it misses that one. WirePlumber then links the default video source, which
-is whichever Gamescope started first: here the installed openSU's stage. A game playing there would
-have been shown.
+`stream::PipeWireSession::connectInput`: `pw_stream_connect` replaces a stream's `target.object` with
+`PIPEWIRE_NODE`, so the stage's link asked for the sink rather than its Gamescope. WirePlumber cannot link a
+picture to a sink and took the default video source, the first Gamescope started, here the installed
+openSU's. Remote play's sound capture goes through the same call and listened to the named sink
+instead of the game's.
 
 ## Fix (2026-12-23)
 
-The stream asks for that node only (`node.dont-fallback`, `node.dont-move`) and waits for it
-(`node.linger`).
+`connectInput` gives the stream its own target back once it is connected. The stage's link also refuses
+any other node (`node.dont-fallback`, `node.dont-move`) and waits for its own (`node.linger`). A first fix
+(d67596d4a) had only the refusal and left the picture black.
 
-Left: a run beside another Gamescope that shows the game behind the Guide.
+## Shown (2026-12-23)
+
+A hidden run with `PIPEWIRE_NODE` naming a sink, beside the installed openSU's 3840x2160 Gamescope:
+the link reads 1920x1080 and took 440 frames in 8 s, and the Guide menu, the chord list and Quick
+settings stand over the game.

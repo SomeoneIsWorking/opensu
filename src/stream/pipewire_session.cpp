@@ -114,11 +114,20 @@ void PipeWireSession::connectInput(pw_stream* stream, std::span<const spa_pod*> 
                            ? static_cast<pw_stream_flags>(loop | PW_STREAM_FLAG_RT_PROCESS)
                            : loop;
     // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
+    // PIPEWIRE_NODE, where this process's own sound goes, replaces the target as the stream
+    // connects.
+    const char* named = pw_properties_get(pw_stream_get_properties(stream), PW_KEY_TARGET_OBJECT);
+    const std::string target = named != nullptr ? named : "";
     if (const int failed =
             pw_stream_connect(stream, PW_DIRECTION_INPUT, PW_ID_ANY, flags, params.data(),
                               static_cast<std::uint32_t>(params.size()));
         failed < 0) {
         throw std::runtime_error{what + ": " + spa_strerror(failed)};
+    }
+    if (!target.empty()) {
+        const spa_dict_item item{.key = PW_KEY_TARGET_OBJECT, .value = target.c_str()};
+        const spa_dict dict{.flags = 0, .n_items = 1, .items = &item};
+        pw_stream_update_properties(stream, &dict);
     }
 }
 

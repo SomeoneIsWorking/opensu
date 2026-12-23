@@ -3,6 +3,7 @@ id: 153
 title: A swipe in from the left edge shows a button that opens the Guide
 status: in-progress
 created: 2026-12-02
+updated: 2026-12-23
 ---
 
 # A swipe in from the left edge shows a button that opens the Guide
@@ -30,3 +31,10 @@ finger's swipe against EMUI's Back gesture is still to be seen.
 
 On the Ally's touch screen over a running game, and on the tablet: swipe in from the left, the
 button shows; tap it, the Guide menu opens.
+
+## Seen over a game (2026-12-23)
+
+A hidden run on its stage: a finger dragged in from the left edge over Kirby & the Amazing Mirror
+shows the button at that edge.
+
+Left: a finger's swipe on the tablet, against EMUI's own Back gesture.
