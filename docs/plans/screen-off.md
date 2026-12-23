@@ -1,7 +1,7 @@
 ---
 id: 434
 title: Turn the screen and the stick lights off while everything else runs
-status: in-progress
+status: done
 created: 2026-12-23
 ---
 
@@ -27,7 +27,12 @@ openSU should be able to turn the screen off itself.
 `gamescope_control.display_sleep`, so its fork needs no change. The stick lights' brightness goes to 0 and back
 (`RingLightSettings::setDark`). The control channel has `/screen/off` and `/screen/on`.
 
-## Left
+## Shown
 
-- Seen on the Ally: the panel off by the kernel's own state, back on a button, a stick and a finger, the first press lost.
-- The Ally's brightness back to 13107 and its lights to 128, which were set to 0 by hand on 2026-12-23.
+On the Ally with 0.7.2-616, 2026-12-23, by the kernel's own state (`/sys/class/drm/card1-eDP-1`): `/screen/off`, and a
+minute untouched, turn the output off (`dpms` Off, `enabled` disabled) and the lights to 0. A key, a pad connecting, a
+d-pad, a stick and a finger, each from a device made through uinput, bring both back; the first press moved nothing, the
+second did. `/input` leaves it dark. The brightness is the player's own 61 %: the 13107 first noted was openSU's dimmed
+level.
+
+Not shown: the machine waking from sleep with the screen off, which only the tests cover.
