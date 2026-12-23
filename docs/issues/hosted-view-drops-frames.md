@@ -1,9 +1,9 @@
 ---
 id: 188
 title: The hosted view never draws about one game frame in six
-status: resolved
+status: open
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-23
 ---
 
 # The hosted view never draws about one game frame in six
@@ -13,6 +13,7 @@ Found 2026-12-03 (ROG Ally) by the step 5 meters of `plans/opensu-hosts-game-vie
 ## Status
 
 Fixed 2026-12-03: `HostedPicture` draws each frame once, in order, with at most one waiting.
+Open again 2026-12-23 for a stall about once a second on a PC that streams, not traced; see the end.
 
 ## Observed
 
@@ -60,3 +61,15 @@ frame beyond that goes back to Gamescope undrawn. Ally, Tomba! about 51 s from l
 Left: pacing the shell's draws to the display (one per vblank, just before the present) would
 remove the bunching and the extra delay; whether the paired handovers are new game frames is not
 yet told apart.
+
+## Seen again while streaming
+
+2026-12-23, Fedora desktop, openSU 0.7.2-757-gb75a53575 hidden at 1280x720, Absolute Drift (native, 60 frames a second)
+streamed to two hidden guests on the same machine, nothing else running on it (`tools/trailer`, the take `remote`):
+
+- The PC's own picture stands still for 11 to 14 frames about once a second; the guests' pictures of the same game,
+  recorded at the same moment, do not (59.7 different pictures a second).
+- `[perf] stage frames per present`: p99 13, max 31. `[perf] stage frames never drawn`: 2111 of 6432.
+- Not told apart yet: a visible window, and a run without the recording of the PC's own window.
+
+Noticed by the user 2026-12-24 in the trailer's remote play scene: the PC's side lags heavily while the tablet's is smooth.
