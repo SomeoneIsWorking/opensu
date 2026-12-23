@@ -58,11 +58,16 @@ With 0.7.2-734 the limit reached the chip and held it to 78 °C at most, but on 
   and 11 W (the 10 fps), then raised it a watt at a time, and each raise started a new boost.
 - At 19 W drawn it held 73 °C and a steady 29.5 fps.
 
-`host::HeatLimit` now caps what the chip draws: the boosts first, the profile's sustained limit only where the cap is
-lower. It starts from the draw that was too warm, waits 12 s for the answer (4 s when it is more than 5 °C over and
-still warming), and gives a watt back only after 20 s well under the temperature with the cap being what holds the
-chip. It lets go when the game wants less than its profile gives. `power_governor_test` runs it against a chip with
-the measured heat and boost: after two minutes the limit rests on every profile, under 77 °C.
+`host::HeatLimit` now caps what the chip draws: the boosts first, the profile's sustained limit only once they are gone.
+It starts from the draw that was too warm, cuts by how far over it is, and waits 12 s for the answer (4 s when it is far
+over). It gives power back only while the cap is what holds the chip: a watt after 20 s under the temperature, three
+after 6 s when it is 8 °C under. It lets go when the game wants less than its profile gives. `power_governor_test` runs
+it against a chip with the measured heat and boost: after two minutes the limit rests on every profile, under 77 °C.
+
+Seen with 0.7.2-742 (first version, same level, Balanced, 3 minutes): one trim to 13/19/23, no waves; 30 fps, then 27,
+then 12 to 15 fps once the boost ended, at 13 W and 63 °C. Two faults showed. While the level loaded, a spike of some
+seconds to about 80 °C cost 6 W at once, under the profile's own 15 W, and the level loaded at 9 W for 24 s; a spike
+under four seconds costs nothing now, and the power returns sooner. The 13 W are the older helper's.
 
 The root helper's `power` takes the most the boosts may be. The Ally's older helper gives them their fixed share, so
 with it the sustained limit is lowered to the one whose boost is the cap (13 W for 19 W); Settings ›

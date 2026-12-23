@@ -12,16 +12,22 @@ constexpr int coolWatts = 2;
 constexpr int roomWatts = 3;
 /// Under the warmest allowed by less than this, the limit no longer rises.
 constexpr int nearCelsius = 4;
-/// Over the warmest allowed by more than this, the limit drops by the larger step.
+/// Over the warmest allowed by more than this, the chip is not given long to answer.
 constexpr int farCelsius = 5;
-constexpr int dropWatts = 6;
+/// The most a hot chip loses in one step.
+constexpr int dropWatts = 10;
 /// How long the chip takes to show what a new limit does to it, and how long when it is far over.
 constexpr std::chrono::seconds answer{12};
 constexpr std::chrono::seconds farAnswer{4};
-/// A single warm reading is a spike, not a warm chip.
+/// A shorter warm spell is a spike, as a loading game makes, not a warm chip.
 constexpr std::chrono::seconds hotFor{4};
-/// How long it stays cool before it gets more.
+/// Under the warmest allowed by this much, there is room for more than a watt.
+constexpr int roomyCelsius = 8;
+/// How long it stays cool before it gets more, and how long with that much room.
 constexpr std::chrono::seconds coolFor{20};
+constexpr std::chrono::seconds roomyFor{6};
+/// What it gets back in one step with that much room.
+constexpr int returnWatts = 3;
 
 std::optional<int> warmestOf(const PerformanceReading& reading) {
     if (!reading.cpuCelsius && !reading.gpuCelsius) {
@@ -76,14 +82,16 @@ int HeatLimit::next(const PerformanceReading& reading, const Bounds& bounds, Tim
     if (*warmest > bounds.celsius) {
         coolSince_.reset();
         hotSince_ = hotSince_.value_or(now);
-        const bool far = *warmest > bounds.celsius + farCelsius;
-        // One that cools already is given the time to.
-        const bool rising = *warmest >= celsiusThen_;
-        const bool answered = !changed_ || now - *changed_ >= (far && rising ? farAnswer : answer);
-        if (answered && (far || now - *hotSince_ >= hotFor)) {
-            const int from = watts_ != 0 ? std::min(watts_, draw) : draw;
+        const int over = *warmest - bounds.celsius;
+        // One that is not far over and cools already is given the time to.
+        const bool hurry = over > farCelsius && (*warmest >= celsiusThen_ || over > 2 * farCelsius);
+        const bool answered = !changed_ || now - *changed_ >= (hurry ? farAnswer : answer);
+        if (answered && now - *hotSince_ >= hotFor) {
             celsiusThen_ = *warmest;
-            hold(std::max(from - (far ? dropWatts : coolWatts), bounds.lowest), now);
+            const int from = watts_ != 0 ? std::min(watts_, draw) : draw;
+            const int to = from - std::clamp(over * 2 / 3, coolWatts, dropWatts);
+            // The boosts go first, and what the profile gives for good only once they are gone.
+            hold(std::max(to, from > bounds.sustained ? bounds.sustained : bounds.lowest), now);
         }
         return watts_;
     }
@@ -93,11 +101,12 @@ int HeatLimit::next(const PerformanceReading& reading, const Bounds& bounds, Tim
         return watts_;
     }
     coolSince_ = coolSince_.value_or(now);
-    if (now - *coolSince_ < coolFor) {
+    const bool roomy = *warmest <= bounds.celsius - roomyCelsius;
+    if (now - *coolSince_ < (roomy ? roomyFor : coolFor)) {
         return watts_;
     }
     if (draw >= watts_ - 1) {
-        hold(watts_ + 1, now);
+        hold(watts_ + (roomy ? returnWatts : 1), now);
     } else if (draw < std::min(watts_, bounds.sustained) - roomWatts) {
         // The game leaves some of what it may have: nothing is held back.
         hold(0, now);

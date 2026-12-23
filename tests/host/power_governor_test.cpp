@@ -127,9 +127,13 @@ void theHeatLimitWaitsForAnAnswer() {
     expect(play(73, 18, 120) == 18, "near the temperature the limit rests");
     expect(play(70, 15, 120) == 18, "and while something else holds the chip");
     expect(play(70, 18, 22) == 19, "cool and at the limit, it gets a watt more");
+    expect(play(65, 19, 8) == 22, "with much room it gets more, and sooner");
     expect(play(60, 6, 30) == 0, "a game that wants little is not held");
-    expect(play(94, 35, 2) == 29 && play(94, 29, 6) == 23, "far too warm it drops at once");
-    expect(play(94, 7, 60) == range.lowest, "never under the machine's least");
+    expect(play(84, 20, 4) == 0, "a spike while a game loads costs nothing");
+    play(70, 20, 2);
+    expect(play(81, 16, 6) == 15, "a hot chip loses its boosts before its lasting power");
+    expect(play(94, 15, 6) == range.lowest && play(94, 7, 60) == range.lowest,
+           "then as much as it takes, never under the machine's least");
     expect(heat.next({}, bounds, now) == range.lowest, "an unread temperature changes nothing");
 }
 

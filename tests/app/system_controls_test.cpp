@@ -247,10 +247,10 @@ void heatHoldsEveryProfileDown() {
     };
     play(70, 10);
     expect(rig.profiles.limited.empty(), "a cool chip is left alone");
-    play(94, 2);
+    play(94, 7);
     expect(!rig.profiles.limited.empty() &&
-               rig.profiles.limited.back() == std::pair<std::string, int>{"performance", 24},
-           "a hot one gets less within two seconds, though no profile was picked");
+               rig.profiles.limited.back() == std::pair<std::string, int>{"performance", 20},
+           "a hot one gets less within seconds, though no profile was picked");
     play(94, 20);
     expect(rig.profiles.limited.back().second == 7, "and less until it cools");
     rig.quick.run("system.powerProfile", -1);
