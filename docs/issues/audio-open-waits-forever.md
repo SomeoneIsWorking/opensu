@@ -1,7 +1,7 @@
 ---
 id: 430
 title: Opening a sound output can wait forever when PipeWire gives up linking it
-status: open
+status: resolved
 symptom: openSU would freeze while it opens its sound, the hotplug thread idle; seen only in a stress program
 state_items: []
 tags: [audio, sdl, linux]
@@ -16,5 +16,11 @@ Cause, from the stacks: `PIPEWIRE_OpenDevice` waits in `pw_thread_loop_wait` unt
 no limit. WirePlumber logs `link failed` for a link the switch interrupted and does not try again, so the stream gets
 neither.
 
-Fix at the owner, SDL: the wait has a limit, after which the open fails with an error, as for a stream PipeWire
-refuses. Check first that openSU's players open their output again after a refusal.
+Fix, in the SDL fork (62b36bbbe): the wait ends after five seconds and the open fails with an error, as for a stream
+PipeWire refuses. openSU never opened a refused output again until it next rested, so its sounds stayed silent:
+`SdlSoundPlayer::follow` now tries it again on a new output name, else after 5 s, doubling to five minutes, and
+`live` tries it before a remote game's sound.
+
+Shown on a private PipeWire with no session manager, where no stream is ever linked: the SDL before it was still
+waiting when killed after 15 s, the fixed one refused after 5003 ms; 1200 opens with the default switching all opened.
+The retry is shown by `sdl_sound_player_test`, not in a running openSU.

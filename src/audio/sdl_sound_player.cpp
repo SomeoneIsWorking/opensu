@@ -42,10 +42,13 @@ void SdlSoundPlayer::open() {
     if (audioUp_) {
         device_ = SDL_OpenAudioDevice(wantedDevice(), nullptr);
     }
-    if (device_ == 0) {
+    refused_ = device_ == 0;
+    if (refused_) {
         lucent::warn("audio", "no audio device ({}); UI sounds are silent", SDL_GetError());
         return;
     }
+    retryAt_.reset();
+    retryWait_ = firstRetry;
     opened_ = wanted_;
     lucent::info("audio", "sound plays on {}", opened_.empty() ? "the default device" : opened_);
     bindStreams();
@@ -68,8 +71,20 @@ SDL_AudioDeviceID SdlSoundPlayer::wantedDevice() const {
     return found;
 }
 
-void SdlSoundPlayer::follow(std::string name) {
+void SdlSoundPlayer::follow(std::string name, Clock::time_point now) {
+    const bool renamed = name != wanted_;
     wanted_ = std::move(name);
+    if (refused_) {
+        if (!retryAt_) {
+            retryAt_ = now + retryWait_;
+        }
+        if (renamed || now >= *retryAt_) {
+            retryAt_.reset();
+            retryWait_ = std::min(retryWait_ * 2, longestRetry);
+            open();
+        }
+        return;
+    }
     if (device_ == 0 || wanted_ == opened_ || holds_.use_count() > 1) {
         return;
     }
@@ -186,6 +201,9 @@ bool SdlSoundPlayer::playAsked() {
 }
 
 std::unique_ptr<LiveSound> SdlSoundPlayer::live(int rate, int channels) {
+    if (refused_) {
+        open();
+    }
     if (device_ == 0) {
         return nullptr;
     }

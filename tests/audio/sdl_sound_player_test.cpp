@@ -1,7 +1,9 @@
 // The SDL UI sound player's decode path, with no audio device: WAV and OGG decode to the PCM they
-// hold, an unusable file is refused, and nothing claims to play without a device.
+// hold, an unusable file is refused, nothing claims to play without a device, and a refused device
+// is tried again.
 #include "sdl_sound_player.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -12,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include <SDL3/SDL_hints.h>
 #include <vorbis/vorbisenc.h>
 
 #include "sound_clip.hpp"
@@ -164,6 +167,34 @@ void playerWithoutDevice(const fs::path& wav, const fs::path& ogg) {
            "nothing loops without a device");
 }
 
+void refusedDeviceIsTriedAgain() {
+    using std::chrono::seconds;
+    const SdlSoundPlayer::Clock::time_point start{};
+    SdlSoundPlayer player;
+    player.follow("", start);
+    player.follow("", start + seconds{600});
+    expect(!player.ready(), "a player that was never opened stays closed");
+
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "none such", SDL_HINT_OVERRIDE);
+    player.open();
+    expect(!player.ready(), "an unknown driver opens no device");
+    player.follow("", start);
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    player.follow("", start + seconds{4});
+    expect(!player.ready(), "a refused device is not tried again at once");
+    player.follow("", start + seconds{5});
+    expect(player.ready(), "a refused device is tried again after a wait");
+}
+
+void refusedDeviceIsTriedForLiveSound() {
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "none such", SDL_HINT_OVERRIDE);
+    SdlSoundPlayer player;
+    player.open();
+    expect(player.live(48000, 2) == nullptr, "no live sound without a device");
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    expect(player.live(48000, 2) != nullptr, "live sound tries a refused device again");
+}
+
 } // namespace
 
 int main() try {
@@ -174,6 +205,8 @@ int main() try {
     oggDecodes(ogg);
     refusesBadFiles(scratch.path());
     playerWithoutDevice(wav, ogg);
+    refusedDeviceIsTriedAgain();
+    refusedDeviceIsTriedForLiveSound();
     std::printf("sdl_sound_player: all checks passed\n");
     return 0;
 } catch (...) {

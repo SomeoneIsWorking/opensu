@@ -6,6 +6,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
@@ -32,14 +33,18 @@ class SdlSoundPlayer {
     SdlSoundPlayer(SdlSoundPlayer&&) = delete;
     SdlSoundPlayer& operator=(SdlSoundPlayer&&) = delete;
 
-    /// Opens the default playback device once; without one it logs a warning and stays silent.
+    using Clock = std::chrono::steady_clock;
+
+    /// Opens the default playback device once; without one it logs a warning and stays silent until
+    /// `follow` or a live sound opens it.
     /// A hidden shell and the tests never call it.
     void open();
 
     /// Plays on the device SDL names `name` (`ScreenSink::description`), or the default device for
     /// an empty name or one SDL does not list. Moves there at once when nothing but the UI sounds
-    /// uses the device, else when the last live sound or loop ends.
-    void follow(std::string name);
+    /// uses the device, else when the last live sound or loop ends. A refused device is tried again
+    /// on a new name, else after a wait that doubles up to five minutes.
+    void follow(std::string name, Clock::time_point now);
 
     /// Closes the device while `resting` and nothing but the UI sounds uses it (no live sound or
     /// loop lives), so its thread stops; opens it again once not.
@@ -80,7 +85,8 @@ class SdlSoundPlayer {
     bool playAsked();
 
     /// A stream of live sound at `rate` with `channels` on the device, which must outlive it;
-    /// none without a device. Muting the UI sounds leaves it playing.
+    /// none without a device, a refused one being tried again first. Muting the UI sounds leaves it
+    /// playing.
     [[nodiscard]] std::unique_ptr<LiveSound> live(int rate, int channels);
 
     /// `clip` looped on the device, which must outlive it, stopped; none without a device or for
@@ -88,6 +94,9 @@ class SdlSoundPlayer {
     [[nodiscard]] std::unique_ptr<SoundLoop> loop(SoundClip clip);
 
   private:
+    static constexpr std::chrono::seconds firstRetry{5};
+    static constexpr std::chrono::seconds longestRetry{300};
+
     /// Replaces the effect's clip with `clip`; false, keeping the old one, for none.
     bool keep(Effect effect, std::optional<SoundClip> clip);
     /// Binds a stream for each loaded effect that has none.
@@ -102,6 +111,11 @@ class SdlSoundPlayer {
     std::string wanted_;
     std::string opened_;
     bool audioUp_{false};
+    /// The last open was refused; when the next is tried (unset until `follow` sees the refusal),
+    /// and the wait before the one after.
+    bool refused_{false};
+    std::optional<Clock::time_point> retryAt_;
+    std::chrono::seconds retryWait_{firstRetry};
     /// The device is closed by `rest`.
     bool resting_{false};
     /// Held by each live sound and loop, which need the device open.
