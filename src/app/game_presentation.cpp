@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "library/emulator_choice.hpp"
+#include "library/lossless_scaling.hpp"
 #include "lucent/log.h"
 
 namespace opensu::app {
@@ -32,7 +33,7 @@ GamePresentation::GamePresentation(const GameSettings& gameSettings,
     : gameSettings_{gameSettings}, output_{std::move(output)}, findDll_{std::move(findDll)},
       upscale_{Upscale{.sharpness = gamescopeDefaultSharpness}} {
     if (supported()) {
-        dll_ = findDll_();
+        findLossless();
     }
 }
 
@@ -75,7 +76,7 @@ void GamePresentation::follow(const library::Game* inFront, const library::Game*
     }
     if (front_.take(inFront)) {
         if (inFront != nullptr) {
-            dll_ = findDll_();
+            findLossless();
         }
         applyFrameGen();
     } else if (!frameGen_.written()) {
@@ -95,6 +96,22 @@ void GamePresentation::changed() {
         // A game reads its screen's size as it starts; a new one waits for its next launch.
         applyScaling(false);
     }
+}
+
+void GamePresentation::findLossless() {
+    dll_ = findDll_();
+    lacksShaders_ = dll_ && library::lacksReadableShaders(*dll_);
+    if (lacksShaders_) {
+        dll_.reset();
+    }
+}
+
+std::string GamePresentation::losslessNote() const {
+    if (dll_) {
+        return "Lossless Scaling's shaders, from your Steam install";
+    }
+    return lacksShaders_ ? "This version of Lossless Scaling has no shaders that work here"
+                         : "Needs Lossless Scaling, installed through Steam";
 }
 
 std::optional<FrameGenRequest> GamePresentation::wantedFrameGen() const {
@@ -132,8 +149,12 @@ void GamePresentation::applyFrameGen() {
     if (!request) {
         output_->stopGenerating();
         lucent::info("framegen", "frame generation off{}",
-                     front != nullptr ? " for " + title + (dll_ ? "" : ": no Lossless.dll")
-                                      : std::string{": no game in front"});
+                     front != nullptr
+                         ? " for " + title +
+                               (dll_            ? ""
+                                : lacksShaders_ ? ": Lossless.dll has no SPIR-V shaders"
+                                                : ": no Lossless.dll")
+                         : std::string{": no game in front"});
     } else {
         output_->generate(*request);
         const settings::FrameGenSettings& on = request->settings;
@@ -152,17 +173,23 @@ void GamePresentation::applyScaling(bool resize) {
     const library::Game* game = running_.get();
     settings::ScreenSize size = screen_.value();
     Upscale upscale{.sharpness = gamescopeDefaultSharpness};
+    bool keepsSizes = false;
     if (game != nullptr) {
         const settings::ScalingSettings resolved = settings::resolveScaling(
             gameSettings_.layers(), library::layerKeysOf(*game), settings::Upscaler::Gamescope);
         size = resolved.renderSize(shownOn().value());
         upscale = Upscale{.filter = resolved.filter, .sharpness = resolved.gamescopeSharpness()};
+        keepsSizes = !resolved.fillsScreen;
     }
     const std::string title = game != nullptr ? game->title : std::string{"no game"};
     if (resize && size_.differs(size)) {
         output_->resize(size);
         size_.wrote(size);
         lucent::info("scaling", "{}: games see a {} x {} screen", title, size.width, size.height);
+    }
+    if (resize && keepsWindowSizes_.differs(keepsSizes)) {
+        output_->keepWindowSizes(keepsSizes);
+        keepsWindowSizes_.wrote(keepsSizes);
     }
     if (upscale_.differs(upscale)) {
         output_->upscale(upscale);
@@ -189,15 +216,13 @@ PresentationSummary GamePresentation::frameGenSummary(const settings::SettingLoo
                                    .note = OPENSU_DISPLAY_NAME
                                    "'s own, for games the libretro runner plays"};
     }
-    return PresentationSummary{
-        .id = "framegen.summary",
-        .line = settings::frameGenSummary(resolved),
-        .note = (dll_ ? std::string{"Lossless Scaling's shaders, from your Steam install"}
-                      : std::string{"Needs Lossless Scaling, installed through Steam"}) +
-                (active() ? ""
-                          : " · outside " OPENSU_DISPLAY_NAME
-                            "'s Gamescope session, for games the libretro "
-                            "runner plays")};
+    return PresentationSummary{.id = "framegen.summary",
+                               .line = settings::frameGenSummary(resolved),
+                               .note = losslessNote() +
+                                       (active() ? ""
+                                                 : " · outside " OPENSU_DISPLAY_NAME
+                                                   "'s Gamescope session, for games the libretro "
+                                                   "runner plays")};
 }
 
 PresentationSummary GamePresentation::scalingSummary(const settings::SettingLookup& applies,

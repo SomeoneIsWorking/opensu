@@ -1,8 +1,9 @@
 ---
 id: 393
 title: Resizable game windows are made the size of the screen
-status: planned
+status: in-progress
 created: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Resizable game windows are made the size of the screen
@@ -33,3 +34,7 @@ a fixed size and is resizable (`view.cpp`, `ViewOptions::resizable`), so it is a
 
 ## Done when
 LF2's setup screen is sharp and readable in openSU on Fedora, and a fixed-size window still shows as before.
+
+2026-12-23: built. The Gamescope fork gives a resizable window smaller than the game's screen that screen's
+size, once (4d7e538); `scaling.window` turns it off per game. Left: seen on LF2's setup screen on Fedora,
+sharp and readable, and a fixed-size window unchanged.

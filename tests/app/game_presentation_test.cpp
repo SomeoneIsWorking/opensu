@@ -55,6 +55,9 @@ class RecordingOutput final : public app::PresentationOutput {
                 settings::scalingFilterChoices[static_cast<std::size_t>(upscale.filter)].key} +
             " " + std::to_string(upscale.sharpness));
     }
+    void keepWindowSizes(bool keep) override {
+        writes_.emplace_back(keep ? "windows keep their size" : "windows fill");
+    }
 
   private:
     std::vector<std::string>& writes_;
@@ -184,6 +187,32 @@ void fourKDrawsMoreThanTheScreen(const fs::path& root) {
            "a 4K screen leaves it out");
 }
 
+void windowsKeepTheirSizeWhereAsked(const fs::path& root) {
+    app::GameSettings gameSettings{settings::GameSettingsStore{root / "windows.json"},
+                                   root / "windows-settings.json", [](const std::string&) {
+                                   }};
+    gameSettings.layers().set(settings::Layer{settings::Layer::Kind::Game, "small"},
+                              settings::scalingWindowKey.key, "own");
+    std::vector<std::string> writes;
+    app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
+                                           return std::optional<fs::path>{};
+                                       }};
+    presentation.setScreen(settings::ScreenSize{1920, 1080});
+    const library::Game filled = gameNamed("filled");
+    presentation.follow(nullptr, &filled);
+    expect(std::ranges::none_of(writes,
+                                [](const std::string& write) {
+                                    return write.starts_with("windows");
+                                }),
+           "a resizable window fills the screen, as Gamescope starts");
+    const library::Game small = gameNamed("small");
+    presentation.follow(nullptr, &small);
+    expect(std::ranges::find(writes, "windows keep their size") != writes.end(),
+           "a game set to its own window size keeps it");
+    presentation.follow(nullptr, nullptr);
+    expect(writes.back() == "windows fill", "and the next game's windows fill again");
+}
+
 void summariesNoteTheSession(const fs::path& root) {
     app::GameSettings gameSettings{settings::GameSettingsStore{root / "outside.json"},
                                    root / "settings.json", [](const std::string&) {
@@ -244,6 +273,7 @@ int main() try {
     followsAndWritesChangesOnly(scratch.path());
     theGameSeesThePlayersScreen(scratch.path());
     fourKDrawsMoreThanTheScreen(scratch.path());
+    windowsKeepTheirSizeWhereAsked(scratch.path());
     summariesNoteTheSession(scratch.path());
     streamRateResolves(scratch.path());
     std::puts("game_presentation: ok");

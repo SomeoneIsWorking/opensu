@@ -6,7 +6,7 @@ symptom: Frame generation never runs on the Ally; Gamescope logs "resource 303 (
 state_items: []
 tags: [frame-generation, gamescope]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Frame generation refuses the Ally's Lossless.dll 3.3.0.0
@@ -16,3 +16,8 @@ Seen 2026-12-22 in the Ally's Gamescope log, for every game started: `Lossless.d
 
 Next: list that file's resources against the ones the reader expects, and see whether openSU tells the player
 that frame generation is off.
+
+2026-12-23: traced. Lossless Scaling 3.2.2 carries its shaders as SPIR-V, which the generator reads; 3.2.1 and
+3.3.0 carry only Direct3D's (`src/library/lossless_scaling.cpp:lacksReadableShaders`). openSU now says so
+where frame generation is set, instead of naming the file as usable. Left: reading Direct3D's shaders (DXBC to
+SPIR-V) in the Gamescope fork; until then frame generation needs 3.2.2.

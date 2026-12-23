@@ -3,6 +3,7 @@
 // keeps the screen's shape: 4K (2160 pixels tall, shrunk to the screen), or a share of the screen
 // (its own, or 5/6, 3/4, 2/3, 1/2 of it), read as the size it comes to on the screen;
 // `scaling.filter` how Gamescope fills the screen from it (Linear, FSR, NIS, Nearest, Integer);
+// `scaling.window` whether a window that can be resized is given the screen's size;
 // `scaling.sharpness` FSR's and NIS's sharpening. A remote game's picture is enlarged by this
 // openSU as the host's guest, with the same two keys in the remote game's layers: the guest's
 // filters (all but NIS) and FSR's sharpening. The keys, their schema declarations, a game's values
@@ -49,6 +50,8 @@ struct ScalingSettings {
     ScalingFilter filter{ScalingFilter::Linear};
     /// FSR's and NIS's sharpening, 0 to 100 in steps of 5.
     std::uint32_t sharpnessPercent{90};
+    /// A resizable window is given the screen's size.
+    bool fillsScreen{true};
 
     bool operator==(const ScalingSettings&) const = default;
 
@@ -78,6 +81,11 @@ inline constexpr std::array<ChoiceText, 5> scalingFilterChoices{{
 inline constexpr ChoiceKey scalingFilterKey{"scaling.filter", "Upscaling", scalingFilterChoices, 0};
 /// The same key as a guest reads it: FSR when nothing is kept.
 inline constexpr ChoiceKey guestFilterKey{"scaling.filter", "Upscaling", scalingFilterChoices, 1};
+inline constexpr std::array<ChoiceText, 2> scalingWindowChoices{{
+    {"fill", "Fills the screen"},
+    {"own", "Its own size"},
+}};
+inline constexpr ChoiceKey scalingWindowKey{"scaling.window", "Window", scalingWindowChoices, 0};
 inline constexpr std::string_view scalingResolutionKey = "scaling.resolution";
 /// The kept spelling of the screen's own size.
 inline constexpr std::string_view scalingFullSize = "full";
@@ -90,9 +98,9 @@ inline constexpr Setting::Range scalingSharpnessRange{0, 100, 5};
 inline constexpr int scalingSharpnessDefault = 90;
 
 /// Declares the scaling settings in `schema` as `upscaler` takes them: for Gamescope the
-/// resolution (`screen` names each by the size it comes to, else by its share of the screen), its
-/// filter and sharpness; for a guest its filters and FSR's sharpness, the host's game keeping its
-/// own resolution.
+/// resolution (`screen` names each by the size it comes to, else by its share of the screen), the
+/// window's size, its filter and sharpness; for a guest its filters and FSR's sharpness, the host's
+/// game keeping its own resolution.
 void declareScaling(Schema& schema, std::optional<ScreenSize> screen, Upscaler upscaler);
 
 /// `keys`' scaling as `upscaler` takes it, each value from its winning layer; a kept value that is

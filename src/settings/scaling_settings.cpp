@@ -139,6 +139,13 @@ void declareScaling(Schema& schema, std::optional<ScreenSize> screen, Upscaler u
     resolution.takes = Takes::NextLaunch;
     schema.add(std::move(resolution));
 
+    Setting window = choiceSetting(scalingWindowKey,
+                                   "A game's window that can be resized is given the screen's "
+                                   "size, so it is drawn sharp; its own size is enlarged instead",
+                                   std::string{scalingSection});
+    window.takes = Takes::NextLaunch;
+    schema.add(std::move(window));
+
     schema.add(choiceSetting(scalingFilterKey,
                              "How a Resolution below Full is enlarged to fill the screen; AMD FSR "
                              "and NVIDIA Image Scaling also sharpen it, by the Sharpness below",
@@ -161,6 +168,8 @@ ScalingSettings resolveScaling(const SettingLayers& layers, const LayerKeys& key
             } else if (key == scalingFilterKey.key) {
                 fallback = std::string{upscaler == Upscaler::Guest ? guestFilterKey.defaultKey()
                                                                    : scalingFilterKey.defaultKey()};
+            } else if (key == scalingWindowKey.key) {
+                fallback = std::string{scalingWindowKey.defaultKey()};
             }
             return layers.resolve(keys, key, fallback).value;
         },
@@ -182,6 +191,8 @@ ScalingSettings resolveScaling(const SettingLookup& applies, std::string_view wh
             lucent::warn("settings", "{}: {} is not a resolution; using the full size", where,
                          resolution);
         }
+        settings.fillsScreen =
+            choiceIndexOrDefault(scalingWindowKey, applies(scalingWindowKey.key), where) == 0;
     }
     const ChoiceKey& filterKey = upscaler == Upscaler::Guest ? guestFilterKey : scalingFilterKey;
     settings.filter = static_cast<ScalingFilter>(

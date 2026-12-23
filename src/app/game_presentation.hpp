@@ -63,6 +63,8 @@ class PresentationOutput {
     /// The size games see as their screen.
     virtual void resize(settings::ScreenSize size) = 0;
     virtual void upscale(const Upscale& upscale) = 0;
+    /// Whether resizable windows keep the size they open at, not given the screen's.
+    virtual void keepWindowSizes(bool keep) = 0;
 };
 
 /// Whether this OS has an output at all, inside Gamescope or not.
@@ -110,7 +112,8 @@ class GamePresentation {
     /// The screen the running game is sized from: the guest's, fitted into this one, or this one.
     [[nodiscard]] std::optional<settings::ScreenSize> shownOn() const;
 
-    /// The DLL found by the last look; nothing when Lossless Scaling is not installed.
+    /// The DLL found by the last look; nothing when Lossless Scaling is not installed or its
+    /// version's shaders cannot be read.
     [[nodiscard]] const std::optional<std::filesystem::path>& dll() const noexcept {
         return dll_;
     }
@@ -138,6 +141,10 @@ class GamePresentation {
                                                      const std::string& where) const;
 
   private:
+    /// Looks for the player's Lossless Scaling.
+    void findLossless();
+    /// Where Lossless Scaling's shaders come from, or what is wrong with them.
+    [[nodiscard]] std::string losslessNote() const;
     /// The game a part follows: its id, title and layers.
     class FollowedGame {
       public:
@@ -186,6 +193,8 @@ class GamePresentation {
     std::unique_ptr<PresentationOutput> output_;
     std::function<std::optional<std::filesystem::path>()> findDll_;
     std::optional<std::filesystem::path> dll_;
+    /// Lossless Scaling is installed, in a version whose shaders cannot be read.
+    bool lacksShaders_{false};
     std::optional<settings::ScreenSize> screen_;
     std::optional<settings::ScreenSize> remote_;
 
@@ -195,6 +204,7 @@ class GamePresentation {
     FollowedGame running_;
     LastWritten<settings::ScreenSize> size_;
     LastWritten<Upscale> upscale_;
+    LastWritten<bool> keepsWindowSizes_{false};
 };
 
 } // namespace opensu::app

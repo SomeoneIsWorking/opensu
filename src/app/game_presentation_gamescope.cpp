@@ -78,6 +78,11 @@ class GamescopePresentation final : public PresentationOutput {
         root_.flush();
     }
 
+    void keepWindowSizes(bool keep) override {
+        root_.setCardinal("GAMESCOPE_KEEP_WINDOW_SIZES", keep ? 1 : 0);
+        root_.flush();
+    }
+
   private:
     session::RootProperties root_;
 };
