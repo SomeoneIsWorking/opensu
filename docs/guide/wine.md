@@ -30,8 +30,8 @@ Wine runs the game directly.
 openSU's own Wine build, `openSU Wine <version>`, is an option there once its folder
 (`wine-opensu-<version>`) is in `<data>/opensu/wine/runners/`; nothing downloads it yet. It is
 GE-Proton's Wine with DXVK and VKD3D-Proton built in, so a game starts without umu-launcher, its container or
-Proton's script. Automatic never picks it, and a Steam game runs as if Automatic were picked. A game
-gets the umu database's fix: its settings at every launch, and what the fix installs in the prefix
+Proton's script. Automatic never picks it. A Steam game fumarole runs starts under it too, without the
+umu database's fix. A GOG, Epic or added game gets the umu database's fix: its settings at every launch, and what the fix installs in the prefix
 (winetricks verbs, registry entries) once, before the first start, which needs the internet and can take
 minutes. That first start is refused while another game runs in the prefix. A fix that also copies files or
 replaces the program is applied in part, and the log says what was left out.
@@ -49,7 +49,8 @@ openSU's own Wine build runs in the same prefix as GE-Proton: its
 first game there takes Proton's files out of the prefix's Windows folder and writes its own, which takes
 several seconds once. The saves, the registry and what was installed there stay. GE-Proton picked again sets
 the prefix up for itself as it does after an update. The two do not run in one prefix at the same time: a
-second game is refused until the first is closed. Uninstalling a game never deletes a prefix. A Steam game fumarole runs is in fumarole's own prefix,
+second game is refused until the first is closed. fumarole's prefix is taken over and given back the same
+way. Uninstalling a game never deletes a prefix. A Steam game fumarole runs is in fumarole's own prefix,
 so its details page has no Wine prefix row.
 
 Proton updates a prefix the first time another build runs in it, which takes several seconds. openSU

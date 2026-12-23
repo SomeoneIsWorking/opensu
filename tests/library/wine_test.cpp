@@ -325,7 +325,7 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
                fumarole.launch.shared->stop ==
                    std::vector<std::string>{"fumarole", "prefix", "stop", "357300", "--os",
                                             "windows", "--wine", runner.string()} &&
-               fumarole.launch.shared->key == "fumarole " + runner.string(),
+               fumarole.launch.shared->key == choice.fumarolePrefix.string(),
            "fumarole's prefix keeps its Wine session beside its games, under the same runner");
 
     const fs::path picked = binary(dir / "runners/proton-wine");
@@ -552,6 +552,7 @@ void ownBuildRunsAProtonPrefix(const fs::path& dir) {
                                                              .managed = dir / "data/wine/runners"}),
                         .dataDir = dir / "data",
                         .umuRun = {},
+                        .fumarolePrefix = dir / "fumarole/prefix",
                         .umu = &database};
     expect(choice.found.size() == 2 && choice.found[1].origin == wine::Origin::OpenSUWine,
            "openSU's own Wine build is found beside GE-Proton");
@@ -560,7 +561,6 @@ void ownBuildRunsAProtonPrefix(const fs::path& dir) {
     expect(!wine::resolve(choice, "gog:2"), "Automatic never takes it");
 
     choice.runner = own;
-    expect(!wine::resolve(choice, "steam:2"), "a Steam game takes a pick of it as Automatic");
     const fs::path prefix = wine::sharedPrefix(choice.dataDir);
     fs::create_directories(prefix);
     fs::create_directory_symlink(".", prefix / "pfx");
@@ -576,6 +576,18 @@ void ownBuildRunsAProtonPrefix(const fs::path& dir) {
                game.launch.shared->start.at(3) == own.string(),
            "its session is held by its own Wine, after taking the prefix over");
     expect(wine::prefixUpdates({game}, choice).size() == 1, "which the background does too");
+
+    Game fumarole = windowsGame(Source::Steam, "357300");
+    fumarole.fromFumarole = true;
+    fumarole.launch = LaunchSpec{.program = "fumarole", .args = {"launch", "357300"}};
+    expect(wine::prepare(fumarole, choice).refusal.empty() &&
+               fumarole.launch.args ==
+                   std::vector<std::string>{"launch", "357300", "--wine", own.string()},
+           "a Steam game fumarole installed runs under it with no umu-run");
+    expect(fumarole.launch.shared &&
+               fumarole.launch.shared->key == choice.fumarolePrefix.string() &&
+               game.launch.shared && fumarole.launch.shared->ready == game.launch.shared->ready,
+           "after fumarole's prefix is taken over");
 
     const fs::path windows = prefix / "drive_c/windows";
     fs::create_directories(windows / "system32");

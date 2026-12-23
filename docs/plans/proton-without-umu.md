@@ -127,6 +127,24 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   again.
 - The same day the pad started a new game and reached the first level's tutorial in the start that took the
   prefix over, with sound. Walking in the level was not shown.
-- Still open: times on a quiet machine, a GOG start through gogdl
-  since the takeover was written, the first source build, 32-bit games in a prefix taken over, fumarole,
-  publishing the repository and its release.
+- 2026-12-23, Fedora: Steam games fumarole runs start under the own build too, when it is picked in Settings.
+  fumarole's prefix is taken over first and handed back when GE-Proton is picked. In one copy of the
+  player's prefix I Am Fish (SteamStub, 64-bit), which never starts under umu, reached its main menu with sound, and
+  so did Snakebird (32-bit). Snakebird then started under GE-Proton through umu in the same prefix, twice, and under
+  the own build again. The player's own prefix was not touched. Three faults were fixed on the way, all in fumarole
+  (its issue 16).
+- The first source build is done and runs the same two games. It needs glibc 2.35 and lacks the PipeWire driver
+  that GE-Proton's build has.
+- Play to the first window, one start each unless said, the machine busy (load 7 to 31):
+
+  | Start | GE's binaries repacked | built from source | GE-Proton through umu |
+  |---|---|---|---|
+  | I Am Fish, settled | 11.0 s | 9.8 s | does not start |
+  | I Am Fish, taking the prefix over | 60.3 s | 48.8 s | does not start |
+  | Snakebird, settled | 7.6 s | 6.4, 6.9 s | 11.5 s |
+  | Snakebird, the first after the other runner | 37.7 s | not run | 32.8 s |
+
+- umu's per-game fixes are not applied to a Steam game under the own build; none of the Steam games installed on
+  Fedora has one.
+- Still open: times on a quiet machine, a GOG start through gogdl since the takeover was written, a Steam game
+  past its menu and one on .NET, umu's fixes for Steam games, publishing the repository and its release.

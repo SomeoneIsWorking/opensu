@@ -174,9 +174,8 @@ struct Resolved {
 /// The runner game `gameId` launches with and why: its pin, else the player's pick (a binary not
 /// found is taken as plain Wine), else Automatic's first that can run: openSU's newest
 /// GE-Proton, Steam's newest Proton, Lutris's, system Wine, a Proton build only with a `umu-run`.
-/// openSU's own Wine build runs only when picked or pinned, and never a Steam game: fumarole's
-/// prefix is Proton's, so there the pick counts as Automatic. Nothing when none can. The one rule
-/// the launch, the test and Settings' game counts share.
+/// openSU's own Wine build runs only when picked or pinned. Nothing when none can. The one rule the
+/// launch, the test and Settings' game counts share.
 [[nodiscard]] std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId);
 
 /// `resolve`'s runner.

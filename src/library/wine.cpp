@@ -127,6 +127,11 @@ SharedSession protonSession(const Runner& runner, const fs::path& prefix, const 
     return heldSession(runner, prefix, umuRun, std::move(environment));
 }
 
+/// Takes the prefix `place` over from Proton for openSU's own build.
+bool adoptPrefix(const std::string& place, std::string& failure) {
+    return proton_prefix::adopt(place, failure);
+}
+
 /// openSU's own Wine build's session, which takes the prefix over from Proton first.
 SharedSession ownBuildSession(const Runner& runner, const fs::path& prefix) {
     SharedSession session =
@@ -136,9 +141,7 @@ SharedSession ownBuildSession(const Runner& runner, const fs::path& prefix) {
     session.start.at(2) =
         R"([ -e "$WINEPREFIX/.update-timestamp" ] || { "$0" wineboot; "${0}server" -k; }
 )" + session.start.at(2);
-    session.ready = [](const std::string& place, std::string& failure) {
-        return proton_prefix::adopt(place, failure);
-    };
+    session.ready = adoptPrefix;
     return session;
 }
 
@@ -244,10 +247,14 @@ SharedSession fumaroleSession(const Game& game, const Runner& runner, const Choi
         command.insert(command.end(), runs.begin(), runs.end());
         return command;
     };
-    return SharedSession{.key = "fumarole " + runner.wine.string(),
-                         .start = verb("start"),
-                         .stop = verb("stop"),
-                         .environment = std::move(environment)};
+    SharedSession session{.key = choice.fumarolePrefix.string(),
+                          .start = verb("start"),
+                          .stop = verb("stop"),
+                          .environment = std::move(environment)};
+    if (isOwnBuild(runner.wine)) {
+        session.ready = adoptPrefix;
+    }
+    return session;
 }
 
 /// The session `game` shares with the other games of `prefix` under `runner`, not launched yet;
@@ -495,8 +502,7 @@ fs::path pickOf(const Choice& choice, const std::string& gameId) {
 
 std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId) {
     const fs::path picked = pickOf(choice, gameId);
-    const bool steam = gameId.starts_with(key(Source::Steam) + ":");
-    if (!picked.empty() && !(steam && isOwnBuild(picked))) {
+    if (!picked.empty()) {
         const Reason reason = choice.pins.contains(gameId) ? Reason::Pinned : Reason::Picked;
         if (const auto found = std::ranges::find(choice.found, picked, &Runner::wine);
             found != choice.found.end()) {
@@ -628,6 +634,7 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string()});
         std::vector<std::string> environment;
         if (runner->proton.empty()) {
+            environment = plainEnvironment(*runner, gameId);
             lucent::info("wine", "{} runs under {} through fumarole", game.title, runner->name);
         } else {
             // umu-run starts Proton's launcher, which puts DXVK and VKD3D-Proton in place;
