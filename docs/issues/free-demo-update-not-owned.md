@@ -3,7 +3,7 @@ id: 361
 title: A free demo fails to update because the account does not own the full game
 status: open
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A free demo fails to update because the account does not own the full game
@@ -25,3 +25,6 @@ not free is refused as not owned and not free.
 Left to show, with a fumarole that has the fix: Update on the demo, or `fumarole install 1690940 --os
 windows --path <empty folder>`, logs `free licence for app 1690940: granted` and downloads. It adds
 the demo to the Steam account.
+
+2026-12-23: the fix is in the fumarole both machines run. Update on the demo is the player's to press, as it
+adds the demo to the Steam account.

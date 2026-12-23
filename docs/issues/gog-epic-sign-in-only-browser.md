@@ -3,7 +3,7 @@ id: 365
 title: Adding GOG or Epic only opens the browser; no copying a login from elsewhere
 status: open
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Adding GOG or Epic only opens the browser; no copying a login from elsewhere
@@ -36,3 +36,5 @@ An Epic session Legendary keeps here already is openSU's own, so it is used with
 - Copy from Heroic needs a Heroic signed in to a store; none was on the machines at hand.
 - Not built: GOG Galaxy (Windows and macOS only, its token in Galaxy's own store) and the Epic Games
   Launcher (`legendary auth --import`, which asks on the terminal and reads a Windows install).
+
+2026-12-23: the first step under Left needs the player, who allows the copy on Fedora's screen.

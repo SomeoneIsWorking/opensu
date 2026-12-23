@@ -3,7 +3,7 @@ id: 245
 title: A host's game with its own cover shows a blank tile on the guest
 status: open
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-23
 ---
 
 # A host's game with its own cover shows a blank tile on the guest
@@ -25,3 +25,6 @@ like a cover; the guest caches it beside the covers, sets `Game::icon` and keeps
 `lan-library.json`, so its tile draws the icon as the host's does. The Ally, after restarting on
 the change, lists Fedora's Nebula Reset with `icon` set to a cached PNG; Fedora logs
 `sharing 163 installed games, 165 covers and icons`.
+
+2026-12-23: left is one look: the Library on the Ally, or another guest, with Fedora's Nebula Reset in view,
+its tile showing the game's own icon.

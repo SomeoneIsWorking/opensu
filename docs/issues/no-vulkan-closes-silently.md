@@ -28,5 +28,5 @@ Check, with a debuggable APK: `OPENSU_NO_VULKAN=1` in `files/environment` for th
 for the second. Seen so on the tablet on 2026-12-23 (0.7.2-579) with a remote's keys: both pages show, OK and Back each
 close them, and the next start shows them again.
 
-Left: no device or emulator without Vulkan was at hand. The tablet declares Vulkan, so `findsVulkanDevice` has not run on any
-device, and the desktop's message box has not been seen.
+2026-12-23: left is one thing: an Android device or television without Vulkan 1.0.3 starts openSU and shows
+the page. The desktop's message box has not been seen either.

@@ -3,7 +3,7 @@ id: 359
 title: A copy from a paired device and a Steam install of the same game run at once
 status: open
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A copy from a paired device and a Steam install of the same game run at once
@@ -24,3 +24,6 @@ copy's own take-over (`Installs::adopt`) is not held up. Checked by `update_job`
 Left to show in the product, with a game a paired openSU holds and the account owns: Copy to this
 device on its details page (`POST /details/open` `<game id>`), then Install on the same page says it
 is being copied; cancel the copy in Downloads, Install, then Copy to this device opens Downloads.
+
+2026-12-23: what is left needs Fedora and a guest running openSU at the same time, on a game Fedora shares and
+the account owns; Fedora's openSU was in use.

@@ -3,7 +3,7 @@ id: 275
 title: Play during the Wine runner's download says no runner is installed
 status: open
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-23
 ---
 
 # Play during the Wine runner's download says no runner is installed
@@ -27,3 +27,7 @@ picked runner that is gone), and `ShellApp::startLaunch` turns that refusal, whi
 needs GE-Proton …, which is downloading; it can start once that is in") and the Downloads page,
 which lists that download's progress. Tested in `wine_test`; not yet seen in the product, since it
 needs a machine with no runner while one downloads.
+
+2026-12-23: a hidden run downloads no runner (`WineRunners` is read only there), so it cannot show this. Left
+to show, on a machine where openSU has no runner yet: press Play on a Windows game while Downloads lists
+GE-Proton; the notice names it and Downloads opens.

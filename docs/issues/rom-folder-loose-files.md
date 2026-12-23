@@ -3,7 +3,7 @@ id: 57
 title: A ROM folder with loose files shows nothing
 status: open
 created: 2026-11-06
-updated: 2026-11-11
+updated: 2026-12-23
 ---
 
 # A ROM folder with loose files shows nothing
@@ -45,3 +45,6 @@ Nintendo, Game Boy and Game Boy Advance with a game each (`c03-loose-picked.png`
 an empty folder (a `readme.txt` only) toasted the no-games message on three lines
 (`c01-empty-picked.png`), and "ROM folder removed" kept its one-line toast (`c08-removed.png`).
 Focused test: `roms` (`looseFilesArePlaced`).
+
+2026-12-23: only the tablet is left, and its cover was closed. With openSU in front there: Settings › Library
+› Add a ROM folder on a folder holding one loose .gba says it was added, and the game shows on Home.

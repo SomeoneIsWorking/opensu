@@ -4,7 +4,7 @@ title: Windows games share one Wine prefix; Steam's compatibility handling is a 
 status: open
 state_items: S038
 created: 2026-10-14
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Windows games share one Wine prefix; Steam's compatibility handling is a setting
@@ -60,3 +60,7 @@ measure on a test Steam install, never the player's:
 
 The setting would then be global with a per-game override, written only by the path proven, and
 tested against a fake Steam root and the fake DevTools Steam.
+
+2026-12-23: only Steam's `CompatToolMapping` is left. Both machines play Steam's games through fumarole, whose
+runner openSU already sets, so it matters only where Steam is set to the client; the measurements above need a
+test Steam install.

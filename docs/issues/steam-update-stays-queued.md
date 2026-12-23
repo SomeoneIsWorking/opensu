@@ -3,7 +3,7 @@ id: 368
 title: Update on a Steam game says Queued every time and nothing updates
 status: open
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Update on a Steam game says Queued every time and nothing updates
@@ -43,3 +43,6 @@ Left to show in the product, with the Steam client and a game that has an update
 `POST /updates/open` `Games/<title>`, then `GET /state` (`downloads`, `toast`): the row follows Steam's
 progress and the update leaves the list once applied; a demo with no licence ends Failed with the
 reason.
+
+2026-12-23: Fedora and the Ally both play through fumarole now, so what is left needs a machine with Steam set
+to the client, signed in, and a game there with an update waiting.

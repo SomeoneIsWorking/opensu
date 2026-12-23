@@ -1,9 +1,9 @@
 ---
 id: 199
 title: Updating a Steam game fails: DevTools listed no pages
-status: open
+status: resolved
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-23
 ---
 
 # Updating a Steam game fails: DevTools listed no pages
@@ -32,3 +32,7 @@ is taken.
 
 The user: Fedora can switch to fumarole too. Fedora's Steam integration runs through
 fumarole, as the Ally's does, so no Steam client and no DevTools port are needed there.
+
+2026-12-23: carried out. Fedora's `settings.json` has `steamKind` `fumarole`, so openSU there starts no Steam
+client and asks no DevTools; updates come from fumarole's own check. A machine that keeps the Steam client
+while another program holds port 8080 still reads nothing from it.
