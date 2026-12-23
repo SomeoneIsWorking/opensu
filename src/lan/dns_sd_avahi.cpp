@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <cstring>
 #include <future>
 #include <map>
@@ -41,6 +42,10 @@ constexpr std::int32_t ipv4 = 0;
 constexpr std::int32_t groupCollision = 3;
 constexpr std::int32_t groupFailure = 4;
 constexpr std::size_t hostNameBytes = 256;
+// Avahi gives up on a service whose answer was lost, so it is asked again, ever more rarely while
+// nothing answers.
+constexpr auto firstRetry = std::chrono::seconds{5};
+constexpr auto longestRetry = std::chrono::minutes{5};
 
 /// The TXT entries a service carries.
 std::map<std::string, std::string, std::less<>> readTxt(sd_bus_message* message) {
@@ -150,6 +155,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
             return 0;
         }
         if (member == "ItemRemove") {
+            unresolved_.erase(keyOf(interface, name));
             {
                 const std::lock_guard lock{mutex_};
                 seen_.erase(keyOf(interface, name));
@@ -160,13 +166,14 @@ class AvahiDiscovery final : public ServiceDiscovery {
             return 0;
         }
         lucent::info("lan", "Avahi lists {} on interface {}", name, interface);
-        const int code = sd_bus_call_method_async(
-            bus_.get(), nullptr, avahiName, serverPath, serverInterface, "ResolveService", resolved,
-            this, "iisssiu", interface, protocol, name, type, domain, ipv4, std::uint32_t{0});
-        if (code < 0) {
-            lucent::warn("lan", "Avahi cannot be asked where {} is: {}", name,
-                         std::strerror(-code));
-        }
+        const auto [listed, added] =
+            unresolved_.insert_or_assign(keyOf(interface, name), Listed{.interface = interface,
+                                                                        .protocol = protocol,
+                                                                        .name = name,
+                                                                        .type = type,
+                                                                        .domain = domain});
+        retryAfter_ = firstRetry;
+        ask(listed->second);
         return 0;
     }
 
@@ -175,6 +182,11 @@ class AvahiDiscovery final : public ServiceDiscovery {
             const sd_bus_error* why = sd_bus_message_get_error(reply);
             lucent::warn("lan", "one " OPENSU_DISPLAY_NAME " Avahi lists did not resolve: {}",
                          why != nullptr && why->message != nullptr ? why->message : "");
+            if (!retryAt_ && !unresolved_.empty()) {
+                retryAt_ = std::chrono::steady_clock::now() + retryAfter_;
+                retryAfter_ =
+                    std::min<std::chrono::steady_clock::duration>(retryAfter_ * 2, longestRetry);
+            }
             return 0;
         }
         std::int32_t interface = 0;
@@ -190,6 +202,7 @@ class AvahiDiscovery final : public ServiceDiscovery {
                                 &host, &addressProtocol, &address, &port) < 0) {
             return 0;
         }
+        unresolved_.erase(keyOf(interface, name));
         const auto txt = readTxt(reply);
         const auto id = txt.find("id");
         const auto shown = txt.find("name");
@@ -227,6 +240,49 @@ class AvahiDiscovery final : public ServiceDiscovery {
     }
 
   private:
+    /// A service Avahi lists, as it is asked about.
+    struct Listed {
+        std::int32_t interface;
+        std::int32_t protocol;
+        std::string name;
+        std::string type;
+        std::string domain;
+    };
+
+    void ask(const Listed& listed) {
+        const int code = sd_bus_call_method_async(
+            bus_.get(), nullptr, avahiName, serverPath, serverInterface, "ResolveService", resolved,
+            this, "iisssiu", listed.interface, listed.protocol, listed.name.c_str(),
+            listed.type.c_str(), listed.domain.c_str(), ipv4, std::uint32_t{0});
+        if (code < 0) {
+            lucent::warn("lan", "Avahi cannot be asked where {} is: {}", listed.name,
+                         std::strerror(-code));
+        }
+    }
+
+    /// Asks again about what did not resolve, once that is due.
+    void retry() {
+        if (!retryAt_ || std::chrono::steady_clock::now() < *retryAt_) {
+            return;
+        }
+        retryAt_.reset();
+        for (const auto& [key, listed] : unresolved_) {
+            ask(listed);
+        }
+    }
+
+    /// How long the worker may wait for the bus, in milliseconds; -1 for as long as it takes.
+    [[nodiscard]] int waitFor() const {
+        const int bus = host::sdbus::pollTimeout(bus_.get());
+        if (!retryAt_) {
+            return bus;
+        }
+        const auto left = std::chrono::ceil<std::chrono::milliseconds>(
+            *retryAt_ - std::chrono::steady_clock::now());
+        const int due = static_cast<int>(std::max<std::int64_t>(left.count(), 0));
+        return bus < 0 ? due : std::min(bus, due);
+    }
+
     static std::string keyOf(std::int32_t interface, const char* name) {
         return std::to_string(interface) + "/" + name;
     }
@@ -253,13 +309,13 @@ class AvahiDiscovery final : public ServiceDiscovery {
                        .events = static_cast<short>(sd_bus_get_events(bus_.get())),
                        .revents = 0},
                 pollfd{.fd = wake_, .events = POLLIN, .revents = 0}};
-            if (poll(watch.data(), watch.size(), host::sdbus::pollTimeout(bus_.get())) < 0 &&
-                errno != EINTR) {
+            if (poll(watch.data(), watch.size(), waitFor()) < 0 && errno != EINTR) {
                 lucent::warn("lan", "discovery stopped: poll failed: {}", std::strerror(errno));
                 break;
             }
             std::uint64_t woken = 0;
             static_cast<void>(::read(wake_, &woken, sizeof woken));
+            retry();
             int processed = 0;
             while ((processed = sd_bus_process(bus_.get(), nullptr)) > 0) {
             }
@@ -465,6 +521,11 @@ class AvahiDiscovery final : public ServiceDiscovery {
     Slot groupSlot_;
     std::string avahi_;
     std::string group_;
+    /// What Avahi lists and has not resolved, by interface and instance name, asked about again
+    /// at `retryAt_`, and how long the wait after that one is.
+    std::map<std::string, Listed> unresolved_;
+    std::optional<std::chrono::steady_clock::time_point> retryAt_;
+    std::chrono::steady_clock::duration retryAfter_{firstRetry};
     // Shared with every thread, under `mutex_`.
     mutable std::mutex mutex_;
     std::string name_;

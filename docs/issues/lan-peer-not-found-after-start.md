@@ -1,9 +1,9 @@
 ---
 id: 210
 title: A started openSU sometimes never finds a paired one Avahi lists
-status: open
+status: in-progress
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-23
 ---
 
 # A started openSU sometimes never finds a paired one Avahi lists
@@ -19,9 +19,18 @@ the whole time. fedora found bazzite at 19:29:08. Every earlier start that day f
 
 A paired openSU Avahi lists is found, whenever either one started.
 
-## Cause
+## First look (2026-12-03)
 
-Not traced yet. A failed `ResolveService` was logged only at debug and is never retried, so a lost
-mDNS answer would leave the peer unfound until its announcement changes; that is unproven. The log
+A failed `ResolveService` was logged only at debug and was never retried, so a lost
+mDNS answer would leave the peer unfound until its announcement changes. The log
 now says "Avahi lists <name>" for each `ItemNew` and warns when one does not resolve, so the next
 occurrence tells the two apart. Six restarts on the Ally right after found fedora each time.
+
+## Cause (2026-12-23)
+
+Traced in the logs of both machines: Avahi answered `ResolveService` with "Timeout reached" 22 times
+on Fedora and 3 times on the Ally, and `lan/dns_sd_avahi.cpp` never asked again, so that openSU
+stayed unknown until its announcement changed.
+
+Fixed: a service that did not resolve is kept and asked again after 5 seconds, then twice as long
+each time up to 5 minutes, until it resolves or Avahi says it is gone.
