@@ -16,6 +16,7 @@
 #include "brightness_control.hpp"
 #include "host/performance_sensors.hpp"
 #include "host/power_profiles.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "ring_light_settings.hpp"
 #include "ui/row_widgets.hpp"
@@ -74,6 +75,16 @@ class SystemControls final : public ui::RowActions {
     void read();
     /// Reads the sensors again, for the readings shown while their page is open.
     void readSensors();
+    /// The power profile and the sensors' reading as last read, to watch; the volume and the
+    /// brightness are their own owners' to watch.
+    [[nodiscard]] const observe::Observable<std::optional<host::PowerProfileState>>&
+    powerProfile() const noexcept {
+        return powerProfile_;
+    }
+    [[nodiscard]] const observe::Observable<std::optional<host::PerformanceReading>>&
+    reading() const noexcept {
+        return reading_;
+    }
     /// Whether this machine can change `setting` now.
     [[nodiscard]] bool offered(SystemControl setting) const;
     /// `setting`'s rows; none when it is not offered, but Volume says why it is missing.
@@ -97,9 +108,8 @@ class SystemControls final : public ui::RowActions {
     bool blocksSleep_;
     bool loginSession_;
     Hooks hooks_;
-    std::optional<int> brightnessLevel_;
-    std::optional<host::PowerProfileState> powerProfile_;
-    std::optional<host::PerformanceReading> reading_;
+    observe::Observable<std::optional<host::PowerProfileState>> powerProfile_;
+    observe::Observable<std::optional<host::PerformanceReading>> reading_;
 };
 
 } // namespace opensu::app

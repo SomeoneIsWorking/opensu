@@ -1,5 +1,7 @@
 // Brightness through the backlight: absent without a device, stepped and clamped with one.
+#include <chrono>
 #include <cstdio>
+#include <optional>
 
 #include "brightness_control.hpp"
 #include "host_fakes.hpp"
@@ -26,11 +28,31 @@ void stepsAndClamps() {
     expect(control.step(500).empty() && backlight.level == 100, "tops out at 100");
 }
 
+void aChangeMadeElsewhereIsTold() {
+    test::FakeBacklight backlight;
+    app::BrightnessControl control{&backlight};
+    int told = 0;
+    const observe::Subscription watching =
+        control.observed().subscribe([&told](const std::optional<int>&) {
+            ++told;
+        });
+    const auto start = std::chrono::steady_clock::now();
+    control.poll(start);
+    expect(told == 0, "the same level tells nobody");
+    backlight.level = 20;
+    control.poll(start + app::brightnessPollInterval / 2);
+    expect(told == 0, "not looked for before the interval");
+    control.poll(start + app::brightnessPollInterval);
+    expect(told == 1 && control.percent() == 20, "the desktop's change is told once");
+    expect(control.set(35).empty() && told == 2, "and so is openSU's own");
+}
+
 } // namespace
 
 int main() try {
     withoutABacklightThereIsNoBrightness();
     stepsAndClamps();
+    aChangeMadeElsewhereIsTold();
     std::printf("brightness_control: all checks passed\n");
     return 0;
 } catch (...) {

@@ -600,7 +600,6 @@ void SettingsController::service() {
         now - readingsRead_ >= readingsEvery) {
         readingsRead_ = now;
         system_.readSensors();
-        refresh();
     }
 }
 

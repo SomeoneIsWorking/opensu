@@ -103,8 +103,8 @@ std::vector<ui::SettingsRow> SystemControls::readingRows() const {
                                        std::move(label), std::move(note), std::move(value)));
         }
     };
-    if (reading_) {
-        const host::PerformanceReading& now = *reading_;
+    if (reading_.get()) {
+        const host::PerformanceReading& now = *reading_.get();
         rows.push_back(ui::makeHeading("Now"));
         info("power", "Power draw", "What the processor and its graphics draw together",
              with(now.packageWatts, " W"));
@@ -126,9 +126,10 @@ std::vector<ui::SettingsRow> SystemControls::readingRows() const {
             rows.clear();
         }
     }
-    if (powerProfile_ && !powerProfile_->limits.empty()) {
+    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+    if (power && !power->limits.empty()) {
         rows.push_back(ui::makeHeading("Limits"));
-        for (const host::PowerLimit& limit : powerProfile_->limits) {
+        for (const host::PowerLimit& limit : power->limits) {
             const auto text = std::ranges::find(limitTexts, limit.name, &LimitText::name);
             if (text != limitTexts.end()) {
                 info(limit.name, text->label, text->note, std::to_string(limit.watts) + " W");
@@ -139,16 +140,17 @@ std::vector<ui::SettingsRow> SystemControls::readingRows() const {
 }
 
 void SystemControls::read() {
-    brightnessLevel_ = brightness_.percent();
-    powerProfile_ = powerProfiles_ != nullptr ? powerProfiles_->read() : std::nullopt;
+    brightness_.refresh();
+    powerProfile_.set(powerProfiles_ != nullptr ? powerProfiles_->read() : std::nullopt);
     readSensors();
 }
 
 void SystemControls::readSensors() {
-    reading_ = sensors_ != nullptr ? std::optional{sensors_->read()} : std::nullopt;
+    reading_.set(sensors_ != nullptr ? std::optional{sensors_->read()} : std::nullopt);
 }
 
 bool SystemControls::offered(SystemControl setting) const {
+    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
     switch (setting) {
     case SystemControl::Volume:
         // Without a mixer its row says why.
@@ -156,15 +158,13 @@ bool SystemControls::offered(SystemControl setting) const {
     case SystemControl::Mute:
         return volume_.system().available();
     case SystemControl::Brightness:
-        return brightnessLevel_.has_value();
+        return brightness_.percent().has_value();
     case SystemControl::PowerProfile:
-        return powerProfile_ &&
-               std::ranges::find(powerProfile_->profiles, powerProfile_->profile) !=
-                   powerProfile_->profiles.end();
+        return power && std::ranges::find(power->profiles, power->profile) != power->profiles.end();
     case SystemControl::KeepAwake:
         return blocksSleep_;
     case SystemControl::Readings:
-        return reading_.has_value() || (powerProfile_ && !powerProfile_->limits.empty());
+        return reading_.get().has_value() || (power && !power->limits.empty());
     case SystemControl::InterfaceSize:
         return true;
     case SystemControl::NightLight:
@@ -196,19 +196,22 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
     case SystemControl::Mute:
         return {ui::makeToggle(muteId, "Mute", {},
                                volume_.system().state().value_or(audio::VolumeState{}).muted)};
-    case SystemControl::Brightness:
-        if (!brightnessLevel_) {
+    case SystemControl::Brightness: {
+        const std::optional<int> level = brightness_.percent();
+        if (!level) {
             return {};
         }
         return {ui::makeSlider(brightnessId, "Brightness", {},
-                               ui::SliderRange{*brightnessLevel_, 1, 100, brightnessStep})};
+                               ui::SliderRange{*level, 1, 100, brightnessStep})};
+    }
     case SystemControl::PowerProfile: {
-        if (!powerProfile_) {
+        const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+        if (!power) {
             return {};
         }
         ui::Options profiles;
-        for (const std::string& profile : powerProfile_->profiles) {
-            if (profile == powerProfile_->profile) {
+        for (const std::string& profile : power->profiles) {
+            if (profile == power->profile) {
                 profiles.chosen = profiles.labels.size();
             }
             profiles.labels.push_back(profileLabel(profile));
@@ -216,12 +219,12 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         std::vector<ui::SettingsRow> rows{
             ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
         using Helper = host::PowerProfileState::Helper;
-        if (powerProfile_->helper == Helper::Wanted) {
+        if (power->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
                                        "PowerStation sets them now. One administrator password "
                                        "lets " OPENSU_DISPLAY_NAME " set them itself",
                                        "Allow"));
-        } else if (powerProfile_->helper == Helper::Installed) {
+        } else if (power->helper == Helper::Installed) {
             rows.push_back(ui::makeRow(powerHelperId, ui::RowKind::Info, "Power limits",
                                        OPENSU_DISPLAY_NAME " sets them itself", "Installed"));
         }
@@ -266,12 +269,12 @@ void SystemControls::run(const std::string& id, int step) {
     } else if (id == powerAllowId) {
         hooks_.allowRootHelper();
     } else if (id == powerProfileId) {
-        if (powerProfiles_ == nullptr || !powerProfile_ || powerProfile_->profiles.empty()) {
+        const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+        if (powerProfiles_ == nullptr || !power || power->profiles.empty()) {
             return;
         }
-        refuse(powerProfiles_->set(
-            ui::stepped(powerProfile_->profiles, powerProfile_->profile, step)));
-        powerProfile_ = powerProfiles_->read();
+        refuse(powerProfiles_->set(ui::stepped(power->profiles, power->profile, step)));
+        powerProfile_.set(powerProfiles_->read());
     } else if (id == nightLightId) {
         const std::vector<settings::NightLightChoice> all{settings::allNightLightChoices.begin(),
                                                           settings::allNightLightChoices.end()};
@@ -294,7 +297,6 @@ void SystemControls::setLevel(const std::string& id, int level) {
         refuse(volume_.setPercent(level));
     } else if (id == brightnessId) {
         refuse(brightness_.set(level));
-        brightnessLevel_ = brightness_.percent();
     } else if (id == scaleId) {
         setInterfaceSize(preferences_, level);
         hooks_.applyLayout();

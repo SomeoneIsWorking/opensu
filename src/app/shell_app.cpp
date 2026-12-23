@@ -91,6 +91,9 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(volume_.system().observed());
     shell_.split().follow(gamePage_.facts());
     gamePage_.follow(shell_.split().asks());
+    settingsScreen_.follow(brightness_.observed());
+    settingsScreen_.follow(systemControls_.powerProfile());
+    settingsScreen_.follow(systemControls_.reading());
     // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
     shell_.shortcuts() =
         input::Shortcuts{preferences_.values().shortcuts,
@@ -3143,6 +3146,9 @@ int ShellApp::run() {
             overlay->service();
         }
         volume_.poll(std::chrono::steady_clock::now());
+        if (settingsScreen_.isOpen() || quickPanel_.isOpen()) {
+            brightness_.poll(std::chrono::steady_clock::now());
+        }
         if (screenSound_.poll(std::chrono::steady_clock::now()) && devicesScreen_.isOpen()) {
             devicesScreen_.refresh();
         }

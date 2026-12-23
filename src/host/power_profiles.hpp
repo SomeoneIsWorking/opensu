@@ -41,6 +41,8 @@ struct PowerProfileState {
     enum class Helper : std::uint8_t { Unused, Wanted, Installed } helper{Helper::Unused};
     /// The limits in force, whoever set them; one the machine does not have is left out.
     std::vector<PowerLimit> limits;
+
+    bool operator==(const PowerProfileState&) const = default;
 };
 
 class PowerProfiles {
