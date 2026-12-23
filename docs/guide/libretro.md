@@ -82,6 +82,9 @@ Every libretro core's game has, under Video:
 - **Filter**: None, Scanlines, LCD grid or CRT (a port of crt-lottes), drawn on the game's own pixel
   grid.
 - **Shader preset**: a RetroArch slang preset, which replaces Sampling and Filter.
+- **Bezel**: a PNG of the player's own around the game, from `<data>/opensu/overlays/bezels/` and its
+  folders, in place of the visual preset's frame. "Each game's own" in a folder takes the picture
+  named like the game's file, as Bezel Project packs name them.
 - **Shader resolution** (shown with a preset): Auto (the default) draws the preset at a lower
   resolution, down to half, only while the GPU cannot finish a frame in time, and at full
   resolution again once it can; a PC that keeps up never changes. Full always draws it at the
