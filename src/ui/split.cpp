@@ -21,26 +21,21 @@ using Kind = HomeStyle::Press::Kind;
 using gpu2d::ui::Direction;
 
 // Lengths in the layout's units, as drawn at 1280 x 800.
-constexpr float headerSize = 20.0f;
-constexpr float countSize = 14.0f;
-constexpr float headerMark = 22.0f;
+constexpr float headerSize = 26.0f;
+constexpr float countSize = 18.0f;
+constexpr float headerMark = 26.0f;
 constexpr float headerGap = 10.0f;
-constexpr float headerAngle = 18.0f;
+constexpr float headerAngle = 22.0f;
 constexpr float headerReach = 9.0f;
-constexpr float headerPill = 34.0f;
+constexpr float headerPill = 38.0f;
 constexpr float rowRadius = 9.0f;
 constexpr float letterX = 8.0f;
-constexpr float letterSize = 12.0f;
-constexpr float thumbX = 32.0f;
-constexpr float thumbWidth = 22.0f;
-constexpr float thumbHeight = 26.0f;
 constexpr float thumbRadius = 4.0f;
-/// A thumb's picture is decoded to fit in this, which a cover of any usual shape fills it from.
-constexpr float thumbDecoded = 40.0f;
-constexpr float nameX = 64.0f;
-constexpr float nameEnd = 10.0f;
-constexpr float nameSize = 15.0f;
-constexpr float placeMark = 20.0f;
+/// A thumb's picture is decoded to fit in this many of its heights, which a cover of any usual
+/// shape fills it from.
+constexpr float thumbDecoded = 1.5f;
+/// A place's mark in the thumb's height.
+constexpr float placeMark = 0.77f;
 constexpr float statusSize = 15.0f;
 constexpr float statusBattery = 26.0f;
 constexpr float statusGap = 12.0f;
@@ -258,6 +253,7 @@ void Split::relayout() {
                            .top = frame_.safeTop,
                            .right = frame_.rightInset,
                            .bottom = frame_.safeBottom,
+                           .rowText = frame_.rowText,
                            .touching = touch_.touching}};
     ground_.setPlaces({.art = Rect{0.0f, 0.0f, static_cast<float>(frame_.width),
                                    static_cast<float>(frame_.height)},
@@ -751,7 +747,7 @@ double Split::seconds() const noexcept {
 }
 
 int Split::thumbSide() const noexcept {
-    return static_cast<int>(std::lround(thumbDecoded * layout_.unit()));
+    return static_cast<int>(std::lround(thumbDecoded * layout_.thumb(layout_.rows()).height));
 }
 
 void Split::wantThumbs() {
@@ -1018,7 +1014,7 @@ void Split::paintRow(Canvas& canvas, const Rect& row, bool focused, bool chosen,
 
 void Split::paintNames(Canvas& canvas, float alpha) const {
     const float unit = layout_.unit();
-    const float size = nameSize * unit;
+    const float size = layout_.rowText();
     const SlotRange seen = layout_.inView(tiles().size(), scroll_.value());
     const auto top = static_cast<std::size_t>(std::ceil(scroll_.value()));
     for (std::size_t index = seen.first; index < seen.last; ++index) {
@@ -1035,18 +1031,15 @@ void Split::paintNames(Canvas& canvas, float alpha) const {
         if (index < letters_.size() && !letters_[index].empty() &&
             (index == top || index == 0 || letters_[index - 1] != letters_[index])) {
             wordsAt(canvas, text_, letters_[index], Point{row.x + letterX * unit, middle},
-                    letterSize * unit, withAlpha(focused ? white : rowInk, alpha * faint));
+                    layout_.rowSmallText(), withAlpha(focused ? white : rowInk, alpha * faint));
         }
-        const Rect thumb{row.x + thumbX * unit, middle - thumbHeight * 0.5f * unit,
-                         thumbWidth * unit, thumbHeight * unit};
-        paintThumb(canvas, tile, thumb, alpha);
+        paintThumb(canvas, tile, layout_.thumb(row), alpha);
         const auto* game = std::get_if<library::Game>(&tile.item);
         const bool absent =
             game != nullptr && !game->installed && game->source != library::Source::Remote;
-        const float x = row.x + nameX * unit;
+        const float x = layout_.nameLeft(row);
         const std::string& name = game != nullptr ? game->title : tile.title;
-        wordsAt(canvas, text_,
-                gpu2d::ui::fitted(text_, name, row.right() - nameEnd * unit - x, size),
+        wordsAt(canvas, text_, gpu2d::ui::fitted(text_, name, layout_.nameRight(row) - x, size),
                 Point{x, middle}, size,
                 withAlpha(index == focus_ ? white : rowInk,
                           alpha * (absent && index != focus_ ? absentShare : 1.0f)));
@@ -1057,7 +1050,7 @@ void Split::paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, float 
     const float unit = layout_.unit();
     if (!std::holds_alternative<library::Game>(tile.item)) {
         paintPlaceMark(canvas, {icons_, consoleArt_}, markOf(tile),
-                       Point{box.centreX(), box.centreY()}, placeMark * unit,
+                       Point{box.centreX(), box.centreY()}, placeMark * box.height,
                        withAlpha(white, alpha));
         return;
     }
@@ -1074,22 +1067,22 @@ void Split::paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, float 
 
 void Split::paintPlaces(Canvas& canvas, float alpha) const {
     const float unit = layout_.unit();
-    const float size = nameSize * unit;
-    const float small = letterSize * unit;
+    const float size = layout_.rowText();
+    const float small = layout_.rowSmallText();
     const SlotRange seen = layout_.inView(listed_.size(), placesScroll_.value());
     for (std::size_t index = seen.first; index < seen.last; ++index) {
         const HomePlace& place = listed_[index];
         const Rect row = layout_.row(index, placesScroll_.value());
         paintRow(canvas, row, index == place_, place.id == placeShown_, alpha);
         const Colour ink = withAlpha(index == place_ ? white : rowInk, alpha);
-        paintPlaceMark(canvas, {icons_, consoleArt_}, place,
-                       Point{row.x + (thumbX + thumbWidth * 0.5f) * unit, row.centreY()},
-                       placeMark * unit, ink);
-        const float end = row.right() - nameEnd * unit;
+        const Rect mark = layout_.thumb(row);
+        paintPlaceMark(canvas, {icons_, consoleArt_}, place, Point{mark.centreX(), mark.centreY()},
+                       placeMark * mark.height, ink);
+        const float end = layout_.nameRight(row);
         const float count = text_.measure(place.count, small);
         wordsAt(canvas, text_, place.count, Point{end - count, row.centreY()}, small,
                 withAlpha(ink, faint));
-        const float x = row.x + nameX * unit;
+        const float x = layout_.nameLeft(row);
         wordsAt(canvas, text_,
                 gpu2d::ui::fitted(text_, place.label, end - count - headerGap * unit - x, size),
                 Point{x, row.centreY()}, size, ink);

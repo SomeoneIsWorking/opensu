@@ -65,7 +65,11 @@ struct Rig {
 
     explicit Rig(int width = 1280, int height = 800) {
         style.follow(facts);
-        style.setFrame({.width = width, .height = height, .dp = 1.5f, .flingSeconds = 0.3f});
+        style.setFrame({.width = width,
+                        .height = height,
+                        .dp = 1.5f,
+                        .flingSeconds = 0.3f,
+                        .rowText = 23.25f});
         style.setTabs({{.tab = {Section::Home}, .label = "Home"},
                        {.tab = {Section::Library}, .label = "Library"}});
         style.setPlaces(places());
@@ -130,7 +134,7 @@ void aLetterAtATime() {
     ui::HomeStyle::Places recent = places();
     recent.byName = false;
     rig.style.setPlaces(recent);
-    expect(rig.style.leap(-1) && rig.style.focusIndex() == 1, "a screenful in another order");
+    expect(rig.style.leap(-1) && rig.style.focusIndex() == 5, "a screenful in another order");
 }
 
 void leftShowsThePlaces() {

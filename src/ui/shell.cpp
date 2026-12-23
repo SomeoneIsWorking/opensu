@@ -165,7 +165,8 @@ void Shell::frameGrid() {
                                      .safeBottom = safe_.bottom,
                                      .slop = theme.px(theme.spacing.touchSlop),
                                      .flingSeconds = theme.motion.fling / 1000.0f,
-                                     .fingerDp = fingerDp(density)});
+                                     .fingerDp = fingerDp(density),
+                                     .rowText = theme.px(theme.type.body)});
 }
 
 void Shell::setSize(int width, int height) {

@@ -8,13 +8,21 @@ namespace {
 
 // The drawing's lengths at 1280 x 800, where a dp is one and a half of its pixels.
 constexpr float unitsPerDp = 1.5f;
-constexpr float listWidth = 340.0f;
+constexpr float listWidth = 400.0f;
 constexpr float headerInset = 22.0f;
 constexpr float headerTop = 9.0f;
 constexpr float headerHeight = 44.0f;
 constexpr float rowsTop = 62.0f;
 constexpr float rowInset = 12.0f;
-constexpr float rowPitch = 35.0f;
+/// What a row is higher than its text, and its small cover.
+constexpr float rowRoom = 20.0f;
+constexpr float thumbRoom = 11.0f;
+constexpr float thumbShape = 22.0f / 26.0f;
+constexpr float thumbGap = 10.0f;
+constexpr float nameEnd = 10.0f;
+/// The room before the small cover for a letter, and the letter's size, in the names' size.
+constexpr float letterRoom = 1.55f;
+constexpr float smallShare = 0.8f;
 constexpr float touchPitch = 50.0f;
 constexpr float rowGap = 2.0f;
 constexpr float statusInset = 24.0f;
@@ -37,7 +45,7 @@ constexpr float versionsDrop = 439.0f;
 constexpr float pageFoot = 55.0f;
 /// The least art over the cover.
 constexpr float leastArt = 62.0f;
-constexpr float besideWidth = 990.0f;
+constexpr float besideWidth = 1050.0f;
 
 // The page over the list, on a tall window.
 constexpr float tallMargin = 24.0f;
@@ -54,7 +62,7 @@ constexpr float tallFoot = 20.0f;
 constexpr float fourAcross = 620.0f;
 constexpr float overWidth = 560.0f;
 /// The page and nine rows.
-constexpr float overHeight = 970.0f;
+constexpr float overHeight = 1035.0f;
 
 } // namespace
 
@@ -62,10 +70,11 @@ SplitLayout::SplitLayout(const Input& input) : tall_{input.height > input.width}
     const float width = std::max(input.width - input.left - input.right, 1.0f);
     const float height = std::max(input.height - input.top - input.bottom, 1.0f);
     const float leastHeight = leastArt + versionsDrop + chipHeight + pageFoot;
-    unit_ =
-        std::min({std::max(input.dp, 0.01f) / unitsPerDp, width / (tall_ ? overWidth : besideWidth),
-                  height / (tall_ ? overHeight : leastHeight)});
-    pitch_ = (input.touching ? touchPitch : rowPitch) * unit_;
+    const float dp = std::max(input.dp, 0.01f);
+    unit_ = std::min({dp / unitsPerDp, width / (tall_ ? overWidth : besideWidth),
+                      height / (tall_ ? overHeight : leastHeight)});
+    rowText_ = input.rowText * unit_ * unitsPerDp / dp;
+    pitch_ = std::max(rowText_ + rowRoom * unit_, input.touching ? touchPitch * unit_ : 0.0f);
     rowHeight_ = pitch_ - rowGap * unit_;
     statusRight_ = input.width - input.right - statusInset * unit_;
     statusY_ = input.top + statusMiddle * unit_;
@@ -133,6 +142,24 @@ void SplitLayout::placeOver(const Input& input) {
 Rect SplitLayout::row(std::size_t index, float scroll) const noexcept {
     return Rect{rows_.x, rows_.y + (static_cast<float>(index) - scroll) * pitch_, rows_.width,
                 rowHeight_};
+}
+
+float SplitLayout::rowSmallText() const noexcept {
+    return rowText_ * smallShare;
+}
+
+Rect SplitLayout::thumb(const Rect& row) const noexcept {
+    const float height = rowText_ + thumbRoom * unit_;
+    return Rect{row.x + rowText_ * letterRoom, row.centreY() - height * 0.5f, height * thumbShape,
+                height};
+}
+
+float SplitLayout::nameLeft(const Rect& row) const noexcept {
+    return thumb(row).right() + thumbGap * unit_;
+}
+
+float SplitLayout::nameRight(const Rect& row) const noexcept {
+    return row.right() - nameEnd * unit_;
 }
 
 std::size_t SplitLayout::rowsInView() const noexcept {

@@ -211,8 +211,11 @@ The drawing's parts, all of them, and where real content made it differ:
   a screenful. Home keeps its own order and has no letters.
 - The places (Home, Library, folders, consoles, stores, Settings) take the list's stead, by Left or A on
   the place's name, which the drawing does not say. An angle to the left before that name shows it.
+- The names and places have the size of a Settings row's label, from the theme, where the drawing has them
+  a third smaller, too small on a 7 inch screen. The rows, their small covers and letters follow it, so 17
+  names show at 1280 x 800 in place of 21; the list is 400 wide in place of 340, and its heading is larger.
 - Over a game's picture the clock and battery stand on a little shade, since bright art hid them.
-- A tall window has the page over the list. A finger gets rows 50 apart in place of 35, three lines before
+- A tall window has the page over the list. A finger gets rows at least 50 apart, three lines before
   the place's name, Back and the sort.
 
 ## The style picker
@@ -266,3 +269,4 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
   buttons, a pointer and a finger, the volume display and the Guide menu over it. Put right there: nothing
   showed how the places are reached; the clock was lost on bright art; a card without a cover showed its
   shadow through; the first version's note was cut by a rounding. That last one is not looked at again yet.
+- 2026-12-23: Split's names are as large as Settings' rows, with tests. Not built or looked at yet.

@@ -50,6 +50,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         float slop{};
         float flingSeconds{};
         float fingerDp{1.0f};
+        /// The size of a settings row's label in pixels, which a list of names has too.
+        float rowText{};
     };
 
     /// What the status in the top corner says.

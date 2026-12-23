@@ -22,6 +22,9 @@ class SplitLayout {
         float top{};
         float right{};
         float bottom{};
+        /// The size of a row's name in pixels, less where the window has no room for the whole at
+        /// `dp`.
+        float rowText{};
         /// Rows far enough apart for a finger.
         bool touching{false};
     };
@@ -59,6 +62,15 @@ class SplitLayout {
         return pitch_;
     }
     [[nodiscard]] Rect row(std::size_t index, float scroll) const noexcept;
+    /// The size of a row's name, and of its letter or count.
+    [[nodiscard]] float rowText() const noexcept {
+        return rowText_;
+    }
+    [[nodiscard]] float rowSmallText() const noexcept;
+    /// The small cover or mark in `row`, and where its name starts and the row's words end.
+    [[nodiscard]] Rect thumb(const Rect& row) const noexcept;
+    [[nodiscard]] float nameLeft(const Rect& row) const noexcept;
+    [[nodiscard]] float nameRight(const Rect& row) const noexcept;
     /// How many rows are whole in view.
     [[nodiscard]] std::size_t rowsInView() const noexcept;
     [[nodiscard]] float mostScroll(std::size_t count) const noexcept;
@@ -125,6 +137,7 @@ class SplitLayout {
     Rect rows_;
     float pitch_{1.0f};
     float rowHeight_{1.0f};
+    float rowText_{1.0f};
     Rect art_;
     Rect cover_;
     float wordsLeft_{};
