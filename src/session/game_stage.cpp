@@ -5,6 +5,7 @@
 #include <format>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -52,6 +53,16 @@ std::vector<std::string> stageArgs(const display::Output& output, const std::str
     args.push_back(report.string());
     args.push_back(std::to_string(launch::ownProcessId()));
     return args;
+}
+
+/// A connection to `stage` that asks nothing of it; null when it is gone already.
+std::unique_ptr<WaylandLink> watch(const GameDisplay& stage) {
+    try {
+        return std::make_unique<WaylandLink>(stage.waylandDisplay, "to see the stage end", 0);
+    } catch (const std::runtime_error& gone) {
+        lucent::warn("stage", "the stage ended as it came up: {}", gone.what());
+        return nullptr;
+    }
 }
 
 } // namespace
@@ -142,7 +153,11 @@ GameStage::GameStage(Options options)
 
 std::optional<GameDisplay> GameStage::display() const {
     const std::scoped_lock lock{mutex_};
-    return display_;
+    if (!display_) {
+        return std::nullopt;
+    }
+    watched_->dispatch();
+    return watched_->lost() ? std::nullopt : display_;
 }
 
 display::GameDisplaySource GameStage::source() const {
@@ -174,6 +189,25 @@ void GameStage::keep(const std::stop_token& stop) {
     }
 }
 
+bool GameStage::takeReport() {
+    std::optional<GameDisplay> display = readStageReport(report_);
+    if (!display) {
+        return false;
+    }
+    std::unique_ptr<WaylandLink> watched = watch(*display);
+    if (!watched) {
+        return false;
+    }
+    display->run = ++runs_;
+    lucent::info("stage", "the stage is up: DISPLAY={} WAYLAND_DISPLAY={} LIBEI_SOCKET={}",
+                 display->x11Display, display->waylandDisplay, display->eiSocket);
+    const std::scoped_lock lock{mutex_};
+    display_ = std::move(display);
+    watched_ = std::move(watched);
+    reported_.notify_all();
+    return true;
+}
+
 bool GameStage::runOnce(const std::stop_token& stop) {
     std::error_code ec;
     fs::remove(report_, ec);
@@ -198,18 +232,7 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     bool reported = false;
     // The stage is its Gamescope: the keeper can outlive one that crashed.
     while (!stop.stop_requested() && stage.startedRunning()) {
-        if (!reported) {
-            if (std::optional<GameDisplay> display = readStageReport(report_)) {
-                reported = true;
-                display->run = ++runs_;
-                lucent::info("stage",
-                             "the stage is up: DISPLAY={} WAYLAND_DISPLAY={} LIBEI_SOCKET={}",
-                             display->x11Display, display->waylandDisplay, display->eiSocket);
-                const std::scoped_lock lock{mutex_};
-                display_ = std::move(display);
-                reported_.notify_all();
-            }
-        }
+        reported = reported || takeReport();
         std::unique_lock lock{mutex_};
         wake_.wait_for(lock, stop, poll, [] {
             return false;
@@ -218,6 +241,7 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     {
         const std::scoped_lock lock{mutex_};
         display_.reset();
+        watched_.reset();
     }
     stage.stop();
     fs::remove(report_, ec);

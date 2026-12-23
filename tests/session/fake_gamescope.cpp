@@ -1,15 +1,19 @@
 #include "fake_gamescope.hpp"
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 #include <libeis.h>
 #include <poll.h>
+#include <signal.h>
+#include <sys/signalfd.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <wayland-server-core.h>
@@ -54,6 +58,11 @@ class FakeGamescope {
     }
 
     int run(std::span<char* const> child) {
+        sigset_t term;
+        sigemptyset(&term);
+        sigaddset(&term, SIGTERM);
+        sigprocmask(SIG_BLOCK, &term, nullptr);
+        const int ends = signalfd(-1, &term, SFD_CLOEXEC);
         pid_t running = -1;
         if (!child.empty()) {
             const std::string x11 = ":" + std::to_string(90 + number_);
@@ -62,6 +71,7 @@ class FakeGamescope {
             setenv("LIBEI_SOCKET", (name() + "-ei").c_str(), 1);
             running = fork();
             if (running == 0) {
+                sigprocmask(SIG_UNBLOCK, &term, nullptr);
                 std::vector<char*> args{child.begin(), child.end()};
                 args.push_back(nullptr);
                 execv(args.front(), args.data());
@@ -70,11 +80,18 @@ class FakeGamescope {
         }
         std::ofstream{fakeUp(number_)} << getpid() << '\n';
         wl_event_loop* loop = wl_display_get_event_loop(wayland_);
-        std::array<pollfd, 2> ready{pollfd{wl_event_loop_get_fd(loop), POLLIN, 0},
-                                    pollfd{eis_get_fd(eis_), POLLIN, 0}};
+        std::array<pollfd, 3> ready{pollfd{wl_event_loop_get_fd(loop), POLLIN, 0},
+                                    pollfd{eis_get_fd(eis_), POLLIN, 0}, pollfd{ends, POLLIN, 0}};
         while (running < 0 || waitpid(running, nullptr, WNOHANG) == 0) {
             wl_display_flush_clients(wayland_);
             ::poll(ready.data(), ready.size(), 100);
+            if (ready[2].revents != 0) {
+                eis_unref(eis_);
+                wl_display_destroy_clients(wayland_);
+                wl_display_destroy(wayland_);
+                std::this_thread::sleep_for(std::chrono::seconds{1});
+                return 0;
+            }
             wl_event_loop_dispatch(loop, 0);
             takeInput();
         }
@@ -195,6 +212,10 @@ std::filesystem::path fakeKeys(unsigned number) {
 
 std::filesystem::path fakeProperties(unsigned number) {
     return runtimeFile("properties-", number);
+}
+
+std::filesystem::path fakeSocket(unsigned number) {
+    return runtimeFile("gamescope-", number);
 }
 
 int runFakeGamescope(std::span<char* const> child) {

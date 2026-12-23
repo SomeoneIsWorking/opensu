@@ -5,6 +5,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <stop_token>
@@ -16,6 +17,7 @@
 #include "launch/containment.hpp"
 #include "launch/process_id.hpp"
 #include "restart_budget.hpp"
+#include "wayland_link.hpp"
 
 namespace opensu::session {
 
@@ -64,6 +66,8 @@ class GameStage {
     ~GameStage() = default;
 
     /// The stage's display once its keeper has reported it; nothing while it starts or is down.
+    /// Nothing either from the moment its Gamescope lets go of its connections, which is before
+    /// another could take its names and some time before it has ended.
     [[nodiscard]] std::optional<GameDisplay> display() const;
 
     /// `display()` for whoever connects to the stage or starts a program on it. Outlived by this.
@@ -76,6 +80,8 @@ class GameStage {
     void keep(const std::stop_token& stop);
     /// Runs one Gamescope until it ends or `stop`; false when it could not start.
     bool runOnce(const std::stop_token& stop);
+    /// Takes the display the keeper reported and watches it; false until it is there.
+    bool takeReport();
 
     Options options_;
     std::filesystem::path report_;
@@ -83,6 +89,8 @@ class GameStage {
     std::condition_variable_any wake_;
     std::condition_variable reported_;
     std::optional<GameDisplay> display_;
+    /// A connection to the stage that is only watched for its end; set with `display_`.
+    std::unique_ptr<WaylandLink> watched_;
     /// How often a stage came up; the keeper's thread only.
     unsigned runs_{0};
     /// Last, so it stops the stage and everything in it before the rest goes.

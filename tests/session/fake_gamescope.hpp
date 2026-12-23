@@ -23,9 +23,12 @@ std::filesystem::path fakeUp(unsigned number);
 std::filesystem::path fakeClients(unsigned number);
 std::filesystem::path fakeKeys(unsigned number);
 std::filesystem::path fakeProperties(unsigned number);
+/// Its Wayland socket, there while it has its name.
+std::filesystem::path fakeSocket(unsigned number);
 
 /// Runs the fake with `child` as its program, none when empty, until it is killed or the child
-/// ends.
+/// ends. On SIGTERM it lets go of its name and sockets at once and goes on ending for a second, as
+/// Gamescope does while it frees its GPU.
 int runFakeGamescope(std::span<char* const> child);
 
 /// The names the fake gave its child, from the environment.

@@ -247,19 +247,23 @@ int followsTheStage(const std::string& self) {
     expect(settings.reaches(0, "GAMESCOPE_FRAMEGEN=1"), "the stage generates frames");
     const std::vector<std::string> told = lastingSettings(slurp(opensu::test::fakeProperties(0)));
 
-    expect(kill(upPid(0), SIGKILL) == 0, "the stage is ended");
-    expect(waitUntil([&] {
-               return !stage.display();
-           }),
-           "an ended stage has no names");
     fs::remove(opensu::test::fakeClients(0));
     fs::remove(opensu::test::fakeKeys(0));
     fs::remove(opensu::test::fakeProperties(0));
+    const pid_t ending = upPid(0);
     const OtherGamescope other{self};
+    expect(kill(ending, SIGTERM) == 0, "the stage is ended");
     expect(waitUntil([&] {
                return upPid(0) == other.pid();
            }),
            "another Gamescope takes the old name");
+    expect(kill(ending, 0) == 0, "while the stage's is still ending");
+    static_cast<void>(windows.focused());
+    settings.turn();
+    expect(!fs::exists(opensu::test::fakeClients(0)) &&
+               !fs::exists(opensu::test::fakeProperties(0)),
+           "a lost connection is not opened to it");
+    expect(!stage.display(), "a stage whose Gamescope let go of its name has no names");
 
     // Longer than a lost connection waits before it is tried again.
     static_cast<void>(waitUntil(
@@ -325,6 +329,9 @@ int main(int argc, char** argv) try {
         return beTheStage(args);
     }
     if (role == otherRole) {
+        static_cast<void>(waitUntil([] {
+            return !fs::exists(opensu::test::fakeSocket(0));
+        }));
         return opensu::test::runFakeGamescope({});
     }
     if (role == "--stage-keeper" && argc > 3) {
