@@ -78,7 +78,8 @@ enum class TouchShow : std::uint8_t {
     Never,
 };
 
-/// Art drawn around the picture: an RGBA image and where in its pixels the picture stands.
+/// Art drawn around the picture: an RGBA image and where in its pixels the picture stands; no width
+/// and height for the image's own transparent hole.
 struct FrameArt {
     std::filesystem::path image;
     std::uint32_t x{0};
@@ -214,6 +215,10 @@ inline constexpr std::array<ChoiceKey, 7> videoKeys{{
 /// The shader preset: a `.slangp` path relative to the shader pack, or "" for none at this layer.
 inline constexpr std::string_view shaderKey = "video.shader";
 inline constexpr std::string_view shaderLabel = "Shader preset";
+/// An overlay around the game's picture: its path in the overlay folder (`app::bezelFor`), "" for
+/// none.
+inline constexpr std::string_view bezelKey = "video.bezel";
+inline constexpr std::string_view bezelLabel = "Bezel";
 
 inline constexpr std::array<ChoiceText, 3> presetChoices{{
     {"none", "None"},

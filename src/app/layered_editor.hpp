@@ -7,7 +7,7 @@
 // row sets that game alone (`GameValueSheet`), and Defaults for other games opens the editor on
 // the levels under it. Frame generation and resolution and upscaling
 // open on a one-line summary. As a page it fills the screen (Settings, a game's details); as a
-// panel it stands at the right over the running game. The shader preset opens `ShaderPresetScreen`,
+// panel it stands at the right over the running game. The shader preset opens `PathPickerScreen`,
 // the pack's folders in the same presentation.
 #pragma once
 
@@ -161,13 +161,14 @@ class LayeredEditor final : public gpu2d::ui::Screen {
     std::string group_;
 };
 
-/// The shader pack's folders for one scope's Shader preset: "Use … from …" and None at its top,
-/// then each folder's subfolders and presets. A pick keeps it and closes the picker.
-class ShaderPresetScreen final : public gpu2d::ui::Screen {
+/// The files one scope's Shader preset or Bezel picks from, by folder: "Use … from …" and None at
+/// its top, then each folder's subfolders and files, and for overlays a folder's picture named like
+/// the game. A pick keeps it and closes the picker.
+class PathPickerScreen final : public gpu2d::ui::Screen {
   public:
-    ShaderPresetScreen(LayeredSettings& settings, gpu2d::ui::Navigator& navigator,
-                       const ui::Chrome& chrome, EditorContext context, settings::Layer scope,
-                       EditorLook look);
+    PathPickerScreen(LayeredSettings& settings, gpu2d::ui::Navigator& navigator,
+                     const ui::Chrome& chrome, EditorContext context, settings::Layer scope,
+                     EditorLook look, std::string key);
 
     [[nodiscard]] std::string title() const override;
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
@@ -182,6 +183,9 @@ class ShaderPresetScreen final : public gpu2d::ui::Screen {
 
   private:
     gpu2d::ui::ModelRevision<settings::SettingLayers> seen_;
+    [[nodiscard]] bool bezels() const;
+    /// The top's rows: the value above, None, and what to do when there are no files.
+    void addTop(gpu2d::ui::Column& rows, const std::string* own);
     void pick(const std::string* value);
     /// Shows `folder`, its first row focused.
     void open(const std::string& folder);
@@ -192,6 +196,7 @@ class ShaderPresetScreen final : public gpu2d::ui::Screen {
     EditorContext context_;
     settings::Layer scope_;
     EditorLook look_;
+    std::string key_;
     std::vector<library::roms::ShaderPreset> presets_;
     /// The open folder's path in the pack, "" for its top.
     std::string folder_;

@@ -116,8 +116,8 @@ bool parseArt(const nlohmann::json& found, std::string_view key, std::optional<F
                         std::ranges::all_of(*picture, [](const nlohmann::json& side) {
                             return side.is_number_unsigned();
                         });
-    if (!shaped || (*picture)[2].get<std::uint32_t>() == 0 ||
-        (*picture)[3].get<std::uint32_t>() == 0) {
+    if (!shaped ||
+        ((*picture)[2].get<std::uint32_t>() == 0) != ((*picture)[3].get<std::uint32_t>() == 0)) {
         error = found.dump() + " is not a " + std::string{key};
         return false;
     }
@@ -269,6 +269,13 @@ void declareVideo(Schema& schema) {
         return !applies(shaderKey).empty();
     };
     schema.add(std::move(resolution));
+    Setting bezel;
+    bezel.key = std::string{bezelKey};
+    bezel.label = std::string{bezelLabel};
+    bezel.help = "A picture of yours around the game's; it replaces the visual preset's frame";
+    bezel.section = section;
+    bezel.type = SettingType::Path;
+    schema.add(std::move(bezel));
     const std::string controls{controlsSection};
     schema.add(choiceSetting(touchShowKey(),
                              "Dynamic hides them while a controller plays and shows them again at "

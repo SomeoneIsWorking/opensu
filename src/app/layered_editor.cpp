@@ -6,6 +6,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "bezel_folder.hpp"
 #include "game_value_sheet.hpp"
 #include "library/text_fold.hpp"
 #include "lucent/text.h"
@@ -432,8 +433,8 @@ void LayeredEditor::change(const std::string& key) {
         navigator_.push(std::make_unique<SettingSheet>(settings_, navigator_, chrome_, context_,
                                                        look_, key, setting.label));
     } else if (setting.type == SettingType::Path) {
-        navigator_.push(std::make_unique<ShaderPresetScreen>(settings_, navigator_, chrome_,
-                                                             context_, scope(), look_));
+        navigator_.push(std::make_unique<PathPickerScreen>(settings_, navigator_, chrome_, context_,
+                                                           scope(), look_, key));
     } else {
         navigator_.push(
             std::make_unique<GameValueSheet>(settings_, chrome_, context_, key, setting.label));
@@ -463,15 +464,19 @@ bool LayeredEditor::act(tk::Action action, tk::ActContext& /*context*/) {
     return pages_.search(title());
 }
 
-ShaderPresetScreen::ShaderPresetScreen(LayeredSettings& settings, tk::Navigator& navigator,
-                                       const ui::Chrome& chrome, EditorContext context, Layer scope,
-                                       EditorLook look)
+PathPickerScreen::PathPickerScreen(LayeredSettings& settings, tk::Navigator& navigator,
+                                   const ui::Chrome& chrome, EditorContext context, Layer scope,
+                                   EditorLook look, std::string key)
     : Screen{"shader-presets", {}}, settings_{settings}, navigator_{navigator}, chrome_{chrome},
-      context_{std::move(context)}, scope_{std::move(scope)}, look_{look},
-      presets_{settings_.shaders().presets()} {
+      context_{std::move(context)}, scope_{std::move(scope)}, look_{look}, key_{std::move(key)},
+      presets_{bezels() ? bezelsIn(bezelRoot(settings_.looks())) : settings_.shaders().presets()} {
 }
 
-void ShaderPresetScreen::open(const std::string& folder) {
+bool PathPickerScreen::bezels() const {
+    return key_ == settings::bezelKey;
+}
+
+void PathPickerScreen::open(const std::string& folder) {
     folder_ = folder;
     const PresetFolder shown = presetFolder(presets_, folder_);
     if (!shown.folders.empty()) {
@@ -481,28 +486,64 @@ void ShaderPresetScreen::open(const std::string& folder) {
     }
 }
 
-std::string ShaderPresetScreen::title() const {
-    return folder_.empty() ? std::string{"Shader preset"}
-                           : "Shader preset › " + presetCrumbs(folder_);
+std::string PathPickerScreen::title() const {
+    const std::string name{bezels() ? settings::bezelLabel : settings::shaderLabel};
+    return folder_.empty() ? name : name + " › " + presetCrumbs(folder_);
 }
 
-void ShaderPresetScreen::pick(const std::string* value) {
+void PathPickerScreen::pick(const std::string* value) {
     if (value == nullptr) {
-        settings_.remove(scope_, std::string{settings::shaderKey});
+        settings_.remove(scope_, key_);
     } else {
-        settings_.set(context_, scope_, std::string{settings::shaderKey}, *value);
+        settings_.set(context_, scope_, key_, *value);
     }
     close();
 }
 
-std::optional<std::uint64_t> ShaderPresetScreen::revision() const {
+std::optional<std::uint64_t> PathPickerScreen::revision() const {
     gpu2d::Fingerprint out;
     out.add(seen_(settings_.layersOf()));
     chrome_.print(out);
     return out.value();
 }
 
-std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {
+void PathPickerScreen::addTop(tk::Column& rows, const std::string* own) {
+    const settings::Resolved inherited =
+        scope_.kind == Layer::Kind::Global
+            ? settings::Resolved{}
+            : settings_.layersOf().inherited(context_.keys, scope_, key_, std::string{});
+    rows.add<tk::Item>("inherit",
+                       tk::Item::Text{inherited.from
+                                          ? "Use " + presetLabel(inherited.value) + " from " +
+                                                settings_.scopeName(*inherited.from)
+                                          : "Use the default: None",
+                                      (bezels() ? "Removes the bezel set for "
+                                                : "Removes the preset set for ") +
+                                          phrased(settings_, scope_)})
+        .mark(own == nullptr)
+        .onPress([this] {
+            pick(nullptr);
+        });
+    rows.add<tk::Item>("none",
+                       tk::Item::Text{"None", bezels() ? "The visual preset's frame, if it has one"
+                                                       : "No preset, so Sampling and Filter apply"})
+        .mark(own != nullptr && own->empty())
+        .onPress([this] {
+            const std::string none;
+            pick(&none);
+        });
+    if (presets_.empty()) {
+        rows.add<tk::Item>(
+            "missing", bezels() ? tk::Item::Text{"No overlays here",
+                                                 "Put PNG overlays, or a Bezel Project pack, in " +
+                                                     bezelRoot(settings_.looks()).string()}
+                                : tk::Item::Text{"No presets downloaded",
+                                                 "Download Shader presets in Settings › "
+                                                 "Emulators"});
+    }
+}
+
+std::unique_ptr<tk::Widget> PathPickerScreen::build(const tk::Theme& theme) {
     EditorFrame frame = editorFrame(look_, theme, chrome_);
     frame.head->add<tk::Label>(title(), tk::TextRole::Title, look_ == EditorLook::Page);
     frame.head->add<tk::Label>("For " + phrased(settings_, scope_), tk::TextRole::Caption);
@@ -510,46 +551,33 @@ std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {
     list.grow();
     tk::Column& rows = list.rows();
     const settings::SettingLayers& layers = settings_.layersOf();
-    const std::string* own = layers.at(scope_, settings::shaderKey);
+    const std::string* own = layers.at(scope_, key_);
     if (folder_.empty()) {
-        const settings::Resolved inherited =
-            scope_.kind == Layer::Kind::Global
-                ? settings::Resolved{}
-                : layers.inherited(context_.keys, scope_, settings::shaderKey, std::string{});
-        rows.add<tk::Item>(
-                "inherit",
-                tk::Item::Text{inherited.from ? "Use " + presetLabel(inherited.value) + " from " +
-                                                    settings_.scopeName(*inherited.from)
-                                              : "Use the default: None",
-                               "Removes the preset set for " + phrased(settings_, scope_)})
-            .mark(own == nullptr)
-            .onPress([this] {
-                pick(nullptr);
-            });
-        rows.add<tk::Item>("none",
-                           tk::Item::Text{"None", "No preset, so Sampling and Filter apply"})
-            .mark(own != nullptr && own->empty())
-            .onPress([this] {
-                const std::string none;
-                pick(&none);
-            });
-        if (presets_.empty()) {
-            rows.add<tk::Item>("missing",
-                               tk::Item::Text{"No presets downloaded",
-                                              "Download Shader presets in Settings › Emulators"});
-        }
+        addTop(rows, own);
     }
     const PresetFolder shown = presetFolder(presets_, folder_);
     for (const PresetFolder::Child& child : shown.folders) {
         const bool chosen = own != nullptr && presetBelow(*own, child.path);
+        const std::string_view inside =
+            chosen ? std::string_view{*own}.substr(child.path.size() + 1) : std::string_view{};
         rows.add<tk::Item>("folder/" + child.path, tk::Item::Text{child.name, {}})
-            .value(chosen ? "Chosen: " + library::roms::presetName(*own)
-                          : lucent::text::counted(child.presets, "preset"))
+            .value(chosen ? "Chosen: " + (inside.empty() ? std::string{"each game's own"}
+                                                         : presetLabel(inside))
+                          : lucent::text::counted(child.presets, bezels() ? "overlay" : "preset"))
             .onPress(
                 [this, path = child.path] {
                     open(path);
                 },
                 "Open", true);
+    }
+    if (bezels() && !folder_.empty() && !shown.presets.empty()) {
+        const std::string byGame = folder_ + "/";
+        rows.add<tk::Item>("byGame", tk::Item::Text{"Each game's own",
+                                                    "The one here named like the game's file"})
+            .mark(own != nullptr && *own == byGame)
+            .onPress([this, byGame] {
+                pick(&byGame);
+            });
     }
     for (const library::roms::ShaderPreset& preset : shown.presets) {
         rows.add<tk::Item>("preset/" + preset.path, tk::Item::Text{preset.name, preset.path})
@@ -561,11 +589,11 @@ std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {
     return std::move(frame.root);
 }
 
-gpu2d::Rect ShaderPresetScreen::area(const gpu2d::Rect& viewport, const tk::Theme& theme) const {
+gpu2d::Rect PathPickerScreen::area(const gpu2d::Rect& viewport, const tk::Theme& theme) const {
     return editorArea(look_, viewport, theme, chrome_);
 }
 
-tk::Screen::BackReply ShaderPresetScreen::back(tk::ActContext& context) {
+tk::Screen::BackReply PathPickerScreen::back(tk::ActContext& context) {
     if (folder_.empty()) {
         return BackReply::Pop;
     }
@@ -576,8 +604,8 @@ tk::Screen::BackReply ShaderPresetScreen::back(tk::ActContext& context) {
     return BackReply::Stay;
 }
 
-std::string ShaderPresetScreen::initialFocus() const {
-    const std::string* own = settings_.layersOf().at(scope_, settings::shaderKey);
+std::string PathPickerScreen::initialFocus() const {
+    const std::string* own = settings_.layersOf().at(scope_, key_);
     if (own != nullptr && own->empty()) {
         return "none";
     }

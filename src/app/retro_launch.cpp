@@ -4,6 +4,7 @@
 #include <format>
 #include <vector>
 
+#include "bezel_folder.hpp"
 #include "fileio/atomic_write.hpp"
 #include "library/emulator_choice.hpp"
 #include "lucent/log.h"
@@ -52,7 +53,13 @@ std::optional<RetroVideo> retroVideoOf(const library::Game& game,
     if (builtInOf(game, catalog) == nullptr) {
         return std::nullopt;
     }
-    RetroVideo found = layeredVideo(layers, library::layerKeysOf(game), shaders, looks);
+    const settings::LayerKeys keys = library::layerKeysOf(game);
+    RetroVideo found = layeredVideo(layers, keys, shaders, looks);
+    if (std::optional<settings::FrameArt> bezel =
+            bezelFor(layers.resolve(keys, settings::bezelKey, std::string{}).value,
+                     bezelRoot(looks), game.file)) {
+        found.video.landscapeArt = std::move(bezel);
+    }
     if (found.video.frameGen &&
         found.video.frameGen->generator == settings::FrameGenGenerator::Lossless && !losslessDll) {
         found.video.frameGen.reset();

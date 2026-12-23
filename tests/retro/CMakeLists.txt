@@ -12,7 +12,7 @@ target_compile_definitions(fake_stateless_core PRIVATE FAKE_CORE_NO_STATE)
 target_compile_definitions(fake_vulkan_core PRIVATE FAKE_CORE_VULKAN)
 target_link_libraries(fake_vulkan_core PRIVATE opensu::vulkan)
 
-foreach(name video_frame audio_sink joypad save_memory core_environment core vulkan_messages
+foreach(name video_frame frame_art audio_sink joypad save_memory core_environment core vulkan_messages
         netplay_link arcade_panel touch_layout control_server lrps2_card)
     add_executable(retro_${name}_test ${name}_test.cpp)
     target_link_libraries(retro_${name}_test PRIVATE opensu::retro)
@@ -22,7 +22,7 @@ foreach(name video_frame audio_sink joypad save_memory core_environment core vul
         PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
     opensu_warnings(retro_${name}_test)
 endforeach()
-foreach(name video_frame audio_sink joypad save_memory core_environment vulkan_messages
+foreach(name video_frame frame_art audio_sink joypad save_memory core_environment vulkan_messages
         netplay_link arcade_panel touch_layout control_server lrps2_card)
     add_test(NAME retro_${name} COMMAND retro_${name}_test)
 endforeach()

@@ -1,6 +1,7 @@
 #include "shader_preset_tree.hpp"
 
 #include <algorithm>
+#include <filesystem>
 
 namespace opensu::app {
 namespace {
@@ -69,11 +70,15 @@ std::string presetLabel(std::string_view value) {
     if (value.empty()) {
         return "None";
     }
+    if (value.ends_with('/')) {
+        return presetCrumbs(value.substr(0, value.size() - 1)) + std::string{crumb} +
+               "the game's own";
+    }
     const std::size_t slash = value.rfind('/');
     return (slash == std::string_view::npos
                 ? std::string{}
                 : presetCrumbs(value.substr(0, slash)) + std::string{crumb}) +
-           library::roms::presetName(value);
+           std::filesystem::path{value}.stem().string();
 }
 
 } // namespace opensu::app

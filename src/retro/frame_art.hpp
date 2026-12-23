@@ -16,11 +16,18 @@ namespace opensu::retro {
 
 /// Decoded art, RGBA rows top first, straight alpha.
 struct ArtImage {
+    /// As the settings name it, and where the picture stands.
+    settings::FrameArt named;
     settings::FrameArt art;
     unsigned width{0};
     unsigned height{0};
     std::vector<std::uint8_t> rgba;
 };
+
+/// The transparent hole around the middle of a `width` by `height` RGBA image as `art`'s picture
+/// rect, measured along the middle row and column; false when the middle is not transparent.
+[[nodiscard]] bool takeHole(const std::vector<std::uint8_t>& rgba, unsigned width, unsigned height,
+                            settings::FrameArt& art);
 
 /// Where framed art and its picture stand.
 struct Framing {

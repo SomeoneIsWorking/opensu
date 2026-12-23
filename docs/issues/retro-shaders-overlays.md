@@ -424,5 +424,16 @@ The sliders seen (2026-12-23): over Kirby with crt-geom from the downloaded pack
 straightened the picture's edges and Scanline Weight at 0.5 thinned its lines while it ran; the page
 marks both "This game".
 
-Left, of item 8: the bezel picker over the whole overlay set, Bezel Project folders and the picture's
-place from an overlay's own file.
+## Bezels (2026-12-23)
+
+Video settings have a Bezel row in every layer. Its picker browses the PNGs under
+`<data>/opensu/overlays/bezels/` by folder; a pick frames the game at once, in place of the visual
+preset's frame. A folder can also be picked as "Each game's own": the picture named like the game's
+file, which is how Bezel Project packs are laid out, so such a pack works once unpacked there. The
+picture goes in the overlay's transparent hole, found from its middle (`retro::takeHole`), so its
+`.cfg` is not needed. Shown in a hidden run over Kirby: by the game's name, then another picked while
+it ran, its hole off the middle.
+
+Left, of item 8: a download of the whole common-overlays set (the buildbot's
+`assets/frontend/overlays.zip`, 28 MB, served as the shader pack is) into that folder, and an import
+of a pack from the interface.

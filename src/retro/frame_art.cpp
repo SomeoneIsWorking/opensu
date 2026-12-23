@@ -26,6 +26,12 @@ std::optional<ArtImage> decoded(const settings::FrameArt& art) {
     }
     const auto width = static_cast<std::uint32_t>(bitmap->width);
     const auto height = static_cast<std::uint32_t>(bitmap->height);
+    settings::FrameArt placed = art;
+    if (art.width == 0 && !takeHole(bitmap->rgba, width, height, placed)) {
+        lucent::warn("retro", "the frame {} has no transparent middle for the picture",
+                     art.image.string());
+        return std::nullopt;
+    }
     if (art.x + art.width > width || art.y + art.height > height) {
         lucent::warn("retro", "the frame {} is {}x{}, its picture rect leaves it",
                      art.image.string(), width, height);
@@ -33,7 +39,11 @@ std::optional<ArtImage> decoded(const settings::FrameArt& art) {
     }
     lucent::info("retro", "the frame {} ({}x{}) drawn around the picture", art.image.string(),
                  width, height);
-    return ArtImage{.art = art, .width = width, .height = height, .rgba = std::move(bitmap->rgba)};
+    return ArtImage{.named = art,
+                    .art = std::move(placed),
+                    .width = width,
+                    .height = height,
+                    .rgba = std::move(bitmap->rgba)};
 }
 
 void keep(std::optional<ArtImage>& held, const std::optional<settings::FrameArt>& wanted) {
@@ -41,13 +51,48 @@ void keep(std::optional<ArtImage>& held, const std::optional<settings::FrameArt>
         held.reset();
         return;
     }
-    if (held && held->art == *wanted) {
+    if (held && held->named == *wanted) {
         return;
     }
     held = decoded(*wanted);
 }
 
 } // namespace
+
+bool takeHole(const std::vector<std::uint8_t>& rgba, unsigned width, unsigned height,
+              settings::FrameArt& art) {
+    constexpr std::size_t channels = 4;
+    constexpr std::uint8_t halfClear = 128;
+    const unsigned middleX = width / 2;
+    const unsigned middleY = height / 2;
+    const auto clear = [&](unsigned x, unsigned y) {
+        return rgba[(static_cast<std::size_t>(y) * width + x) * channels + 3] < halfClear;
+    };
+    if (width == 0 || height == 0 || !clear(middleX, middleY)) {
+        return false;
+    }
+    unsigned left = middleX;
+    unsigned right = middleX + 1;
+    unsigned top = middleY;
+    unsigned bottom = middleY + 1;
+    while (left > 0 && clear(left - 1, middleY)) {
+        --left;
+    }
+    while (right < width && clear(right, middleY)) {
+        ++right;
+    }
+    while (top > 0 && clear(middleX, top - 1)) {
+        --top;
+    }
+    while (bottom < height && clear(middleX, bottom)) {
+        ++bottom;
+    }
+    art.x = left;
+    art.y = top;
+    art.width = right - left;
+    art.height = bottom - top;
+    return true;
+}
 
 Framing frameIn(VkRect2D room, const ArtImage& image) {
     VkRect2D art =

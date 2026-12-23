@@ -125,6 +125,10 @@ class LayeredSettings {
         return gameSettings_.layers();
     }
     /// The shader presets the picker lists.
+    /// The visual presets, whose folder holds the player's own overlays too.
+    [[nodiscard]] const library::roms::VisualPresets& looks() const noexcept {
+        return presets_;
+    }
     [[nodiscard]] const library::roms::ShaderPack& shaders() const noexcept {
         return shaders_;
     }

@@ -148,7 +148,8 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | `src/app/layer_settings.*` | Settings › Emulators' Global, Consoles and Built-in cores rows, each opening the layered editor |
 | `src/app/layered_settings.*`, `layered_editor.*` | The one layered editor (any scope; a page or a panel over the game) and what it edits, each change saved and applied to the running game |
 | `src/app/core_option_store.*` | Each core's option definitions as last seen, for editing while nothing runs |
-| `src/app/shader_preset_tree.*` | The shader pack's folder tree and a preset's label; the picker is `ShaderPresetScreen` in `layered_editor` |
+| `src/app/shader_preset_tree.*` | The shader pack's folder tree and a preset's label; the picker, for bezels too, is `PathPickerScreen` in `layered_editor` |
+| `src/app/bezel_folder.*` | The player's own overlays under `<data>/opensu/overlays/bezels/` (`video.bezel`) |
 | `src/library/shader_pack.*` | libretro's `shaders_slang.zip`: the latest build (HEAD: `Last-Modified` and size), the download checked by length and each member's CRC-32, unpacked into `<data>/opensu/shaders/slang/` with its record, removal, the presets it holds |
 | `src/library/libretro_cores.*` | Finding a core (openSU's downloads, RetroArch's and the system's folders) and its info file; core downloads from the libretro buildbot under `<data>/opensu/cores/`, with their info and record |
 | `src/library/core_bios.*` | A core's BIOS files from its core info, what it does without them, which are in the system folder |

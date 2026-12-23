@@ -193,8 +193,8 @@ void SettingSheet::addLevel(tk::Column& rows, const settings::ScopedValue& value
         path.value(valueLabel(setting, value.value))
             .onPress(
                 [this, kind] {
-                    navigator_.push(std::make_unique<ShaderPresetScreen>(
-                        settings_, navigator_, chrome_, context_, layerOf(kind), look_));
+                    navigator_.push(std::make_unique<PathPickerScreen>(
+                        settings_, navigator_, chrome_, context_, layerOf(kind), look_, key_));
                 },
                 "Choose", true);
         item = &path;
@@ -232,8 +232,8 @@ void SettingSheet::addOverride(tk::Column& rows, const settings::ScopedValue& va
                 if (restore) {
                     settings_.restore(at, key_);
                 } else if (path) {
-                    navigator_.push(std::make_unique<ShaderPresetScreen>(
-                        settings_, navigator_, chrome_, context_, at, look_));
+                    navigator_.push(std::make_unique<PathPickerScreen>(
+                        settings_, navigator_, chrome_, context_, at, look_, key_));
                     return;
                 } else {
                     settings_.set(context_, at, key_, start);
