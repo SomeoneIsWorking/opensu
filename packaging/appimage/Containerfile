@@ -126,8 +126,8 @@ RUN set -eu; \
         -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_HARFBUZZ=ON -DSDLTTF_PLUTOSVG=OFF \
         -DSDLTTF_SAMPLES=OFF; \
     build sdl3-image \
-        https://github.com/libsdl-org/SDL_image/releases/download/release-3.4.6/SDL3_image-3.4.6.tar.gz \
-        d2e4637ae700f72e5196b8fbd749850ed2e5e1e09c5a5be8d06ff55aaccf3b01 \
+        https://github.com/libsdl-org/SDL_image/releases/download/release-3.4.10/SDL3_image-3.4.10.tar.gz \
+        081f583c499b34e0b573d84b7e13cdb6f74328eb35510e1a38504f22a20f7ebb \
         -DSDLIMAGE_VENDORED=OFF -DSDLIMAGE_STRICT=ON -DSDLIMAGE_DEPS_SHARED=OFF \
         -DSDLIMAGE_BACKEND_STB=ON -DSDLIMAGE_PNG_LIBPNG=ON -DSDLIMAGE_WEBP=ON \
         -DSDLIMAGE_AVIF=OFF -DSDLIMAGE_JXL=OFF -DSDLIMAGE_TIF=OFF -DSDLIMAGE_SAMPLES=OFF \

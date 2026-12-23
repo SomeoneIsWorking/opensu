@@ -24,7 +24,7 @@ LLD_INSTALL = (
     "the build image (packaging/ci) installs it; by hand: Fedora `sudo dnf install lld`, Debian "
     "and Ubuntu `sudo apt install lld`, Arch `sudo pacman -S lld`"
 )
-# The build queue's (or anyone's) limit on compilers, else one for every core.
+# The caller's limit on compilers, else one for every core.
 JOBS_VARIABLE = "CMAKE_BUILD_PARALLEL_LEVEL"
 DEFAULT_JOBS = int(os.environ.get(JOBS_VARIABLE) or os.cpu_count() or 1)
 # In a configured tree: the command that configured it.
