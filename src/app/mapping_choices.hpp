@@ -22,7 +22,7 @@
 
 namespace opensu::app {
 
-/// The picker's tile that takes away what the level edited sets ("Remove override"), or a Guide
+/// The picker's tile that takes away what the level edited sets ("Remove override"), or a global
 /// chord ("Remove").
 struct RemoveChoice {
     bool override{true};
@@ -88,7 +88,7 @@ class MappingOffer {
     /// What a game chord can do; Off when a level under the one edited has it on, Remove override
     /// when the level edited sets it.
     [[nodiscard]] static MappingOffer forChord(bool removable, bool offable);
-    /// What a Guide chord can do; Remove when the shell has it.
+    /// What a global chord can do, the same as a game's; Remove when it does something.
     [[nodiscard]] static MappingOffer forShellChord(bool removable);
     /// The button a Guide chord is held on: Guide, the pad buttons, then the back buttons `back`
     /// names.
@@ -116,6 +116,8 @@ class MappingOffer {
         std::size_t group{0};
     };
 
+    /// What any chord can do.
+    [[nodiscard]] static MappingOffer chordTargets();
     std::size_t addTab(std::string_view name);
     void add(MappingChoiceValue value, std::size_t tab, std::size_t group);
     /// The pad buttons, in groups from `group` on: face, shoulders, d-pad, sticks, Select and
@@ -124,6 +126,7 @@ class MappingOffer {
     /// Every key a keyboard output can press, in groups.
     void addKeys(std::size_t tab);
     void addShortcuts(std::size_t tab);
+    void addClicks(std::size_t tab);
     void addActions(std::size_t tab);
 
     std::vector<std::string> tabs_;

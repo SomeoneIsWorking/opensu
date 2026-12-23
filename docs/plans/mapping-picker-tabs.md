@@ -1,7 +1,7 @@
 ---
 id: 195
 title: The mapping picker in tabs, and Guide chords on the same system
-status: in-progress
+status: done
 created: 2026-12-03
 updated: 2026-12-23
 ---
@@ -86,4 +86,5 @@ Not built, and why:
 
 Screenshot is an action (`app::Screenshots`: Gamescope's picture of the whole screen, into
 Pictures/openSU), and a button's picker has the System functions tab, both listed above as not
-built. Still so: the Guide menu itself and keys or pad buttons on a Guide chord.
+built. Keys, pad buttons and clicks on a Guide chord came with
+[332](disconnect-controller-shortcut.md). The Guide menu itself stays the Guide button's.

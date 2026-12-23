@@ -72,9 +72,9 @@ struct StickMouse {
 /// What a stick does: the mouse, or nothing here for the stick itself.
 using StickOutput = std::optional<StickMouse>;
 
-/// What a game chord does: presses virtual pad buttons, performs a shell action, or presses a
-/// keyboard key.
-using ChordOutput = std::variant<PadOutput, Action, Combo>;
+/// What a game chord does: presses virtual pad buttons, performs a shell action, presses a
+/// keyboard key, or clicks the mouse.
+using ChordOutput = std::variant<PadOutput, Action, Combo, MouseButton>;
 
 /// A game chord and what it does.
 struct ChordMapping {
@@ -124,6 +124,8 @@ class ButtonMap {
     [[nodiscard]] std::map<gamepad::Button, GyroMouse> gyroMice() const;
     /// The buttons that press a mouse button.
     [[nodiscard]] std::map<gamepad::Button, MouseButton> clicks() const;
+    /// The chords that click, each with its mouse button.
+    [[nodiscard]] std::map<PadChord, MouseButton> chordClicks() const;
     /// The buttons that perform a shell action (`ShellApp` does them over the game); not Guide to
     /// the game, which the virtual pad sends.
     [[nodiscard]] std::map<gamepad::Button, Action> actions() const;

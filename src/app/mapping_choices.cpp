@@ -179,6 +179,12 @@ void MappingOffer::addShortcuts(std::size_t tab) {
     }
 }
 
+void MappingOffer::addClicks(std::size_t tab) {
+    for (const input::MouseButton button : input::mouseButtons) {
+        add(button, tab, 0);
+    }
+}
+
 void MappingOffer::addActions(std::size_t tab) {
     for (const input::Action action : input::allActions) {
         if (input::takesPadChord(action)) {
@@ -196,9 +202,7 @@ MappingOffer MappingOffer::forButton(bool removable) {
     offer.addKeys(offer.addTab(keyboardTab));
     offer.addShortcuts(offer.addTab(shortcutsTab));
     const std::size_t mouse = offer.addTab(mouseTab);
-    for (const input::MouseButton button : input::mouseButtons) {
-        offer.add(button, mouse, 0);
-    }
+    offer.addClicks(mouse);
     offer.add(GyroChoice{}, mouse, 1);
     offer.addActions(offer.addTab(systemTab));
     if (removable) {
@@ -229,7 +233,7 @@ MappingOffer MappingOffer::forGyroSpeed() {
     return offer;
 }
 
-MappingOffer MappingOffer::forChord(bool removable, bool offable) {
+MappingOffer MappingOffer::chordTargets() {
     MappingOffer offer;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.addButtons(pad, 0);
@@ -240,7 +244,13 @@ MappingOffer MappingOffer::forChord(bool removable, bool offable) {
     }
     offer.addKeys(offer.addTab(keyboardTab));
     offer.addShortcuts(offer.addTab(shortcutsTab));
+    offer.addClicks(offer.addTab(mouseTab));
     offer.addActions(offer.addTab(systemTab));
+    return offer;
+}
+
+MappingOffer MappingOffer::forChord(bool removable, bool offable) {
+    MappingOffer offer = chordTargets();
     if (offable) {
         offer.add(OffChoice{}, ui::everyTab, removeGroup);
     }
@@ -251,8 +261,7 @@ MappingOffer MappingOffer::forChord(bool removable, bool offable) {
 }
 
 MappingOffer MappingOffer::forShellChord(bool removable) {
-    MappingOffer offer;
-    offer.addActions(offer.addTab(systemTab));
+    MappingOffer offer = chordTargets();
     if (removable) {
         offer.add(RemoveChoice{false}, ui::everyTab, removeGroup);
     }

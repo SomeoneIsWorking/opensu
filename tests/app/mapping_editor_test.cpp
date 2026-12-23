@@ -216,6 +216,12 @@ struct Rig {
     }
     /// Steps the picker's tabs with LB and RB to the first tab holding the tile `label`.
     void tabTo(const std::string& label) {
+        // A key and an action can share a name, each on its own tab.
+        if (std::ranges::any_of(page.picker().choices, [&](const ui::MappingChoice& tile) {
+                return tile.label == label && ui::onTab(tile, page.tab());
+            })) {
+            return;
+        }
         const auto found =
             std::ranges::find(page.picker().choices, label, &ui::MappingChoice::label);
         expect(found != page.picker().choices.end(), "the picker has the tile");
@@ -247,6 +253,16 @@ struct Rig {
             editor.act(button);
         }
         editor.act(Button::A);
+    }
+
+    /// Picks openSU's action `label` in the open picker, whichever tab it opened on.
+    void chooseAction(const std::string& label) {
+        for (std::size_t i = 0; i < page.picker().tabs.size(); ++i) {
+            if (page.tabName() != "System functions") {
+                editor.act(Button::R1);
+            }
+        }
+        choose(label);
     }
 
     fs::path file;
@@ -574,9 +590,9 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
                rig.page.picker().glyphs == std::vector<std::string>{"+", "LT"},
            "a free chord is heard and its outputs put up, headed by its glyphs");
     expect(rig.current() == "Quick settings" && rig.page.tabName() == "System functions" &&
-               rig.page.picker().tabs.size() == 4 && reachable(rig.page) == onTabShown(rig.page),
+               rig.page.picker().tabs.size() == 5 && reachable(rig.page) == onTabShown(rig.page),
            "a new chord opens on " OPENSU_DISPLAY_NAME
-           "'s actions, its fourth tab, every tile reachable");
+           "'s actions, its last tab, every tile reachable");
     rig.choose("Select + Start");
     const input::ButtonMap map = rig.editor.forGame(game);
     expect(map.chords().size() == 1 &&
@@ -605,8 +621,7 @@ void aChordIsHeardThenGivenAnOutput(const fs::path& dir) {
            "the picker opens on what the chord does, with Remove override");
     rig.editor.act(Button::L1);
     expect(rig.page.picker().choices.back().label == "Remove override" &&
-               reachable(rig.page) == onTabShown(rig.page) &&
-               rig.page.tabName() == "Frequent shortcuts",
+               reachable(rig.page) == onTabShown(rig.page) && rig.page.tabName() == "Mouse",
            "Remove is on every tab");
     rig.choose("Alt+F4");
     expect(rig.editor.forGame(game).chords().front().output ==
@@ -810,9 +825,11 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
     expect(rig.page.state() == "picking" &&
                rig.page.picker().glyphs ==
                    std::vector<std::string>{std::string{input::glyphOf(Button::Guide)}, "B"} &&
-               rig.page.picker().tabs == std::vector<std::string>{"System functions"} &&
+               rig.page.picker().tabs ==
+                   std::vector<std::string>{"Controller buttons", "Keyboard keys",
+                                            "Frequent shortcuts", "Mouse", "System functions"} &&
                rig.current() == "Quick settings" && !rig.page.picker().inForce,
-           "A puts up System functions, the only thing a shell chord does, none marked in force");
+           "A puts up all a game's chord can do, on System functions, none marked in force");
     rig.choose("Devices");
     expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::B}) ==
                    input::Action::Devices &&
@@ -827,7 +844,7 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
     expect(rig.current() == "Quick settings" && rig.page.picker().inForce &&
                rig.page.picker().choices.back().label == "Remove",
            "a chord's picker opens on what it does, marked, with Remove");
-    rig.choose("Home");
+    rig.chooseAction("Home");
     expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::A}) ==
                    input::Action::Home &&
                rig.shortcuts.chordsOf(input::Action::QuickMenu).empty(),
@@ -848,7 +865,7 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
            "the board then shows the chords held on L2");
     rig.focus("button.r1");
     rig.editor.act(Button::A);
-    rig.choose("Mute");
+    rig.chooseAction("Mute");
     expect(rig.shortcuts.actionFor(input::PadChord{Button::L2, Button::R1}) ==
                input::Action::VolumeMute,
            "a chord on any button is named from the board");
@@ -857,12 +874,38 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
     rig.choose("Guide");
     expect(rig.row("chord.l2.r1").value == "Mute", "a chord on another button is on the strip");
 
+    const input::PadChord guideDown{Button::Guide, Button::Down};
+    const auto sent = [&]() -> std::optional<input::ChordOutput> {
+        const input::ButtonMap map = rig.editor.forGame(romGame("rom:/r/Kirby.gba"));
+        const input::ChordOutput* output = map.chord(guideDown);
+        return output != nullptr ? std::optional{*output} : std::nullopt;
+    };
+    rig.focus("button.down");
+    rig.editor.act(Button::A);
+    rig.choose("Esc");
+    expect(rig.row("button.down").value == "Esc key" && rig.row("button.down").changed &&
+               sent() == input::ChordOutput{input::Combo{input::keys::Escape}},
+           "Guide + Down sends a key to every game");
+    rig.editor.act(Button::A);
+    expect(rig.current() == "Esc" && rig.page.picker().inForce, "and its picker opens on that key");
+    rig.chooseAction("Mute");
+    expect(rig.row("button.down").value == "Mute" && !sent() &&
+               rig.shortcuts.actionFor(guideDown) == input::Action::VolumeMute,
+           "given an action, it sends nothing more");
+    rig.editor.act(Button::A);
+    rig.choose("Esc");
+    expect(!rig.shortcuts.actionFor(guideDown) && sent().has_value(),
+           "and given the key again, the shell's action goes");
+    rig.editor.act(Button::A);
+    rig.choose("Remove");
+    expect(rig.row("button.down").value == "Nothing" && !sent(), "Remove clears it");
+
     rig.focus("add");
     rig.editor.act(Button::A);
     rig.editor.capturePad({event(Button::Guide, true), event(Button::L3, true)});
-    expect(rig.page.state() == "picking" && rig.page.picker().tabs.size() == 1,
+    expect(rig.page.state() == "picking" && rig.page.picker().tabs.size() > 1,
            "Add chord hears Guide chords too");
-    rig.choose("Close game");
+    rig.chooseAction("Close game");
     expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::L3}) ==
                input::Action::CloseGame,
            "and gives them an action");
@@ -938,7 +981,7 @@ void anAllyNamesItsTwoBackButtons(const fs::path& dir) {
     rig.editor.act(Button::A);
     expect(rig.page.picker().glyphs == std::vector<std::string>{"M1", "A"},
            "a Guide chord held on M1 is headed M1");
-    rig.choose("Mute");
+    rig.chooseAction("Mute");
     expect(rig.said.back().text == "Mute: M1 + A added", "and is told as M1 + A");
     rig.focus("hold");
     rig.editor.act(Button::A);

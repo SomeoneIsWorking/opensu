@@ -78,6 +78,8 @@ json mapJson(const input::ButtonMap& map) {
             chord[actionKey] = std::string{input::spelling(*action)};
         } else if (const auto* combo = std::get_if<input::Combo>(&mapping.output)) {
             chord[keyKey] = input::describe(*combo);
+        } else if (const auto* click = std::get_if<input::MouseButton>(&mapping.output)) {
+            chord[mouseKey] = std::string{input::spelling(*click)};
         } else {
             chord[buttonsKey] = buttonsJson(std::get<input::PadOutput>(mapping.output));
         }
@@ -250,11 +252,22 @@ class MapReader {
             keep(map.setChord(pair, *presses), what);
             return;
         }
+        if (const auto mouse = chord.find(mouseKey); mouse != chord.end()) {
+            const std::optional<input::MouseButton> clicks =
+                mouse->is_string() ? input::mouseButtonNamed(mouse->get<std::string>())
+                                   : std::nullopt;
+            if (!clicks) {
+                warn(what + " has no such mouse button");
+                return;
+            }
+            keep(map.setChord(pair, *clicks), what);
+            return;
+        }
         const auto buttons = chord.find(buttonsKey);
         const std::optional<input::PadOutput> sends =
             buttons != chord.end() ? padOutput(*buttons) : std::nullopt;
         if (!sends) {
-            warn(what + " needs a list of buttons, a key or an action");
+            warn(what + " needs a list of buttons, a key, a mouse button or an action");
             return;
         }
         keep(map.setChord(pair, *sends), what);

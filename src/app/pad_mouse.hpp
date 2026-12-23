@@ -1,10 +1,10 @@
 // pad_mouse — the pads as the mouse of the game in front, by its mapping: the gyro while its button
 // is held (`input::GyroPointer`), the sticks that are the mouse (`input::stickPush`) and the
-// buttons that click. Motion is relative while the game hides its cursor, as one that locks the
-// mouse does; while it shows one, a stick points across the stage's picture instead and `pointer`
-// says where, for the shell to draw, since the picture holds no cursor. A click that is part of a
-// chord stays the chord's. Everything held is let go when the game loses the controls. Main loop
-// only.
+// buttons and chords that click. Motion is relative while the game hides its cursor, as one that
+// locks the mouse does; while it shows one, a stick points across the stage's picture instead and
+// `pointer` says where, for the shell to draw, since the picture holds no cursor. A button that is
+// part of a chord does only what the chord does. Everything held is let go when the game loses the
+// controls. Main loop only.
 #pragma once
 
 #include <deque>
@@ -56,8 +56,8 @@ class PadMouse {
     void end();
     /// Whether anything of the mapping is the mouse, or a click it had is still to be let go of.
     [[nodiscard]] bool bound() const noexcept {
-        return gyro_.bound() || !sticks_.empty() || !clicks_.empty() || !waiting_.empty() ||
-               !down_.empty();
+        return gyro_.bound() || !sticks_.empty() || !clicks_.empty() || !chordClicks_.empty() ||
+               !waiting_.empty() || !down_.empty();
     }
     /// Follows the pads' presses and releases, all heard at `at`.
     void feed(const std::vector<gamepad::Event>& events, Clock::time_point at);
@@ -78,6 +78,9 @@ class PadMouse {
     };
 
     void press(const std::string& pad, gamepad::Button button);
+    /// `chord` was played: its click is held until its trigger is let go.
+    void play(const std::string& pad, const input::PadChord& chord);
+    void hold(const std::string& pad, gamepad::Button button, input::MouseButton click);
     void release(const std::string& pad, gamepad::Button button);
     /// Whether any pad's button holds `button`.
     [[nodiscard]] bool holds(input::MouseButton button) const;
@@ -92,10 +95,12 @@ class PadMouse {
     std::function<std::unique_ptr<GameMouse>()> open_;
     std::unique_ptr<GameMouse> mouse_;
     bool refused_{false};
+    const input::ChordSet& inForce_;
     input::PadChords chords_;
     input::GyroPointer gyro_;
     std::map<gamepad::Stick, input::StickMouse> sticks_;
     std::map<gamepad::Button, input::MouseButton> clicks_;
+    std::map<input::PadChord, input::MouseButton> chordClicks_;
     /// Whether the game had the controls last frame; only then does a press click.
     bool controls_{false};
     /// The mouse button each pad's held button presses.

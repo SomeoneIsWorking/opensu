@@ -14,17 +14,21 @@ constexpr double longestFrame = 0.1;
 } // namespace
 
 PadMouse::PadMouse(const input::ChordSet& chords, std::function<std::unique_ptr<GameMouse>()> open)
-    : open_{std::move(open)}, chords_{chords} {
+    : open_{std::move(open)}, inForce_{chords}, chords_{chords} {
 }
 
 void PadMouse::play(const input::ButtonMap& map) {
     gyro_.bind(map.gyroMice());
     sticks_ = map.stickMice();
     clicks_ = map.clicks();
+    chordClicks_ = map.chordClicks();
     const std::map held = held_;
     for (const auto& [source, button] : held) {
         const auto click = clicks_.find(source.second);
-        if (click == clicks_.end() || click->second != button) {
+        const bool chorded = std::ranges::any_of(chordClicks_, [&](const auto& chord) {
+            return chord.first.trigger == source.second && chord.second == button;
+        });
+        if (!chorded && (click == clicks_.end() || click->second != button)) {
             release(source.first, source.second);
         }
     }
@@ -38,6 +42,7 @@ void PadMouse::end() {
     gyro_.bind({});
     sticks_.clear();
     clicks_.clear();
+    chordClicks_.clear();
     mouse_.reset();
     refused_ = false;
     controls_ = false;
@@ -53,33 +58,57 @@ void PadMouse::feed(const std::vector<gamepad::Event>& events, Clock::time_point
     if (gyro_.aiming() != aimed) {
         lucent::info("pads", "the gyro mouse {}", aimed ? "stops aiming" : "aims");
     }
-    for (const gamepad::Event& event : chords_.feed(events, at).events) {
-        if (event.kind == gamepad::Event::Kind::Disconnected) {
+    for (const gamepad::Event& heard : events) {
+        if (heard.kind == gamepad::Event::Kind::Disconnected) {
             const std::map held = held_;
             for (const auto& [source, button] : held) {
-                if (source.first == event.source) {
+                if (source.first == heard.source) {
                     release(source.first, source.second);
                 }
             }
-        } else if (event.kind == gamepad::Event::Kind::Button && !event.stick) {
+        }
+        const input::PadChords::Result result = chords_.feed({heard}, at);
+        for (const gamepad::Event& event : result.events) {
+            if (event.kind != gamepad::Event::Kind::Button || event.stick) {
+                continue;
+            }
             if (event.pressed) {
                 press(event.source, event.button);
             } else {
                 release(event.source, event.button);
             }
         }
+        for (const input::PadChord& chord : result.played) {
+            play(heard.source, chord);
+        }
+        // A chord's trigger is let go unheard past the gate.
+        if (heard.kind == gamepad::Event::Kind::Button && !heard.stick && !heard.pressed) {
+            release(heard.source, heard.button);
+        }
     }
 }
 
 void PadMouse::press(const std::string& pad, gamepad::Button button) {
-    const auto click = clicks_.find(button);
-    if (!controls_ || click == clicks_.end()) {
+    if (const auto click = clicks_.find(button); click != clicks_.end()) {
+        hold(pad, button, click->second);
+    }
+}
+
+void PadMouse::play(const std::string& pad, const input::PadChord& chord) {
+    const auto click = chordClicks_.find(chord);
+    if (click != chordClicks_.end() && !inForce_.actionFor(chord)) {
+        hold(pad, chord.trigger, click->second);
+    }
+}
+
+void PadMouse::hold(const std::string& pad, gamepad::Button button, input::MouseButton click) {
+    if (!controls_) {
         return;
     }
-    if (!holds(click->second)) {
-        waiting_.push_back(Click{click->second, true});
+    if (!holds(click)) {
+        waiting_.push_back(Click{click, true});
     }
-    held_.insert_or_assign({pad, button}, click->second);
+    held_.insert_or_assign({pad, button}, click);
 }
 
 void PadMouse::release(const std::string& pad, gamepad::Button button) {

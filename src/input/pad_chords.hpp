@@ -32,6 +32,8 @@ class PadChords {
         std::vector<Action> actions;
         /// The pad each of `actions` was played on (`gamepad::Event::source`), by index.
         std::vector<std::string> sources;
+        /// Every chord played, in order, whatever it does.
+        std::vector<PadChord> played;
     };
 
     /// `events`, all heard at `at`.

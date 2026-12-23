@@ -1,7 +1,7 @@
 ---
 id: 332
 title: Disconnect a controller from Quick Settings and a Guide chord
-status: in-progress
+status: done
 created: 2026-12-16
 updated: 2026-12-23
 ---
@@ -65,5 +65,14 @@ Brightness up and down, Screen off, Now playing, Game settings and Screenshot jo
 A screenshot's name takes its time from `clock::localTime`; the first version's `localtime_r` does not exist on
 Windows and broke that build.
 
-Left: one picker with one list for chords and buttons, and the Guide menu's and Quick settings' own
-rows in it.
+## One picker (2026-12-23)
+
+Global chords open the picker a game's chord has: controller buttons, keyboard keys, frequent
+shortcuts, the mouse's buttons and the system functions (`MappingOffer::chordTargets`). An action is kept with the shell's
+chords; buttons and keys are kept in the every-game mapping, so a chord held on Guide sends them to
+any game, and only there. Giving a chord one takes the other away, and the card shows both.
+A chord's click is held until its second button is let go
+(`PadMouse`). `mapping_editor`, `button_map` and `pad_mouse` cover it. The gyro is no chord's: it needs
+a button to hold.
+
+FSR and picture fit are per-game settings, one chord away through Game settings.

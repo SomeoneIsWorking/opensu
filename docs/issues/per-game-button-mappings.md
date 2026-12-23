@@ -184,3 +184,6 @@ or a virtual pad that carries motion.
 A single button can now carry a shell action: `ButtonMap::actions`, kept by `mapping_store`, offered
 in the picker's System functions tab and performed by the shell while the game has the controls
 (`ShellApp::handleEvents`, `ShortcutRouter::actFrom`). The game does not get that press.
+
+Left, and only a pad in hand shows it: map a button in a native game and in one standalone emulator,
+press it, and see the game do the mapped thing.

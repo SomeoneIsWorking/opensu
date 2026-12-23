@@ -183,6 +183,31 @@ void aChordDoesNotClick() {
     expect(rig.sent.clicks.empty(), "Select + R1 is the chord's, not a click");
 }
 
+void aChordClicksWhileItsTriggerIsHeld() {
+    Rig rig;
+    const input::PadChord chord{Button::Guide, Button::B};
+    input::ButtonMap map;
+    expect(map.setChord(chord, MouseButton::Middle).empty(), "Guide + B clicks");
+    rig.chords.setGame(map.chords());
+    rig.mouse.play(map);
+    expect(rig.mouse.bound(), "a chord that clicks needs the mouse");
+    rig.button(Button::B, true);
+    rig.button(Button::B, false);
+    rig.frame();
+    expect(rig.sent.clicks.empty(), "B alone does not click");
+    rig.button(Button::Guide, true);
+    rig.button(Button::B, true);
+    rig.frame();
+    rig.button(Button::Guide, false);
+    rig.frame();
+    expect(rig.sent.clicks ==
+               std::vector<std::pair<MouseButton, bool>>{{MouseButton::Middle, true}},
+           "the click is held with B, whatever Guide does");
+    rig.button(Button::B, false);
+    rig.frame();
+    expect(rig.sent.clicks.back() == std::pair{MouseButton::Middle, false}, "and ends with it");
+}
+
 void aRefusedMouseIsTriedOncePerGame() {
     input::Shortcuts shortcuts;
     input::ChordSet chords{shortcuts};
@@ -215,6 +240,7 @@ int main() try {
     buttonsClick();
     aMappingTakenAwayLetsGo();
     aChordDoesNotClick();
+    aChordClicksWhileItsTriggerIsHeld();
     aRefusedMouseIsTriedOncePerGame();
     std::printf("pad_mouse: all checks passed\n");
     return 0;

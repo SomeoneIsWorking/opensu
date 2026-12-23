@@ -154,6 +154,9 @@ std::string describe(const ChordOutput& output) {
     if (const auto* combo = std::get_if<Combo>(&output)) {
         return describe(*combo) + " key";
     }
+    if (const auto* click = std::get_if<MouseButton>(&output)) {
+        return describe(*click);
+    }
     return describe(std::get<PadOutput>(output));
 }
 
@@ -182,6 +185,16 @@ std::map<Button, MouseButton> ButtonMap::clicks() const {
     for (const auto& [button, output] : buttons_) {
         if (const auto* click = std::get_if<MouseButton>(&output)) {
             clicks.emplace(button, *click);
+        }
+    }
+    return clicks;
+}
+
+std::map<PadChord, MouseButton> ButtonMap::chordClicks() const {
+    std::map<PadChord, MouseButton> clicks;
+    for (const ChordMapping& mapping : chords_) {
+        if (const auto* click = std::get_if<MouseButton>(&mapping.output)) {
+            clicks.emplace(mapping.chord, *click);
         }
     }
     return clicks;
@@ -253,8 +266,9 @@ void ButtonMap::clearStick(gamepad::Stick stick) {
 }
 
 std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
-    if (chord.modifier == chord.trigger || !mappable(chord.modifier) || !mappable(chord.trigger)) {
-        return "hold a button and press another; Guide's chords are " OPENSU_DISPLAY_NAME "'s";
+    const bool holds = chord.modifier == Button::Guide || mappable(chord.modifier);
+    if (chord.modifier == chord.trigger || !holds || !mappable(chord.trigger)) {
+        return "hold a button and press another; Guide can only be the one held";
     }
     if (const auto* action = std::get_if<Action>(&output); action != nullptr) {
         if (!takesPadChord(*action)) {
@@ -264,8 +278,10 @@ std::string ButtonMap::setChord(const PadChord& chord, ChordOutput output) {
         if (std::string refused = refusal(*combo); !refused.empty()) {
             return refused;
         }
-    } else if (std::string refused = refusal(std::get<PadOutput>(output)); !refused.empty()) {
-        return refused;
+    } else if (const auto* buttons = std::get_if<PadOutput>(&output); buttons != nullptr) {
+        if (std::string refused = refusal(*buttons); !refused.empty()) {
+            return refused;
+        }
     }
     const auto found = std::ranges::find(chords_, chord, &ChordMapping::chord);
     if (found != chords_.end()) {

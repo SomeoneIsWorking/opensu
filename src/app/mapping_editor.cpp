@@ -197,7 +197,7 @@ input::ButtonMap MappingEditor::shown() const {
 
 std::string MappingEditor::note() const {
     if (target_.guideChords) {
-        return OPENSU_DISPLAY_NAME "'s own chords, always on: in its menus and over every game";
+        return "On in the menus and over every game; buttons and keys are sent to games only";
     }
     if (steamInputHasIt()) {
         return "Steam Input has this game, so no mapping applies. " OPENSU_DISPLAY_NAME
@@ -334,8 +334,12 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
         buttons.push_back(back.button);
     }
     for (const Button button : buttons) {
-        const std::optional<input::Action> does = shell_.actionFor(input::PadChord{held_, button});
-        std::string value = does ? std::string{input::label(*does)} : "Nothing";
+        const input::PadChord chord{held_, button};
+        const std::optional<input::Action> does = shell_.actionFor(chord);
+        const input::ChordOutput* sends = sentBy(chord);
+        std::string value = does               ? std::string{input::label(*does)}
+                            : sends != nullptr ? input::describe(*sends)
+                                               : "Nothing";
         if (button == held_) {
             value = "Held";
         }
@@ -346,21 +350,30 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
                                         input::buttonLabel(button, back_),
                                         std::move(value),
                                         {},
-                                        does.has_value() && button != held_});
+                                        (does || sends != nullptr) && button != held_});
     }
-    for (const input::ChordBinding& binding : shell_.chords()) {
-        if (binding.chord.modifier == held_) {
-            continue;
-        }
-        items.push_back(ui::MappingItem{chordId(binding.chord),
+    const auto addChord = [&](const input::PadChord& chord, std::string value) {
+        items.push_back(ui::MappingItem{chordId(chord),
                                         Button::None,
                                         false,
-                                        {std::string{input::glyphOf(binding.chord.modifier, back_)},
-                                         std::string{input::glyphOf(binding.chord.trigger, back_)}},
-                                        input::describe(binding.chord, back_),
-                                        std::string{input::label(binding.action)},
+                                        {std::string{input::glyphOf(chord.modifier, back_)},
+                                         std::string{input::glyphOf(chord.trigger, back_)}},
+                                        input::describe(chord, back_),
+                                        std::move(value),
                                         {},
                                         true});
+    };
+    for (const input::ChordBinding& binding : shell_.chords()) {
+        if (binding.chord.modifier != held_) {
+            addChord(binding.chord, std::string{input::label(binding.action)});
+        }
+    }
+    if (const input::ButtonMap* every = scopes_.at(settings::Layer{})) {
+        for (const input::ChordMapping& mapping : every->chords()) {
+            if (mapping.chord.modifier != held_ && sentBy(mapping.chord) != nullptr) {
+                addChord(mapping.chord, input::describe(mapping.output));
+            }
+        }
     }
     ui::MappingItem add;
     add.id = addRow;
@@ -756,14 +769,29 @@ void MappingEditor::pickChord(const input::PadChord& chord) {
     pick(std::move(offer), std::move(offered));
 }
 
+const input::ChordOutput* MappingEditor::sentBy(const input::PadChord& chord) const {
+    const input::ButtonMap* every = scopes_.at(settings::Layer{});
+    const input::ChordOutput* sends = every != nullptr ? every->chord(chord) : nullptr;
+    // The shell's own chord is the one that plays where both have it.
+    return sends == nullptr || input::removes(*sends) || shell_.actionFor(chord) ? nullptr : sends;
+}
+
 void MappingEditor::pickShellChord(const input::PadChord& chord) {
-    const std::optional<input::Action> does = shell_.actionFor(chord);
+    std::optional<MappingChoiceValue> does;
+    if (const std::optional<input::Action> action = shell_.actionFor(chord)) {
+        does = *action;
+    } else if (const input::ChordOutput* sends = sentBy(chord)) {
+        does = std::visit(
+            [](const auto& value) {
+                return MappingChoiceValue{value};
+            },
+            *sends);
+    }
     picking_ = chord;
     MappingOffer offer = MappingOffer::forShellChord(does.has_value());
-    ui::MappingPick offered =
-        offer.pick({std::string{input::glyphOf(chord.modifier, back_)},
-                    std::string{input::glyphOf(chord.trigger, back_)}},
-                   {}, does ? std::optional<MappingChoiceValue>{*does} : std::nullopt, systemTab);
+    ui::MappingPick offered = offer.pick({std::string{input::glyphOf(chord.modifier, back_)},
+                                          std::string{input::glyphOf(chord.trigger, back_)}},
+                                         {}, does, systemTab);
     pick(std::move(offer), std::move(offered));
 }
 
@@ -849,18 +877,33 @@ void MappingEditor::choose() {
     show();
 }
 
-void MappingEditor::chooseFor(const input::PadChord& chord, const MappingChoiceValue& choice) {
-    if (target_.guideChords) {
-        if (std::holds_alternative<RemoveChoice>(choice)) {
-            if (const std::optional<input::Action> does = shell_.actionFor(chord)) {
-                shellChords_.removeChord(*does, chord);
-            }
-        } else if (const auto* action = std::get_if<input::Action>(&choice)) {
-            shellChords_.bindChord(chord, *action);
+void MappingEditor::chooseGlobal(const input::PadChord& chord, const MappingChoiceValue& choice) {
+    if (const auto* action = std::get_if<input::Action>(&choice)) {
+        if (sentBy(chord) != nullptr) {
+            edit([&chord](input::ButtonMap& map) -> std::string {
+                map.removeChord(chord);
+                return {};
+            });
         }
+        shellChords_.bindChord(chord, *action);
         hooks_.changed();
         return;
     }
+    if (const std::optional<input::Action> does = shell_.actionFor(chord)) {
+        shellChords_.removeChord(*does, chord);
+    }
+    chooseLevel(chord, choice);
+}
+
+void MappingEditor::chooseFor(const input::PadChord& chord, const MappingChoiceValue& choice) {
+    if (target_.guideChords) {
+        chooseGlobal(chord, choice);
+    } else {
+        chooseLevel(chord, choice);
+    }
+}
+
+void MappingEditor::chooseLevel(const input::PadChord& chord, const MappingChoiceValue& choice) {
     edit([&](input::ButtonMap& map) -> std::string {
         if (std::holds_alternative<RemoveChoice>(choice)) {
             // The level's own goes, so the one under it applies again.
@@ -877,10 +920,13 @@ void MappingEditor::chooseFor(const input::PadChord& chord, const MappingChoiceV
         if (const auto* combo = std::get_if<input::Combo>(&choice)) {
             return map.setChord(chord, *combo);
         }
+        if (const auto* click = std::get_if<input::MouseButton>(&choice)) {
+            return map.setChord(chord, *click);
+        }
         if (const auto* buttons = std::get_if<input::PadOutput>(&choice)) {
             return map.setChord(chord, *buttons);
         }
-        return "a chord sends buttons or keys, or performs an action";
+        return "a chord sends buttons or keys, clicks the mouse or does an action";
     });
 }
 

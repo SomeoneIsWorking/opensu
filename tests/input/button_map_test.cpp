@@ -50,8 +50,10 @@ void aMapTakesPadButtonsOnly() {
            "Guide is " OPENSU_DISPLAY_NAME "'s");
     expect(!map.setButton(Button::A, PadOutput{Button::Guide}).empty(),
            "and is never sent to a game");
-    expect(!map.setChord(PadChord{Button::Guide, Button::X}, PadOutput{Button::A}).empty(),
-           "Guide's chords are " OPENSU_DISPLAY_NAME "'s");
+    expect(!map.setChord(PadChord{Button::L1, Button::Guide}, PadOutput{Button::A}).empty() &&
+               map.setChord(PadChord{Button::Guide, Button::X}, PadOutput{Button::A}).empty(),
+           "a chord can be held on Guide, never end on it");
+    map.removeChord(PadChord{Button::Guide, Button::X});
     expect(!map.setChord(PadChord{Button::L1, Button::L1}, PadOutput{Button::A}).empty(),
            "a chord needs two buttons");
     expect(!map.setChord(PadChord{Button::L1, Button::R1}, Action::Confirm).empty(),

@@ -54,8 +54,9 @@ MappingScopes sample() {
                              PadOutput{Button::Select, Button::Start})
                    .empty() &&
                emulator.setChord(PadChord{Button::Start, Button::R2}, Combo{keys::F1, false, true})
-                   .empty(),
-           "an emulator's chords, one pressing Shift+F1");
+                   .empty() &&
+               emulator.setChord(PadChord{Button::Guide, Button::R2}, MouseButton::Left).empty(),
+           "an emulator's chords, one pressing Shift+F1 and one held on Guide clicking");
     scopes.set(Layer{Kind::Emulator, "pcsx2"}, emulator);
     scopes.set(Layer{Kind::Game, "rom:/r/Kirby.gba"}, ButtonMap{});
     scopes.setSteamInputGlobal(true);

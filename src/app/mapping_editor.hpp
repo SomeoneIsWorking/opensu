@@ -223,13 +223,20 @@ class MappingEditor {
     [[nodiscard]] std::string mouseCaveat() const;
     /// Puts up what `chord` can do, with Remove when the mapping has it.
     void pickChord(const input::PadChord& chord);
-    /// Puts up the action a Guide chord can perform, with Remove when the shell has it.
+    /// What the global `chord` sends to every game, kept in the every-game mapping, or null.
+    [[nodiscard]] const input::ChordOutput* sentBy(const input::PadChord& chord) const;
+    /// Puts up what a global chord can do, with Remove when it does something.
     void pickShellChord(const input::PadChord& chord);
     /// Puts up `offer`, keeping what its tiles pick.
     void pick(MappingOffer offer, ui::MappingPick shown);
     /// Acts on the focused choice of the picker up.
     void choose();
     void chooseFor(const input::PadChord& chord, const MappingChoiceValue& choice);
+    /// Keeps a global chord's `choice`: an action with the shell's chords, buttons and keys in the
+    /// every-game mapping, never both.
+    void chooseGlobal(const input::PadChord& chord, const MappingChoiceValue& choice);
+    /// Keeps `chord`'s `choice` at the level edited.
+    void chooseLevel(const input::PadChord& chord, const MappingChoiceValue& choice);
     /// Applies `change` to the level edited's own mapping and keeps it; says why when it is
     /// refused.
     void edit(const std::function<std::string(input::ButtonMap&)>& change);
