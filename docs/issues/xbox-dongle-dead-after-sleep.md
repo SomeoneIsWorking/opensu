@@ -6,7 +6,7 @@ symptom: after the PC sleeps for about an hour and wakes, the dongle is still li
 state_items: []
 tags: [input, xone, sleep]
 created: 2026-12-15
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 # Xbox dongle present but dead after a long sleep
@@ -126,3 +126,7 @@ installed. Next: plug the adapter in, confirm a clean bind, then run the long-sl
 port, enumerated as 1-1 (bus 1, no longer 3-2) and bound to xone-dongle with no errors, with
 `wakeup=disabled` and runtime power `on`. The long-sleep test runs on this setup; check the 1-1
 port, not 3-2.
+
+2026-12-23: the PC has not slept since that reinstall (up since 16 December, no suspend in the kernel's log). The
+adapter is still bound on port 1-1 with 0.5.8-52-g0703307 and `wakeup=disabled`. Left, for the player: let the PC
+sleep an hour or more with the adapter plugged in, then see that a controller works after it wakes.

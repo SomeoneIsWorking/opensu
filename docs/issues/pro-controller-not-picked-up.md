@@ -6,7 +6,7 @@ symptom: a Pro Controller paired over Bluetooth on the Ally connects at the Blue
 state_items: S003
 tags: [input, bluetooth]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 # A Pro Controller connected to the Ally is not picked up as a controller
@@ -171,3 +171,7 @@ tabs.
 Held back 2026-12-18: the player is reluctant to send the patch upstream, so it is not sent. The fix
 lives in openSU OS's kernel fork only; the draft stays in `scratch/348/upstream` until the player
 decides otherwise.
+
+2026-12-23: the Ally's own image carries the driver fix (kernel 7.3.8-ogc4.1.opensu5, booted since 19 December), so
+the module loaded by hand is no longer needed. Left, for the player: press Home on the Clutch with openSU open on the
+Ally, and see it under Devices › Controllers. This PC still runs Fedora's stock driver, without the fix.

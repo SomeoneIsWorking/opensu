@@ -3,7 +3,7 @@ id: 84
 title: A Steam Input game in Isolated Steam has no pad
 status: open
 created: 2026-11-19
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # A Steam Input game in Isolated Steam has no pad
@@ -37,3 +37,8 @@ Steam's library sets the per-game override with
 `eEnableThirdPartyControllerConfiguration` (three values: Steam Input off, default settings, on;
 0, 1 and 2, read on the Ally 2026-12-22, where setting 0 stuck). Set it off through `steam::devtools` before a launch in Isolated
 mode, and show Slay the Spire's menu moving from the Mac's pad.
+
+2026-12-23: not built. It changes a setting of the player's own Steam, which outlives the game, so it has to be put
+back when the game ends; and only an Isolated Steam that is signed in, playing Slay the Spire (646570), can show it.
+The place is beside `steam::LaunchActivity`, asked for by the handoff once Steam is ready and before the launch
+request.

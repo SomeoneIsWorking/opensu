@@ -4,7 +4,7 @@ title: Adaptive frame generation through lsfg-vk
 status: open
 state_items: S010, S041
 created: 2026-10-21
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Adaptive frame generation through lsfg-vk
@@ -654,3 +654,8 @@ superseded by "Decision". Step 1's finding stands as the reason.
 
 Web pages read for this card gave no instructions aimed at an agent. The upstream README only
 points to the new site.
+
+2026-12-23: the rows are built since: Settings › Game settings holds the defaults every game takes, and Settings ›
+Emulators opens the same rows for a console or a core (`app/layer_settings`). Left is the DRM backend, openSU's own
+session on the Ally, which waits for [418](lossless-dll-3-3-refused.md): the Ally's Lossless Scaling is 3.3.0, whose
+shaders the generator does not read.

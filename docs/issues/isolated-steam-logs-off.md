@@ -1,9 +1,9 @@
 ---
 id: 149
 title: The isolated Steam logs off a second after it logs on, until openSU restarts
-status: open
+status: dead-end
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-23
 ---
 
 # The isolated Steam logs off a second after it logs on, until openSU restarts
@@ -28,3 +28,8 @@ on `~/.steam/steam.pipe`.
 Not the Gamescope capture crash (`gamescope-aborts-when-capture-ends.md`): that one killed Steam at
 06:40:30, but there is no Gamescope core dump between 06:28 and 06:32, and Steam logged off on its
 own while its Gamescope kept running.
+
+2026-12-23: not seen again. The PC's journal has 13 more Isolated starts on 3 and 4 December: every one logged on and
+none ended by itself. Nothing kept from 2 December says who asked Steam to exit, so the cause was not found. If it
+comes back, look first at the start's `steam -shutdown` for a Steam an earlier openSU left behind
+(`steam/orphaned_steam.cpp:OrphanedSteam::stop`): Steam takes it from a named pipe, which the next Steam reads too.
