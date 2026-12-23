@@ -1484,12 +1484,7 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             return false;
         }
         const library::Game* busy = library::playingOn(library_.games(), game.hostId);
-        const bool seated =
-            busy != nullptr &&
-            (busy->hostControl ||
-             std::ranges::find(busy->playingAs, request.profile) != busy->playingAs.end());
-        if (busy != nullptr &&
-            (busy->id != game.id || (request.seat == RemoteSeat::Choose && !seated))) {
+        if (busy != nullptr && busy->id != game.id) {
             busyHost_.ask(*busy, game, request);
             return false;
         }
@@ -1874,18 +1869,19 @@ bool ShellApp::resumeGameHere(const std::string& id) {
 }
 
 bool ShellApp::stillOpen(bool closeAsked) {
-    // The window's close (Alt+F4) over a game closes the game; with a tray, at rest, it only puts
-    // the window away and openSU goes on serving remote play.
+    // The window's close (Alt+F4) over a game closes the game; at rest, a device that hosts games
+    // for others goes on serving them from the tray.
     bool windowClosed = window_->takeWindowClose();
     if (windowClosed && launches_.running() && !quitting_) {
         closeRunningGame();
         windowClosed = false;
     }
     if (tray_) {
-        closeAsked = tray_->service(windowClosed) || closeAsked;
-    } else {
-        closeAsked = closeAsked || windowClosed;
+        const bool staysInTray = windowClosed && hostsForOthers();
+        closeAsked = tray_->service(staysInTray) || closeAsked;
+        windowClosed = windowClosed && !staysInTray;
     }
+    closeAsked = closeAsked || windowClosed;
     // The control channel's close stays asked, so it counts once.
     const bool guideQuit = std::exchange(quitAsked_, false);
     const bool asked = closeAsked || guideQuit || (bridge_.closeRequested() && !quitting_);

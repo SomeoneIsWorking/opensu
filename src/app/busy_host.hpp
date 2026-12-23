@@ -1,7 +1,6 @@
 // busy_host — a remote game asked for while its openSU plays another: the question here
-// ("<host> is playing <game>"). The profile playing it, or any profile here when that openSU
-// lets this one control its games (`Game::hostControl`), continues it here or closes it and plays
-// the game asked for; closing another profile's game asks once more. Otherwise it asks to join it.
+// ("<host> is playing <game>"). The player continues it here or closes it and plays the game asked
+// for; closing another profile's game asks once more.
 // The close goes to that openSU off the loop (`LanNode::askToClose`); once it closed and its
 // listing here no longer shows it playing, the game asked for starts. Now playing's Close asks the
 // same close with no game to start after it (`closeThere`).

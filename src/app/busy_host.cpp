@@ -13,43 +13,29 @@ void BusyHost::ask(const library::Game& running, const library::Game& wanted,
                    const LaunchRequest& request) {
     const bool mine =
         std::ranges::find(running.playingAs, request.profile) != running.playingAs.end();
-    const bool controls = mine || running.hostControl;
     std::vector<gpu2d::ui::Dialog::Choice> choices;
-    LaunchRequest joining = request;
-    joining.seat = RemoteSeat::Join;
-    choices.push_back(
-        gpu2d::ui::Dialog::Choice{.label = controls ? "Continue it here" : "Ask to join it",
-                                  .chosen =
-                                      [this, running = running, joining] {
-                                          hooks_.launch(running, joining);
-                                      },
-                                  .kind = gpu2d::ui::ButtonKind::Normal,
-                                  .exits = false});
-    if (!controls) {
-        LaunchRequest taking = request;
-        taking.seat = RemoteSeat::TakeOver;
-        choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Ask to continue it here",
-                                                    .chosen =
-                                                        [this, running = running, taking] {
-                                                            hooks_.launch(running, taking);
-                                                        },
-                                                    .kind = gpu2d::ui::ButtonKind::Normal,
-                                                    .exits = false});
-    }
-    if (controls) {
-        choices.push_back(gpu2d::ui::Dialog::Choice{
-            .label = "Close it and play " + wanted.title,
-            .chosen =
-                [this, mine, running = running, wanted = wanted, request = request] {
-                    if (mine) {
-                        close(running, wanted, request);
-                    } else {
-                        confirmClose(running, wanted, request);
-                    }
-                },
-            .kind = gpu2d::ui::ButtonKind::Normal,
-            .exits = false});
-    }
+    // Another profile's seat that a guest holds is asked for there.
+    LaunchRequest continuing = request;
+    continuing.seat = mine ? RemoteSeat::Join : RemoteSeat::TakeOver;
+    choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Continue it here",
+                                                .chosen =
+                                                    [this, running = running, continuing] {
+                                                        hooks_.launch(running, continuing);
+                                                    },
+                                                .kind = gpu2d::ui::ButtonKind::Normal,
+                                                .exits = false});
+    choices.push_back(gpu2d::ui::Dialog::Choice{
+        .label = "Close it and play " + wanted.title,
+        .chosen =
+            [this, mine, running = running, wanted = wanted, request = request] {
+                if (mine) {
+                    close(running, wanted, request);
+                } else {
+                    confirmClose(running, wanted, request);
+                }
+            },
+        .kind = gpu2d::ui::ButtonKind::Normal,
+        .exits = false});
     choices.push_back(gpu2d::ui::Dialog::Choice{.label = "Cancel",
                                                 .chosen =
                                                     [] {
@@ -58,13 +44,11 @@ void BusyHost::ask(const library::Game& running, const library::Game& wanted,
                                                 .exits = true});
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
         running.hostName + " is playing " + running.title,
-        mine ? "You're playing it there. Continue it here and it picks up where it is. If you "
-               "close it, a game on a libretro core is saved first."
-        : controls
-            ? "Another profile is playing it. Continue it here and it picks up where it is. If you "
+        mine
+            ? "You're playing it there. Continue it here and it picks up where it is. If you "
               "close it, a game on a libretro core is saved first."
-            : "Another profile is playing it. Ask to join it or to continue it here, and its "
-              "player there is asked.",
+            : "Another profile is playing it. Continue it here and it picks up where it is. If you "
+              "close it, a game on a libretro core is saved first.",
         std::move(choices)));
 }
 

@@ -44,9 +44,9 @@ still dims and turns off as the system says.
 - **Found here**: other openSUs on the network you have not paired with.
 - **Paired**: the ones you have. Remove forgets the pairing here and tells the other openSU to
   forget it too. Its games leave Library on both sides. Pairing again shows a new code.
-  Under each, two switches, both on when you pair: **Lets <name> control games here** (start games
-  here, continue or close the one running; off, it can only ask to join) and **Lets <name> copy
-  from here** (games, ROMs and BIOS files).
+  Under each, **Lets <name> copy from here** (games, ROMs and BIOS files), on when you pair. While
+  this openSU hosts games for other devices, a paired one also starts, continues, closes and
+  installs games here, and closing this openSU's window keeps it in the tray.
 - **Profiles on <name>**: under each paired openSU, its profiles. **Copy** asks it for a copy
   of one; the other openSU asks its player, as pairing does. Allowed, the copy is a profile here
   linked with it ([Shared saves](#shared-saves)).
@@ -148,11 +148,10 @@ Press Play on another openSU's game in Library. That openSU starts the game and 
 and sound here, and your controller, keyboard and mouse play it. A card says what it waits for until
 the picture comes, with Cancel; a host and guest with no video format in common end there and say so.
 While that openSU plays a game, its launcher in Library says **Playing <game>**. Asking it for
-another game asks on your device. When that openSU lets yours control its games (or it plays
-as your linked profile), it is yours as if you sat there: **Continue it here** moves it to this
-device where it is, and **Close it and play** closes it (a game on a libretro core is saved first)
+another game asks on your device. **Continue it here** moves it to this
+device where it is (or joins it, when it is yours already), and **Close it and play** closes it (a game on a libretro core is saved first)
 and starts the one you asked for; nothing is asked over there, though closing a game another
-profile plays asks you once. Otherwise **Ask to join it** asks its player.
+profile plays asks you once.
 An Android guest decodes H.264 and HEVC only, so a Linux host needs a driver that encodes them (on
 Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
 

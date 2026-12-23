@@ -3,6 +3,7 @@ id: 164
 title: Paired devices: permissions for play and control, linked profiles for saves
 status: in-progress
 created: 2026-12-02
+updated: 2026-12-23
 ---
 
 # Paired devices: permissions for play and control, linked profiles for saves
@@ -42,3 +43,9 @@ game). Not built yet: linking existing profiles ("Is Player 1 on fedora you?") a
 - Rejected: pairing auto-links matching profiles (silently merges two people's saves in one
   household, and still leaves a device that can start a game unable to close it).
 - Optional, last: Game settings › Saves › "Keep this device's saves separate" per game.
+
+## Changed by plan 213 (2026-12-23)
+
+The permission to control games per device is gone: hosting games for other devices is one switch
+([game-server-toggle](game-server-toggle.md)). Copy from here stays per device. Left: linking a
+profile that exists already with one on a paired openSU.

@@ -1,6 +1,6 @@
 // install_wire — the LAN protocol's messages about installing a game on a paired openSU from this
 // one (`InstallDesk`, `RemoteInstalls`), as the JSON bodies both sides send. Every route is for a
-// peer let control games there (`Peer::control`).
+// paired peer.
 #pragma once
 
 #include <cstdint>

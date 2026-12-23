@@ -16,9 +16,8 @@
 // here (`InstallShelf`, `InstallDesk`: `GET /lan/installs`, `POST /lan/install`, `/status`,
 // `/cancel`, `/licence`). A request
 // that fails its signature, comes late, repeats or does not open is refused with 403, as are the
-// save routes of a profile not linked with the peer, `/lan/close` and the install routes from a
-// peer not let control games here and the ROM and install file routes from one not let copy
-// (`Peer::control`, `copy`).
+// save routes of a profile not linked with the peer and the ROM and install file routes from a peer
+// not let copy (`Peer::copy`).
 #pragma once
 
 #include <cstdint>

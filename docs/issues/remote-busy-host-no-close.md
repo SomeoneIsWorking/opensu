@@ -32,11 +32,8 @@ busy question offers Continue it here and Close it and play.
 
 ## The player's call (2026-12-02, ROG Ally)
 
-"Being paired but not linked is something I didn't think about. I guess if paired then we can do
-the game manage thing. It's a bit complicated to think about for me. Do we make it so pairing and
-linking are the same thing? Do we make sync optional so same profile can have different saves? How
-do we do that? We can ask Fable for both things (this and game settings)". A design is being drawn
-up with Fable.
+Paired but not linked had not been thought about; being paired should be enough to manage the game
+there. Whether linking and saves should be one thing with pairing was left to a design.
 
 2026-12-02 (ROG Ally): a device that can start a game remotely should also be able to
 close the running game, perhaps through paired device permissions.

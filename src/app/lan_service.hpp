@@ -166,8 +166,7 @@ class LanService {
     void forget(const std::string& peerId);
     /// Whether the paired `peerId` may control the games here and copy from here; false with
     /// `error` when that cannot be kept.
-    [[nodiscard]] bool allow(const std::string& peerId, bool control, bool copy,
-                             std::string& error);
+    [[nodiscard]] bool allow(const std::string& peerId, bool copy, std::string& error);
 
     /// What a host answered a request to play: its offer, or why there is none.
     using PlayAnswer = std::function<void(std::optional<lan::LanNode::PlayOffer>, std::string)>;

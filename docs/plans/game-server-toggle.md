@@ -1,8 +1,9 @@
 ---
 id: 213
 title: A Game Server switch in place of the per-device "control games here" permission
-status: in-progress
+status: done
 created: 2026-12-03
+updated: 2026-12-23
 ---
 
 # A Game Server switch in place of the per-device "control games here" permission
@@ -32,5 +33,14 @@ devices' games.
 In progress. Built 2026-12-15: the switch is Settings › Streaming › Host games for other devices
 (`lanShareGames`, `LanSettings::hostingRow`), moved from Settings › LAN with its saved value. While
 it is on, logind's sleep inhibitor keeps the machine awake for the other devices, and the screen
-still dims ([sleep-and-dimming-blocked](../issues/sleep-and-dimming-blocked.md)). Still to
-build: the per-device "control games here" permission folded into it, and the tray behaviour.
+still dims ([sleep-and-dimming-blocked](../issues/sleep-and-dimming-blocked.md)).
+
+## Built (2026-12-23)
+
+The per-device permission is gone (`Peer::control`, `Listing::control`, `Game::hostControl`): while
+Host games for other devices is on, a paired device starts, continues, closes and installs games
+here; off, nothing is listed and nothing can be asked for. Copying from here keeps its own switch
+per device. Closing the window keeps openSU in the tray only while it hosts, and ends it otherwise.
+
+Shown: `tests/lan/lan_node_test.cpp` (closing, installing, a game not listed),
+`tests/app/now_playing_controller_test.cpp`.

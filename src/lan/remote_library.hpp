@@ -24,7 +24,7 @@ namespace opensu::lan {
 /// cannot stream, and `control` when that host lets this openSU control its games.
 [[nodiscard]] std::vector<library::Game>
 remoteVersions(const Peer& host, const wire::ListedGame& listed, const std::filesystem::path& cover,
-               const std::filesystem::path& icon, const std::string& hosting, bool control,
+               const std::filesystem::path& icon, const std::string& hosting,
                std::optional<std::size_t> home);
 
 class RemoteLibrary {

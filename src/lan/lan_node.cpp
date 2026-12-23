@@ -399,8 +399,8 @@ void LanNode::tellNews() {
     wake();
 }
 
-bool LanNode::allow(const std::string& peerId, bool control, bool copy, std::string& error) {
-    if (!book_.allow(peerId, control, copy, error)) {
+bool LanNode::allow(const std::string& peerId, bool copy, std::string& error) {
+    if (!book_.allow(peerId, copy, error)) {
         return false;
     }
     tellNews();
@@ -809,9 +809,8 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
                 onHome == listing->home.end()
                     ? std::nullopt
                     : std::optional{static_cast<std::size_t>(onHome - listing->home.begin())};
-            std::ranges::move(
-                remoteVersions(host, listed, cover, icon, listing->hosting, listing->control, home),
-                std::back_inserter(answers.games));
+            std::ranges::move(remoteVersions(host, listed, cover, icon, listing->hosting, home),
+                              std::back_inserter(answers.games));
         }
         secrets::wipeBytes(secret->data(), secret->size());
         answers.hosts.insert(host.id);

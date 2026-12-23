@@ -22,7 +22,7 @@ constexpr double wholePercent = 100.0;
 /// `listed` on `host` as a library game, to be grouped with this device's versions.
 library::Game asGame(const InstallElsewhere::Host& host, const lan::wire::ListedGame& listed) {
     return lan::remoteVersions(lan::Peer{.id = host.id, .name = host.name}, listed, {}, {}, {},
-                               true, std::nullopt)
+                               std::nullopt)
         .front();
 }
 

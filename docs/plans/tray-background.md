@@ -3,6 +3,7 @@ id: 129
 title: openSU in the system tray
 status: in-progress
 created: 2026-12-01
+updated: 2026-12-23
 ---
 
 # openSU in the system tray
@@ -14,7 +15,7 @@ Asked 2026-12-01 (device not stated): with this remote used most of the time, a 
 - On the desktop, openSU can run with no window: a tray icon shows it is there, and it keeps
   serving its library and remote play to the player's other devices.
 - The tray icon's menu opens the window again and quits openSU.
-- Closing the window leaves openSU running in the tray instead of ending it.
+- Closing the window of a device that hosts games leaves openSU running in the tray.
 
 ## How it works
 
@@ -39,3 +40,8 @@ Asked 2026-12-01 (device not stated): with this remote used most of the time, a 
   Wayland socket for the tray (in a `dconf worker` thread), and openSU quit; both came within two
   minutes of restarting KDE's `kded6` after a system update, and none of the eight runs after did.
   The sender is not traced yet.
+
+## Closing the window (2026-12-23)
+
+Closing the window keeps openSU in the tray only while it hosts games for other devices; otherwise
+it ends openSU ([game-server-toggle](game-server-toggle.md)).

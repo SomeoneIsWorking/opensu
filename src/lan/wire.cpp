@@ -238,7 +238,7 @@ std::string write(const Listing& listing) {
         }
         list.push_back(std::move(entry));
     }
-    json document{{"games", list}, {"control", listing.control}};
+    json document{{"games", list}};
     if (!listing.hosting.empty()) {
         document["hosting"] = listing.hosting;
     }
@@ -259,7 +259,6 @@ std::optional<Listing> readListing(std::string_view body) {
     Listing listing{.games = {},
                     .hosting = textField(*document, "hosting"),
                     .home = textsField(*document, "home"),
-                    .control = flagField(*document, "control", false),
                     .installs = textField(*document, "installs")};
     for (const json& entry : (*document)["games"]) {
         if (!entry.is_object()) {

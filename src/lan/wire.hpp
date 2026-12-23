@@ -107,10 +107,8 @@ struct Listing {
     std::string hosting{};
     /// The ids of the listed games on this openSU's Home, in its order.
     std::vector<std::string> home{};
-    /// Whether the openSU asking may start games here and continue or close the running one.
-    bool control{false};
     /// Changes when the games this openSU could install do (`installListRoute`); empty when it
-    /// lets the one asking install none.
+    /// hosts nothing for others.
     std::string installs{};
 
     bool operator==(const Listing&) const = default;

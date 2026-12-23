@@ -220,10 +220,7 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
     const std::string_view path = request.path();
     if (path == "/lan/library") {
         wire::Listing listing = sources_.library.listing();
-        listing.control = verified.peer.control;
-        if (listing.control) {
-            listing.installs = sources_.installable.revision();
-        }
+        listing.installs = sources_.installable.revision();
         return Response::json(ok, "OK", wire::write(listing));
     }
     if (path == wire::installListRoute) {
@@ -274,7 +271,7 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
     if (!cover) {
         cover = sources_.covers.thumb(token);
     }
-    if (!cover && verified.peer.control) {
+    if (!cover) {
         cover = sources_.installable.cover(token);
     }
     if (!cover) {
@@ -456,12 +453,6 @@ Response LanListener::installFilesRoute(std::string_view body, const Signed& ver
 
 Response LanListener::installRoute(std::string_view path, std::string_view body,
                                    const Signed& verified) {
-    if (!verified.peer.control) {
-        lucent::info("lan", "refused {} from {}: it may only join games here", path,
-                     verified.peer.name);
-        return refused(forbidden, "Forbidden",
-                       "this " OPENSU_DISPLAY_NAME " lets it only join games");
-    }
     if (path == wire::installListRoute) {
         return Response::json(ok, "OK", wire::write(sources_.installable.listing()));
     }
@@ -563,13 +554,12 @@ Response LanListener::closeRoute(std::string_view body, const Signed& verified) 
         return refused(conflict, "Conflict",
                        "this " OPENSU_DISPLAY_NAME " closes no game for another");
     }
-    // A device let control games here closes one; once nothing plays it, the asker hears it closed.
-    if (!verified.peer.control) {
-        lucent::info("lan", "refused {} closing a game: it may only join games here",
-                     verified.peer.name);
-        return refused(forbidden, "Forbidden",
-                       "this " OPENSU_DISPLAY_NAME " lets it only join games");
+    // Nothing is listed while this openSU hosts no games for others, so none is closed then.
+    const std::vector<wire::ListedGame> listed = sources_.library.listing().games;
+    if (std::ranges::find(listed, asked->game, &wire::ListedGame::id) == listed.end()) {
+        return refused(notFound, "Not Found", "no game here has that id");
     }
+    // Once nothing plays it, the asker hears it closed.
     return Response::json(ok, "OK", wire::write(sources_.close(verified.peer, asked->game)));
 }
 

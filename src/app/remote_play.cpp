@@ -176,13 +176,10 @@ std::optional<lan::PlayOutcome> RemotePlay::continueSeat(const lan::Peer& peer,
         }
     }
     const bool same = profile == runningProfile_;
-    if (!same && !peer.control) {
-        return std::nullopt;
-    }
     if (!hosted_) {
         hostOwnGame(gameId);
     }
-    // A device let control games here continues it as the profile playing it.
+    // A paired device continues it as the profile playing it.
     const std::uint16_t port = admit(*hosted_,
                                      Seat{.peer = peer,
                                           .profile = runningProfile_,
@@ -271,15 +268,13 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
                                 .continued = false,
                                 .refusal = std::move(why)};
     };
-    if (linked || peer.control) {
-        try {
-            if (std::optional<lan::PlayOutcome> seat = continueSeat(peer, gameId, profile, keys)) {
-                return *seat;
-            }
-        } catch (const std::runtime_error& failure) {
-            lucent::warn("remote", "{} cannot continue here: {}", peer.name, failure.what());
-            return refuse(failure.what());
+    try {
+        if (std::optional<lan::PlayOutcome> seat = continueSeat(peer, gameId, profile, keys)) {
+            return *seat;
         }
+    } catch (const std::runtime_error& failure) {
+        lucent::warn("remote", "{} cannot continue here: {}", peer.name, failure.what());
+        return refuse(failure.what());
     }
     if (hosted_) {
         Hosted& hosted = *hosted_;
@@ -324,9 +319,6 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
                                                 : "it is playing " + runningTitle_ + " now");
         }
         return waitFor(peer, gameId, profile, linked, choice, keys);
-    }
-    if (!peer.control) {
-        return refuse("it lets this device only join its games");
     }
     try {
         auto hosted = std::make_unique<Hosted>();

@@ -1,5 +1,5 @@
-// install_shelf — the store games this openSU could install and has not, as a paired peer let
-// control games here is given them (`GET /lan/installs`). They are many times the installed ones,
+// install_shelf — the store games this openSU could install and has not, as a paired peer
+// is given them (`GET /lan/installs`). They are many times the installed ones,
 // so they stay out of the shared listing, which carries only their `revision`; their covers are
 // looked at when the list is asked for. Safe from any thread.
 #pragma once

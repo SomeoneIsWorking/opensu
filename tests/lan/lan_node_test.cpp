@@ -608,23 +608,18 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
            "a guest the host's player declines is told so");
     host.node.playing(listed.sourceId, {ana.id});
     std::string closeError;
-    std::string allowError;
-    expect(host.node.allow(guest.node.id(), false, true, allowError),
-           "the host can take control of its games from the guest");
-    expect(!guest.node.askToClose(std::stop_token{}, host.node.id(), listed.sourceId, ana.id,
-                                  closeError) &&
-               closeError == "this " OPENSU_DISPLAY_NAME " lets it only join games",
-           "a guest not let control games there cannot close one, even as the profile playing it");
+    expect(!guest.node.askToClose(std::stop_token{}, host.node.id(), "own:unlisted", ana.id,
+                                  closeError),
+           "a game the host does not list cannot be closed there");
     {
         const std::lock_guard lock{host.mutex};
         expect(host.closeAsked.empty(), "and the host's close is never reached");
         host.closeVerdicts = {{.verdict = "waiting", .port = 0, .why = {}},
                               {.verdict = "closed", .port = 0, .why = {}}};
     }
-    expect(host.node.allow(guest.node.id(), true, true, allowError), "and give it back");
     expect(guest.node.askToClose(std::stop_token{}, host.node.id(), listed.sourceId, guestPlayer,
                                  closeError),
-           "a guest let control games there closes one as any profile and waits for it to close");
+           "a paired guest closes one as any profile and waits for it to close");
     {
         const std::lock_guard lock{host.mutex};
         expect(host.closeAsked == "Desk own:1", "the host hears who closes which game");
@@ -747,8 +742,8 @@ std::vector<lan::InstallDesk::Order> ordersAt(Node& host) {
     return orders;
 }
 
-/// Games are installed on a paired openSU from another: listed only for one let control games
-/// there, asked for, followed while the asker is there and after it was away, their licence
+/// Games are installed on a paired openSU from another: listed apart from the
+/// library, asked for, followed while the asker is there and after it was away, their licence
 /// answered by the asker, called off, and refused in the host's words.
 void gamesAreInstalledOnAPairedOne(const fs::path& root) {
     using lan::wire::InstallStage;
@@ -777,34 +772,10 @@ void gamesAreInstalledOnAPairedOne(const fs::path& root) {
            }),
            "the guest finds the host");
     expect(pairUp(guest, host, true) == GuestPairing::Phase::Paired, "they pair");
-    std::string error;
-    expect(host.node.allow(guest.node.id(), false, false, error), "the guest may only join");
     expect(waitFor([&guest] {
                return guest.remote->games().size() == 1;
            }),
            "the shared listing holds the installed game alone");
-
-    net::WebClient web;
-    const lan::PeerClient toHost{web, host.endpoint(), std::stop_token{}};
-    const secrets::crypto::Bytes secret =
-        must(lan::PeerBook{root / "Phone" / "lan.json",
-                           secrets::SecretStore{root / "Phone" / "secrets", false}}
-                 .secretOf(host.node.id()),
-             "the guest's secret with the host");
-    const std::string guestId = guest.node.id();
-    const auto call = [&](const char* method, std::string_view route, const std::string& body) {
-        return toHost.call(method, route, body, lan::PeerClient::Signer{guestId, secret}, 1 << 20);
-    };
-    const auto list = call("GET", lan::wire::installListRoute, {});
-    const auto ask = call("POST", lan::wire::installRoute,
-                          lan::wire::write(lan::wire::GameRef{"steam:1472560"}));
-    expect(list && ask && list->status == 403 && ask->status == 403 &&
-               ask->body.find("lets it only join games") != std::string::npos,
-           "one that may only join neither reads what the host could install nor installs it");
-    expect(host.node.installDesk().take(now()).empty() &&
-               guest.node.remoteInstalls().offers().empty(),
-           "nothing reached the host's queue, and the guest offers nothing");
-    expect(host.node.allow(guest.node.id(), true, false, error), "the guest may control games");
 
     lan::RemoteInstalls& remote = guest.node.remoteInstalls();
     expect(waitFor([&remote] {
@@ -1838,7 +1809,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
            "a listing carries each game's platform, source, ways and runner, and why it cannot "
            "stream");
     const std::vector<library::Game> versions =
-        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, ways.hosting, true, 3);
+        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, ways.hosting, 3);
     expect(versions.size() == 2 && versions[0].remote.option == "DuckStation" &&
                versions[1].remote.option == "SwanStation" && versions[0].id != versions[1].id &&
                versions[0].sourceId == "game" && versions[0].remote.platform == "PlayStation",
@@ -2045,7 +2016,7 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
     const auto answered = [&](std::set<std::string> hosts) {
         return lan::RemoteLibrary::Answers{
-            lan::remoteVersions(host, listed, {}, {}, {}, true, std::nullopt), std::move(hosts)};
+            lan::remoteVersions(host, listed, {}, {}, {}, std::nullopt), std::move(hosts)};
     };
     expect(library.update(answered({host.id}), {host, other}), "a host lists");
     expect(library.update({}, {host, other}) && library.games().size() == 1 &&
@@ -2075,7 +2046,7 @@ void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
         lan::RemoteLibrary library{before / "lan-library.json"};
         expect(library.update(
                    {lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
-                                        before / "lan" / "host" / "i.png", {}, true, std::nullopt),
+                                        before / "lan" / "host" / "i.png", {}, std::nullopt),
                     {host.id}},
                    {host}),
                "a host lists a game with a cached cover");

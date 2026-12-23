@@ -19,8 +19,7 @@ bool sameListing(const library::Game& a, const library::Game& b) {
     return a.id == b.id && a.title == b.title && a.hostName == b.hostName &&
            a.artwork == b.artwork && a.icon == b.icon && a.playingAs == b.playingAs &&
            a.runningSince == b.runningSince && a.hostOnline == b.hostOnline &&
-           a.hostControl == b.hostControl && a.matchAs == b.matchAs && a.remote == b.remote &&
-           a.unavailable == b.unavailable;
+           a.matchAs == b.matchAs && a.remote == b.remote && a.unavailable == b.unavailable;
 }
 
 /// `file` relative to the cache `folder` it sits in, so the listing survives that folder moving.
@@ -82,7 +81,7 @@ class RemoteProvider final : public library::Provider {
 std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGame& listed,
                                           const std::filesystem::path& cover,
                                           const std::filesystem::path& icon,
-                                          const std::string& hosting, bool control,
+                                          const std::string& hosting,
                                           std::optional<std::size_t> home) {
     library::Game game;
     game.id = "lan:" + host.id + ":" + listed.id;
@@ -96,7 +95,6 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
         game.runningSince =
             std::chrono::system_clock::time_point{std::chrono::seconds{listed.since}};
     }
-    game.hostControl = control;
     game.matchAs = listed.match;
     game.remote = library::RemoteVersion{.platform = listed.platform,
                                          .source = listed.source,

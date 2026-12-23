@@ -203,9 +203,6 @@ struct Game {
     /// (`TitleCopies::hostsOf`).
     std::vector<std::string> alsoOn;
 
-    /// A remote game: its host lets this openSU start its games and continue or close the one
-    /// running there.
-    bool hostControl{false};
     /// Whether that openSU answers now; a game listed earlier stays, offline, until it is
     /// back.
     bool hostOnline{true};

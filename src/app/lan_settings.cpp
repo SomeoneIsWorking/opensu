@@ -23,7 +23,6 @@ constexpr std::string_view streamMeterId = "lan.streamMeter";
 constexpr std::string_view shareGamesId = "lan.shareGames";
 constexpr std::string_view pairPrefix = "lan.pair.";
 constexpr std::string_view forgetPrefix = "lan.forget.";
-constexpr std::string_view controlPrefix = "lan.control.";
 constexpr std::string_view copyPrefix = "lan.copy.";
 constexpr std::string_view nameCardId = "lan-name";
 
@@ -85,11 +84,6 @@ ui::SettingsCategory LanSettings::page() const {
         page.rows.push_back(ui::makeRow(
             rowOf(forgetPrefix, peer.id), RowKind::Action, peer.name,
             online ? "On the LAN, and its games are in Library" : "Not on the LAN now", "Remove"));
-        page.rows.push_back(ui::makeToggle(
-            rowOf(controlPrefix, peer.id), "Lets " + peer.name + " control games here",
-            "Start games here, and continue or close the one "
-            "running. When off, it can only ask to join or take over",
-            peer.control));
         page.rows.push_back(ui::makeToggle(rowOf(copyPrefix, peer.id),
                                            "Lets " + peer.name + " copy from here",
                                            "Games, ROMs and BIOS files", peer.copy));
@@ -113,17 +107,17 @@ ui::SettingsCategory LanSettings::page() const {
 }
 
 ui::SettingsRow LanSettings::hostingRow() const {
-    return ui::makeToggle(std::string{shareGamesId}, "Host games for other devices",
-                          "Paired " OPENSU_DISPLAY_NAME "s"
-                          " list and play the games installed here, and this device stays awake "
-                          "for them, though its screen still dims. It plays theirs either way",
-                          preferences_.values().lanShareGames);
+    return ui::makeToggle(
+        std::string{shareGamesId}, "Host games for other devices",
+        "Paired " OPENSU_DISPLAY_NAME "s"
+        " play, close and install games here. This device stays awake for them, and "
+        "closing its window keeps it in the tray. It plays theirs either way",
+        preferences_.values().lanShareGames);
 }
 
 bool LanSettings::owns(const std::string& id) {
     return id == nameId || id == streamMeterId || id == shareGamesId ||
-           id.starts_with(pairPrefix) || id.starts_with(forgetPrefix) ||
-           id.starts_with(controlPrefix) || id.starts_with(copyPrefix);
+           id.starts_with(pairPrefix) || id.starts_with(forgetPrefix) || id.starts_with(copyPrefix);
 }
 
 void LanSettings::run(const std::string& id, int step) {
@@ -149,7 +143,7 @@ void LanSettings::run(const std::string& id, int step) {
         lan_.pair(id.substr(pairPrefix.size()));
         return;
     }
-    if (id.starts_with(controlPrefix) || id.starts_with(copyPrefix)) {
+    if (id.starts_with(copyPrefix)) {
         allow(id);
         return;
     }
@@ -170,8 +164,7 @@ void LanSettings::run(const std::string& id, int step) {
 }
 
 void LanSettings::allow(const std::string& id) {
-    const bool control = id.starts_with(controlPrefix);
-    const std::string peerId = id.substr(control ? controlPrefix.size() : copyPrefix.size());
+    const std::string peerId = id.substr(copyPrefix.size());
     const std::vector<lan::Peer>& paired = lan_.observed().get().paired;
     const auto found = std::ranges::find(paired, peerId, &lan::Peer::id);
     if (found == paired.end()) {
@@ -179,10 +172,9 @@ void LanSettings::allow(const std::string& id) {
     }
     // The change replaces the list `found` is in.
     const std::string name = found->name;
-    const bool mayControl = found->control != control;
-    const bool mayCopy = found->copy == control;
+    const bool mayCopy = !found->copy;
     std::string error;
-    if (!lan_.allow(peerId, mayControl, mayCopy, error)) {
+    if (!lan_.allow(peerId, mayCopy, error)) {
         lucent::warn("lan", "cannot change what {} may do here: {}", name, error);
     }
 }

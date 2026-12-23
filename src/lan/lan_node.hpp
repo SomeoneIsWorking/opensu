@@ -224,8 +224,8 @@ class LanNode {
         return *imports_;
     }
 
-    /// Offers `games`, the store games this openSU could install and has not, to the peers let
-    /// control games here; they read the list again when it changed.
+    /// Offers `games`, the store games this openSU could install and has not, to the paired
+    /// peers; they read the list again when it changed.
     void shareInstallable(const std::vector<library::Game>& games);
     /// The installs paired openSUs ask of this one.
     [[nodiscard]] InstallDesk& installDesk() noexcept {
@@ -322,8 +322,7 @@ class LanNode {
                                      const wire::JoinAnswer& answer, std::string& error) const;
 
     /// Sets what the paired `peerId` may do here (`PeerBook::allow`), and has it read that.
-    [[nodiscard]] bool allow(const std::string& peerId, bool control, bool copy,
-                             std::string& error);
+    [[nodiscard]] bool allow(const std::string& peerId, bool copy, std::string& error);
     /// Forgets `peerId` here, and tells it to forget this one when it is announced. False with
     /// `error` when it could not be forgotten here.
     [[nodiscard]] bool forget(const std::string& peerId, std::string& error);

@@ -71,7 +71,6 @@ PeerBook::PeerBook(fs::path file, secrets::SecretStore secrets)
                     }
                     Peer peer{.id = wire::textField(entry, "id"),
                               .name = shownName(wire::textField(entry, "name")),
-                              .control = wire::flagField(entry, "control", true),
                               .copy = wire::flagField(entry, "copy", true)};
                     if (isPeerId(peer.id) && peer.id != id_) {
                         peers_.push_back(std::move(peer));
@@ -168,7 +167,7 @@ bool PeerBook::remember(const Peer& peer, const secrets::crypto::Bytes& secret,
     return true;
 }
 
-bool PeerBook::allow(std::string_view id, bool control, bool copy, std::string& error) {
+bool PeerBook::allow(std::string_view id, bool copy, std::string& error) {
     const std::lock_guard lock{mutex_};
     std::vector<Peer> next = peers_;
     const auto peer = std::ranges::find(next, id, &Peer::id);
@@ -176,7 +175,6 @@ bool PeerBook::allow(std::string_view id, bool control, bool copy, std::string& 
         error = "it is not paired";
         return false;
     }
-    peer->control = control;
     peer->copy = copy;
     if (!write(next, error)) {
         return false;
@@ -210,8 +208,7 @@ bool PeerBook::forget(std::string_view id, std::string& error) {
 bool PeerBook::write(const std::vector<Peer>& peers, std::string& error) const {
     json list = json::array();
     for (const Peer& peer : peers) {
-        list.push_back(
-            {{"id", peer.id}, {"name", peer.name}, {"control", peer.control}, {"copy", peer.copy}});
+        list.push_back({{"id", peer.id}, {"name", peer.name}, {"copy", peer.copy}});
     }
     const json document{{"id", id_}, {"peers", list}};
     return fileio::writeWhole(file_, document.dump(2) + "\n", error);

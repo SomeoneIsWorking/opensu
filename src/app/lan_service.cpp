@@ -367,12 +367,12 @@ void LanService::forget(const std::string& peerId) {
     look();
 }
 
-bool LanService::allow(const std::string& peerId, bool control, bool copy, std::string& error) {
+bool LanService::allow(const std::string& peerId, bool copy, std::string& error) {
     if (node_ == nullptr) {
         error = "LAN is off";
         return false;
     }
-    const bool kept = node_->allow(peerId, control, copy, error);
+    const bool kept = node_->allow(peerId, copy, error);
     look();
     return kept;
 }
