@@ -91,11 +91,15 @@ class ProfileBook {
     /// added with that id, or linked again when a profile with the id is here already (its name and
     /// picture kept).
     [[nodiscard]] bool adopt(const Profile& copy, std::string_view peer, std::string& error);
-    /// The profile `id` is the player `theirs` is on `peer`: it takes that id, keeping its name and
-    /// picture, linked with `peer`. Refused while it is linked, which that id would break, or when
+    /// A profile of the openSU `peer`.
+    struct Elsewhere {
+        std::string_view id;
+        std::string_view peer;
+    };
+    /// The profile `id` is the player `theirs` is: it takes that id, keeping its name and picture,
+    /// linked with that openSU. Refused while it is linked, which that id would break, or when
     /// `theirs` is here already.
-    [[nodiscard]] bool become(std::string_view id, std::string_view theirs, std::string_view peer,
-                              std::string& error);
+    [[nodiscard]] bool become(std::string_view id, const Elsewhere& theirs, std::string& error);
     /// Drops every link with `peer`, which is no longer paired.
     [[nodiscard]] bool forgetPeer(std::string_view peer, std::string& error);
 

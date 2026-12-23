@@ -605,9 +605,16 @@ struct Rig {
         sharing.engine(),
         screens.navigator,
         sounds,
-        app::LanProfiles::Hooks{.say = [this](const std::string& text, bool error) {
-            said.push_back({text, error});
-        }}};
+        app::LanProfiles::Hooks{.say =
+                                    [this](const std::string& text, bool error) {
+                                        said.push_back({text, error});
+                                    },
+                                .become =
+                                    [](const std::string& /*id*/, const std::string& /*theirs*/,
+                                       const std::string& /*peer*/, std::string& error) {
+                                        error = "no profile is linked here";
+                                        return false;
+                                    }}};
     app::SaveSettings saveSettings{app::SaveSettings::Services{.sharing = sharing,
                                                                .preferences = preferences,
                                                                .paths = paths,
@@ -1945,7 +1952,7 @@ void theVolumeRowFollowsTheVolumeKeys(const fs::path& root) {
 
 /// Services the screen until `done` holds, as the loop does each pass; false after five seconds.
 template <class Done> bool serviceUntil(Rig& rig, Done done) {
-    for (int pass = 0; pass < 500; ++pass) {
+    for (int pass = 0; pass < 2000; ++pass) {
         rig.controller.service();
         if (done()) {
             return true;

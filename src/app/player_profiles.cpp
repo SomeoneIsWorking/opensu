@@ -53,7 +53,7 @@ bool PlayerProfiles::become(const std::string& id, const std::string& theirs,
         }
         ++moved;
     }
-    if (!failed && book_.become(id, theirs, peer, error)) {
+    if (!failed && book_.become(id, {.id = theirs, .peer = peer}, error)) {
         return true;
     }
     if (failed) {

@@ -114,7 +114,7 @@ class LanProfiles {
     void copy(const std::string& peerId, const lan::wire::ListedProfile& profile,
               const std::string& mine);
     void keepCopy(const Arrived::Copy& copy);
-    void keepSame(const Arrived::Copy& same);
+    void keepSame(const Arrived::Copy& same, const lan::wire::ListedProfile& profile);
     void serviceQuestion();
     void answerQuestion(bool allow);
 

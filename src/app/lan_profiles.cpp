@@ -211,7 +211,7 @@ void LanProfiles::keepCopy(const Arrived::Copy& copy) {
         return;
     }
     if (!copy.mine.empty()) {
-        keepSame(copy);
+        keepSame(copy, *copy.profile);
         return;
     }
     const profiles::Profile kept{.id = copy.profile->id,
@@ -228,9 +228,9 @@ void LanProfiles::keepCopy(const Arrived::Copy& copy) {
     hooks_.say("Copied " + kept.name + " from " + host, false);
 }
 
-void LanProfiles::keepSame(const Arrived::Copy& same) {
+void LanProfiles::keepSame(const Arrived::Copy& same, const lan::wire::ListedProfile& profile) {
     const std::string host = lan_.peerName(same.peerId);
-    const std::string& theirs = same.profile->id;
+    const std::string& theirs = profile.id;
     std::string error;
     if (!hooks_.become(same.mine, theirs, same.peerId, error)) {
         // The owner linked its half as it allowed this.
@@ -241,7 +241,7 @@ void LanProfiles::keepSame(const Arrived::Copy& same) {
     lucent::info("lan", "the profile {} is {} on {}, linked with it", same.mine, theirs, host);
     saves_.renameProfile(same.mine, theirs);
     saves_.syncAll(theirs);
-    hooks_.say(same.profile->name + " on " + host + " is you now", false);
+    hooks_.say(profile.name + " on " + host + " is you now", false);
 }
 
 void LanProfiles::unlink(const std::string& profileId, const std::string& peerId) {

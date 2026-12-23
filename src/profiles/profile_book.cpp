@@ -234,9 +234,8 @@ bool ProfileBook::adopt(const Profile& copy, std::string_view peer, std::string&
     return keep(std::move(next), error);
 }
 
-bool ProfileBook::become(std::string_view id, std::string_view theirs, std::string_view peer,
-                         std::string& error) {
-    if (!isProfileId(theirs)) {
+bool ProfileBook::become(std::string_view id, const Elsewhere& theirs, std::string& error) {
+    if (!isProfileId(theirs.id)) {
         error = "that is not a profile id";
         return false;
     }
@@ -251,14 +250,14 @@ bool ProfileBook::become(std::string_view id, std::string_view theirs, std::stri
         error = found->name + " is linked with another device; unlink it first";
         return false;
     }
-    if (at(theirs) != nullptr) {
+    if (at(theirs.id) != nullptr) {
         error = "that profile is here already";
         return false;
     }
-    found->id = std::string{theirs};
-    found->links.emplace_back(peer);
+    found->id = std::string{theirs.id};
+    found->links.emplace_back(theirs.peer);
     if (next.active == id) {
-        next.active = std::string{theirs};
+        next.active = std::string{theirs.id};
     }
     return keep(std::move(next), error);
 }

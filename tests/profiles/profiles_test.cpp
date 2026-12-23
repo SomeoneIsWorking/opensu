@@ -79,10 +79,11 @@ void aProfileBecomesTheSamePlayersElsewhere(const fs::path& root) {
     const std::string name = book.active().name;
     const std::string theirs(32, 'c');
     std::string error;
-    expect(book.become(mine, theirs, "desk", error) && book.active().id == theirs &&
+    expect(book.become(mine, {.id = theirs, .peer = "desk"}, error) && book.active().id == theirs &&
                book.active().name == name && book.linked(theirs, "desk") && !book.find(mine),
            "it takes the other's id, linked, with its own name, and stays the one played as");
-    expect(!book.become(theirs, std::string(32, 'd'), "tv", error) && !error.empty(),
+    expect(!book.become(theirs, {.id = std::string(32, 'd'), .peer = "tv"}, error) &&
+               !error.empty(),
            "a linked profile keeps its id");
 
     const fs::path file = root / "same-versions.json";
