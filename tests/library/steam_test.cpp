@@ -157,8 +157,8 @@ std::string installedBuild(const std::string& appId, const std::string& os, cons
            "\",\"state\":\"installed\",\"build_id\":\"1\"}";
 }
 
-/// A fumarole that lists `installed` builds and `owned` games, noting each `list` in `asked`, and
-/// answers an update check with `updates`.
+/// A fumarole that lists `installed` builds and `owned` games, noting each `library` in `asked`,
+/// and answers an update check with `updates`.
 void writeFumarole(const fs::path& program, const std::vector<std::string>& installed,
                    const std::string& owned = "[]", const fs::path& asked = {},
                    const std::string& updates = "[]") {
@@ -171,8 +171,9 @@ void writeFumarole(const fs::path& program, const std::vector<std::string>& inst
     }
     builds += ']';
     const std::string note = asked.empty() ? "" : "echo x >> '" + asked.string() + "'; ";
-    write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '" + builds + "' ;;\nlist) " + note +
-                       "echo '" + owned + "' ;;\nupdates) echo '" + updates + "' ;;\nesac\n");
+    write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '" + builds + "' ;;\nlibrary) " +
+                       note + "echo '{\"owned\":" + owned + ",\"updates\":" + updates +
+                       "}' ;;\nupdates) echo '" + updates + "' ;;\nesac\n");
     fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
 }
 
@@ -320,12 +321,13 @@ void fumaroleFailedListKeepsGames(const Fixture& fixture) {
     const fs::path program = fixture.base / "bin" / "fumarole-failing";
     const fs::path kept = fixture.base / "cache" / "fumarole-owned.json";
     const auto stub = [&program](const std::string& list, const std::string& auth) {
-        write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '[]' ;;\nlist) " + list +
+        write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '[]' ;;\nlibrary) " + list +
                            " ;;\nauth) " + auth + " ;;\nupdates) echo '[]' ;;\nesac\n");
         fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
     };
     const std::string good =
-        "echo '[{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\"]}]'";
+        "echo '{\"owned\":[{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\"]}],"
+        "\"updates\":[]}'";
     const std::string failing = "echo '[x] [fumarole:error] logon failed: LoggedInElsewhere' >&2; "
                                 "exit 1";
     const Library none = Library::discover(fixture.base / "no-steam-home", {});
@@ -367,7 +369,7 @@ void fumaroleFailedListKeepsGames(const Fixture& fixture) {
 
     stub(failing, "echo player");
     try {
-        static_cast<void>(installs.owned());
+        static_cast<void>(installs.library());
         expect(false, "a failed listing throws");
     } catch (const opensu::library::fumarole::SignedOut&) {
         expect(false, "a failed listing while signed in is no sign-out");
@@ -380,15 +382,15 @@ void fumaroleFailedListKeepsGames(const Fixture& fixture) {
 /// While Steam refuses the kept sign-in for now, the last list stays, the player is told to wait
 /// and fumarole is asked nothing more that signs in until the wait is over or the player refreshes.
 void fumaroleRefusedSignInWaits(const Fixture& fixture) {
-    using opensu::library::fumarole::SignInsRefused;
+    using opensu::library::fumarole::SignInRefused;
     const fs::path data = fixture.base / "fumarole-refused";
     const fs::path program = fixture.base / "bin" / "fumarole-refused";
     const fs::path asked = fixture.base / "fumarole-refused-asked";
     const fs::path kept = fixture.base / "cache" / "fumarole-refused-owned.json";
     const std::string note = "echo x >> '" + asked.string() + "'; ";
     const auto stub = [&](const std::string& list, const std::string& updates) {
-        write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '[]' ;;\nlist) " + note + list +
-                           " ;;\nupdates) " + note + updates +
+        write(program, "#!/bin/sh\ncase \"$1\" in\ninstalled) echo '[]' ;;\nlibrary) " + note +
+                           list + " ;;\nupdates) " + note + updates +
                            " ;;\nweb-session) exit 75 ;;\nauth) echo player ;;\nesac\n");
         fs::permissions(program, fs::perms::owner_exec, fs::perm_options::add);
     };
@@ -398,44 +400,63 @@ void fumaroleRefusedSignInWaits(const Fixture& fixture) {
         return none ? std::uintmax_t{0} : bytes / 2;
     };
     const std::string good =
-        "echo '[{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\"]}]'";
+        "echo '{\"owned\":[{\"app_id\":858710,\"name\":\"Gravity Circuit\",\"os\":[\"windows\"]}],"
+        "\"updates\":[]}'";
     const Library none = Library::discover(fixture.base / "no-steam-home", {});
     const opensu::library::fumarole::Installs installs{.program = program, .dataDir = data};
     stub(good, "echo '[]'");
     opensu::library::steam::Provider before{none, installs, true, false, kept};
     static_cast<void>(before.list(std::stop_token{}));
-    expect(before.notice().empty() && timesAsked() == 2, "an accepted sign-in has nothing to say");
+    expect(!before.notice() && timesAsked() == 1,
+           "an accepted sign-in has nothing to say, and lists games and updates in one");
 
     stub("exit 75", "exit 75");
     opensu::library::steam::Provider provider{none, installs, true, false, kept};
     const std::vector<Game> games = provider.list(std::stop_token{});
     expect(find(games, "steam:858710") != nullptr && fs::exists(kept),
            "a refused listing keeps the list kept on disk");
-    expect(provider.notice() == opensu::library::fumarole::signInsRefusedWords,
+    const std::optional<opensu::library::Notice> notice = provider.notice();
+    expect(notice && notice->text == opensu::library::fumarole::signInsRefusedWords &&
+               !notice->signInAgain,
            "the player is told to try later");
-    expect(timesAsked() == 3, "a refused listing asks for no update check");
+    expect(timesAsked() == 2, "a refused listing asks for no update check");
     const std::optional<std::chrono::seconds> wait = provider.listAgainIn();
     expect(wait && *wait > opensu::library::steam::ownedRetryAfter &&
                *wait <= opensu::library::steam::refusedRetryAfter,
            "it is asked again after the longer wait");
     static_cast<void>(provider.list(std::stop_token{}));
-    expect(timesAsked() == 3, "a listing during the wait signs in nowhere");
+    expect(timesAsked() == 2, "a listing during the wait signs in nowhere");
 
+    const std::string ended =
+        "echo '[x] [fumarole:error] Steam has refused this sign-in since then.' >&2; exit 77";
+    stub(ended, ended);
+    provider.askAnew();
+    expect(find(provider.list(std::stop_token{}), "steam:858710") != nullptr && timesAsked() == 3,
+           "the player's refresh asks at once, and an ended sign-in keeps the list too");
+    const std::optional<opensu::library::Notice> over = provider.notice();
+    expect(over && over->signInAgain && over->text == "Steam has refused this sign-in since then.",
+           "an ended sign-in is told in fumarole's words, to sign in again");
+    const std::optional<opensu::library::SourceListing> listed =
+        opensu::library::readProvider(provider, std::stop_token{});
+    expect(listed && listed->status.availability == opensu::library::Availability::Ready &&
+               listed->status.signInAgain,
+           "Steam stays ready and offers the sign-in");
+    stub("exit 2", "echo '[]'");
+    provider.askAnew();
+    static_cast<void>(provider.list(std::stop_token{}));
+    const std::optional<opensu::library::Notice> old = provider.notice();
+    expect(old && !old->signInAgain && old->text.find("too old") != std::string::npos &&
+               provider.listAgainIn() == opensu::library::steam::ownedRetryAfter,
+           "a fumarole without the command is said to be too old");
     stub(good, "exit 75");
     provider.askAnew();
     static_cast<void>(provider.list(std::stop_token{}));
-    expect(timesAsked() == 5 && !provider.notice().empty(),
-           "the player's refresh asks at once; a refused update check is told too");
-    stub(good, "echo '[]'");
-    provider.askAnew();
-    static_cast<void>(provider.list(std::stop_token{}));
-    expect(timesAsked() == 7 && provider.notice().empty() && !provider.listAgainIn(),
-           "an accepted sign-in ends the wait");
+    expect(!provider.notice() && !provider.listAgainIn(), "an accepted sign-in ends the wait");
 
     bool refused = false;
     try {
         static_cast<void>(installs.webLogin());
-    } catch (const SignInsRefused&) {
+    } catch (const SignInRefused&) {
         refused = true;
     }
     expect(refused, "a refused web login is told apart from having none");

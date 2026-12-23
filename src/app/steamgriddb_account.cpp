@@ -179,7 +179,7 @@ void SteamGridDbAccount::perform(const Connect& connect, const std::stop_token& 
             keep(*key);
             return;
         }
-    } catch (const library::fumarole::SignInsRefused& refused) {
+    } catch (const library::fumarole::SignInRefused& refused) {
         lucent::warn("steamgriddb", "sign-in through fumarole: {}", refused.what());
         if (connect.steam == nullptr) {
             finish(State::Disconnected, {refused.what(), true});

@@ -19,17 +19,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// `args` run with fumarole logged on to Steam, its stderr kept apart from what it prints. Throws
-/// `SignInsRefused`.
-std::optional<launch::Captured> loggedOn(const Installs& installs,
-                                         const std::vector<std::string>& args) {
-    std::optional<launch::Captured> result =
-        launch::runCaptured(installs.program.string(), args, launch::CaptureErrors::Apart);
-    if (result && result->status == signInsRefusedStatus) {
-        throw SignInsRefused{};
-    }
-    return result;
-}
+/// The status of fumarole's usage message, which a command it does not know gets.
+constexpr int usageStatus{2};
 
 /// What went wrong in a failed fumarole run, in its own words: its last error line, else its
 /// last line, else its exit status.
@@ -54,6 +45,21 @@ std::string failureOf(const std::optional<launch::Captured>& result) {
         return std::string{last};
     }
     return "fumarole exited with status " + std::to_string(result->status);
+}
+
+/// `args` run with fumarole logged on to Steam, its stderr kept apart from what it prints. Throws
+/// `SignInRefused`.
+std::optional<launch::Captured> loggedOn(const Installs& installs,
+                                         const std::vector<std::string>& args) {
+    std::optional<launch::Captured> result =
+        launch::runCaptured(installs.program.string(), args, launch::CaptureErrors::Apart);
+    if (result && result->status == signInsRefusedStatus) {
+        throw SignInRefused{signInsRefusedWords, false};
+    }
+    if (result && result->status == signInEndedStatus) {
+        throw SignInRefused{failureOf(result), true};
+    }
+    return result;
 }
 
 } // namespace
@@ -123,11 +129,14 @@ std::vector<InstallUpdate> parseUpdates(std::string_view text) {
     return updates;
 }
 
-std::vector<Game> Installs::owned(std::string* listing) const {
+AccountLibrary Installs::library() const {
     if (program.empty()) {
         return {};
     }
-    const std::optional<launch::Captured> result = loggedOn(*this, {"list", "--json"});
+    const std::optional<launch::Captured> result = loggedOn(*this, {"library", "--json"});
+    if (result && result->status == usageStatus) {
+        throw TooOld{};
+    }
     if (!result || result->status != 0) {
         if (!account()) {
             throw SignedOut{};
@@ -136,13 +145,18 @@ std::vector<Game> Installs::owned(std::string* listing) const {
                                  failureOf(result)};
     }
     try {
-        std::vector<Game> games = parseOwned(result->output);
-        if (listing != nullptr) {
-            *listing = result->output;
+        const nlohmann::json both = nlohmann::json::parse(result->output, nullptr, false);
+        if (!both.is_object() || !both.contains("owned") || !both.contains("updates")) {
+            throw std::runtime_error{"not an object with owned and updates"};
         }
-        return games;
+        std::string list = both["owned"].dump();
+        std::vector<Game> games = parseOwned(list);
+        return AccountLibrary{.owned = std::move(games),
+                              .ownedList = std::move(list),
+                              .updates = parseUpdates(both["updates"].dump())};
     } catch (const std::runtime_error& error) {
-        throw std::runtime_error{std::string{"fumarole's owned games list is unreadable: "} +
+        throw std::runtime_error{std::string{"fumarole's list of the account's games is "
+                                             "unreadable: "} +
                                  error.what()};
     }
 }
@@ -310,7 +324,8 @@ void launchThrough(Game& game, const fs::path& program, bool windows) {
     game.fromFumarole = true;
     game.launch = LaunchSpec{.program = program.string(),
                              .args = {"launch", game.sourceId},
-                             .refusals = {{signInsRefusedStatus, signInsRefusedWords}}};
+                             .refusals = {{signInsRefusedStatus, signInsRefusedWords},
+                                          {signInEndedStatus, signInEndedWords}}};
     // Wine starts the game's programs outside fumarole's process group, named by their Windows
     // path.
     game.processHint =

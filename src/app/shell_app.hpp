@@ -2110,9 +2110,9 @@ class ShellApp final {
         IntegrationWizard::Hooks{
             .add =
                 [this](const settings::IntegrationChoices& choices) {
-                    // Unchanged choices mean a store in force just signed in.
+                    // Unchanged choices mean a store in force just signed in, which is asked anew.
                     if (!integrations_.choose(choices)) {
-                        reloadCatalog();
+                        catalogLoader_.refreshAnew();
                     }
                     applyIntegrations();
                 },
@@ -2198,7 +2198,8 @@ class ShellApp final {
                 [this] {
                     std::vector<library::Source> stores;
                     for (const library::SourceStatus& status : library_.sources()) {
-                        if (status.availability == library::Availability::Attention) {
+                        if (status.availability == library::Availability::Attention ||
+                            status.signInAgain) {
                             stores.push_back(status.source);
                         }
                     }

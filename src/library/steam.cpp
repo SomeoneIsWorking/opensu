@@ -649,8 +649,15 @@ bool Provider::refusing() const {
     return refusedUntil_ && std::chrono::steady_clock::now() < *refusedUntil_;
 }
 
-std::string Provider::notice() const {
-    return refusedUntil_ ? fumarole::signInsRefusedWords : "";
+std::optional<Notice> Provider::notice() const {
+    return notice_;
+}
+
+void Provider::waitAfter(const fumarole::SignInRefused& refused) {
+    refusedUntil_ = std::chrono::steady_clock::now() + refusedRetryAfter;
+    notice_ = Notice{.text = refused.what(), .signInAgain = refused.signInAgain()};
+    lucent::warn("library", "{} fumarole is asked again in {} min", refused.what(),
+                 std::chrono::duration_cast<std::chrono::minutes>(refusedRetryAfter).count());
 }
 
 std::optional<std::chrono::seconds> Provider::listAgainIn() const {
@@ -670,14 +677,19 @@ void Provider::askAnew() {
     updatesAnew_ = true;
 }
 
-void Provider::listOwned() {
-    std::string printed;
+void Provider::askLibrary(const std::string& listing) {
     refusedUntil_.reset();
+    notice_.reset();
     try {
-        owned_ = fumarole_.owned(&printed);
+        fumarole::AccountLibrary library = fumarole_.library();
+        owned_ = std::move(library.owned);
         ownedStale_ = false;
+        updates_ = std::move(library.updates);
+        updatesAnew_ = false;
+        updatesListing_ = listing;
+        updatesAsked_ = std::chrono::steady_clock::now();
         std::string error;
-        if (!ownedKept_.empty() && !fileio::writeWhole(ownedKept_, printed, error)) {
+        if (!ownedKept_.empty() && !fileio::writeWhole(ownedKept_, library.ownedList, error)) {
             lucent::warn("library", "cannot keep fumarole's list of owned games: {}", error);
         }
         return;
@@ -687,12 +699,13 @@ void Provider::listOwned() {
         std::error_code removed;
         fs::remove(ownedKept_, removed);
         throw;
-    } catch (const fumarole::SignInsRefused& refused) {
+    } catch (const fumarole::SignInRefused& refused) {
         ownedStale_ = true;
-        refusedUntil_ = std::chrono::steady_clock::now() + refusedRetryAfter;
-        lucent::warn("library", "{} The last list is kept and asked for again in {} min",
-                     refused.what(),
-                     std::chrono::duration_cast<std::chrono::minutes>(refusedRetryAfter).count());
+        waitAfter(refused);
+    } catch (const fumarole::TooOld& old) {
+        ownedStale_ = true;
+        notice_ = Notice{.text = old.what()};
+        lucent::warn("library", "{}", old.what());
     } catch (const std::runtime_error& error) {
         ownedStale_ = true;
         lucent::warn("library", "{}; the last list is kept and asked for again in {} s",
@@ -742,11 +755,12 @@ void Provider::markUpdates(std::vector<Game>& games, const std::string& listing)
             updatesAnew_ = false;
             updatesListing_ = listing;
             updatesAsked_ = now;
-            refusedUntil_.reset();
-        } catch (const fumarole::SignInsRefused& refused) {
-            // Still due, once the refusal is over.
-            refusedUntil_ = now + refusedRetryAfter;
-            lucent::warn("library", "no update check: {}", refused.what());
+            if (std::exchange(refusedUntil_, std::nullopt)) {
+                notice_.reset();
+            }
+        } catch (const fumarole::SignInRefused& refused) {
+            // Still due, once the wait is over.
+            waitAfter(refused);
         }
     }
     for (Game& game : games) {
@@ -777,7 +791,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     const bool ownedListed = !fumarole_.program.empty() && (!steamHere || throughFumarole_);
     const bool anew = ownedListed && std::exchange(ownedAnew_, false);
     if (ownedListed && (anew || ((!owned_ || ownedStale_) && !refusing()))) {
-        listOwned();
+        askLibrary(listing);
     }
     if (ownedListed && owned_) {
         for (const Game& game : *owned_) {

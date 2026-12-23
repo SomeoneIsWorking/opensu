@@ -350,11 +350,20 @@ enum class Availability : std::uint8_t {
     Loading,
 };
 
+/// What the player is to know about a listing whose games stand.
+struct Notice {
+    std::string text;
+    /// Only signing in again helps, so a sign-in is offered.
+    bool signInAgain{false};
+};
+
 struct SourceStatus {
     Source source{Source::Steam};
     Availability availability{Availability::Ready};
     /// Why the store is absent or needs attention; for a ready one its `Provider::notice`.
     std::string detail;
+    /// A ready store whose sign-in has to be made again (`Notice::signInAgain`).
+    bool signInAgain{false};
 };
 
 /// Whether `source` listed its games in the last read: there and signed in.
@@ -385,9 +394,9 @@ class Provider {
     [[nodiscard]] virtual std::optional<std::chrono::seconds> listAgainIn() const {
         return std::nullopt;
     }
-    /// What the player is to know about the last listing though its games stand; empty for nothing.
-    [[nodiscard]] virtual std::string notice() const {
-        return {};
+    /// What the player is to know about the last listing though its games stand; nothing mostly.
+    [[nodiscard]] virtual std::optional<Notice> notice() const {
+        return std::nullopt;
     }
     /// The next listing asks the store anew for what this one keeps from an earlier listing.
     virtual void askAnew() {
