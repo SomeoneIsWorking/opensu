@@ -184,7 +184,7 @@ class EmulatorDownloads {
 
     /// Hands what happened on the threads to the loop through the hooks and starts the update
     /// check when it is due. Main loop only.
-    void service();
+    void service(Clock::time_point now = Clock::now());
 
   private:
     struct Ended {
@@ -238,8 +238,11 @@ class EmulatorDownloads {
     void listUpdates();
     /// Puts how things stand in `standing_`.
     void publish();
-    /// Starts the update check once a day, the first at start, while something is downloaded.
+    /// Starts the update check once a day, the first at start, while something is downloaded; one
+    /// that read not everything soon again, as at a start before the network is up.
     void checkWhenDue(Clock::time_point now);
+    /// Brings the next check forward after a check that ended with failures.
+    void checkEnded(Clock::time_point now);
     /// Replaces each buildbot core openSU downloaded for an emulator with a release by the
     /// release's, once per emulator and run, while no game plays. False while it has to wait.
     [[nodiscard]] bool moveToReleases();
@@ -265,6 +268,8 @@ class EmulatorDownloads {
     bool checkChanged_{false};
     /// When the next scheduled check is due; at the first service before any.
     std::optional<Clock::time_point> nextCheck_;
+    /// How long after a failed check the next is due; none after a whole one.
+    std::optional<Clock::duration> retry_;
     std::vector<Update> updates_;
     observe::Observable<Standing> standing_;
     /// A check ended since the cores were last moved to their releases.

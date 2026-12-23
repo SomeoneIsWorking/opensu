@@ -16,6 +16,8 @@ using library::roms::EmulatorEntry;
 
 constexpr std::uint64_t percentScale = 100;
 constexpr std::chrono::hours checkEvery{24};
+/// After a failed check, doubled with each further one up to `checkEvery`.
+constexpr std::chrono::seconds firstRetry{15};
 
 /// A downloaded core's key: a released core's record keeps no asset id, but its URL names its tag.
 std::string keyOf(const EmulatorEntry& entry, const library::roms::DownloadedCore& core) {
@@ -458,6 +460,19 @@ void EmulatorDownloads::listUpdates() {
     }
 }
 
+void EmulatorDownloads::checkEnded(Clock::time_point now) {
+    const Check ended = check();
+    if (!ended.done) {
+        return;
+    }
+    if (ended.failures.empty()) {
+        retry_.reset();
+        return;
+    }
+    retry_ = retry_ ? std::min<Clock::duration>(*retry_ * 2, checkEvery) : firstRetry;
+    nextCheck_ = std::min(nextCheck_.value_or(now + *retry_), now + *retry_);
+}
+
 void EmulatorDownloads::checkWhenDue(Clock::time_point now) {
     if (now < nextCheck_.value_or(now)) {
         return;
@@ -579,7 +594,7 @@ std::string EmulatorDownloads::remove(std::string_view id) {
     return {};
 }
 
-void EmulatorDownloads::service() {
+void EmulatorDownloads::service(Clock::time_point now) {
     std::vector<Ended> ended;
     bool refresh = false;
     bool checked = false;
@@ -601,7 +616,9 @@ void EmulatorDownloads::service() {
         refresh = checked || percent != shownPercent_;
         shownPercent_ = percent;
     }
-    const Clock::time_point now = Clock::now();
+    if (checked) {
+        checkEnded(now);
+    }
     if (checked || !ended.empty()) {
         listUpdates();
     }

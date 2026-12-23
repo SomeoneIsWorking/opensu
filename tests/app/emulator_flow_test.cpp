@@ -475,6 +475,35 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     expect(rig.gameSettings.layers().layers().empty(), "removing the pick goes back to Automatic");
 }
 
+/// The first check runs before the network is up: the next comes within seconds, not a day later.
+void aFailedCheckIsTriedAgainSoon(const fs::path& root) {
+    Rig rig{root};
+    rig.emulators.run("emulators.run.emu", 0);
+    rig.settle();
+    const auto checkAt = [&rig](app::EmulatorDownloads::Clock::time_point now) {
+        const auto until = std::chrono::steady_clock::now() + wait;
+        rig.downloads.service(now);
+        while (rig.downloads.check().running && std::chrono::steady_clock::now() < until) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
+        rig.downloads.service(now);
+    };
+    const auto start = app::EmulatorDownloads::Clock::now();
+    rig.server.put("/api/emu", "no release");
+    rig.downloads.checkUpdates();
+    checkAt(start);
+    expect(!rig.downloads.check().failures.empty(), "the check fails");
+    rig.server.publish("emu", "v2", 2, "Emu-2.AppImage", "build two");
+    checkAt(start + std::chrono::seconds{5});
+    expect(rig.downloads.updates().empty(), "a failed check is not repeated at once");
+    checkAt(start + std::chrono::seconds{20});
+    expect(rig.downloads.check().failures.empty() && rig.downloads.updates().size() == 1,
+           "seconds later it is, and finds the update");
+    rig.server.put("/api/emu", "no release");
+    checkAt(start + std::chrono::hours{1});
+    expect(rig.downloads.check().failures.empty(), "after a whole check the next waits its day");
+}
+
 } // namespace
 
 int main() try {
@@ -486,6 +515,7 @@ int main() try {
         withoutCoresNothingIsOffered(root / "bare");
         detailsCancels(root / "cancel");
         settingsUpdateRemoveAndDefault(root / "settings");
+        aFailedCheckIsTriedAgainSoon(root / "retry");
         fs::remove_all(root, ec);
         std::puts("emulator_flow: ok");
         return 0;
