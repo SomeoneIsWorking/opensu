@@ -47,31 +47,6 @@ std::vector<ShowcaseControl> showcaseSections(const std::vector<DockTab>& tabs,
     return out;
 }
 
-std::vector<ShowcaseControl> showcaseButtons(const Tile* tile) {
-    if (tile == nullptr) {
-        return {};
-    }
-    const ShowcaseControl menu{.press = {Kind::Menu}, .label = {}, .lines = true};
-    if (const auto* game = std::get_if<library::Game>(&tile->item)) {
-        return {{.press = {Kind::Play},
-                 .label = launchVerb(*game),
-                 .icon = game->installed || game->source == library::Source::Remote
-                             ? Icon::QuickPlay
-                             : Icon::Downloads,
-                 .primary = true},
-                {.press = {Kind::Details}, .label = "Details"},
-                menu};
-    }
-    if (std::holds_alternative<library::AddTile>(tile->item)) {
-        return {{.press = {Kind::Tile}, .label = "Add", .icon = Icon::QuickPlus, .primary = true}};
-    }
-    std::vector<ShowcaseControl> out{{.press = {Kind::Tile}, .label = "Open", .primary = true}};
-    if (library::folderOf(tile->item)) {
-        out.push_back(menu);
-    }
-    return out;
-}
-
 std::vector<ShowcaseFact> showcaseFacts(const Tile& tile,
                                         std::chrono::system_clock::time_point now) {
     using Tone = ShowcaseFact::Tone;

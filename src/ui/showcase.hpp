@@ -1,10 +1,10 @@
 // showcase — the Showcase home style: the focused game's wide art over the top of the screen with
-// its name, what is known of it and its buttons on it, and the shelf in rows of covers under it.
+// its name and what is known of it on it, and the shelf in rows of covers under it.
 // The sections and the status stand along the top in place of the shell's bars. The words are
 // white on a dark scene in every theme.
 //
-// The focus is on a cover, or above the rows on a button or a section; the cover it came from
-// stays the one shown. A on a cover plays the game, which its lit button says.
+// The focus is on a cover, or above the rows on a section; the cover it came from stays the one
+// shown. A on a cover opens the game's details.
 #pragma once
 
 #include <array>
@@ -92,7 +92,7 @@ class Showcase final : public HomeStyle {
         return 1;
     }
 
-    // CellGrid::Cells. A spot past the tiles is a section, then a button.
+    // CellGrid::Cells. A spot past the tiles is a section.
     bool move(gpu2d::ui::Direction direction) override;
     bool focus(std::size_t index) override;
     bool turn(std::size_t /*page*/) override {
@@ -115,7 +115,7 @@ class Showcase final : public HomeStyle {
     }
 
   private:
-    enum class Zone : std::uint8_t { Sections, Buttons, Rows };
+    enum class Zone : std::uint8_t { Sections, Rows };
     /// How far a line is scrolled, in covers, and the cover last focused in it.
     struct LineState {
         /// The row's id and the line's place in the row, which it keeps across an update.
@@ -142,7 +142,7 @@ class Showcase final : public HomeStyle {
     /// Moves to the line `by` lines on; reports whether there is one.
     bool moveLine(int by);
     void enter(Zone zone, std::size_t control);
-    [[nodiscard]] std::vector<ShowcaseControl> controls(Zone zone) const;
+    [[nodiscard]] std::vector<ShowcaseControl> sections() const;
     [[nodiscard]] std::size_t chosenSection() const;
     [[nodiscard]] float sinceMs(Clock::time_point then) const noexcept;
     [[nodiscard]] double seconds() const noexcept;
@@ -152,7 +152,6 @@ class Showcase final : public HomeStyle {
     [[nodiscard]] StatusLine statusLine() const;
     [[nodiscard]] float statusLeft() const;
     [[nodiscard]] std::vector<Placed> placedSections() const;
-    [[nodiscard]] std::vector<Placed> placedButtons() const;
     /// Every tile of `line` in or near view, where it stands.
     struct Cover {
         std::size_t index{};
@@ -171,7 +170,6 @@ class Showcase final : public HomeStyle {
     void paintName(Canvas& canvas, float alpha) const;
     void paintFacts(Canvas& canvas, float alpha) const;
     void paintSections(Canvas& canvas, float alpha);
-    void paintButtons(Canvas& canvas, float alpha);
     void paintStatus(Canvas& canvas, float alpha) const;
     /// A control's icon or three lines, centred at `centre`.
     void paintMark(Canvas& canvas, const ShowcaseControl& control, Point centre, float size,
@@ -188,7 +186,7 @@ class Showcase final : public HomeStyle {
     std::size_t focus_{};
     /// The tile focused before, which shrinks as `focus_` grows.
     std::size_t before_{};
-    /// The section or button with the focus.
+    /// The section with the focus.
     std::size_t control_{};
     /// Where the lines have eased to.
     motion::VisualIndexEaser at_;
@@ -197,8 +195,6 @@ class Showcase final : public HomeStyle {
     Clock::time_point lastTick_{now_};
     Clock::time_point focusAt_{};
     std::optional<Clock::time_point> pressAt_;
-    /// When the pointer moved the focus onto a tile.
-    Clock::time_point pointedAt_{};
 
     enum class Held : std::uint8_t { Nothing, Undecided, Across, Down };
     Held held_{Held::Nothing};

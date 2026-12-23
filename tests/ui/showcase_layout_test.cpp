@@ -24,7 +24,7 @@ ShowcaseLayout laidOut(float width, float height, float dp,
 void theDrawingsPlaces() {
     const ShowcaseLayout layout = laidOut(1280.0f, 800.0f, 1.5f, {{.count = 12}, {.count = 3}});
     near(layout.unit(), 1.0, "a unit is a pixel of the drawing");
-    near(layout.rowsTop(), 392.0, "the rows start under the buttons");
+    near(layout.rowsTop(), 392.0, "the rows start under the words");
     near(layout.art().height, 600.0, "the art is the drawing's 1280 x 600");
     const ShowcaseLayout::Place first = layout.place(0, 0.0f);
     near(first.titleY, 392.0, "the first row's title");
@@ -95,9 +95,8 @@ void everyWindowShowsTheWordsAndARow() {
             laidOut(window.width, window.height, window.dp, {{.count = 9}, {.count = 9}});
         const Rect logo = layout.logo();
         expect(logo.y > layout.navY(), "the name stands under the sections");
-        expect(logo.bottom() <= layout.metaY() && layout.metaY() < layout.buttons().y,
-               "the line about the game under it, then the buttons");
-        expect(layout.buttons().bottom() < layout.rowsTop(), "then the rows");
+        expect(logo.bottom() <= layout.metaY() && layout.metaY() < layout.rowsTop(),
+               "the line about the game under it, then the rows");
         const ShowcaseLayout::Place row = layout.place(0, 0.0f);
         expect(row.top + row.coverHeight <= window.height, "a whole row fits");
         expect(layout.wholeCover().height > 0.0f, "a game without wide art has its cover's place");

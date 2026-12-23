@@ -13,9 +13,7 @@ mouse there too; on Android that strip is kept from the Back gesture).
 ## In the shell
 
 Settings › Appearance › Interface style chooses how Home and Library look. In **Showcase**, A on a game
-plays it (Install for one that is not), Up from the first row reaches Play, Details and the menu, then
-Home, Library and Settings along the top; on a touch screen the first tap shows a game and the next
-plays it. In **Wall**, Left from the first column opens the sidebar's names (Home, Library, folders,
+opens its details, and Up from the first row reaches Home, Library and Settings along the top. In **Wall**, Left from the first column opens the sidebar's names (Home, Library, folders,
 consoles, stores, Settings; A on Consoles or Stores shows them under it), Right or B closes it, and Up
 from the first row reaches Search and the sort. A narrow window has the sidebar behind a button on
 that line. Library shows every game, since its folders are in the sidebar, so X does nothing there.

@@ -70,10 +70,9 @@ class ShowcaseLayout {
     [[nodiscard]] float rowsTop() const noexcept {
         return rowsTop_;
     }
-    /// The game's logo or name, the middle of the line about it, and its buttons.
+    /// The game's logo or name, and the middle of the line about it.
     [[nodiscard]] Rect logo() const noexcept;
     [[nodiscard]] float metaY() const noexcept;
-    [[nodiscard]] Rect buttons() const noexcept;
     /// Where the cover of a game without wide art stands whole, over its blurred self.
     [[nodiscard]] Rect wholeCover() const noexcept;
 

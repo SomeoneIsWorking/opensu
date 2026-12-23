@@ -29,15 +29,9 @@ constexpr float statusOut = 16.0f;
 constexpr float batterySize = 26.0f;
 constexpr float factSize = 15.0f;
 constexpr float factGap = 16.0f;
-constexpr float buttonSize = 17.0f;
-constexpr float buttonGap = 12.0f;
-constexpr float buttonPad = 22.0f;
-constexpr float buttonMark = 18.0f;
-constexpr float buttonMarkGap = 10.0f;
 constexpr float titleSize = 17.0f;
 constexpr float coverRadius = 10.0f;
 constexpr float outline = 3.0f;
-constexpr float controlOutlineGap = 3.0f;
 constexpr float nameWidth = 560.0f;
 constexpr float nameSize = 48.0f;
 constexpr float longNameSize = 34.0f;
@@ -57,7 +51,6 @@ constexpr float shadeTopHeight = 110.0f;
 
 constexpr float restWords = 0.65f;
 constexpr float restTitle = 0.75f;
-constexpr float buttonFill = 0.15f;
 constexpr float focusFill = 0.20f;
 
 constexpr Colour factInk = unpack(0xdfe8f5);
@@ -134,14 +127,14 @@ void Showcase::setTouch(const Touch& touch) {
         return;
     }
     // Back comes and goes before the sections, so the focus keeps its section by what it is.
-    const std::vector<ShowcaseControl> was = controls(Zone::Sections);
+    const std::vector<ShowcaseControl> was = sections();
     touch_ = touch;
     ++revision_;
     if (zone_ != Zone::Sections || control_ >= was.size()) {
         return;
     }
     const Press& held = was[control_].press;
-    const std::vector<ShowcaseControl> now = controls(Zone::Sections);
+    const std::vector<ShowcaseControl> now = sections();
     const auto same = std::ranges::find_if(now, [&held](const ShowcaseControl& each) {
         return each.press.kind == held.kind && each.press.tab == held.tab;
     });
@@ -200,9 +193,6 @@ void Showcase::restOn(std::size_t index) {
         at_.snap(0.0f);
         return;
     }
-    if (zone_ == Zone::Buttons) {
-        zone_ = Zone::Rows;
-    }
     const std::size_t on = line();
     LineState& state = lines_[on];
     state.column = columnOf(focus_);
@@ -222,14 +212,9 @@ void Showcase::shelfSet(std::size_t focus) {
 }
 
 void Showcase::shelfUpdated(std::size_t focus, bool first) {
-    const Zone zone = zone_;
     relayout();
     art_.refresh();
     restOn(focus);
-    // The buttons keep the focus while the shelf changes round them.
-    if (zone == Zone::Buttons && control_ < controls(Zone::Buttons).size()) {
-        zone_ = zone;
-    }
     if (first) {
         zone_ = Zone::Rows;
     }
@@ -324,20 +309,12 @@ void Showcase::enter(Zone zone, std::size_t control) {
     }
 }
 
-std::vector<ShowcaseControl> Showcase::controls(Zone zone) const {
-    switch (zone) {
-    case Zone::Sections:
-        return showcaseSections(tabs_, touch_);
-    case Zone::Buttons:
-        return showcaseButtons(focusedTile());
-    case Zone::Rows:
-        break;
-    }
-    return {};
+std::vector<ShowcaseControl> Showcase::sections() const {
+    return showcaseSections(tabs_, touch_);
 }
 
 std::size_t Showcase::chosenSection() const {
-    const std::vector<ShowcaseControl> all = controls(Zone::Sections);
+    const std::vector<ShowcaseControl> all = sections();
     const auto chosen = std::ranges::find_if(all, [this](const ShowcaseControl& each) {
         return each.press.kind == Kind::Tab && each.press.tab == tab_;
     });
@@ -364,31 +341,23 @@ bool Showcase::move(gpu2d::ui::Direction direction) {
             return true;
         }
         if (direction == Direction::Up) {
-            enter(Zone::Buttons, 0);
+            enter(Zone::Sections, chosenSection());
             return true;
         }
         return false;
     }
     if (across != 0) {
-        const std::size_t count = controls(zone_).size();
+        const std::size_t count = sections().size();
         if (across < 0 ? control_ == 0 : control_ + 1 >= count) {
             return false;
         }
         control_ = across < 0 ? control_ - 1 : control_ + 1;
         return true;
     }
-    if (zone_ == Zone::Buttons) {
-        if (direction == Direction::Up) {
-            enter(Zone::Sections, chosenSection());
-        } else {
-            enter(Zone::Rows, 0);
-        }
-        return true;
-    }
     if (direction == Direction::Up || tiles().empty()) {
         return false;
     }
-    enter(Zone::Buttons, 0);
+    enter(Zone::Rows, 0);
     return true;
 }
 
@@ -401,21 +370,17 @@ bool Showcase::focus(std::size_t index) {
         }
         zone_ = Zone::Rows;
         if (moved) {
-            pointedAt_ = now_;
             // The rows stay under the pointer; a press brings the line to the focus's height.
             focusOn(index, true);
         }
         return true;
     }
-    const std::size_t sections = controls(Zone::Sections).size();
     const std::size_t control = index - count;
-    const Zone zone = control < sections ? Zone::Sections : Zone::Buttons;
-    const std::size_t within = control < sections ? control : control - sections;
-    if (zone == zone_ && within == control_) {
+    if (zone_ == Zone::Sections && control == control_) {
         return false;
     }
-    zone_ = zone;
-    control_ = within;
+    zone_ = Zone::Sections;
+    control_ = control;
     return true;
 }
 
@@ -428,14 +393,11 @@ bool Showcase::step(int steps) {
 }
 
 HomeStyle::Press Showcase::pressed() const {
-    if (zone_ != Zone::Rows) {
-        const std::vector<ShowcaseControl> all = controls(zone_);
+    if (zone_ == Zone::Sections) {
+        const std::vector<ShowcaseControl> all = sections();
         return control_ < all.size() ? all[control_].press : Press{Kind::Nothing};
     }
-    const std::vector<ShowcaseControl> buttons = controls(Zone::Buttons);
-    // A finger's first press on a game shows it, its next one plays it.
-    const bool shown = !(finger() && pointedAt_ == now_ && focusedGame() != nullptr);
-    return buttons.empty() || !shown ? Press{Kind::Nothing} : buttons.front().press;
+    return {tiles().empty() ? Kind::Nothing : Kind::Tile};
 }
 
 void Showcase::pressFocused() {
@@ -512,12 +474,6 @@ std::optional<gpu2d::ui::CellGrid::Spot> Showcase::at(Point at) const {
         const Rect hit{each.rect.x - reach, each.rect.y, each.rect.width + 2.0f * reach,
                        each.rect.height};
         if (hit.contains(at.x, at.y)) {
-            return Spot{Spot::Kind::Cell, index};
-        }
-        ++index;
-    }
-    for (const Placed& each : placedButtons()) {
-        if (each.rect.contains(at.x, at.y)) {
             return Spot{Spot::Kind::Cell, index};
         }
         ++index;
@@ -665,7 +621,7 @@ std::vector<Showcase::Placed> Showcase::placedSections() const {
     const float height = sectionHeight * unit;
     std::vector<Placed> out;
     float x = layout_.left();
-    for (ShowcaseControl& control : controls(Zone::Sections)) {
+    for (ShowcaseControl& control : sections()) {
         const float width = control.label.empty()
                                 ? sectionMark * unit
                                 : text_.measure(control.label, sectionSize * unit);
@@ -687,25 +643,6 @@ std::vector<Showcase::Placed> Showcase::placedSections() const {
     return out;
 }
 
-std::vector<Showcase::Placed> Showcase::placedButtons() const {
-    const float unit = layout_.unit();
-    const Rect row = layout_.buttons();
-    std::vector<Placed> out;
-    float x = row.x;
-    for (ShowcaseControl& control : controls(Zone::Buttons)) {
-        float width = row.height;
-        if (!control.label.empty()) {
-            width = text_.measure(control.label, buttonSize * unit) + 2.0f * buttonPad * unit;
-            if (control.icon) {
-                width += (buttonMark + buttonMarkGap) * unit;
-            }
-        }
-        out.push_back(Placed{std::move(control), Rect{x, row.y, width, row.height}});
-        x += width + buttonGap * unit;
-    }
-    return out;
-}
-
 void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
     const float alpha = painter.alpha;
@@ -718,7 +655,6 @@ void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
     paintRows(canvas, alpha);
     paintName(canvas, alpha);
     paintFacts(canvas, alpha);
-    paintButtons(canvas, alpha);
     paintSections(canvas, alpha);
     paintStatus(canvas, alpha);
 }
@@ -930,36 +866,6 @@ void Showcase::paintSections(Canvas& canvas, float alpha) {
                       sectionMark * unit, ink);
         } else {
             wordsAt(canvas, text_, each.control.label, Point{rect.x, rect.centreY()}, size, ink);
-        }
-        ++index;
-    }
-}
-
-void Showcase::paintButtons(Canvas& canvas, float alpha) {
-    const float unit = layout_.unit();
-    const float size = buttonSize * unit;
-    std::size_t index = 0;
-    for (const Placed& each : placedButtons()) {
-        const RoundRect body{each.rect, each.rect.height * 0.5f};
-        const bool primary = each.control.primary;
-        canvas.fillRoundRect(onCanvas(body.rect), body.radius,
-                             withAlpha(white, primary ? alpha : alpha * buttonFill));
-        if (zone_ == Zone::Buttons && index == control_) {
-            paintOutline(canvas, body.grown(controlOutlineGap * unit), alpha);
-        }
-        const Colour ink = withAlpha(primary ? colours_.ground : white, alpha);
-        if (each.control.label.empty()) {
-            paintMark(canvas, each.control, Point{body.rect.centreX(), body.rect.centreY()},
-                      sectionMark * unit, ink);
-        } else {
-            float x = body.rect.x + buttonPad * unit;
-            if (each.control.icon) {
-                paintMark(canvas, each.control,
-                          Point{x + buttonMark * 0.5f * unit, body.rect.centreY()},
-                          buttonMark * unit, ink);
-                x += (buttonMark + buttonMarkGap) * unit;
-            }
-            wordsAt(canvas, text_, each.control.label, Point{x, body.rect.centreY()}, size, ink);
         }
         ++index;
     }

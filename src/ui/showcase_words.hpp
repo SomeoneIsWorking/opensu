@@ -1,5 +1,5 @@
-// showcase_words — what Showcase says and offers round its rows: the sections along the top, the
-// line about the focused tile and its buttons. Pure.
+// showcase_words — what Showcase says and offers round its rows: the sections along the top and
+// the line about the focused tile. Pure.
 #pragma once
 
 #include <chrono>
@@ -14,7 +14,7 @@
 
 namespace opensu::ui {
 
-/// Something to press: a section, a button.
+/// Something to press: a section, one of Split's buttons.
 struct ShowcaseControl {
     HomeStyle::Press press;
     std::string label;
@@ -28,8 +28,6 @@ struct ShowcaseControl {
 /// The sections, Settings, and with a finger Back, Search and the Guide menu.
 [[nodiscard]] std::vector<ShowcaseControl> showcaseSections(const std::vector<DockTab>& tabs,
                                                             const HomeStyle::Touch& touch);
-/// The focused tile's buttons; none without a tile.
-[[nodiscard]] std::vector<ShowcaseControl> showcaseButtons(const Tile* tile);
 
 /// One thing said about the focused tile.
 struct ShowcaseFact {

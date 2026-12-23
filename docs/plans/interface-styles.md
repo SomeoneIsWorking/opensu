@@ -150,10 +150,11 @@ third and stands the name and the rows under it.
 
 ## Showcase as built
 
-- A on a cover plays the game, which its lit Play button says; Up from the first row goes to the buttons
-  (Play, Details, menu), then to the sections. Start is still the menu and Y the search.
-- A finger's first press on a game shows it and the next plays it. A drag across moves the row under it,
-  one down steps the rows. With a finger the line of sections has Back, Search and the Guide menu too.
+- A on a cover opens the game's details, as a tap does; Up from the first row goes to the sections. Start is
+  still the menu and Y the search. The row of buttons (Play, Details, menu) the drawing had is gone since
+  2026-12-23 (478): it could be reached with a controller only from the first row.
+- A drag across moves the row under it, one down steps the rows. With a finger the line of sections has Back,
+  Search and the Guide menu too.
 - A folder, store or console shows the art of the game played last in it that has some, wide art
   before a cover, so Library fills the screen as Home does.
 - White words on a dark scene in every theme; a light theme lends its accent to a dark ground.

@@ -18,13 +18,26 @@ constexpr const char* noLetter = "#";
 } // namespace
 
 std::vector<ShowcaseControl> splitButtons(const Tile* tile, const GamePageFacts& facts) {
-    std::vector<ShowcaseControl> out = showcaseButtons(tile);
-    const library::Game* game = tile == nullptr ? nullptr : std::get_if<library::Game>(&tile->item);
+    if (tile == nullptr) {
+        return {};
+    }
+    if (std::holds_alternative<library::AddTile>(tile->item)) {
+        return {{.press = {Kind::Tile}, .label = "Add", .icon = Icon::QuickPlus, .primary = true}};
+    }
+    const auto* game = std::get_if<library::Game>(&tile->item);
     if (game == nullptr) {
+        std::vector<ShowcaseControl> out{{.press = {Kind::Tile}, .label = "Open", .primary = true}};
+        if (library::folderOf(tile->item)) {
+            out.push_back({.press = {Kind::Menu}, .label = {}, .lines = true});
+        }
         return out;
     }
-    // Play as everywhere, then the game's own.
-    out.erase(out.begin() + 1, out.end());
+    std::vector<ShowcaseControl> out{
+        {.press = {Kind::Play},
+         .label = launchVerb(*game),
+         .icon = game->installed || game->source == library::Source::Remote ? Icon::QuickPlay
+                                                                            : Icon::Downloads,
+         .primary = true}};
     if (facts.settings) {
         out.push_back({.press = {Kind::GameSettings}, .label = "Settings"});
     } else {

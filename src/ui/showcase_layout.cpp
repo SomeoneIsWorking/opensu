@@ -15,10 +15,8 @@ constexpr float navMiddle = 37.0f;
 constexpr float artBelowRows = 208.0f;
 constexpr float logoHeight = 130.0f;
 constexpr float logoWidth = 420.0f;
-constexpr float logoRise = 280.0f;
-constexpr float metaRise = 121.0f;
-constexpr float buttonRise = 92.0f;
-constexpr float buttonHeight = 50.0f;
+constexpr float logoRise = 205.0f;
+constexpr float metaRise = 46.0f;
 constexpr float wholeWidth = 430.0f;
 constexpr float wholeTop = 76.0f;
 constexpr float wholeRise = 16.0f;
@@ -30,10 +28,10 @@ constexpr float toTitledLine = 94.0f;
 constexpr float toWrappedLine = 34.0f;
 
 // The rows stand this far above the bottom, so the next row shows; on a short window lower than
-// that, as long as one whole line fits, and never so high that the buttons meet the sections.
+// that, as long as one whole line fits, and never so high that the name meets the sections.
 constexpr float rowsFromBottom = 408.0f;
 constexpr float oneLineFromBottom = 254.0f;
-constexpr float roomyRowsTop = 350.0f;
+constexpr float roomyRowsTop = 275.0f;
 constexpr float portraitShare = 0.42f;
 /// How far a line rises, in lines, before it is gone.
 constexpr float fadeLines = 0.6f;
@@ -95,11 +93,6 @@ Rect ShowcaseLayout::logo() const noexcept {
 
 float ShowcaseLayout::metaY() const noexcept {
     return rowsTop_ - metaRise * unit_;
-}
-
-Rect ShowcaseLayout::buttons() const noexcept {
-    return Rect{left_, rowsTop_ - buttonRise * unit_, width_ - left_ - right_,
-                buttonHeight * unit_};
 }
 
 Rect ShowcaseLayout::wholeCover() const noexcept {
