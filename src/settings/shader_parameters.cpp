@@ -11,6 +11,8 @@
 #include <string_view>
 #include <utility>
 
+#include "lucent/text.h"
+
 namespace opensu::settings {
 namespace {
 
@@ -60,7 +62,8 @@ template <typename Each> void lines(std::string_view text, const Each& each) {
 std::optional<float> takeNumber(std::string_view& text) noexcept {
     text = text.substr(std::min(text.find_first_not_of(" \t+"), text.size()));
     float value{};
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    const auto [end, error] =
+        lucent::text::from_chars_real(text.data(), text.data() + text.size(), value);
     if (error != std::errc{}) {
         return std::nullopt;
     }
