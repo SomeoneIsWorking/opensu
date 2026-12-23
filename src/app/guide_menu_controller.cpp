@@ -40,6 +40,7 @@ constexpr const char* libraryId = "guide.library";
 constexpr const char* searchId = "guide.search";
 constexpr const char* nowPlayingId = "guide.nowPlaying";
 constexpr const char* devicesId = "guide.devices";
+constexpr const char* otherScreenId = "guide.otherScreen";
 constexpr const char* downloadsId = "guide.downloads";
 constexpr const char* settingsId = "guide.settings";
 constexpr const char* powerId = "guide.power";
@@ -228,6 +229,12 @@ std::vector<SettingsRow> GuideMenuController::places() const {
     rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     rows.push_back(ui::withIcon(action(nowPlayingId, "Now playing"), ui::Icon::Monitor));
     rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::QuickGamepad));
+    if (context_.otherScreen) {
+        rows.push_back(ui::withIcon(action(otherScreenId, context_.otherScreen->builtIn
+                                                              ? "Show on the built-in screen"
+                                                              : "Show on the TV"),
+                                    ui::Icon::Monitor));
+    }
     rows.push_back(ui::withIcon(action(downloadsId, "Downloads"), ui::Icon::Downloads));
     rows.push_back(ui::withIcon(action(settingsId, "Settings"), ui::Icon::Gear));
     if (!power().empty()) {
@@ -386,6 +393,10 @@ void GuideMenuController::run(const std::string& id, int step) {
         show(hooks_.nowPlaying);
     } else if (id == devicesId) {
         show(hooks_.devices);
+    } else if (id == otherScreenId && context_.otherScreen) {
+        leave([this, screen = context_.otherScreen->id] {
+            hooks_.showOn(screen);
+        });
     } else if (id == downloadsId) {
         show(hooks_.downloads);
     } else if (id == settingsId) {

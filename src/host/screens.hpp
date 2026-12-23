@@ -1,10 +1,13 @@
 // screens — the screens connected to the machine and the one openSU is shown on, through the
 // desktop's display settings (KScreen's `kscreen-doctor` on KDE, which reaches KWin over D-Bus from
 // inside openSU's Gamescope too). Using a screen turns it on in the mode the desktop last
-// gave it and makes it the main one, and turns every other screen off. Where the desktop has no
-// KScreen (openSU's own session, another desktop) there are none to choose.
+// gave it and makes it the main one, and turns every other screen off. In openSU's own session its
+// Gamescope shows one screen, a TV before the built-in one until the built-in one is picked.
+// Another desktop has none to choose.
 #pragma once
 
+#include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -24,6 +27,8 @@ struct Screen {
     std::string mode;
     /// Whether openSU is shown on it: on, and the main screen among those on.
     bool inUse{false};
+    /// The machine's own panel.
+    bool builtIn{false};
 
     bool operator==(const Screen&) const = default;
 };
@@ -45,6 +50,12 @@ class Screens {
 /// The screens through `kscreen-doctor` on the desktop's Wayland socket `desktopWayland`; none
 /// when it is empty.
 [[nodiscard]] std::unique_ptr<Screens> makeKScreenScreens(Runner run, std::string desktopWayland);
+
+/// The screens of openSU's own session, whose Gamescope drives them: the connectors under `drm`
+/// (`/sys/class/drm`), and `forceBuiltIn`, which has Gamescope show the built-in one over a TV, or
+/// the TV again.
+[[nodiscard]] std::unique_ptr<Screens>
+makeSessionScreens(std::filesystem::path drm, std::function<void(bool builtIn)> forceBuiltIn);
 
 /// Wraps `inner` so reads pass and changes are refused with `reason`; for hidden runs.
 [[nodiscard]] std::unique_ptr<Screens> makeReadOnlyScreens(std::unique_ptr<Screens> inner,

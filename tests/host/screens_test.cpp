@@ -1,14 +1,18 @@
 // The screens through a fake kscreen-doctor.
 #include "host/screens.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
 namespace {
 
+namespace fs = std::filesystem;
 using opensu::host::Runner;
 using opensu::host::Screen;
 using opensu::launch::Captured;
@@ -34,7 +38,8 @@ constexpr const char* docked = R"({"outputs": [
 void theAnswerIsRead() {
     const auto screens = opensu::host::screensOf(docked);
     expect(screens && screens->size() == 2, "the connected screens");
-    expect(screens.value()[0] == Screen{"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", false},
+    expect(screens.value()[0] ==
+               Screen{"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", false, true},
            "the built-in one first, off");
     expect(screens.value()[1] == Screen{"DP-2", "DisplayPort (DP-2)", "1920x1080 at 60 Hz", true},
            "the TV in use, in the mode it is in");
@@ -68,9 +73,42 @@ void usingAScreenTurnsTheOthersOff() {
            "without a desktop there are no screens to choose, and nothing runs");
 }
 
+void sessionShowsOneScreen(const fs::path& drm) {
+    const auto connect = [&drm](const std::string& name, const std::string& status,
+                                const std::string& modes) {
+        fs::create_directories(drm / name);
+        std::ofstream{drm / name / "status"} << status << '\n';
+        std::ofstream{drm / name / "modes"} << modes;
+    };
+    fs::create_directories(drm / "card1");
+    connect("card1-DP-1", "disconnected", "");
+    connect("card1-DP-2", "connected", "1920x1080\n1280x720\n");
+    connect("card1-eDP-1", "connected", "1920x1080\n");
+    std::vector<bool> forced;
+    const auto screens = opensu::host::makeSessionScreens(drm, [&forced](bool builtIn) {
+        forced.push_back(builtIn);
+    });
+    expect(screens->read() ==
+               std::vector{Screen{"eDP-1", "Built-in screen", "1920x1080", false, true},
+                           Screen{"DP-2", "DisplayPort (DP-2)", "1920x1080", true}},
+           "a TV is the one Gamescope shows");
+    expect(screens->use("eDP-1").empty() && forced == std::vector{true} &&
+               screens->read().value()[0].inUse && !screens->read().value()[1].inUse,
+           "the built-in one is picked over it");
+    expect(screens->use("DP-2").empty() && forced.back() == false &&
+               screens->read().value()[1].inUse,
+           "and the TV is picked back");
+    expect(screens->use("DP-1") == "DP-1 is not connected" && forced.size() == 2,
+           "a screen not there moves nothing");
+    connect("card1-DP-2", "disconnected", "");
+    expect(screens->read().value()[0].inUse, "the built-in one alone is the one shown");
+}
+
 } // namespace
 
 int main() try {
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "screens"};
+    sessionShowsOneScreen(scratch.path());
     theAnswerIsRead();
     usingAScreenTurnsTheOthersOff();
     std::printf("screens: all checks passed\n");

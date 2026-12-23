@@ -1843,6 +1843,25 @@ void ShellApp::turnScreenOff() {
     }
 }
 
+std::optional<host::Screen> ShellApp::otherScreen() const {
+    // On a desktop the list takes a process, too slow for a menu that opens at once.
+    if (!settings_.loginSession || host_.screens == nullptr) {
+        return std::nullopt;
+    }
+    const std::optional<std::vector<host::Screen>> screens = host_.screens->read();
+    if (!screens) {
+        return std::nullopt;
+    }
+    const auto other = std::ranges::find(*screens, false, &host::Screen::inUse);
+    return other == screens->end() ? std::nullopt : std::optional{*other};
+}
+
+void ShellApp::showOn(const std::string& id) {
+    if (const std::string refused = host_.screens->use(id); !refused.empty()) {
+        shell_.setToast(ui::sentence(refused), true);
+    }
+}
+
 std::optional<std::filesystem::path> ShellApp::losslessDll() const {
     return library::findLosslessDll(
         library::steam::Library::discover(resolved_.home, resolved_.steamRoots));

@@ -82,6 +82,7 @@ set_tests_properties(root_helper_scripts PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(screens_test screens_test.cpp)
 target_link_libraries(screens_test PRIVATE opensu::host)
+target_compile_definitions(screens_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 opensu_warnings(screens_test)
 add_test(NAME screens COMMAND screens_test)
 

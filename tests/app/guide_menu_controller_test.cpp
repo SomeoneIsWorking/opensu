@@ -105,6 +105,10 @@ struct Rig {
                              [this](std::uint64_t window) {
                                  calls.push_back("window " + std::to_string(window));
                                  return !windowClosed;
+                             },
+                         .showOn =
+                             [this](const std::string& id) {
+                                 calls.push_back("show on " + id);
                              }}},
           current{context} {
     }
@@ -416,6 +420,17 @@ void screenOffLeavesTheMenuOpen() {
            "Screen off turns it off and keeps the menu, which holds the controls");
 }
 
+void otherScreenMovesThere() {
+    Rig rig{app::GuideContext{
+        .inGame = true,
+        .otherScreen =
+            host::Screen{.id = "eDP-1", .name = "Built-in screen", .mode = {}, .builtIn = true}}};
+    rig.open();
+    rig.choose("guide.otherScreen");
+    expect(rig.calls == std::vector<std::string>{"show on eDP-1"} && !rig.controller.isOpen(),
+           "the picture moves to the other screen and the game is played on");
+}
+
 void sessionInstalledOffersTheSwitch() {
     Rig rig{app::GuideContext{.inGame = false,
                               .title = {},
@@ -490,6 +505,7 @@ int main() try {
     theGuideHoldsPlacesAndActionsOnly();
     powerAsksAndSaysRefusals();
     screenOffLeavesTheMenuOpen();
+    otherScreenMovesThere();
     sessionInstalledOffersTheSwitch();
     withoutPowerOrSessionPowerOnlyLeaves();
     minimiseLeavesAtOnce();

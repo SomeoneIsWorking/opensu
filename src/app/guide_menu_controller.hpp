@@ -24,6 +24,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "host/power.hpp"
+#include "host/screens.hpp"
 #include "host/session_mode.hpp"
 #include "lan/peer_book.hpp"
 #include "library/sections.hpp"
@@ -68,6 +69,8 @@ struct GuideContext {
     std::optional<lan::Peer> seatThere{};
     /// The windows of the game here to switch between: Windows.
     std::vector<StageWindow> windows{};
+    /// The screen openSU can move to and is not on: Show on it.
+    std::optional<host::Screen> otherScreen{};
 };
 
 class GuideMenuController final : public ui::RowActions {
@@ -120,6 +123,8 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> continueHere;
         /// Puts a window of the game here in front (`StageFront::pick`); false when it closed.
         std::function<bool(std::uint64_t window)> pickWindow;
+        /// Moves openSU and its game to screen `id` (`host::Screens::use`).
+        std::function<void(const std::string& id)> showOn;
     };
 
     struct Services {

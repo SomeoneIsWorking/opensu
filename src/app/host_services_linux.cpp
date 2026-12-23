@@ -1,6 +1,7 @@
 #include "host_services.hpp"
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -10,6 +11,7 @@
 
 #include "launch/command.hpp"
 #include "lucent/log.h"
+#include "session/root_properties.hpp"
 #include "update/versioned_install.hpp"
 #include "wayland_desktop_idle.hpp"
 
@@ -21,6 +23,21 @@ std::string loginName() {
     const passwd* entry = getpwuid(getuid());
     return entry != nullptr && entry->pw_name != nullptr ? std::string{entry->pw_name}
                                                          : std::string{};
+}
+
+/// The screens openSU's own Gamescope drives; none when it cannot be asked to switch.
+std::unique_ptr<host::Screens> sessionScreens(const std::string& waylandDisplay) {
+    try {
+        auto root =
+            std::make_shared<session::RootProperties>(waylandDisplay, "move between the screens");
+        return host::makeSessionScreens("/sys/class/drm", [root](bool builtIn) {
+            root->setCardinal("GAMESCOPE_DISPLAY_FORCE_INTERNAL", builtIn ? 1 : 0);
+            root->flush();
+        });
+    } catch (const std::runtime_error& refused) {
+        lucent::warn("screens", "{}", refused.what());
+        return nullptr;
+    }
 }
 
 } // namespace
@@ -63,7 +80,10 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
                                  "/sys", hidden, sessionPaths(config), rootHelperPaths(config));
     services.spawn = host::systemSpawner(config.executablePath);
     services.polkit = host::startPolkitAgent(config.messageLocale, config.polkitHelperStandIn);
-    services.screens = host::makeKScreenScreens(host::systemRunner(), config.desktopWaylandDisplay);
+    services.screens =
+        loginSession && config.insideGamescope
+            ? sessionScreens(config.gamescopeWaylandDisplay)
+            : host::makeKScreenScreens(host::systemRunner(), config.desktopWaylandDisplay);
     if (hidden) {
         services.screens =
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});

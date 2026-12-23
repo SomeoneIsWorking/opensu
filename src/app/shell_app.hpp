@@ -598,6 +598,10 @@ class ShellApp final {
     void movePadUp(const std::string& id);
     /// Turns the screen off until the next touch, or says why it can't.
     void turnScreenOff();
+    /// The screen openSU's own session can move to; nothing with one screen, or on a desktop.
+    [[nodiscard]] std::optional<host::Screen> otherScreen() const;
+    /// Moves openSU and its game to screen `id`, or says why it can't.
+    void showOn(const std::string& id);
     /// The game whose window is in front: the running game, unless Gamescope's focus is on
     /// another window; null when none.
     [[nodiscard]] const library::Game* gameInFront() const;
@@ -2764,7 +2768,8 @@ class ShellApp final {
                         .guests = here ? remotePlay_.guests() : std::vector<lan::Peer>{},
                         .closesWithGuest = here && remotePlay_.closesWithGuest(),
                         .seatThere = here ? remotePlay_.seatThere() : std::nullopt,
-                        .windows = here ? stageFront_->windows() : std::vector<StageWindow>{}};
+                        .windows = here ? stageFront_->windows() : std::vector<StageWindow>{},
+                        .otherScreen = otherScreen()};
                 },
             .showSection =
                 [this](library::Section section) {
@@ -2889,6 +2894,10 @@ class ShellApp final {
             .pickWindow =
                 [this](std::uint64_t window) {
                     return stageFront_->pick(window);
+                },
+            .showOn =
+                [this](const std::string& id) {
+                    showOn(id);
                 }}};
     /// Whether the remote picture took the remote game's scaling, taken again after a change.
     bool remoteScaled_{false};
