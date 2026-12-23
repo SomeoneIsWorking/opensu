@@ -40,7 +40,7 @@ std::unique_ptr<VideoEncoder> openEncoder(VideoCodec codec) {
                                          : backend::openHardwareEncoder(codec);
 }
 
-gpu2d::DmabufYcbcr gpuPicture(const CapturedFrame& frame) {
+gpu2d::ImportedYcbcr gpuPicture(const CapturedFrame& frame) {
     return backend::uploadPicture(frame);
 }
 

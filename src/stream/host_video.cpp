@@ -110,7 +110,7 @@ HostVideo::HostVideo(Audience& audience, StageCapture& stage)
     : audience_{audience},
       capture_{stage.subscribe(StageCapture::Subscriber{
           .coded =
-              [this](gpu2d::DmabufYcbcr picture, std::uint64_t capturedUs) {
+              [this](gpu2d::ImportedYcbcr picture, std::uint64_t capturedUs) {
                   take(StageFrame{.picture = std::move(picture), .capturedUs = capturedUs});
               },
           .picture = {}})} {
@@ -138,7 +138,7 @@ void HostVideo::take(const StageFrame& frame) {
         return;
     }
     // On descriptors of its own too: a renegotiation while held frees Gamescope's buffer.
-    if (std::optional<gpu2d::DmabufYcbcr> kept = keepStagePicture(frame.picture, true)) {
+    if (std::optional<gpu2d::ImportedYcbcr> kept = keepStagePicture(frame.picture, true)) {
         heldBack_ = StageFrame{.picture = std::move(*kept), .capturedUs = frame.capturedUs};
     }
 }
@@ -243,7 +243,7 @@ void HostVideo::send(const StageFrame& frame) {
             return;
         }
         frames_ = number;
-        std::optional<gpu2d::DmabufYcbcr> kept = keepStagePicture(frame.picture, false);
+        std::optional<gpu2d::ImportedYcbcr> kept = keepStagePicture(frame.picture, false);
         const std::lock_guard lock{lastMutex_};
         lastNumber_ = number;
         last_ = std::move(kept);
@@ -352,7 +352,7 @@ std::optional<std::pair<std::uint32_t, Picture>> HostVideo::lastSent() const {
     Picture picture{.width = codedSide(last_->width),
                     .height = codedSide(last_->height),
                     .rgba = {},
-                    .dmabuf = std::nullopt,
+                    .imported = std::nullopt,
                     .generated = std::nullopt,
                     .frame = std::nullopt};
     const bool read = readStagePicture(*last_, [&picture](const CapturedFrame& frame) {

@@ -9,9 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
-#include <fstream>
 #include <functional>
-#include <iterator>
 #include <memory>
 #include <mutex>
 #include <numbers>
@@ -23,6 +21,7 @@
 #include <thread>
 #include <vector>
 
+#include "coded_picture.hpp"
 #include "lan/pairing_keys.hpp"
 #include "stream/audio_codec.hpp"
 #include "stream/capture_rate.hpp"
@@ -54,6 +53,11 @@ namespace {
 
 using namespace opensu;
 using stream::PacketKind;
+using test::captured;
+using test::meanError;
+using test::Nv12;
+using test::packetsOf;
+using test::testPicture;
 
 [[noreturn]] void fail(const char* what) {
     std::fprintf(stderr, "FAIL: %s\n", what);
@@ -462,94 +466,6 @@ void noCommonCodecEndsTheSession() {
            "a guest that can decode nothing the host codes is told so");
 }
 
-/// A 4:2:0 picture as Gamescope gives it: luma rows, then interleaved chroma, `stride` apart.
-struct Nv12 {
-    int width{0};
-    int height{0};
-    std::size_t stride{0};
-    std::vector<std::uint8_t> luma;
-    std::vector<std::uint8_t> chroma;
-};
-
-Nv12 testPicture(int width, int height) {
-    Nv12 picture{.width = width,
-                 .height = height,
-                 .stride = static_cast<std::size_t>(width) + 64,
-                 .luma = {},
-                 .chroma = {}};
-    picture.luma.resize(picture.stride * static_cast<std::size_t>(height));
-    picture.chroma.resize(picture.stride * static_cast<std::size_t>(height / 2));
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            const bool square = x >= 40 && x < 104 && y >= 30 && y < 94;
-            picture
-                .luma[static_cast<std::size_t>(y) * picture.stride + static_cast<std::size_t>(x)] =
-                static_cast<std::uint8_t>(square ? 235 : (x + y) % 200 + 20);
-        }
-    }
-    for (int y = 0; y < height / 2; ++y) {
-        for (int x = 0; x < width / 2; ++x) {
-            const std::size_t at =
-                static_cast<std::size_t>(y) * picture.stride + 2 * static_cast<std::size_t>(x);
-            picture.chroma[at] = static_cast<std::uint8_t>(64 + x % 128);
-            picture.chroma[at + 1] = static_cast<std::uint8_t>(192 - y % 128);
-        }
-    }
-    return picture;
-}
-
-/// `coded` as the packets the host sends of frame `number`.
-std::vector<stream::wire::VideoPacket> packetsOf(const stream::CodedFrame& coded,
-                                                 std::uint32_t number, const Nv12& source,
-                                                 stream::VideoCodec codec) {
-    std::vector<stream::wire::VideoPacket> packets;
-    packets.reserve(coded.packets.size());
-    for (std::size_t i = 0; i < coded.packets.size(); ++i) {
-        packets.push_back(
-            stream::wire::VideoPacket{.frame = number,
-                                      .width = static_cast<std::uint16_t>(source.width),
-                                      .height = static_cast<std::uint16_t>(source.height),
-                                      .codec = static_cast<std::uint8_t>(codec),
-                                      .key = coded.key,
-                                      .part = static_cast<std::uint16_t>(i),
-                                      .parts = static_cast<std::uint16_t>(coded.packets.size()),
-                                      .data = coded.packets[i]});
-    }
-    return packets;
-}
-
-stream::CapturedFrame captured(const Nv12& source) {
-    return stream::CapturedFrame{.width = source.width,
-                                 .height = source.height,
-                                 .stride = source.stride,
-                                 .luma = source.luma,
-                                 .chroma = source.chroma,
-                                 .capturedUs = 0};
-}
-
-/// The mean difference per channel between `decoded` and `source` through the one colour
-/// conversion.
-double meanError(const Nv12& source, const stream::Picture& decoded) {
-    std::vector<std::uint8_t> expected;
-    stream::rgbaFromYcbcr(stream::YcbcrPlanes{.luma = source.luma,
-                                              .blue = source.chroma,
-                                              .red = std::span{source.chroma}.subspan(1),
-                                              .width = source.width,
-                                              .height = source.height,
-                                              .lumaStride = source.stride,
-                                              .chromaStride = source.stride,
-                                              .chromaStep = 2},
-                          expected);
-    if (expected.size() != decoded.rgba.size()) {
-        return 255.0;
-    }
-    double error = 0;
-    for (std::size_t i = 0; i < expected.size(); ++i) {
-        error += std::abs(static_cast<int>(expected[i]) - static_cast<int>(decoded.rgba[i]));
-    }
-    return error / static_cast<double>(expected.size());
-}
-
 /// A PyroWave rate a wired link carries.
 constexpr std::uint64_t pyroWaveRate = 150'000'000;
 
@@ -580,7 +496,7 @@ void picturesSurviveTheCodec() {
     expect(decoded.width == 256 && decoded.height == 144 &&
                decoded.rgba.size() == std::size_t{256} * 144 * 4,
            "at its own size");
-    const double error = meanError(source, decoded);
+    const double error = meanError(source, decoded.rgba);
     std::printf("stream: pyrowave mean error %.3f over %zu packets\n", error, packets.size());
     expect(error < 2.0, "the decoded picture is the one coded, to within the codec's loss");
 
@@ -600,56 +516,91 @@ void picturesSurviveTheCodec() {
 }
 #endif
 
-/// Each hardware codec this machine both codes and decodes, over pictures that move: only key
-/// frames stand alone, and after a lost packet nothing decodes until the next key frame.
-/// `stream_test --write-coded-picture FILE` remakes `coded_picture.bin` on a system that encodes:
-/// each packet of one frame as written to the wire, after its length in 4 little-endian bytes.
-void writeCodedPicture(const char* path) {
-    const Nv12 source = testPicture(256, 144);
-    const stream::CodedFrame coded = stream::openEncoder(stream::VideoCodec::PyroWave)
-                                         ->encode(captured(source), pyroWaveRate, false);
-    std::ofstream file{path, std::ios::binary};
-    for (const stream::wire::VideoPacket& packet :
-         packetsOf(coded, 1, source, stream::VideoCodec::PyroWave)) {
-        const std::string bytes = stream::wire::write(packet);
-        for (unsigned shift = 0; shift < 32U; shift += 8U) {
-            file.put(static_cast<char>((bytes.size() >> shift) & 0xffU));
-        }
-        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    }
-    expect(file.good(), "the coded picture is written");
-}
-
 /// macOS has no PyroWave encoder, so its decoder is checked on a frame coded on Linux.
 void aPictureCodedElsewhereDecodes() {
-    std::ifstream file{OPENSU_CODED_PICTURE, std::ios::binary};
-    const std::string all{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
-    expect(!all.empty(), "the coded picture is there");
     const std::unique_ptr<stream::VideoDecoder> decoder =
         stream::openDecoder(stream::VideoCodec::PyroWave);
     bool whole = false;
-    for (std::size_t at = 0; at + 4 <= all.size();) {
-        std::size_t length = 0;
-        for (std::size_t i = 0; i < 4; ++i) {
-            length |= static_cast<std::size_t>(static_cast<unsigned char>(all[at + i])) << (8 * i);
-        }
-        at += 4;
-        const std::optional<stream::wire::VideoPacket> packet =
-            stream::wire::readVideoPacket(std::string_view{all}.substr(at, length));
-        if (!packet) {
-            fail("each packet reads back");
-        }
-        whole = decoder->push(*packet);
-        at += length;
+    for (const stream::wire::VideoPacket& packet : test::readPackets(OPENSU_CODED_PICTURE)) {
+        whole = decoder->push(packet);
     }
     expect(whole, "its last packet makes the frame whole");
     stream::Picture decoded;
     expect(decoder->decode(decoded, stream::PictureMemory::Cpu), "the frame decodes");
-    const double error = meanError(testPicture(256, 144), decoded);
+    const double error = meanError(testPicture(256, 144), decoded.rgba);
     std::printf("stream: coded elsewhere, mean error %.3f\n", error);
     expect(error < 2.0, "to the picture that was coded");
 }
 
+/// What `rgbFrom` makes of one sample, in 0 to 255.
+std::array<double, 3> onTheGpu(stream::YcbcrCoding coding, std::array<std::uint8_t, 3> sample) {
+    const gpu2d::YcbcrToRgb by = stream::rgbFrom(coding);
+    const auto row = [&sample](const float (&values)[4]) {
+        double sum = values[3];
+        for (std::size_t i = 0; i < 3; ++i) {
+            sum += values[i] * static_cast<double>(sample.at(i)) / 255.0;
+        }
+        return std::clamp(sum, 0.0, 1.0) * 255.0;
+    };
+    return {row(by.red), row(by.green), row(by.blue)};
+}
+
+void aPictureKeepsItsColoursInEveryCoding() {
+    using enum stream::YcbcrMatrix;
+    struct Red {
+        stream::YcbcrCoding coding;
+        std::array<std::uint8_t, 3> sample;
+    };
+    // Pure red as each standard codes it.
+    const std::array reds{Red{{.matrix = Bt709, .fullRange = true}, {54, 99, 255}},
+                          Red{{.matrix = Bt709, .fullRange = false}, {63, 102, 240}},
+                          Red{{.matrix = Bt601, .fullRange = true}, {76, 85, 255}},
+                          Red{{.matrix = Bt601, .fullRange = false}, {81, 90, 240}}};
+    for (const auto& [coding, sample] : reds) {
+        const std::vector<std::uint8_t> luma(4, sample[0]);
+        const std::array<std::uint8_t, 2> chroma{sample[1], sample[2]};
+        std::vector<std::uint8_t> rgba;
+        stream::rgbaFromYcbcr(stream::YcbcrPlanes{.luma = luma,
+                                                  .blue = chroma,
+                                                  .red = std::span{chroma}.subspan(1),
+                                                  .width = 2,
+                                                  .height = 2,
+                                                  .lumaStride = 2,
+                                                  .chromaStride = 2,
+                                                  .chromaStep = 2,
+                                                  .coding = coding},
+                              rgba);
+        const std::array<double, 3> gpu = onTheGpu(coding, sample);
+        constexpr std::array<int, 3> red{255, 0, 0};
+        for (std::size_t i = 0; i < red.size(); ++i) {
+            expect(std::abs(rgba.at(i) - red.at(i)) <= 3, "red reads back as red");
+            expect(std::abs(gpu.at(i) - rgba.at(i)) <= 1.0, "the same on the GPU as on the CPU");
+        }
+    }
+}
+
+/// `stream_test --write-coded-picture pyrowave|h264|hevc|av1 FILE` remakes `coded_picture*.bin` on
+/// a system that codes them: one key frame of `testPicture`.
+void writeCodedPicture(std::string_view codecName, const char* path) {
+    const Nv12 source = testPicture(256, 144);
+    for (const stream::VideoCodec codec : {stream::VideoCodec::PyroWave, stream::VideoCodec::H264,
+                                           stream::VideoCodec::Hevc, stream::VideoCodec::Av1}) {
+        if (stream::nameOf(codec) != codecName) {
+            continue;
+        }
+        const std::unique_ptr<stream::VideoEncoder> encoder = stream::openEncoder(codec);
+        const stream::CodedFrame coded =
+            encoder->takesPictures()
+                ? encoder->encodePicture(stream::gpuPicture(captured(source)), 20'000'000, true)
+                : encoder->encode(captured(source), pyroWaveRate, false);
+        test::writePackets(path, packetsOf(coded, 1, source, codec));
+        return;
+    }
+    fail("no such codec");
+}
+
+/// Each hardware codec this machine both codes and decodes, over pictures that move: only key
+/// frames stand alone, and after a lost packet nothing decodes until the next key frame.
 void picturesSurviveTheHardwareCodecs() {
     const stream::VideoCodecs both = stream::encodableHere() & stream::decodableHere();
     for (const stream::VideoCodec codec : stream::hardwareCodecs) {
@@ -696,7 +647,7 @@ void picturesSurviveTheHardwareCodecs() {
                     heldAfterLoss = false;
                 }
                 // The hardware codec gives a frame as it is coded, no frame behind.
-                worst = std::max(worst, meanError(source, decoded));
+                worst = std::max(worst, meanError(source, decoded.rgba));
             }
         }
         expect(!decoder->awaitingKey(), "the key frame after the loss ends the wait");
@@ -1585,14 +1536,14 @@ class FakeStageLink final : public stream::StageLink {
 /// A 4x2 frame whose buffer sets `returned` once let go.
 stream::StageFrame stageFrame(bool& returned) {
     return stream::StageFrame{
-        .picture = gpu2d::DmabufYcbcr{.luma = {},
-                                      .chroma = {},
-                                      .width = 4,
-                                      .height = 2,
-                                      .owner = std::shared_ptr<bool>{&returned,
-                                                                     [](bool* flag) {
-                                                                         *flag = true;
-                                                                     }}},
+        .picture = gpu2d::ImportedYcbcr{.luma = {},
+                                        .chroma = {},
+                                        .width = 4,
+                                        .height = 2,
+                                        .owner = std::shared_ptr<bool>{&returned,
+                                                                       [](bool* flag) {
+                                                                           *flag = true;
+                                                                       }}},
         .capturedUs = 7};
 }
 
@@ -1607,14 +1558,14 @@ void theStageHasOneLinkForEveryone() {
     std::vector<std::shared_ptr<const void>> held;
     {
         const stream::StageCapture::Subscription picture = stage.subscribe(
-            {.coded = {}, .picture = [&](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
+            {.coded = {}, .picture = [&](gpu2d::ImportedYcbcr frame, std::uint64_t capturedUs) {
                  order.emplace_back(capturedUs == 7 ? "picture" : "picture late");
                  held.push_back(std::move(frame.owner));
              }});
         {
             stream::StageCapture::Subscription coded = stage.subscribe(
                 {.coded =
-                     [&](const gpu2d::DmabufYcbcr& /*frame*/, std::uint64_t capturedUs) {
+                     [&](const gpu2d::ImportedYcbcr& /*frame*/, std::uint64_t capturedUs) {
                          order.emplace_back(capturedUs == 7 ? "coded" : "coded late");
                      },
                  .picture = {}});
@@ -1642,7 +1593,7 @@ void theStageHasOneLinkForEveryone() {
     {
         const stream::StageCapture::Subscription again = stage.subscribe(
             {.coded =
-                 [](const gpu2d::DmabufYcbcr& /*frame*/, std::uint64_t /*capturedUs*/) {
+                 [](const gpu2d::ImportedYcbcr& /*frame*/, std::uint64_t /*capturedUs*/) {
                  },
              .picture = {}});
         expect(record.opened == 2, "a subscriber after that opens it again");
@@ -1652,8 +1603,8 @@ void theStageHasOneLinkForEveryone() {
 } // namespace
 
 int main(int argc, char** argv) try {
-    if (argc == 3 && std::string_view{argv[1]} == "--write-coded-picture") {
-        writeCodedPicture(argv[2]);
+    if (argc == 4 && std::string_view{argv[1]} == "--write-coded-picture") {
+        writeCodedPicture(argv[2], argv[3]);
         return 0;
     }
     datagramsOpenOnce();
@@ -1669,6 +1620,7 @@ int main(int argc, char** argv) try {
     lossAtAnyRateIsNotCongestion();
     aFilledLinkBoundsRaisesWithoutProbes();
     theHostsEndReachesTheGuest();
+    aPictureKeepsItsColoursInEveryCoding();
     // A tree built without PyroWave (`--pyrowave off`) codes with the hardware codecs alone.
     if (stream::holds(stream::decodableHere(), stream::VideoCodec::PyroWave)) {
         aPictureCodedElsewhereDecodes();

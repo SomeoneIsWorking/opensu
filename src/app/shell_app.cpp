@@ -1538,7 +1538,7 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
         }
         remotePlay_.start(
             game, remoteMap(game),
-            window_->importsDmabuf() ? stream::PictureMemory::Dmabuf : stream::PictureMemory::Cpu,
+            window_->importsPictures() ? stream::PictureMemory::Gpu : stream::PictureMemory::Cpu,
             stream::PictureSize{.width = window_->size().width, .height = window_->size().height},
             request.seat == RemoteSeat::TakeOver);
         return true;
@@ -3076,7 +3076,7 @@ std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
     }
     try {
         if (!hostedPicture_) {
-            if (!window_->importsDmabuf()) {
+            if (!window_->importsPictures()) {
                 throw std::runtime_error{"this GPU cannot sample DMA-BUFs"};
             }
             if (!stageCapture_) {
@@ -3566,7 +3566,7 @@ bool ShellApp::openWindow(const std::string& title, bool hidden) {
                                  .waylandDesktop = !environment_.desktopWaylandDisplay.empty()});
         shell_.attach(window_->device());
         remotePicture_ =
-            std::make_unique<RemotePicture>(window_->device(), window_->importsDmabuf());
+            std::make_unique<RemotePicture>(window_->device(), window_->importsPictures());
         remoteTouch_ =
             std::make_unique<RemoteTouch>(window_->device(), environment_.assetsDir / "touch");
         gameBackdrop_ = std::make_unique<GameBackdrop>(window_->device());

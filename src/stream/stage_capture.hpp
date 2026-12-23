@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-#include "gpu2d/dmabuf_picture.hpp"
+#include "gpu2d/imported_picture.hpp"
 
 namespace opensu::stream {
 
@@ -47,19 +47,19 @@ struct CapturedFrame {
 /// One frame as the link hands it over: Gamescope's buffer, which goes back to it once every
 /// holder of `picture.owner` let go, and when it arrived, on `wire::nowMicros`'s clock.
 struct StageFrame {
-    gpu2d::DmabufYcbcr picture;
+    gpu2d::ImportedYcbcr picture;
     std::uint64_t capturedUs{0};
 };
 
 /// `picture` on descriptors of its own, which a renegotiation freeing Gamescope's buffer leaves
 /// open. Gamescope's buffer stays held, so not drawn into again, only when `holdBuffer`. Nothing
 /// when the descriptors cannot be duplicated.
-[[nodiscard]] std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& picture,
-                                                                 bool holdBuffer);
+[[nodiscard]] std::optional<gpu2d::ImportedYcbcr>
+keepStagePicture(const gpu2d::ImportedYcbcr& picture, bool holdBuffer);
 
 /// `picture`'s planes read by the CPU, handed to `read` during the call: for a look at a frame
 /// (the control channel's), never on a frame's way. False when it cannot be mapped.
-bool readStagePicture(const gpu2d::DmabufYcbcr& picture,
+bool readStagePicture(const gpu2d::ImportedYcbcr& picture,
                       const std::function<void(const CapturedFrame&)>& read);
 
 /// The process's one link to a Gamescope's PipeWire node.
@@ -96,7 +96,7 @@ class StageCapture {
 
     /// Takes each frame, on the link's thread: the frame left in Gamescope's DMA-BUF, given back
     /// once its `owner` is let go, from any thread.
-    using Take = std::function<void(gpu2d::DmabufYcbcr picture, std::uint64_t capturedUs)>;
+    using Take = std::function<void(gpu2d::ImportedYcbcr picture, std::uint64_t capturedUs)>;
     /// A subscriber; one of the two is set. `picture` subscribers (the shell's picture) are handed
     /// each frame first, so one that codes it (remote play) does not hold up the shell's picture.
     struct Subscriber {

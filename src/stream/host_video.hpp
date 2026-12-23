@@ -116,7 +116,7 @@ class HostVideo {
     /// drawn a later frame into it by the time it is looked at.
     mutable std::mutex lastMutex_;
     std::uint32_t lastNumber_{0};
-    std::optional<gpu2d::DmabufYcbcr> last_;
+    std::optional<gpu2d::ImportedYcbcr> last_;
     /// Last, so it stops before what it uses goes.
     StageCapture::Subscription capture_;
 };

@@ -28,6 +28,6 @@ namespace opensu::stream::backend {
 [[nodiscard]] std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec);
 /// `frame` in a surface of the hardware encoder's GPU, as a DMA-BUF (`gpuPicture`); throws
 /// `std::runtime_error` where none encodes.
-[[nodiscard]] gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& frame);
+[[nodiscard]] gpu2d::ImportedYcbcr uploadPicture(const CapturedFrame& frame);
 
 } // namespace opensu::stream::backend

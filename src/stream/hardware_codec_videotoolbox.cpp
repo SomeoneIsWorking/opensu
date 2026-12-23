@@ -1,7 +1,7 @@
 // The hardware codecs through VideoToolbox, decoding only: a Mac hosts nothing. HEVC and H.264
 // from the host's Annex B stream: each key frame's parameter sets make the format description, the
-// rest goes in as length-prefixed NAL units, and the hardware decoder converts to BGRA, which is
-// read back as RGBA.
+// rest goes in as length-prefixed NAL units. The hardware decodes to NV12, in the range the stream
+// says, in an IOSurface: left there for the guest's GPU to sample, or read back as RGBA.
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -19,6 +19,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreMedia/CoreMedia.h>
 #include <CoreVideo/CoreVideo.h>
+#include <IOSurface/IOSurfaceRef.h>
 #include <VideoToolbox/VideoToolbox.h>
 
 #include "codec_backends.hpp"
@@ -108,6 +109,57 @@ bool delimiter(VideoCodec codec, std::span<const std::uint8_t> unit) {
     return codec == VideoCodec::Hevc ? ((unit[0] >> 1U) & 0x3FU) == 35 : (unit[0] & 0x1FU) == 9;
 }
 
+/// How the stream behind `format` says its samples stand for colours; BT.709 when it names no
+/// matrix, video range unless it says full.
+YcbcrCoding codingOf(CMVideoFormatDescriptionRef format) {
+    const CFTypeRef matrix =
+        CMFormatDescriptionGetExtension(format, kCMFormatDescriptionExtension_YCbCrMatrix);
+    const CFTypeRef full =
+        CMFormatDescriptionGetExtension(format, kCMFormatDescriptionExtension_FullRangeVideo);
+    const bool bt601 =
+        matrix != nullptr && CFEqual(matrix, kCMFormatDescriptionYCbCrMatrix_ITU_R_601_4) != 0;
+    return YcbcrCoding{.matrix = bt601 ? YcbcrMatrix::Bt601 : YcbcrMatrix::Bt709,
+                       .fullRange = full != nullptr && CFEqual(full, kCFBooleanTrue) != 0};
+}
+
+Cf<CFMutableDictionaryRef> dictionary() {
+    return Cf<CFMutableDictionaryRef>{CFDictionaryCreateMutable(
+        kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)};
+}
+
+/// A picture's memory open for the CPU to read.
+class Reading {
+  public:
+    explicit Reading(CVPixelBufferRef image) : image_{image} {
+        if (CVPixelBufferLockBaseAddress(image_, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) {
+            throw std::runtime_error{"VideoToolbox: no pixels for a frame"};
+        }
+    }
+    Reading(const Reading&) = delete;
+    Reading& operator=(const Reading&) = delete;
+    Reading(Reading&&) = delete;
+    Reading& operator=(Reading&&) = delete;
+    ~Reading() {
+        CVPixelBufferUnlockBaseAddress(image_, kCVPixelBufferLock_ReadOnly);
+    }
+
+    [[nodiscard]] std::size_t stride(std::size_t plane) const {
+        return CVPixelBufferGetBytesPerRowOfPlane(image_, plane);
+    }
+    /// The first `rows` rows of `plane`.
+    [[nodiscard]] std::span<const std::uint8_t> rows(std::size_t plane, int rows) const {
+        const auto* base =
+            static_cast<const std::uint8_t*>(CVPixelBufferGetBaseAddressOfPlane(image_, plane));
+        if (base == nullptr) {
+            throw std::runtime_error{"VideoToolbox: no pixels for a frame"};
+        }
+        return {base, stride(plane) * static_cast<std::size_t>(rows)};
+    }
+
+  private:
+    CVPixelBufferRef image_;
+};
+
 class Decoder final : public VideoDecoder {
   public:
     explicit Decoder(VideoCodec codec) : codec_{codec} {
@@ -123,7 +175,7 @@ class Decoder final : public VideoDecoder {
         return frames_.push(packet);
     }
 
-    bool decode(Picture& picture, PictureMemory /*memory*/) override {
+    bool decode(Picture& picture, PictureMemory memory) override {
         const std::string coded = frames_.coded();
         const std::span bytes{reinterpret_cast<const std::uint8_t*>(coded.data()), coded.size()};
         std::vector<std::span<const std::uint8_t>> sets;
@@ -147,7 +199,13 @@ class Decoder final : public VideoDecoder {
             frames_.lost();
             return false;
         }
-        return decodeSample(sample, picture);
+        if (!decodeSample(sample)) {
+            return false;
+        }
+        if (memory != PictureMemory::Gpu || !handOver(picture)) {
+            read(picture);
+        }
+        return true;
     }
 
     [[nodiscard]] bool intraOnly() const noexcept override {
@@ -185,30 +243,37 @@ class Decoder final : public VideoDecoder {
                                      std::to_string(status)};
         }
         Cf<CMVideoFormatDescriptionRef> format{made};
-        if (session_ && VTDecompressionSessionCanAcceptFormatDescription(session_.get(), made)) {
+        const YcbcrCoding coding = codingOf(made);
+        if (session_ && coding == coding_ &&
+            VTDecompressionSessionCanAcceptFormatDescription(session_.get(), made)) {
             format_ = std::move(format);
             return;
         }
-        open(made);
+        open(made, coding);
         format_ = std::move(format);
+        coding_ = coding;
     }
 
-    void open(CMVideoFormatDescriptionRef format) {
+    void open(CMVideoFormatDescriptionRef format, YcbcrCoding coding) {
         session_.reset();
-        const Cf<CFMutableDictionaryRef> specification{
-            CFDictionaryCreateMutable(kCFAllocatorDefault, 1, &kCFTypeDictionaryKeyCallBacks,
-                                      &kCFTypeDictionaryValueCallBacks)};
+        const Cf<CFMutableDictionaryRef> specification = dictionary();
         CFDictionarySetValue(specification.get(),
                              kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder,
                              kCFBooleanTrue);
-        const std::int32_t bgra = kCVPixelFormatType_32BGRA;
+        // The range the stream has, so that nothing converts the picture.
+        const auto nv12 = static_cast<std::int32_t>(
+            coding.fullRange ? kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+                             : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange);
         const Cf<CFNumberRef> pixelFormat{
-            CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &bgra)};
-        const Cf<CFMutableDictionaryRef> destination{
-            CFDictionaryCreateMutable(kCFAllocatorDefault, 1, &kCFTypeDictionaryKeyCallBacks,
-                                      &kCFTypeDictionaryValueCallBacks)};
+            CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &nv12)};
+        const Cf<CFMutableDictionaryRef> surface = dictionary();
+        const Cf<CFMutableDictionaryRef> destination = dictionary();
         CFDictionarySetValue(destination.get(), kCVPixelBufferPixelFormatTypeKey,
                              pixelFormat.get());
+        CFDictionarySetValue(destination.get(), kCVPixelBufferIOSurfacePropertiesKey,
+                             surface.get());
+        CFDictionarySetValue(destination.get(), kCVPixelBufferMetalCompatibilityKey,
+                             kCFBooleanTrue);
         const VTDecompressionOutputCallbackRecord callback{.decompressionOutputCallback = &decoded,
                                                            .decompressionOutputRefCon = this};
         VTDecompressionSessionRef made = nullptr;
@@ -220,11 +285,14 @@ class Decoder final : public VideoDecoder {
         }
         session_.reset(made);
         const CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(format);
-        lucent::info("video", "VideoToolbox decodes {} at {}x{}", nameOf(codec_), size.width,
-                     size.height);
+        lucent::info("video", "VideoToolbox decodes {} at {}x{}, {}, {} range", nameOf(codec_),
+                     size.width, size.height,
+                     coding.matrix == YcbcrMatrix::Bt601 ? "BT.601" : "BT.709",
+                     coding.fullRange ? "full" : "video");
     }
 
-    bool decodeSample(std::vector<std::uint8_t>& bytes, Picture& picture) {
+    /// Decodes `bytes`, one access unit, into `image_`; false when that gave no picture.
+    bool decodeSample(std::vector<std::uint8_t>& bytes) {
         CMBlockBufferRef blockMade = nullptr;
         if (CMBlockBufferCreateWithMemoryBlock(kCFAllocatorDefault, nullptr, bytes.size(),
                                                kCFAllocatorDefault, nullptr, 0, bytes.size(), 0,
@@ -251,7 +319,6 @@ class Decoder final : public VideoDecoder {
             frames_.lost();
             return false;
         }
-        read(picture);
         return true;
     }
 
@@ -264,40 +331,50 @@ class Decoder final : public VideoDecoder {
         }
     }
 
-    /// The BGRA picture in `image_`, as RGBA rows top first.
-    void read(Picture& picture) {
-        CVPixelBufferRef image = image_.get();
-        CVPixelBufferLockBaseAddress(image, kCVPixelBufferLock_ReadOnly);
-        const auto* base = static_cast<const std::uint8_t*>(CVPixelBufferGetBaseAddress(image));
-        if (base == nullptr) {
-            CVPixelBufferUnlockBaseAddress(image, kCVPixelBufferLock_ReadOnly);
-            throw std::runtime_error{"VideoToolbox: no pixels for a frame"};
+    /// `image_` as planes of its IOSurface in `picture`, which keeps it out of the decoder's pool;
+    /// false when it lies in none.
+    bool handOver(Picture& picture) {
+        IOSurfaceRef surface = CVPixelBufferGetIOSurface(image_.get());
+        if (surface == nullptr) {
+            return false;
         }
-        const std::size_t stride = CVPixelBufferGetBytesPerRow(image);
-        const auto width = codedSide(static_cast<int>(CVPixelBufferGetWidth(image)));
-        const auto height = codedSide(static_cast<int>(CVPixelBufferGetHeight(image)));
-        picture.width = width;
-        picture.height = height;
-        picture.dmabuf.reset();
-        picture.rgba.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
-        std::uint8_t* out = picture.rgba.data();
-        for (int y = 0; y < height; ++y) {
-            const std::uint8_t* row = base + (static_cast<std::size_t>(y) * stride);
-            for (int x = 0; x < width; ++x) {
-                const std::uint8_t* bgra = row + (static_cast<std::size_t>(x) * 4);
-                out[0] = bgra[2];
-                out[1] = bgra[1];
-                out[2] = bgra[0];
-                out[3] = 0xFF;
-                out += 4;
-            }
-        }
-        CVPixelBufferUnlockBaseAddress(image, kCVPixelBufferLock_ReadOnly);
+        picture.width = codedSide(static_cast<int>(CVPixelBufferGetWidth(image_.get())));
+        picture.height = codedSide(static_cast<int>(CVPixelBufferGetHeight(image_.get())));
+        picture.rgba.clear();
+        picture.coding = coding_;
+        picture.imported =
+            gpu2d::ImportedYcbcr{.luma = gpu2d::IosurfacePlane{.surface = surface, .index = 0},
+                                 .chroma = gpu2d::IosurfacePlane{.surface = surface, .index = 1},
+                                 .width = picture.width,
+                                 .height = picture.height,
+                                 .owner = std::move(image_)};
+        return true;
+    }
+
+    /// `image_` read back as RGBA rows, top first.
+    void read(Picture& picture) const {
+        const Reading reading{image_.get()};
+        picture.width = codedSide(static_cast<int>(CVPixelBufferGetWidth(image_.get())));
+        picture.height = codedSide(static_cast<int>(CVPixelBufferGetHeight(image_.get())));
+        picture.imported.reset();
+        const std::span<const std::uint8_t> chroma = reading.rows(1, picture.height / 2);
+        rgbaFromYcbcr(YcbcrPlanes{.luma = reading.rows(0, picture.height),
+                                  .blue = chroma,
+                                  .red = chroma.subspan(1),
+                                  .width = picture.width,
+                                  .height = picture.height,
+                                  .lumaStride = reading.stride(0),
+                                  .chromaStride = reading.stride(1),
+                                  .chromaStep = 2,
+                                  .coding = coding_},
+                      picture.rgba);
     }
 
     VideoCodec codec_;
     PredictedFrames frames_;
     Cf<CMVideoFormatDescriptionRef> format_;
+    /// What `session_` decodes to.
+    YcbcrCoding coding_;
     Session session_;
     /// What the output callback gave for the frame being decoded.
     OSStatus status_{noErr};
@@ -328,7 +405,7 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
-gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
+gpu2d::ImportedYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
     throw std::runtime_error{"this system has no hardware encoder to hand a picture to"};
 }
 

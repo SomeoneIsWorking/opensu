@@ -16,6 +16,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 extern "C" {
@@ -85,7 +86,7 @@ constexpr std::uint32_t drmNv12 = 0x3231564E;
 
 /// `picture`'s planes described in `frame`, a DRM PRIME frame, whose description holds
 /// `picture.owner` until libavcodec lets go of it.
-void describe(AVFrame& frame, const gpu2d::DmabufYcbcr& picture) {
+void describe(AVFrame& frame, const gpu2d::ImportedYcbcr& picture) {
     auto* description =
         static_cast<AVDRMFrameDescriptor*>(av_mallocz(sizeof(AVDRMFrameDescriptor)));
     if (description == nullptr) {
@@ -123,7 +124,8 @@ void describe(AVFrame& frame, const gpu2d::DmabufYcbcr& picture) {
     AVDRMLayerDescriptor& layer = description->layers[0];
     layer.format = drmNv12;
     layer.nb_planes = 2;
-    const std::array<const gpu2d::DmabufPlane*, 2> planes{&picture.luma, &picture.chroma};
+    const std::array<const gpu2d::DmabufPlane*, 2> planes{
+        &std::get<gpu2d::DmabufPlane>(picture.luma), &std::get<gpu2d::DmabufPlane>(picture.chroma)};
     for (std::size_t at = 0; at < planes.size(); ++at) {
         layer.planes[at].object_index = object(*planes.at(at));
         layer.planes[at].offset = static_cast<std::ptrdiff_t>(planes.at(at)->offset);
@@ -133,7 +135,7 @@ void describe(AVFrame& frame, const gpu2d::DmabufYcbcr& picture) {
 
 /// `surface`, an NV12 VA-API surface, exported as DMA-BUFs, which the export holds open; nothing
 /// for another layout. Waits for what writes it (vaSyncSurface).
-std::optional<gpu2d::DmabufYcbcr> exportSurface(const AVFrame& surface) {
+std::optional<gpu2d::ImportedYcbcr> exportSurface(const AVFrame& surface) {
     const auto* frames = reinterpret_cast<const AVHWFramesContext*>(surface.hw_frames_ctx->data);
     if (frames->sw_format != AV_PIX_FMT_NV12) {
         return std::nullopt;
@@ -157,11 +159,11 @@ std::optional<gpu2d::DmabufYcbcr> exportSurface(const AVFrame& surface) {
     if (planes.size() != 2) {
         return std::nullopt;
     }
-    return gpu2d::DmabufYcbcr{.luma = planes[0],
-                              .chroma = planes[1],
-                              .width = codedSide(surface.width),
-                              .height = codedSide(surface.height),
-                              .owner = std::shared_ptr<AVFrame>{mapped.release(), FrameFree{}}};
+    return gpu2d::ImportedYcbcr{.luma = planes[0],
+                                .chroma = planes[1],
+                                .width = codedSide(surface.width),
+                                .height = codedSide(surface.height),
+                                .owner = std::shared_ptr<AVFrame>{mapped.release(), FrameFree{}}};
 }
 
 /// libavcodec's VA-API device: the first DRM render node a VA-API driver opens.
@@ -261,7 +263,7 @@ class Encoder final : public VideoEncoder {
         return true;
     }
 
-    CodedFrame encodePicture(const gpu2d::DmabufYcbcr& picture, std::uint64_t bitsPerSecond,
+    CodedFrame encodePicture(const gpu2d::ImportedYcbcr& picture, std::uint64_t bitsPerSecond,
                              bool key) override {
         const int width = codedSide(picture.width);
         const int height = codedSide(picture.height);
@@ -422,7 +424,7 @@ class Decoder final : public VideoDecoder {
             frames_.lost();
             check(got, "decode a picture");
         }
-        if (memory == PictureMemory::Dmabuf && exported(*surface, picture)) {
+        if (memory == PictureMemory::Gpu && exported(*surface, picture)) {
             return true;
         }
         Frame planes{av_frame_alloc()};
@@ -438,7 +440,7 @@ class Decoder final : public VideoDecoder {
             planes->data[1], chromaStride * static_cast<std::size_t>(height / 2)};
         picture.width = width;
         picture.height = height;
-        picture.dmabuf.reset();
+        picture.imported.reset();
         rgbaFromYcbcr(YcbcrPlanes{.luma = luma,
                                   .blue = chroma,
                                   .red = chroma.subspan(1),
@@ -466,14 +468,14 @@ class Decoder final : public VideoDecoder {
     /// `surface` (NV12) as DMA-BUF planes in `picture`, the mapping keeping it out of the pool;
     /// false when the driver exports it otherwise, and the picture is read back instead.
     static bool exported(const AVFrame& surface, Picture& picture) {
-        std::optional<gpu2d::DmabufYcbcr> dmabuf = exportSurface(surface);
-        if (!dmabuf) {
+        std::optional<gpu2d::ImportedYcbcr> planes = exportSurface(surface);
+        if (!planes) {
             return false;
         }
-        picture.width = dmabuf->width;
-        picture.height = dmabuf->height;
+        picture.width = planes->width;
+        picture.height = planes->height;
         picture.rgba.clear();
-        picture.dmabuf = std::move(dmabuf);
+        picture.imported = std::move(planes);
         return true;
     }
 
@@ -501,7 +503,7 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
-gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& frame) {
+gpu2d::ImportedYcbcr uploadPicture(const CapturedFrame& frame) {
     const int width = codedSide(frame.width);
     const int height = codedSide(frame.height);
     const Buffer device = openDevice();
@@ -524,7 +526,7 @@ gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& frame) {
     check(av_hwframe_get_buffer(frames.get(), surface.get(), 0), "take a surface");
     check(av_hwframe_transfer_data(surface.get(), software.get(), 0), "upload a picture");
     // The export holds the surface, and through it its pool and device.
-    std::optional<gpu2d::DmabufYcbcr> picture = exportSurface(*surface);
+    std::optional<gpu2d::ImportedYcbcr> picture = exportSurface(*surface);
     if (!picture) {
         throw std::runtime_error{"VA-API exports its surfaces in a layout this cannot read"};
     }

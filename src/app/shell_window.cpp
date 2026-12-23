@@ -123,7 +123,7 @@ ShellWindow::ShellWindow(const Options& options)
     SDL_StopTextInput(window_.window());
     lucent::info("shell", "drawing on {} through {}, {} window, {}", window_.deviceName(),
                  window_.driver(), window_.translucent() ? "translucent" : "opaque",
-                 window_.importsDmabuf() ? "DMA-BUFs sampled" : "no DMA-BUF import");
+                 window_.importsPictures() ? "pictures imported" : "no picture import");
     SDL_Rect safe{};
     int width = 0;
     int height = 0;

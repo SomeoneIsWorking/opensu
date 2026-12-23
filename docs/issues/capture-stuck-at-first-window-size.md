@@ -81,7 +81,7 @@ with the last.
   undoes the ask. When remote play's subscription goes, the ask goes with it and the link asks for
   the screen's own size again.
 - The host's picture takes whatever size arrives: the shell draws it letterboxed at its own shape
-  (`ui::Shell::drawPicture`) and `gpu2d::DmabufPicture` remakes its target on a new size.
+  (`ui::Shell::drawPicture`) and `gpu2d::ImportedPicture` remakes its target on a new size.
 - Picture subscribers get each frame first, so `HostVideo`'s encode, which runs during its call, does
   not delay the host's picture.
 

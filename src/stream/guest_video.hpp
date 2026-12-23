@@ -7,7 +7,7 @@
 // skipped (late). Each shown frame's way from the host's capture to this screen is timed by stage,
 // on this clock
 // (`hostAheadUs` moves the host's times over). A hardware codec's pictures stay in the decoder's
-// DMA-BUFs while the screen can sample them, and are read back once it says it cannot.
+// own memory while the screen can sample them, and are read back once it says it cannot.
 #pragma once
 
 #include <atomic>
@@ -80,7 +80,7 @@ class GuestVideo {
     /// The newest frame decoded, taken or not, and its number; nothing before the first.
     [[nodiscard]] std::optional<Frame> lastDecoded() const;
     /// Decodes into `memory` from the next frame on: CPU memory for a screen that could not sample
-    /// a DMA-BUF picture or a generator that takes CPU RGBA. Any thread.
+    /// a picture in the GPU's or a generator that takes CPU RGBA. Any thread.
     void setMemory(PictureMemory memory);
 
     /// How the frames went: counts, and the 50th and 95th percentile of each stage in

@@ -13,7 +13,7 @@ HostedPicture::HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage)
     : picture_{device}, capture_{stage.subscribe(stream::StageCapture::Subscriber{
                             .coded = {},
                             .picture =
-                                [this](gpu2d::DmabufYcbcr frame, std::uint64_t capturedUs) {
+                                [this](gpu2d::ImportedYcbcr frame, std::uint64_t capturedUs) {
                                     const std::scoped_lock lock{mutex_};
                                     pending_.push_back({std::move(frame), capturedUs});
                                     ++arrived_;
@@ -48,7 +48,7 @@ std::optional<gpu2d::TextureView> HostedPicture::view() {
     }
     if (next) {
         try {
-            picture_.show(std::move(next->frame), stream::rgbFromBt709());
+            picture_.show(std::move(next->frame), stream::rgbFrom(stream::YcbcrCoding{}));
             ageUs_.add(stream::wire::nowMicros() - next->capturedUs);
             drawn_ = true;
             if (failed_ > 0) {

@@ -96,9 +96,10 @@ class ShellWindow {
     [[nodiscard]] bool translucent() const noexcept {
         return window_.translucent();
     }
-    /// Whether the device samples DMA-BUFs (`gpu2d::DmabufPicture`).
-    [[nodiscard]] bool importsDmabuf() const noexcept {
-        return window_.importsDmabuf();
+    /// Whether the device samples pictures in other memory: a DMA-BUF, or an IOSurface on a Mac
+    /// (`gpu2d::ImportedPicture`).
+    [[nodiscard]] bool importsPictures() const noexcept {
+        return window_.importsPictures();
     }
     [[nodiscard]] gpu2d::PixelSize size() const {
         return window_.pixelSize();

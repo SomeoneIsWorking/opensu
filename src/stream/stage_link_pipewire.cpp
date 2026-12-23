@@ -19,6 +19,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <pipewire/pipewire.h>
@@ -408,7 +409,7 @@ class PipeWireStageLink final : public StageLink {
         const Handed handedOut{.buffer = buffer, .serial = live_.at(buffer)};
         hand_(StageFrame{
             .picture =
-                gpu2d::DmabufYcbcr{
+                gpu2d::ImportedYcbcr{
                     .luma = luma,
                     .chroma = chroma,
                     .width = width,
@@ -478,8 +479,8 @@ class PipeWireStageLink final : public StageLink {
 
 } // namespace
 
-std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& picture,
-                                                   bool holdBuffer) {
+std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr& picture,
+                                                     bool holdBuffer) {
     /// The duplicated descriptors, closed with the last copy, and Gamescope's buffer when held.
     struct Kept {
         Kept() = default;
@@ -503,12 +504,17 @@ std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& pic
         }
         return copy;
     };
-    gpu2d::DmabufYcbcr out = picture;
-    out.luma.fd = own(picture.luma.fd);
-    out.chroma.fd = picture.chroma.fd == picture.luma.fd ? out.luma.fd : own(picture.chroma.fd);
-    if (out.luma.fd < 0 || out.chroma.fd < 0) {
+    auto luma = std::get<gpu2d::DmabufPlane>(picture.luma);
+    auto chroma = std::get<gpu2d::DmabufPlane>(picture.chroma);
+    const bool shared = chroma.fd == luma.fd;
+    luma.fd = own(luma.fd);
+    chroma.fd = shared ? luma.fd : own(chroma.fd);
+    if (luma.fd < 0 || chroma.fd < 0) {
         return std::nullopt;
     }
+    gpu2d::ImportedYcbcr out = picture;
+    out.luma = luma;
+    out.chroma = chroma;
     if (holdBuffer) {
         kept->buffer = picture.owner;
     }
@@ -516,22 +522,23 @@ std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& pic
     return out;
 }
 
-bool readStagePicture(const gpu2d::DmabufYcbcr& picture,
+bool readStagePicture(const gpu2d::ImportedYcbcr& picture,
                       const std::function<void(const CapturedFrame&)>& read) {
-    const int fd = picture.luma.fd;
-    const std::uint64_t stride = picture.luma.pitch;
+    const auto& luma = std::get<gpu2d::DmabufPlane>(picture.luma);
+    const auto& chroma = std::get<gpu2d::DmabufPlane>(picture.chroma);
+    const int fd = luma.fd;
+    const std::uint64_t stride = luma.pitch;
     const auto height = static_cast<std::uint64_t>(picture.height);
-    if (fd < 0 || picture.chroma.fd != fd || picture.chroma.pitch != stride ||
-        picture.luma.modifier != static_cast<std::uint64_t>(linearModifier) ||
-        picture.chroma.modifier != picture.luma.modifier ||
-        stride < static_cast<std::uint64_t>(picture.width)) {
+    if (fd < 0 || chroma.fd != fd || chroma.pitch != stride ||
+        luma.modifier != static_cast<std::uint64_t>(linearModifier) ||
+        chroma.modifier != luma.modifier || stride < static_cast<std::uint64_t>(picture.width)) {
         return false;
     }
     const off_t end = ::lseek(fd, 0, SEEK_END);
     const std::uint64_t lumaBytes = stride * height;
     const std::uint64_t chromaBytes = stride * ((height + 1) / 2);
-    if (end <= 0 || picture.luma.offset + lumaBytes > static_cast<std::uint64_t>(end) ||
-        picture.chroma.offset + chromaBytes > static_cast<std::uint64_t>(end)) {
+    if (end <= 0 || luma.offset + lumaBytes > static_cast<std::uint64_t>(end) ||
+        chroma.offset + chromaBytes > static_cast<std::uint64_t>(end)) {
         return false;
     }
     const auto size = static_cast<std::size_t>(end);
@@ -555,8 +562,8 @@ bool readStagePicture(const gpu2d::DmabufYcbcr& picture,
         read(CapturedFrame{.width = picture.width,
                            .height = picture.height,
                            .stride = static_cast<std::size_t>(stride),
-                           .luma = bytes.subspan(picture.luma.offset, lumaBytes),
-                           .chroma = bytes.subspan(picture.chroma.offset, chromaBytes),
+                           .luma = bytes.subspan(luma.offset, lumaBytes),
+                           .chroma = bytes.subspan(chroma.offset, chromaBytes),
                            .capturedUs = 0});
     } catch (...) {
         release();

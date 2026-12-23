@@ -524,7 +524,11 @@ that profile's; the host's own active profile does not change.
 - Hardware codecs on macOS (`hardware_codec_videotoolbox.cpp`, decode only): VideoToolbox's
   hardware HEVC and H.264. Each key frame's parameter sets make the format description (the
   session is opened again only when it cannot take a new one), the frame's other NAL units go in
-  length-prefixed, decoded synchronously into BGRA and read back as RGBA.
+  length-prefixed, decoded synchronously into NV12 in an IOSurface, in the range the stream says so
+  that nothing converts it. Where the window imports pictures (SDL GPU on Metal through openSU's SDL
+  fork) the two planes are sampled where they lie, as VA-API's are, in the matrix and range the
+  stream says (`stream::YcbcrCoding`), the pixel buffer kept out of the decoder's pool until that
+  draw's fence signals; otherwise they are read back as RGBA.
 - Hardware codecs on Android (`hardware_codec_mediacodec.cpp`, decode only): the vendor's
   decoder through `AMediaCodec`, the platform's software ones refused. It asks for `low-latency`
   and opens again without it where configure refuses (OMX.hisi does), since the NDK cannot ask
@@ -547,10 +551,10 @@ that profile's; the host's own active profile does not change.
   plan's rate with a two-frame buffer, no B-frames, one frame in flight, a key frame every 300
   frames or when asked, reopened when the rate moves by a fifth. The guest decodes the same way
   into NV12 surfaces (four more than the codec needs, so shown pictures are not overwritten).
-  Where its window's device imports DMA-BUFs (`ShellWindow::importsDmabuf`: SDL GPU on Vulkan
+  Where its window's device imports pictures (`ShellWindow::importsPictures`: SDL GPU on Vulkan
   through openSU's SDL fork) each surface is exported as two DMA-BUF planes (`av_hwframe_map` to
-  DRM PRIME), which `gpu2d::DmabufPicture` samples where they lie and draws into RGBA (BT.709 full
-  range, `stream::rgbFromBt709`), holding the surface until that draw's fence signals: no copy
+  DRM PRIME), which `gpu2d::ImportedPicture` samples where they lie and draws into RGBA (BT.709 full
+  range, `stream::rgbFrom`), holding the surface until that draw's fence signals: no copy
   through the CPU. Otherwise, or once an import fails (`RemotePicture::show` returns false and
   `RemotePlay::readPicturesBack` switches the session), it transfers the surface to CPU memory and
   converts it there (`rgbaFromYcbcr`), as PyroWave's pictures always are.
@@ -570,7 +574,7 @@ that profile's; the host's own active profile does not change.
   (nothing waits for a resend); on a hardware codec every frame after it is dropped until a key
   frame, which the guest asks for while the decoder waits (KeyFrame, at most every 100 ms); a whole PyroWave frame two
   newer ones began after is skipped as late. The loop
-  shows the newest picture (`app::RemotePicture`: uploaded, or drawn from its DMA-BUFs) and
+  shows the newest picture (`app::RemotePicture`: uploaded, or drawn from where it was decoded) and
   `ui::Shell` draws it letterboxed over black. Once a second `app::RemotePlay` reads
   `stream::StreamMeter` from `GuestVideo::counts` (frames shown, lost or skipped late, the median
   capture-to-submit latency of the last 30 shown) and `GuestStream::timing` (round trip, bytes
@@ -788,9 +792,11 @@ Library on both sides.
 - Windows and macOS are guests: Winsock or POSIX UDP, Opus from vcpkg and PyroWave from the
   third-party prefix. PyroWave needs Vulkan with subgroup size control; `decodableHere` tries a
   decoder as a session opens, so a guest whose GPU cannot make one never reports PyroWave and
-  the host plans a hardware codec. VA-API is Linux only, so PyroWave is their one codec. On Metal through
+  the host plans a hardware codec. A Mac also decodes HEVC and H.264 (VideoToolbox); on Windows PyroWave is the one codec. On Metal through
   MoltenVK PyroWave decodes but `pyrowave_encoder_create` fails, so `stream_test` checks macOS on
-  `tests/stream/coded_picture.bin`, a frame coded on Linux.
+  `tests/stream/coded_picture.bin`, a frame coded on Linux. `decoded_picture_test` does the same for
+  H.264 and HEVC (`coded_picture.h264.bin`, `coded_picture.hevc.bin`), read back and drawn on the GPU
+  from where they lie; `stream_test --write-coded-picture CODEC FILE` makes the files.
 - Android is a guest: POSIX UDP, Opus from the third-party prefix, hardware decoding through
   MediaCodec, PyroWave where the GPU allows it. `hostingMissing` keeps its own games off the
   listing. A lossy Wi-Fi link drives `LinkRate` to its floor (`docs/issues/stream-over-lossy-wifi.md`).
@@ -800,7 +806,8 @@ Library on both sides.
   soname differs per distro), so it streams PyroWave only.
 - Hardware pictures stay on the GPU only with openSU's SDL fork (`cmake/SDL.cmake`; upstream SDL
   GPU imports no external memory) on a Vulkan device with `VK_EXT_external_memory_dma_buf` and
-  `VK_EXT_image_drm_format_modifier`; a build against the system's SDL reads them back. PyroWave decodes
+  `VK_EXT_image_drm_format_modifier`, or on a Mac's Metal device; a build against the system's SDL
+  reads them back. PyroWave decodes
   into CPU memory and uploads a new texture each frame.
 - The guest's Video settings do not apply to the stream.
 - A game whose sound ignores `PIPEWIRE_NODE` and `PULSE_SINK` plays on the host's speakers and
@@ -888,7 +895,7 @@ and each stage's p50/p95 in ms from capture to the submitted frame and `remoteAu
 sides `/remote/frame.png` returns the newest remote picture, numbered in `X-OpenSU-Frame`: the one
 sent on the host and the one decoded on the guest (read back from the GPU, the one shown, when it
 stays there), so the same number can be compared. The `shell` log line names whether the window
-imports DMA-BUFs (`DMA-BUFs sampled`, `no DMA-BUF import`); a fall back mid-session logs a
+imports pictures (`pictures imported`, `no picture import`); a fall back mid-session logs a
 `remote` warning. Compare pictures with colour in them: a grey picture leaves chroma untested. A
 hidden guest has no surface: `submitted` counts frames submitted and `drawn` stays 0, and `submit`
 is mostly the wait for the loop's next pass, so it moves by up to a frame from run to run; judge a

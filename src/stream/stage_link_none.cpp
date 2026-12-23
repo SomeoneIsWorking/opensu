@@ -4,12 +4,12 @@
 
 namespace opensu::stream {
 
-std::optional<gpu2d::DmabufYcbcr> keepStagePicture(const gpu2d::DmabufYcbcr& /*picture*/,
-                                                   bool /*holdBuffer*/) {
+std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr& /*picture*/,
+                                                     bool /*holdBuffer*/) {
     return std::nullopt;
 }
 
-bool readStagePicture(const gpu2d::DmabufYcbcr& /*picture*/,
+bool readStagePicture(const gpu2d::ImportedYcbcr& /*picture*/,
                       const std::function<void(const CapturedFrame&)>& /*read*/) {
     return false;
 }

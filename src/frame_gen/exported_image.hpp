@@ -1,6 +1,6 @@
 // exported_image — a generated frame's RGBA image in memory exported as a DMA-BUF, so another
 // device (the shell's) samples it where it lies instead of reading it back. Between generations it
-// belongs to the foreign queue family in GENERAL layout, as `gpu2d::DmabufRgba` expects; a lease
+// belongs to the foreign queue family in GENERAL layout, as `gpu2d::ImportedRgba` expects; a lease
 // handed out with each picture keeps it from being written again until every holder lets go.
 #pragma once
 

@@ -15,7 +15,7 @@
 
 #include <SDL3/SDL_gpu.h>
 
-#include "gpu2d/dmabuf_picture.hpp"
+#include "gpu2d/imported_picture.hpp"
 #include "gpu2d/texture.hpp"
 #include "lucent/count_histogram.h"
 #include "stream/stage_capture.hpp"
@@ -46,12 +46,12 @@ class HostedPicture {
 
   private:
     struct Pending {
-        gpu2d::DmabufYcbcr frame;
+        gpu2d::ImportedYcbcr frame;
         /// When PipeWire handed it over.
         std::uint64_t capturedUs;
     };
 
-    gpu2d::DmabufPicture picture_;
+    gpu2d::ImportedPicture picture_;
     std::mutex mutex_;
     /// Oldest first.
     std::deque<Pending> pending_;

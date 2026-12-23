@@ -86,7 +86,7 @@ Stage B (after A is proven): no CPU copies. PyroWave decodes on the generator's 
 (`pyrowave_create_device`, `pyrowave_decoder_decode_gpu_buffer` into plane images), a compute pass
 turns BT.709 YCbCr into RGBA, and the outputs are exported as DMA-BUFs that the shell's SDL GPU
 device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-plane variant of
-`gpu2d::DmabufPicture`.
+`gpu2d::ImportedPicture`.
 
 ## Pacing and latency
 
@@ -164,7 +164,7 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
    Roboquest session, Stream rate 30, generating at 24.5 fps against 60): the generator writes
    each in-between into an RGBA image it exports as a DMA-BUF (`frame_gen::ExportedImage`, three
    per output, a DRM modifier both devices take), and the shell blits it from there
-   (`gpu2d::DmabufPicture::show(DmabufRgba)`), so no generated frame is read back or uploaded;
+   (`gpu2d::ImportedPicture::show(ImportedRgba)`), so no generated frame is read back or uploaded;
    a shell that cannot import has the generator read back again (`RemoteFrameGen::readBack`).
 5. Android guest: MediaCodec's output as an `AHardwareBuffer` (an `AImageReader` surface instead
    of ByteBuffers), imported into the generator's Vulkan device

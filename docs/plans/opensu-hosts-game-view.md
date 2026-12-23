@@ -32,7 +32,7 @@ Gamescope runs on the stage.
 - Step 3 built 2026-12-03. `stream::ScreenCapture` gains a DMA-BUF mode: Gamescope hands out its
   linear NV12 buffers (modifier 0, one plane, chroma after the luma rows), each going back to it
   through a loop event once the GPU is done with it; `app::HostedPicture` draws the newest into
-  RGBA with `gpu2d::DmabufPicture` and the shell draws it under its UI while a game is in front
+  RGBA with `gpu2d::ImportedPicture` and the shell draws it under its UI while a game is in front
   (`ShellApp::stagePicture`), the capture open only while a game runs. On Fedora Ben 10's memory
   card screen fills openSU's frame at 3840x2160, its blue cross in its colours, and Close game
   goes back to Home with the capture closed.

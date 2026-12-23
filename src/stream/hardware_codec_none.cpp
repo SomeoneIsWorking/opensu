@@ -19,7 +19,7 @@ std::unique_ptr<VideoEncoder> openHardwareEncoder(VideoCodec codec) {
                              std::string{nameOf(codec)}};
 }
 
-gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
+gpu2d::ImportedYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
     throw std::runtime_error{"this " OPENSU_DISPLAY_NAME
                              " is built without VA-API, so it has no hardware encoder"};
 }

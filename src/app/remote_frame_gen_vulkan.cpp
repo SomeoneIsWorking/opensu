@@ -10,6 +10,7 @@
 #include <stop_token>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "frame_gen/generator_gpu.hpp"
@@ -89,14 +90,17 @@ std::optional<framegen::LosslessModules_t> unpack(std::string_view packed) {
     return modules;
 }
 
-frame_gen::DmabufPlane planeOf(const gpu2d::DmabufPlane& plane) {
-    return frame_gen::DmabufPlane{
-        .fd = plane.fd, .offset = plane.offset, .pitch = plane.pitch, .modifier = plane.modifier};
+frame_gen::DmabufPlane planeOf(const gpu2d::ImportedPlane& plane) {
+    const auto& dmabuf = std::get<gpu2d::DmabufPlane>(plane);
+    return frame_gen::DmabufPlane{.fd = dmabuf.fd,
+                                  .offset = dmabuf.offset,
+                                  .pitch = dmabuf.pitch,
+                                  .modifier = dmabuf.modifier};
 }
 
-/// A decoder's picture as the generator's device reads it, in the stream's colours.
-frame_gen::Nv12Picture nv12Of(const gpu2d::DmabufYcbcr& picture) {
-    const gpu2d::YcbcrToRgb colour = stream::rgbFromBt709();
+/// A decoder's picture as the generator's device reads it, its samples in `coding`.
+frame_gen::Nv12Picture nv12Of(const gpu2d::ImportedYcbcr& picture, stream::YcbcrCoding coding) {
+    const gpu2d::YcbcrToRgb colour = stream::rgbFrom(coding);
     const auto row = [](const float (&values)[4]) {
         return std::array<float, 4>{values[0], values[1], values[2], values[3]};
     };
@@ -186,17 +190,18 @@ class VulkanFrameGen final : public RemoteFrameGen {
         stream::Picture picture{.width = width,
                                 .height = height,
                                 .rgba = {},
-                                .dmabuf = std::nullopt,
+                                .imported = std::nullopt,
                                 .generated = std::nullopt,
                                 .frame = std::nullopt};
         if (const std::optional<frame_gen::ExportedPicture>& exported = shown->exported) {
-            picture.generated = gpu2d::DmabufRgba{.plane = {.fd = exported->plane.fd,
-                                                            .offset = exported->plane.offset,
-                                                            .pitch = exported->plane.pitch,
-                                                            .modifier = exported->plane.modifier},
-                                                  .width = width,
-                                                  .height = height,
-                                                  .owner = exported->lease};
+            picture.generated = gpu2d::ImportedRgba{
+                .plane = gpu2d::DmabufPlane{.fd = exported->plane.fd,
+                                            .offset = exported->plane.offset,
+                                            .pitch = exported->plane.pitch,
+                                            .modifier = exported->plane.modifier},
+                .width = width,
+                .height = height,
+                .owner = exported->lease};
         } else {
             // Copied before the lock goes: a later real frame can reuse the readback.
             picture.rgba.assign(shown->rgba.begin(), shown->rgba.end());
@@ -243,13 +248,13 @@ class VulkanFrameGen final : public RemoteFrameGen {
     }
 
     /// A real frame; false, with why logged, when generation failed. One the generator cannot
-    /// take, a DMA-BUF picture before the decoder reads back, is left out.
+    /// take, a picture in the GPU's memory before the decoder reads back, is left out.
     bool real(stream::GuestVideo::Frame&& frame, std::uint64_t refreshNs) {
         const stream::Picture& picture = frame.picture;
         const auto width = static_cast<std::uint32_t>(picture.width);
         const auto height = static_cast<std::uint32_t>(picture.height);
         const bool cpu = picture.rgba.size() == std::size_t{width} * height * bytesPerPixel;
-        if (!cpu && (!picture.dmabuf || !gpu_.importsDmabuf())) {
+        if (!cpu && (!picture.imported || !gpu_.importsDmabuf())) {
             lucent::debug("framegen", "frame {} is in no memory the generator takes", frame.number);
             return true;
         }
@@ -262,7 +267,8 @@ class VulkanFrameGen final : public RemoteFrameGen {
             const std::scoped_lock lock{mutex_};
             const std::uint64_t index =
                 cpu ? frames_.add(picture.rgba, width, height, readyNs, arrivalNs, refreshNs)
-                    : frames_.add(nv12Of(*picture.dmabuf), readyNs, arrivalNs, refreshNs);
+                    : frames_.add(nv12Of(*picture.imported, picture.coding), readyNs, arrivalNs,
+                                  refreshNs);
             reals_[index % frame_gen::bufferedFrames] = std::move(frame);
             return true;
         } catch (const std::runtime_error& failure) {

@@ -298,7 +298,7 @@ class Decoder final : public VideoDecoder {
         }
         picture.width = planes.width;
         picture.height = planes.height;
-        picture.dmabuf.reset();
+        picture.imported.reset();
         rgbaFromYcbcr(planes, picture.rgba);
         return true;
     }
@@ -339,7 +339,7 @@ std::unique_ptr<VideoDecoder> openHardwareDecoder(VideoCodec codec) {
     return std::make_unique<Decoder>(codec);
 }
 
-gpu2d::DmabufYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
+gpu2d::ImportedYcbcr uploadPicture(const CapturedFrame& /*frame*/) {
     throw std::runtime_error{"this system has no hardware encoder to hand a picture to"};
 }
 

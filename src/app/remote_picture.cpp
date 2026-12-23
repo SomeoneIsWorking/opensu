@@ -18,7 +18,7 @@ bool RemotePicture::show(const stream::GuestVideo::Frame& frame) {
     const stream::Picture& picture = frame.picture;
     if (picture.generated) {
         if (!imported_) {
-            lucent::warn("remote", "a generated frame lies in a DMA-BUF this device cannot sample");
+            lucent::warn("remote", "a generated frame lies in memory this device cannot sample");
             return false;
         }
         try {
@@ -30,14 +30,14 @@ bool RemotePicture::show(const stream::GuestVideo::Frame& frame) {
         }
         texture_.reset();
         showsImported_ = true;
-    } else if (picture.dmabuf) {
+    } else if (picture.imported) {
         if (!imported_) {
-            lucent::warn("remote", "frame {} lies in DMA-BUFs this device cannot sample",
+            lucent::warn("remote", "frame {} lies in memory this device cannot sample",
                          frame.number);
             return false;
         }
         try {
-            imported_->show(*picture.dmabuf, stream::rgbFromBt709());
+            imported_->show(*picture.imported, stream::rgbFrom(picture.coding));
         } catch (const gpu2d::GpuError& failure) {
             lucent::warn("remote", "frame {} cannot be sampled where it was decoded: {}",
                          frame.number, failure.what());
@@ -119,7 +119,7 @@ FramePixels RemotePicture::pixels(const std::optional<stream::GuestVideo::Frame>
     if (!newest) {
         return {};
     }
-    if (!newest->picture.dmabuf) {
+    if (!newest->picture.imported) {
         return FramePixels{.pixels = gpu2d::image::Bitmap{.width = newest->picture.width,
                                                           .height = newest->picture.height,
                                                           .rgba = newest->picture.rgba},

@@ -1260,11 +1260,11 @@ void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string wh
         return;
     }
     lucent::info("framegen", "frame generation for {} by {}", game_.title, by);
-    // A generator that cannot read the decoder's DMA-BUFs takes its pictures read back.
+    // A generator that cannot read the decoder's memory takes its pictures read back.
     if (!frameGen_->takesGpuPictures()) {
         video_->setMemory(stream::PictureMemory::Cpu);
     }
-    // A screen that samples no DMA-BUF takes the generated frames read back too.
+    // A screen that imports no picture takes the generated frames read back too.
     if (pictures_ == stream::PictureMemory::Cpu) {
         frameGen_->readBack();
     }
