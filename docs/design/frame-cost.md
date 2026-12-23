@@ -33,9 +33,10 @@ Then `hotspots RUN`, `switched RUN`, or `compare --a RUN.. --b RUN..`.
 
 `device SPOT --host H --queue Q --out DIR` starts the game at a known spot there and measures it; with `--b FILES`, once
 with the game's own files and once with those, in the order A B B A. A spot (`tools/frame_cost/spots/`) names the game,
-its saves and the steps to the place: `draws LOW HIGH` waits until three batches draw that much, `settle` until clock and
-power hold still, and `key`, `click`, `wait`, `picture` and `measure` do what they say. Keys and clicks go to the X display
-the game itself runs on, since openSU takes injected input for itself while the screen is dark.
+its saves and the steps to the place: `draws LOW HIGH` waits until three batches draw that much, `settle` until the boost
+a chip may take for some minutes is over (its draw is down to the lasting limit) and clock and power hold still, and
+`key`, `click`, `wait`, `picture` and `measure` do what they say. Keys and clicks go to the X display the game itself runs
+on, since openSU takes injected input for itself while the screen is dark.
 
 Every start waits until the graphics chip is down to 55 °C, since openSU holds the power of a warm device and the clock
 with it. `on_device.py` does the run there and refuses while the screen is lit, a game runs, somebody streams or agents

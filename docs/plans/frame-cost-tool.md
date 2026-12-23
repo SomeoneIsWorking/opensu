@@ -75,4 +75,6 @@ told apart from chance". It never gives one frame rate as proof.
   94 % of it named. In step 5 the tool refused a fog comparison whose last start ran at 15 W on a device builds had
   warmed; every start now waits for the chip to cool, and a line the game is still
   writing is left for the next look.
+- 2026-12-24: runs at one spot lay 36 and 44 ms apart, those in the chip's boost at 19 W and those after it at 15 W. `settle`
+  now waits the boost out; two starts of the same files after it came to 44.39 and 44.36 ms.
 - Open: pictures of A and B from one moment, steps 5 to 7.

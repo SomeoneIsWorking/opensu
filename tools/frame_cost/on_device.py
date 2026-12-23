@@ -33,6 +33,9 @@ TOO_HOT, HOT_FOR = 88, 15
 COOL, COOLS_FOR = 55, 480
 # Batches that must be alike, and how alike, for a machine that has settled.
 SETTLED, STILL = 10, 0.05
+# The power the chip may draw for good, and how far over it a draw is still no boost.
+LASTING = "/sys/class/firmware-attributes/*/attributes/ppt_pl1_spl/current_value"
+OVER_LASTING = 1.0
 STOPS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
 
 
@@ -266,19 +269,26 @@ class Run:
             self.wait(1)
         raise Stopped(f"never drew {low} to {high} a frame; last {last}")
 
-    def settle(self, limit: float = 180) -> None:
-        """Until the clock and the draw of power hold still, as they do once the machine is warm."""
+    @staticmethod
+    def boosts(watts: float) -> bool:
+        """Whether that draw lasts only for the minutes a chip may exceed its lasting limit."""
+        return any(
+            watts > int(Path(limit).read_text()) + OVER_LASTING for limit in glob.glob(LASTING)
+        )
+
+    def settle(self, limit: float = 420) -> None:
+        """Until the boost after a start is over and the clock and the draw of power hold still."""
         end = time.time() + limit
         while time.time() < end:
             last = self.batches()[-SETTLED:]
-            if all(
+            if not self.boosts(min(b["watts"] for b in last)) and all(
                 max(b[figure] for b in last) - min(b[figure] for b in last)
                 < STILL * max(b[figure] for b in last)
                 for figure in ("coreMhz", "watts")
             ):
                 return
             self.wait(2)
-        say("the clock never held still")
+        raise Stopped("the clock and the draw of power never held still")
 
     def picture(self, name: str) -> None:
         """The game's own frame, from the layer."""
