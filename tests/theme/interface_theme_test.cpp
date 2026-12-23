@@ -100,6 +100,8 @@ void readsWell(const Palette& palette, const std::string& name) {
         {"ink on the ground", palette.ink, palette.ground},
         {"inkMuted on the ground", palette.inkMuted, palette.ground},
         {"ink on a chosen tab", palette.ink, palette.selected},
+        {"onToast on a toast", palette.onToast, palette.toast},
+        {"onToastError on an error's toast", palette.onToastError, palette.toastError},
     };
     if (palette.washStart != opensu::theme::none) {
         pairs.push_back({"ink on the wash", palette.ink, palette.washStart});

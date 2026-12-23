@@ -312,6 +312,7 @@ constexpr std::array paletteKeys{
     PaletteKey{"toast", &Palette::toast},
     PaletteKey{"toastError", &Palette::toastError},
     PaletteKey{"onToast", &Palette::onToast},
+    PaletteKey{"onToastError", &Palette::onToastError},
     PaletteKey{"danger", &Palette::danger},
     PaletteKey{"groundTop", &Palette::groundTop},
     PaletteKey{"groundBottom", &Palette::groundBottom},

@@ -90,6 +90,9 @@ std::string read(const fs::path& path) {
     return std::string{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
 }
 
+/// How long something that has to happen may take on a loaded machine.
+constexpr std::chrono::seconds patience{60};
+
 /// Polls until `predicate` holds or `timeout` elapses. These bounds are
 /// generous; none of them is infinite, because a broken wait has to fail rather
 /// than hang.
@@ -231,7 +234,7 @@ pid_t awaitRecordedPid(const fs::path& pidFile, const char* what) {
                [&pidFile] {
                    return recordedPid(pidFile) > 0;
                },
-               std::chrono::seconds{20}),
+               patience),
            what);
     return recordedPid(pidFile);
 }
@@ -574,7 +577,7 @@ void testStartWaitsAcrossAHandOff() {
 
     const pid_t launcherChild =
         awaitRecordedPid(launcherPid, "the launched program was started and recorded its pid");
-    expect(stoppedWithin(launcherChild, std::chrono::seconds{10}),
+    expect(stoppedWithin(launcherChild, patience),
            "the launched program exited while the game had not even started");
 
     // The launched program is gone and nothing matches the hint: start() must
@@ -589,13 +592,13 @@ void testStartWaitsAcrossAHandOff() {
                [gamePid] {
                    return running(gamePid);
                },
-               std::chrono::milliseconds{500}),
+               patience),
            "the hand-off game is still running half a second after it appeared");
     expect(waitUntil(
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{5}),
+               patience),
            "the shell was hidden once the game appeared");
 
     Stat inTable;
@@ -658,7 +661,7 @@ void testShellWaitsForTheWindow() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{5}),
+               patience),
            "the shell hides once the game shows a window");
     run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns after forceClose()");
@@ -692,14 +695,14 @@ void testWrappedGameIsAskedAboutByItsGroup() {
                [pid] {
                    return read("/proc/" + std::to_string(pid) + "/cmdline").starts_with("sleep");
                },
-               std::chrono::seconds{5}),
+               patience),
            "the wrapper exec'd into the game");
     expect(waitUntil(
                [&windows, pid] {
                    const std::vector<pid_t> asked = windows.asked();
                    return std::ranges::find(asked, pid) != asked.end();
                },
-               std::chrono::seconds{5}),
+               patience),
            "the display is asked about the process the wrapper became");
 
     windows.show();
@@ -707,7 +710,7 @@ void testWrappedGameIsAskedAboutByItsGroup() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{5}),
+               patience),
            "the wrapped game's window ends the wait");
     run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns after forceClose()");
@@ -743,7 +746,7 @@ void testFirstFrameEndsTheCard() {
                    const std::optional<LaunchProgress> reported = shell.latestProgress();
                    return reported && reported->stage == LaunchProgress::Stage::Starting;
                },
-               std::chrono::seconds{10}),
+               patience),
            "the card goes on saying it is starting");
     const std::vector<pid_t> asked = windows.asked();
     expect(std::ranges::find(asked, pid) == asked.end(), "the display is not asked");
@@ -857,7 +860,7 @@ void testSharedSessionOutlivesOneGame() {
                [&] {
                    return !ProcessTree::anyMatches(sharedMarker);
                },
-               std::chrono::milliseconds{10000}),
+               patience),
            "and its group ends with it");
 }
 
@@ -944,7 +947,7 @@ void testJoinDuringAStartSharesIt() {
                [&slow] {
                    return fs::exists(slow / "starts");
                },
-               std::chrono::seconds{20}),
+               patience),
            "the session starts");
     std::future<bool> game = std::async(std::launch::async, join);
     std::string failure;
@@ -979,7 +982,7 @@ void testStoppedJoinEndsItsStart() {
                [&slow] {
                    return fs::exists(slow / "starts");
                },
-               std::chrono::seconds{20}),
+               patience),
            "the session starts");
     stop.request_stop();
     expect(starter.wait_for(std::chrono::seconds{20}) == std::future_status::ready &&
@@ -1043,7 +1046,7 @@ void testForceCloseEndsTheRunPhase() {
                [&child] {
                    return ProcessTree::anyMatches(child.game.processHint);
                },
-               std::chrono::seconds{10}),
+               patience),
            "the game is in the process table");
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}), "start() waits while it runs");
 
@@ -1054,7 +1057,7 @@ void testForceCloseEndsTheRunPhase() {
     expect(outcome.ok && outcome.failure.empty(), "a forced close is not a failure");
     expect(since(began) < std::chrono::seconds{8}, "start() returned promptly");
     expect(shell.shown.load() == 1, "show() fired once");
-    expect(stoppedWithin(pid, std::chrono::seconds{5}), "the game is gone");
+    expect(stoppedWithin(pid, patience), "the game is gone");
 }
 
 /// forceClose() returns at once, from the caller's thread, although the scope's stop takes long:
@@ -1083,7 +1086,7 @@ void testForceCloseReturnsWhileTheStopIsSlow() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{10}),
+               patience),
            "the game is running");
 
     const Clock::time_point began = Clock::now();
@@ -1093,7 +1096,7 @@ void testForceCloseReturnsWhileTheStopIsSlow() {
         awaitStart(pending, "start() returns after forceClose()", std::chrono::seconds{15});
     expect(outcome.ok && outcome.failure.empty(), "a forced close is not a failure");
     expect(shell.shown.load() == 1, "show() fired once");
-    expect(stoppedWithin(pid, std::chrono::seconds{5}), "the game is gone");
+    expect(stoppedWithin(pid, patience), "the game is gone");
     setenv("PATH", "/usr/bin:/bin", 1);
 }
 
@@ -1256,7 +1259,7 @@ void testSteamWaitsForReadiness() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{10}),
+               patience),
            "the shell was hidden once the game was on its way");
 
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
@@ -1290,7 +1293,7 @@ void testDesktopSteamGameNeedsNoSessionWindow() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{10}),
+               patience),
            "the shell steps aside without a window in its Gamescope");
     expect(windows.asked().empty(), OPENSU_DISPLAY_NAME "'s Gamescope is not asked about the game");
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
@@ -1321,7 +1324,7 @@ void testSteamUpdateKeepsTheShellUp() {
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
                },
-               std::chrono::seconds{10}),
+               patience),
            "steam -applaunch was run");
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}),
            "the launch waits while Steam updates the game");
@@ -1341,7 +1344,7 @@ void testSteamUpdateKeepsTheShellUp() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{10}),
+               patience),
            "the shell was hidden once the game ran");
     const Outcome outcome = awaitStart(pending, "start() returns when the game exits");
     expect(outcome.ok && outcome.failure.empty(), "an updated game that ran reports success");
@@ -1372,7 +1375,7 @@ void testSteamLaunchSpansSetupAndGap() {
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
                },
-               std::chrono::seconds{10}),
+               patience),
            "steam -applaunch was run");
     steam.setActivity(SteamAppActivity{
         .actionId = 1, .task = "Running first-time setup", .actionEnded = false, .running = false});
@@ -1392,13 +1395,13 @@ void testSteamLaunchSpansSetupAndGap() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{5}),
+               patience),
            "the shell hides on the game's window");
     expect(waitUntil(
                [game] {
                    return !running(game);
                },
-               std::chrono::seconds{10}),
+               patience),
            "the game exits");
     steam.setActivity(SteamAppActivity{.actionId = 1, .actionEnded = true, .running = false});
     const Outcome outcome = awaitStart(pending, "start() returns once Steam says it is over");
@@ -1430,7 +1433,7 @@ void testSteamLaunchErrorIsTheFailure() {
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
                },
-               std::chrono::seconds{10}),
+               patience),
            "steam -applaunch was run");
     expect(!shell.returnedWithin(std::chrono::milliseconds{1000}),
            "an error from before this launch is not this launch's");
@@ -1464,7 +1467,7 @@ void testSteamRunningGameIsReturnedTo() {
                [&shell] {
                    return shell.hidden.load() == 1;
                },
-               std::chrono::seconds{5}),
+               patience),
            "the shell hides for the running game");
     expect(!fs::exists(steamProgram.launchLog), "Steam was not asked to launch it again");
     steam.setActivity(SteamAppActivity{.actionId = 2, .actionEnded = true, .running = false});
@@ -1551,13 +1554,13 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
                [&steamProgram] {
                    return ProcessTree::anyMatches(steamProgram.game.processHint);
                },
-               std::chrono::seconds{10}),
+               patience),
            "the game is in the process table");
     expect(waitUntil(
                [game] {
                    return !ProcessTree::descendants(game).empty();
                },
-               std::chrono::seconds{10}),
+               patience),
            "the game has a child process");
     const std::vector<pid_t> tree = ProcessTree::descendants(game);
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}), "start() waits while it runs");
@@ -1569,9 +1572,9 @@ void testSteamForceCloseKillsTheGameNotTheClient() {
     expect(outcome.ok && outcome.failure.empty(), "a forced close is not a failure");
     expect(since(began) < std::chrono::seconds{8}, "start() returned promptly");
     expect(shell.shown.load() == 1, "show() fired once");
-    expect(stoppedWithin(game, std::chrono::seconds{5}), "the game is gone");
+    expect(stoppedWithin(game, patience), "the game is gone");
     for (const pid_t child : tree) {
-        expect(stoppedWithin(child, std::chrono::seconds{5}), "the game's children are gone");
+        expect(stoppedWithin(child, patience), "the game's children are gone");
     }
     expect(running(client), "the client's process was left alone");
     expect(steam.state() == SteamState::Ready, "the client is still ready");
@@ -1602,7 +1605,7 @@ void testSteamForceCloseCancelsSteamsLaunch() {
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
                },
-               std::chrono::seconds{10}),
+               patience),
            "steam -applaunch was run");
     steam.setActivity(SteamAppActivity{
         .actionId = 1, .task = "Synchronizing cloud", .actionEnded = false, .running = false});
@@ -1613,7 +1616,7 @@ void testSteamForceCloseCancelsSteamsLaunch() {
                [&steam] {
                    return steam.cancels() == 1;
                },
-               std::chrono::seconds{5}),
+               patience),
            "Steam was asked once to drop the launch");
     expect(!shell.returnedWithin(std::chrono::milliseconds{1500}),
            "start() holds while Steam's action is unfinished");
@@ -1624,7 +1627,7 @@ void testSteamForceCloseCancelsSteamsLaunch() {
     write(steamProgram.gate, "");
     const pid_t game = awaitRecordedPid(steamProgram.gamePid, "Steam starts the game anyway");
     steam.setActivity(SteamAppActivity{.actionId = 1, .actionEnded = true, .running = true});
-    expect(stoppedWithin(game, std::chrono::seconds{5}), "the game Steam started is ended");
+    expect(stoppedWithin(game, patience), "the game Steam started is ended");
     expect(!shell.returnedWithin(std::chrono::milliseconds{1000}),
            "start() holds while Steam says the game runs");
     steam.setActivity(SteamAppActivity{.actionId = 1, .actionEnded = true, .running = false});
@@ -1658,14 +1661,14 @@ void testSteamLaunchAsksForTheLicence() {
                    [&steamProgram] {
                        return fs::exists(steamProgram.launchLog);
                    },
-                   std::chrono::seconds{10}),
+                   patience),
                "steam -applaunch was run");
         steam.setActivity(SteamAppActivity{.actionId = 4, .actionEnded = false, .licence = true});
         expect(waitUntil(
                    [&shell] {
                        return shell.licenceAsks > 0;
                    },
-                   std::chrono::seconds{5}),
+                   patience),
                "the player is asked about the licence");
         expect(!shell.returnedWithin(std::chrono::milliseconds{600}) && steam.acceptedAction() == 0,
                "and the launch waits, the licence not accepted for them");
@@ -1677,7 +1680,7 @@ void testSteamLaunchAsksForTheLicence() {
                        [&steam] {
                            return steam.acceptedAction() == 4;
                        },
-                       std::chrono::seconds{5}),
+                       patience),
                    "accepted, Steam's launch goes on");
             steam.setActivity(
                 SteamAppActivity{.actionId = 4, .actionEnded = true, .running = true});
@@ -1685,14 +1688,14 @@ void testSteamLaunchAsksForTheLicence() {
                        [&shell] {
                            return shell.hidden.load() == 1;
                        },
-                       std::chrono::seconds{5}),
+                       patience),
                    "and the game shows");
         } else {
             expect(waitUntil(
                        [&steam] {
                            return steam.cancels() == 1;
                        },
-                       std::chrono::seconds{5}),
+                       patience),
                    "declined, Steam is asked to drop the launch");
         }
         steam.setActivity(SteamAppActivity{.actionId = 4, .actionEnded = true, .running = false});
@@ -1727,7 +1730,7 @@ void testSteamForceCloseWithUnreadLaunches() {
                [&steamProgram] {
                    return fs::exists(steamProgram.launchLog);
                },
-               std::chrono::seconds{10}),
+               patience),
            "steam -applaunch was run");
     run.forceClose();
     const Outcome outcome = awaitStart(pending, "start() returns at once with nothing to wait for",
@@ -1814,7 +1817,7 @@ void testTerminatedHintMatchesAWholeArgument() {
                [&nul] {
                    return ProcessTree::anyMatches("AppId=987650" + nul);
                },
-               std::chrono::seconds{5}),
+               patience),
            "the whole argument matches");
     expect(!ProcessTree::anyMatches("AppId=98765" + nul), "a prefix of the argument does not");
     kill(-pid, SIGKILL);

@@ -58,6 +58,7 @@ struct Palette {
     Colour toast{0x2B, 0x25, 0x40, 240};
     Colour toastError{0xB3, 0x26, 0x1E, 240};
     Colour onToast{0xFF, 0xFF, 0xFF, 255};
+    Colour onToastError{0xFF, 0xFF, 0xFF, 255};
     Colour danger{0xB3, 0x26, 0x1E, 255};
     /// Home's ground, washed from the top colour to the bottom one.
     Colour groundTop{0xF3, 0xF1, 0xFB, 255};

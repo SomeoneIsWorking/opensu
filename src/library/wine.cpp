@@ -139,11 +139,12 @@ SharedSession ownBuildSession(const Runner& runner, const fs::path& prefix) {
     // Wine starts its drivers before it has written them, so the start that sets a prefix up has no
     // controllers; the session is held by the one after.
     // It also writes its stamp first, so one cut short is told by openSU's own mark and done again.
+    // `wineboot` returns after five minutes with the setup still going; `wineserver -w` waits on.
     session.start.at(2) =
         R"(stamp="$WINEPREFIX/.update-timestamp" unfinished="$WINEPREFIX/.opensu-setup"
 if [ ! -e "$stamp" ] || [ -e "$unfinished" ]; then
   : >"$unfinished" && rm -f "$stamp"
-  "$0" wineboot; "${0}server" -k; rm -f "$unfinished"
+  "$0" wineboot; "${0}server" -w; rm -f "$unfinished"
 fi
 )" + session.start.at(2);
     session.ready = adoptPrefix;

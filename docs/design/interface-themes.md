@@ -64,7 +64,7 @@ changes; everything else keeps the default, iiSU.
 `palette` keys: the toolkit's `ground`, `surface`, `control`, `controlFocused`, `selected`, `ink`,
 `inkMuted`, `inkFaint`, `accent`, `accentEnd`, `onAccent`, `track`, `focusRing`, `focusFill`,
 `focusFillEnd`, `onFocus`, `accentInk`, `divider`, `cardShadow`, `washStart`, `washEnd`, `scrim`, `toast`,
-`toastError`, `onToast`, `danger` (gpu2d `ui::Palette` says what each colours), and the shell's
+`toastError`, `onToast`, `onToastError`, `danger` (gpu2d `ui::Palette` says what each colours), and the shell's
 `groundTop` and `groundBottom` (Home's ground, washed top to bottom), `groundDots` (a dot
 grid, `true` or `false`) and `chromeInk` (the top bar's pills, breadcrumbs, touch buttons, corner
 prompts and their glyphs). The HUD's glass under them is dark when `groundTop`'s luminance is under

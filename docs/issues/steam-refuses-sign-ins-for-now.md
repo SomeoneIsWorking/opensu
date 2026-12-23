@@ -1,7 +1,7 @@
 ---
 id: 431
 title: Steam refusing fumarole's sign-in for a while shows as a bare failure, and openSU keeps asking
-status: open
+status: resolved
 created: 2026-12-23
 updated: 2026-12-23
 ---
@@ -31,15 +31,19 @@ or was refused for 24 hours (`fumarole::signInsRefusedStatus`, `signInEndedStatu
 - fumarole is asked again after 30 minutes (`refusedRetryAfter`) or at the player's refresh, and the update check waits with
   it.
 - The owned games and the update check come from one `fumarole library --json`, so openSU's start is one sign-in, not two.
+- An error's toast has its own text colour, `onToastError`: the dark themes drew it in the dark ink of their pale toasts.
+- A game whose Wine does not come up says so, where the words named the prefix's folder (`launch/shared_sessions.cpp`).
 
 openSU has no fumarole pin and runs the one on PATH. One from before `library` exits with 2: openSU says "The fumarole here
 is too old to list Steam's games. Update it.", keeps the last list and the installed games, which still start, and asks
 again every 2 minutes, with no sign-in. There is no second way to ask, so fumarole is updated before openSU.
 
-## Left
+## Seen
 
-- Seen in the product: a hidden run with a stand-in fumarole that exits with 75, 77 and 2, for the listing's words, the
-  launch's and the Add page's row. `tests/library/steam_test.cpp` and `tests/launch/handoff_test.cpp` use one too.
-- `library --json` against Steam itself.
-- A launch that finds the sign-in ended names Library › Add, whose row comes with the next listing that asks Steam: up to 30
-  minutes later, or at once when the player refreshes the library.
+2026-12-23, a hidden run with a stand-in fumarole for each status: 75 says "Steam is refusing sign-ins for now. Try
+again later." as the library lists, which keeps its 407 Steam games; 77 says the sign-in has ended, Add offers "Sign in to
+Steam", and a game that does not start names Library › Add; 2 keeps the last list. `fumarole library --json` against Steam
+itself gave 407 games and 57 updates in one sign-in.
+
+A launch that finds the sign-in ended names Library › Add, whose row comes with the next listing that asks Steam: up to 30
+minutes later, or at once when the player refreshes the library.

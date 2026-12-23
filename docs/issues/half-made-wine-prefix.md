@@ -25,7 +25,12 @@ done again.
 ## Fix
 
 The session's start keeps `.opensu-setup` in the prefix until the setup has ended, and sets the prefix up again while
-that file is there. The limit is 10 minutes, as the setup is still working then and the player can stop the start.
+that file is there. It waits for the setup with `wineserver -w`: `wineboot` returns after `ntdll`'s 5-minute wait for its
+boot event while the setup goes on, and ending the server then left half a prefix again (the second try of 2026-12-23,
+70,068 lines). The limit is 30 minutes, as the player can stop the start.
 GE-Proton through umu is not affected: Proton writes its version file last.
 
 `wine_test` starts such a session with a stand-in Wine: set up once, and again when the mark is left behind.
+
+Seen 2026-12-23 on Fedora, the disk as busy: the half-made prefix was set up again in 6.5 minutes, past `wineboot`'s own
+wait, `system.reg` has `winebus`, and Hello Neighbor started.

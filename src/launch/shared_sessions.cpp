@@ -19,7 +19,7 @@ namespace {
 
 /// How long a session's start may take: a new prefix is created on the first.
 /// Long, as a prefix's first setup on a slow or busy disk takes minutes; the player can stop it.
-constexpr auto startTimeout = std::chrono::minutes{10};
+constexpr auto startTimeout = std::chrono::minutes{30};
 /// How long a game that needs its place idle waits for it: an update's session goes by itself.
 constexpr auto idleTimeout = std::chrono::seconds{5};
 /// How often the start is looked at while it runs.
@@ -182,11 +182,10 @@ bool SharedSessions::start(Session& session, const std::string& name, std::strin
     const int status = session.group.startedRunning() ? -1 : session.group.exitStatus();
     const auto ready = std::chrono::steady_clock::now();
     if (status != 0) {
-        failure =
-            "could not start what the games of " + shared.key + " share (" +
-            (status < 0 ? std::string{"it did not finish"} : "status " + std::to_string(status)) +
-            ")";
-        lucent::warn("launch", "{} after {} ms", failure, milliseconds(ready - began));
+        failure = status < 0 ? std::string{"Wine did not start in time"}
+                             : "Wine did not start (status " + std::to_string(status) + ")";
+        lucent::warn("launch", "{}: {} after {} ms", shared.key, failure,
+                     milliseconds(ready - began));
         end(session);
         return false;
     }

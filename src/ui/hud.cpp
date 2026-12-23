@@ -640,10 +640,11 @@ void Hud::drawToast(Canvas& canvas, float floor) const {
     const Rect oneLine{box.x, box.y, box.width, lineHeight + padding};
     canvas.fillRoundRect(onCanvas(box), cornerRadius(oneLine, 0.5f),
                          toastError_ ? theme.colours.toastError : theme.colours.toast);
+    const Colour ink = toastError_ ? colourOf(tokens_.palette.onToastError) : theme.colours.onToast;
     float centreY = box.y + (padding + lineHeight) / 2.0f;
     for (const std::string& line : lines) {
         const float x = (static_cast<float>(width_) - text_.measure(line, size)) / 2.0f;
-        text_.drawCentred(canvas, line, Point{x, centreY}, size, theme.colours.onToast);
+        text_.drawCentred(canvas, line, Point{x, centreY}, size, ink);
         centreY += lineHeight;
     }
 }
