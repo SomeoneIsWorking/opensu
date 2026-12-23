@@ -34,9 +34,14 @@ long ownerPid(const std::string& unit, std::string_view prefix, std::string_view
     return digits.size() > 9 ? 0 : std::stol(digits);
 }
 
-/// True when `pid` is a live (not exited) openSU.
-bool liveOpenSU(ProcessId pid) {
-    return procfs::running(pid) && procfs::executableName(pid) == program;
+/// True when `pid` is a live (not exited) openSU, or runs a program this process may not read, as
+/// from a user namespace of its own.
+bool mayBeOpenSU(ProcessId pid) {
+    if (!procfs::running(pid)) {
+        return false;
+    }
+    const std::string executable = procfs::executableName(pid);
+    return executable.empty() || executable == program;
 }
 
 } // namespace
@@ -47,7 +52,7 @@ OrphanedScopes::OrphanedScopes(std::string family) : family_{std::move(family)} 
 bool OrphanedScopes::leftBehind(std::string_view name, std::string_view suffix) const {
     const long pid = ownerPid(std::string{name}, family_, suffix);
     return pid > 0 && pid != ownProcessId() && procfs::available() &&
-           !liveOpenSU(static_cast<ProcessId>(pid));
+           !mayBeOpenSU(static_cast<ProcessId>(pid));
 }
 
 std::vector<std::string> OrphanedScopes::find(std::string_view suffix) const {

@@ -1,5 +1,6 @@
 // A session's scopes as systemctl and the cgroup files report them, and one process's cost as /proc
 // counts it.
+#include "launch/orphaned_scopes.hpp"
 #include "launch/procfs.hpp"
 #include "launch/session_scopes.hpp"
 #include "support/test_main.hpp"
@@ -58,12 +59,25 @@ void ownProcessHasACost() {
     expect(!procfs::userName(getuid()).empty(), "this user has a name");
 }
 
+void onlyKnownDeadOwnersLeaveScopesBehind() {
+    const OrphanedScopes left{"opensu-"};
+    // 999999999 is above any pid_max, so no openSU runs as it.
+    expect(left.leftBehind("opensu-999999999-stage.scope", "-stage.scope"),
+           "an openSU that is gone left its stage behind");
+    // Another user's process 1 runs, and what it runs may not be read.
+    if (procfs::running(1) && procfs::executableName(1).empty()) {
+        expect(!left.leftBehind("opensu-1-stage.scope", "-stage.scope"),
+               "a running owner whose program may not be read keeps its stage");
+    }
+}
+
 } // namespace
 
 int main() try {
     showBlocksAreScopes();
     cpuStatGivesUsage();
     ownProcessHasACost();
+    onlyKnownDeadOwnersLeaveScopesBehind();
     std::printf("session scopes: all checks passed\n");
     return 0;
 } catch (...) {

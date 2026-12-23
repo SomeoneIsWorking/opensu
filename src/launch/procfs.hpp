@@ -20,7 +20,8 @@ namespace opensu::launch::procfs {
 /// `pid`'s command name (`comm`); empty when it is gone.
 [[nodiscard]] std::string name(ProcessId pid);
 /// The file name of the executable `pid` runs (`exe`), also once that file is replaced; empty when
-/// it is gone. Unlike `comm`, a symlink it was started through does not change it.
+/// it is gone or this process may not read it. Unlike `comm`, a symlink it was started through does
+/// not change it.
 [[nodiscard]] std::string executableName(ProcessId pid);
 /// When `pid` started, in clock ticks after boot (`stat`'s 22nd field), as polkit names a process.
 [[nodiscard]] std::optional<std::uint64_t> startTime(ProcessId pid);
