@@ -2560,7 +2560,21 @@ void ShellApp::serviceControlRequests() {
         return;
     }
     homeShelf_.catchUp();
-    bridge_.answerFrame(FramePixels{.pixels = renderShell(*window_, shell_), .number = 0});
+    bridge_.answerFrame(FramePixels{.pixels = capture(), .number = 0});
+}
+
+void ShellApp::drawShell(ui::Canvas& canvas, const gpu2d::Surface& target) {
+    shell_.draw(canvas, target);
+    if (openingSplash_) {
+        const bool ready = !shell_.shelf().showsLibraryLoading() && shell_.artworkPending() == 0;
+        openingSplash_->draw(canvas, target, std::chrono::steady_clock::now(), ready);
+    }
+}
+
+gpu2d::image::Bitmap ShellApp::capture() {
+    return renderShell(*window_, shell_, [this](ui::Canvas& canvas, const gpu2d::Surface& target) {
+        drawShell(canvas, target);
+    });
 }
 
 void ShellApp::serviceRecord() {
@@ -2582,7 +2596,7 @@ void ShellApp::serviceRecord() {
                              RecordTotals{totals.frames, totals.repeated, totals.error});
         return;
     }
-    gpu2d::image::Bitmap first = renderShell(*window_, shell_);
+    gpu2d::image::Bitmap first = capture();
     if (record_ || first.empty()) {
         bridge_.answerRecord(std::nullopt, std::nullopt);
         return;
@@ -2608,7 +2622,7 @@ void ShellApp::recordFrame() {
     }
     const fileio::FrameRecord::Clock::time_point now = fileio::FrameRecord::Clock::now();
     if (record_->due(now)) {
-        record_->add(renderShell(*window_, shell_).rgba, now);
+        record_->add(capture().rgba, now);
     }
 }
 
@@ -3233,7 +3247,7 @@ int ShellApp::run() {
                                             std::chrono::system_clock::now().time_since_epoch())
                                             .count(),
                                         print) ||
-                            bridge_.frameWanted() || bridge_.recordWanted());
+                            openingSplash_ || bridge_.frameWanted() || bridge_.recordWanted());
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
         bool pictured = false;
@@ -3246,7 +3260,7 @@ int ShellApp::run() {
                         [this, &pictured](ui::Canvas& canvas, const gpu2d::Surface& target) {
                             showGamePicture();
                             pictured = true;
-                            shell_.draw(canvas, target);
+                            drawShell(canvas, target);
                         })
                   : ShellWindow::Presented{
                         .began = undrawn, .acquired = undrawn, .submitted = undrawn};
@@ -3256,6 +3270,9 @@ int ShellApp::run() {
         if (presented.drawn) {
             frameTiming_.drew();
             rest_.drew(print);
+            if (openingSplash_ && openingSplash_->over()) {
+                openingSplash_.reset();
+            }
         }
         recordFrame();
         if (presented.drawn && remotePlay_.streaming()) {
@@ -3309,6 +3326,9 @@ bool ShellApp::openWindow(const std::string& title, bool hidden) {
         remoteTouch_ =
             std::make_unique<RemoteTouch>(window_->device(), environment_.assetsDir / "touch");
         gameBackdrop_ = std::make_unique<GameBackdrop>(window_->device());
+        if (settings_.loginSession) {
+            openingSplash_ = OpeningSplash::open(window_->device(), OpeningSplash::theme);
+        }
     } catch (const gpu2d::GpuError& error) {
         lucent::error("shell", "could not open a window: {}", error.what());
         window_.reset();
@@ -3346,7 +3366,7 @@ bool ShellApp::renderToFile(const std::string& path, bool keyboardPrompts) {
     syncChrome();
     shell_.settle();
 
-    const gpu2d::image::Bitmap frame = renderShell(*window_, shell_);
+    const gpu2d::image::Bitmap frame = capture();
     std::string error;
     const std::string png = gpu2d::image::encodePng(frame.rgba, static_cast<unsigned>(frame.width),
                                                     static_cast<unsigned>(frame.height), error);

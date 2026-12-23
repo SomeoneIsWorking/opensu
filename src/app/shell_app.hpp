@@ -123,6 +123,7 @@
 #include "observe/observable.hpp"
 #include "offer_claim.hpp"
 #include "online_play.hpp"
+#include "opening_splash.hpp"
 #include "own_games_controller.hpp"
 #include "package_installer.hpp"
 #include "pad_mouse.hpp"
@@ -249,6 +250,10 @@ class ShellApp final {
     /// Main loop only.
     void publishSnapshot();
     void serviceControlRequests();
+    /// The shell and what of the opening splash is left over it.
+    void drawShell(ui::Canvas& canvas, const gpu2d::Surface& target);
+    /// The next frame's pixels.
+    [[nodiscard]] gpu2d::image::Bitmap capture();
     /// Begins or ends the control channel's record.
     void serviceRecord();
     /// Runs a control-channel probe (shell_probes.cpp).
@@ -707,6 +712,8 @@ class ShellApp final {
     ui::Shell shell_;
     /// The remote game's picture the shell draws, on the window's device once it is open.
     std::unique_ptr<RemotePicture> remotePicture_;
+    /// The boot splash the login session opens from, until it has faded.
+    std::unique_ptr<OpeningSplash> openingSplash_;
     /// The stage's picture while a game runs there.
     std::unique_ptr<HostedPicture> hostedPicture_;
     /// The loop's cost over the stretch it is in.
