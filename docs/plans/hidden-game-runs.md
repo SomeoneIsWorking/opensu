@@ -39,4 +39,6 @@ Shown with I Am Fish, whose streams stood on that sink alone.
 holds fumarole's prefix with the links into the player's home cut, and the game; the Steam sign-in is the
 player's own, read in place, and nothing is uploaded to Steam's cloud. `--fumarole` names another build of it.
 Shown with I Am Fish and Snakebird. Every such run signs in to Steam several times: after about 110 sign-ins in
-half an hour Steam refused the next ones (EResult 5), so runs are few and spaced.
+half an hour Steam refused the next ones (EResult 5), and still did 16 minutes later, with a stored sign-in
+that is unchanged and valid until May 2027. Whether that is a limit that lifts or a revoked sign-in is not
+known; until it is, such runs are few and spaced.
