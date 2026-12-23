@@ -1,9 +1,19 @@
+# The sums behind the power limits, which the shell's power rows use on every system.
+add_library(opensu_power_limits STATIC power_governor.cpp)
+add_library(opensu::power_limits ALIAS opensu_power_limits)
+target_include_directories(opensu_power_limits PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_compile_features(opensu_power_limits PUBLIC cxx_std_20)
+opensu_warnings(opensu_power_limits)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    return()
+endif()
+
 # Host services behind seams: Bluetooth (BlueZ), power (logind) and the backlight. Each is an
 # interface plus a real backend that runs the system's own tools through a `Runner`. openSU's
 # polkit agent serves an object on the system bus, which needs sd-bus.
 add_library(opensu_host STATIC runner.cpp bluetooth.cpp desktop_request.cpp login_session_end.cpp power.cpp
             root_install.cpp session_mode.cpp root_helper.cpp backlight.cpp desktop_night_light.cpp polkit_helper.cpp
-            polkit_authentication.cpp polkit_agent.cpp sd_bus.cpp wifi_networks.cpp input_plumber.cpp power_profiles.cpp power_governor.cpp
+            polkit_authentication.cpp polkit_agent.cpp sd_bus.cpp wifi_networks.cpp input_plumber.cpp power_profiles.cpp
             screens.cpp sysfs_file.cpp performance_sensors.cpp sleep_block.cpp desktop_activity.cpp idle_sleep.cpp)
 add_library(opensu::host ALIAS opensu_host)
 target_link_libraries(opensu_host PRIVATE nlohmann_json::nlohmann_json)
@@ -13,7 +23,7 @@ if(NOT LIBSYSTEMD_FOUND)
     opensu_missing_package("openSU's polkit agent needs sd-bus from libsystemd"
         FEDORA systemd-devel DEBIAN libsystemd-dev ARCH systemd-libs)
 endif()
-target_link_libraries(opensu_host PUBLIC opensu::command
+target_link_libraries(opensu_host PUBLIC opensu::command opensu::power_limits
                       PRIVATE opensu::fileio opensu::launch opensu::secrets lucent::lucent
                               PkgConfig::LIBSYSTEMD)
 target_compile_features(opensu_host PUBLIC cxx_std_20)

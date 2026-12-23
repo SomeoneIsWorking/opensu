@@ -362,14 +362,6 @@ class ReadOnlyPowerProfiles final : public PowerProfiles {
 
 } // namespace
 
-int profileWatts(const std::string& profile, int minWatts, int maxWatts) {
-    const int watts = profile == "quiet"        ? maxWatts / 3
-                      : profile == "balanced"   ? maxWatts / 2
-                      : profile == balancedPlus ? maxWatts * 3 / 4
-                                                : maxWatts;
-    return std::clamp(watts, minWatts, maxWatts);
-}
-
 std::unique_ptr<PowerProfiles> makePowerStationProfiles(Runner run) {
     const std::optional<launch::Captured> out =
         run("busctl", {"--system", "--list", "tree", service});

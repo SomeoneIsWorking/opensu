@@ -32,6 +32,14 @@ std::optional<int> warmestOf(const PerformanceReading& reading) {
 
 } // namespace
 
+int profileWatts(const std::string& profile, int minWatts, int maxWatts) {
+    const int watts = profile == "quiet"        ? maxWatts / 3
+                      : profile == "balanced"   ? maxWatts / 2
+                      : profile == balancedPlus ? maxWatts * 3 / 4
+                                                : maxWatts;
+    return std::clamp(watts, minWatts, maxWatts);
+}
+
 int governedWatts(const PerformanceReading& reading, int watts, PowerRange range,
                   std::optional<int> celsius) {
     const int now = std::clamp(watts, range.lowest, range.highest);

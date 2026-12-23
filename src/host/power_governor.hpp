@@ -1,11 +1,13 @@
-// power_governor — the sustained power limit that follows what a game needs: raised while the chip
-// draws all it may, lowered to just above the draw while it leaves some, and backed off near a
-// temperature the player set; and the heat limit every profile is under. It only works out the next
-// limit; its caller puts it in force.
+// power_governor — the power limits' sums: the one each profile gives, the sustained limit that
+// follows what a game needs (raised while the chip draws all it may, lowered to just above the draw
+// while it leaves some, and backed off near a temperature the player set), and the heat limit every
+// profile is under. It only works out limits; its caller puts them in force. Built on every system
+// for the shell's power rows, though only Linux has a machine to hold them.
 #pragma once
 
 #include <chrono>
 #include <optional>
+#include <string>
 
 #include "performance_sensors.hpp"
 
@@ -18,6 +20,13 @@ struct PowerRange {
 
     bool operator==(const PowerRange&) const = default;
 };
+
+/// The step between balanced and performance, by the kernel's name for such a one.
+inline constexpr const char* balancedPlus = "balanced-performance";
+
+/// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,
+/// half for balanced, three quarters for `balancedPlus`, all of it for performance.
+[[nodiscard]] int profileWatts(const std::string& profile, int minWatts, int maxWatts);
 
 /// The limit to hold after `watts`, from one `reading`, within `range`. `celsius` is the warmest
 /// the processor may get, or nothing for no such limit. A machine without a power sensor stays at

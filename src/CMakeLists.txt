@@ -37,9 +37,10 @@ add_subdirectory(artwork)
 add_subdirectory(giveaways)
 add_subdirectory(plugin)
 add_subdirectory(steam)
-# BlueZ, logind, the backlight, Gamescope, X11 and the login session are Linux's alone.
+# BlueZ, logind, the backlight, Gamescope, X11 and the login session are Linux's alone; host keeps
+# the sums of the power limits for every system.
+add_subdirectory(host)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_subdirectory(host)
     add_subdirectory(session)
 endif()
 add_subdirectory(save_sync)

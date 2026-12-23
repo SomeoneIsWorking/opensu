@@ -1,7 +1,7 @@
 ---
 id: 423
 title: openSU closes without a word on a device without Vulkan
-status: open
+status: resolved
 symptom: On an Android television without Vulkan openSU opens and closes at once, with no message.
 state_items: []
 tags: [android, television, graphics]
@@ -28,5 +28,6 @@ Check, with a debuggable APK: `OPENSU_NO_VULKAN=1` in `files/environment` for th
 for the second. Seen so on the tablet on 2026-12-23 (0.7.2-579) with a remote's keys: both pages show, OK and Back each
 close them, and the next start shows them again.
 
-2026-12-23: left is one thing: an Android device or television without Vulkan 1.0.3 starts openSU and shows
-the page. The desktop's message box has not been seen either.
+Seen on 2026-12-23 in an Android 11 emulator (0.7.2-584): with no Vulkan declared and no device, the first page; with
+Vulkan declared but no device behind it, the second. Back closes it. The television itself has not been tried again,
+and the desktop's message box has not been seen.

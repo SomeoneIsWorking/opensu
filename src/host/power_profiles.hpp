@@ -20,9 +20,6 @@
 
 namespace opensu::host {
 
-/// The step between balanced and performance, by the kernel's name for such a one.
-inline constexpr const char* balancedPlus = "balanced-performance";
-
 /// One power limit in force, as the firmware or the power daemon holds it now.
 struct PowerLimit {
     /// What it limits: "sustained", "slow", "fast", or "limit" for a daemon's one figure.
@@ -69,10 +66,6 @@ class PowerProfiles {
     /// to `most` watts. Changes nothing while it already holds. Empty when done, else why not.
     virtual std::string limit(const std::string& profile, int most) = 0;
 };
-
-/// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,
-/// half for balanced, three quarters for `balancedPlus`, all of it for performance.
-[[nodiscard]] int profileWatts(const std::string& profile, int minWatts, int maxWatts);
 
 /// PowerStation's profiles for the first GPU that has a power limit, or null when it has none.
 [[nodiscard]] std::unique_ptr<PowerProfiles> makePowerStationProfiles(Runner run);
