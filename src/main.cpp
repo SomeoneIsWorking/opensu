@@ -29,6 +29,7 @@
 #include "library/own_games_command.hpp"
 #include "lucent/log.h"
 #include "update/package_installer.hpp"
+#include "update/service_menu.hpp"
 
 namespace {
 
@@ -184,6 +185,7 @@ int main(int argc, char** argv) try {
     }
 
     if (interactive) {
+        opensu::update::placeServiceMenu(config.executable, config.program, config.xdgDataHome);
         if (const std::optional<int> status =
                 opensu::app::runInOwnSession(config, arguments, args)) {
             return *status;

@@ -2,11 +2,13 @@
 // unpacked as the next version and staged without touching `current`, the version installed
 // refused, a failed unpack staging nothing, and the start that promotes the staged folder,
 // keeps the previous one and removes older versions, nothing else.
+#include "service_menu.hpp"
 #include "versioned_install.hpp"
 
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include "support/scratch_dir.hpp"
@@ -83,6 +85,29 @@ int main() try {
            "the previous version is kept and older ones removed");
     expect(fs::exists(root / "dri-freeworld"), "a folder that is no version stays");
     expect(!install.promote(), "nothing is staged after the start");
+
+    const fs::path home = scratch.path() / "share home";
+    const fs::path shipped = root / "0.2" / "share" / "kio" / "servicemenus";
+    fs::create_directories(shipped);
+    std::ofstream{shipped / "opensu-add.desktop"} << "[X]\nExec=opensu --add %f\n";
+    const fs::path menu = home / "kio" / "servicemenus" / "opensu-add.desktop";
+    const auto placed = [&menu] {
+        std::ifstream in{menu};
+        return std::string{std::istreambuf_iterator<char>{in}, {}};
+    };
+    const fs::path running = root / "0.2" / "bin" / "opensu";
+    update::placeServiceMenu(running, running, home);
+    expect(placed() == "[X]\nExec=" + install.command().string() + " --add %f\n",
+           "an install that updated itself has the file manager's menu, by the lasting command");
+    expect((fs::status(menu).permissions() & fs::perms::owner_exec) != fs::perms::none,
+           "executable, as Dolphin asks");
+    update::placeServiceMenu(running, "/my apps/openSU.AppImage", home);
+    expect(placed() == "[X]\nExec=\"/my apps/openSU.AppImage\" --add %f\n",
+           "an AppImage's names its file, quoted where it has a space");
+    fs::remove(menu);
+    update::placeServiceMenu(scratch.path() / "bin" / "opensu", scratch.path() / "bin" / "opensu",
+                             home);
+    expect(!fs::exists(menu), "any other openSU places none");
 
     expect(update::versionFolder("v1.2.3") == "1.2.3" && update::versionFolder("current").empty() &&
                update::versionFolder("../x").empty() && update::versionFolder(".x").empty(),

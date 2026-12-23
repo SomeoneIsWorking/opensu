@@ -7,13 +7,15 @@ target_include_directories(opensu_update PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_update PUBLIC opensu::library opensu::net
     PRIVATE opensu::launch lucent::lucent nlohmann_json::nlohmann_json)
 if(ANDROID)
-    target_sources(opensu_update PRIVATE package_installer_android.cpp os_image_none.cpp)
+    target_sources(opensu_update PRIVATE package_installer_android.cpp os_image_none.cpp
+        service_menu_none.cpp)
     target_link_libraries(opensu_update PRIVATE opensu::android)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(opensu_update PRIVATE package_installer_linux.cpp versioned_install.cpp
-        os_image_systemd.cpp)
+        os_image_systemd.cpp service_menu_linux.cpp)
 else()
-    target_sources(opensu_update PRIVATE package_installer_none.cpp os_image_none.cpp)
+    target_sources(opensu_update PRIVATE package_installer_none.cpp os_image_none.cpp
+        service_menu_none.cpp)
 endif()
 target_compile_features(opensu_update PUBLIC cxx_std_20)
 opensu_warnings(opensu_update)

@@ -28,3 +28,8 @@ installed with the desktop entry. Shown in a hidden run on Fedora through the sa
 openSU cannot play is refused with its reason, a game's folder opens the add screen filled in and is added, a
 ROM is added. Waiting on one thing: right-click a game in Dolphin after the next install on Fedora and pick
 Add to openSU.
+
+2026-12-23: an AppImage, and an install under `lib/opensu` that updated itself, had no service menu, as only
+an install script placed one. openSU now places it at its start in the player's own data folder, naming the
+AppImage or `<prefix>/bin/opensu`, and keeps the path right after an update or a move
+(`src/update/service_menu.*`; test `versioned_install`).

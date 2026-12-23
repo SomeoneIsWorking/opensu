@@ -30,3 +30,7 @@ The several ways to start (`Game::routes`): openSU asks at each start, the usual
 and starts the one picked (its plan 29); GOG's are the play tasks of `goggame-<id>.info` that start a program.
 Steam's own client asks itself, brought to openSU's screen (issue 385). Epic and added games name one program
 and have none.
+
+Shown 2026-12-23 in a hidden run on Fedora with a stand-in fumarole: a game with two options asked first, and
+the second one started it with `launch 504230 --option 3`. The real fumarole lists more than one for Hades and
+Slay the Spire on that machine.
