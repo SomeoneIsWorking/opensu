@@ -1,5 +1,6 @@
 #include "retro_session.hpp"
 
+#include <charconv>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -8,12 +9,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "launch/process_id.hpp"
+#include "launch/process_table.hpp"
 #include "lucent/http_client.h"
 #include "lucent/log.h"
 
 namespace opensu::app {
 namespace {
+
+constexpr std::string_view controlPrefix = "retro-";
 
 /// The control file as JSON; null when it is missing or not whole.
 nlohmann::json readControl(const std::filesystem::path& file) {
@@ -33,6 +36,14 @@ std::optional<bool> turnedIn(const nlohmann::json& control) {
     return control["turned"].get<bool>();
 }
 
+/// The shell a control file's name (`retro-<pid>-<launch>.json`) gives; 0 when it gives none.
+launch::ProcessId shellOf(std::string_view name) {
+    name.remove_prefix(controlPrefix.size());
+    launch::ProcessId shell = 0;
+    std::from_chars(name.data(), name.data() + name.size(), shell);
+    return shell;
+}
+
 /// The settings file beside control file `control`.
 std::filesystem::path settingsBeside(const std::filesystem::path& control) {
     std::filesystem::path file = control;
@@ -47,8 +58,8 @@ RetroSession::RetroSession(std::filesystem::path directory) : directory_{std::mo
 
 std::string RetroSession::begin() {
     const std::lock_guard lock{mutex_};
-    file_ = directory_ / ("retro-" + std::to_string(launch::ownProcessId()) + "-" +
-                          std::to_string(launches_++) + ".json");
+    file_ = directory_ / (std::string{controlPrefix} + std::to_string(launch::ownProcessId()) +
+                          "-" + std::to_string(launches_++) + ".json");
     port_.reset();
     std::error_code error;
     std::filesystem::remove(file_, error);
@@ -56,15 +67,21 @@ std::string RetroSession::begin() {
     return std::string{variable} + "=" + file_.string();
 }
 
-void RetroSession::closeLeftovers() {
+bool RetroSession::anotherShellRuns(launch::ProcessId shell) {
+    return launch::table::available() &&
+           launch::table::programOf(shell) == launch::table::programOf(launch::ownProcessId());
+}
+
+void RetroSession::closeLeftovers(const std::function<bool(launch::ProcessId)>& shellRuns) {
     const std::lock_guard lock{mutex_};
-    const std::string own = "retro-" + std::to_string(launch::ownProcessId()) + "-";
+    const std::string own =
+        std::string{controlPrefix} + std::to_string(launch::ownProcessId()) + "-";
     std::error_code error;
     std::vector<std::filesystem::path> leftovers;
     for (const auto& entry : std::filesystem::directory_iterator{directory_, error}) {
         const std::string name = entry.path().filename().string();
-        if (name.starts_with("retro-") && !name.starts_with(own) && name.ends_with(".json") &&
-            !name.ends_with(".settings.json")) {
+        if (name.starts_with(controlPrefix) && !name.starts_with(own) && name.ends_with(".json") &&
+            !name.ends_with(".settings.json") && !shellRuns(shellOf(name))) {
             leftovers.push_back(entry.path());
         }
     }

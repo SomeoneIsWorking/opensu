@@ -7,12 +7,14 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "launch/process_id.hpp"
 #include "settings/core_option_settings.hpp"
 #include "settings/video_settings.hpp"
 
@@ -52,8 +54,11 @@ class RetroSession {
     [[nodiscard]] std::string begin();
     /// Runners another openSU left running when it died (Android kills the shell and not
     /// `:retro`): each saved and closed (`/suspend`, then `/quit`) and its files removed, so the
-    /// next launch resumes the game instead of meeting a runner no one can reach.
-    void closeLeftovers();
+    /// next launch resumes the game instead of meeting a runner no one can reach. The game of an
+    /// openSU that still runs (`shellRuns`, given a process id) is left alone.
+    void closeLeftovers(const std::function<bool(launch::ProcessId)>& shellRuns = anotherShellRuns);
+    /// Whether `shell` is a running process of this program.
+    [[nodiscard]] static bool anotherShellRuns(launch::ProcessId shell);
     /// The launch begun last's settings file for `opensu-retro --settings`, beside its control
     /// file. Any thread.
     [[nodiscard]] std::filesystem::path settingsFile();

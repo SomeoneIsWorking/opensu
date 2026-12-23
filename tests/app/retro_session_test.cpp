@@ -99,6 +99,26 @@ void rotateIsLeftForTheShell() {
     expect(!session.screenTurned(), "which is handed over once");
 }
 
+void aRunningShellsGameIsLeftAlone() {
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_other_shell"};
+    test::FakeRunner theirs;
+    const std::filesystem::path file = scratch.path() / "retro-4321-0.json";
+    theirs.announce("OPENSU_RETRO_CONTROL=" + file.string());
+    app::RetroSession session{scratch.path()};
+    session.closeLeftovers([](launch::ProcessId shell) {
+        return shell == 4321;
+    });
+    expect(theirs.calls().empty() && std::filesystem::exists(file),
+           "the game of an " OPENSU_DISPLAY_NAME " that still runs plays on");
+    session.closeLeftovers([](launch::ProcessId) {
+        return false;
+    });
+    expect(theirs.calls().size() == 2, "and is closed once that one is gone");
+    expect(!app::RetroSession::anotherShellRuns(1), "another program's process is no shell");
+    expect(app::RetroSession::anotherShellRuns(launch::ownProcessId()),
+           "a process of this program is");
+}
+
 void leftoversAreClosed() {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_leftovers"};
     test::FakeRunner left;
@@ -129,6 +149,7 @@ int main() try {
         requestsReachTheRunner();
         loadFailureIsHandedOver();
         rotateIsLeftForTheShell();
+        aRunningShellsGameIsLeftAlone();
         leftoversAreClosed();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "FAIL: unhandled exception: %s\n", error.what());
