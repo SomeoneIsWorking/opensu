@@ -269,4 +269,6 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
   buttons, a pointer and a finger, the volume display and the Guide menu over it. Put right there: nothing
   showed how the places are reached; the clock was lost on bright art; a card without a cover showed its
   shadow through; the first version's note was cut by a rounding. That last one is not looked at again yet.
-- 2026-12-23: Split's names are as large as Settings' rows, with tests. Not built or looked at yet.
+- 2026-12-23: Split's names are as large as Settings' rows, with tests. Looked at on the desktop's library at 1280 x 800 and
+  1920 x 1080: names and heading read well, long names end in three dots, and "Installed" on a
+  version shows whole.

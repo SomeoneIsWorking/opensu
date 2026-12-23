@@ -39,7 +39,8 @@ the user takes that for a case this structure prevents.
 2. Settings: the owners whose hooks call `settingsScreen_.refresh()` in `shell_app.hpp` (19) and
    `shell_app.cpp` (7) hold what their rows read in observables, and Settings follows them.
    Brightness (`BrightnessControl::observed`, watched while Settings or Quick settings is open),
-   the power profile and the sensors' readings (`SystemControls`) are written; the hooks are next.
+   the power profile and the sensors' readings (`SystemControls`) are done, with tests; not yet seen moving in the product.
+   The hooks are next.
 3. Game details (`details_.refresh()`, 10 calls), then Devices (5).
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
 5. No `refresh()` is left for `ShellApp` to call.
