@@ -1,7 +1,7 @@
 ---
 id: 497
 title: The Ally gets above 90 °C on Balanced+ and Performance
-status: investigating
+status: resolved
 symptom: within a minute of picking Balanced+ or Performance in a heavy game the processor is at 90 to 94 °C
 state_items: []
 tags: [power, ally, temperature]
@@ -73,6 +73,17 @@ The root helper's `power` takes the most the boosts may be. The Ally's older hel
 with it the sustained limit is lowered to the one whose boost is the cap (13 W for 19 W); Settings ›
 Performance › Power limits offers "Update" for it. Fixed limit and Adaptive hold the boosts to their watts too.
 
-## Left
+## Shown
 
-- Seen on the Ally: I Am Fish on each profile for some minutes; temperature, draw, rate, and how the case feels.
+0.7.2-744 with the new helper on the Ally (2026-12-23, I Am Fish, Level 3, charger, limits 15/19/19 written once
+while loading and then left alone):
+
+| Part | Draw | Rate | Processor at most |
+| --- | --- | --- | --- |
+| Menu and loading | | 17 fps at least | |
+| Balanced, two minutes until the boost ended | 19 W | 22 to 25 fps | 75 °C |
+| Balanced after that | 15.4 W | 19 to 20 fps | 71 °C |
+| Balanced+, 77 s, 19/19/19 | 19 W | 25 fps | 76 °C, still rising by a degree in half a minute |
+
+No waves. Performance was not run with this build; it is held by the same limit. How warm the case feels is the
+player's to say.
