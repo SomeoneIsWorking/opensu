@@ -40,5 +40,5 @@ holds fumarole's prefix with the links into the player's home cut, and the game;
 player's own, read in place, and nothing is uploaded to Steam's cloud. `--fumarole` names another build of it.
 Shown with I Am Fish and Snakebird. Every such run signs in to Steam several times: after about 110 sign-ins in
 half an hour Steam refused the next ones (EResult 5), and still did 16 minutes later, with a stored sign-in
-that is unchanged and valid until May 2027. Whether that is a limit that lifts or a revoked sign-in is not
-known; until it is, such runs are few and spaced.
+that is unchanged and valid until May 2027. The next try, 80 minutes
+later, was accepted: it is a limit that lifts (fumarole issue 17). Such runs stay few and spaced.
