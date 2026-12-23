@@ -1,14 +1,14 @@
 ---
 id: 225
 title: Home shows one blank focused cell at startup and with nothing installed
-status: open
+status: resolved
 created: 2026-12-05
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Home shows one blank focused cell at startup and with nothing installed
 
-Status: fixed (startup); nothing-installed not shown in the product.
+Status: fixed.
 
 The player, 2026-12-05 (Mac, screenshot of Home: an empty grey tile with the focus ring at the left,
 no title, nothing else): the app looks like this at startup, and probably with nothing installed too; both are problems.
@@ -36,3 +36,6 @@ the add tiles and no blank focused cell.
 
 Since 2026-12-08 the loading Home shows a spinner alone in the middle of the screen
 (`library-loading-visual.md`).
+
+Shown 2026-12-23 in a hidden run on Fedora, 0.7.2-619, with an empty profile and every integration off: Home
+shows the Add tile, focused, and no blank cell.

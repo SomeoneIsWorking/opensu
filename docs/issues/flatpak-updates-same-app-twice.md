@@ -1,9 +1,9 @@
 ---
 id: 372
 title: Flatpak updates lists one app twice with no way to tell the rows apart
-status: open
+status: resolved
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Flatpak updates lists one app twice with no way to tell the rows apart
@@ -31,5 +31,5 @@ openSU neither installs nor runs (it runs its own Gamescope). What installed the
 
 Removed from the Ally on 2026-12-19 at the user's request (all three branches); no Flatpak update is pending there now.
 
-Left to show in the product: two branches of one ref with updates at once, which no device here has
-now. When one does, `POST /updates/open` `Flatpaks` and `GET /frame.png` show a row per branch.
+Shown 2026-12-23 in a hidden run on Fedora with a stand-in flatpak offering two branches of one ref: Updates ›
+Flatpaks has a row for each, named with its branch and version.

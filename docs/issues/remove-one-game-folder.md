@@ -1,12 +1,12 @@
 ---
 id: 394
 title: A single game folder cannot be removed
-status: open
+status: resolved
 symptom: Settings › Library adds game folders but only forgets all of them at once
 state_items: [S045]
 tags: [settings, library]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A single game folder cannot be removed
@@ -20,4 +20,5 @@ while ROM folders had a Remove row each.
 Fix: `GameFolderSettings` (`src/app/game_folder_settings.*`) owns the section and gives each folder a Remove row, which
 asks first and touches no file. The mistaken folder was taken out of the running openSU through `POST /settings`.
 
-Open until the rows are seen in the running product.
+Shown 2026-12-23 in a hidden run on Fedora, 0.7.2-619 with two game folders: Settings › Library lists each
+with its own Remove row.

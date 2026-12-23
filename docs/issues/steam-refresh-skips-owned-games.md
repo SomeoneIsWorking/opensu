@@ -1,9 +1,9 @@
 ---
 id: 382
 title: Refresh library does not ask fumarole for newly purchased Steam games
-status: open
+status: resolved
 created: 2026-12-20
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Refresh library does not ask fumarole for newly purchased Steam games
@@ -30,5 +30,6 @@ Steam provider then asks fumarole for the owned games and the update check again
 relistings keep the cached list. `fumarole list` signs in and reads the licence list on every call.
 Covered by `steam_test` and `catalog_loader_test`.
 
-Left to show in the product, with Steam through fumarole: `POST /menu/pick` `Steam > Refresh
-library`; a game bought since the start is on the shelf.
+Shown 2026-12-23 in a hidden run on Fedora, 0.7.2-619, with a stand-in fumarole whose account gains a game
+after the start: `POST /menu/pick` `Steam > Refresh library` asks it for the owned games again and the new one
+is on the shelf (95 games, then 96).
