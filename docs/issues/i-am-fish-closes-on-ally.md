@@ -1,8 +1,9 @@
 ---
 id: 384
 title: I Am Fish closes on the Ally before it shows a window
-status: investigating
+status: resolved
 created: 2026-12-20
+updated: 2026-12-23
 ---
 
 # I Am Fish closes on the Ally before it shows a window
@@ -32,3 +33,8 @@ fumarole too and would meet the same SteamStub failure; the player will take tha
 own Wine build (plan 375) on a copy of the prefix: the game reaches its main menu, with sound. Under
 GE-Proton through umu it still cannot start, and openSU now says with what status its launcher ended, which
 fumarole used to report as 0. Open until the own build reaches the player; not run on the Ally.
+
+Resolved 2026-12-23: fumarole no longer writes into the game from outside its container (its issue 16, dd3d864).
+Shown on Fedora in a hidden openSU on a copy of the player's prefix and game, signed in, under GE-Proton11-19
+through umu: Play, a session ready in 17 s, and the main menu with the four fish. The Ally gets it with its next
+fumarole; not run there, where the game plays through the Steam client.
