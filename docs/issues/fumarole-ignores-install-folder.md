@@ -1,0 +1,22 @@
+---
+id: 517
+title: A Steam game installed through fumarole ignores the install folder set in Settings
+status: investigating
+symptom: Settings › Install folders names another drive, and the game still installs under ~/.local/share/fumarole/apps
+state_items: []
+tags: [install, fumarole, steam]
+created: 2026-12-24
+updated: 2026-12-24
+---
+
+# A Steam game installed through fumarole ignores the install folder set in Settings
+
+Reported 2026-12-24 (Fedora): fumarole's games sit in the home drive although the Steam library is on another one, and
+the two were asked to share a library (fumarole plan 31, `docs/plans/share-steams-library.md` there).
+
+Cause: `app/installs.cpp` `Installs::start` hands Steam's client, Epic and GOG the folder `installFolders` gives, and
+clears it for fumarole (`fumarole_.setFolder(std::nullopt)`), while Settings shows the folder as in force.
+
+To do, with fumarole's `--library`: the Steam folder is a Steam library, passed to fumarole's install; Settings offers
+the machine's libraries; a game installed there shows once, whichever of the two installed it. Fedora's Steam folder is
+set to `/mnt/Boy/SteamLibrary` and everything else to `/mnt/Boy/Games`.
