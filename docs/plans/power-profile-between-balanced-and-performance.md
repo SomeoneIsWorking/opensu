@@ -3,6 +3,7 @@ id: 387
 title: A power profile between Balanced and Performance
 status: in-progress
 created: 2026-12-20
+updated: 2026-12-23
 ---
 
 # A power profile between Balanced and Performance
@@ -56,5 +57,13 @@ needs, held under a limit the player sets, in place of a fixed middle step. One 
 - Left to show, on the Ally: `POST /quick/open`, then `POST /quick/row` with `system.powerProfile 1`
   from Balanced; the row reads Balanced+ and Settings › Performance's sustained limit 22 W. Then I
   Am Fish on each step, for frame times, temperature and fan speed.
-- The adaptive mode, the player's own ceiling and a profile each for charger and battery are not
-  built.
+
+## A profile each for charger and battery (2026-12-23)
+
+On a machine with a battery the Power profile row is for how it is powered now, and a second row in
+Settings › Performance (On battery, or When plugged in) picks the other; "The same" until the player
+picks one for the battery. `app::SystemControls::poll` changes to it within five seconds of the
+charger going in or out.
+
+Left: seen on the Ally with the charger pulled, with the frame times and temperatures above. The
+adaptive mode and a ceiling in watts are not built.

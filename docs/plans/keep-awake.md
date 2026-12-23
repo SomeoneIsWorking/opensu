@@ -3,6 +3,7 @@ id: 404
 title: Keep awake: a switch that stops the machine sleeping by itself
 status: in-progress
 created: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Keep awake: a switch that stops the machine sleeping by itself
@@ -27,5 +28,11 @@ sleeps.
 ## Progress
 
 - 2026-12-22, Fedora (0.7.2-465): the switch shows in Quick settings and Settings › Performance and is kept in
-  `settings.json`. The block itself is not shown there: Fedora hosts, so openSU holds one either way. Left: the
-  Ally's check, and Quick settings cuts the description short ("The screen…").
+  `settings.json`. The block itself is not shown there: Fedora hosts, so openSU holds one either way.
+
+## The description (2026-12-23)
+
+A row's description takes a second line where one does not hold it (gpu2d's `Item`), and Keep
+awake's is shorter.
+
+Left: the Ally's check.

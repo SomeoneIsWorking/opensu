@@ -214,6 +214,8 @@ struct Settings {
     /// The power profile last picked here, kept over a start and a change of charger; empty until
     /// one is.
     std::string powerProfile;
+    /// The one for running on the battery; empty while it is the same.
+    std::string powerProfileOnBattery;
     /// In session mode, the minutes without a touch until the screen turns off; 0 for never.
     int screenOffAfter{defaultScreenOffAfter};
 

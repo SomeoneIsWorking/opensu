@@ -2539,7 +2539,14 @@ class ShellApp final {
                                  .nightLight = nightLightSupported(),
                                  .blocksSleep = host_.sleep != nullptr,
                                  .turnsScreenOff = screenOff_.offered(),
-                                 .loginSession = settings_.loginSession},
+                                 .loginSession = settings_.loginSession,
+                                 .onCharger =
+                                     [this] {
+                                         const std::optional<device::BatteryStatus>& battery =
+                                             machine_.battery().get();
+                                         return battery ? std::optional{battery->charging}
+                                                        : std::nullopt;
+                                     }},
         SystemControls::Hooks{.applyLayout =
                                   [this] {
                                       applyLayout();

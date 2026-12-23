@@ -68,7 +68,11 @@ struct Rig {
                                               .nightLight = true,
                                               .blocksSleep = handheld,
                                               .turnsScreenOff = handheld,
-                                              .loginSession = true},
+                                              .loginSession = true,
+                                              .onCharger =
+                                                  [this] {
+                                                      return charger;
+                                                  }},
                 app::SystemControls::Hooks{.applyLayout =
                                                [this] {
                                                    ++layouts;
@@ -97,6 +101,7 @@ struct Rig {
     app::RingLightSettings lights;
     app::SystemControls quick;
     int layouts{0};
+    std::optional<bool> charger;
 };
 
 void offeredFollowsTheMachine() {
@@ -214,6 +219,39 @@ void thePickedProfileIsKept() {
     expect(rig.profiles.kept.size() == 2, "a refusal is not asked for again");
 }
 
+void theBatteryHasAProfileOfItsOwn() {
+    Rig rig;
+    std::chrono::steady_clock::time_point now{std::chrono::hours{1}};
+    const auto poll = [&rig, &now] {
+        now += std::chrono::minutes{1};
+        rig.quick.poll(now);
+    };
+    const std::size_t alone = rig.quick.rows(app::SystemControl::PowerProfile).size();
+    rig.charger = true;
+    expect(rig.quick.rows(app::SystemControl::PowerProfile).size() == alone + 1,
+           "a machine with a battery has a second profile to pick");
+    rig.quick.run("system.powerProfile", 1);
+    rig.charger = false;
+    poll();
+    expect(rig.profiles.state.profile == "performance", "it is the same until one is picked");
+    rig.charger = true;
+    rig.quick.run("system.powerProfileOther", 1);
+    expect(rig.onDisk().powerProfileOnBattery == "quiet" &&
+               rig.profiles.state.profile == "performance",
+           "the battery's is kept and nothing changes while plugged in");
+    poll();
+    rig.charger = false;
+    poll();
+    expect(rig.profiles.state.profile == "quiet", "unplugged, the battery's comes in force");
+    rig.quick.run("system.powerProfile", 1);
+    expect(rig.onDisk().powerProfile == "performance" &&
+               rig.onDisk().powerProfileOnBattery == "balanced",
+           "a pick on battery is the battery's");
+    rig.charger = true;
+    poll();
+    expect(rig.profiles.state.profile == "performance", "plugged in, the charger's is back");
+}
+
 } // namespace
 
 int main() try {
@@ -222,6 +260,7 @@ int main() try {
     screenOffTimeIsKept();
     changesReachTheirOwners();
     thePickedProfileIsKept();
+    theBatteryHasAProfileOfItsOwn();
     readingsListWhatRunsNow();
     std::printf("system controls: all checks passed\n");
     return 0;

@@ -23,6 +23,7 @@ constexpr const char* volumeMissingId = "system.volumeMissing";
 constexpr const char* muteId = "system.mute";
 constexpr const char* brightnessId = "system.brightness";
 constexpr const char* powerProfileId = "system.powerProfile";
+constexpr const char* powerOtherId = "system.powerProfileOther";
 constexpr const char* powerAllowId = "system.powerAllow";
 constexpr const char* powerHelperId = "system.powerHelper";
 constexpr const char* keepAwakeId = "system.keepAwake";
@@ -73,6 +74,9 @@ std::string profileLabel(const std::string& profile) {
     return profile;
 }
 
+/// The label of the first choice for the battery: whatever is picked for the charger.
+constexpr const char* sameProfile = "The same";
+
 /// Joins the parts present with " · ".
 std::string joined(const std::vector<std::string>& parts) {
     std::string text;
@@ -118,7 +122,7 @@ SystemControls::SystemControls(Services services, Hooks hooks)
       preferences_{services.preferences}, lights_{services.lights},
       nightLight_{services.nightLight}, blocksSleep_{services.blocksSleep},
       turnsScreenOff_{services.turnsScreenOff}, loginSession_{services.loginSession},
-      hooks_{std::move(hooks)} {
+      onCharger_{std::move(services.onCharger)}, hooks_{std::move(hooks)} {
 }
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
@@ -172,16 +176,75 @@ void SystemControls::read() {
     readSensors();
 }
 
+bool SystemControls::onBattery() const {
+    return onCharger_ && !onCharger_().value_or(true);
+}
+
+const std::string& SystemControls::pickedProfile() const {
+    const settings::Settings& values = preferences_.values();
+    return onBattery() && !values.powerProfileOnBattery.empty() ? values.powerProfileOnBattery
+                                                                : values.powerProfile;
+}
+
 void SystemControls::poll(std::chrono::steady_clock::time_point now) {
-    const std::string& picked = preferences_.values().powerProfile;
+    const std::string& picked = pickedProfile();
     if (powerProfiles_ == nullptr || picked.empty() || keepRefused_ || now < nextKeep_) {
         return;
     }
     nextKeep_ = now + keepEvery;
-    if (const std::string reason = powerProfiles_->keep(picked); !reason.empty()) {
+    const bool battery = onBattery();
+    const bool another =
+        keptOnBattery_ != battery && !preferences_.values().powerProfileOnBattery.empty();
+    keptOnBattery_ = battery;
+    const std::string reason = another ? powerProfiles_->set(picked) : powerProfiles_->keep(picked);
+    if (!reason.empty()) {
         keepRefused_ = true;
         lucent::warn("power", "the power profile {} cannot be kept: {}", picked, reason);
+    } else if (another) {
+        powerProfile_.set(powerProfiles_->read());
     }
+}
+
+void SystemControls::stepProfile(int step) {
+    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+    if (powerProfiles_ == nullptr || !power || power->profiles.empty()) {
+        return;
+    }
+    const std::string picked = ui::stepped(power->profiles, power->profile, step);
+    const std::string reason = powerProfiles_->set(picked);
+    refuse(reason);
+    if (reason.empty()) {
+        settings::Settings& values = preferences_.values();
+        (onBattery() && !values.powerProfile.empty() ? values.powerProfileOnBattery
+                                                     : values.powerProfile) = picked;
+        keepRefused_ = false;
+        keptOnBattery_ = onBattery();
+        preferences_.save();
+    }
+    powerProfile_.set(powerProfiles_->read());
+}
+
+void SystemControls::stepOtherProfile(int step) {
+    const std::optional<host::PowerProfileState>& power = powerProfile_.get();
+    if (!power || power->profiles.empty()) {
+        return;
+    }
+    settings::Settings& values = preferences_.values();
+    if (values.powerProfile.empty()) {
+        values.powerProfile = power->profile;
+    }
+    if (onBattery()) {
+        // The battery keeps the profile it has now.
+        const std::string now = pickedProfile();
+        values.powerProfile = ui::stepped(power->profiles, values.powerProfile, step);
+        values.powerProfileOnBattery = now;
+    } else {
+        std::vector<std::string> choices{std::string{}};
+        choices.insert(choices.end(), power->profiles.begin(), power->profiles.end());
+        values.powerProfileOnBattery = ui::stepped(choices, values.powerProfileOnBattery, step);
+    }
+    keepRefused_ = false;
+    preferences_.save();
 }
 
 void SystemControls::readSensors() {
@@ -259,6 +322,22 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         }
         std::vector<ui::SettingsRow> rows{
             ui::makeChoice(powerProfileId, "Power profile", {}, std::move(profiles))};
+        if (onCharger_ && onCharger_()) {
+            const bool battery = onBattery();
+            const std::string& other = battery ? values.powerProfile : values.powerProfileOnBattery;
+            ui::Options others;
+            if (!battery) {
+                others.labels.emplace_back(sameProfile);
+            }
+            for (const std::string& profile : power->profiles) {
+                if (profile == (other.empty() && battery ? power->profile : other)) {
+                    others.chosen = others.labels.size();
+                }
+                others.labels.push_back(profileLabel(profile));
+            }
+            rows.push_back(ui::makeChoice(powerOtherId, battery ? "When plugged in" : "On battery",
+                                          "The power profile it changes to", std::move(others)));
+        }
         using Helper = host::PowerProfileState::Helper;
         if (power->helper == Helper::Wanted) {
             rows.push_back(ui::makeRow(powerAllowId, ui::RowKind::Action, "Power limits",
@@ -273,9 +352,7 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
     }
     case SystemControl::KeepAwake:
         return {ui::makeToggle(keepAwakeId, "Keep awake",
-                               "The machine doesn't sleep by itself. The screen still dims "
-                               "and turns off",
-                               values.keepAwake)};
+                               "No sleep by itself. The screen still turns off", values.keepAwake)};
     case SystemControl::ScreenOffAfter:
         return {
             ui::makeChoice(screenOffAfterId, "Screen turns off",
@@ -288,9 +365,8 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         return {interfaceSizeRow(scaleId, values)};
     case SystemControl::NightLight:
         return {ui::makeChoice(nightLightId, "Night light",
-                               loginSession_
-                                   ? "Warms the screen's colours at night"
-                                   : "For session mode. Here the desktop's own night light applies",
+                               loginSession_ ? "Warms the screen's colours at night"
+                                             : "In session mode only; the desktop has its own",
                                ui::optionsOf(settings::allNightLightChoices, values.nightLight,
                                              [](settings::NightLightChoice choice) {
                                                  return std::string{settings::label(choice)};
@@ -317,19 +393,9 @@ void SystemControls::run(const std::string& id, int step) {
     } else if (id == powerAllowId) {
         hooks_.allowRootHelper();
     } else if (id == powerProfileId) {
-        const std::optional<host::PowerProfileState>& power = powerProfile_.get();
-        if (powerProfiles_ == nullptr || !power || power->profiles.empty()) {
-            return;
-        }
-        const std::string picked = ui::stepped(power->profiles, power->profile, step);
-        const std::string reason = powerProfiles_->set(picked);
-        refuse(reason);
-        if (reason.empty()) {
-            values.powerProfile = picked;
-            keepRefused_ = false;
-            preferences_.save();
-        }
-        powerProfile_.set(powerProfiles_->read());
+        stepProfile(step);
+    } else if (id == powerOtherId) {
+        stepOtherProfile(step);
     } else if (id == nightLightId) {
         const std::vector<settings::NightLightChoice> all{settings::allNightLightChoices.begin(),
                                                           settings::allNightLightChoices.end()};

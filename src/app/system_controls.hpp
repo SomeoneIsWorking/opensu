@@ -63,6 +63,8 @@ class SystemControls final : public ui::RowActions {
         bool turnsScreenOff;
         /// openSU is the login session, where its own night light shows.
         bool loginSession;
+        /// Whether the machine is on its charger; nothing for one without a battery.
+        std::function<std::optional<bool>()> onCharger;
     };
 
     struct Hooks {
@@ -104,6 +106,13 @@ class SystemControls final : public ui::RowActions {
 
   private:
     void refuse(const std::string& reason) const;
+    [[nodiscard]] bool onBattery() const;
+    /// The profile the player picked for how the machine is powered now; empty without one.
+    [[nodiscard]] const std::string& pickedProfile() const;
+    /// Puts the profile `step` away in force and keeps it for how the machine is powered now.
+    void stepProfile(int step);
+    /// Keeps the profile `step` away for the way the machine is not powered now.
+    void stepOtherProfile(int step);
     [[nodiscard]] std::vector<ui::SettingsRow> readingRows() const;
 
     VolumeControl& volume_;
@@ -116,10 +125,13 @@ class SystemControls final : public ui::RowActions {
     bool blocksSleep_;
     bool turnsScreenOff_;
     bool loginSession_;
+    std::function<std::optional<bool>()> onCharger_;
     Hooks hooks_;
     observe::Observable<std::optional<host::PowerProfileState>> powerProfile_;
     observe::Observable<std::optional<host::PerformanceReading>> reading_;
     std::chrono::steady_clock::time_point nextKeep_;
+    /// How the machine was powered when its profile was last seen to; unset before the first time.
+    std::optional<bool> keptOnBattery_;
     /// Keeping the profile was refused; it is not tried again until the player picks one.
     bool keepRefused_{false};
 };

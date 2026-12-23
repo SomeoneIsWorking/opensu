@@ -716,7 +716,8 @@ struct Rig {
                                       .nightLight = app::nightLightSupported(),
                                       .blocksSleep = false,
                                       .turnsScreenOff = false,
-                                      .loginSession = false},
+                                      .loginSession = false,
+                                      .onCharger = {}},
         {.applyLayout =
              [this] {
                  ++applied;
@@ -1019,7 +1020,7 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
         rig.focus("system.nightLight");
         const ui::SettingsRow night = rig.rowOf("system.nightLight");
         expect(night.choices.size() == 3 && night.choices[night.chosen] == "Same as desktop" &&
-                   night.note == "For session mode. Here the desktop's own night light applies",
+                   night.note == "In session mode only; the desktop has its own",
                "the night light follows the desktop, and says where it applies");
         rig.act(Button::A);
         rig.act(Button::Down);

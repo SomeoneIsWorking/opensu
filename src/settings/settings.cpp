@@ -47,6 +47,7 @@ constexpr const char* uiScaleKey = "uiScale";
 constexpr const char* portraitKey = "portrait";
 constexpr const char* keepAwakeKey = "keepAwake";
 constexpr const char* powerProfileKey = "powerProfile";
+constexpr const char* powerProfileOnBatteryKey = "powerProfileOnBattery";
 constexpr const char* screenOffAfterKey = "screenOffAfter";
 constexpr const char* realWiiRemotesKey = "realWiiRemotes";
 constexpr const char* ringLightColourKey = "ringLightColour";
@@ -673,6 +674,8 @@ Settings readDocument(const json& document, const std::string& file) {
     read.integer(uiScaleKey, minUiScale, maxUiScale, settings.uiScale, "using 100%");
     read.boolean(portraitKey, settings.portrait, "standing in landscape");
     read.text(powerProfileKey, settings.powerProfile, "the machine's power profile is left alone");
+    read.text(powerProfileOnBatteryKey, settings.powerProfileOnBattery,
+              "the power profile is the same on battery");
     read.boolean(keepAwakeKey, settings.keepAwake, "the machine may sleep by itself");
     read.integer(screenOffAfterKey, 0, longestScreenOffAfter, settings.screenOffAfter,
                  "using the default");
@@ -904,6 +907,7 @@ json documentOf(const Settings& settings) {
                   {portraitKey, settings.portrait},
                   {keepAwakeKey, settings.keepAwake},
                   {powerProfileKey, settings.powerProfile},
+                  {powerProfileOnBatteryKey, settings.powerProfileOnBattery},
                   {screenOffAfterKey, settings.screenOffAfter},
                   {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboard.style)}},
                   {std::string{keyboardSizeKey}, settings.keyboard.size},
