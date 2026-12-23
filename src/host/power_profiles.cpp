@@ -247,7 +247,20 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         return sourceChanged(high) || (dropped && !holds) ? set(profile) : std::string{};
     }
 
-    std::string hold(int limit) override {
+    std::string hold(int watts) override {
+        return holdOn("balanced", watts);
+    }
+
+    std::string limit(const std::string& profile, int most) override {
+        const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
+        const std::optional<int> low = watts(spl / "min_value");
+        const std::optional<int> high = watts(spl / "max_value");
+        const int own = low && high && *low <= *high ? profileWatts(profile, *low, *high) : most;
+        return holdOn(platformProfile(profile), std::min(own, most));
+    }
+
+  private:
+    std::string holdOn(const std::string& platform, int limit) {
         if (!helper_.installed()) {
             return fallback_ ? fallback_->hold(limit)
                              : "Allow " OPENSU_DISPLAY_NAME "'s root helper to set the power limit";
@@ -260,12 +273,11 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         }
         const int wanted = std::clamp(limit, *low, *high);
         const bool holds = !sourceChanged(high) && watts(spl / "current_value") == wanted &&
-                           firstLineOf(acpi_ / "platform_profile") == "balanced";
+                           firstLineOf(acpi_ / "platform_profile") == platform;
         rangeKept_ = high;
-        return holds ? std::string{} : helper_.power("balanced", wanted);
+        return holds ? std::string{} : helper_.power(platform, wanted);
     }
 
-  private:
     [[nodiscard]] static std::optional<int> watts(const std::filesystem::path& file) {
         const std::optional<std::int64_t> number = numberIn(file);
         return number ? std::optional{static_cast<int>(*number)} : std::nullopt;

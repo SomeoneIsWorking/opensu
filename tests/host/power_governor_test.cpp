@@ -59,6 +59,21 @@ void keepsCool() {
     expect(settled({.from = 20, .wanted = 100, .celsius = 60}, 80) == 30, "cool, it is");
 }
 
+void aHotChipIsHeldOnAnyProfile() {
+    const auto cooled = [](int celsius, int now) {
+        host::PerformanceReading reading;
+        reading.cpuCelsius = celsius;
+        return host::cooledWatts(reading, now, 22, range, 75);
+    };
+    expect(cooled(70, 0) == 0 && cooled(74, 0) == 0, "under the limit nothing is held back");
+    expect(cooled(76, 0) == 20 && cooled(90, 0) == 16,
+           "over it the profile gives less, far over much less");
+    expect(cooled(90, 9) == range.lowest, "never under the machine's least");
+    expect(cooled(73, 14) == 14 && cooled(70, 14) == 15, "it rises again only once it has cooled");
+    expect(cooled(60, 21) == 0, "and ends at the profile's own limit");
+    expect(host::cooledWatts({}, 14, 22, range, 75) == 14, "an unread temperature changes nothing");
+}
+
 void withoutAPowerSensor() {
     const host::PerformanceReading none;
     expect(host::governedWatts(none, 28, range, {}) == 30, "no power reading: up to the most");
@@ -70,6 +85,7 @@ int main() try {
     followsTheDraw();
     keepsCool();
     withoutAPowerSensor();
+    aHotChipIsHeldOnAnyProfile();
     std::printf("power governor: all checks passed\n");
     return 0;
 } catch (...) {

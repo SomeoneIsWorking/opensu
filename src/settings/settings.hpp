@@ -117,11 +117,11 @@ struct BrowserShortcut {
 /// The shortcuts there are until the player changes them.
 [[nodiscard]] std::vector<BrowserShortcut> defaultBrowserShortcuts();
 
-/// The most a power profile that holds a limit in watts may take.
+/// The most the machine may take: watts for a profile that holds a limit, warmth for all.
 struct PowerCeiling {
     /// 0 for all the machine takes.
     int watts{0};
-    /// The warmest the processor may get; 0 for no such limit.
+    /// The warmest the processor may get, on every profile; 0 for openSU's own figure.
     int celsius{0};
 
     bool operator==(const PowerCeiling&) const = default;

@@ -20,13 +20,16 @@ constexpr const char* allowId = "system.powerAllow";
 constexpr const char* helperId = "system.powerHelper";
 
 constexpr std::chrono::seconds keepEvery{5};
+/// Often enough that a game that starts hard is held before the chip is far past its limit.
+constexpr std::chrono::seconds coolEvery{2};
 
 /// openSU's own profiles that hold a limit in watts.
 constexpr const char* fixedProfile = "fixed";
 constexpr const char* adaptiveProfile = "adaptive";
 
-/// The warmest offered for Adaptive; 0 for no such limit.
-constexpr std::array<int, 7> warmestOffered{0, 70, 75, 80, 85, 90, 95};
+/// The warmest a machine held in the hands may get. It has no "no limit".
+constexpr std::array<int, 5> warmestOffered{65, 70, 75, 80, 85};
+constexpr int warmestByItself = 75;
 
 /// The label of the first choice for the battery: whatever is picked for the charger.
 constexpr const char* sameProfile = "The same";
@@ -51,13 +54,16 @@ std::string labelOf(const std::string& profile) {
 }
 
 std::string warmestLabel(int celsius) {
-    return celsius == 0 ? "No limit" : std::to_string(celsius) + " °C";
+    return std::to_string(celsius) + " °C";
 }
 
 /// The temperature offered nearest under the saved one, which the settings file may hold as any.
 int warmestOf(const settings::PowerCeiling& ceiling) {
+    if (ceiling.celsius == 0) {
+        return warmestByItself;
+    }
     const auto above = std::ranges::upper_bound(warmestOffered, ceiling.celsius);
-    return above == warmestOffered.begin() ? 0 : *(above - 1);
+    return above == warmestOffered.begin() ? warmestOffered.front() : *(above - 1);
 }
 
 } // namespace
@@ -78,6 +84,10 @@ void PowerControl::read() {
         if (holdsWatts(picked()) && !keepRefused_) {
             state->profile = picked();
         }
+    }
+    if (state && cap_ != 0) {
+        // Held down for its heat, it is still the profile that was picked.
+        state->profile = capped_;
     }
     state_.set(std::move(state));
 }
@@ -113,13 +123,19 @@ host::PowerRange PowerControl::allowed() const {
 std::string PowerControl::start(const std::string& profile) {
     // Adaptive climbs from the least, so a machine at rest is never handed the most.
     governed_ = 0;
-    return holdsWatts(profile) ? keep(profile) : profiles_->set(profile);
+    if (cap_ != 0) {
+        capped_ = profile;
+    }
+    return holdsWatts(profile) || cap_ != 0 ? keep(profile) : profiles_->set(profile);
 }
 
 std::string PowerControl::keep(const std::string& profile) {
     if (!holdsWatts(profile)) {
-        return profiles_->keep(profile);
+        return cap_ != 0 ? profiles_->limit(profile, cap_) : profiles_->keep(profile);
     }
+    const auto capped = [this](int watts) {
+        return cap_ != 0 ? std::min(watts, cap_) : watts;
+    };
     if (!state_.get()) {
         read();
     }
@@ -128,18 +144,76 @@ std::string PowerControl::keep(const std::string& profile) {
         return "the machine gave no range for its power limit";
     }
     if (profile == fixedProfile) {
-        return profiles_->hold(range.highest);
+        return profiles_->hold(capped(range.highest));
     }
     const int warmest = warmestOf(ceiling());
     governed_ =
         host::governedWatts(sensors_ != nullptr ? sensors_->read() : host::PerformanceReading{},
-                            governed_, range, warmest != 0 ? std::optional{warmest} : std::nullopt);
-    return profiles_->hold(governed_);
+                            governed_, range, warmest);
+    return profiles_->hold(capped(governed_));
+}
+
+std::string PowerControl::inForce() const {
+    if (cap_ != 0) {
+        return capped_;
+    }
+    if (!picked().empty()) {
+        return picked();
+    }
+    const std::optional<host::PowerProfileState>& state = state_.get();
+    return state ? state->profile : std::string{};
+}
+
+int PowerControl::wattsOf(const std::string& profile) const {
+    if (profile == adaptiveProfile && governed_ != 0) {
+        return governed_;
+    }
+    const host::PowerRange range = allowed();
+    return holdsWatts(profile) ? range.highest
+                               : host::profileWatts(profile, state_.get()->range->lowest,
+                                                    state_.get()->range->highest);
+}
+
+void PowerControl::cool(std::chrono::steady_clock::time_point now) {
+    if (sensors_ == nullptr || now < nextCool_) {
+        return;
+    }
+    nextCool_ = now + coolEvery;
+    if (!state_.get()) {
+        read();
+    }
+    if (!state_.get() || !state_.get()->range) {
+        return;
+    }
+    const std::string profile = inForce();
+    const int cap = host::cooledWatts(sensors_->read(), cap_, wattsOf(profile),
+                                      *state_.get()->range, warmestOf(ceiling()));
+    if (cap == cap_) {
+        return;
+    }
+    cap_ = cap;
+    capped_ = profile;
+    std::string reason;
+    if (holdsWatts(profile)) {
+        const int own = wattsOf(profile);
+        reason = profiles_->hold(cap != 0 ? std::min(own, cap) : own);
+    } else {
+        reason = cap != 0 ? profiles_->limit(profile, cap) : profiles_->set(profile);
+    }
+    if (!reason.empty()) {
+        keepRefused_ = true;
+        lucent::warn("power", "the chip cannot be held to {} W for its heat: {}", cap, reason);
+    }
+    read();
 }
 
 void PowerControl::poll(std::chrono::steady_clock::time_point now) {
+    if (profiles_ == nullptr || keepRefused_) {
+        return;
+    }
+    cool(now);
     const std::string profile = picked();
-    if (profiles_ == nullptr || profile.empty() || keepRefused_ || now < nextKeep_) {
+    if (profile.empty() || keepRefused_ || now < nextKeep_) {
         return;
     }
     nextKeep_ = now + keepEvery;
@@ -221,18 +295,21 @@ bool PowerControl::offered() const {
 
 void PowerControl::addCeilingRows(const host::PowerProfileState& state,
                                   std::vector<ui::SettingsRow>& rows) const {
-    if (!state.range || !holdsWatts(state.profile)) {
+    if (!state.range) {
         return;
     }
-    const bool adaptive = state.profile == adaptiveProfile;
-    rows.push_back(ui::makeSlider(
-        wattsId, adaptive ? "At most" : "Limit",
-        adaptive ? "It gives a game what it needs, up to this" : "What the chip may draw",
-        ui::SliderRange{allowed().highest, state.range->lowest, state.range->highest, 1, " W"}));
-    if (adaptive) {
-        rows.push_back(
-            ui::makeChoice(celsiusId, "Warmest", "Near this temperature it gives the game less",
-                           ui::optionsOf(warmestOffered, warmestOf(ceiling()), warmestLabel)));
+    if (holdsWatts(state.profile)) {
+        const bool adaptive = state.profile == adaptiveProfile;
+        rows.push_back(ui::makeSlider(wattsId, adaptive ? "At most" : "Limit",
+                                      adaptive ? "It gives a game what it needs, up to this"
+                                               : "What the chip may draw",
+                                      ui::SliderRange{allowed().highest, state.range->lowest,
+                                                      state.range->highest, 1, " W"}));
+    }
+    if (sensors_ != nullptr) {
+        rows.push_back(ui::makeChoice(
+            celsiusId, "Warmest", "A game gets less power when the chip is warmer, on any profile",
+            ui::optionsOf(warmestOffered, warmestOf(ceiling()), warmestLabel)));
     }
 }
 

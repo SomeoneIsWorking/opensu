@@ -2,7 +2,8 @@
 // the one for its other source, and what they hold. Besides the machine's own profiles
 // (`host::PowerProfiles`) it offers Fixed limit, the player's own figure in watts, and Adaptive,
 // which moves the limit under that figure and a temperature (`host::governedWatts`). `poll` keeps
-// the pick in force.
+// the pick in force, and every profile, picked or not, under the warmest the chip may get
+// (`host::cooledWatts`).
 #pragma once
 
 #include <chrono>
@@ -69,6 +70,12 @@ class PowerControl final {
     std::string start(const std::string& profile);
     /// Keeps `profile` in force; empty when done, else why not.
     std::string keep(const std::string& profile);
+    /// Lowers what the chip may take while it is too warm, and gives it back once it has cooled.
+    void cool(std::chrono::steady_clock::time_point now);
+    /// The profile in force: the player's pick, or the machine's own without one.
+    [[nodiscard]] std::string inForce() const;
+    /// What `profile` gives the chip while it is cool.
+    [[nodiscard]] int wattsOf(const std::string& profile) const;
     /// Puts a changed ceiling in force and keeps it.
     void ceilingChanged();
     void stepProfile(int step);
@@ -91,6 +98,11 @@ class PowerControl final {
     bool keepRefused_{false};
     /// The limit Adaptive holds now; 0 before its first.
     int governed_{0};
+    std::chrono::steady_clock::time_point nextCool_;
+    /// The most the chip may take while it is too warm; 0 while it is not.
+    int cap_{0};
+    /// The profile `cap_` holds down.
+    std::string capped_;
 };
 
 } // namespace opensu::app

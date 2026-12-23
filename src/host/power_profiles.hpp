@@ -64,6 +64,11 @@ class PowerProfiles {
     /// Holds the sustained limit at `watts`, kept within `PowerProfileState::range`, on the
     /// platform's Balanced. Changes nothing while it already holds. Empty when done, else why not.
     virtual std::string hold(int watts) = 0;
+    /// Holds `profile` at no more than `watts`, on its own platform profile where the machine can.
+    /// Changes nothing while it already holds. Empty when done, else why not.
+    virtual std::string limit(const std::string& /*profile*/, int watts) {
+        return hold(watts);
+    }
 };
 
 /// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,

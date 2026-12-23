@@ -1,7 +1,7 @@
 ---
 id: 497
 title: The Ally gets above 90 °C on Balanced+ and Performance
-status: open
+status: investigating
 symptom: within a minute of picking Balanced+ or Performance in a heavy game the processor is at 90 to 94 °C
 state_items: []
 tags: [power, ally, temperature]
@@ -31,10 +31,19 @@ Balanced+ was still inside its short boost: the root helper scales the slow and 
 Nothing in openSU looks at the temperature on the fixed steps. Only Adaptive has a limit ("Warmest"), and by itself that
 one is off.
 
-## Fix to make
+## Fix
 
-- The Warmest limit holds on every step, 85 °C unless the player picks another, on the charger and on the battery.
-- Over it the limit comes down step by step as Adaptive's does, on the step's own platform profile so Performance keeps
-  its fan curve, and rises back to the step's own limit once it is cooler.
-- Balanced+'s boost is held closer to its sustained limit.
-- Shown on the Ally with I Am Fish on each step for minutes: draw, rate, temperature and fan speed.
+The user then asked for hard limits: the Ally at times gets too hot to touch.
+
+- The Warmest limit holds on every profile, picked or not, charger or battery: 75 °C, or the player's pick from 65 to
+  85 °C. There is no "no limit" any more.
+- `app::PowerControl::cool` reads the temperature every two seconds and lowers what the chip may take by 2 W, or 6 W
+  when it is more than 5 °C over, on the profile's own fan curve; it gives a watt back at a time once the chip is
+  4 °C under (`host::cooledWatts`). A start from cold can pass the limit for some seconds.
+- The limit is the chip's own temperature. The Ally has no sensor for its case, so how warm the case gets is only
+  known by touch.
+
+## Left
+
+- Seen on the Ally: I Am Fish on each profile for ten minutes; temperature, draw, rate, fan speed, and how the case
+  feels.

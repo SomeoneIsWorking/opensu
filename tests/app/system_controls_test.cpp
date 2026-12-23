@@ -37,7 +37,13 @@ class FakeProfiles final : public host::PowerProfiles {
         return {};
     }
 
+    std::string limit(const std::string& profile, int watts) override {
+        limited.emplace_back(profile, watts);
+        return {};
+    }
+
     int held{0};
+    std::vector<std::pair<std::string, int>> limited;
 
     std::vector<std::string> kept;
     std::string keepRefusal;
@@ -226,6 +232,42 @@ void thePickedProfileIsKept() {
     expect(rig.profiles.kept.size() == 2, "a refusal is not asked for again");
 }
 
+void heatHoldsEveryProfileDown() {
+    Rig rig;
+    rig.profiles.state.range = host::PowerRange{.lowest = 7, .highest = 30};
+    rig.profiles.state.profile = "performance";
+    rig.quick.read();
+    std::chrono::steady_clock::time_point now{std::chrono::hours{1}};
+    const auto play = [&](int celsius, int seconds) {
+        rig.sensors.reading.cpuCelsius = celsius;
+        for (int i = 0; i < seconds; ++i) {
+            now += std::chrono::seconds{1};
+            rig.quick.poll(now);
+        }
+    };
+    play(70, 10);
+    expect(rig.profiles.limited.empty(), "a cool chip is left alone");
+    play(94, 2);
+    expect(!rig.profiles.limited.empty() &&
+               rig.profiles.limited.back() == std::pair<std::string, int>{"performance", 24},
+           "a hot one gets less within two seconds, though no profile was picked");
+    play(94, 20);
+    expect(rig.profiles.limited.back().second == 7, "and less until it cools");
+    rig.quick.run("system.powerProfile", -1);
+    expect(rig.profiles.limited.back() == std::pair<std::string, int>{"balanced", 7},
+           "another profile is held down as well");
+    play(60, 60);
+    expect(rig.profiles.state.profile == "balanced", "cooled, the profile has its own limit back");
+    const std::vector<ui::SettingsRow> rows = rig.quick.rows(app::SystemControl::PowerProfile);
+    expect(rows.size() == 2 && rows[1].id == "system.powerWarmest",
+           "the warmest it may get is there on every profile");
+    for (int step = 0; step < 10; ++step) {
+        rig.quick.run("system.powerWarmest", 1);
+        expect(rig.onDisk().powerCeiling.celsius >= 65 && rig.onDisk().powerCeiling.celsius <= 85,
+               "and it cannot be turned off");
+    }
+}
+
 void theBatteryHasAProfileOfItsOwn() {
     Rig rig;
     std::chrono::steady_clock::time_point now{std::chrono::hours{1}};
@@ -289,7 +331,7 @@ void aLimitOfThePlayersOwn() {
     expect(rig.profiles.held > 9 && rig.profiles.held < 16, "a light one just above its draw");
     rig.sensors.reading.cpuCelsius = 88;
     rig.quick.run("system.powerWarmest", 1);
-    expect(rig.onDisk().powerCeiling.celsius == 70, "the temperature is kept");
+    expect(rig.onDisk().powerCeiling.celsius == 80, "the temperature is kept");
     play(60);
     expect(rig.profiles.held == 7, "past it the limit goes down");
 }
@@ -302,6 +344,7 @@ int main() try {
     screenOffTimeIsKept();
     changesReachTheirOwners();
     thePickedProfileIsKept();
+    heatHoldsEveryProfileDown();
     theBatteryHasAProfileOfItsOwn();
     aLimitOfThePlayersOwn();
     readingsListWhatRunsNow();
