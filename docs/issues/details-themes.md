@@ -26,3 +26,15 @@ Settings › Appearance › Wide picture on a game's page (`heroPages`), off by 
 picture runs across the top with the logo on it, or the title where there is no logo; a game without
 the picture, and a narrow page, keep the cover. The art comes from the same sources as the shelf's
 wide tiles. `game_details` and `settings_controller` cover the choice.
+
+## The page looked at (2026-12-23)
+
+A hidden run with a wide picture showed the page whole: picture, logo, facts and actions. The
+picture ended in a hard edge at its foot and the badge touched the logo. The foot now fades strip by
+strip into the ground's own colour behind it, and the badge has a gap above (`ui::WideBackdrop`,
+`app::DetailsScreen`).
+
+The class was called `PictureHeader`, as another in `picture_header.hpp` is: two definitions of one
+name in one program. This one is `WideBackdrop`.
+
+Left: the faded foot seen in a run.

@@ -1,7 +1,7 @@
 ---
 id: 92
 title: Audio devices, per-game audio, and one volume display
-status: in-progress
+status: done
 created: 2026-11-25
 updated: 2026-12-23
 ---
@@ -64,4 +64,8 @@ the microphone, and a page with the volume of each output and microphone (`app::
 `audio::SystemVolume`). Devices › Display has the brightness and interface size themselves, no
 longer a row that points at the Guide.
 
-Left: the two tabs seen in the running product.
+## The two tabs seen (2026-12-23)
+
+A hidden run showed Devices › Audio (volume, mute, follow the screen, the outputs, the volume of
+each device) and Devices › Display (output, interface size). The machine has no microphone and no
+backlight, so those rows were not drawn there; `devices_controller` covers them.

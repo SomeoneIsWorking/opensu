@@ -1,7 +1,7 @@
 ---
 id: 410
 title: A TV remote gets a keyboard's prompts and cannot reach every action
-status: open
+status: resolved
 symptom: on a TV the prompts read Esc, Enter, F and Y, and what those keys do cannot be done with a remote
 state_items: []
 tags: [ui, input, android, tv]
@@ -83,4 +83,8 @@ A run with `OPENSU_TELEVISION=1` shows the three. It also showed the clock and d
 dock: `Hud::drawClockBar` centred them on the dock's place without the margin. They stand with the
 dock now.
 
-Left: the clock beside the dock in a television run.
+## Shown (2026-12-23)
+
+A run with `OPENSU_TELEVISION=1`: the clock and date stand with the raised dock, Home's prompts read
+OK Details and OK Hold for more, and the Guide's read Leave and OK Select, all inside the title-safe
+margin. Commits 04eccfce1 and the one that carries this.

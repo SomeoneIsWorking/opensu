@@ -61,7 +61,7 @@ std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
     const bool headed = controller_.headed();
     std::unique_ptr<tk::Backdrop> root;
     if (headed) {
-        root = std::make_unique<ui::PictureHeader>(images_, details->wide);
+        root = std::make_unique<ui::WideBackdrop>(images_, details->wide);
     } else {
         root = std::make_unique<ui::PictureBackdrop>(
             images_, details == nullptr ? std::filesystem::path{} : details->hero);
@@ -144,7 +144,7 @@ void DetailsScreen::addHeaded(const tk::Theme& theme, tk::Row& body,
     }
     tk::Column& below = about.add<tk::Column>();
     below.grow(1.2f);
-    below.space(theme.spacing.gap);
+    below.pad(tk::Insets{0.0f, theme.spacing.pad, 0.0f, 0.0f}).space(theme.spacing.gap);
     addFacts(theme, below, details);
 }
 

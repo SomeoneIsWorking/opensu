@@ -86,12 +86,12 @@ class PictureBackdrop final : public gpu2d::ui::Backdrop {
 
 /// The theme's ground with `file` across its top, cropped to fill that and shaded into the ground
 /// at the left and below, under the children; the bare ground while it loads.
-class PictureHeader final : public gpu2d::ui::Backdrop {
+class WideBackdrop final : public gpu2d::ui::Backdrop {
   public:
     /// How much of the frame's height the picture takes.
     static constexpr float share = 0.68f;
 
-    PictureHeader(ScreenImages& images, std::filesystem::path file)
+    WideBackdrop(ScreenImages& images, std::filesystem::path file)
         : images_{images}, file_{std::move(file)} {
         images_.want(file_);
     }

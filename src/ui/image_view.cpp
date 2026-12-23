@@ -24,6 +24,8 @@ constexpr float standInShare = 0.35f;
 constexpr float headerLeft = 0.6f;
 constexpr float headerLeftShade = 0.7f;
 constexpr float headerFadesAt = 0.45f;
+/// Into how many strips across the fade is cut.
+constexpr int headerStrips = 48;
 
 gpu2d::Colour thinned(gpu2d::Colour colour, float share) noexcept {
     colour.a = static_cast<std::uint8_t>(static_cast<float>(colour.a) * share);
@@ -138,13 +140,13 @@ void PictureBackdrop::paint(gpu2d::ui::Painter& painter) const {
     paintChildren(painter);
 }
 
-void PictureHeader::print(gpu2d::ui::PrintContext& context) const {
+void WideBackdrop::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(std::string_view{file_.native()});
     context.out.add(images_.find(file_));
     Backdrop::print(context);
 }
 
-void PictureHeader::paint(gpu2d::ui::Painter& painter) const {
+void WideBackdrop::paint(gpu2d::ui::Painter& painter) const {
     const gpu2d::Rect whole = painter.bled(frame_);
     const auto ground = gpu2d::ui::Ground::of(painter.theme.colours);
     gpu2d::ui::paintGround(painter.canvas, whole, ground, painter.alpha);
@@ -155,19 +157,28 @@ void PictureHeader::paint(gpu2d::ui::Painter& painter) const {
                              coverSource(static_cast<float>(texture->width()),
                                          static_cast<float>(texture->height()), target),
                              head, painter.fade(white));
-        const auto shade = [&](float strength) {
-            return painter.fade(thinned(ground.at(0.5f, share), strength));
+        const auto shade = [&](float across, float strength) {
+            return painter.fade(thinned(ground.at(across, share), strength));
         };
         const gpu2d::Rect left{head.x, head.y, std::round(head.width * headerLeft), head.height};
         painter.canvas.fillRoundRect(
-            left, 0.0f, gpu2d::Gradient::across(left, shade(headerLeftShade), shade(0.0f)));
+            left, 0.0f,
+            gpu2d::Gradient::across(left, shade(0.0f, headerLeftShade), shade(headerLeft, 0.0f)));
         const float from = std::round(head.y + head.height * headerFadesAt);
         // A pixel past the picture, so no edge of it shows.
-        const gpu2d::Rect below{head.x, from, head.width, head.bottom() + 1.0f - from};
-        painter.canvas.fillRoundRect(below, 0.0f,
-                                     gpu2d::Gradient{shade(0.0f), shade(1.0f),
-                                                     gpu2d::Point{0.0f, below.y},
-                                                     gpu2d::Point{0.0f, below.bottom()}});
+        const float to = head.bottom() + 1.0f;
+        // The ground's colour changes across the screen, so each strip fades into its own.
+        for (int i = 0; i < headerStrips; ++i) {
+            const auto edge = [&](int at) {
+                return std::round(head.x + head.width * static_cast<float>(at) /
+                                               static_cast<float>(headerStrips));
+            };
+            const float across = (static_cast<float>(i) + 0.5f) / static_cast<float>(headerStrips);
+            painter.canvas.fillRoundRect(
+                gpu2d::Rect{edge(i), from, edge(i + 1) - edge(i), to - from}, 0.0f,
+                gpu2d::Gradient{shade(across, 0.0f), shade(across, 1.0f), gpu2d::Point{0.0f, from},
+                                gpu2d::Point{0.0f, to}});
+        }
     }
     paintChildren(painter);
 }
