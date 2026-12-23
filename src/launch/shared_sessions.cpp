@@ -18,7 +18,8 @@ namespace opensu::launch {
 namespace {
 
 /// How long a session's start may take: a new prefix is created on the first.
-constexpr auto startTimeout = std::chrono::minutes{3};
+/// Long, as a prefix's first setup on a slow or busy disk takes minutes; the player can stop it.
+constexpr auto startTimeout = std::chrono::minutes{10};
 /// How long a game that needs its place idle waits for it: an update's session goes by itself.
 constexpr auto idleTimeout = std::chrono::seconds{5};
 /// How often the start is looked at while it runs.

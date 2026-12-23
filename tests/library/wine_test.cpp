@@ -3,6 +3,8 @@
 // the GAMEID a Proton launch gets from the umu database, and the refusals.
 #include "library/wine.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -11,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "launch/child_process.hpp"
 #include "library/ge_proton.hpp"
 #include "library/umu_database.hpp"
 #include "support/scratch_dir.hpp"
@@ -624,6 +627,39 @@ void ownBuildRunsAProtonPrefix(const fs::path& dir) {
     expect(wine::prefixUpdates({game}, choice).empty(), "it is taken over once");
 }
 
+/// Wine stamps a prefix as set up before it is.
+void aSetupCutShortIsDoneAgain(const fs::path& dir) {
+    const fs::path own = binary(dir / "data/wine/runners/wine-opensu-11-19-1/bin/wine");
+    std::ofstream{own} << R"(#!/bin/sh
+case "$1" in
+wineboot) echo boot >>"$WINEPREFIX/boots"; echo 1 >"$WINEPREFIX/.update-timestamp" ;;
+cscript) echo openSU-session-ready; sleep 1 ;;
+esac
+)";
+    std::ofstream{binary(own.parent_path() / "wineserver")} << "#!/bin/sh\n";
+    wine::Choice choice{.runner = own,
+                        .found = wine::discover(wine::Search{.executablePath = {},
+                                                             .managed = dir / "data/wine/runners"}),
+                        .dataDir = dir / "data"};
+    Game game = windowsGame(Source::Gog, "2");
+    expect(wine::prepare(game, choice).refusal.empty() && game.launch.shared,
+           "the game gets a session");
+    const fs::path prefix = wine::sharedPrefix(choice.dataDir);
+    const auto bootsAfterStart = [&] {
+        std::vector<std::string> args = game.launch.shared->environment;
+        args.insert(args.end(), game.launch.shared->start.begin(), game.launch.shared->start.end());
+        expect(opensu::launch::child::run("/usr/bin/env", args, std::chrono::seconds{20}) == 0,
+               "the session comes up");
+        std::ifstream boots{prefix / "boots"};
+        return std::count(std::istreambuf_iterator<char>{boots}, {}, '\n');
+    };
+    expect(bootsAfterStart() == 1, "a new prefix is set up first");
+    expect(bootsAfterStart() == 1, "and only once");
+    std::ofstream{prefix / ".opensu-setup"} << "";
+    expect(bootsAfterStart() == 2, "one whose setup never ended is set up again");
+    expect(!fs::exists(prefix / ".opensu-setup"), "and is whole then");
+}
+
 int main() try {
     macRevisionsAreVersions();
     namesReadAsWords();
@@ -638,6 +674,7 @@ int main() try {
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");
     prefixesOfAnotherBuildNeedAnUpdate(scratch.path() / "updates");
     ownBuildRunsAProtonPrefix(scratch.path() / "own");
+    aSetupCutShortIsDoneAgain(scratch.path() / "setup");
     std::printf("wine: all checks passed\n");
     return 0;
 } catch (...) {
