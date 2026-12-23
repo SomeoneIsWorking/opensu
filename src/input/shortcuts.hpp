@@ -62,16 +62,28 @@ enum class Action : std::uint8_t {
     GuideToGame,
     /// Disconnects the controller it was played on, as its row on the Devices page does.
     DisconnectController,
+    BrightnessUp,
+    BrightnessDown,
+    /// The screen and the stick lights off until the next touch.
+    ScreenOff,
+    /// What is running: the games to switch between.
+    NowPlaying,
+    /// The running game's settings, over it.
+    GameSettings,
+    /// A picture of the screen, the game included.
+    Screenshot,
 };
 
 inline constexpr std::array allActions{
-    Action::Up,         Action::Down,       Action::Left,        Action::Right,
-    Action::Confirm,    Action::Back,       Action::X,           Action::Y,
-    Action::Select,     Action::Start,      Action::L1,          Action::R1,
-    Action::Search,     Action::Guide,      Action::QuickMenu,   Action::VolumeUp,
-    Action::VolumeDown, Action::VolumeMute, Action::CloseGame,   Action::SaveState,
-    Action::LoadState,  Action::ResetGame,  Action::Devices,     Action::Home,
-    Action::Downloads,  Action::Keyboard,   Action::GuideToGame, Action::DisconnectController};
+    Action::Up,           Action::Down,           Action::Left,        Action::Right,
+    Action::Confirm,      Action::Back,           Action::X,           Action::Y,
+    Action::Select,       Action::Start,          Action::L1,          Action::R1,
+    Action::Search,       Action::Guide,          Action::QuickMenu,   Action::VolumeUp,
+    Action::VolumeDown,   Action::VolumeMute,     Action::CloseGame,   Action::SaveState,
+    Action::LoadState,    Action::ResetGame,      Action::Devices,     Action::Home,
+    Action::Downloads,    Action::Keyboard,       Action::GuideToGame, Action::DisconnectController,
+    Action::BrightnessUp, Action::BrightnessDown, Action::ScreenOff,   Action::NowPlaying,
+    Action::GameSettings, Action::Screenshot};
 
 /// The action's name in the Settings screen.
 [[nodiscard]] std::string_view label(Action action) noexcept;

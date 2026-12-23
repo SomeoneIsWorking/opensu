@@ -58,6 +58,27 @@ struct Rig {
                                                 [this] {
                                                     ++keyboards;
                                                 },
+                                            .stepBrightness =
+                                                [this](int steps) {
+                                                    brightness += steps;
+                                                    return std::string{};
+                                                },
+                                            .screenOff =
+                                                [this] {
+                                                    ++screensOff;
+                                                },
+                                            .openNowPlaying =
+                                                [this] {
+                                                    ++nowPlayings;
+                                                },
+                                            .openGameSettings =
+                                                [this] {
+                                                    ++gameSettings;
+                                                },
+                                            .takeScreenshot =
+                                                [this] {
+                                                    ++screenshots;
+                                                },
                                             .disconnectPad =
                                                 [this](const std::string& source) {
                                                     disconnected.push_back(source);
@@ -83,6 +104,11 @@ struct Rig {
     int homes{0};
     int downloads{0};
     int keyboards{0};
+    int brightness{0};
+    int screensOff{0};
+    int nowPlayings{0};
+    int gameSettings{0};
+    int screenshots{0};
     std::vector<std::pair<std::string, bool>> said;
 };
 
@@ -175,6 +201,21 @@ void gameActionsTakeChords() {
            "it disconnects the pad the chord was played on");
 }
 
+void menuActionsPlay() {
+    using input::Action;
+    Rig rig;
+    rig.router.act({Action::BrightnessUp, Action::BrightnessUp, Action::BrightnessDown,
+                    Action::ScreenOff, Action::Screenshot});
+    expect(rig.brightness == 1 && rig.screensOff == 1 && rig.screenshots == 1,
+           "the brightness, the screen and a screenshot need no game");
+    rig.router.act({Action::NowPlaying, Action::GameSettings});
+    expect(rig.nowPlayings == 0 && rig.gameSettings == 0 && rig.said.size() == 2,
+           "Now playing and Game settings need a game");
+    rig.gameRunning = true;
+    rig.router.act({Action::NowPlaying, Action::GameSettings});
+    expect(rig.nowPlayings == 1 && rig.gameSettings == 1, "with one they open");
+}
+
 } // namespace
 
 int main() try {
@@ -182,6 +223,7 @@ int main() try {
     guidePlusAOpensTheQuickMenu();
     aLoneGuideTapIsGuide();
     gameActionsTakeChords();
+    menuActionsPlay();
     std::printf("shortcut_router: all checks passed\n");
     return 0;
 } catch (...) {

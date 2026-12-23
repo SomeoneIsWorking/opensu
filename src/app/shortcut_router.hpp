@@ -32,6 +32,13 @@ class ShortcutRouter {
         std::function<void()> openDownloads;
         /// Opens the on-screen keyboard over the running game.
         std::function<void()> openKeyboard;
+        /// Moves the brightness one step up (+1) or down (-1); empty, else why not.
+        std::function<std::string(int steps)> stepBrightness;
+        std::function<void()> screenOff;
+        std::function<void()> openNowPlaying;
+        /// Opens the running game's settings over it.
+        std::function<void()> openGameSettings;
+        std::function<void()> takeScreenshot;
         /// Disconnects the pad `source` (`DevicesController::disconnectPad`); empty, else why not.
         std::function<std::string(const std::string& source)> disconnectPad;
         /// Tells the player something; `error` marks a refusal.
@@ -58,6 +65,10 @@ class ShortcutRouter {
     [[nodiscard]] Keys fromKeys(const input::KeySource& keys);
     /// Does the actions `fromKeys` heard.
     void act(const std::vector<input::Action>& actions);
+    /// Does `action`, played on pad `source` alone.
+    void actFrom(const std::string& source, input::Action action) {
+        perform(action, source);
+    }
     /// `events`, heard at `at`, less the chords, which are done here.
     [[nodiscard]] std::vector<gamepad::Event>
     fromPad(const std::vector<gamepad::Event>& events,

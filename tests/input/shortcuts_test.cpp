@@ -153,7 +153,10 @@ void everyActionHasAHandlerNameAndKey() {
         const bool gameAction = action == Action::CloseGame || action == Action::SaveState ||
                                 action == Action::LoadState || action == Action::ResetGame ||
                                 action == Action::Devices || action == Action::Home ||
-                                action == Action::Downloads;
+                                action == Action::Downloads || action == Action::BrightnessUp ||
+                                action == Action::BrightnessDown || action == Action::ScreenOff ||
+                                action == Action::NowPlaying || action == Action::GameSettings ||
+                                action == Action::Screenshot;
         const bool padOnly = action == Action::Keyboard || action == Action::GuideToGame ||
                              action == Action::DisconnectController;
         expect(s.primary(action).has_value() != (gameAction || padOnly),

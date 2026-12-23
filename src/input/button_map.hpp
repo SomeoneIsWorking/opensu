@@ -1,9 +1,9 @@
 // button_map — one button mapping: what each pad button sends to the game, and the game chords (a
 // held modifier and a partner) with what each does. A button sends virtual pad buttons, one,
 // several pressed together, or none, a keyboard key (`Combo`), or the pad's gyro as the game's
-// mouse while it is held (`GyroMouse`), or a mouse button; a chord sends pad buttons or a key,
-// or performs a shell action. A stick is itself or moves the game's mouse (`StickMouse`). A button
-// or stick left out is itself. Kept at a setting layer, a map holds
+// mouse while it is held (`GyroMouse`), or a mouse button, or performs a shell action; a chord
+// sends pad buttons or a key, or performs a shell action. A stick is itself or moves the game's
+// mouse (`StickMouse`). A button or stick left out is itself. Kept at a setting layer, a map holds
 // only what that layer sets: `overlay` lays one over the layers under it, button by button, stick
 // by stick and chord by chord, and a chord sending nothing there takes away the one under it. Guide
 // is openSU's and is never mapped. `forwardMap` turns a mapping into what the held pads apply.
@@ -57,8 +57,9 @@ inline constexpr std::array mouseButtons{MouseButton::Left, MouseButton::Right,
 [[nodiscard]] std::optional<MouseButton> mouseButtonNamed(std::string_view text) noexcept;
 
 /// What a button sends: virtual pad buttons, a keyboard key with the Ctrl, Shift and Alt it
-/// needs, the gyro as the mouse while held, or a mouse button.
-using ButtonOutput = std::variant<PadOutput, Combo, GyroMouse, MouseButton>;
+/// needs, the gyro as the mouse while held, a mouse button, or nothing while it performs a shell
+/// action a chord can (`takesPadChord`).
+using ButtonOutput = std::variant<PadOutput, Combo, GyroMouse, MouseButton, Action>;
 
 /// The stick moves the game's mouse and nothing else in the game (docs/plans/stick-as-mouse.md).
 struct StickMouse {
@@ -101,7 +102,7 @@ struct ChordMapping {
 [[nodiscard]] std::string describe(const StickMouse& output);
 /// "Left stick".
 [[nodiscard]] std::string stickLabel(gamepad::Stick stick);
-/// A pad output as `describe` names it, "Esc key", "Gyro mouse, 100%" or "Left click".
+/// A pad output as `describe` names it, "Esc key", "Gyro mouse, 100%", "Left click" or the action.
 [[nodiscard]] std::string describe(const ButtonOutput& output);
 /// A pad output as `describe` names it, the action's name, or "Esc key".
 [[nodiscard]] std::string describe(const ChordOutput& output);
@@ -123,6 +124,9 @@ class ButtonMap {
     [[nodiscard]] std::map<gamepad::Button, GyroMouse> gyroMice() const;
     /// The buttons that press a mouse button.
     [[nodiscard]] std::map<gamepad::Button, MouseButton> clicks() const;
+    /// The buttons that perform a shell action (`ShellApp` does them over the game); not Guide to
+    /// the game, which the virtual pad sends.
+    [[nodiscard]] std::map<gamepad::Button, Action> actions() const;
     /// The sticks set here, to the mouse or to themselves over what a layer under it sets.
     [[nodiscard]] const std::map<gamepad::Stick, StickOutput>& sticks() const noexcept {
         return sticks_;

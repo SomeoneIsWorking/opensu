@@ -1,8 +1,8 @@
 // mapping_choices — what a mapping picker offers, in Steam Input's tabs: Controller buttons,
 // Keyboard keys, Frequent shortcuts (key combinations games use), Mouse (the mouse's buttons, and
-// the gyro as the mouse while the button is held) and System functions (the shell actions a chord
-// performs). A button's picker has the first four, since only a chord performs an action, and
-// Remove override when the level edited sets the button; a game chord's has all but Mouse, Off when
+// the gyro as the mouse while the button is held) and System functions (the shell actions a button
+// or chord performs). A button's picker has them all, and Remove override when the level edited
+// sets the button; a game chord's has all but Mouse, Off when
 // a level under it has the chord (an override that turns it off there) and Remove override when the
 // level edited sets it; a Guide chord's (the shell's own) has System functions alone and Remove,
 // since a shell chord only performs actions. The gyro mouse's speed has a picker of its own, and a

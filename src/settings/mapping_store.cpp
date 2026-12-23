@@ -64,6 +64,8 @@ json mapJson(const input::ButtonMap& map) {
             kept = json{{gyroMouseKey, json{{speedKey, gyro->speed}}}};
         } else if (const auto* click = std::get_if<input::MouseButton>(&output)) {
             kept = json{{mouseKey, std::string{input::spelling(*click)}}};
+        } else if (const auto* action = std::get_if<input::Action>(&output)) {
+            kept = json{{actionKey, std::string{input::spelling(*action)}}};
         } else {
             kept = buttonsJson(std::get<input::PadOutput>(output));
         }
@@ -114,7 +116,7 @@ class MapReader {
                 warn("button " + name +
                      (button == Button::None ? " is not a button"
                                              : " does not send a list of buttons, a key, a mouse "
-                                               "button or the gyro mouse"));
+                                               "button, an action or the gyro mouse"));
                 continue;
             }
             keep(map.setButton(button, *sends), "button " + name);
@@ -146,6 +148,12 @@ class MapReader {
                     mouse->is_string() ? input::mouseButtonNamed(mouse->get<std::string>())
                                        : std::nullopt;
                 return click ? std::optional<input::ButtonOutput>{*click} : std::nullopt;
+            }
+            if (const auto action = value.find(actionKey); action != value.end()) {
+                const std::optional<input::Action> performs =
+                    action->is_string() ? input::actionOf(action->get<std::string>())
+                                        : std::nullopt;
+                return performs ? std::optional<input::ButtonOutput>{*performs} : std::nullopt;
             }
             return combo(value);
         }

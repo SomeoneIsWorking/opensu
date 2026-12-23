@@ -334,6 +334,12 @@ target_link_libraries(opening_splash_test PRIVATE opensu::app)
 opensu_warnings(opening_splash_test)
 add_test(NAME opening_splash COMMAND opening_splash_test)
 
+add_executable(screenshots_test screenshots_test.cpp)
+target_link_libraries(screenshots_test PRIVATE opensu::app)
+opensu_warnings(screenshots_test)
+target_compile_definitions(screenshots_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME screenshots COMMAND screenshots_test)
+
 add_executable(screen_off_test screen_off_test.cpp)
 target_link_libraries(screen_off_test PRIVATE opensu::app)
 opensu_warnings(screen_off_test)

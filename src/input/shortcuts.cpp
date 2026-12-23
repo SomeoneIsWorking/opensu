@@ -52,6 +52,12 @@ constexpr std::array<ActionInfo, allActions.size()> infos{{
     {Action::GuideToGame, "guideToGame", "Guide to the game", Button::None, true, true},
     {Action::DisconnectController, "disconnectController", "Disconnect controller", Button::None,
      true, true},
+    {Action::BrightnessUp, "brightnessUp", "Brightness up", Button::None, true, true},
+    {Action::BrightnessDown, "brightnessDown", "Brightness down", Button::None, true, true},
+    {Action::ScreenOff, "screenOff", "Screen off", Button::None, true, true},
+    {Action::NowPlaying, "nowPlaying", "Now playing", Button::None, true, true},
+    {Action::GameSettings, "gameSettings", "Game settings", Button::None, true, true},
+    {Action::Screenshot, "screenshot", "Screenshot", Button::None, true, true},
 }};
 
 static_assert(std::ranges::all_of(allActions,

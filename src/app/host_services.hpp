@@ -25,6 +25,7 @@
 #include "host/power.hpp"
 #include "host/power_profiles.hpp"
 #include "host/root_helper.hpp"
+#include "host/runner.hpp"
 #include "host/screens.hpp"
 #include "host/session_mode.hpp"
 #include "host/sleep_block.hpp"
@@ -37,6 +38,8 @@ inline constexpr std::string_view hiddenRunRefusal = "changes are off in a hidde
 
 struct HostServices {
     std::unique_ptr<host::Power> power;
+    /// Starts the system's own programs; empty off Linux and in services made `over` fakes.
+    host::Spawner spawn;
     /// Installing session mode and switching between it and the desktop.
     std::unique_ptr<host::SessionMode> session;
     std::unique_ptr<host::Bluetooth> bluetooth;

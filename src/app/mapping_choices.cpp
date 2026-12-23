@@ -111,6 +111,9 @@ MappingChoiceValue choiceOf(const input::ButtonOutput& output) {
     if (const auto* click = std::get_if<input::MouseButton>(&output)) {
         return *click;
     }
+    if (const auto* action = std::get_if<input::Action>(&output)) {
+        return *action;
+    }
     return std::get<input::PadOutput>(output);
 }
 
@@ -197,6 +200,7 @@ MappingOffer MappingOffer::forButton(bool removable) {
         offer.add(button, mouse, 0);
     }
     offer.add(GyroChoice{}, mouse, 1);
+    offer.addActions(offer.addTab(systemTab));
     if (removable) {
         offer.add(RemoveChoice{}, ui::everyTab, removeGroup);
     }

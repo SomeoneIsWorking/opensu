@@ -83,6 +83,11 @@ bool shownNow(const ui::MappingPage& page, std::size_t i) {
     return page.picker().tabs.size() < 2 || ui::onTab(page.picker().choices[i], page.tab());
 }
 
+/// How many of the shell's actions a button or chord can do.
+std::size_t buttonActions() {
+    return static_cast<std::size_t>(std::ranges::count_if(input::allActions, input::takesPadChord));
+}
+
 /// How many choices of the picker's tab shown there are.
 std::size_t onTabShown(const ui::MappingPage& page) {
     std::size_t count = 0;
@@ -347,12 +352,12 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                rig.page.tabName() == "Controller buttons",
            "A puts up what the button can send, headed by its glyph, on what it sends now");
     expect(rig.page.picker().tabs == std::vector<std::string>{"Controller buttons", "Keyboard keys",
-                                                              "Frequent shortcuts", "Mouse"},
-           "in tabs: a button sends buttons or keys or aims with the gyro, and only a chord "
-           "performs an action");
-    expect(rig.page.picker().choices.size() == 18 + input::bindableKeys().size() +
-                                                   app::frequentShortcuts().size() +
-                                                   input::mouseButtons.size() + 1 &&
+                                                              "Frequent shortcuts", "Mouse",
+                                                              "System functions"},
+           "in tabs: a button sends buttons or keys, aims with the gyro or performs an action");
+    expect(rig.page.picker().choices.size() ==
+                   18 + input::bindableKeys().size() + app::frequentShortcuts().size() +
+                       input::mouseButtons.size() + 1 + buttonActions() &&
                onTabShown(rig.page) == 18 && reachable(rig.page) == 18,
            "a tile per pad button, Nothing and Select + Start on the first, every one reachable");
     rig.editor.act(Button::R1);
@@ -369,7 +374,11 @@ void aGameGetsItsOwnMapping(const fs::path& dir) {
                reachable(rig.page) == input::mouseButtons.size() + 1,
            "then the mouse's buttons and the gyro mouse");
     rig.editor.act(Button::R1);
-    expect(rig.page.tabName() == "Mouse", "RB stops at the last tab");
+    expect(rig.page.tabName() == "System functions" && reachable(rig.page) == buttonActions(),
+           "then what " OPENSU_DISPLAY_NAME " does itself");
+    rig.editor.act(Button::R1);
+    expect(rig.page.tabName() == "System functions", "RB stops at the last tab");
+    rig.editor.act(Button::L1);
     rig.editor.act(Button::L1);
     rig.editor.act(Button::L1);
     rig.editor.act(Button::L1);
@@ -1090,6 +1099,17 @@ void m1AimsWithTheGyro(const fs::path& dir) {
     expect(kept != nullptr &&
                kept->output(Button::R4) == input::ButtonOutput{input::GyroMouse{150}},
            "and on disk");
+
+    expect(rig.editor.runItem("button.r4") && rig.panelRow("global:gyro").value == "150%",
+           "the speed is among the button's own bindings");
+    expect(rig.editor.runItem("global:gyro") && rig.page.state() == "picking" &&
+               rig.current() == "150%",
+           "and is picked from there");
+    rig.choose("200%");
+    expect(rig.row("button.r4").value == "Gyro mouse, 200%", "for that level");
+    static_cast<void>(rig.editor.runItem("global:gyro"));
+    rig.choose("150%");
+    rig.editor.act(Button::B);
 
     rig.focus("button.l4");
     rig.editor.act(Button::A);

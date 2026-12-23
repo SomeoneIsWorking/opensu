@@ -106,7 +106,7 @@ class MappingEditor {
     /// Opens the page on the Guide chords, the shell's own.
     void openGuideChords();
     /// Acts on the item `id` as A on it does: its picker, or a button's bindings panel; a row of
-    /// the focused button's panel (`<kind>:button.up`, `<kind>:stick.left`,
+    /// the focused button's panel (`<kind>:button.up`, `<kind>:stick.left`, `<kind>:gyro`,
     /// `<kind>:chord.start.up`, `<kind>:withChord`, `kind` being global, system, emulator or game)
     /// acts at that level. False when the page is closed or has no such item or row.
     bool runItem(std::string_view id);
@@ -209,6 +209,8 @@ class MappingEditor {
     void runGuideChordItem(const ui::MappingItem& item);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
+    /// Puts up the gyro mouse's speeds.
+    void pickGyroSpeed();
     /// Puts up what `stick` can do.
     void pickStick(gamepad::Stick stick);
     /// The gyro mouse's speed as the mapping shown has it: its first gyro mouse button's, else

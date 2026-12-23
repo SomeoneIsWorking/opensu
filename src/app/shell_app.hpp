@@ -160,6 +160,7 @@
 #include "save_sharing.hpp"
 #include "screen_off.hpp"
 #include "screen_sound.hpp"
+#include "screenshots.hpp"
 #include "search_controller.hpp"
 #include "secrets/secret.hpp"
 #include "self_update.hpp"
@@ -484,6 +485,8 @@ class ShellApp final {
     /// Once a frame after the pads: the pads as the mouse of the game in front (`PadMouse`), while
     /// the game has the controls.
     void followPadMouse();
+    /// Whether the game in front, here or remote, has the controls, no menu over it.
+    [[nodiscard]] bool gameHasControls();
     /// Draws the pad's pointer over the stage's picture: the browser's, else the game's mouse.
     void showPadPointer();
     /// The mapping `game` plays with on this device: what would be the mouse is itself where a
@@ -759,6 +762,8 @@ class ShellApp final {
                            return openGameMouse(gameDisplay_);
                        }};
     std::string padMouseGame_;
+    /// The buttons its mapping gives an action of openSU's.
+    std::map<gamepad::Button, input::Action> gameActions_;
     /// Whether that game is a host's, streamed here.
     bool padMouseRemote_{false};
     /// Which games play with the mouse preset over their mapping.
@@ -1384,6 +1389,10 @@ class ShellApp final {
                                        return launches_.freeze(id, frozen);
                                    }}};
     BrightnessControl brightness_{host_.backlight.get()};
+    Screenshots screenshots_{host_.spawn, environment_.insideGamescope, screenshotFolder(),
+                             [this](const std::string& text, bool isError) {
+                                 shell_.setToast(text, isError);
+                             }};
     /// The night light the player chose, shown by openSU's Gamescope when openSU is the
     /// login session; on a desktop the desktop's own warms the shell's window.
     NightLight nightLight_{openDesktopNight(environment_.xdgConfigHome),
@@ -1397,46 +1406,68 @@ class ShellApp final {
         retro_.relay(route, body);
     }};
     /// Where keys, pad chords and the game-time watcher come out as the shell's buttons.
-    ShortcutRouter router_{shell_.shortcuts(), shell_.chords(), volume_, retro_,
-                           ShortcutRouter::Hooks{.quickMenu =
-                                                     [this] {
-                                                         toggleQuickSettings();
-                                                     },
-                                                 .gameRunning =
-                                                     [this] {
-                                                         return shell_.inGame();
-                                                     },
-                                                 .closeGame =
-                                                     [this] {
-                                                         closeRunningGame();
-                                                     },
-                                                 .openDevices =
-                                                     [this] {
-                                                         closePages();
-                                                         devicesScreen_.open();
-                                                     },
-                                                 .goHome =
-                                                     [this] {
-                                                         closePages();
-                                                         clickSection(library::Tab{});
-                                                     },
-                                                 .openDownloads =
-                                                     [this] {
-                                                         openDownloads();
-                                                     },
-                                                 .openKeyboard =
-                                                     [this] {
-                                                         openGameKeyboard();
-                                                     },
-                                                 .disconnectPad =
-                                                     [this](const std::string& source) {
-                                                         return devicesScreen_.disconnectPad(
-                                                             source);
-                                                     },
-                                                 .say =
-                                                     [this](const std::string& text, bool isError) {
-                                                         shell_.setToast(text, isError);
-                                                     }}};
+    ShortcutRouter router_{
+        shell_.shortcuts(), shell_.chords(), volume_, retro_,
+        ShortcutRouter::Hooks{.quickMenu =
+                                  [this] {
+                                      toggleQuickSettings();
+                                  },
+                              .gameRunning =
+                                  [this] {
+                                      return shell_.inGame();
+                                  },
+                              .closeGame =
+                                  [this] {
+                                      closeRunningGame();
+                                  },
+                              .openDevices =
+                                  [this] {
+                                      closePages();
+                                      devicesScreen_.open();
+                                  },
+                              .goHome =
+                                  [this] {
+                                      closePages();
+                                      clickSection(library::Tab{});
+                                  },
+                              .openDownloads =
+                                  [this] {
+                                      openDownloads();
+                                  },
+                              .openKeyboard =
+                                  [this] {
+                                      openGameKeyboard();
+                                  },
+                              .stepBrightness =
+                                  [this](int steps) {
+                                      return brightness_.step(steps * brightnessStep);
+                                  },
+                              .screenOff =
+                                  [this] {
+                                      turnScreenOff();
+                                  },
+                              .openNowPlaying =
+                                  [this] {
+                                      openNowPlaying();
+                                  },
+                              .openGameSettings =
+                                  [this] {
+                                      closePages();
+                                      guideMenu_.close();
+                                      openPlayingSettings();
+                                  },
+                              .takeScreenshot =
+                                  [this] {
+                                      screenshots_.take(std::chrono::steady_clock::now());
+                                  },
+                              .disconnectPad =
+                                  [this](const std::string& source) {
+                                      return devicesScreen_.disconnectPad(source);
+                                  },
+                              .say =
+                                  [this](const std::string& text, bool isError) {
+                                      shell_.setToast(text, isError);
+                                  }}};
     /// The Settings screen's Shortcuts page.
     ShortcutSettings shortcutSettings_{shortcutEditor_, shell_.shortcuts()};
     /// Chooses the folders the Settings screen asks for.
@@ -2620,13 +2651,7 @@ class ShellApp final {
                 },
             .openGameSettings =
                 [this] {
-                    library::Game game = gamePlaying();
-                    openGameSettings(game,
-                                     EditorRows{[this, game] {
-                                                    return details_.settingsRowsOf(game);
-                                                },
-                                                &details_},
-                                     EditorLook::Panel);
+                    openPlayingSettings();
                 },
             .openKeyboard =
                 [this] {
@@ -2640,9 +2665,7 @@ class ShellApp final {
                 },
             .screenOff =
                 [this] {
-                    if (!screenOff_.turnOff(std::chrono::steady_clock::now())) {
-                        shell_.setToast("The screen couldn't be turned off.", true);
-                    }
+                    turnScreenOff();
                 },
             .installSession =
                 [this] {

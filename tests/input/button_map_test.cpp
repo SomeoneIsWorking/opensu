@@ -157,6 +157,22 @@ void aStickCanBeTheMouse() {
            "without the mouse, stick and button are themselves and the gyro mouse stays");
 }
 
+void aButtonDoesAnAction() {
+    ButtonMap map;
+    expect(map.setButton(Button::R4, Action::QuickMenu).empty() &&
+               map.setButton(Button::L4, Action::GuideToGame).empty() &&
+               describe(map.output(Button::R4)) == "Quick settings",
+           "a button can do an action, named for it");
+    expect(!map.setButton(Button::R5, Action::Confirm).empty(),
+           "but none that is a button of the shell's own");
+    expect(map.actions() == std::map<Button, Action>{{Button::R4, Action::QuickMenu}},
+           "the shell does the action over the game");
+    const opensu::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
+    expect(forward.outputOf(Button::R4).empty() &&
+               forward.outputOf(Button::L4) == PadOutput{Button::Guide},
+           "the game gets nothing from it, and Guide from Guide to the game");
+}
+
 void thePadsGetButtonsAndPadChords() {
     Shortcuts shell;
     ButtonMap map = sending(Button::A, {Button::B});
@@ -277,6 +293,7 @@ int main() try {
     aButtonOrChordCanSendAKey();
     aButtonCanMakeTheGyroTheMouse();
     aStickCanBeTheMouse();
+    aButtonDoesAnAction();
     thePadsGetButtonsAndPadChords();
     theNearestScopeApplies();
     steamInputTakesTheGame();

@@ -3,6 +3,7 @@ id: 332
 title: Disconnect a controller from Quick Settings and a Guide chord
 status: in-progress
 created: 2026-12-16
+updated: 2026-12-23
 ---
 
 # Disconnect a controller from Quick Settings and a Guide chord
@@ -55,3 +56,11 @@ menu entry, the Guide menu and Quick settings entries exposed by id from their o
 store and shortcut settings file to keep it, and the two pickers replaced by one screen: a change
 across `src/input`, the mapping editor, the shortcut settings and both menus, larger than this
 pass.
+
+## More actions (2026-12-23)
+
+Brightness up and down, Screen off, Now playing, Game settings and Screenshot joined
+`input::Action`, on chords, keys and mapped buttons alike.
+
+Left: one picker with one list for chords and buttons, and the Guide menu's and Quick settings' own
+rows in it.

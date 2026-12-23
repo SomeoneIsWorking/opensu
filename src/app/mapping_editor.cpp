@@ -81,6 +81,9 @@ std::string doing(const input::ButtonOutput& output) {
     if (const auto* click = std::get_if<input::MouseButton>(&output)) {
         return "presses the mouse's " + std::string{input::spelling(*click)} + " button";
     }
+    if (std::holds_alternative<input::Action>(output)) {
+        return "does " + input::describe(output);
+    }
     return "sends " + input::describe(output);
 }
 
@@ -279,7 +282,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
         ui::MappingItem speed;
         speed.id = gyroRow;
         speed.trailing = true;
-        speed.label = "Gyro mouse speed";
+        speed.label = speedTab;
         speed.value = std::to_string(gyroSpeed()) + "%";
         speed.source =
             mapped ? "How far the mouse moves for each turn of the controller" + gyroCaveat()
@@ -402,6 +405,13 @@ std::vector<ui::MappingItem> MappingEditor::panelRows(Button button) const {
         binding.own = sets;
         binding.origin = originOf(sets, false, scopes_.sourceOf(under, button));
         rows.push_back(std::move(binding));
+        if (const auto* gyro = std::get_if<input::GyroMouse>(&output)) {
+            ui::MappingItem speed;
+            speed.id = mark + std::string{gyroRow};
+            speed.label = speedTab;
+            speed.value = std::to_string(gyro->speed) + "%";
+            rows.push_back(std::move(speed));
+        }
 
         if (const std::optional<gamepad::Stick> stick = stickOf(button)) {
             const input::StickOutput mouse = map.stick(*stick);
@@ -591,10 +601,7 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
     } else if (item.id == gyroRow) {
         // The speed is set at the most specific level, over every one under it.
         target_.edited = 0;
-        picking_ = Speed{};
-        MappingOffer offer = MappingOffer::forGyroSpeed();
-        ui::MappingPick offered = offer.pick({}, std::string{speedTab}, SpeedChoice{gyroSpeed()});
-        pick(std::move(offer), std::move(offered));
+        pickGyroSpeed();
     } else if (item.id.starts_with(buttonRow)) {
         page_.openPanel();
     }
@@ -628,6 +635,8 @@ void MappingEditor::runPanelRow() {
                      hooks_.levelName(edited()));
     } else if (what.starts_with(buttonRow)) {
         pickButton(button->button);
+    } else if (what == gyroRow) {
+        pickGyroSpeed();
     } else if (const std::optional<gamepad::Stick> stick =
                    what.starts_with(stickRow) ? gamepad::stickNamed(what.substr(stickRow.size()))
                                               : std::nullopt) {
@@ -699,6 +708,13 @@ void MappingEditor::pickButton(Button button) {
     ui::MappingPick offered =
         offer.pick({std::string{input::glyphOf(button, back_)}},
                    std::string{gamepad::spokenName(button)}, choiceOf(shown().output(button)));
+    pick(std::move(offer), std::move(offered));
+}
+
+void MappingEditor::pickGyroSpeed() {
+    picking_ = Speed{};
+    MappingOffer offer = MappingOffer::forGyroSpeed();
+    ui::MappingPick offered = offer.pick({}, std::string{speedTab}, SpeedChoice{gyroSpeed()});
     pick(std::move(offer), std::move(offered));
 }
 
@@ -792,7 +808,10 @@ void MappingEditor::choose() {
             if (const auto* click = std::get_if<input::MouseButton>(&*choice)) {
                 return map.setButton(*button, *click);
             }
-            return "a button sends buttons or keys, or is the mouse's";
+            if (const auto* action = std::get_if<input::Action>(&*choice)) {
+                return map.setButton(*button, *action);
+            }
+            return "a button sends buttons or keys, is the mouse's or does an action";
         });
     } else if (const auto* stick = std::get_if<gamepad::Stick>(&picking_);
                choice && stick != nullptr) {

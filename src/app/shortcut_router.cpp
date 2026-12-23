@@ -55,6 +55,26 @@ void ShortcutRouter::perform(input::Action action, const std::string& source) {
     case Action::Keyboard:
         onGame(hooks_.openKeyboard);
         break;
+    case Action::BrightnessUp:
+    case Action::BrightnessDown:
+        if (const std::string refused =
+                hooks_.stepBrightness(action == Action::BrightnessUp ? 1 : -1);
+            !refused.empty()) {
+            hooks_.say(refused, true);
+        }
+        break;
+    case Action::ScreenOff:
+        hooks_.screenOff();
+        break;
+    case Action::NowPlaying:
+        onGame(hooks_.openNowPlaying);
+        break;
+    case Action::GameSettings:
+        onGame(hooks_.openGameSettings);
+        break;
+    case Action::Screenshot:
+        hooks_.takeScreenshot();
+        break;
     case Action::DisconnectController:
         if (source.empty()) {
             hooks_.say("Use this on the controller you want to disconnect.", false);

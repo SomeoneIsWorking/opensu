@@ -172,6 +172,7 @@ on the same rule.
 | `src/app/edge_touch.*` | Whose a touch is while a game has the controls: one that goes down in the left edge's band (`ui::EdgeGuideChrome::band`) is the shell's until it lifts, so the edge swipe and its Guide button reach the shell over a game on the stage or a remote one |
 | `src/app/shortcut_settings.*` | Settings › Controls › Shortcuts: one row per action with its keys (those that also work over a game marked), each action's page of them (remove, add by pressing, restore), restore the shipped ones |
 | `src/app/shortcut_router.*` | Keys, pad events and game keys onto shell events and actions through `Shortcuts`; every action that is not a button is done here (Quick settings, volume, quit, and the game actions, with a toast when no game runs) |
+| `src/app/screenshots.*` | The Screenshot action: Gamescope's picture of the whole screen into Pictures/openSU, told once the file is there (`Screenshots::take`, `service`) |
 | `src/app/shell_frame.*` | The drawn shell's pixels (`renderShell`), for the control channel's frame and `--render`; icons the draw asked for are waited for and the frame drawn again |
 | `src/app/frame_timing.*` | How long the loop's frames take, start to start, and the longest of the last second (`/state` `worstFrameUs`) |
 | `src/app/launch_request.hpp` | What a launch is asked with beside its game: the environment added to its own, the profile it plays as and who it is for (`LaunchAudience`: the player here or a remote play guest), kept whole by a launch held for saves or a download |

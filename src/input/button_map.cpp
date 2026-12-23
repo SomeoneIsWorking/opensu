@@ -52,6 +52,12 @@ std::string refusal(MouseButton /*button*/) {
     return {};
 }
 
+/// Why `action` cannot be on a button, or empty.
+std::string refusal(Action action) {
+    return takesPadChord(action) ? std::string{}
+                                 : std::string{label(action)} + " cannot be on a button";
+}
+
 /// Why `output` cannot be sent, or empty.
 std::string refusal(const PadOutput& output) {
     for (const Button button : output) {
@@ -135,6 +141,9 @@ std::string describe(const ButtonOutput& output) {
     if (const auto* click = std::get_if<MouseButton>(&output)) {
         return describe(*click);
     }
+    if (const auto* action = std::get_if<Action>(&output)) {
+        return std::string{label(*action)};
+    }
     return describe(std::get<PadOutput>(output));
 }
 
@@ -176,6 +185,17 @@ std::map<Button, MouseButton> ButtonMap::clicks() const {
         }
     }
     return clicks;
+}
+
+std::map<Button, Action> ButtonMap::actions() const {
+    std::map<Button, Action> actions;
+    for (const auto& [button, output] : buttons_) {
+        if (const auto* action = std::get_if<Action>(&output);
+            action != nullptr && *action != Action::GuideToGame) {
+            actions.emplace(button, *action);
+        }
+    }
+    return actions;
 }
 
 StickOutput ButtonMap::stick(gamepad::Stick stick) const {
@@ -317,6 +337,9 @@ gamepad::ForwardMap forwardMap(const ButtonMap& map, const Shortcuts& shell) {
         } else if (std::holds_alternative<GyroMouse>(output) ||
                    std::holds_alternative<MouseButton>(output)) {
             forward.buttons[button] = {};
+        } else if (const auto* action = std::get_if<Action>(&output)) {
+            forward.buttons[button] =
+                *action == Action::GuideToGame ? PadOutput{Button::Guide} : PadOutput{};
         } else {
             forward.buttons[button] = std::get<PadOutput>(output);
         }

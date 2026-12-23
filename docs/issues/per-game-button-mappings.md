@@ -3,7 +3,7 @@ id: 9
 title: Custom button mappings per game and per emulator, with chords
 status: open
 created: 2026-10-14
-updated: 2026-12-08
+updated: 2026-12-23
 ---
 
 # Custom button mappings per game and per emulator, with chords
@@ -178,3 +178,9 @@ or a virtual pad that carries motion.
 - Gyro in Cemu, Dolphin or Eden with the pad held (the motion node above).
 - A Start tap in a game that polls.
 - Doubled input from SDL's HIDAPI drivers reading hidraw in an emulator.
+
+## A button does an action of openSU's (2026-12-23)
+
+A single button can now carry a shell action: `ButtonMap::actions`, kept by `mapping_store`, offered
+in the picker's System functions tab and performed by the shell while the game has the controls
+(`ShellApp::handleEvents`, `ShortcutRouter::actFrom`). The game does not get that press.

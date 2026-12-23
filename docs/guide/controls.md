@@ -279,9 +279,11 @@ None drops them. The pick is kept in `settings.json` (`shortcuts.chordButton`). 
 button by default, except on a ROG Ally, whose Guide reports a press and no hold: there it has none
 until one is picked, and Guide is a plain tap. Each chip on the controller is the held button and
 that one, with what the chord does beside it ("Nothing" when unbound);
-A on it puts up the picker on System functions: Quick settings, the volume, Close game, Save
-state, Load state, Reset game, Devices, Home, Downloads, Keyboard and Guide to the game, with
-Remove when the chord is set. Hold, on the strip under the controller, picks another button to
+A on it puts up the picker on System functions: Quick settings, the volume, the brightness, Screen
+off, Close game, Save state, Load state, Reset game, Game settings, Now playing, Screenshot (saved
+in Pictures/openSU), Devices, Home, Downloads, Keyboard and Guide to the game, with Remove when the
+chord is set. A single button of a game's mapping can do any of these too; the game then does not
+get that button. Hold, on the strip under the controller, picks another button to
 hold, and the chips then show the chords on that one; chords held on other buttons are on the
 strip, and + Add chord takes one by pressing it (hold any button and press another). An action can
 have several chords; Restore default chords puts the shipped ones back. A chord's buttons never
@@ -312,7 +314,8 @@ and makes the chord with the button at that level. The strip under the board has
 gyro mouse's speed and a Clear for each level that sets anything. The card draws the controller's
 glyphs, whatever was used last. A panel row puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
 mapping can press), Frequent shortcuts (Esc, Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter and
-Ctrl+C, V, X, Z, Y, A and S) and, for a chord, System functions (the Guide chords' actions). LB
+Ctrl+C, V, X, Z, Y, A and S) and System functions (the Guide chords' actions, on a button
+alone while the game has the controls). LB
 and RB step the tabs. A tab longer than the popover shows a scroll bar beside its tiles and cuts its
 last line in half, and scrolls as the focus moves down. A single button cannot do a system
 function; give it to a chord. A controller's back

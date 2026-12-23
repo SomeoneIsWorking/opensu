@@ -3,6 +3,7 @@ id: 195
 title: The mapping picker in tabs, and Guide chords on the same system
 status: in-progress
 created: 2026-12-03
+updated: 2026-12-23
 ---
 
 # The mapping picker in tabs, and Guide chords on the same system
@@ -80,3 +81,9 @@ Not built, and why:
   with more choices visible at once.
 - (2026-12-08) A picker over the card has the backdrop under it, over the card, as the topmost
   modal; its header reads "Mapping for <input>".
+
+## The two gaps closed (2026-12-23)
+
+Screenshot is an action (`app::Screenshots`: Gamescope's picture of the whole screen, into
+Pictures/openSU), and a button's picker has the System functions tab, both listed above as not
+built. Still so: the Guide menu itself and keys or pad buttons on a Guide chord.

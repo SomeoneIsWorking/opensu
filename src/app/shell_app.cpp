@@ -888,7 +888,17 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
     }
     const std::vector<gamepad::Event> events = router_.fromPad(incoming);
     const bool remote = remoteHasControls();
+    const bool playing = !gameActions_.empty() && gameHasControls();
     for (const gamepad::Event& event : events) {
+        // A button the game's mapping gives an action of openSU's.
+        if (playing && event.kind == gamepad::Event::Kind::Button && !event.stick) {
+            if (const auto action = gameActions_.find(event.button); action != gameActions_.end()) {
+                if (event.pressed) {
+                    router_.actFrom(event.source, action->second);
+                }
+                continue;
+            }
+        }
         // A handheld's quick settings button, in every screen and game.
         if (event.kind == gamepad::Event::Kind::Button &&
             event.button == gamepad::Button::QuickMenu) {
@@ -2178,6 +2188,8 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
     }
     devicesScreen_.tick(now);
     padCalibration_.service(now);
+    gyroCalibration_.service(now);
+    screenshots_.service(now);
 }
 
 void ShellApp::setHidden(const library::Game& game, bool hidden) {
@@ -2890,6 +2902,14 @@ void ShellApp::sendStageInput() {
     }
 }
 
+bool ShellApp::gameHasControls() {
+    if (remotePlay_.streaming()) {
+        return remoteHasControls();
+    }
+    return shell_.inGame() && !guideMenu_.isOpen() && !menusBlocked() &&
+           !shell_.screens().navigator().active();
+}
+
 void ShellApp::followPadMouse() {
     // Taken every frame, so a hold starts from the turn since its own press.
     PadMouse::Pads pads{.turns = pads_->takeTurns(), .axes = {}};
@@ -2897,13 +2917,16 @@ void ShellApp::followPadMouse() {
     if ((!launches_.running() && !remote) || remote != padMouseRemote_) {
         padMouseGame_.clear();
         padMouse_.end();
+        gameActions_.clear();
         padMouseRemote_ = remote;
         return;
     }
     const library::Game& front = gamePlaying();
     if (front.id != padMouseGame_) {
         padMouseGame_ = front.id;
-        padMouse_.play(playedMap(front));
+        const input::ButtonMap map = playedMap(front);
+        padMouse_.play(map);
+        gameActions_ = map.actions();
         if (remote) {
             remotePlay_.playWith(remoteMap(front));
         }
@@ -2911,9 +2934,7 @@ void ShellApp::followPadMouse() {
     if (!padMouse_.bound() || (!remote && !movesGameMouse(hostsGames_))) {
         return;
     }
-    const bool controls = remote ? remoteHasControls()
-                                 : shell_.inGame() && !guideMenu_.isOpen() && !menusBlocked() &&
-                                       !shell_.screens().navigator().active();
+    const bool controls = gameHasControls();
     pads.axes = pads_->axes();
     gpu2d::PixelSize picture = window_->size();
     if (remote) {

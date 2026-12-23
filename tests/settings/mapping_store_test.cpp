@@ -95,6 +95,21 @@ void aGyroMouseReadsBack(const fs::path& dir) {
            "a gyro mouse without a speed is at 100%, a damaged or out of range one left out");
 }
 
+void aButtonsActionReadsBack(const fs::path& dir) {
+    const MappingStore store{dir / "action" / "mappings.json"};
+    write(store.file(), R"({
+        "global": {"buttons": {"r4": {"action": "quickMenu"}, "l4": {"action": "nonsense"},
+                               "r5": {"action": "confirm"}}}
+    })");
+    const MappingScopes loaded = store.load();
+    const ButtonMap* global = loaded.at(Layer{});
+    expect(global != nullptr && global->buttons().size() == 1 &&
+               global->actions() == std::map<Button, Action>{{Button::R4, Action::QuickMenu}},
+           "a button's action is read; none, or one a chord cannot do, is left out");
+    std::string error;
+    expect(store.save(loaded, error) && store.load() == loaded, "and is written as it was");
+}
+
 void damagedMiceAreLeftOut(const fs::path& dir) {
     const MappingStore store{dir / "mouse" / "mappings.json"};
     write(store.file(), R"({
@@ -171,6 +186,7 @@ int main() try {
         roundTrip(scratch.path());
         damage(scratch.path());
         aGyroMouseReadsBack(scratch.path());
+        aButtonsActionReadsBack(scratch.path());
         damagedMiceAreLeftOut(scratch.path());
         aFailedSaveKeepsTheOldFile(scratch.path());
         std::printf("mapping_store: all checks passed\n");

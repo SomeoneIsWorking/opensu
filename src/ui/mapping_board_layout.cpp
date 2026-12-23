@@ -207,7 +207,8 @@ float chordWindowRight(const std::vector<MappingItem>& items,
 
 float tileWidth(const MappingChoice& choice) noexcept {
     if (choice.glyphs.empty()) {
-        if (choice.label.size() <= shortWord) {
+        // A percent sign is wider than a letter.
+        if (choice.label.size() <= shortWord && !choice.label.ends_with('%')) {
             return glyphTileDp;
         }
         return choice.wide ? 2.0f * textTileDp + tileGapDp : textTileDp;
