@@ -18,11 +18,9 @@ CORE = "mgba_libretro"
 
 
 def release_key(repo: Path) -> str:
-    """A short hash of the catalog's pinned release of mGBA (built-in)."""
-    catalog = json.loads((repo / "assets" / "emulators.json").read_text())
-    entries = catalog["emulators"] if isinstance(catalog, dict) else catalog
-    entry = next(each for each in entries if each.get("id") == ENTRY)
-    text = json.dumps(entry["release"], sort_keys=True)
+    """A short hash of the pinned release of mGBA (built-in)."""
+    sources = json.loads((repo / "assets" / "emulator_sources.json").read_text())["sources"]
+    text = json.dumps(sources[ENTRY], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 

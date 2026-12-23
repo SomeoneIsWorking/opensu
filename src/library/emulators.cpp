@@ -320,9 +320,20 @@ EmulatorSearch EmulatorSearch::standard(const fs::path& home, const fs::path& da
 }
 
 EmulatorSetup EmulatorSetup::standard(const config::Config& config, bool hidden, bool standalone) {
-    EmulatorCatalog catalog =
-        EmulatorCatalog::shipped(config.assetsDir, config.home, config.sessionXdgConfigHome);
     const bool runner = !config.retroRunner.empty();
+    std::optional<SourceFeed> feed;
+    if (runner) {
+        feed.emplace(SourceFeed::Places{.shipped = config.assetsDir / sourcesFile,
+                                        .kept = config.dataDir / "emulator-sources",
+                                        .address = config.emulatorSources.empty()
+                                                       ? std::string{sourceFeed}
+                                                       : config.emulatorSources});
+    }
+    std::function<EmulatorCatalog()> read = [feed, assets = config.assetsDir, home = config.home,
+                                             xdg = config.sessionXdgConfigHome] {
+        return EmulatorCatalog::shipped(assets, home, xdg, feed ? &*feed : nullptr);
+    };
+    EmulatorCatalog catalog = read();
     return EmulatorSetup{
         .catalog = runner ? std::move(catalog) : catalog.installedByPlayerOnly(),
         .search = EmulatorSearch::standard(config.home, config.dataDir, config.executablePath,
@@ -336,6 +347,8 @@ EmulatorSetup EmulatorSetup::standard(const config::Config& config, bool hidden,
         .presets =
             runner ? VisualPresets::shipped(config.assetsDir, config.dataDir) : VisualPresets{},
         .wiiControls = WiiControls::shipped(config.assetsDir),
+        .feed = std::move(feed),
+        .rereadCatalog = std::move(read),
         .standalone = standalone};
 }
 

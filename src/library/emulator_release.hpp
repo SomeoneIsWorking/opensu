@@ -45,6 +45,11 @@ class EmulatorRelease {
     /// Listings kept under `<cacheDir>/release-listings`; an empty `cacheDir` keeps none.
     EmulatorRelease(const net::WebClient& web, const std::filesystem::path& cacheDir);
 
+    /// The listings, for others that change as rarely.
+    [[nodiscard]] const net::KeptListings& listings() const noexcept {
+        return listings_;
+    }
+
     /// The latest release's asset for `source`, its listing asked for again only when changed.
     [[nodiscard]] net::Result<ReleaseAsset> latest(const std::stop_token& stop,
                                                    const ReleaseSource& source) const;

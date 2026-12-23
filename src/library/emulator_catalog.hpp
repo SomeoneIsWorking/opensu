@@ -1,4 +1,5 @@
-// emulator_catalog — the emulators openSU knows, read from the shipped `emulators.json`:
+// emulator_catalog — the emulators openSU knows, read from the shipped `emulators.json`, their
+// releases from `emulator_sources` (the shipped sources, or the feed's newer ones):
 // which systems each runs, how it is found and started on this machine, where it keeps its
 // settings, where it keeps games' saves, and, for one that publishes an official AppImage, where
 // its releases are. An Android launcher names the app's activity, started by an intent. A built-in
@@ -14,6 +15,7 @@
 
 #include "core_bios.hpp"
 #include "core_target.hpp"
+#include "emulator_sources.hpp"
 
 namespace opensu::library::roms {
 
@@ -215,17 +217,25 @@ class EmulatorCatalog {
 
     /// The catalog in `json` for the core build `build` (which of a core release's assets it
     /// takes), with `~` in a config path meaning `home` and `xdgConfigHome` the session's
-    /// `$XDG_CONFIG_HOME`, empty when unset. Nothing, with `error` naming the entry and field,
-    /// when it is malformed.
+    /// `$XDG_CONFIG_HOME`, empty when unset. An entry `sources` names (`EmulatorSources::text`)
+    /// takes its `"release"` from there, `null` for none; one it names that is not in `json` is
+    /// left out. Nothing, with `error` naming the entry and field, when it is malformed.
     [[nodiscard]] static std::optional<EmulatorCatalog>
     parse(std::string_view json, const std::filesystem::path& home, std::string& error,
           std::string_view build = coreTarget.build,
-          const std::filesystem::path& xdgConfigHome = {});
+          const std::filesystem::path& xdgConfigHome = {}, std::string_view sources = {});
 
-    /// The catalog shipped in `assetsDir`; empty, with the reason logged, when it cannot be read.
+    /// The catalog shipped in `assetsDir`, its releases the newest `feed` has kept, or the shipped
+    /// ones without a feed or when this openSU cannot read those; empty, with the reason logged,
+    /// when it cannot be read.
     [[nodiscard]] static EmulatorCatalog shipped(const std::filesystem::path& assetsDir,
                                                  const std::filesystem::path& home,
-                                                 const std::filesystem::path& xdgConfigHome = {});
+                                                 const std::filesystem::path& xdgConfigHome = {},
+                                                 const SourceFeed* feed = nullptr);
+    /// The revision of the sources its releases are from.
+    [[nodiscard]] std::uint64_t sourcesRevision() const noexcept {
+        return sourcesRevision_;
+    }
 
     [[nodiscard]] const std::vector<EmulatorEntry>& entries() const noexcept {
         return entries_;
@@ -246,6 +256,7 @@ class EmulatorCatalog {
 
   private:
     std::vector<EmulatorEntry> entries_;
+    std::uint64_t sourcesRevision_{0};
 };
 
 /// Where the Flatpak `appId` keeps what a host install keeps at `path`: `~/.config` and

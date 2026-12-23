@@ -313,6 +313,32 @@ void checkCore(const json& object, const std::string& core, const std::string& w
     }
 }
 
+/// Puts each release of `sources` in the entry of `list` it is for.
+void takeReleases(json& list, std::string_view sources) {
+    const json root = json::parse(sources, nullptr, false);
+    const auto releases = root.is_object() ? root.find("sources") : root.end();
+    if (releases == root.end() || !releases->is_object()) {
+        throw Malformed{"no \"sources\" by emulator"};
+    }
+    for (json& entry : list) {
+        if (!entry.is_object()) {
+            continue;
+        }
+        const auto id = entry.find("id");
+        const auto found = id != entry.end() && id->is_string()
+                               ? releases->find(id->get_ref<const std::string&>())
+                               : releases->end();
+        if (found == releases->end()) {
+            continue;
+        }
+        if (found->is_null()) {
+            entry.erase("release");
+        } else {
+            entry["release"] = *found;
+        }
+    }
+}
+
 EmulatorEntry entryOf(const json& object, const fs::path& home, std::string_view build,
                       const fs::path& xdgConfigHome, std::size_t index) {
     std::string where = "emulator " + std::to_string(index);
@@ -461,8 +487,9 @@ bool EmulatorEntry::serves(std::string_view system) const {
 
 std::optional<EmulatorCatalog> EmulatorCatalog::parse(std::string_view text, const fs::path& home,
                                                       std::string& error, std::string_view build,
-                                                      const fs::path& xdgConfigHome) {
-    const json root = json::parse(text, nullptr, false);
+                                                      const fs::path& xdgConfigHome,
+                                                      std::string_view sources) {
+    json root = json::parse(text, nullptr, false);
     if (root.is_discarded() || !root.is_object()) {
         error = "not a JSON object";
         return std::nullopt;
@@ -474,6 +501,9 @@ std::optional<EmulatorCatalog> EmulatorCatalog::parse(std::string_view text, con
     }
     std::vector<EmulatorEntry> entries;
     try {
+        if (!sources.empty()) {
+            takeReleases(*list, sources);
+        }
         for (const json& object : *list) {
             EmulatorEntry entry = entryOf(object, home, build, xdgConfigHome, entries.size());
             if (std::ranges::find(entries, entry.id, &EmulatorEntry::id) != entries.end()) {
@@ -489,7 +519,7 @@ std::optional<EmulatorCatalog> EmulatorCatalog::parse(std::string_view text, con
 }
 
 EmulatorCatalog EmulatorCatalog::shipped(const fs::path& assetsDir, const fs::path& home,
-                                         const fs::path& xdgConfigHome) {
+                                         const fs::path& xdgConfigHome, const SourceFeed* feed) {
     const fs::path file = assetsDir / catalogFile;
     std::ifstream in{file, std::ios::binary};
     if (!in) {
@@ -498,8 +528,24 @@ EmulatorCatalog EmulatorCatalog::shipped(const fs::path& assetsDir, const fs::pa
     }
     const std::string body{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
     std::string error;
-    std::optional<EmulatorCatalog> catalog =
-        parse(body, home, error, coreTarget.build, xdgConfigHome);
+    const auto with = [&](const EmulatorSources& sources) {
+        std::optional<EmulatorCatalog> catalog =
+            parse(body, home, error, coreTarget.build, xdgConfigHome, sources.text);
+        if (catalog) {
+            catalog->sourcesRevision_ = sources.revision;
+        }
+        return catalog;
+    };
+    if (const std::optional<EmulatorSources> newer =
+            feed != nullptr ? feed->newer() : std::nullopt) {
+        if (std::optional<EmulatorCatalog> catalog = with(*newer)) {
+            return std::move(*catalog);
+        }
+        lucent::warn("emulators", "release sources revision {} are not for this version: {}",
+                     newer->revision, error);
+    }
+    const SourceFeed own{SourceFeed::Places{.shipped = assetsDir / sourcesFile, .kept = {}}};
+    std::optional<EmulatorCatalog> catalog = with(own.shipped());
     if (!catalog) {
         lucent::error("emulators", "{}: {}; no emulator is known", file.string(), error);
         return {};

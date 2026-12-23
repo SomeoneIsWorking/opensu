@@ -6,7 +6,9 @@
 // something, and when asked), and the news the loop hands to the screens (`service`). Nothing
 // updates unless the player asks, but for one move: a buildbot core openSU downloaded for an
 // emulator whose catalog now names a release is replaced by the release's once a check reads it
-// (`moveToReleases`).
+// (`moveToReleases`). A check reads the feed of release sources first
+// (`library::roms::SourceFeed`); newer ones are taken once nothing downloads, and the releases
+// checked again.
 #pragma once
 
 #include <chrono>
@@ -228,6 +230,11 @@ class EmulatorDownloads {
                                                 const net::WebClient::Progress& progress);
     /// Reads the latest builds; releases of standalone emulators only when `standalone`.
     void runCheck(const std::stop_token& stop, bool standalone);
+    /// Reads the feed of release sources; whether it has newer ones this openSU can read, which
+    /// `takeSources` puts in use and checks with. A failure is only logged, the ones in use hold.
+    [[nodiscard]] bool checkSources(const std::stop_token& stop);
+    /// Takes the newer sources a check kept, once no thread reads the catalog.
+    void takeSources();
     /// Reads the buildbot's listing once for every built-in emulator without a release.
     void checkCores(const std::stop_token& stop, std::vector<std::string>& failures);
     /// Fetches the info of each core openSU downloaded without one, the archive once.
@@ -271,6 +278,8 @@ class EmulatorDownloads {
     /// The loop's last look, so progress refreshes once per percent.
     std::optional<int> shownPercent_;
     bool checkChanged_{false};
+    /// A check kept newer release sources.
+    bool newerSources_{false};
     /// When the next scheduled check is due; at the first service before any.
     std::optional<Clock::time_point> nextCheck_;
     /// How long after a failed check the next is due; none after a whole one.

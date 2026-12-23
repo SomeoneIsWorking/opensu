@@ -161,9 +161,13 @@ void coreReleasePerBuild() {
                           std::ios::binary};
     const std::string body{std::istreambuf_iterator<char>{shipped},
                            std::istreambuf_iterator<char>{}};
+    const std::string sources =
+        SourceFeed{{.shipped = std::filesystem::path{OPENSU_ASSETS_DIR} / sourcesFile, .kept = {}}}
+            .shipped()
+            .text;
     for (const std::string_view build : {"android-arm64-v8a", "android-x86_64"}) {
         const std::optional<EmulatorCatalog> android =
-            EmulatorCatalog::parse(body, "/h", error, build);
+            EmulatorCatalog::parse(body, "/h", error, build, {}, sources);
         expect(android && android->find("mame2010-core") != nullptr &&
                    android->find("mame2010-core")->release.has_value(),
                "MAME 2010 comes from " OPENSU_DISPLAY_NAME "'s own build on Android");

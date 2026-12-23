@@ -1,0 +1,105 @@
+{
+  "revision": 1,
+  "sources": {
+    "cemu": {
+      "api": "https://api.github.com/repos/cemu-project/Cemu/releases/latest",
+      "asset": "^Cemu-[0-9.]+-x86_64\\.AppImage$",
+      "downloads": "https://github.com/cemu-project/Cemu/releases/download/"
+    },
+    "eden": {
+      "api": "https://git.eden-emu.dev/api/v1/repos/eden-emu/eden/releases/latest",
+      "asset": "^Eden-Linux-v[0-9.]+-amd64-clang-pgo\\.AppImage$",
+      "downloads": "https://stable.eden-emu.dev/"
+    },
+    "ryujinx": {
+      "api": "https://git.ryujinx.app/api/v1/repos/projects/Ryubing/releases/latest",
+      "asset": "^ryujinx-[0-9.]+-x64\\.AppImage$",
+      "downloads": "https://git.ryujinx.app/projects/Ryubing/releases/download/"
+    },
+    "pcsx2": {
+      "api": "https://api.github.com/repos/PCSX2/pcsx2/releases/latest",
+      "asset": "^pcsx2-v[0-9.]+-linux-appimage-x64-Qt\\.AppImage$",
+      "downloads": "https://github.com/PCSX2/pcsx2/releases/download/"
+    },
+    "rpcs3": {
+      "api": "https://api.github.com/repos/RPCS3/rpcs3-binaries-linux/releases/latest",
+      "asset": "^rpcs3-v[0-9.]+-[0-9]+-[0-9a-f]+_linux64\\.AppImage$",
+      "downloads": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/"
+    },
+    "shadps4": {
+      "api": "https://api.github.com/repos/shadps4-emu/shadPS4/releases/latest",
+      "asset": "^shadps4-linux-sdl-[0-9.]+\\.zip$",
+      "member": "^[Ss]hadps4-sdl\\.AppImage$",
+      "downloads": "https://github.com/shadps4-emu/shadPS4/releases/download/"
+    },
+    "duckstation": {
+      "api": "https://api.github.com/repos/stenzek/duckstation/releases/latest",
+      "asset": "^DuckStation-x64\\.AppImage$",
+      "downloads": "https://github.com/stenzek/duckstation/releases/download/"
+    },
+    "ppsspp": {
+      "api": "https://api.github.com/repos/hrydgard/ppsspp/releases/latest",
+      "asset": "^PPSSPP-v[0-9.]+-anylinux-x86_64\\.AppImage$",
+      "downloads": "https://github.com/hrydgard/ppsspp/releases/download/"
+    },
+    "melonds": {
+      "api": "https://api.github.com/repos/melonDS-emu/melonDS/releases/latest",
+      "asset": "^melonDS-[0-9.]+-appimage-x86_64\\.zip$",
+      "member": "^melonDS-x86_64\\.AppImage$",
+      "downloads": "https://github.com/melonDS-emu/melonDS/releases/download/"
+    },
+    "azahar": {
+      "api": "https://api.github.com/repos/azahar-emu/azahar/releases/latest",
+      "asset": "^azahar\\.AppImage$",
+      "downloads": "https://github.com/azahar-emu/azahar/releases/download/"
+    },
+    "mgba": {
+      "api": "https://api.github.com/repos/mgba-emu/mgba/releases/latest",
+      "asset": "^mGBA-[0-9.]+-appimage-x64\\.appimage$",
+      "downloads": "https://github.com/mgba-emu/mgba/releases/download/"
+    },
+    "xemu": {
+      "api": "https://api.github.com/repos/xemu-project/xemu/releases/latest",
+      "asset": "^xemu-[0-9.]+-x86_64\\.AppImage$",
+      "downloads": "https://github.com/xemu-project/xemu/releases/download/"
+    },
+    "xenia-canary": {
+      "api": "https://api.github.com/repos/xenia-canary/xenia-canary/releases/latest",
+      "asset": "^xenia_canary_linux\\.AppImage$",
+      "downloads": "https://github.com/xenia-canary/xenia-canary/releases/download/"
+    },
+    "mgba-core": {
+      "api": "https://api.github.com/repos/SomeoneIsWorking/mgba/releases/tags/2026-11-10",
+      "downloads": "https://github.com/SomeoneIsWorking/mgba/releases/download/",
+      "assets": {
+        "linux-x86_64": "^mgba_libretro_linux-x86_64\\.zip$",
+        "windows-x86_64": "^mgba_libretro_windows-x86_64\\.zip$",
+        "android-arm64-v8a": "^mgba_libretro_android-arm64-v8a\\.zip$",
+        "android-x86_64": "^mgba_libretro_android-x86_64\\.zip$",
+        "macos-arm64": "^mgba_libretro_macos-arm64\\.zip$"
+      },
+      "sha256": {
+        "linux-x86_64": "1aad00a3eb763eb6fbcbb2683574d764477687883f7f2a6f97d3b961c0288ab2",
+        "windows-x86_64": "a97821326e1a21ffb8b06926e54e48835cd67a95d048aab9be3ed290b1bc2129",
+        "android-arm64-v8a": "10db38942113f631c2c6fd5a88c595abaa92947e2d0d66d526b1f99fa112f856",
+        "android-x86_64": "90142faa5bf14bb23499f39528040fc371a38b6f9515e361154b16c919984e10",
+        "macos-arm64": "f7ceaa64ff25991ee3d02b3f7786701f01c4f5fc39c0a9124799b746fa0f5d47"
+      },
+      "library": {
+        "linux-x86_64": "06f61ce5e4b0626b28ffdecefbbc49d5b7619888084dcfe3c897c2648d241a29",
+        "windows-x86_64": "a93407d623cf8730d824ac08362c296a74efaebe099805cf7b60b20c3e276a2e",
+        "android-arm64-v8a": "4a477d28eb4fc553981ec1dc11551ef6c9f366e6bfcb60eb37d5b0f0cf303917",
+        "android-x86_64": "b24d42d85df0a0f5c6faeb4016d46ab70e5ad76c751aa3e66ae12dce9d1e9a18",
+        "macos-arm64": "c7cf6c27253a68d889f1f4239b8adaef58bc65e74090204c4cdc5c2bd94f41f6"
+      }
+    },
+    "mame2010-core": {
+      "api": "https://api.github.com/repos/SomeoneIsWorking/mame2010-libretro/releases/latest",
+      "downloads": "https://github.com/SomeoneIsWorking/mame2010-libretro/releases/download/",
+      "assets": {
+        "android-arm64-v8a": "^mame2010_libretro_android-arm64-v8a\\.zip$",
+        "android-x86_64": "^mame2010_libretro_android-x86_64\\.zip$"
+      }
+    }
+  }
+}

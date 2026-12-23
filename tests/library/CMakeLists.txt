@@ -89,6 +89,15 @@ add_test(NAME match_pick COMMAND match_pick_test)
 add_executable(name_pick_test name_pick_test.cpp)
 target_link_libraries(name_pick_test PRIVATE opensu::library)
 add_test(NAME name_pick COMMAND name_pick_test)
+add_executable(emulator_sources_test emulator_sources_test.cpp)
+target_link_libraries(emulator_sources_test PRIVATE opensu::library lucent::lucent OpenSSL::Crypto)
+target_include_directories(emulator_sources_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+target_compile_definitions(emulator_sources_test PRIVATE
+    OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
+    OPENSU_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
+opensu_warnings(emulator_sources_test)
+add_test(NAME emulator_sources COMMAND emulator_sources_test)
+
 add_executable(web_lookup_test web_lookup_test.cpp)
 target_link_libraries(web_lookup_test PRIVATE opensu::library)
 opensu_warnings(web_lookup_test)

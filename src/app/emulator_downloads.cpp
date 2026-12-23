@@ -296,6 +296,12 @@ void EmulatorDownloads::checkUpdates() {
 
 void EmulatorDownloads::runCheck(const std::stop_token& stop, bool standalone) {
     std::vector<std::string> failures;
+    if (checkSources(stop)) {
+        const std::lock_guard lock{mutex_};
+        newerSources_ = true;
+        check_.running = false;
+        return;
+    }
     checkCores(stop, failures);
     if (stop.stop_requested()) {
         return;
@@ -330,6 +336,39 @@ void EmulatorDownloads::runCheck(const std::stop_token& stop, bool standalone) {
     const std::lock_guard lock{mutex_};
     check_ = Check{.running = false, .done = true, .failures = std::move(failures)};
     checkChanged_ = true;
+}
+
+bool EmulatorDownloads::checkSources(const std::stop_token& stop) {
+    if (!setup_.feed) {
+        return false;
+    }
+    const std::uint64_t inUse = setup_.catalog.sourcesRevision();
+    const net::Result<bool> newer = setup_.feed->fetch(stop, release_.listings(), inUse);
+    if (!newer) {
+        if (!newer.stopped()) {
+            lucent::warn("emulators", "release sources: {}", newer.error());
+        }
+        return false;
+    }
+    return *newer && setup_.rereadCatalog().sourcesRevision() != inUse;
+}
+
+void EmulatorDownloads::takeSources() {
+    {
+        const std::lock_guard lock{mutex_};
+        if (!newerSources_ || check_.running || progress_) {
+            return;
+        }
+        newerSources_ = false;
+    }
+    if (checker_.joinable()) {
+        checker_.join();
+    }
+    setup_.catalog = setup_.rereadCatalog();
+    lucent::info("emulators", "release sources revision {} in use",
+                 setup_.catalog.sourcesRevision());
+    hooks_.installedChanged();
+    checkUpdates();
 }
 
 void EmulatorDownloads::checkCores(const std::stop_token& stop,
@@ -642,6 +681,10 @@ void EmulatorDownloads::service(Clock::time_point now) {
             downloader_.join();
         }
         hooks_.say(one.text, one.outcome == Finished::Outcome::Failed);
+        if (one.outcome == Finished::Outcome::Failed && setup_.feed) {
+            // Its project may have moved, which the feed knows.
+            checkUpdates();
+        }
         if (one.outcome == Finished::Outcome::Installed) {
             // What was just installed is the newest; the others wait for the day's check.
             nextCheck_ = nextCheck_.value_or(now + checkEvery);
@@ -655,6 +698,7 @@ void EmulatorDownloads::service(Clock::time_point now) {
             hooks_.say("Couldn't download " + nameOf(next) + ". " + ui::sentence(refused), true);
         }
     }
+    takeSources();
     checkWhenDue(now);
     if (refresh || !ended.empty()) {
         publish();

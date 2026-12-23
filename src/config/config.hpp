@@ -288,6 +288,10 @@ struct Config {
     /// openSU's releases on GitHub.
     std::string releaseApi;
 
+    /// The emulators' release sources (`library::roms::SourceFeed`), from OPENSU_EMULATOR_SOURCES,
+    /// which points a test run at a stand-in; empty for openSU's repository.
+    std::string emulatorSources;
+
     /// The level a test run shows as the system battery, from OPENSU_BATTERY; nothing for the
     /// machine's own.
     std::optional<device::BatteryStatus> batteryStandIn;

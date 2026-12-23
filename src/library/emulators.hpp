@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -173,6 +174,10 @@ struct EmulatorSetup {
     VisualPresets presets{};
     /// How each Wii game's remote is played on a pad.
     WiiControls wiiControls{};
+    /// Where newer release sources come from; none in a setup that downloads nothing.
+    std::optional<SourceFeed> feed{};
+    /// Reads the catalog again, with the newest sources `feed` kept.
+    std::function<EmulatorCatalog()> rereadCatalog{};
     /// Whether standalone emulators and the configured overrides count; without them only the
     /// built-in emulators are searched for.
     bool standalone{true};
