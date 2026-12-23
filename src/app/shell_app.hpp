@@ -65,6 +65,7 @@
 #include "giveaways/giveaway_board.hpp"
 #include "giveaways_controller.hpp"
 #include "guide_menu_controller.hpp"
+#include "hidden_game_sound.hpp"
 #include "home_screen.hpp"
 #include "home_shelf.hpp"
 #include "host_services.hpp"
@@ -155,6 +156,7 @@
 #include "runner_relay.hpp"
 #include "save_copy_controller.hpp"
 #include "save_sharing.hpp"
+#include "screen_off.hpp"
 #include "screen_sound.hpp"
 #include "search_controller.hpp"
 #include "secrets/secret.hpp"
@@ -202,6 +204,9 @@ struct Settings {
     /// Whether the control channel runs. It is how an automated run drives the
     /// shell, so it is on unless configuration turns it off.
     bool controlChannel{true};
+    /// Whether its callers have to show the token only the player's account can read
+    /// (`control_token.hpp`).
+    bool guardsControl{false};
     /// The home grid's dashboard mode the environment set, before the player's and the theme's.
     std::optional<config::HomeMode> homeMode;
     /// The screen is taken for a television's, whatever SDL calls it.
@@ -214,6 +219,9 @@ struct Settings {
     bool startSteam{true};
     /// Whether the UI sounds open the audio device; a hidden run only with `--sound`.
     bool playSounds{true};
+    /// Whether nobody may hear the games: a hidden run without `--sound` whose environment names
+    /// no sink.
+    bool silencesGames{false};
     /// The game to play once the library lists it (`--play`).
     std::optional<std::string> play{};
 };
@@ -291,6 +299,9 @@ class ShellApp final {
     void openRemoteActions();
     /// Keyboard shortcuts pressed while a game has the keyboard (Shift+Tab is Guide).
     void handleGameKeys();
+    /// Takes the pass's pad events and lets the screen go off or come back: a touch that only
+    /// wakes it is dropped before anything acts on it.
+    void followScreenOff();
     /// Pad events, noting the pad as the device in use.
     void handlePads();
     /// The window's pointer this frame. Main loop only.
@@ -1336,6 +1347,7 @@ class ShellApp final {
     AudioOutputs outputs_{volume_.system()};
     /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
     ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
+    HiddenGameSound hiddenSound_{settings_.silencesGames};
     BrightnessControl brightness_{host_.backlight.get()};
     /// The night light the player chose, shown by openSU's Gamescope when openSU is the
     /// login session; on a desktop the desktop's own warms the shell's window.
@@ -2243,6 +2255,15 @@ class ShellApp final {
                         rootHelperInstall_->begin();
                     }
                 }}};
+    /// The screen and the stick lights off, picked or untouched for long.
+    ScreenOff screenOff_{openScreenPower(settings_.loginSession && !settings_.hidden,
+                                         environment_.insideGamescope,
+                                         environment_.gamescopeWaylandDisplay),
+                         [this](bool off) {
+                             ringLights_.setDark(off);
+                         }};
+    /// The pads' events of this pass (`followScreenOff`).
+    std::vector<gamepad::Event> padEvents_;
     /// Each pad's calibration, handed to the pads at start.
     PadCalibrationFlow padCalibration_{shell_.screens().navigator(),
                                        preferences_,
@@ -2406,6 +2427,7 @@ class ShellApp final {
                                  .lights = ringLights_,
                                  .nightLight = nightLightSupported(),
                                  .blocksSleep = host_.sleep != nullptr,
+                                 .turnsScreenOff = screenOff_.offered(),
                                  .loginSession = settings_.loginSession},
         SystemControls::Hooks{.applyLayout =
                                   [this] {
@@ -2461,6 +2483,7 @@ class ShellApp final {
                         .title = remote ? remotePlay_.game().title : launches_.front().title,
                         .gameSettings = inGame,
                         .typesIntoGame = here && typesIntoGames(hostsGames_, embed_),
+                        .turnsScreenOff = screenOff_.offered(),
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
                             !settings_.loginSession && host_.session && host_.session->installed(),
@@ -2562,6 +2585,12 @@ class ShellApp final {
                 [this] {
                     if (launches_.running()) {
                         layered_.keepScreenTurn(launches_.front());
+                    }
+                },
+            .screenOff =
+                [this] {
+                    if (!screenOff_.turnOff(std::chrono::steady_clock::now())) {
+                        shell_.setToast("The screen couldn't be turned off.", true);
                     }
                 },
             .installSession =

@@ -40,6 +40,8 @@ class IdleSleep {
     /// away (the screen dimmed); each change is logged.
     virtual bool follow(std::uint64_t inputs, bool busy, bool staysAwake,
                         Clock::time_point now) = 0;
+    /// How often the machine woke from sleep since openSU started, as `follow` saw it.
+    [[nodiscard]] virtual std::uint64_t wakes() const = 0;
     [[nodiscard]] virtual Delays delays() const = 0;
     /// Takes `delays` from the next pass on; for the control channel's tests.
     virtual void setDelays(Delays delays) = 0;

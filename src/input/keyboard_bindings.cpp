@@ -27,6 +27,12 @@ void KeyFrame::nextFrame() {
     typed_.clear();
 }
 
+void KeyFrame::dropPresses() {
+    pressed_.clear();
+    repeated_.clear();
+    typed_.clear();
+}
+
 bool KeyFrame::down(int key) const {
     return down_.contains(key);
 }

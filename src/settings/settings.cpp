@@ -45,6 +45,7 @@ constexpr const char* steamRootsKey = "steamRoots";
 constexpr const char* uiScaleKey = "uiScale";
 constexpr const char* portraitKey = "portrait";
 constexpr const char* keepAwakeKey = "keepAwake";
+constexpr const char* screenOffAfterKey = "screenOffAfter";
 constexpr const char* realWiiRemotesKey = "realWiiRemotes";
 constexpr const char* ringLightColourKey = "ringLightColour";
 constexpr const char* ringLightBrightnessKey = "ringLightBrightness";
@@ -645,6 +646,8 @@ Settings readDocument(const json& document, const std::string& file) {
     read.integer(uiScaleKey, minUiScale, maxUiScale, settings.uiScale, "using 100%");
     read.boolean(portraitKey, settings.portrait, "standing in landscape");
     read.boolean(keepAwakeKey, settings.keepAwake, "the machine may sleep by itself");
+    read.integer(screenOffAfterKey, 0, longestScreenOffAfter, settings.screenOffAfter,
+                 "using the default");
     read.boolean(realWiiRemotesKey, settings.realWiiRemotes, "Wii games play real remotes");
     read.pointerRange(wiiPointerKey, settings.wiiPointer, "the camera's whole view is the screen");
     read.padCalibrations(settings.padCalibrations, "that pad reads as it reports");
@@ -869,6 +872,7 @@ json documentOf(const Settings& settings) {
                   {uiScaleKey, settings.uiScale},
                   {portraitKey, settings.portrait},
                   {keepAwakeKey, settings.keepAwake},
+                  {screenOffAfterKey, settings.screenOffAfter},
                   {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboard.style)}},
                   {std::string{keyboardSizeKey}, settings.keyboard.size},
                   {realWiiRemotesKey, settings.realWiiRemotes},

@@ -32,6 +32,14 @@
 
 namespace {
 
+/// Whether the control channel asks for its token. An Android app's files are out of the reach of
+/// the tools that drive it there.
+#ifdef __ANDROID__
+constexpr bool guardsControl = false;
+#else
+constexpr bool guardsControl = true;
+#endif
+
 void printHelp() {
     const opensu::app::SessionHelp session = opensu::app::sessionHelp();
     const char separator = opensu::config::pathListSeparator;
@@ -181,12 +189,14 @@ int main(int argc, char** argv) try {
         .controlPort = maintainer ? std::uint16_t{0} : config.controlPort,
         .lanPort = maintainer ? std::uint16_t{0} : config.lanPort,
         .controlChannel = config.controlChannel,
+        .guardsControl = !maintainer && guardsControl,
         .homeMode = config.homeMode,
         .television = config.television,
         .hidden = maintainer,
         .loginSession = arguments.loginSession,
         .startSteam = arguments.startsSteam(),
         .playSounds = arguments.playsSounds(),
+        .silencesGames = maintainer && !arguments.sound && !config.namesSink,
         .play = arguments.play,
     };
     opensu::app::ShellApp shell{settings, config};

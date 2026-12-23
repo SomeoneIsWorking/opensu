@@ -87,7 +87,15 @@ std::string RingLights::set(RingColour colour, int percent) const {
     if (std::string refused = write(dir_ / "multi_intensity", intensity.str()); !refused.empty()) {
         return refused;
     }
-    const int level = std::clamp(percent, 0, 100) * maxBrightness_ / 100;
+    return setLevel(std::clamp(percent, 0, 100) * maxBrightness_ / 100);
+}
+
+std::optional<int> RingLights::level() const {
+    const long long level = firstNumber(wordsOf(dir_ / "brightness"), -1);
+    return level < 0 ? std::nullopt : std::optional{static_cast<int>(level)};
+}
+
+std::string RingLights::setLevel(int level) const {
     return write(dir_ / "brightness", std::to_string(level));
 }
 

@@ -12,9 +12,9 @@ if(NOT LIBEI_FOUND)
     opensu_missing_package("openSU needs libei to type and point into the game"
         FEDORA libei-devel DEBIAN libei-dev)
 endif()
-add_library(opensu_session STATIC ei_input.cpp game_keys.cpp gamescope.cpp night_mode.cpp gamescope_windows.cpp steam_window_hiding.cpp root_properties.cpp wayland_link.cpp window_focus.cpp window_picks.cpp window_titles.cpp monitor.cpp compositor_session.cpp restart_budget.cpp login_session.cpp stage_keymap.cpp game_stage.cpp x_display.cpp wayland_desktop_idle.cpp)
+add_library(opensu_session STATIC ei_input.cpp game_keys.cpp gamescope.cpp night_mode.cpp gamescope_windows.cpp steam_window_hiding.cpp root_properties.cpp display_sleep.cpp wayland_link.cpp window_focus.cpp window_picks.cpp window_titles.cpp monitor.cpp compositor_session.cpp restart_budget.cpp login_session.cpp stage_keymap.cpp game_stage.cpp x_display.cpp wayland_desktop_idle.cpp)
 add_library(opensu::session ALIAS opensu_session)
-opensu_add_gamescope_protocols(opensu_gamescope_protocols gamescope-windows)
+opensu_add_gamescope_protocols(opensu_gamescope_protocols gamescope-windows gamescope-control)
 opensu_add_wayland_client(opensu_desktop_protocols
     "${OPENSU_WAYLAND_PROTOCOLS_DIR}/staging/ext-idle-notify/ext-idle-notify-v1.xml")
 target_include_directories(opensu_session PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

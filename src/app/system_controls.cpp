@@ -25,10 +25,33 @@ constexpr const char* powerProfileId = "system.powerProfile";
 constexpr const char* powerAllowId = "system.powerAllow";
 constexpr const char* powerHelperId = "system.powerHelper";
 constexpr const char* keepAwakeId = "system.keepAwake";
+constexpr const char* screenOffAfterId = "system.screenOffAfter";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
 constexpr std::string_view readingPrefix{"system.reading."};
+
+/// The minutes offered until the untouched screen turns off; 0 for never.
+constexpr std::array<int, 7> screenOffTimes{1, 2, 5, 10, 15, 30, 0};
+
+/// The time offered nearest to the saved one, which the settings file may hold as any other.
+int screenOffTimeOf(const settings::Settings& values) {
+    if (values.screenOffAfter == 0) {
+        return 0;
+    }
+    const auto end = screenOffTimes.end() - 1;
+    const auto found = std::find_if(screenOffTimes.begin(), end, [&values](int minutes) {
+        return minutes >= values.screenOffAfter;
+    });
+    return found == end ? *(end - 1) : *found;
+}
+
+std::string screenOffLabel(int minutes) {
+    if (minutes == 0) {
+        return "Never";
+    }
+    return "After " + std::to_string(minutes) + (minutes == 1 ? " minute" : " minutes");
+}
 
 /// How a power profile reads.
 std::string profileLabel(const std::string& profile) {
@@ -91,7 +114,8 @@ SystemControls::SystemControls(Services services, Hooks hooks)
       powerProfiles_{services.powerProfiles}, sensors_{services.sensors},
       preferences_{services.preferences}, lights_{services.lights},
       nightLight_{services.nightLight}, blocksSleep_{services.blocksSleep},
-      loginSession_{services.loginSession}, hooks_{std::move(hooks)} {
+      turnsScreenOff_{services.turnsScreenOff}, loginSession_{services.loginSession},
+      hooks_{std::move(hooks)} {
 }
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
@@ -163,6 +187,8 @@ bool SystemControls::offered(SystemControl setting) const {
         return power && std::ranges::find(power->profiles, power->profile) != power->profiles.end();
     case SystemControl::KeepAwake:
         return blocksSleep_;
+    case SystemControl::ScreenOffAfter:
+        return turnsScreenOff_;
     case SystemControl::Readings:
         return reading_.get().has_value() || (power && !power->limits.empty());
     case SystemControl::InterfaceSize:
@@ -232,8 +258,15 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
     }
     case SystemControl::KeepAwake:
         return {ui::makeToggle(keepAwakeId, "Keep awake",
-                               "The machine doesn't sleep by itself. The screen still dims",
+                               "The machine doesn't sleep by itself. The screen still dims "
+                               "and turns off",
                                values.keepAwake)};
+    case SystemControl::ScreenOffAfter:
+        return {
+            ui::makeChoice(screenOffAfterId, "Screen turns off",
+                           "When nobody touches the machine. What runs goes on, and the "
+                           "first touch only brings the screen back",
+                           ui::optionsOf(screenOffTimes, screenOffTimeOf(values), screenOffLabel))};
     case SystemControl::Readings:
         return readingRows();
     case SystemControl::InterfaceSize:
@@ -282,6 +315,10 @@ void SystemControls::run(const std::string& id, int step) {
         preferences_.save();
     } else if (id == keepAwakeId) {
         values.keepAwake = !values.keepAwake;
+        preferences_.save();
+    } else if (id == screenOffAfterId) {
+        const std::vector<int> all{screenOffTimes.begin(), screenOffTimes.end()};
+        values.screenOffAfter = ui::stepped(all, screenOffTimeOf(values), step);
         preferences_.save();
     } else if (id == screenId) {
         values.portrait = !values.portrait;

@@ -43,6 +43,7 @@ class LogindIdleSleep final : public IdleSleep {
         const bool woke = sleptBefore_ && slept - *sleptBefore_ >= wakeJump;
         sleptBefore_ = slept;
         if (woke) {
+            ++wakes_;
             lucent::info("idle", "the machine woke");
         }
         if (!lastInput_ || inputs != inputs_ || busy || woke) {
@@ -64,6 +65,9 @@ class LogindIdleSleep final : public IdleSleep {
         return dimmed_;
     }
 
+    [[nodiscard]] std::uint64_t wakes() const override {
+        return wakes_;
+    }
     [[nodiscard]] Delays delays() const override {
         return delays_;
     }
@@ -130,6 +134,7 @@ class LogindIdleSleep final : public IdleSleep {
     SleptSoFar slept_;
     Delays delays_;
     std::uint64_t inputs_{0};
+    std::uint64_t wakes_{0};
     std::optional<Clock::time_point> lastInput_;
     std::optional<Clock::duration> sleptBefore_;
     bool dimmed_{false};

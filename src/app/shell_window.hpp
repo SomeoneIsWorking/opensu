@@ -126,6 +126,17 @@ class ShellWindow {
     /// Takes the window's events since the last call; true when the OS asked openSU to quit
     /// among them (⌘Q, a stop signal).
     [[nodiscard]] bool pollEvents();
+    /// Whether the player touched the machine this frame through the window: a key, a finger or the
+    /// mouse, but nothing posted here.
+    [[nodiscard]] bool touched() const noexcept {
+        return touched_;
+    }
+    /// Whether a key, a mouse button or a finger is down.
+    [[nodiscard]] bool held() const noexcept {
+        return !keysHeld_.empty() || pointerHeld_ != 0;
+    }
+    /// Forgets what went down, moved or was typed this frame; what let go stays.
+    void dropPresses();
     /// Whether the window's own close (its close button, Alt+F4) was asked since the last call.
     [[nodiscard]] bool takeWindowClose() noexcept {
         return std::exchange(windowClose_, false);
@@ -241,6 +252,8 @@ class ShellWindow {
     static constexpr int shellHz = 60;
     /// The mouse of the events the control channel posts, which move it with or without focus.
     static constexpr SDL_MouseID postedMouse = 0x506f7374;
+    /// The keyboard of the keys it posts.
+    static constexpr SDL_KeyboardID postedKeyboard = 0x506f7374;
     /// Draws one frame into the window and presents it, at most one each `presentEvery`.
     Presented present(const Draw& draw);
     /// Takes in what the system has for SDL's queue; whether an event waits there.
@@ -276,6 +289,8 @@ class ShellWindow {
     /// Encodes the canvas's frame into `commands` and submits it.
     void submit(SDL_GPUCommandBuffer* commands);
     void handle(const SDL_Event& event);
+    /// Whether `event` is the player's own touch: a key or button going down, a finger, a move.
+    [[nodiscard]] static bool isTouch(const SDL_Event& event);
     /// Takes `event`, a key's on a television, when it is one only a remote has; `Back` is
     /// `systemBack`.
     bool takeRemoteKey(const SDL_KeyboardEvent& event);
@@ -291,6 +306,7 @@ class ShellWindow {
     bool television_;
     std::optional<gpu2d::RenderTarget> offscreen_;
     input::KeyFrame keys_;
+    bool touched_{false};
     std::vector<std::uint8_t> keysHeld_;
     std::vector<touch::Finger> fingers_;
     PointerFrame pointer_;

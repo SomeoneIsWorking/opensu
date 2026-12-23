@@ -58,7 +58,8 @@ SessionHelp sessionHelp() noexcept {
         .hidden = "  opensu --hidden       the shell with a hidden window, no pads and a free "
                   "control\n"
                   "                        port (logged), for maintainer runs\n",
-        .sound = "        --sound         with --hidden, play the UI sounds on the default audio\n"
+        .sound = "        --sound         with --hidden, play the UI's and games' sounds on the "
+                 "default audio\n"
                  "                        device\n",
         .options = {},
         .environment = {},

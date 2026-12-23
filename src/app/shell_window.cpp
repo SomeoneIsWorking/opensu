@@ -284,8 +284,10 @@ bool ShellWindow::pollEvents() {
     remoteMenu_ = false;
     otherKeys_ = false;
     screenKeyboardHidden_ = false;
+    touched_ = false;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+        touched_ = touched_ || isTouch(event);
         handle(event);
     }
     postStroke();
@@ -330,6 +332,41 @@ bool ShellWindow::takeRemoteKey(const SDL_KeyboardEvent& event) {
     }
     otherKeys_ = true;
     return false;
+}
+
+bool ShellWindow::isTouch(const SDL_Event& event) {
+    switch (event.type) {
+    case SDL_EVENT_KEY_DOWN:
+        return !event.key.repeat && event.key.which != postedKeyboard;
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+        return event.tfinger.touchID != touch::postedTouch;
+    // SDL's mouse of a finger comes with the finger's own event.
+    case SDL_EVENT_MOUSE_MOTION:
+        return event.motion.which != postedMouse && event.motion.which != SDL_TOUCH_MOUSEID;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        return event.button.which != postedMouse && event.button.which != SDL_TOUCH_MOUSEID;
+    case SDL_EVENT_MOUSE_WHEEL:
+        return event.wheel.which != postedMouse;
+    default:
+        return false;
+    }
+}
+
+void ShellWindow::dropPresses() {
+    keys_.dropPresses();
+    std::erase(pointer_.primary, true);
+    pointer_.delta = {};
+    pointer_.counts = {};
+    pointer_.wheel = 0.0f;
+    pointer_.left = false;
+    pointer_.right = false;
+    pointer_.middle = false;
+    std::erase_if(fingers_, [](const touch::Finger& finger) {
+        return finger.phase != touch::Finger::Phase::Up;
+    });
+    systemBack_ = false;
+    remoteMenu_ = false;
 }
 
 void ShellWindow::handle(const SDL_Event& event) {
@@ -565,6 +602,7 @@ void ShellWindow::turnWheel(ui::Point at, float notches, float sideways) {
     SDL_Event event{};
     event.wheel.type = SDL_EVENT_MOUSE_WHEEL;
     event.wheel.windowID = SDL_GetWindowID(window_.window());
+    event.wheel.which = postedMouse;
     event.wheel.y = notches;
     event.wheel.x = sideways;
     event.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
@@ -619,6 +657,7 @@ void ShellWindow::postKey(SDL_Scancode key, bool down) {
     SDL_Event event{};
     event.key.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     event.key.windowID = SDL_GetWindowID(window_.window());
+    event.key.which = postedKeyboard;
     event.key.scancode = key;
     event.key.key = SDL_GetKeyFromScancode(key, SDL_KMOD_NONE, false);
     event.key.down = down;

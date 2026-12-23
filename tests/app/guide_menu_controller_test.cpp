@@ -69,6 +69,10 @@ struct Rig {
                          .keepScreenTurn =
                              [] {
                              },
+                         .screenOff =
+                             [this] {
+                                 calls.emplace_back("screenOff");
+                             },
                          .installSession =
                              [this] {
                                  calls.emplace_back("install");
@@ -403,6 +407,15 @@ void powerAsksAndSaysRefusals() {
            "Install session mode opens its dialog");
 }
 
+void screenOffLeavesTheMenuOpen() {
+    Rig rig{app::GuideContext{.turnsScreenOff = true, .loginSession = true}};
+    rig.open();
+    rig.choose("guide.power");
+    rig.choose("power.screenOff");
+    expect(rig.calls == std::vector<std::string>{"screenOff"} && rig.controller.isOpen(),
+           "Screen off turns it off and keeps the menu, which holds the controls");
+}
+
 void sessionInstalledOffersTheSwitch() {
     Rig rig{app::GuideContext{.inGame = false,
                               .title = {},
@@ -476,6 +489,7 @@ int main() try {
     aClosedWindowIsSaid();
     theGuideHoldsPlacesAndActionsOnly();
     powerAsksAndSaysRefusals();
+    screenOffLeavesTheMenuOpen();
     sessionInstalledOffersTheSwitch();
     withoutPowerOrSessionPowerOnlyLeaves();
     minimiseLeavesAtOnce();

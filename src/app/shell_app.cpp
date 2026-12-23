@@ -1,5 +1,7 @@
 #include "shell_app.hpp"
 
+#include "control_token.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -1091,8 +1093,25 @@ void ShellApp::typeIntoField(const input::TextInput& typed) {
     }
 }
 
+void ShellApp::followScreenOff() {
+    padEvents_ = pads_->takeEvents();
+    const ScreenOff::Pass pass{.pads = padEvents_,
+                               .touched = window_->touched(),
+                               .held = window_->held(),
+                               .busy = shell_.inGame() || remotePlay_.streaming() ||
+                                       launches_.running(),
+                               .wakes = host_.idleSleep ? host_.idleSleep->wakes() : 0,
+                               .after = std::chrono::minutes{preferences_.values().screenOffAfter}};
+    if (!screenOff_.follow(pass, std::chrono::steady_clock::now())) {
+        std::erase_if(padEvents_, [](const gamepad::Event& event) {
+            return event.pressed;
+        });
+        window_->dropPresses();
+    }
+}
+
 void ShellApp::handlePads() {
-    std::vector<gamepad::Event> taken = pads_->takeEvents();
+    std::vector<gamepad::Event> taken = std::exchange(padEvents_, {});
     // The mouse's buttons are held in the game, where the shell is admitted none of them.
     padMouse_.feed(taken, std::chrono::steady_clock::now());
     const std::vector<gamepad::Event> events = padOwner_.admit(std::move(taken));
@@ -1400,13 +1419,22 @@ std::string ShellApp::closeForPeer() {
 }
 
 bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
-    // A hidden run's game is on no screen: it plays where the run's own environment says.
-    if (request.audience == LaunchAudience::Player && !settings_.hidden) {
-        std::vector<std::string> sound = screenSound_.environment();
+    // A hidden run's game is on no screen: nobody hears it, or it plays where the run's own
+    // environment says. A guest's plays into the guest's own sink.
+    if (request.audience == LaunchAudience::Player &&
+        (!settings_.hidden || hiddenSound_.silences())) {
+        std::vector<std::string> sound =
+            hiddenSound_.silences() ? hiddenSound_.environment() : screenSound_.environment();
         request.environment.insert(request.environment.end(), sound.begin(), sound.end());
     }
     if (!game.installed) {
         panels_.offerInstall(game);
+        return false;
+    }
+    if (hiddenSound_.silences() && library::startsThroughSteam(game)) {
+        // Steam starts it with Steam's environment, not with the silent one.
+        shell_.setToast("A hidden run plays a Steam client's game only with --sound or PULSE_SINK",
+                        true);
         return false;
     }
     if (remotePlay_.waiting()) {
@@ -2385,6 +2413,7 @@ void ShellApp::publishSnapshot() {
     }
     next.nightLightKelvin = static_cast<std::size_t>(nightLight_.kelvin());
     next.nightLightShown = nightLight_.active();
+    next.screenOff = screenOff_.off();
     next.folderPickerOpen = paths_.active();
     next.capturingShortcut = shortcutEditor_.capturing();
     next.mapping = shell_.mappingPage().state();
@@ -2914,6 +2943,9 @@ void ShellApp::serviceRequests() {
         playing.push_back(here.game.id);
     }
     saveSharing_.playing(std::move(playing));
+    hiddenSound_.follow(HiddenGameSound::Clock::now(), [this] {
+        return launches_.allProcesses();
+    });
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
         embed_.close();
         layered_.keepScreenTurn(*ended);
@@ -3016,8 +3048,11 @@ int ShellApp::run() {
     // The control channel is part of the product, not a debug flag: it is how an
     // automated run drives the shell without a controller.
     if (settings_.controlChannel) {
-        control_ = std::make_unique<ControlChannel>(bridge_, signIn_, settings_.controlPort);
-        control_->start();
+        const std::string token = settings_.guardsControl ? makeControlToken() : std::string{};
+        control_ = std::make_unique<ControlChannel>(bridge_, signIn_, settings_.controlPort, token);
+        if (control_->start() && settings_.guardsControl) {
+            publishControlToken(controlTokenFile(environment_.runtimeDir, control_->port()), token);
+        }
     }
 
     // Steam comes up in the background, in its mode, while the shell is already usable.
@@ -3069,6 +3104,7 @@ int ShellApp::run() {
         nightLight_.service(preferences_.values().nightLight, std::chrono::system_clock::now());
         padOwner_.follow(focusFollow_.following(), focusFollow_.holder(),
                          display::takesPads(gameScreen_.mode()), window_->hasFocus());
+        followScreenOff();
         handlePads();
         followPadMouse();
         handleKeyboard();
@@ -3081,14 +3117,16 @@ int ShellApp::run() {
                                    std::chrono::steady_clock::now());
         }
         const bool busy = shell_.inGame() || remotePlay_.streaming() || launches_.running();
+        // The presses that only woke the screen are the player's too.
+        const std::uint64_t inputs = shell_.inputDevice().inputs() + screenOff_.kept();
         bool away = host_.idle && host_.idle->away();
         if (host_.idleSleep) {
-            away = host_.idleSleep->follow(shell_.inputDevice().inputs(), busy,
-                                           hostsForOthers() || preferences_.values().keepAwake,
+            away = host_.idleSleep->follow(inputs, busy,
+                                           hostsForOthers() || preferences_.values().keepAwake ||
+                                               screenOff_.picked(),
                                            std::chrono::steady_clock::now());
         }
-        const bool resting = rest_.follow(away, busy, shell_.inputDevice().inputs(),
-                                          std::chrono::steady_clock::now());
+        const bool resting = rest_.follow(away, busy, inputs, std::chrono::steady_clock::now());
         sounds_.rest(resting);
         if (GameOverlay* overlay = gameScreen_.overlay()) {
             overlay->service();
@@ -3188,11 +3226,14 @@ int ShellApp::run() {
         // An unmapped window draws nothing, and its artwork still streams in.
         shell_.loadArtwork();
         const std::uint64_t print = shell_.framePrint();
-        const bool draws = rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
-                                           std::chrono::system_clock::now().time_since_epoch())
-                                           .count(),
-                                       print) ||
-                           bridge_.frameWanted() || bridge_.recordWanted();
+        // Gamescope shows nothing while the screen is off, and a window waiting for it would not
+        // hear the touch that wakes it.
+        const bool draws = !screenOff_.off() &&
+                           (rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
+                                            std::chrono::system_clock::now().time_since_epoch())
+                                            .count(),
+                                        print) ||
+                            bridge_.frameWanted() || bridge_.recordWanted());
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
         bool pictured = false;

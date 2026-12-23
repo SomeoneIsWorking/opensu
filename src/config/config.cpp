@@ -296,6 +296,7 @@ Config read() {
     value.controlPort = envPort("OPENSU_CONTROL_PORT", value.controlPort);
     value.lanPort = envPort("OPENSU_LAN_PORT", value.lanPort);
     value.controlChannel = envBool("OPENSU_CONTROL_CHANNEL", value.controlChannel);
+    value.namesSink = !env("PULSE_SINK").empty() || !env("PIPEWIRE_NODE").empty();
     value.gamescopeWaylandDisplay = std::string{env("GAMESCOPE_WAYLAND_DISPLAY")};
     value.insideGamescope = !value.gamescopeWaylandDisplay.empty();
     if (!value.insideGamescope) {

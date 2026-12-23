@@ -29,7 +29,9 @@ if [[ -z "$unit" ]]; then
     # openSU as the login session (opensu-os): quitting ends the session, and the display
     # manager's autologin relogin starts it again with the installed build.
     if pgrep -u "$(id -u)" -f 'bin/opensu --session' >/dev/null; then
-        curl -sf --max-time 3 -X POST http://127.0.0.1:7311/quit >/dev/null
+        curl -sf --max-time 3 -X POST \
+            -H "X-OpenSU-Token: $(cat "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/opensu/control-7311.token" 2>/dev/null)" \
+            http://127.0.0.1:7311/quit >/dev/null
         echo "quit openSU's session on $(hostname); its relogin starts it again"
         exit 0
     fi

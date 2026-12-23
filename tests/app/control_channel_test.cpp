@@ -2,12 +2,14 @@
 #include <nlohmann/json.hpp>
 
 #include "control_channel.hpp"
+#include "control_token.hpp"
 
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -138,6 +140,47 @@ class FakeSignIn final : public SignInService {
 Request post(std::string target, std::string body = {}) {
     return Request{
         .method = "POST", .target = std::move(target), .headers = {}, .body = std::move(body)};
+}
+
+void testToken() {
+    FakeShell shell;
+    FakeSignIn signIn;
+    ControlChannel channel{shell, signIn, 0, "word"};
+    Request launch = post("/game/launch", "Hades");
+    expect(channel.handle(launch).status == 403 && shell.commands.empty(),
+           "a caller without the token starts nothing");
+    launch.headers.push_back({opensu::app::controlTokenHeader, "other"});
+    expect(channel.handle(launch).status == 403 && shell.commands.empty(), "nor with another");
+    launch.headers.back().value = "word";
+    expect(channel.handle(launch).status == 200 && shell.commands.size() == 1,
+           "with it the command runs");
+    Request state = post("/state");
+    state.method = "GET";
+    expect(channel.handle(state).status == 200, "the state is anyone's to read");
+    Request settings = post("/settings");
+    settings.method = "GET";
+    expect(channel.handle(settings).status == 403, "the settings are not");
+    expect(channel.handle(post("/signin/gog/start")).status == 403,
+           "nor is opening a sign-in page");
+    expect(channel.handle(post("/signin/gog", std::string(200, 'a'))).status != 403,
+           "the browser extension hands over its code without one");
+}
+
+void testTokenFile() {
+    const std::filesystem::path dir = std::filesystem::path{OPENSU_TEST_SCRATCH} / "control-token";
+    const std::filesystem::path file = opensu::app::controlTokenFile(dir, 7311);
+    const std::string token = opensu::app::makeControlToken();
+    opensu::app::publishControlToken(file, token);
+    expect(token.size() == 32 && token != opensu::app::makeControlToken() &&
+               opensu::app::readControlToken(file) == token,
+           "each start has a word of its own, kept in its file");
+#ifndef _WIN32
+    using std::filesystem::perms;
+    expect((std::filesystem::status(file).permissions() & (perms::group_all | perms::others_all)) ==
+               perms::none,
+           "which no other account can read");
+#endif
+    expect(opensu::app::readControlToken(dir / "none").empty(), "no file, no word");
 }
 
 void testStart() {
@@ -604,6 +647,8 @@ void run() {
 
 int main() try {
     try {
+        testToken();
+        testTokenFile();
         run();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "FAIL: unhandled exception: %s\n", error.what());

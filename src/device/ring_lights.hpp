@@ -36,6 +36,11 @@ class RingLights {
     /// written, else why not.
     [[nodiscard]] std::string set(RingColour colour, int percent) const;
 
+    /// The brightness as the kernel has it, in its own steps; nothing when it cannot be read.
+    [[nodiscard]] std::optional<int> level() const;
+    /// Sets that brightness and leaves the colour. Empty when written, else why not.
+    [[nodiscard]] std::string setLevel(int level) const;
+
     /// Whether the files can carry any colour; else only off and full on work through them.
     [[nodiscard]] bool colours() const noexcept {
         return colours_;

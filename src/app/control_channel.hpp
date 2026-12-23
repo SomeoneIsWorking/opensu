@@ -175,6 +175,8 @@ struct ShellSnapshot {
     /// session).
     std::size_t nightLightKelvin{0};
     bool nightLightShown{false};
+    /// openSU turned the screen off (`ScreenOff`).
+    bool screenOff{false};
     /// Whether LAN is on; it packs beside the bool above.
     bool lanOn{false};
     /// The Steam client's state: stopped, initializing, ready, failed or blocked.
@@ -387,6 +389,9 @@ struct ControlCommand {
         /// `argument` is a JSON object, `{"dim": s, "sleep": s}`, either left out: the idle delays
         /// of openSU's own session (`host::IdleSleep`) until it quits.
         IdleDelays,
+        /// Turn the screen and the stick lights off, as the Guide's Screen off does, and on again.
+        ScreenOff,
+        ScreenOn,
     };
     Kind kind{Kind::CloseGame};
     std::string argument;
@@ -461,7 +466,10 @@ class ControlTarget {
 /// Owns the listener. Loopback only.
 class ControlChannel {
   public:
-    ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port);
+    /// `token` is what every request but `GET /state` and a store's sign-in code has to carry
+    /// (`controlTokenHeader`); empty where the channel asks for none.
+    ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port,
+                   std::string token = {});
     ~ControlChannel();
 
     ControlChannel(const ControlChannel&) = delete;
@@ -483,8 +491,12 @@ class ControlChannel {
     /// opens the store's sign-in page.
     [[nodiscard]] lucent::http::Response signIn(const lucent::http::Request& request);
 
+    /// Whether anyone may ask `request`, token or not.
+    [[nodiscard]] static bool open(const lucent::http::Request& request);
+
     ControlTarget& target_;
     SignInService& signIn_;
+    std::string token_;
     lucent::http::Server server_;
 };
 

@@ -69,6 +69,13 @@ opensu_warnings(remote_pad_test)
 add_test(NAME remote_pad COMMAND remote_pad_test)
 set_tests_properties(remote_pad PROPERTIES TIMEOUT 30)
 
+add_executable(foreign_pads_test foreign_pads_test.cpp)
+target_link_libraries(foreign_pads_test PRIVATE opensu::pad)
+target_include_directories(foreign_pads_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+target_compile_definitions(foreign_pads_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(foreign_pads_test)
+add_test(NAME foreign_pads COMMAND foreign_pads_test)
+
 add_executable(rumble_gain_test rumble_gain_test.cpp)
 target_link_libraries(rumble_gain_test PRIVATE opensu::pad)
 target_include_directories(rumble_gain_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

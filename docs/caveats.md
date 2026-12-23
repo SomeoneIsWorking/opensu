@@ -15,3 +15,9 @@ gyro and an Xbox pad otherwise, once openSU can tell which games read motion.
 with the environment of the first game that joined it. A second game joining a live session gets
 those pad settings, not its own. Recheck if pad settings ever differ per game; lifted when the
 session restarts its device service for a game whose pad environment differs.
+
+## On Android any app can use openSU's control channel
+
+2026-12-23: the channel asks for a token on desktops only (issue 435). On Android its file would sit in openSU's
+private storage, which the tools that test the release build over adb cannot read. Lifted by keeping the token where
+adb's shell can read it and other apps cannot, or by switching the channel off in builds from the store.

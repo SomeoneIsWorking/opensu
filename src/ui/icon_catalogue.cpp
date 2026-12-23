@@ -169,6 +169,8 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/menu/monitor.svg";
     case Icon::MonitorDown:
         return "icons/menu/monitor-down.svg";
+    case Icon::MonitorOff:
+        return "icons/menu/monitor-off.svg";
     case Icon::Minimise:
         return "icons/menu/minimise.svg";
     case Icon::Store:

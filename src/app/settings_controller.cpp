@@ -202,6 +202,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     pages.push_back(ui::withIcon(audioPage(), ui::Icon::QuickSound));
     std::vector<ui::SettingsRow> performance = system_.rows(SystemControl::PowerProfile);
     std::ranges::move(system_.rows(SystemControl::KeepAwake), std::back_inserter(performance));
+    std::ranges::move(system_.rows(SystemControl::ScreenOffAfter), std::back_inserter(performance));
     std::ranges::move(system_.rows(SystemControl::Readings), std::back_inserter(performance));
     if (!performance.empty()) {
         pages.push_back({std::string{performanceId}, "Performance", std::move(performance),

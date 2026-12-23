@@ -191,6 +191,10 @@ struct Config {
     /// only; the environment can move it, never close it.
     bool controlChannel{true};
 
+    /// Whether the environment names the sink sound goes to (PULSE_SINK, PIPEWIRE_NODE), as a
+    /// tool does for a hidden run whose sound it listens to.
+    bool namesSink{false};
+
     /// Whether opensu itself runs inside a Gamescope; when not, it starts one.
     bool insideGamescope{false};
 

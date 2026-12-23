@@ -81,11 +81,13 @@ class EvdevPads final : public PadSource {
     /// Reads every pad node in `inputDir`, and the slots of the DolphinBars `barSlots` shows, now
     /// and as they appear, unclaimed (Free), for `reader`. `serviceDir` is opensu-pads' directory:
     /// the shell leaves the pads it serves to it while its lock is held there and reads their axes
-    /// from it; the service publishes them there (none: never). Throws std::system_error when the
+    /// from it; the service publishes them there (none: never). `foreign`, for a hidden run, holds
+    /// the ids of the system's own pads: no game is shown one. Throws std::system_error when the
     /// directory cannot be watched.
     EvdevPads(std::filesystem::path inputDir, std::optional<device::HidPlaces> barSlots,
               OwnVirtualPads own, PadReader reader = PadReader::Shell,
-              std::filesystem::path serviceDir = {});
+              std::filesystem::path serviceDir = {},
+              std::optional<std::vector<VirtualPad::UsbId>> foreign = {});
     EvdevPads(const EvdevPads&) = delete;
     EvdevPads& operator=(const EvdevPads&) = delete;
     EvdevPads(EvdevPads&&) = delete;
@@ -408,6 +410,8 @@ class EvdevPads final : public PadSource {
     /// The ids each connected pad shows a game by its id, a service pad's physical pad's too,
     /// under the mutex.
     std::map<std::string, std::vector<VirtualPad::UsbId>> connectedIds_;
+    /// The ids no game is shown, in a hidden run.
+    const std::optional<std::vector<VirtualPad::UsbId>> foreign_;
     /// The kinds of the service pads the shell drives, which a game is kept to.
     std::vector<VirtualPad::Kind> lentKinds_;
     Wanted applied_;

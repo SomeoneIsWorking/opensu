@@ -1,5 +1,7 @@
 #include "control_channel.hpp"
 
+#include "control_token.hpp"
+
 #include "input/key_names.hpp"
 
 #include <algorithm>
@@ -86,6 +88,8 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/menu/pick", ControlCommand::Kind::MenuPick, true},
     {"/tab", ControlCommand::Kind::TabShow, true},
     {"/idle", ControlCommand::Kind::IdleDelays, true},
+    {"/screen/off", ControlCommand::Kind::ScreenOff, false},
+    {"/screen/on", ControlCommand::Kind::ScreenOn, false},
 };
 
 /// Quotes a JSON string, including the control characters a title may contain.
@@ -336,6 +340,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     out.append("],");
     number("nightLightKelvin", snapshot.nightLightKelvin);
     flag("nightLightShown", snapshot.nightLightShown);
+    flag("screenOff", snapshot.screenOff);
     text("steam", snapshot.steam);
     text("launchers", snapshot.launchers);
     text("inputDevice", snapshot.inputDevice);
@@ -364,8 +369,9 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
 
 } // namespace
 
-ControlChannel::ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port)
-    : target_{target}, signIn_{signIn},
+ControlChannel::ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port,
+                               std::string token)
+    : target_{target}, signIn_{signIn}, token_{std::move(token)},
       server_{lucent::http::ServerOptions{.port = port,
                                           .listen_scope = lucent::http::ListenScope::Loopback},
               [this](const lucent::http::Request& request) {
@@ -399,8 +405,20 @@ std::uint16_t ControlChannel::port() const noexcept {
     return server_.port();
 }
 
+bool ControlChannel::open(const lucent::http::Request& request) {
+    const std::string_view path = request.path();
+    // The browser extension hands over a code the store gave it, and has no file to read.
+    return path == "/state" || path == "/signin/gog" || path == "/signin/epic";
+}
+
 lucent::http::Response ControlChannel::handle(const lucent::http::Request& request) {
     const std::string_view path = request.path();
+    if (!token_.empty() && !open(request) && request.header(controlTokenHeader) != token_) {
+        return lucent::http::Response::text(403, "Forbidden",
+                                            "the " + std::string{controlTokenHeader} +
+                                                " header must hold the word in openSU's "
+                                                "control token file");
+    }
 
     if (path == "/state") {
         if (request.method != "GET") {

@@ -37,7 +37,7 @@ SDL_Event eventOf(SDL_Window* window, const Finger& finger) {
         break;
     }
     event.tfinger.windowID = SDL_GetWindowID(window);
-    event.tfinger.touchID = 1;
+    event.tfinger.touchID = postedTouch;
     event.tfinger.fingerID = static_cast<SDL_FingerID>(finger.id);
     event.tfinger.x = finger.x / static_cast<float>(width);
     event.tfinger.y = finger.y / static_cast<float>(height);

@@ -78,6 +78,10 @@ void separateChannels() {
     expect(lights.value().set(RingColour{0, 255, 160}, 100).empty(), "the colour is written");
     expect(contents(dir / "multi_intensity") == "0 255 160", "one value per channel");
     expect(contents(dir / "brightness") == "100", "full brightness is the LED's maximum");
+    expect(lights.value().level() == 100 && lights.value().setLevel(0).empty() &&
+               contents(dir / "brightness") == "0" &&
+               contents(dir / "multi_intensity") == "0 255 160",
+           "the level alone goes to 0 and leaves the colour");
 }
 
 void noneWithoutTheLed() {

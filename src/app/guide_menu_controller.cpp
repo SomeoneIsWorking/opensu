@@ -43,6 +43,7 @@ constexpr const char* devicesId = "guide.devices";
 constexpr const char* downloadsId = "guide.downloads";
 constexpr const char* settingsId = "guide.settings";
 constexpr const char* powerId = "guide.power";
+constexpr const char* screenOffId = "power.screenOff";
 constexpr const char* sleepId = "power.sleep";
 constexpr const char* restartId = "power.restart";
 constexpr const char* shutDownId = "power.shutDown";
@@ -237,6 +238,9 @@ std::vector<SettingsRow> GuideMenuController::places() const {
 
 std::vector<SettingsRow> GuideMenuController::power() const {
     std::vector<SettingsRow> rows;
+    if (context_.turnsScreenOff) {
+        rows.push_back(ui::withIcon(action(screenOffId, "Screen off"), ui::Icon::MonitorOff));
+    }
     if (power_ != nullptr) {
         rows.push_back(ui::withIcon(action(sleepId, "Sleep"), ui::Icon::QuickMoon));
         rows.push_back(
@@ -463,6 +467,8 @@ void GuideMenuController::runPower(const std::string& id) {
     } else if (session_ != nullptr && id == toSessionId) {
         close();
         refuse(session_->switchToSession(), "Switch to session mode");
+    } else if (id == screenOffId) {
+        hooks_.screenOff();
     } else if (id == installSessionId) {
         leave(hooks_.installSession);
     } else if (id == minimiseId) {

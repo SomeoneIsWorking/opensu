@@ -6,9 +6,9 @@
 | --- | --- |
 | (none) | The shell. From a desktop on Linux it starts its own Gamescope, and Steam and games run inside it ([session.md](session.md)). |
 | `--render FILE` | Renders one frame to `FILE` and exits; no window is shown. A maintainer run as `--hidden` is: no Gamescope, no ports, the player's files copied. `--keyboard` draws the keyboard's prompts. |
-| `--hidden` | A maintainer run: an unmapped window, no Gamescope, no pads and a free control port, which it logs. A game it starts plays where its own environment says (`PULSE_SINK`), not on the shown screen's sound. It draws every frame the shown shell would, into an offscreen target its size, so its `[perf] shell loop` lines are what the shown shell costs; like the shown shell it rests five minutes after the desktop and openSU last saw input ([renders-while-screen-off](../issues/renders-while-screen-off.md)). |
+| `--hidden` | A maintainer run: an unmapped window, no Gamescope, no pads and a free control port, which it logs. A game it starts is heard by nobody and is shown no real pad; `--sound`, or a sink in its own environment (`PULSE_SINK`, `PIPEWIRE_NODE`), lets it play there. A game the Steam client starts needs one of these. It draws every frame the shown shell would, into an offscreen target its size, so its `[perf] shell loop` lines are what the shown shell costs; like the shown shell it rests five minutes after the desktop and openSU last saw input ([renders-while-screen-off](../issues/renders-while-screen-off.md)). |
 | `--steam` | With `--hidden`, starts the Steam client in its mode; end the run with `POST /quit` so Steam shuts down with it. |
-| `--sound` | With `--hidden`, plays the UI sounds on the default audio device (`PIPEWIRE_NODE` can move them to another sink). |
+| `--sound` | With `--hidden`, plays the UI's and the games' sounds on the default audio device (`PIPEWIRE_NODE` can move them to another sink). |
 | `--session` | openSU is the login session, started by the display manager on a top-level Gamescope. |
 | `--help` | Lists these. |
 
@@ -90,7 +90,16 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 ## Control channel
 
 openSU listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
-sign-in extension hands over codes and how maintainer tools drive the shell:
+sign-in extension hands over codes and how maintainer tools drive the shell. The machine's other
+accounts reach that port too, so every request but `GET /state` and the extension's code needs the
+header `X-OpenSU-Token` with the word in `$XDG_RUNTIME_DIR/opensu/control-7311.token`, new at each
+start and readable by the player's account alone; without it the answer is 403. A hidden run asks
+for none, and neither does openSU on Android.
+
+```sh
+curl -H "X-OpenSU-Token: $(cat "$XDG_RUNTIME_DIR/opensu/control-7311.token")" -d Hades http://127.0.0.1:7311/game/launch
+```
+
 
 The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/*`, `/browser/*`, `/covers/web`, `/install/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
@@ -140,6 +149,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `GET /folders`, `POST /folders` | The player's folders (`id`, `name`, `icon`, `parent`, `path`, `rule`, `games` put in by hand and `removed` from its rule, by the key a game's choices are kept under, and `tabs`, the folders shown as tabs); a POST takes one change as the folder pages make it: `{"op": "create", "name", "parent"}` (the answer has the new `id`), `rename` (`id`, `name`), `icon` (`id`, `icon`), `parent` (`id`, `parent`, empty for the top), `delete` (`id`), `pin` or `unpin` (`id`: shown as a tab or not), `add` or `take` (`id`, `game` by id or title). A 409 when it changes nothing. |
 | `POST /tab` | A dock tab as `/state`'s `section` spells it (`home`, `library`, `folder:<id>`): shows it, as a Guide place does. |
 | `POST /idle` | `{"dim": s, "sleep": s}`, either left out: the idle delays of openSU's own session (`host::IdleSleep`: dim after `dim` s without input, sleep `sleep` s later) until it quits; answers the delays in force. Refused (409) outside openSU's session. |
+| `POST /screen/off`, `/screen/on` | Turns the screen and the stick lights off as the Guide menu's Power › Screen off does, and on again (`app::ScreenOff`); `/state`'s `screenOff` says which. The player's next touch turns them on; `/input` and the other injected input do not. How long an untouched screen stays on is the setting `screenOffAfter`, in minutes, 0 for never. Refused (409) outside openSU's session and in a hidden run. |
 | `POST /folder/open` | A folder's id: shows it open in Library, inside the folders above it, as Go to folder does. |
 | `POST /folder/pick` | A row id on the folder page on top (`folder-tag:3841` on New automatic folder, `folder-pick:<id>` on Add to folder): picks it as A on it does. 409 when no folder page is on top. |
 | `POST /menu/pick` | A tile on the shelf showing (a game by id or title, or a store, console or folder by its key (`launcher:steam`) or name), ` > `, and an entry of its menu by id or label (`Hades > Add to folder…`): opens the tile's menu on it and picks the entry, as A on it does. The answer has `picked` and the screen on `top`; a 404 lists the menu's entries. |

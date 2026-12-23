@@ -8,6 +8,9 @@
 
 namespace opensu::touch {
 
+/// The touch device of the fingers `eventOf` makes.
+inline constexpr SDL_TouchID postedTouch = 1;
+
 /// `event` (a finger going down, moving, up or cancelled) in `window`'s pixels.
 [[nodiscard]] Finger fingerOf(SDL_Window* window, const SDL_TouchFingerEvent& event);
 /// The same in a surface of `width` by `height` pixels that is no SDL window.

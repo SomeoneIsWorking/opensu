@@ -31,6 +31,8 @@ class KeyFrame final : public KeySource {
     void type(std::string_view text);
     /// Starts the next frame.
     void nextFrame();
+    /// Forgets the presses and the text of this frame, but neither the held keys nor the releases.
+    void dropPresses();
 
     [[nodiscard]] bool down(int key) const override;
     [[nodiscard]] bool pressed(int key) const override;

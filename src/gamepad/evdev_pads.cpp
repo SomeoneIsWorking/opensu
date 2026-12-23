@@ -176,9 +176,10 @@ void EvdevPads::Pad::restart(const ChordTriggers& chords, const ForwardMap& map,
 }
 
 EvdevPads::EvdevPads(std::filesystem::path inputDir, std::optional<device::HidPlaces> barSlots,
-                     OwnVirtualPads own, PadReader reader, std::filesystem::path serviceDir)
+                     OwnVirtualPads own, PadReader reader, std::filesystem::path serviceDir,
+                     std::optional<std::vector<VirtualPad::UsbId>> foreign)
     : inputDir_{std::move(inputDir)}, barSlots_{std::move(barSlots)}, own_{own}, reader_{reader},
-      serviceDir_{std::move(serviceDir)} {
+      serviceDir_{std::move(serviceDir)}, foreign_{std::move(foreign)} {
     wake_ = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     if (wake_ < 0) {
         throw lastError("eventfd");
@@ -270,7 +271,7 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
         // Those who played the last game may have left.
         keptFolder_->showOnly(playedKept());
     }
-    if (appliedMissed_) {
+    if (appliedMissed_ && !foreign_) {
         return {};
     }
     return {.environment = environmentWith(xbox, lock), .padGuid = VirtualPad::sdlGuid(xbox)};
@@ -298,6 +299,10 @@ EvdevPads::environmentWith(VirtualPad::Kind xbox, const std::unique_lock<std::mu
         allowed += "," + usb;
         // Proton then reads it through SDL as an XInput pad, never as a DirectInput Sony device.
         environment.push_back("PROTON_DISABLE_HIDRAW=" + usb);
+    }
+    if (foreign_ && std::ranges::find(*foreign_, xboxId) != foreign_->end()) {
+        // A real pad has every id a virtual one could take: the game gets none.
+        allowed = "0x0000/0x0000";
     }
     environment.push_back("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + allowed);
     return environment;
@@ -883,7 +888,9 @@ VirtualPad::Kind EvdevPads::kindFor(const Pad& pad, VirtualPad::Kind xbox) const
 std::vector<VirtualPad::UsbId>
 EvdevPads::connectedUsbIds(const std::unique_lock<std::mutex>& /*held*/) const {
     std::vector<VirtualPad::UsbId> ids;
-    ids.reserve(connectedIds_.size());
+    if (foreign_) {
+        ids = *foreign_;
+    }
     for (const auto& [id, usb] : connectedIds_) {
         ids.insert(ids.end(), usb.begin(), usb.end());
     }

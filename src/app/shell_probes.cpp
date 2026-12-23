@@ -804,6 +804,17 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         };
         return done({{"dim", seconds(delays.dim)}, {"sleep", seconds(delays.sleep)}});
     }
+    case Kind::ScreenOff:
+    case Kind::ScreenOn:
+        if (!screenOff_.offered()) {
+            return refused(409, "openSU does not have the screen here");
+        }
+        if (command.kind == Kind::ScreenOn) {
+            screenOff_.turnOn(std::chrono::steady_clock::now());
+        } else if (!screenOff_.turnOff(std::chrono::steady_clock::now())) {
+            return refused(409, "the screen could not be turned off");
+        }
+        return done({{"screenOff", screenOff_.off()}});
     }
     return refused(400, "unknown probe");
 }

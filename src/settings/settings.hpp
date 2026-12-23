@@ -44,6 +44,10 @@ inline constexpr int maxUiScale = 150;
 inline constexpr int defaultUiScale = 100;
 inline constexpr int uiScaleStep = 5;
 
+/// Minutes without a touch until the screen turns off.
+inline constexpr int defaultScreenOffAfter = 10;
+inline constexpr int longestScreenOffAfter = 120;
+
 /// The player's multiplier on the display's scale for `percent`: 1 at 100%.
 [[nodiscard]] float uiScaleFactor(int percent) noexcept;
 
@@ -201,6 +205,8 @@ struct Settings {
     bool portrait{false};
     /// The machine does not sleep by itself; the screen still dims.
     bool keepAwake{false};
+    /// In session mode, the minutes without a touch until the screen turns off; 0 for never.
+    int screenOffAfter{defaultScreenOffAfter};
 
     /// What the Quick settings panel holds; unset for its default layout.
     std::optional<QuickLayout> quickSettings;

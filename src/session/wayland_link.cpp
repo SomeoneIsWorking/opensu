@@ -7,6 +7,7 @@
 #include <wayland-client.h>
 
 #include "ext-idle-notify-v1-client-protocol.h"
+#include "gamescope-control-client-protocol.h"
 #include "gamescope-windows-client-protocol.h"
 
 namespace opensu::session {
@@ -24,6 +25,7 @@ WaylandLink::WaylandLink(const std::string& display, std::string_view purpose, s
     const bool connected = wl_display_roundtrip(display_) >= 0;
     const bool offered = ((wanted_ & Windows) == 0 || windows_ != nullptr) &&
                          ((wanted_ & RootProperties) == 0 || rootProperties_ != nullptr) &&
+                         ((wanted_ & Control) == 0 || control_ != nullptr) &&
                          ((wanted_ & Seat) == 0 || seat_ != nullptr) &&
                          ((wanted_ & IdleNotifier) == 0 || idleNotifier_ != nullptr);
     if (!connected || !offered) {
@@ -44,6 +46,9 @@ void WaylandLink::close() noexcept {
     }
     if (rootProperties_ != nullptr) {
         gamescope_root_properties_destroy(rootProperties_);
+    }
+    if (control_ != nullptr) {
+        gamescope_control_destroy(control_);
     }
     if (idleNotifier_ != nullptr) {
         ext_idle_notifier_v1_destroy(idleNotifier_);
@@ -96,6 +101,12 @@ void WaylandLink::global(void* data, wl_registry* registry, std::uint32_t name,
                std::strcmp(interface, gamescope_root_properties_interface.name) == 0) {
         self->rootProperties_ = static_cast<gamescope_root_properties*>(
             wl_registry_bind(registry, name, &gamescope_root_properties_interface, 1));
+    } else if ((self->wanted_ & Control) != 0 && self->control_ == nullptr &&
+               version >= GAMESCOPE_CONTROL_DISPLAY_SLEEP_SINCE_VERSION &&
+               std::strcmp(interface, gamescope_control_interface.name) == 0) {
+        self->control_ = static_cast<gamescope_control*>(
+            wl_registry_bind(registry, name, &gamescope_control_interface,
+                             GAMESCOPE_CONTROL_DISPLAY_SLEEP_SINCE_VERSION));
     } else if ((self->wanted_ & Seat) != 0 && self->seat_ == nullptr &&
                std::strcmp(interface, wl_seat_interface.name) == 0) {
         self->seat_ =

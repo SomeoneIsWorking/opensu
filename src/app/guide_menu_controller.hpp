@@ -48,6 +48,8 @@ struct GuideContext {
     bool gameSettings{false};
     /// The on-screen keyboard can type into the game: Keyboard.
     bool typesIntoGame{false};
+    /// openSU can turn the screen off: Power leads with Screen off.
+    bool turnsScreenOff{false};
     /// openSU is the login session: Power ends with Switch to desktop.
     bool loginSession{false};
     /// Session mode is installed: Power offers Switch to session mode, else Install session
@@ -97,6 +99,9 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> openKeyboard;
         /// Keeps a Rotate screen press as the running game's own setting.
         std::function<void()> keepScreenTurn;
+        /// Turns the screen off with the menu left open, so the touch that brings it back reaches
+        /// no game.
+        std::function<void()> screenOff;
         /// Opens the Install session mode dialog.
         std::function<void()> installSession;
         /// Minimises openSU's window, so the desktop behind it shows; a running game keeps running.

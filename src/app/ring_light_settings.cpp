@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+#include "lucent/log.h"
+
 namespace opensu::app {
 namespace {
 
@@ -187,7 +189,7 @@ void RingLightSettings::applySaved() {
     }
     const settings::Settings& values = preferences_.values();
     const std::size_t chosen = chosenOf(values.ringLightColour);
-    if (!lights_ || chosen == 0) {
+    if (!lights_ || dark_ || chosen == 0) {
         return;
     }
     std::string why;
@@ -213,6 +215,25 @@ void RingLightSettings::applySaved() {
     if (!why.empty()) {
         hooks_.refused(why);
     }
+}
+
+void RingLightSettings::setDark(bool dark) {
+    if (!lights_ || dark == dark_) {
+        return;
+    }
+    dark_ = dark;
+    std::string why;
+    if (dark) {
+        levelBefore_ = lights_->level();
+        why = lights_->setLevel(0);
+    } else if (levelBefore_) {
+        why = lights_->setLevel(*levelBefore_);
+    }
+    if (!why.empty()) {
+        lucent::warn("lights", "the stick lights cannot be turned {}: {}", dark ? "off" : "on",
+                     why);
+    }
+    applySaved();
 }
 
 } // namespace opensu::app

@@ -76,6 +76,7 @@ enum class Icon : std::uint8_t {
     Exit,
     Monitor,
     MonitorDown,
+    MonitorOff,
     Minimise,
     Store,
     /// The folders' own icons.

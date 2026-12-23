@@ -55,6 +55,9 @@ class RingLightSettings {
     /// Sets the saved choice on the lights, as after a change made outside its rows or once the
     /// helper is installed.
     void applySaved();
+    /// Turns the lights off whatever is chosen, or gives them back as they were; choices made
+    /// meanwhile show then.
+    void setDark(bool dark);
     /// The helper as of the last `applySaved`, to watch.
     [[nodiscard]] const observe::Observable<Helper>& helper() const noexcept {
         return found_;
@@ -73,6 +76,9 @@ class RingLightSettings {
     std::optional<device::RingLights> lights_;
     host::RootHelper* helper_;
     observe::Observable<Helper> found_;
+    bool dark_{false};
+    /// The lights' brightness from before they went dark.
+    std::optional<int> levelBefore_;
     Hooks hooks_;
 };
 

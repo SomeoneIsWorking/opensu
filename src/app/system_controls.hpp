@@ -32,6 +32,8 @@ enum class SystemControl : std::uint8_t {
     PowerProfile,
     /// Whether the machine may sleep by itself.
     KeepAwake,
+    /// When the untouched screen turns off by itself.
+    ScreenOffAfter,
     /// What the machine runs at now and the power limits in force, as Info rows.
     Readings,
     InterfaceSize,
@@ -56,6 +58,8 @@ class SystemControls final : public ui::RowActions {
         bool nightLight;
         /// openSU can block the machine's sleep (`host::SleepBlock`).
         bool blocksSleep;
+        /// openSU can turn the screen off (`ScreenOff::offered`).
+        bool turnsScreenOff;
         /// openSU is the login session, where its own night light shows.
         bool loginSession;
     };
@@ -106,6 +110,7 @@ class SystemControls final : public ui::RowActions {
     RingLightSettings& lights_;
     bool nightLight_;
     bool blocksSleep_;
+    bool turnsScreenOff_;
     bool loginSession_;
     Hooks hooks_;
     observe::Observable<std::optional<host::PowerProfileState>> powerProfile_;

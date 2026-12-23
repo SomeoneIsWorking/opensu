@@ -59,6 +59,7 @@ struct Rig {
                                               .lights = lights,
                                               .nightLight = true,
                                               .blocksSleep = handheld,
+                                              .turnsScreenOff = handheld,
                                               .loginSession = true},
                 app::SystemControls::Hooks{.applyLayout =
                                                [this] {
@@ -101,6 +102,20 @@ void offeredFollowsTheMachine() {
                desktop.offers(app::SystemControl::Volume) &&
                desktop.offers(app::SystemControl::InterfaceSize),
            "no backlight and no PowerStation: those are left out, the rest stay");
+}
+
+void screenOffTimeIsKept() {
+    Rig rig;
+    expect(rig.offers(app::SystemControl::ScreenOffAfter) && rig.onDisk().screenOffAfter == 10,
+           "the screen turns off after ten minutes unless told otherwise");
+    rig.quick.run("system.screenOffAfter", -1);
+    expect(rig.onDisk().screenOffAfter == 5, "a step back is the next shorter time");
+    for (int step = 0; step < 4; ++step) {
+        rig.quick.run("system.screenOffAfter", 1);
+    }
+    expect(rig.onDisk().screenOffAfter == 0, "Never ends the list");
+    expect(!Rig{false}.offers(app::SystemControl::ScreenOffAfter),
+           "a machine whose screen openSU cannot turn off has no such row");
 }
 
 void keepAwakeIsKept() {
@@ -179,6 +194,7 @@ void changesReachTheirOwners() {
 int main() try {
     offeredFollowsTheMachine();
     keepAwakeIsKept();
+    screenOffTimeIsKept();
     changesReachTheirOwners();
     readingsListWhatRunsNow();
     std::printf("system controls: all checks passed\n");

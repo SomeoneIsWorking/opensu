@@ -712,6 +712,7 @@ struct Rig {
                                       .lights = lights,
                                       .nightLight = app::nightLightSupported(),
                                       .blocksSleep = false,
+                                      .turnsScreenOff = false,
                                       .loginSession = false},
         {.applyLayout =
              [this] {

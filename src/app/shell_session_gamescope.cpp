@@ -119,7 +119,8 @@ SessionHelp sessionHelp() noexcept {
         .hidden = "  opensu --hidden       the shell with an unmapped window, no Gamescope, "
                   "no pads\n"
                   "                        and a free control port (logged), for maintainer runs\n",
-        .sound = "        --sound         with --hidden, play the UI sounds on the default audio\n"
+        .sound = "        --sound         with --hidden, play the UI's and games' sounds on the "
+                 "default audio\n"
                  "                        device (PIPEWIRE_NODE can move them to another sink)\n",
         .options =
             "  opensu --session      " OPENSU_DISPLAY_NAME " is the login session, started by the "
