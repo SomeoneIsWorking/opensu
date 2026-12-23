@@ -38,9 +38,10 @@ the user takes that for a case this structure prevents.
    display. With 429. Done 2026-12-23.
 2. Settings: the owners whose hooks called `settingsScreen_.refresh()` in `shell_app.hpp` (19) and
    `shell_app.cpp` (7) hold what their rows read in observables, and Settings follows them, all in
-   `ShellApp`'s constructor. `ShellApp` calls it nowhere now. Written 2026-12-23, with tests; not
-   yet seen moving in the product, by a row that changes while it is shown (a download's percent,
-   the brightness keys, a paired openSU coming and going).
+   `ShellApp`'s constructor. `ShellApp` calls it nowhere now. Done 2026-12-23, with tests. Seen
+   on the desktop with the page open: Icon size and UI sounds changed from outside, the sensors'
+   readings, and the volume keys. Not seen moving yet: a download's percent, the brightness keys,
+   a paired openSU coming and going.
    What changes on other threads (`ProfileBook`, the downloads, Steam's libraries, the plugins) is
    put in its observable on the loop, in the owner's `service`.
    The emulators found on disk (`library::roms::Emulators`) cannot be compared, so no observable
