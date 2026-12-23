@@ -14,17 +14,17 @@ namespace {
 /// The card's id on the stack.
 constexpr std::string_view cardId = "launch";
 
-/// The licence question, told apart from other dialogs on the stack.
-class LicenceDialog final : public gpu2d::ui::Dialog {
+/// A licence or launch question, told apart from other dialogs on the stack.
+class QuestionDialog final : public gpu2d::ui::Dialog {
   public:
     using Dialog::Dialog;
 };
 
-/// The licence question on the stack, or null.
-const gpu2d::ui::Screen* licenceDialog(const gpu2d::ui::Navigator& navigator) {
+/// That question on the stack, or null.
+const gpu2d::ui::Screen* questionDialog(const gpu2d::ui::Navigator& navigator) {
     const std::vector<const gpu2d::ui::Screen*> open = navigator.screens();
     const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const LicenceDialog*>(screen) != nullptr;
+        return dynamic_cast<const QuestionDialog*>(screen) != nullptr;
     });
     return found == open.end() ? nullptr : *found;
 }
@@ -171,35 +171,50 @@ void PanelFlow::askLicence(const std::string& title, const std::string& text,
                                       answer(false);
                                   },
                                   gpu2d::ui::ButtonKind::Normal, true}};
-    navigator_.push(std::make_unique<LicenceDialog>(title, text, std::move(choices)));
+    navigator_.push(std::make_unique<QuestionDialog>(title, text, std::move(choices)));
 }
 
-void PanelFlow::serviceLaunchLicence() {
-    const gpu2d::ui::Screen* up = licenceDialog(navigator_);
-    const std::optional<LaunchMailbox::Licence> licence = hooks_.launchLicence();
-    if (!licence) {
-        if (launchLicenceUp_ && up != nullptr) {
-            navigator_.closeFrom(*up);
-        }
-        launchLicenceUp_ = false;
-        return;
-    }
+void PanelFlow::serviceLaunchQuestion() {
+    const gpu2d::ui::Screen* up = questionDialog(navigator_);
+    std::optional<LaunchMailbox::Question> question = hooks_.launchQuestion();
     // Something may have closed the question unanswered: it asks again.
-    if (up != nullptr) {
+    if (question == launchQuestion_ && (up != nullptr || !question)) {
         return;
     }
-    launchLicenceUp_ = true;
-    askLicence(licence->title,
-               "Playing " + licence->title + " means accepting its licence agreement.",
-               [this, id = licence->gameId](bool accepted) {
-                   launchLicenceUp_ = false;
-                   hooks_.answerLicence(id, accepted);
-               });
+    if (up != nullptr) {
+        if (!launchQuestion_) {
+            // An install's licence question; the launch's waits for it.
+            return;
+        }
+        navigator_.closeFrom(*up);
+    }
+    launchQuestion_ = std::move(question);
+    if (!launchQuestion_) {
+        return;
+    }
+    const std::string& id = launchQuestion_->gameId;
+    std::vector<gpu2d::ui::Dialog::Choice> choices;
+    for (const launch::SteamLaunchQuestion::Answer& answer : launchQuestion_->asked.answers) {
+        choices.push_back(
+            {answer.label,
+             [this, id, value = answer.value] {
+                 hooks_.answerLaunch(id, {.value = value});
+             },
+             choices.empty() ? gpu2d::ui::ButtonKind::Primary : gpu2d::ui::ButtonKind::Normal});
+    }
+    choices.push_back({"Cancel",
+                       [this, id] {
+                           hooks_.answerLaunch(id, {});
+                       },
+                       gpu2d::ui::ButtonKind::Normal, true});
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(std::make_unique<QuestionDialog>(
+        launchQuestion_->title, launchQuestion_->asked.text, std::move(choices)));
 }
 
 void PanelFlow::service() {
-    serviceLaunchLicence();
-    const bool asking = licenceDialog(navigator_) != nullptr;
+    serviceLaunchQuestion();
+    const bool asking = questionDialog(navigator_) != nullptr;
     if (use_ == Use::Eula && !asking) {
         // Something closed the question unanswered, as a game starting does: it asks again.
         eulaWaiting_ = true;
@@ -215,7 +230,8 @@ void PanelFlow::service() {
         presentEula();
     }
     const std::optional<InstallJob::Report> report = install_.take();
-    if (!report) {
+    // Downloads shows a paused one, with Resume.
+    if (!report || report->paused) {
         return;
     }
     if (const std::optional<Installs::Status> status = install_.status();

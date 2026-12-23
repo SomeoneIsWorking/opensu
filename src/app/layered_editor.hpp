@@ -2,8 +2,10 @@
 // its console's and the one for all games), Global, a console or a core. It opens on its categories
 // (`settings::sectionOrder`), each a row leading to that category's page; a core's option groups
 // lead on again to a page each. A setting's row shows the value in effect and a chip naming the
-// level it comes from; A opens the setting's sheet (`SettingSheet`), which sets it for all games
-// and adds or removes an override at each level. Frame generation and resolution and upscaling
+// level it comes from. On a console's or core's page A opens the setting's sheet (`SettingSheet`),
+// which sets it for all games and adds or removes an override at each level; on a game's page a
+// row sets that game alone (`GameValueSheet`), and Defaults for other games opens the editor on
+// the levels under it. Frame generation and resolution and upscaling
 // open on a one-line summary. As a page it fills the screen (Settings, a game's details); as a
 // panel it stands at the right over the running game. The shader preset opens `ShaderPresetScreen`,
 // the pack's folders in the same presentation.
@@ -32,6 +34,20 @@ enum class EditorLook : std::uint8_t {
     /// A panel at the right, the running game showing beside it.
     Panel,
 };
+
+/// The tree a screen of a look lays out in: the side column (a page's) or the panel's head, and the
+/// column its body goes in; the hint bar is under them.
+struct EditorFrame {
+    std::unique_ptr<gpu2d::ui::Widget> root;
+    gpu2d::ui::Column* head{};
+    gpu2d::ui::Column* body{};
+};
+
+[[nodiscard]] EditorFrame editorFrame(EditorLook look, const gpu2d::ui::Theme& theme,
+                                      const ui::Chrome& chrome);
+/// Where that tree stands in `viewport`.
+[[nodiscard]] gpu2d::Rect editorArea(EditorLook look, const gpu2d::Rect& viewport,
+                                     const gpu2d::ui::Theme& theme, const ui::Chrome& chrome);
 
 /// Rows of a game beyond its settings, each in the category it opens with (`SettingsCategory::id`
 /// a settings section, or one of its own).
@@ -74,6 +90,8 @@ class EditorPages {
 
   private:
     void addClear(gpu2d::ui::Column& rows) const;
+    /// The row opening the levels a game's settings come from, on a game's own page.
+    void addDefaults(gpu2d::ui::Column& rows) const;
 
     LayeredSettings& settings_;
     gpu2d::ui::Navigator& navigator_;
@@ -118,6 +136,8 @@ class LayeredEditor final : public gpu2d::ui::Screen {
     /// The page's rows into `rows`: the categories, a category's settings or a group's.
     void addRows(gpu2d::ui::Column& rows, const std::vector<settings::ScopedValue>& values);
     void addRow(gpu2d::ui::Column& rows, const settings::ScopedValue& value);
+    /// Opens what sets `key`: the game's values on a game's page, else the sheet of every level.
+    void change(const std::string& key);
     /// Whether `value` stands on this page, or on one it leads to.
     [[nodiscard]] bool below(const settings::ScopedValue& value) const;
     /// The summary over `section`'s rows, for a section that has one.

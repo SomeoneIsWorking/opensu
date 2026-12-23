@@ -3,6 +3,7 @@ id: 222
 title: Keep a game's Windows and native builds installed and switch between them
 status: planned
 created: 2026-12-05
+updated: 2026-12-23
 ---
 
 # Keep a game's Windows and native builds installed and switch between them
@@ -27,3 +28,7 @@ Asked 2026-12-05 (Mac, relayed by `dxmt-mac`): perhaps the binaries can simply b
 - Uninstall on the game page removes the build that is picked (`uninstall --os`); the other stays.
 - Proof on the Mac through `dxmt-mac`: a game with both builds, switched both ways from the Build
   row, each launch running the picked build.
+
+2026-12-23: not built. The switch only has a use where two builds of one game run side by side, which was
+asked for on the Mac; the Mac install was given up on 2026-12-10. fumarole now also starts Linux builds on
+Linux (issue 358), where an install takes the Windows build unless the player picks another.

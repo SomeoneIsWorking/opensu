@@ -61,6 +61,8 @@ int main() try {
            "--play takes its game, --running only an openSU that runs");
     const std::vector<std::string> gameless{"--play"};
     expect(!Arguments::parse(gameless).play, "--play without a game is ignored");
+    const std::vector<std::string> add{"--add", "/games/a game.exe"};
+    expect(Arguments::parse(add).add == "/games/a game.exe" && !none.add, "--add takes its file");
     std::printf("arguments: all checks passed\n");
     return 0;
 } catch (...) {

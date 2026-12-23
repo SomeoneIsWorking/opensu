@@ -197,9 +197,11 @@ void storeGame() {
     expect(actionOf(details, detailsHomeId)->label == "Remove from Home",
            "a game on Home offers to be taken off it");
     const std::vector<SettingsRow> more = settingsPageRows(hades(), false);
-    expect(actionOf(details, detailsHiddenId)->label == "Hide game" && more.size() == 1 &&
-               copyRowOf(more[0].id).id == detailsControlsId,
-           "Hide acts; Game settings holds the button mapping, the library rows are on More");
+    expect(actionOf(details, detailsHiddenId)->label == "Hide game" && more.size() == 2 &&
+               copyRowOf(more[0].id).id == detailsControlsId &&
+               copyRowOf(more[1].id).id == detailsLaunchOptionsId,
+           "Hide acts; Game settings holds the button mapping and launch options, the library rows "
+           "are on More");
     Game wide = hades();
     wide.artworkWide = "/covers/hades-wide.jpg";
     expect(detailsOf(wide, GameMarks{.hidden = false}, now).hero == "/covers/hades-wide.jpg",
@@ -249,22 +251,12 @@ void romEmulator() {
     Game unpicked = kirby(true);
     unpicked.emulator.clear();
     const GameDetails unpickedDetails = detailsOf(unpicked, GameMarks{.hidden = false}, now);
-    const GameDetails sourced = detailsOf(kirby(true), GameMarks{.hidden = false}, now, {}, false,
-                                          GameSettingsView{"Set for this game",
-                                                           {},
-                                                           "Same as every game",
-                                                           "Eden, Ryujinx",
-                                                           {},
-                                                           {},
-                                                           {},
-                                                           false,
-                                                           false,
-                                                           {},
-                                                           false,
-                                                           {},
-                                                           false,
-                                                           {},
-                                                           {}});
+    GameSettingsView settings;
+    settings.emulatorSource = "Set for this game";
+    settings.gameSettings = "Same as every game";
+    settings.copySaves = "Eden, Ryujinx";
+    const GameDetails sourced =
+        detailsOf(kirby(true), GameMarks{.hidden = false}, now, {}, false, settings);
     expect(valueOf(sourced, "Emulator") == "Eden · installed · Set for this game" &&
                actionOf(sourced, detailsSettingsId)->value == "Same as every game",
            "where the pick comes from shows, and the Game settings row reads what changed");
@@ -365,6 +357,7 @@ void winePrefix() {
                (epics + 1)->label == "Wine prefix" && (epics + 1)->value == ownPrefix,
            "what differs by copy stands under a heading per store");
     Game plainCopy = hades();
+    plainCopy.installed = false;
     const std::vector<CopyPart> nothing{{windows, false, {}}, {plainCopy, false, {}}};
     const std::vector<SettingsRow> oneOwn =
         rowsOf(detailsOf(windows, GameMarks{.hidden = false}, now, {}, false, {}, nothing));

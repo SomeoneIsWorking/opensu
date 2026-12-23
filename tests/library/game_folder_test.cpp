@@ -409,6 +409,16 @@ void flatpakGamesAreTheirOwn(const fs::path& root) {
     expect(own::gameOf(found[0]).fromGameFolder, "found on the listing, never kept");
 }
 
+void aFolderHoldingOneGameIsThatGame(const fs::path& root) {
+    const fs::path game = root / "one" / "Cave Story";
+    write(game / "Cave Story.exe");
+    write(game / "data" / "readme.txt");
+    const std::optional<own::Entry> found = folder::gameIn(game, Host::Windows);
+    expect(found && found->file == game / "Cave Story.exe", "a game's folder names its program");
+    write(root / "one" / "Notes" / "readme.txt");
+    expect(!folder::gameIn(root / "one" / "Notes", Host::Windows), "a folder of papers is no game");
+}
+
 void aShortcutNamesItsBoxArt(const fs::path& root) {
     const fs::path file = root / "boxart" / "port.desktop";
     write(file, std::string{"[Desktop Entry]\nType=Application\nName=Mega Man X4 Revamped\n"
@@ -445,6 +455,7 @@ int main() try {
     aFolderGameLaunches(root);
     theProviderListsThisOsGames(root);
     flatpakGamesAreTheirOwn(root);
+    aFolderHoldingOneGameIsThatGame(root);
     aShortcutNamesItsBoxArt(root);
     std::printf("game_folder: all checks passed\n");
     return 0;

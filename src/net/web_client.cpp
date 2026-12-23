@@ -64,10 +64,47 @@ std::size_t appendCapped(char* data, std::size_t size, std::size_t count, void* 
     return size * count;
 }
 
-std::size_t write(char* data, std::size_t size, std::size_t count, void* file) {
-    auto& out = *static_cast<std::ofstream*>(file);
-    out.write(data, static_cast<std::streamsize>(size * count));
-    return out ? size * count : 0;
+constexpr long httpOk = 200;
+constexpr long httpPartial = 206;
+
+/// A download's file: the body of a 200, or the rest of one after what the file holds from a
+/// broken transfer (206). Any other answer's body is dropped.
+struct FileBody {
+    CURL* curl{nullptr};
+    const std::filesystem::path& file;
+    /// What the file holds of the body before this transfer.
+    std::uint64_t kept{0};
+    std::ofstream out{};
+
+    bool open() {
+        if (out.is_open()) {
+            return true;
+        }
+        long status = 0;
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+        if (status != httpPartial) {
+            kept = 0;
+        }
+        out.open(file, std::ios::binary | (kept > 0 ? std::ios::app : std::ios::trunc));
+        return out.is_open();
+    }
+    [[nodiscard]] bool wanted() const {
+        long status = 0;
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+        return status == httpOk || status == httpPartial;
+    }
+};
+
+std::size_t write(char* data, std::size_t size, std::size_t count, void* sink) {
+    auto& body = *static_cast<FileBody*>(sink);
+    if (!body.wanted()) {
+        return size * count;
+    }
+    if (!body.open()) {
+        return 0;
+    }
+    body.out.write(data, static_cast<std::streamsize>(size * count));
+    return body.out ? size * count : 0;
 }
 
 /// Each header line of the hop under way as name and value; a status line starts a new hop.
@@ -98,13 +135,52 @@ int report(void* progress, curl_off_t total, curl_off_t received, curl_off_t, cu
                                                                                              : 1;
 }
 
+/// A download's progress, counted from the start of its body.
+struct FileProgress {
+    const WebClient::Progress& progress;
+    const FileBody& body;
+};
+
+int reportFile(void* sink, curl_off_t total, curl_off_t received, curl_off_t, curl_off_t) {
+    const auto& file = *static_cast<const FileProgress*>(sink);
+    if (!file.body.wanted()) {
+        return file.progress(file.body.kept, 0) ? 0 : 1;
+    }
+    const std::uint64_t kept = file.body.kept;
+    return file.progress(kept + static_cast<std::uint64_t>(received),
+                         total > 0 ? kept + static_cast<std::uint64_t>(total) : 0)
+               ? 0
+               : 1;
+}
+
+/// Whether `result` is a connection that broke while the body came.
+bool brokeOff(CURLcode result) {
+    return result == CURLE_PARTIAL_FILE || result == CURLE_RECV_ERROR ||
+           result == CURLE_OPERATION_TIMEDOUT || result == CURLE_HTTP2_STREAM ||
+           result == CURLE_GOT_NOTHING;
+}
+
+/// What tells the server this is still the body it was serving: its ETag, else its date; empty
+/// where it said neither or its ETag is a weak one.
+std::string validatorOf(const std::vector<std::pair<std::string, std::string>>& headers) {
+    std::string date;
+    for (const auto& [name, value] : headers) {
+        if (lucent::text::ascii_iequals(name, "ETag") && !value.starts_with("W/")) {
+            return value;
+        }
+        if (lucent::text::ascii_iequals(name, "Last-Modified")) {
+            date = value;
+        }
+    }
+    return date;
+}
+
 constexpr long connectTimeoutSeconds = 10;
 /// A download slower than this many bytes a second for `stallSeconds` has stalled.
 constexpr long stallBytesPerSecond = 1024;
 constexpr long stallSeconds = 30;
 constexpr long timeoutSeconds = 30;
 constexpr long redirectLimit = 5;
-constexpr long httpOk = 200;
 
 /// The longest a transfer on a stop token waits for its sockets before looking again.
 constexpr int pollMilliseconds = 1000;
@@ -408,6 +484,8 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
     };
     const Refusal& allowed = refusal ? refusal : sameScheme;
     std::string next = url;
+    std::uint64_t kept = 0;
+    std::string validator;
     for (long hop = 0; hop <= redirectLimit; ++hop) {
         if (std::string refused = allowed(next); !refused.empty()) {
             return Failure{std::move(refused)};
@@ -416,27 +494,48 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
         if (handle == nullptr) {
             return Failure{"libcurl could not start a request"};
         }
-        // Each hop starts the file afresh, so a redirect's body never stays in it.
-        std::ofstream out{file, std::ios::binary | std::ios::trunc};
-        if (!out) {
-            return Failure{"cannot write " + file.string()};
-        }
         CURL* curl = handle.get();
+        FileBody body{.curl = curl, .file = file, .kept = kept};
+        FileProgress told{.progress = progress, .body = body};
+        std::vector<std::pair<std::string, std::string>> headers;
         curl_easy_setopt(curl, CURLOPT_URL, next.c_str());
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, connectTimeoutSeconds);
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, stallBytesPerSecond);
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, stallSeconds);
         curl_easy_setopt(curl, CURLOPT_USERAGENT, "opensu");
         curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+        curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, collectHeader);
+        curl_easy_setopt(curl, CURLOPT_HEADERDATA, &headers);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write);
-        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &out);
+        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
         curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, report);
-        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &progress);
+        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, reportFile);
+        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &told);
         curl_easy_setopt(curl, CURLOPT_FILETIME, 1L);
+        curl_slist* list = nullptr;
+        if (kept > 0) {
+            list = curl_slist_append(list, ("Range: bytes=" + std::to_string(kept) + "-").c_str());
+            list = curl_slist_append(list, ("If-Range: " + validator).c_str());
+        }
+        const std::unique_ptr<curl_slist, HeaderListDeleter> sent{list};
+        if (list != nullptr) {
+            curl_easy_setopt(curl, CURLOPT_HTTPHEADER, list);
+        }
         const CURLcode result = perform(curl, stop);
         if (result == CURLE_ABORTED_BY_CALLBACK) {
             return Stopped{};
+        }
+        if (brokeOff(result) && body.out.is_open()) {
+            // The rest is asked for from the start of the redirects, as their targets expire.
+            const auto held = static_cast<std::uint64_t>(body.out.tellp());
+            body.out.close();
+            validator = validatorOf(headers);
+            if (held > kept && !validator.empty()) {
+                kept = held;
+                next = url;
+                hop = -1;
+                continue;
+            }
         }
         if (result != CURLE_OK) {
             return Failure{curl_easy_strerror(result)};
@@ -449,13 +548,17 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
         }
         long status = 0;
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
-        if (status != httpOk) {
+        if (status != httpOk && status != httpPartial) {
             return Failure{"HTTP " + std::to_string(status)};
         }
-        if (!out.flush()) {
+        if (!body.open() || !body.out.flush()) {
             return Failure{"cannot write " + file.string()};
         }
-        return factsOf(curl);
+        BodyFacts facts = factsOf(curl);
+        if (facts.length >= 0) {
+            facts.length += static_cast<std::int64_t>(body.kept);
+        }
+        return facts;
     }
     return Failure{"more than " + std::to_string(redirectLimit) + " redirects"};
 }

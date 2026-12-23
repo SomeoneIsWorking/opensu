@@ -20,6 +20,7 @@
 #include "lucent/text.h"
 #include "net/web_client.hpp"
 #include "ui/entry_screen.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -133,6 +134,25 @@ void OwnGamesController::openAdd() {
         }));
 }
 
+void OwnGamesController::add(const fs::path& path) {
+    std::error_code error;
+    if (fs::is_directory(path, error)) {
+        if (const std::optional<Entry> game = library::folder::gameIn(path)) {
+            identify(game->file);
+        } else if (!hooks_.addRoms(path)) {
+            hooks_.say(path.filename().string() + " holds no game " OPENSU_DISPLAY_NAME
+                                                  " can start.",
+                       true);
+        }
+        return;
+    }
+    if (library::folder::isShortcut(path) || library::own::kindOf(path)) {
+        identify(path);
+    } else if (!hooks_.addRoms(path)) {
+        hooks_.say(ui::sentence(library::own::refusal(path)), true);
+    }
+}
+
 void OwnGamesController::chooseFile() {
     std::error_code error;
     const fs::path games = places_.home / "Games";
@@ -150,6 +170,8 @@ void OwnGamesController::identify(const fs::path& file) {
         std::optional<Entry> picked = library::own::pickedEntry(file, refused);
         if (!picked) {
             lucent::warn("own-games", "{}: {}", file.string(), refused);
+            const std::lock_guard lock{mutex_};
+            refused_ = std::move(refused);
             return;
         }
         Entry entry = std::move(*picked);
@@ -183,9 +205,14 @@ void OwnGamesController::identify(const fs::path& file) {
 
 void OwnGamesController::service() {
     std::optional<Identified> ready;
+    std::optional<std::string> refused;
     {
         const std::lock_guard lock{mutex_};
         ready = std::exchange(identified_, std::nullopt);
+        refused = std::exchange(refused_, std::nullopt);
+    }
+    if (refused) {
+        hooks_.say(ui::sentence(std::move(*refused)), true);
     }
     if (ready) {
         confirm(*ready);

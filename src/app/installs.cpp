@@ -76,10 +76,10 @@ std::string Installs::start(const library::Game& game) {
     return request(game, Work::Install);
 }
 
-std::string Installs::runInstall(const library::Game& game) {
+std::string Installs::runInstall(const library::Game& game, bool discard) {
     InstallJob* job = nullptr;
     const std::optional<std::filesystem::path> folder = folders_(game.source);
-    if (std::string refused = folder ? settings::refusal(*folder) : std::string{};
+    if (std::string refused = folder && !discard ? settings::refusal(*folder) : std::string{};
         !refused.empty()) {
         return refused;
     }
@@ -101,7 +101,7 @@ std::string Installs::runInstall(const library::Game& game) {
         gog_.setUpdate(std::nullopt);
         job = &gog_;
     }
-    if (job == nullptr || !begin(*job, game, Work::Install)) {
+    if (job == nullptr || !begin(*job, game, Work::Install, discard)) {
         return OPENSU_DISPLAY_NAME " can't install " + game.title + " yet.";
     }
     return {};
@@ -148,10 +148,12 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
     return OPENSU_DISPLAY_NAME " can't take over copies of that game.";
 }
 
-bool Installs::begin(InstallJob& job, const library::Game& game, Work work) {
-    if (!job.start(game.sourceId, game.title)) {
+bool Installs::begin(InstallJob& job, const library::Game& game, Work work, bool discard) {
+    if (!(discard ? job.startDiscard(game.sourceId, game.title)
+                  : job.start(game.sourceId, game.title))) {
         return false;
     }
+    running_ = Request{.game = game, .work = work};
     title_ = game.title;
     gameId_ = game.id;
     last_ = &job;
@@ -273,20 +275,76 @@ std::string Installs::request(const library::Game& game, Work work) {
     if (underWay(game)) {
         return {};
     }
-    if (running() || !queue_.empty()) {
-        queue_.push_back(Request{.game = game, .work = work});
-        return {};
-    }
-    return run(game, work);
+    std::erase_if(paused_, [&game](const Held& held) {
+        return isFor(held.request, game.source, game.sourceId);
+    });
+    return enqueue(Request{.game = game, .work = work});
 }
 
-std::string Installs::run(const library::Game& game, Work work) {
+std::string Installs::enqueue(Request request) {
+    if (running() || !queue_.empty()) {
+        queue_.push_back(std::move(request));
+        return {};
+    }
+    return run(request);
+}
+
+bool Installs::isFor(const Request& request, library::Source store, std::string_view id) {
+    return request.game.source == store && request.game.sourceId == id;
+}
+
+std::vector<Installs::Paused> Installs::paused() const {
+    std::vector<Paused> list;
+    list.reserve(paused_.size());
+    for (const Held& held : paused_) {
+        list.push_back(Paused{.job = Waiting{.store = held.request.game.source,
+                                             .work = held.request.work,
+                                             .id = held.request.game.sourceId,
+                                             .title = held.request.game.title},
+                              .status = held.status});
+    }
+    return list;
+}
+
+std::string Installs::resume(library::Source store, std::string_view id) {
+    const auto found = std::ranges::find_if(paused_, [store, id](const Held& held) {
+        return isFor(held.request, store, id);
+    });
+    if (found == paused_.end()) {
+        return {};
+    }
+    Request request = std::move(found->request);
+    paused_.erase(found);
+    return enqueue(std::move(request));
+}
+
+void Installs::cancelPaused(library::Source store, std::string_view id) {
+    const auto found = std::ranges::find_if(paused_, [store, id](const Held& held) {
+        return isFor(held.request, store, id);
+    });
+    if (found == paused_.end()) {
+        return;
+    }
+    Request request = std::move(found->request);
+    paused_.erase(found);
+    if (request.work == Work::Install) {
+        request.discard = true;
+        static_cast<void>(enqueue(std::move(request)));
+    }
+}
+
+std::string Installs::run(const Request& asked) {
+    const library::Game& game = asked.game;
+    const Work work = asked.work;
+    if (asked.discard) {
+        return runInstall(game, true);
+    }
     if (std::string refused = check(game, work); !refused.empty()) {
         return refused;
     }
     switch (work) {
     case Work::Install:
-        return runInstall(game);
+        return runInstall(game, false);
     case Work::Update:
         return runUpdate(game);
     case Work::Verify:
@@ -306,7 +364,7 @@ void Installs::advance() {
     }
     const Request next = std::move(queue_.front());
     queue_.pop_front();
-    std::string refused = run(next.game, next.work);
+    std::string refused = run(next);
     if (refused.empty()) {
         return;
     }
@@ -330,6 +388,9 @@ std::vector<Installs::Waiting> Installs::waiting() const {
     std::vector<Waiting> list;
     list.reserve(queue_.size());
     for (const Request& queued : queue_) {
+        if (queued.discard) {
+            continue;
+        }
         list.push_back(Waiting{.store = queued.game.source,
                                .work = queued.work,
                                .id = queued.game.sourceId,
@@ -340,13 +401,13 @@ std::vector<Installs::Waiting> Installs::waiting() const {
 
 bool Installs::remove(library::Source store, std::string_view id) {
     return std::erase_if(queue_, [store, id](const Request& queued) {
-               return queued.game.source == store && queued.game.sourceId == id;
+               return !queued.discard && isFor(queued, store, id);
            }) > 0;
 }
 
 bool Installs::underWay(const library::Game& game) {
     if (std::ranges::any_of(queue_, [&game](const Request& queued) {
-            return queued.game.source == game.source && queued.game.sourceId == game.sourceId;
+            return isFor(queued, game.source, game.sourceId);
         })) {
         return true;
     }
@@ -393,12 +454,22 @@ std::optional<Installs::Status> Installs::status() const {
     if (!job) {
         return std::nullopt;
     }
-    return Status{.store = lastStore_, .work = lastWork_, .job = std::move(*job)};
+    // Steam pauses its own downloads, and a check or an uninstall is not stopped half way.
+    const bool pausable = last_ != &steam_ && last_ != &steamUpdate_ &&
+                          (lastWork_ == Work::Install || lastWork_ == Work::Update);
+    return Status{
+        .store = lastStore_, .work = lastWork_, .job = std::move(*job), .pausable = pausable};
 }
 
 void Installs::cancel() {
     if (InstallJob* job = current()) {
         job->cancel();
+    }
+}
+
+void Installs::pause() {
+    if (InstallJob* job = current()) {
+        job->pause();
     }
 }
 
@@ -436,7 +507,15 @@ std::optional<InstallJob::Report> Installs::take() {
         }
     }
     InstallJob* job = current();
-    return job != nullptr ? job->take() : std::nullopt;
+    if (job == nullptr) {
+        return std::nullopt;
+    }
+    std::optional<InstallJob::Report> report = job->take();
+    if (report && report->paused) {
+        paused_.push_back(
+            Held{.request = running_, .status = job->status().value_or(InstallJob::Status{})});
+    }
+    return report;
 }
 
 void Installs::decide(bool accepted) {

@@ -11,6 +11,7 @@
 
 #include "details_screen.hpp"
 #include "library/emulator_choice.hpp"
+#include "library/launch_options.hpp"
 #include "library/linked_play.hpp"
 #include "library/rom_systems.hpp"
 #include "library/store_builds.hpp"
@@ -79,11 +80,13 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     ui::GameSettingsView view;
     view.continues = hooks_.continues(game);
     view.installing = hooks_.installing(game);
+    view.transfer = hooks_.transfer(game);
     view.updating = hooks_.updating(game);
     view.verifying = hooks_.verifying(game);
     view.appEntry = hooks_.appEntry(game);
     view.windowsBuild = preferences_.values().windowsBuilds.contains(game.id);
     const settings::SettingLayers& layers = gameSettings_.layers();
+    view.launchOptions = library::launchOptionsOf(layers, game);
     if (!game.emulatorOptions.empty()) {
         view.emulatorSource = emulatorSourceText(library::pickFor(layers, game).source, game);
     }
@@ -392,6 +395,8 @@ void DetailsController::openPage(const std::string& rowId) {
         });
     } else if (id == ui::detailsArtworkId) {
         hooks_.chooseArtwork(*game);
+    } else if (id == ui::detailsLaunchOptionsId) {
+        hooks_.launchOptions(*game);
     } else if (id == ui::detailsControlsId) {
         hooks_.controls(*game);
     } else if (id == ui::detailsMatchId) {

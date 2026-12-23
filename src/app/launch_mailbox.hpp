@@ -1,6 +1,6 @@
 // launch_mailbox — what the launch and sign-in threads hand the main loop: whether a game runs,
-// that a game showed its window, the launch's latest progress, a licence agreement a launch waits
-// on and a toast. The threads only post here; the loop takes and applies, as the window and the
+// that a game showed its window, the launch's latest progress, a question a launch waits on
+// and a toast. The threads only post here; the loop takes and applies, as the window and the
 // shell belong to it.
 #pragma once
 
@@ -10,6 +10,7 @@
 #include <string>
 
 #include "launch/launch_progress.hpp"
+#include "launch/steam_gate.hpp"
 
 namespace opensu::app {
 
@@ -20,12 +21,13 @@ class LaunchMailbox {
         bool error{false};
     };
 
-    /// A launch waiting on the player's answer to its game's licence agreement.
-    struct Licence {
+    /// A launch waiting on the player's answer to what Steam asks.
+    struct Question {
         std::string gameId{};
         std::string title{};
+        launch::SteamLaunchQuestion asked{};
 
-        bool operator==(const Licence&) const = default;
+        bool operator==(const Question&) const = default;
     };
 
     // Any thread.
@@ -39,11 +41,11 @@ class LaunchMailbox {
     void postProgress(const launch::LaunchProgress& progress);
     /// A later toast replaces one not yet taken.
     void postToast(std::string text, bool error);
-    /// Asks the player about `licence`, one launch's at a time; the answer once there is one, which
-    /// is then taken. Asked again until then.
-    [[nodiscard]] std::optional<bool> askLicence(const Licence& licence);
+    /// Asks the player `question`, one launch's at a time; the answer once there is one, which is
+    /// then taken. Asked again until then.
+    [[nodiscard]] std::optional<launch::SteamLaunchReply> ask(const Question& question);
     /// The launch of `gameId` is over: its question, if it stands, goes.
-    void withdrawLicence(const std::string& gameId);
+    void withdrawQuestion(const std::string& gameId);
 
     // The loop.
     [[nodiscard]] bool gameRunning() const noexcept {
@@ -56,9 +58,9 @@ class LaunchMailbox {
     [[nodiscard]] std::optional<launch::LaunchProgress> takeProgress();
     [[nodiscard]] std::optional<Toast> takeToast();
     /// The question the player has not answered yet.
-    [[nodiscard]] std::optional<Licence> openLicence() const;
+    [[nodiscard]] std::optional<Question> openQuestion() const;
     /// The player's answer to the question about `gameId`.
-    void answerLicence(const std::string& gameId, bool accepted);
+    void answer(const std::string& gameId, launch::SteamLaunchReply reply);
 
   private:
     std::atomic<bool> gameRunning_{false};
@@ -66,8 +68,8 @@ class LaunchMailbox {
     mutable std::mutex mutex_;
     std::optional<launch::LaunchProgress> progress_;
     std::optional<Toast> toast_;
-    std::optional<Licence> licence_;
-    std::optional<bool> licenceAnswer_;
+    std::optional<Question> question_;
+    std::optional<launch::SteamLaunchReply> answer_;
 };
 
 } // namespace opensu::app

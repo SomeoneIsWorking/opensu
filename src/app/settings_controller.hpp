@@ -239,6 +239,8 @@ class SettingsController final : public ui::RowActions {
     void togglePin(const std::string& page, const std::string& row);
     /// Library › Add a ROM folder: the folder picker, and the folder kept and read once picked.
     void addRomFolder();
+    /// Adds the ROM folder that holds the ROM or folder at `path`; false when it is neither.
+    bool addRoms(const std::filesystem::path& path);
     /// Library › Add a game folder: the chooser, then the catalog read again.
     void addGameFolder();
     /// Library › Import from a PC on your network: Settings › LAN, with the page `LanRoms::entry`

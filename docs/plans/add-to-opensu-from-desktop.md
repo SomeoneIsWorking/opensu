@@ -1,8 +1,9 @@
 ---
 id: 232
 title: Add to openSU from the desktop
-status: planned
+status: in-progress
 created: 2026-12-06
+updated: 2026-12-23
 ---
 
 # Add to openSU from the desktop
@@ -20,4 +21,10 @@ The player, 2026-12-06 (Fedora desktop): an Add to openSU option on the desktop'
 
 ## State
 
-- Not built.
+2026-12-23: built. `opensu --add <path>` hands the path to the running openSU or starts one with it, and goes
+through Library › Add's own code (`OwnGamesController`); a KDE service menu
+(`packaging/opensu-add.desktop.in`) offers it for programs, scripts, AppImages, ROMs and folders and is
+installed with the desktop entry. Shown in a hidden run on Fedora through the same entry (`/game/add`): a file
+openSU cannot play is refused with its reason, a game's folder opens the add screen filled in and is added, a
+ROM is added. Waiting on one thing: right-click a game in Dolphin after the next install on Fedora and pick
+Add to openSU.

@@ -46,10 +46,10 @@ class PanelFlow {
         /// Whether a paired openSU asked for the install of game `id`, whose player answers its
         /// licence agreement there.
         std::function<bool(const std::string& id)> askedElsewhere;
-        /// The licence agreement a launch waits on, while the player has not answered.
-        std::function<std::optional<LaunchMailbox::Licence>()> launchLicence;
+        /// The question a launch waits on, while the player has not answered.
+        std::function<std::optional<LaunchMailbox::Question>()> launchQuestion;
         /// The player's answer to it.
-        std::function<void(const std::string& gameId, bool accepted)> answerLicence;
+        std::function<void(const std::string& gameId, launch::SteamLaunchReply reply)> answerLaunch;
     };
 
     /// The card and the questions go on `navigator`. Installs go through `steam` for Steam
@@ -102,9 +102,9 @@ class PanelFlow {
     void leave();
     void startInstall(const library::Game& game);
     void presentEula();
-    /// Keeps the question about the licence a launch waits on over its card until it is answered
-    /// or the launch is over.
-    void serviceLaunchLicence();
+    /// Keeps the question a launch waits on over its card until it is answered or the launch is
+    /// over.
+    void serviceLaunchQuestion();
     /// Puts up the licence question about `title`, saying `text`; `answer` takes the choice.
     void askLicence(const std::string& title, const std::string& text,
                     const std::function<void(bool)>& answer);
@@ -123,8 +123,8 @@ class PanelFlow {
     bool eulaWaiting_{false};
     /// The install's licence question went to the paired openSU that asked for it.
     bool eulaElsewhere_{false};
-    /// The launch licence question is up.
-    bool launchLicenceUp_{false};
+    /// The launch's question that is up.
+    std::optional<LaunchMailbox::Question> launchQuestion_{};
 };
 
 } // namespace opensu::app

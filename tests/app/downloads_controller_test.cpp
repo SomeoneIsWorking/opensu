@@ -336,8 +336,9 @@ void cancelReachesEachOwner(const fs::path& root) {
     expect(rig.controller.entries().size() == 1, "the install is on the page");
     const app::DownloadsEntry& epic = rig.controller.entries()[0];
     expect(epic.title == "Fortnite" && epic.source == "Epic" && epic.state == "Downloading" &&
-               epic.figures == "42%" && epic.actions == std::vector<std::string>{"Cancel"},
-           "the Epic row shows its source, state, percent and a cancel");
+               epic.figures == "42%  ·  14 s left" &&
+               epic.actions == std::vector<std::string>{"Pause", "Cancel"},
+           "the Epic row shows its source, state, percent, Pause and Cancel");
 
     library::Game second = epicGame();
     second.id = "epic:Second";

@@ -3,12 +3,16 @@
 #include "library/install_log.hpp"
 #include "support/test_main.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 
 namespace {
 
+using opensu::library::InstallProgress;
 using opensu::library::install_log::loggedError;
+using opensu::library::install_log::Meter;
 using opensu::library::install_log::progress;
 
 void expect(bool condition, const char* what) {
@@ -42,6 +46,34 @@ void testProgress() {
     expect(!progress(""), "an empty line is not progress");
 }
 
+void testMeter() {
+    constexpr std::uint64_t mebibyte = 1024ULL * 1024ULL;
+    Meter legendary;
+    expect(!legendary.read("[cli] INFO: Download size: 100.00 MiB (Compression savings: 50.0%)"),
+           "a size alone is no progress yet");
+    const std::optional<InstallProgress> first =
+        legendary.read("[DLManager] INFO: = Progress: 25.00% (5/20), Running for 00:00:10, "
+                       "ETA: 01:01:11");
+    expect(first && first->fraction == 0.25 && first->transfer.total == 100 * mebibyte &&
+               first->transfer.done == 0 && first->transfer.secondsLeft == 3671,
+           "legendary's chunk counts are not taken for bytes");
+    const std::optional<InstallProgress> moved =
+        legendary.read("[DLManager] INFO:  - Downloaded: 25.00 MiB, Written: 60.00 MiB");
+    expect(moved && moved->transfer.done == 25 * mebibyte && moved->fraction == 0.25,
+           "its downloaded line is the bytes moved");
+    const std::optional<InstallProgress> paced = legendary.read(
+        "[DLManager] INFO:  + Download\t- 2.00 MiB/s (raw) / 4.00 MiB/s (decompressed)");
+    expect(paced && paced->transfer.perSecond == 2 * mebibyte, "its download line is the rate");
+    expect(!legendary.read("[cli] INFO: Checking"), "another line adds nothing");
+
+    Meter gogdl;
+    const std::optional<InstallProgress> bytes =
+        gogdl.read("[PROGRESS] INFO: = Progress: 25.00 5/20, Running for: 00:00:01, ETA: 00:00:03");
+    expect(bytes && bytes->transfer.done == 5 && bytes->transfer.total == 20 &&
+               bytes->transfer.secondsLeft == 3,
+           "gogdl's progress line carries its bytes");
+}
+
 void testLoggedError() {
     expect(loggedError("[cli] ERROR: Login failed! Cannot continue with download process.") ==
                "Login failed! Cannot continue with download process.",
@@ -59,6 +91,7 @@ void testLoggedError() {
 
 int main() try {
     testProgress();
+    testMeter();
     testLoggedError();
     std::printf("install_log: all checks passed\n");
     return 0;

@@ -1,8 +1,9 @@
 ---
 id: 60
 title: Game settings by category
-status: in-progress
+status: done
 created: 2026-11-07
+updated: 2026-12-23
 ---
 
 # Game settings by category
@@ -59,3 +60,9 @@ this order:
 6. Proof: the editor on a game, a console and Global shows the same categories in the same order,
    empty ones left out; FinalBurn Neo's Game settings opens on its categories, and Dipswitches
    lists only the game's dip switches.
+
+2026-12-23: built as `EditorPages` (`src/app/layered_editor.*`). Shown in a hidden run on Fedora with a
+Nintendo 64 game: Game settings opens on Emulator, Video, Resolution and upscaling, Controls, Frame generation
+and Core options (85 settings), and Core options opens on the core's own groups (GLideN64, ParaLLEl-RDP,
+Angrylion, Pak/Controller Options), each a page. FinalBurn Neo is not on this machine; it goes through the
+same code.

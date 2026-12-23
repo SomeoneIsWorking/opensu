@@ -3,7 +3,7 @@
 // complete install is a Steam game openSU starts with
 // `fumarole launch <appid> --os <os>`, which signs in, syncs the app's cloud
 // and runs it with fumarole's own steamclient, no Steam client running: a Windows build under Wine,
-// a macOS one as it is (`fumaroleOwnOs`). Also the account's owned games (`fumarole library
+// this OS's own as it is (`fumaroleHostOs`). Also the account's owned games (`fumarole library
 // --json`), which `fumarole install` puts here, and what its install prints.
 #pragma once
 
@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "game.hpp"
+#include "transfer.hpp"
 
 namespace opensu::library::fumarole {
 
@@ -132,7 +133,7 @@ struct Installs {
 [[nodiscard]] std::vector<Game> parseOwned(std::string_view text);
 
 /// How far an install is, from one line `fumarole install --json` prints: its progress event.
-[[nodiscard]] std::optional<double> installProgress(std::string_view line);
+[[nodiscard]] std::optional<InstallProgress> installProgress(std::string_view line);
 
 /// Why an install failed, from one line fumarole logs: its error.
 [[nodiscard]] std::optional<std::string> installFailure(std::string_view line);
@@ -146,7 +147,7 @@ void launchThrough(Game& game, const std::filesystem::path& program, bool window
 inline constexpr std::uint64_t redistributablesAppId = 228980;
 
 /// The games in `fumarole installed --json`'s array whose folder is there. A complete install of a
-/// Windows build or this OS's own where fumarole runs it (`fumaroleOwnOs`) is a Steam game
+/// Windows build or this OS's own (`fumaroleHostOs`) is a Steam game
 /// `program` launches with the build's `--os` (`fromFumarole`), this OS's own where both are kept;
 /// any other build, which fumarole cannot run here, is only installed, for a Steam install it
 /// updated in place. Throws std::runtime_error when `text` is not that array.

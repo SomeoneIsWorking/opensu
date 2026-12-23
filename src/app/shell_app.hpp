@@ -95,6 +95,7 @@
 #include "launch/process_table.hpp"
 #include "launch/process_tree.hpp"
 #include "launch_mailbox.hpp"
+#include "launch_options_prompt.hpp"
 #include "launch_request.hpp"
 #include "layered_editor.hpp"
 #include "layered_settings.hpp"
@@ -229,6 +230,8 @@ struct Settings {
     bool silencesGames{false};
     /// The game to play once the library lists it (`--play`).
     std::optional<std::string> play{};
+    /// The game, ROM or folder to add once the shell is up (`--add`).
+    std::optional<std::string> add{};
 };
 
 /// The running shell.
@@ -295,6 +298,8 @@ class ShellApp final {
     void applyCatalog(library::CatalogSnapshot snapshot);
     /// Shows the chosen console art and asks the fetcher for what the store still wants.
     void requestArtwork();
+    /// Puts the installs and updates under way on the games' tiles.
+    void showInstallsOnTiles();
     void handleEvents(const std::vector<gamepad::Event>& events);
     /// Maps held keys onto the buttons they stand in for, so the keyboard reaches
     /// the same actions a controller does rather than a parallel set.
@@ -1271,6 +1276,9 @@ class ShellApp final {
             [this](const library::Game& game) {
                 ownGames_.remove(game);
             },
+            [this](const library::Game& game) {
+                launchOptions_.ask(game);
+            },
             [this](const std::string& id) {
                 return shell_.shelf().artworkDownloading(id);
             },
@@ -1317,6 +1325,9 @@ class ShellApp final {
                     return std::nullopt;
                 }
                 return board.figure(game.id);
+            },
+            [this](const library::Game& game) {
+                return downloadsScreen_.board().amounts(game.id);
             },
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
@@ -1492,7 +1503,14 @@ class ShellApp final {
                                   },
                                   [this](const library::Game& game, const std::string& name) {
                                       keepName(game, name);
+                                  },
+                                  [this](const std::filesystem::path& path) {
+                                      return settingsScreen_.addRoms(path);
                                   }}};
+    LaunchOptionsPrompt launchOptions_{gameSettings_, shell_.screens().navigator(), keyboardPad_,
+                                       sounds_, [this](const std::string& text, bool isError) {
+                                           shell_.setToast(text, isError);
+                                       }};
     /// Remote play with the paired openSUs, both ways; before `lan_`, whose listener offers
     /// to it.
     RemotePlay remotePlay_{
@@ -2389,7 +2407,8 @@ class ShellApp final {
                             const DownloadsBoard& board = downloadsScreen_.board();
                             found.push_back(
                                 {game.id, game.title, std::string{library::label(game.source)},
-                                 board.updating(game.id) ? board.progress(game.id) : std::nullopt});
+                                 board.updating(game.id) ? board.progress(game.id) : std::nullopt,
+                                 board.updating(game.id) ? board.amounts(game.id) : std::string{}});
                         }
                     }
                     return found;
@@ -2415,11 +2434,12 @@ class ShellApp final {
             .emulators =
                 [this] {
                     std::vector<UpdatesController::EmulatorUpdate> found;
+                    const DownloadsBoard& board = downloadsScreen_.board();
                     for (const EmulatorDownloads::Update& update : emulatorDownloads_.updates()) {
-                        found.push_back(
-                            {update.id, emulatorDownloads_.nameOf(update.id), update.have.version,
-                             update.newest.version,
-                             downloadsScreen_.board().progress(emulatorDownloadKey(update.id))});
+                        const std::string key = emulatorDownloadKey(update.id);
+                        found.push_back({update.id, emulatorDownloads_.nameOf(update.id),
+                                         update.have.version, update.newest.version,
+                                         board.progress(key), board.amounts(key)});
                     }
                     return found;
                 },
@@ -2550,6 +2570,14 @@ class ShellApp final {
         QuickSettingsPanel::Hooks{.say =
                                       [this](const std::string& text, bool error) {
                                           shell_.setToast(text, error);
+                                      },
+                                  .gameRows =
+                                      [this](const library::Game& game) {
+                                          return EditorRows{[this, game] {
+                                                                return details_.settingsRowsOf(
+                                                                    game);
+                                                            },
+                                                            &details_};
                                       },
                                   .game = [this]() -> const library::Game* {
                                       return shell_.inGame() ? &gamePlaying() : nullptr;
@@ -2902,13 +2930,13 @@ class ShellApp final {
                 [this](const std::string& id) {
                     return lan_.node() != nullptr && lan_.node()->installDesk().asked(id);
                 },
-            .launchLicence =
+            .launchQuestion =
                 [this] {
-                    return mailbox_.openLicence();
+                    return mailbox_.openQuestion();
                 },
-            .answerLicence =
-                [this](const std::string& gameId, bool accepted) {
-                    mailbox_.answerLicence(gameId, accepted);
+            .answerLaunch =
+                [this](const std::string& gameId, launch::SteamLaunchReply reply) {
+                    mailbox_.answer(gameId, std::move(reply));
                 }}};
     /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
     /// from paired openSUs and the romset lists. After the sources it reads.
@@ -3107,6 +3135,8 @@ class ShellApp final {
     LaunchMailbox mailbox_;
     /// The game asked for that has not been played yet (`servicePlay`).
     std::optional<std::string> play_{settings_.play};
+    /// The path asked to be added and not looked at yet.
+    std::optional<std::string> add_{settings_.add};
     /// The game the shell runs; after the handoff, the mailbox and the runner session its thread
     /// uses, so destroying it closes the game and joins that thread before they go.
     GameLaunch launches_{handoff_, mailbox_, retro_, embed_};

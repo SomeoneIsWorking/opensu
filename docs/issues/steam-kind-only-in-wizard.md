@@ -1,9 +1,9 @@
 ---
 id: 362
 title: Steam cannot be switched between fumarole and the Steam client once added
-status: open
+status: resolved
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Steam cannot be switched between fumarole and the Steam client once added
@@ -21,6 +21,6 @@ Checked by `integration_flow` and `settings_controller`.
 
 Shown on Fedora on 2026-12-22 (0.7.2-494): the row on Configure, and the step it opens.
 
-Left to show in the product, the switch itself: `POST /library/configure` `Steam`, `GET /frame.png`, `POST /screen/pick`
-`integrations.steamKind`, `POST /wizard/pick` `wizard.kind.client` and back with
-`wizard.kind.fumarole`; `GET /state` lists the Steam games after each.
+Shown 2026-12-23 in a hidden run on Fedora with a stand-in fumarole: Steam client asked for its mode and took
+over; back to fumarole, the toast said "Steam games come through fumarole, signed in as standin", and Steam's
+games were listed again.

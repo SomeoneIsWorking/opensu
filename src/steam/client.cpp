@@ -384,13 +384,14 @@ void Client::cancelLaunch(std::string_view appId) {
     lucent::info("steam", "cancelled the launch of {}", appId);
 }
 
-bool Client::acceptLicence(std::string_view appId, int actionId) {
+bool Client::answerLaunch(std::string_view appId, int actionId, std::string_view request,
+                          std::string_view value) {
     std::string error;
-    if (!launches_.acceptLicence(appId, actionId, error)) {
-        lucent::warn("steam", "{} did not go on past its licence agreement: {}", appId, error);
+    if (!launches_.answer(appId, actionId, request, value, error)) {
+        lucent::warn("steam", "{} did not go on past {}: {}", appId, request, error);
         return false;
     }
-    lucent::info("steam", "{} goes on, its licence agreement accepted", appId);
+    lucent::info("steam", "{} goes on past {} with \"{}\"", appId, request, value);
     return true;
 }
 

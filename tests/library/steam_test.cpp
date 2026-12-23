@@ -226,16 +226,21 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                    portalHere->processHint.starts_with("Z:\\"),
                "in a run with no Steam client, a Windows build Steam installed launches through "
                "fumarole");
-        expect(native != nullptr && native->installed && !native->fromFumarole &&
-                   native->launch.program == "steam",
-               "a native install, which fumarole cannot run, stays Steam's");
+        expect(native != nullptr && native->fromFumarole && !native->windowsInstall &&
+                   native->launch.program == program.string() &&
+                   native->processHint == (native->installFolder / "").string(),
+               "and so does this OS's own build, watched by its folder");
     }
     const Game* deep = find(games, "steam:999");
     expect(deep != nullptr && deep->installed && !deep->updateAvailable &&
                deep->launch.program == "steam" && !deep->fromFumarole,
            "a Steam install fumarole updated in its folder has no update left, and stays Steam's");
-    expect(find(games, "steam:357301") == nullptr && find(games, "steam:357302") == nullptr,
-           "a Linux install, or one whose folder is gone, is not listed");
+    const Game* linuxOwn = find(games, "steam:357301");
+    expect((linuxOwn != nullptr) == (opensu::library::fumaroleHostOs == "linux") &&
+               (linuxOwn == nullptr ||
+                (!linuxOwn->windowsInstall && linuxOwn->launch.args.back() == "linux")),
+           "a Linux install runs as it is on Linux, and is not listed elsewhere");
+    expect(find(games, "steam:357302") == nullptr, "an install whose folder is gone is not listed");
     const Game* mac = find(games, "steam:357303");
     if (opensu::library::fumaroleOwnOs.empty()) {
         expect(mac == nullptr, "a macOS install is not listed where fumarole cannot run it");
@@ -303,9 +308,13 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
 
     using opensu::library::fumarole::installFailure;
     using opensu::library::fumarole::installProgress;
-    expect(installProgress(
-               R"({"event":"progress","app_id":1,"bytes_done":25,"bytes_total":100})") == 0.25,
-           "a progress event is the fraction done");
+    const auto progress = installProgress(
+        R"({"event":"progress","app_id":1,"bytes_done":25,"bytes_total":100,"bytes_per_second":5})");
+    expect(progress && progress->fraction == 0.25 &&
+               progress->transfer ==
+                   opensu::library::Transfer{
+                       .done = 25, .total = 100, .perSecond = 5, .secondsLeft = 15},
+           "a progress event is the share, the bytes, the rate and the time left");
     expect(!installProgress(R"({"event":"installed","app_id":1})") &&
                !installProgress("[2026-11-20T08:04:26.872Z] [licences] 448 licences"),
            "other lines are no progress");

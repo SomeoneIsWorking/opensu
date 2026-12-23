@@ -252,7 +252,7 @@ std::vector<Game> parseOwned(std::string_view text) {
     return games;
 }
 
-std::optional<double> installProgress(std::string_view line) {
+std::optional<InstallProgress> installProgress(std::string_view line) {
     const nlohmann::json event = nlohmann::json::parse(line, nullptr, false);
     if (!event.is_object() || event.value("event", "") != "progress") {
         return std::nullopt;
@@ -261,7 +261,15 @@ std::optional<double> installProgress(std::string_view line) {
     if (total <= 0) {
         return std::nullopt;
     }
-    return std::clamp(event.value("bytes_done", 0.0) / total, 0.0, 1.0);
+    const double done = event.value("bytes_done", 0.0);
+    InstallProgress progress{.fraction = std::clamp(done / total, 0.0, 1.0),
+                             .transfer = {.done = static_cast<std::uint64_t>(done),
+                                          .total = static_cast<std::uint64_t>(total)}};
+    if (const double rate = event.value("bytes_per_second", 0.0); rate > 0) {
+        progress.transfer.perSecond = static_cast<std::uint64_t>(rate);
+        progress.transfer.secondsLeft = secondsLeftAt(progress.transfer);
+    }
+    return progress;
 }
 
 std::optional<std::string> installFailure(std::string_view line) {
@@ -289,9 +297,9 @@ std::vector<Game> parseInstalled(std::string_view text, const fs::path& program)
         const std::string name = build.value("name", "");
         const fs::path path = build.value("path", "");
         const bool windows = os == "windows";
-        // A build fumarole cannot run here (this OS's own on Linux) it can still have updated in
-        // place, a Steam install's included: listed as installed, not as fumarole's to launch.
-        const bool runs = windows || (!fumaroleOwnOs.empty() && os == fumaroleOwnOs);
+        // A build fumarole cannot run here it can still have updated in place, a Steam install's
+        // included: listed as installed, not as fumarole's to launch.
+        const bool runs = windows || os == fumaroleHostOs;
         std::error_code error;
         if (appId == redistributablesAppId || name.empty() || !fs::is_directory(path, error)) {
             continue;

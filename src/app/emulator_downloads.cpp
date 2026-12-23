@@ -104,7 +104,8 @@ std::string EmulatorDownloads::launch(std::string_view id, Installer install,
         if (progress_) {
             return nameOf(progress_->id) + " is downloading.";
         }
-        progress_ = Progress{std::string{id}, 0, 0};
+        progress_ = Progress{.id = std::string{id}};
+        hold_.set(false);
         shownPercent_.reset();
     }
     downloader_ = std::jthread{[this, id = std::string{id}, install = std::move(install),
@@ -227,12 +228,14 @@ void EmulatorDownloads::runDownload(const std::stop_token& stop, const std::stri
                                     const Installer& install, const std::string& installed) {
     const net::WebClient::Progress progress = [this, &stop](std::uint64_t received,
                                                             std::uint64_t total) {
-        const std::lock_guard lock{mutex_};
-        if (progress_) {
-            progress_->received = received;
-            progress_->total = total;
+        {
+            const std::lock_guard lock{mutex_};
+            if (progress_) {
+                progress_->received = received;
+                progress_->total = total;
+            }
         }
-        return !stop.stop_requested();
+        return hold_.pass(stop);
     };
     const net::Result<Build> build = install(stop, progress);
     const std::string name = nameOf(id);
@@ -256,6 +259,14 @@ void EmulatorDownloads::cancel(std::string_view id) {
     const std::lock_guard lock{mutex_};
     if (progress_ && progress_->id == id) {
         downloader_.request_stop();
+    }
+}
+
+void EmulatorDownloads::pause(std::string_view id, bool paused) {
+    const std::lock_guard lock{mutex_};
+    if (progress_ && progress_->id == id) {
+        progress_->paused = paused;
+        hold_.set(paused);
     }
 }
 

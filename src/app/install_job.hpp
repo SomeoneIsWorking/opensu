@@ -1,6 +1,6 @@
 // install_job — one store job on a game, off the main loop: the thread, the latest report the loop
 // takes, the state anyone may read, the licence answer a store may wait for, and the player's
-// cancel. A store's installer, and the uninstaller, are subclasses that supply run().
+// pause and cancel. A store's installer, and the uninstaller, are subclasses that supply run().
 #pragma once
 
 #include <condition_variable>
@@ -10,6 +10,8 @@
 #include <stop_token>
 #include <string>
 #include <thread>
+
+#include "library/transfer.hpp"
 
 namespace opensu::app {
 
@@ -21,16 +23,20 @@ class InstallJob {
         std::string line;
         /// 0 to 1 once the download is measured.
         std::optional<double> fraction;
+        /// The bytes of it, as far as the store says.
+        library::Transfer transfer{};
         /// A licence agreement waits on the player; answer with decide().
         bool licence{false};
         /// The job is over: done, or `failure` says why not, or the player cancelled it.
         bool finished{false};
         std::string failure;
         bool cancelled{false};
+        /// Over for now: the player paused it, and the next start goes on from what is on disk.
+        bool paused{false};
     };
 
     /// `Done` is the job's success: the game installed, or uninstalled.
-    enum class Phase : std::uint8_t { Running, Licence, Done, Failed, Cancelled };
+    enum class Phase : std::uint8_t { Running, Licence, Done, Failed, Cancelled, Paused };
 
     /// Where the job stands, kept after it ends until the next start.
     struct Status {
@@ -42,6 +48,7 @@ class InstallJob {
         /// The latest report's line and measure.
         std::string line{};
         std::optional<double> fraction{};
+        library::Transfer transfer{};
         std::string failure{};
     };
 
@@ -50,6 +57,9 @@ class InstallJob {
 
     /// Starts the job on the store's `appId`, called `title`. False while it runs.
     bool start(std::string appId, std::string title);
+    /// Deletes what a paused install of `appId` downloaded, as a cancel of a running one does,
+    /// and ends cancelled. False while the job runs.
+    bool startDiscard(std::string appId, std::string title);
 
     /// True from start() until the job's last report has been taken.
     [[nodiscard]] bool running() const;
@@ -61,8 +71,12 @@ class InstallJob {
     /// The job's state now, without taking a report; nothing before the first start.
     [[nodiscard]] std::optional<Status> status() const;
 
-    /// Stops the running job; it ends with a cancelled report. Nothing while idle.
+    /// Stops the running job and deletes what its install downloaded; it ends with a cancelled
+    /// report. Nothing while idle.
     void cancel();
+    /// Stops the running job, keeping what is on disk; it ends with a paused report. Nothing while
+    /// idle.
+    void pause();
 
     /// The player's answer to the licence agreement a report asked about.
     void decide(bool accepted);
@@ -78,11 +92,22 @@ class InstallJob {
     /// The job, on its thread; it ends by posting a finished report unless `stop` was requested.
     virtual void run(const std::stop_token& stop, const std::string& appId) = 0;
 
+    /// Deletes what a first install of `appId` left on disk, on the job's thread once it is
+    /// stopped; nothing for a job that leaves an installed game.
+    virtual void discard(const std::string& appId);
+
     void post(Report report);
     /// Waits for decide(); nothing when the job is stopped first.
     std::optional<bool> awaitDecision(const std::stop_token& stop);
 
   private:
+    enum class Stopping : std::uint8_t { No, Cancel, Pause };
+
+    /// Sets the state up for a new job; false while one runs.
+    bool prepare(const std::string& appId, std::string title);
+    /// Asks the thread to stop, for `why`.
+    void stopFor(Stopping why);
+
     mutable std::mutex mutex_;
     std::condition_variable_any decided_;
     std::optional<bool> decision_;
@@ -92,6 +117,8 @@ class InstallJob {
     bool running_{false};
     /// The running install has posted its finished report; later ones are dropped.
     bool over_{false};
+    /// Why the player stopped the running job.
+    Stopping stopping_{Stopping::No};
     /// Last, so it is stopped and joined before the rest goes.
     std::jthread thread_;
 };

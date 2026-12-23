@@ -129,8 +129,9 @@ const EditorPages* QuickSettingsPanel::gamePages() {
         return nullptr;
     }
     if (!game_ || game_->context.gameId != game->id) {
-        game_ = std::make_unique<GamePages>(layered_, navigator_, chrome_, hooks_.search,
-                                            layered_.forGame(*game));
+        game_ = std::make_unique<GamePages>(
+            layered_, navigator_, chrome_, hooks_.search, layered_.forGame(*game),
+            hooks_.gameRows ? hooks_.gameRows(*game) : EditorRows{});
     }
     return &game_->pages;
 }

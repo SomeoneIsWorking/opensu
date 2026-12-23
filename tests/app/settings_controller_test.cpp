@@ -275,6 +275,8 @@ struct Rig {
     static config::Config defaults(const fs::path& root) {
         config::Config config;
         config.home = root / "home";
+        // This machine's own ROM folders are no part of a test.
+        config.findRomRoots = false;
         config.configDir = root / "config";
         config.dataDir = root / "data";
         config.cacheDir = root / "cache";
@@ -1336,6 +1338,22 @@ void aRemovedFolderGivesItsGrantBack(const fs::path& root) {
     folders.run("roms.reset", 0);
     expect(released == std::vector<fs::path>{alone, other},
            "finding them automatically releases what it forgets");
+}
+
+void theFirstRomFolderKeepsThoseFound() {
+    config::Config found;
+    found.romRoots = {"/found/a", "/found/b"};
+    settings::Settings kept;
+    app::keepRomFolder(kept, found, "/picked");
+    expect(kept.romFolders == std::vector<fs::path>{"/found/a", "/found/b", "/picked"},
+           "the folders in use stay beside the first one picked");
+    app::keepRomFolder(kept, found, "/picked/too");
+    expect(kept.romFolders.size() == 4, "a list the player has only grows by the one picked");
+    settings::Settings none;
+    none.findRomFolders = false;
+    app::keepRomFolder(none, found, "/picked");
+    expect(none.romFolders == std::vector<fs::path>{"/picked"},
+           "nothing found comes back once the player took every folder off");
 }
 
 void rootsAreAddedAndReset(const fs::path& root) {
@@ -2441,6 +2459,7 @@ int main() try {
     installFoldersPersistPerStore(root);
     refusedFoldersStayOpen(root);
     typedPathIsValidated(root);
+    theFirstRomFolderKeepsThoseFound();
     rootsAreAddedAndReset(root);
     if (!library::addGameOffer().empty()) {
         oneGameFolderIsRemoved(root);

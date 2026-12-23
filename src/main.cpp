@@ -52,6 +52,8 @@ void printHelp() {
         "  opensu --play ID      play the library's game ID, in the " OPENSU_DISPLAY_NAME
         " that runs if one does\n"
         "        --running       with --play, only in one that runs; exits 1 when none took it\n"
+        "  opensu --add PATH     add a game's program or shortcut, a ROM, or a folder holding "
+        "either\n"
         "%.*s"
         "        --steam         with --hidden, start the Steam client in its mode; end the\n"
         "                        run with POST /quit so Steam shuts down with it\n"
@@ -95,6 +97,13 @@ void printHelp() {
         static_cast<int>(opensu::library::own::gamesUsage.size()),
         opensu::library::own::gamesUsage.data(), separator, separator,
         static_cast<int>(session.environment.size()), session.environment.data());
+}
+
+/// `path` from the root, as another process reads it.
+std::string absolutePath(const std::string& path) {
+    std::error_code error;
+    const std::filesystem::path whole = std::filesystem::absolute(path, error);
+    return error ? path : whole.string();
 }
 
 } // namespace
@@ -165,6 +174,9 @@ int main(int argc, char** argv) try {
             if (arguments.play) {
                 return opensu::app::playInRunning(config, *arguments.play) ? 0 : 1;
             }
+            if (arguments.add) {
+                return opensu::app::addInRunning(config, absolutePath(*arguments.add)) ? 0 : 1;
+            }
             lucent::info(OPENSU_DISPLAY_NAME,
                          "another " OPENSU_DISPLAY_NAME " is running; leaving it to it");
             return 0;
@@ -199,6 +211,7 @@ int main(int argc, char** argv) try {
         .playSounds = arguments.playsSounds(),
         .silencesGames = maintainer && !arguments.sound && !config.namesSink,
         .play = arguments.play,
+        .add = arguments.add ? std::optional{absolutePath(*arguments.add)} : std::nullopt,
     };
     opensu::app::ShellApp shell{settings, config};
 

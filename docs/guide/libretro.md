@@ -125,15 +125,17 @@ Video, Controls, Frame generation, Resolution and upscaling, Core options, Compa
 page and each only when it has rows; Controls leads with the game's Button mapping, Compatibility
 holds each copy's Build and Wine prefix, and Core options opens on the core's own groups. The
 details page's Game settings row says what the game changes: "Same as every game", "2 changed:
-Shader, Button mapping", or "5 changed: Shader, Frame generation and 3 more". A setting opens on its value for all games, then the overrides it has, each
-with an × to remove it (X on a controller), then Add override for each level that has none.
+Shader, Button mapping", or "5 changed: Shader, Frame generation and 3 more". A
+setting there is the game's own: its list starts with "Use <value> from <level>", which gives the
+game's value up (X on the row does the same), then every value. Defaults for other games, at the
+end, opens the same pages for every game, the console and the core. In Settings › Emulators a
+setting opens on its value for all games, then the overrides it has, each with an × to remove it (X
+on a controller), then Add override for each level that has none.
 
 ![The layered editor over a game](../screenshots/layered-editor.webp)
 
-In the editor, choosing a value sets it at the tab's layer; every list starts with "Use <value>
-from <layer>", which removes the tab's own value (Y does the same, and Y again puts it back); X goes
-to the tab the value comes from; LB and RB change tabs. Each change is saved at once. The settings
-live in `game-settings.json` in openSU's config folder.
+Each change is saved at once; over a running game, a setting read only when a game starts says
+Applies next launch. The settings live in `game-settings.json` in openSU's config folder.
 
 A core's own options (Color Correction on mGBA, the renderer on Mupen64Plus-Next, ...) are settings
 of the core's and the game's layers, remembered per core so they can be edited while nothing runs.

@@ -57,6 +57,8 @@ using opensu::launch::LaunchProgress;
 using opensu::launch::ProcessTree;
 using opensu::launch::SteamAppActivity;
 using opensu::launch::SteamGate;
+using opensu::launch::SteamLaunchQuestion;
+using opensu::launch::SteamLaunchReply;
 using opensu::launch::SteamState;
 using FakeSteam = opensu::test::FakeSteamGate;
 using opensu::library::Game;
@@ -251,8 +253,8 @@ struct Shell {
     /// How many times `ended` was called, and the last status it had.
     std::atomic<int> endings{0};
     std::atomic<int> endedWith{-2};
-    /// How many times the licence was asked about, and the player's answer once `answered`.
-    std::atomic<int> licenceAsks{0};
+    /// How many times Steam's question was asked, and the player's answer once `answered`.
+    std::atomic<int> asks{0};
     std::atomic<bool> answered{false};
     std::atomic<bool> accepts{false};
     std::mutex progressMutex;
@@ -318,29 +320,34 @@ std::future<Outcome> startOnWorker(Handoff& handoff, Handoff::Run& run, const Ga
                                            environment = std::move(environment),
                                            shown = std::move(shown)]() {
         Outcome outcome;
-        const Handoff::Hooks hooks{.hide =
-                                       [&shell] {
-                                           shell.hide();
-                                       },
-                                   .show =
-                                       [&shell] {
-                                           shell.show();
-                                       },
-                                   .progress =
-                                       [&shell](const LaunchProgress& now) {
-                                           shell.report(now);
-                                       },
-                                   .licence = [&shell]() -> std::optional<bool> {
-                                       ++shell.licenceAsks;
-                                       return shell.answered ? std::optional{shell.accepts.load()}
-                                                             : std::nullopt;
-                                   },
-                                   .ended =
-                                       [&shell](int status) {
-                                           shell.endedWith.store(status);
-                                           shell.endings.fetch_add(1);
-                                       },
-                                   .shown = shown};
+        const Handoff::Hooks hooks{
+            .hide =
+                [&shell] {
+                    shell.hide();
+                },
+            .show =
+                [&shell] {
+                    shell.show();
+                },
+            .progress =
+                [&shell](const LaunchProgress& now) {
+                    shell.report(now);
+                },
+            .question =
+                [&shell](const SteamLaunchQuestion& question) -> std::optional<SteamLaunchReply> {
+                ++shell.asks;
+                if (!shell.answered) {
+                    return std::nullopt;
+                }
+                return shell.accepts ? SteamLaunchReply{question.answers.back().value}
+                                     : SteamLaunchReply{};
+            },
+            .ended =
+                [&shell](int status) {
+                    shell.endedWith.store(status);
+                    shell.endings.fetch_add(1);
+                },
+            .shown = shown};
         outcome.ok = handoff.start(run, game, hooks, environment, outcome.failure);
         shell.returned.store(true);
         return outcome;
@@ -1638,9 +1645,9 @@ void testSteamForceCloseCancelsSteamsLaunch() {
     expect(steam.cancels() == 1, "one action, one cancel");
 }
 
-/// Steam's launch waiting on a licence agreement holds until the player answers: accepted, the
-/// launch goes on; declined, it ends as a cancelled one.
-void testSteamLaunchAsksForTheLicence() {
+/// A question of Steam's launch holds it until the player answers, and the launch goes on with
+/// that answer or ends as a cancelled one; a notice is passed without asking.
+void testSteamLaunchAsksThePlayer() {
     for (const bool accepts : {true, false}) {
         const Fixture fixture;
         const FakeSteamProgram steamProgram{fixture, 600};
@@ -1663,25 +1670,42 @@ void testSteamLaunchAsksForTheLicence() {
                    },
                    patience),
                "steam -applaunch was run");
-        steam.setActivity(SteamAppActivity{.actionId = 4, .actionEnded = false, .licence = true});
+        using Answer = FakeSteam::Answer;
+        steam.setActivity(
+            SteamAppActivity{.actionId = 4, .actionEnded = false, .notice = "ShowInterstitials"});
+        expect(waitUntil(
+                   [&steam] {
+                       return steam.answer() == Answer{4, "ShowInterstitials", "ShowInterstitials"};
+                   },
+                   patience) &&
+                   shell.asks == 0,
+               "a notice no one can see is passed, asking nothing");
+        steam.setActivity(SteamAppActivity{
+            .actionId = 4,
+            .actionEnded = false,
+            .question =
+                SteamLaunchQuestion{.request = "SynchronizingCloud",
+                                    .text = "?",
+                                    .answers = {{"Cloud", "KeepRemote"}, {"Here", "KeepLocal"}}}});
         expect(waitUntil(
                    [&shell] {
-                       return shell.licenceAsks > 0;
+                       return shell.asks > 0;
                    },
                    patience),
-               "the player is asked about the licence");
-        expect(!shell.returnedWithin(std::chrono::milliseconds{600}) && steam.acceptedAction() == 0,
-               "and the launch waits, the licence not accepted for them");
+               "the player is asked");
+        expect(!shell.returnedWithin(std::chrono::milliseconds{600}) &&
+                   steam.answer().request == "ShowInterstitials",
+               "and the launch waits, nothing answered for them");
 
         shell.accepts = accepts;
         shell.answered = true;
         if (accepts) {
             expect(waitUntil(
                        [&steam] {
-                           return steam.acceptedAction() == 4;
+                           return steam.answer() == Answer{4, "SynchronizingCloud", "KeepLocal"};
                        },
                        patience),
-                   "accepted, Steam's launch goes on");
+                   "answered, Steam's launch goes on with it");
             steam.setActivity(
                 SteamAppActivity{.actionId = 4, .actionEnded = true, .running = true});
             expect(waitUntil(
@@ -1696,14 +1720,14 @@ void testSteamLaunchAsksForTheLicence() {
                            return steam.cancels() == 1;
                        },
                        patience),
-                   "declined, Steam is asked to drop the launch");
+                   "cancelled, Steam is asked to drop the launch");
         }
         steam.setActivity(SteamAppActivity{.actionId = 4, .actionEnded = true, .running = false});
         const Outcome outcome =
             awaitStart(pending, "start() returns once it is over", std::chrono::seconds{10});
         expect(outcome.ok && outcome.failure.empty(), "neither answer is a failure");
-        expect(accepts || (steam.acceptedAction() == 0 && shell.hidden.load() == 0),
-               "a declined licence is never accepted and shows no game");
+        expect(accepts || (steam.answer().request == "ShowInterstitials" && shell.hidden == 0),
+               "a cancelled question is never answered and shows no game");
     }
 }
 
@@ -1861,7 +1885,7 @@ int main() {
     testSteamForceCloseKillsTheGameNotTheClient();
     testSteamForceCloseCancelsTheWait();
     testSteamForceCloseCancelsSteamsLaunch();
-    testSteamLaunchAsksForTheLicence();
+    testSteamLaunchAsksThePlayer();
     testSteamForceCloseWithUnreadLaunches();
     testEmptyHintIsRefusedPromptly();
 

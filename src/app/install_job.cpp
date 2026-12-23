@@ -13,27 +13,62 @@ void InstallJob::halt() {
     }
 }
 
+void InstallJob::discard(const std::string& /*appId*/) {
+}
+
+bool InstallJob::prepare(const std::string& appId, std::string title) {
+    const std::lock_guard lock{mutex_};
+    if (running_) {
+        return false;
+    }
+    running_ = true;
+    over_ = false;
+    stopping_ = Stopping::No;
+    title_ = std::move(title);
+    pending_.reset();
+    decision_.reset();
+    status_ = Status{.serial = status_ ? status_->serial + 1 : 1,
+                     .appId = appId,
+                     .title = title_,
+                     .phase = Phase::Running};
+    return true;
+}
+
 bool InstallJob::start(std::string appId, std::string title) {
-    {
-        const std::lock_guard lock{mutex_};
-        if (running_) {
-            return false;
-        }
-        running_ = true;
-        over_ = false;
-        title_ = std::move(title);
-        pending_.reset();
-        decision_.reset();
-        status_ = Status{.serial = status_ ? status_->serial + 1 : 1,
-                         .appId = appId,
-                         .title = title_,
-                         .phase = Phase::Running};
+    if (!prepare(appId, std::move(title))) {
+        return false;
     }
     thread_ = std::jthread{[this, appId = std::move(appId)](const std::stop_token& stop) {
         run(stop, appId);
-        if (stop.stop_requested()) {
-            post(Report{.line = "Cancelled", .finished = true, .cancelled = true});
+        if (!stop.stop_requested()) {
+            return;
         }
+        Stopping why = Stopping::No;
+        {
+            const std::lock_guard lock{mutex_};
+            // A job whose end came first is over; what it installed stays.
+            why = over_ ? Stopping::No : stopping_;
+        }
+        if (why == Stopping::Pause) {
+            post(Report{.line = "Paused", .finished = true, .paused = true});
+            return;
+        }
+        // openSU closing stops a job too, and leaves what it downloaded for the next start.
+        if (why == Stopping::Cancel) {
+            discard(appId);
+        }
+        post(Report{.line = "Cancelled", .finished = true, .cancelled = true});
+    }};
+    return true;
+}
+
+bool InstallJob::startDiscard(std::string appId, std::string title) {
+    if (!prepare(appId, std::move(title))) {
+        return false;
+    }
+    thread_ = std::jthread{[this, appId = std::move(appId)] {
+        discard(appId);
+        post(Report{.line = "Cancelled", .finished = true, .cancelled = true});
     }};
     return true;
 }
@@ -43,14 +78,23 @@ std::optional<InstallJob::Status> InstallJob::status() const {
     return status_;
 }
 
-void InstallJob::cancel() {
+void InstallJob::stopFor(Stopping why) {
     {
         const std::lock_guard lock{mutex_};
         if (!running_ || over_) {
             return;
         }
+        stopping_ = why;
     }
     thread_.request_stop();
+}
+
+void InstallJob::cancel() {
+    stopFor(Stopping::Cancel);
+}
+
+void InstallJob::pause() {
+    stopFor(Stopping::Pause);
 }
 
 bool InstallJob::running() const {
@@ -101,9 +145,12 @@ void InstallJob::post(Report report) {
         status_->line = report.line;
         if (report.fraction) {
             status_->fraction = report.fraction;
+            status_->transfer = report.transfer;
         }
         status_->failure = report.failure;
-        if (report.cancelled) {
+        if (report.paused) {
+            status_->phase = Phase::Paused;
+        } else if (report.cancelled) {
             status_->phase = Phase::Cancelled;
         } else if (report.finished && !report.failure.empty()) {
             status_->phase = Phase::Failed;

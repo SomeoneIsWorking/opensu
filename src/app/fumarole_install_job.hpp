@@ -43,10 +43,13 @@ class FumaroleInstallJob final : public CliInstallJob {
     }
 
   private:
+    /// The build the next run installs or updates, as fumarole's `--os` names it.
+    [[nodiscard]] std::string os() const;
     std::vector<std::string> arguments(const std::stop_token& stop,
                                        const std::string& appId) override;
-    std::optional<double> progressIn(std::string_view line) const override;
+    std::optional<library::InstallProgress> progressIn(std::string_view line) override;
     std::optional<std::string> failureIn(std::string_view line) const override;
+    void discard(const std::string& appId) override;
 
     std::optional<std::filesystem::path> folder_;
     library::Game::Builds builds_;

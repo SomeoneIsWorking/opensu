@@ -111,6 +111,13 @@ constexpr Colour remoteInk{0x48, 0xE0, 0xFF, 255};
 constexpr float updateArrowReach = 0.55f;
 constexpr float updateArrowWidth = 0.22f;
 constexpr float updateArrowHead = 0.42f;
+/// An install's ring against the content's short side, its width against its radius, the ring still
+/// to fill, and the wash the art is dimmed by.
+constexpr float installRing = 0.22f;
+constexpr float installRingWidth = 0.22f;
+constexpr float installTrack = 0.28f;
+constexpr float installDim = 0.55f;
+constexpr Colour installWash{0x08, 0x08, 0x10, 255};
 /// The play triangle's half height against the badge's radius.
 constexpr float playArrowReach = 0.45f;
 constexpr Colour playingInk{0x16, 0x13, 0x1E, 255};
@@ -224,6 +231,8 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
     fold.add(corners.value_or(0.0f));
     fold.add(outline.has_value());
     fold.add(outline.value_or(Colour{}));
+    fold.add(installing.has_value());
+    fold.add(installing.value_or(0));
     fold.add(kind);
     fold.add(logo);
     fold.add(runner);
@@ -575,12 +584,35 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
             return withAlpha(tile.dark ? greyDark : greyLight, tile.alpha * greyWash);
         });
     }
+    if (tile.installing) {
+        paintInstalling(canvas, tile, RoundRect{content, geometry.contentRadius});
+    }
     paintRunner(canvas, tile, art);
-    if (tile.update) {
+    if (tile.update && !tile.installing) {
         paintUpdate(canvas, tile, art);
     }
     if (tile.playing) {
         paintPlaying(canvas, tile, art);
+    }
+}
+
+void TilePainter::paintInstalling(Canvas& canvas, const TileVisual& tile,
+                                  const RoundRect& content) const {
+    constexpr float wholeTurn = 360.0f;
+    constexpr float wholePercent = 100.0f;
+    constexpr float top = -90.0f;
+    fillRoundRect(canvas, content, [&tile](Point, float) {
+        return withAlpha(installWash, tile.alpha * installDim);
+    });
+    const Point centre{content.rect.centreX(), content.rect.centreY()};
+    const float outer = std::min(content.rect.width, content.rect.height) * installRing;
+    const float inner = outer * (1.0f - installRingWidth);
+    canvas.ring({centre, inner, outer, 0.0f, wholeTurn},
+                withAlpha(white, tile.alpha * installTrack));
+    const float done = static_cast<float>(tile.installing.value_or(0)) / wholePercent;
+    if (done > 0.0f) {
+        canvas.ring({centre, inner, outer, top, top + wholeTurn * std::min(done, 1.0f)},
+                    withAlpha(white, tile.alpha));
     }
 }
 

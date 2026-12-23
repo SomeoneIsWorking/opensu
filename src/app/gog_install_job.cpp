@@ -45,6 +45,7 @@ fs::path GogInstallJob::gameRoot(const std::string& gameId) const {
 
 std::vector<std::string> GogInstallJob::arguments(const std::stop_token& stop,
                                                   const std::string& gameId) {
+    meter_ = {};
     if (updating_) {
         platform_ = updating_->platform;
     } else if (const std::string_view platform =
@@ -83,8 +84,15 @@ std::vector<std::string> GogInstallJob::arguments(const std::stop_token& stop,
             gameRoot(gameId).string()};
 }
 
-std::optional<double> GogInstallJob::progressIn(std::string_view line) const {
-    return library::install_log::progress(line);
+std::optional<library::InstallProgress> GogInstallJob::progressIn(std::string_view line) {
+    return meter_.read(line);
+}
+
+void GogInstallJob::discard(const std::string& gameId) {
+    // The game's own folder under openSU's; one with a record holds a game that was installed.
+    if (!updating_ && !records_.find(gameId)) {
+        removeDownloaded(gameRoot(gameId));
+    }
 }
 
 std::optional<std::string> GogInstallJob::failureIn(std::string_view line) const {

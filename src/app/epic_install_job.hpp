@@ -3,10 +3,12 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 
 #include "cli_install_job.hpp"
+#include "library/install_log.hpp"
 
 namespace opensu::app {
 
@@ -45,11 +47,18 @@ class EpicInstallJob final : public CliInstallJob {
   private:
     std::vector<std::string> arguments(const std::stop_token& stop,
                                        const std::string& appName) override;
-    std::optional<double> progressIn(std::string_view line) const override;
+    std::optional<library::InstallProgress> progressIn(std::string_view line) override;
     std::optional<std::string> failureIn(std::string_view line) const override;
+    void discard(const std::string& appName) override;
 
     std::optional<std::filesystem::path> folder_;
     bool update_{false};
+    /// Job thread only.
+    library::install_log::Meter meter_;
+    /// The folders interrupted first installs were filling, by app name. Job thread only.
+    std::map<std::string, std::filesystem::path> partial_;
+    std::string appName_;
+    std::filesystem::path namedFolder_;
     std::optional<Import> import_;
 };
 

@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "clock/local_time.hpp"
+#include "library/launch_options.hpp"
 #include "library/match_pick.hpp"
 #include "library/own_games.hpp"
 #include "library/rom_systems.hpp"
@@ -210,6 +211,9 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
     facts.push_back(detailsFact(
         "Status", std::string{game.installed ? "Installed" : "Not installed"} +
                       (updatable ? ", update available" : "") + (marks.hidden ? ", hidden" : "")));
+    if (!settings.transfer.empty()) {
+        facts.push_back(detailsFact("Downloaded", settings.transfer));
+    }
     facts.push_back(detailsFact("Last played", lastPlayedText(game.lastPlayed, now)));
     if (game.playtimeMinutes > 0) {
         facts.push_back(detailsFact("Play time", minutesText(game.playtimeMinutes)));
@@ -311,8 +315,7 @@ std::vector<SettingsRow> playRows(const PageCopy& copy) {
     return rows;
 }
 
-/// What differs by copy, each row naming it.
-/// How a copy runs: its build and Wine prefix, on its Game settings page.
+/// How a copy runs: its build, Wine prefix and launch options, on its Game settings page.
 std::vector<SettingsRow> runRows(const PageCopy& copy) {
     const library::Game& game = copy.game;
     std::vector<SettingsRow> rows;
@@ -325,6 +328,11 @@ std::vector<SettingsRow> runRows(const PageCopy& copy) {
         rows.push_back(makeChoice(std::string{detailsWinePrefixId}, "Wine prefix", {},
                                   Options{{std::string{sharedPrefix}, std::string{ownPrefix}},
                                           copy.ownWinePrefix ? 1U : 0U}));
+    }
+    if (library::takesLaunchOptions(game)) {
+        rows.push_back(
+            makePage(std::string{detailsLaunchOptionsId}, "Launch options", {},
+                     copy.settings.launchOptions.empty() ? "None" : copy.settings.launchOptions));
     }
     for (SettingsRow& row : rows) {
         row.id = copyRowId(game.id, row.id);

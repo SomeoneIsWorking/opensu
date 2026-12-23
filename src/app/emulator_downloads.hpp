@@ -26,6 +26,7 @@
 #include "library/emulator_release.hpp"
 #include "library/emulators.hpp"
 #include "library/libretro_cores.hpp"
+#include "net/hold.hpp"
 #include "net/web_client.hpp"
 #include "observe/observable.hpp"
 
@@ -51,6 +52,8 @@ class EmulatorDownloads {
         std::uint64_t received{0};
         /// 0 until the size is known.
         std::uint64_t total{0};
+        /// The player paused it.
+        bool paused{false};
 
         /// 0 to 100; nothing while the size is unknown.
         [[nodiscard]] std::optional<int> percent() const noexcept;
@@ -119,6 +122,8 @@ class EmulatorDownloads {
     void dequeue(std::string_view id);
     /// Stops the running download of `id`; the version in use stays.
     void cancel(std::string_view id);
+    /// Pauses the running download of `id`, or lets it go on. What waits behind it waits on.
+    void pause(std::string_view id, bool paused);
     /// The running download, or nothing; a download runs until service() reports its end.
     [[nodiscard]] std::optional<Progress> progress() const;
     /// The download service() last reported the end of, or nothing before the first.
@@ -280,6 +285,8 @@ class EmulatorDownloads {
     std::set<std::string, std::less<>> moved_;
     /// Last, so they stop before what they use goes.
     std::jthread checker_;
+    /// Holds the running download while the player pauses it.
+    net::Hold hold_;
     std::jthread downloader_;
 };
 

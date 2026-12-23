@@ -1,12 +1,12 @@
 ---
 id: 405
 title: Games under GE-Proton get none of umu's per-game fixes
-status: open
+status: resolved
 symptom: a Windows game that needs a protonfix runs as if it had none
 state_items: []
 tags: [wine, proton]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Games under GE-Proton get none of umu's per-game fixes
@@ -31,3 +31,7 @@ its own build. Until then a game that needs a fix lacks it.
 arguments at each start, verbs and registry entries once in the prefix. A fix that copies files, edits a
 config or swaps the program is applied in part and the log names what is left. GE-Proton through umu still
 gets none, and neither do fumarole's games.
+
+2026-12-23: resolved for what openSU runs. Its own Wine build is the default and applies the fixes itself;
+GE-Proton stays selectable through umu, where PROTON_VERB=run keeps them off by design, and a game that needs
+a fix is run on the own build.

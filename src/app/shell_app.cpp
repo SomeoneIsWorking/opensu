@@ -30,6 +30,7 @@
 #include "launch/command.hpp"
 #include "launcher_status.hpp"
 #include "library/emulator_choice.hpp"
+#include "library/launch_options.hpp"
 #include "library/linked_play.hpp"
 #include "library/match_pick.hpp"
 #include "library/name_pick.hpp"
@@ -545,7 +546,7 @@ void ShellApp::refreshLibrary() {
 }
 
 void ShellApp::addRomFolder(const std::filesystem::path& folder) {
-    preferences_.values().addRomFolder(folder);
+    keepRomFolder(preferences_.values(), environment_, folder);
     preferences_.save();
     libraryFoldersChanged();
 }
@@ -981,6 +982,16 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
 /// Keyboard input, so the shell is usable without a controller. Every key maps
 /// to the button it stands in for rather than to a shell command of its own, so
 /// there is one set of actions and the keyboard is a second way to reach it.
+void ShellApp::showInstallsOnTiles() {
+    std::map<std::string, int> percents;
+    for (const auto& [id, job] : downloadsScreen_.gameJobs().get()) {
+        if (!job.verify) {
+            percents.emplace(id, job.percent);
+        }
+    }
+    shell_.shelf().setInstalling(std::move(percents));
+}
+
 void ShellApp::handleKeyboard() {
     // Typed characters are read first: the key that opens the search must not also type itself.
     const bool typing = shell_.screens().navigator().typing();
@@ -1623,6 +1634,13 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         !refused.empty()) {
         shell_.setToast(refused, true);
         return false;
+    }
+    if (library::takesLaunchOptions(started)) {
+        std::string refusal;
+        if (const std::optional<library::LaunchOptions> options = library::readLaunchOptions(
+                library::launchOptionsOf(gameSettings_.layers(), started), refusal)) {
+            library::addLaunchOptions(*options, started);
+        }
     }
     std::string control = retro_.begin();
     const PreparedRetro prepared = prepareRetroLaunch(
@@ -3257,6 +3275,9 @@ int ShellApp::run() {
         serviceRequests();
         serviceCatalog();
         servicePlay();
+        if (const std::optional<std::string> path = std::exchange(add_, std::nullopt)) {
+            ownGames_.add(*path);
+        }
         integrationWizard_.service();
         plugins_.service();
         lan_.service();
@@ -3301,6 +3322,7 @@ int ShellApp::run() {
         wineRunners_.service(std::chrono::steady_clock::now());
         prefixUpdates_.service();
         downloadsScreen_.service();
+        showInstallsOnTiles();
         peerInstalls_.service();
         nowPlaying_.service();
         profiles_.service();

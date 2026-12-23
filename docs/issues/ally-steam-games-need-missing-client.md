@@ -3,7 +3,7 @@ id: 358
 title: Steam games on the Ally fail because the Steam client is not installed
 status: open
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-23
 ---
 
 # Steam games on the Ally fail because the Steam client is not installed
@@ -60,3 +60,8 @@ The player (2026-12-19): a broken prefix must be repaired on its own. bit Dungeo
 held only an empty `pfx/drive_c` with no `version`; Proton set it up itself on its first real run
 ("Upgrading prefix from None to 11.0-100"), and openSU's own Wine launches run `wineboot` (Wine)
 or Proton's launcher (umu-run), which do the same.
+
+2026-12-23: with no Steam client openSU now starts every Steam install through fumarole, Linux builds as well
+(`library/steam.cpp`, `fumarole_installs.cpp`; checked by the `steam` test). Before, a Linux build was sent to
+the client that is not there. Known limit, in fumarole: a Linux build made for the Steam Runtime can fail
+outside it. Waiting on one thing: a Steam game with a Linux build started on the Ally, with no client running.

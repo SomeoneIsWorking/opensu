@@ -23,6 +23,13 @@ namespace opensu::library::epic {
 /// nothing for any other line.
 [[nodiscard]] std::optional<std::string> installFailure(std::string_view line);
 
+/// The folder an install goes in, from the line `legendary install` logs it on ("Install path:
+/// ..."); empty for any other line.
+[[nodiscard]] std::filesystem::path installPath(std::string_view line);
+
+/// Whether `line` is `legendary install` saying it goes on from a download it was stopped in.
+[[nodiscard]] bool resumesDownload(std::string_view line);
+
 /// Runs Legendary and parses its install list.
 /// Where legendary installs when given no `--base-path`: `install_dir` in the `[Legendary]`
 /// section of `<legendaryConfigDir>/config.ini`, else `~/Games` (legendary's

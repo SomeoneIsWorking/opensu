@@ -18,6 +18,29 @@ std::optional<std::string> CliInstallJob::ended(const std::string&, bool) {
     return std::nullopt;
 }
 
+void CliInstallJob::runTool(const std::vector<std::string>& arguments) const {
+    const std::optional<launch::Captured> ran =
+        launch::runCaptured(program_, arguments, launch::CaptureErrors::Merged);
+    if (!ran || ran->status != 0) {
+        lucent::warn(logTag_, "{} {} failed: {}", tool_, arguments.front(),
+                     ran ? ran->output : "it is not installed");
+    }
+}
+
+void CliInstallJob::removeDownloaded(const std::filesystem::path& folder) const {
+    std::error_code error;
+    if (!std::filesystem::is_directory(std::filesystem::symlink_status(folder, error))) {
+        return;
+    }
+    std::filesystem::remove_all(folder, error);
+    if (error) {
+        lucent::warn(logTag_, "{} could not be deleted: {}", folder.string(), error.message());
+    } else {
+        lucent::info(logTag_, "{}: what was downloaded is deleted from {}", title(),
+                     folder.string());
+    }
+}
+
 void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
     post(Report{.line = "Starting the download"});
     std::vector<std::string> args;
@@ -33,11 +56,12 @@ void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
     const std::optional<int> status = launch::runStreaming(
         program_, args,
         [this, &failure](std::string_view line) {
-            if (const std::optional<double> progress = progressIn(line)) {
-                post(Report{
-                    .line = launch::describe(launch::LaunchProgress{
-                        .stage = launch::LaunchProgress::Stage::Installing, .fraction = *progress}),
-                    .fraction = progress});
+            if (const std::optional<library::InstallProgress> progress = progressIn(line)) {
+                post(Report{.line = launch::describe(launch::LaunchProgress{
+                                .stage = launch::LaunchProgress::Stage::Installing,
+                                .fraction = progress->fraction}),
+                            .fraction = progress->fraction,
+                            .transfer = progress->transfer});
             } else if (std::optional<std::string> reason = failureIn(line); reason && !failure) {
                 failure = std::move(reason);
             }
@@ -50,7 +74,8 @@ void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
     } catch (const std::runtime_error& error) {
         recordFailure = error.what();
     }
-    if (stop.stop_requested()) {
+    // A stop that comes once the game is in changes nothing.
+    if (stop.stop_requested() && !installed) {
         return;
     }
     if (!status) {

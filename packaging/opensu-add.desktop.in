@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;application/vnd.microsoft.portable-executable;application/x-dosexec;application/x-ms-dos-executable;application/x-executable;application/x-pie-executable;application/x-shellscript;application/vnd.appimage;application/x-iso9660-appimage;application/x-desktop;application/x-ms-shortcut;application/x-mswinurl;application/x-nes-rom;application/vnd.nintendo.snes.rom;application/x-n64-rom;application/x-gameboy-rom;application/x-gameboy-color-rom;application/x-gba-rom;application/vnd.nintendo.nitro.rom;application/x-nintendo-ds-rom;application/x-nintendo-3ds-rom;application/x-gamecube-rom;application/x-wii-rom;application/x-virtual-boy-rom;application/x-genesis-rom;application/x-genesis-32x-rom;application/x-sms-rom;application/x-gamegear-rom;application/x-sega-cd-rom;application/x-saturn-rom;application/x-dreamcast-rom;application/x-pc-engine-rom;application/x-atari-2600-rom;application/x-atari-7800-rom;application/x-atari-lynx-rom;application/x-neo-geo-pocket-rom;application/x-neo-geo-pocket-color-rom;application/x-wonderswan-rom;application/x-wonderswan-color-rom;application/x-cue;application/x-cd-image;
+Actions=addGame;
+X-KDE-MaxNumberOfUrls=1
+
+[Desktop Action addGame]
+Name=Add to @OPENSU_DISPLAY_NAME@
+Icon=opensu
+Exec=@OPENSU_DESKTOP_EXEC@ --add %f

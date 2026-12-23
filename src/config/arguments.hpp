@@ -42,6 +42,8 @@ struct Arguments {
     std::optional<StageKeeper> stageKeeper;
     /// `--play ID`: play the library's game ID, in the openSU that runs when one does.
     std::optional<std::string> play;
+    /// `--add PATH`: add the game, ROM or folder at PATH, in the openSU that runs when one does.
+    std::optional<std::string> add;
     /// `--running`: with `--play`, only in an openSU that runs; the exit status says whether one
     /// took it.
     bool onlyRunning{false};

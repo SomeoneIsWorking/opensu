@@ -24,35 +24,35 @@ std::optional<LaunchMailbox::Toast> LaunchMailbox::takeToast() {
     return std::exchange(toast_, std::nullopt);
 }
 
-std::optional<bool> LaunchMailbox::askLicence(const Licence& licence) {
+std::optional<launch::SteamLaunchReply> LaunchMailbox::ask(const Question& question) {
     const std::lock_guard lock{mutex_};
-    if (!licence_) {
-        licence_ = licence;
+    if (!question_) {
+        question_ = question;
     }
-    if (*licence_ != licence || !licenceAnswer_) {
+    if (*question_ != question || !answer_) {
         return std::nullopt;
     }
-    licence_.reset();
-    return std::exchange(licenceAnswer_, std::nullopt);
+    question_.reset();
+    return std::exchange(answer_, std::nullopt);
 }
 
-void LaunchMailbox::withdrawLicence(const std::string& gameId) {
+void LaunchMailbox::withdrawQuestion(const std::string& gameId) {
     const std::lock_guard lock{mutex_};
-    if (licence_ && licence_->gameId == gameId) {
-        licence_.reset();
-        licenceAnswer_.reset();
+    if (question_ && question_->gameId == gameId) {
+        question_.reset();
+        answer_.reset();
     }
 }
 
-std::optional<LaunchMailbox::Licence> LaunchMailbox::openLicence() const {
+std::optional<LaunchMailbox::Question> LaunchMailbox::openQuestion() const {
     const std::lock_guard lock{mutex_};
-    return licenceAnswer_ ? std::nullopt : licence_;
+    return answer_ ? std::nullopt : question_;
 }
 
-void LaunchMailbox::answerLicence(const std::string& gameId, bool accepted) {
+void LaunchMailbox::answer(const std::string& gameId, launch::SteamLaunchReply reply) {
     const std::lock_guard lock{mutex_};
-    if (licence_ && licence_->gameId == gameId) {
-        licenceAnswer_ = accepted;
+    if (question_ && question_->gameId == gameId) {
+        answer_ = std::move(reply);
     }
 }
 

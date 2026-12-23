@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numeric>
 #include <tuple>
+
+#include "ui/size_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -63,6 +66,13 @@ DownloadState steamState(const steam::Download& download) {
     return DownloadState::Queued;
 }
 
+void setTransfer(DownloadRow& row, const library::Transfer& transfer) {
+    row.bytesDone = transfer.done;
+    row.bytesTotal = transfer.total;
+    row.bytesPerSecond = transfer.perSecond;
+    row.secondsLeft = transfer.secondsLeft;
+}
+
 constexpr int endedGroup = 4;
 
 /// Where a row sorts: what moves now, then what waits on the player, then the queue, then the
@@ -116,9 +126,15 @@ std::vector<DownloadAction> ownerActions(const DownloadRow& row) {
     if (row.waiting) {
         return {DownloadAction::Remove};
     }
+    if (row.held) {
+        return {DownloadAction::Resume, DownloadAction::Cancel};
+    }
     if (row.store != library::Source::Steam || !row.inSteamQueue) {
         // An install openSU runs (Steam's before its download is queued) or an emulator
         // download.
+        if (row.pausable && row.state == DownloadState::Downloading) {
+            return {DownloadAction::Pause, DownloadAction::Cancel};
+        }
         return {DownloadAction::Cancel};
     }
     switch (row.state) {
@@ -272,6 +288,15 @@ std::optional<std::string> DownloadsBoard::progress(std::string_view key) const 
     return figure(key);
 }
 
+std::string DownloadsBoard::amounts(std::string_view key) const {
+    const DownloadRow* row = find(key);
+    if (row == nullptr || !underWay(*row)) {
+        return {};
+    }
+    return ui::transferText(
+        {.done = row->bytesDone, .total = row->bytesTotal, .secondsLeft = row->secondsLeft});
+}
+
 std::string DownloadsBoard::figure(std::string_view key) const {
     const DownloadRow* row = find(key);
     if (row == nullptr) {
@@ -279,6 +304,9 @@ std::string DownloadsBoard::figure(std::string_view key) const {
     }
     if (row->waiting) {
         return std::string{label(DownloadState::Queued)};
+    }
+    if (row->state == DownloadState::Paused) {
+        return std::string{label(DownloadState::Paused)};
     }
     const std::optional<int> percent = percentOf(*row);
     return percent ? std::to_string(*percent) + "%" : std::string{};
@@ -293,7 +321,11 @@ DownloadsBoard::GameJobs DownloadsBoard::gameJobs() const {
     GameJobs jobs;
     for (const DownloadRow& row : rows_) {
         if (row.kind == DownloadKind::Game && underWay(row)) {
-            jobs.emplace(row.key, GameJob{row.update, row.verify, figure(row.key)});
+            jobs.emplace(row.key, GameJob{.update = row.update,
+                                          .verify = row.verify,
+                                          .figure = figure(row.key),
+                                          .amounts = amounts(row.key),
+                                          .percent = percentOf(row).value_or(0)});
         }
     }
     return jobs;
@@ -333,7 +365,7 @@ void DownloadsBoard::update(const Sources& sources) {
     ++tick_;
     // The queues are read whole each update: a job taken off or started leaves its waiting row.
     std::erase_if(entries_, [](const auto& item) {
-        return item.second.row.waiting;
+        return item.second.row.waiting || item.second.row.held;
     });
     std::set<std::string> live;
     if (sources.install) {
@@ -347,9 +379,38 @@ void DownloadsBoard::update(const Sources& sources) {
     applyRomsetLists(sources.romsetLists, live);
     applyCopies(sources.copies, live);
     applyWaiting(sources, live);
+    applyPaused(sources.installsPaused, live);
     settle(live, sources.steamReady);
     markLibraryGames();
+    measure(sources.now);
     order();
+}
+
+void DownloadsBoard::measure(std::chrono::steady_clock::time_point now) {
+    constexpr std::chrono::seconds window{2};
+    for (auto& [key, at] : entries_) {
+        DownloadRow& row = at.row;
+        if (row.state != DownloadState::Downloading || row.bytesTotal == 0 || row.bytesPerSecond) {
+            at.pace.reset();
+            continue;
+        }
+        if (!at.pace || row.bytesDone < at.pace->bytes) {
+            at.pace = Pace{.since = now, .bytes = row.bytesDone, .perSecond = {}};
+        }
+        Pace& pace = *at.pace;
+        if (const std::chrono::duration<double> passed = now - pace.since; passed >= window) {
+            const double measured =
+                static_cast<double>(row.bytesDone - pace.bytes) / passed.count();
+            pace.perSecond = pace.perSecond ? std::midpoint(*pace.perSecond, measured) : measured;
+            pace.since = now;
+            pace.bytes = row.bytesDone;
+        }
+        if (pace.perSecond) {
+            row.bytesPerSecond = static_cast<std::uint64_t>(*pace.perSecond);
+            row.secondsLeft = library::secondsLeftAt(
+                {.done = row.bytesDone, .total = row.bytesTotal, .perSecond = row.bytesPerSecond});
+        }
+    }
 }
 
 void DownloadsBoard::markLibraryGames() {
@@ -365,6 +426,9 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
     const bool removing = install.work == Installs::Work::Uninstall;
     const std::string key = keyOf(install.store, job.appId);
     const bool running = job.phase == Phase::Running || job.phase == Phase::Licence;
+    if (job.phase == Phase::Paused) {
+        return;
+    }
 
     if (!running) {
         const auto found = entries_.find(key);
@@ -382,6 +446,8 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
     row.update = install.work == Installs::Work::Update;
     row.verify = install.work == Installs::Work::Verify;
     row.detail = job.phase == Phase::Failed ? job.failure : job.line;
+    row.pausable = install.pausable;
+    setTransfer(row, job.transfer);
     row.inSteamQueue = false;
     row.queueIndex = -1;
     switch (job.phase) {
@@ -404,6 +470,7 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
         row.state = DownloadState::Failed;
         break;
     case Phase::Cancelled:
+    case Phase::Paused:
         row.state = DownloadState::Cancelled;
         break;
     }
@@ -476,14 +543,16 @@ void DownloadsBoard::applyDownload(const std::optional<EmulatorLook>& running,
         row.kind = running->kind;
         row.id = running->id;
         row.title = running->name;
-        row.bytesDone = running->received;
-        row.bytesTotal = running->total;
+        setTransfer(row, {.done = running->received, .total = running->total});
         row.fraction = running->total > 0 ? std::optional{static_cast<double>(running->received) /
                                                           static_cast<double>(running->total)}
                                           : std::nullopt;
         row.state = running->total > 0 && running->received >= running->total
                         ? DownloadState::Installing
-                        : DownloadState::Downloading;
+                    : running->paused ? DownloadState::Paused
+                                      : DownloadState::Downloading;
+        row.held = row.state == DownloadState::Paused;
+        row.pausable = true;
         row.detail.clear();
         at.live = true;
         live.insert(row.key);
@@ -500,6 +569,7 @@ void DownloadsBoard::applyDownload(const std::optional<EmulatorLook>& running,
     at.row.id = end->id;
     at.row.title = end->name;
     at.row.state = end->state;
+    at.row.held = false;
     at.row.detail = end->text;
     if (end->state == DownloadState::Finished) {
         at.row.fraction = 1.0;
@@ -519,8 +589,7 @@ void DownloadsBoard::applyRomsetLists(const std::vector<RomsetListLook>& lists,
         row.kind = DownloadKind::RomsetList;
         row.id = list.id;
         row.title = "Romset list · " + list.name;
-        row.bytesDone = list.received;
-        row.bytesTotal = list.total;
+        setTransfer(row, {.done = list.received, .total = list.total});
         row.fraction = list.total > 0 ? std::optional{static_cast<double>(list.received) /
                                                       static_cast<double>(list.total)}
                                       : std::nullopt;
@@ -608,6 +677,26 @@ void DownloadsBoard::applyWaiting(const Sources& sources, std::set<std::string>&
         row.kind = download.kind;
         row.id = download.id;
         row.title = download.name;
+    }
+}
+
+void DownloadsBoard::applyPaused(const std::vector<Installs::Paused>& jobs,
+                                 std::set<std::string>& live) {
+    for (const Installs::Paused& paused : jobs) {
+        const std::string key = keyOf(paused.job.store, paused.job.id);
+        Entry& at = entry(key);
+        at.live = true;
+        live.insert(key);
+        at.row = DownloadRow{.key = key,
+                             .store = paused.job.store,
+                             .id = paused.job.id,
+                             .title = paused.job.title,
+                             .state = DownloadState::Paused,
+                             .update = paused.job.work == Installs::Work::Update,
+                             .fraction = paused.status.fraction,
+                             .bytesDone = paused.status.transfer.done,
+                             .bytesTotal = paused.status.transfer.total,
+                             .held = true};
     }
 }
 

@@ -8,6 +8,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <thread>
 #include <utility>
@@ -86,17 +87,27 @@ class FakeSteamGate final : public launch::SteamGate {
         ++cancels_;
     }
 
-    /// The licence is accepted, and the action goes on without it.
-    bool acceptLicence(std::string_view, int actionId) override {
+    /// The action goes on past what it asked.
+    bool answerLaunch(std::string_view, int actionId, std::string_view request,
+                      std::string_view value) override {
         const std::lock_guard lock{activityMutex_};
-        activity_.licence = false;
-        acceptedAction_ = actionId;
+        activity_.question.reset();
+        activity_.notice.clear();
+        answer_ = {
+            .actionId = actionId, .request = std::string{request}, .value = std::string{value}};
         return true;
     }
-    /// The launch action whose licence was accepted last; 0 for none.
-    int acceptedAction() const {
+    struct Answer {
+        int actionId{0};
+        std::string request{};
+        std::string value{};
+
+        bool operator==(const Answer&) const = default;
+    };
+    /// The answer given last; action 0 for none.
+    Answer answer() const {
         const std::lock_guard lock{activityMutex_};
-        return acceptedAction_;
+        return answer_;
     }
 
     /// How many times the handoff asked Steam to drop a launch.
@@ -125,7 +136,7 @@ class FakeSteamGate final : public launch::SteamGate {
     std::atomic<double> update_{-1.0};
     mutable std::mutex activityMutex_;
     launch::SteamAppActivity activity_;
-    int acceptedAction_{0};
+    Answer answer_{};
     std::atomic<bool> inSession_{true};
     std::filesystem::path program_{"steam"};
     std::atomic<bool> owns_{true};

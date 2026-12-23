@@ -55,6 +55,7 @@ struct ProbeRoute {
 constexpr ProbeRoute probeRoutes[] = {
     {"/game/launch", ControlCommand::Kind::LaunchGame, true},
     {"/game/play", ControlCommand::Kind::PlayGame, true},
+    {"/game/add", ControlCommand::Kind::AddGame, true},
     {"/game/close", ControlCommand::Kind::CloseGame, false},
     {"/game/front", ControlCommand::Kind::FrontGame, true},
     {"/details/open", ControlCommand::Kind::OpenDetails, true},

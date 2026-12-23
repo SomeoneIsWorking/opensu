@@ -167,8 +167,7 @@ Handoff::Shown Handoff::awaitSteamWindow(Run& run, const library::Game& game, in
                                          std::string& failure) {
     Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
-    // The launch action whose licence agreement the player accepted; Steam's record lags it.
-    int accepted = baseline;
+    SteamAsk ask{steam_, game, hooks.question};
     // A desktop Steam's game opens its window on the desktop, which Gamescope never shows.
     GameWindows* windows = steam_.showsInSession() ? windows_ : nullptr;
     while (!run.forced_.load()) {
@@ -190,20 +189,17 @@ Handoff::Shown Handoff::awaitSteamWindow(Run& run, const library::Game& game, in
             failure = game.title + ": " + steam.error;
             return Shown::Failed;
         }
-        if (ours && steam.licence && steam.actionId != accepted && steam_.ownsClient() &&
-            hooks.licence) {
-            if (const std::optional<bool> answer = hooks.licence()) {
-                if (!*answer) {
-                    lucent::info("launch", "the licence agreement of {} was declined", game.title);
-                    run.forced_.store(true);
-                    return Shown::Forced;
-                }
-                if (!steam_.acceptLicence(game.sourceId, steam.actionId)) {
-                    failure = "Steam did not take the answer to its licence agreement";
-                    steam_.cancelLaunch(game.sourceId);
-                    return Shown::Failed;
-                }
-                accepted = steam.actionId;
+        if (ours) {
+            switch (ask.service(steam)) {
+            case SteamAsk::Outcome::GoesOn:
+                break;
+            case SteamAsk::Outcome::Cancelled:
+                run.forced_.store(true);
+                return Shown::Forced;
+            case SteamAsk::Outcome::Refused:
+                failure = "Steam did not take the answer to its question";
+                steam_.cancelLaunch(game.sourceId);
+                return Shown::Failed;
             }
         }
         // Steam may run an install script, sync the cloud and wait between processes; the

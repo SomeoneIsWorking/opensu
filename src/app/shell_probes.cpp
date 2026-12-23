@@ -256,6 +256,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         play_ = argument;
         window_->raise();
         return done({{"playing", argument}});
+    case Kind::AddGame:
+        add_ = argument;
+        window_->raise();
+        return done({{"adding", argument}});
     case Kind::CloseGame: {
         // Guide › Close game, past its question.
         if (remotePlay_.streaming()) {
@@ -408,7 +412,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         std::string tabs;
         for (const ui::SettingsCategory& tab : devicesScreen_.tabs()) {
             tabs += (tabs.empty() ? "" : ", ") + tab.label;
-            if (tab.id != wantedTab && !sameWords(tab.label, wantedTab)) {
+            // A tab with updates waiting ends its label in their number.
+            const std::string_view name =
+                std::string_view{tab.label}.substr(0, tab.label.find(" ("));
+            if (tab.id != wantedTab && !sameWords(name, wantedTab)) {
                 continue;
             }
             const std::string tabId = tab.id;
@@ -457,7 +464,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         std::string tabs;
         for (const ui::SettingsCategory& tab : updatesScreen_.tabs()) {
             tabs += (tabs.empty() ? "" : ", ") + tab.label;
-            if (tab.id != wantedTab && !sameWords(tab.label, wantedTab)) {
+            // A tab with updates waiting ends its label in their number.
+            const std::string_view name =
+                std::string_view{tab.label}.substr(0, tab.label.find(" ("));
+            if (tab.id != wantedTab && !sameWords(name, wantedTab)) {
                 continue;
             }
             const std::string tabId = tab.id;

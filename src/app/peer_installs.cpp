@@ -36,6 +36,19 @@ bool isOf(const Installs::Status& status, library::Source store, const std::stri
            status.job.appId == id;
 }
 
+/// Puts how far `row` is in `status`.
+void fill(InstallStatus& status, const DownloadRow* row) {
+    if (row == nullptr || ended(row->state)) {
+        return;
+    }
+    status.stage = stageOf(row->state);
+    status.percent = percentOf(*row);
+    status.done = row->bytesDone;
+    status.total = row->bytesTotal;
+    status.perSecond = row->bytesPerSecond;
+    status.secondsLeft = row->secondsLeft;
+}
+
 bool over(Phase phase) {
     return phase == Phase::Done || phase == Phase::Failed || phase == Phase::Cancelled;
 }
@@ -118,6 +131,12 @@ InstallStatus PeerInstalls::standing(const std::string& id, const Job& job) cons
         })) {
         return status;
     }
+    if (std::ranges::any_of(installs_.paused(), [&job](const Installs::Paused& paused) {
+            return paused.job.store == job.store && paused.job.id == job.sourceId;
+        })) {
+        fill(status, downloads_.board().find(id));
+        return status;
+    }
     const std::optional<Installs::Status> install = installs_.status();
     const bool mine =
         install && isOf(*install, job.store, job.sourceId) &&
@@ -143,19 +162,11 @@ InstallStatus PeerInstalls::standing(const std::string& id, const Job& job) cons
         status.stage = InstallStage::Licence;
         return status;
     case Phase::Running:
+    case Phase::Paused:
         break;
     }
     status.note = install->job.line;
-    const DownloadRow* const row = downloads_.board().find(id);
-    if (row == nullptr || ended(row->state)) {
-        return status;
-    }
-    status.stage = stageOf(row->state);
-    status.percent = percentOf(*row);
-    status.done = row->bytesDone;
-    status.total = row->bytesTotal;
-    status.perSecond = row->bytesPerSecond;
-    status.secondsLeft = row->secondsLeft;
+    fill(status, downloads_.board().find(id));
     return status;
 }
 

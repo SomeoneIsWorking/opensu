@@ -107,6 +107,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(OPENSU_DESKTOP_EXEC "" CACHE STRING "The desktop entry's Exec (empty: <prefix>/<bindir>/opensu)")
     install(CODE "
         set(opensu_desktop_template \"${CMAKE_SOURCE_DIR}/packaging/opensu.desktop.in\")
+        set(opensu_add_template \"${CMAKE_SOURCE_DIR}/packaging/opensu-add.desktop.in\")
         set(opensu_desktop_exec \"${OPENSU_DESKTOP_EXEC}\")
         set(OPENSU_DISPLAY_NAME \"${OPENSU_DISPLAY_NAME}\")
         set(opensu_desktop_bindir \"${CMAKE_INSTALL_BINDIR}\")

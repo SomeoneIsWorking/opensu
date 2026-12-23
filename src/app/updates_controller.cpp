@@ -78,10 +78,15 @@ std::string updateButton(const std::optional<std::string>& updating) {
     if (!updating) {
         return "Update";
     }
-    if (*updating == "Queued") {
+    if (*updating == "Queued" || *updating == "Paused") {
         return *updating;
     }
     return updating->empty() ? std::string{"Updating"} : "Updating (" + *updating + ")";
+}
+
+/// A row's line, with what its update has moved and has left while one runs.
+std::string updateLine(const std::string& line, const std::string& amounts) {
+    return amounts.empty() ? line : line + "  ·  " + amounts;
 }
 
 /// The start of a digest's hex.
@@ -299,7 +304,8 @@ ui::SettingsCategory UpdatesController::gamesTab() const {
         std::string{gamesTabId}, countedTab("Games", pendingIn(gamesTabId)), {}};
     for (const GameUpdate& game : hooks_.games()) {
         tab.rows.push_back(ui::makeRow(std::string{gamePrefix} + game.id, RowKind::Action,
-                                       game.title, game.store, updateButton(game.updating)));
+                                       game.title, updateLine(game.store, game.amounts),
+                                       updateButton(game.updating)));
     }
     if (tab.rows.empty()) {
         tab.rows.push_back(ui::makeRow("games.none", RowKind::Info, "Every game is up to date",
@@ -316,9 +322,10 @@ ui::SettingsCategory UpdatesController::emulatorsTab() const {
     ui::SettingsCategory tab{
         std::string{emulatorsTabId}, countedTab("Emulators", pendingIn(emulatorsTabId)), {}};
     for (const EmulatorUpdate& update : hooks_.emulators()) {
-        tab.rows.push_back(ui::makeRow(std::string{emulatorPrefix} + update.id, RowKind::Action,
-                                       update.name, update.have + " to " + update.newest,
-                                       updateButton(update.updating)));
+        tab.rows.push_back(
+            ui::makeRow(std::string{emulatorPrefix} + update.id, RowKind::Action, update.name,
+                        updateLine(update.have + " to " + update.newest, update.amounts),
+                        updateButton(update.updating)));
     }
     if (tab.rows.empty()) {
         tab.rows.push_back(

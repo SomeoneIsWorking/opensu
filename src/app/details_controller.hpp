@@ -74,6 +74,8 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game)> rename;
         std::function<void(const library::Game& game)> changeFile;
         std::function<void(const library::Game& game)> remove;
+        /// Asks what to add to `game`'s command.
+        std::function<void(const library::Game& game)> launchOptions;
         /// Whether game `id`'s cover is downloading or being fitted.
         std::function<bool(const std::string& id)> artDownloading;
         /// Opens Match a different game for a game the player added.
@@ -106,6 +108,8 @@ class DetailsController final : public ui::RowActions {
         /// How far `game`'s install or download is ("42%", empty before it is measured); nothing
         /// when none runs.
         std::function<std::optional<std::string>(const library::Game& game)> installing;
+        /// What `game`'s install or update has moved and has left; empty while none runs.
+        std::function<std::string(const library::Game& game)> transfer;
         /// How far `game`'s update is, as `installing`; nothing when none runs.
         std::function<std::optional<std::string>(const library::Game& game)> updating;
         /// How far the check of `game`'s files is, as `installing`; nothing when none runs.

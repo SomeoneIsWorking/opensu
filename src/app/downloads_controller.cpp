@@ -10,27 +10,13 @@
 #include "library/emulator_catalog.hpp"
 #include "library/shader_pack.hpp"
 #include "library/visual_presets.hpp"
+#include "ui/message_text.hpp"
 #include "ui/size_text.hpp"
 
 namespace opensu::app {
 namespace {
 
 using ui::sizeText;
-
-constexpr int secondsPerMinute = 60;
-constexpr int secondsPerHour = 3600;
-
-std::string timeText(int seconds) {
-    if (seconds >= secondsPerHour) {
-        const int minutes = (seconds % secondsPerHour) / secondsPerMinute;
-        return std::to_string(seconds / secondsPerHour) + " h " + std::to_string(minutes) +
-               " min left";
-    }
-    if (seconds >= secondsPerMinute) {
-        return std::to_string((seconds + secondsPerMinute - 1) / secondsPerMinute) + " min left";
-    }
-    return std::to_string(seconds) + " s left";
-}
 
 std::string sourceText(const DownloadRow& row) {
     if (row.kind == DownloadKind::Tool) {
@@ -124,7 +110,7 @@ DownloadsEntry entryOf(const DownloadRow& row) {
             join(entry.figures, sizeText(*row.bytesPerSecond) + "/s");
         }
         if (row.secondsLeft && !ended(row.state)) {
-            join(entry.figures, timeText(*row.secondsLeft));
+            join(entry.figures, ui::timeLeftText(*row.secondsLeft));
         }
         // An install openSU runs says what it waits on before it measures anything.
         if (entry.figures.empty() && !ended(row.state)) {
@@ -217,6 +203,7 @@ void DownloadsController::close() {
 
 void DownloadsController::service() {
     DownloadsBoard::Sources look;
+    look.now = std::chrono::steady_clock::now();
     look.steamReady = sources_.steamReady();
     if (look.steamReady) {
         look.steam = sources_.steamQueue();
@@ -236,8 +223,9 @@ void DownloadsController::service() {
         return entry != nullptr && entry->builtIn() ? DownloadKind::Core : DownloadKind::Emulator;
     };
     if (const std::optional<EmulatorDownloads::Progress> running = sources_.emulators.progress()) {
-        look.emulator = EmulatorLook{running->id, sources_.emulators.nameOf(running->id),
-                                     kindOf(running->id), running->received, running->total};
+        look.emulator = EmulatorLook{running->id,         sources_.emulators.nameOf(running->id),
+                                     kindOf(running->id), running->received,
+                                     running->total,      running->paused};
     }
     if (const std::optional<EmulatorDownloads::Finished> finished =
             sources_.emulators.lastFinished()) {
@@ -256,8 +244,12 @@ void DownloadsController::service() {
     if (const std::optional<WineRunners::Progress> running = sources_.runners.progress()) {
         // Past the transfer the row reads as installing: checking the digest, unpacking.
         const bool moving = running->stage == library::ArchiveStage::Downloading;
-        look.runner = EmulatorLook{running->id, running->name, DownloadKind::WineRunner,
-                                   moving ? running->received : running->total, running->total};
+        look.runner = EmulatorLook{running->id,
+                                   running->name,
+                                   DownloadKind::WineRunner,
+                                   moving ? running->received : running->total,
+                                   running->total,
+                                   running->paused};
     }
     if (const std::optional<WineRunners::Finished> finished = sources_.runners.lastFinished()) {
         using Outcome = WineRunners::Finished::Outcome;
@@ -293,6 +285,7 @@ void DownloadsController::service() {
     look.copies = sources_.copies();
     std::ranges::move(sources_.elsewhere(), std::back_inserter(look.copies));
     look.installsWaiting = sources_.installs.waiting();
+    look.installsPaused = sources_.installs.paused();
     for (const std::string& id : sources_.emulators.waiting()) {
         look.emulatorsWaiting.push_back(
             WaitingLook{.id = id, .name = sources_.emulators.nameOf(id), .kind = kindOf(id)});
@@ -374,6 +367,30 @@ void DownloadsController::perform(const DownloadRow& row, DownloadAction action)
         } else {
             sources_.emulators.dequeue(row.id);
         }
+        return;
+    }
+    if (row.store && row.held) {
+        if (action == DownloadAction::Resume) {
+            if (const std::string refused = sources_.installs.resume(*row.store, row.id);
+                !refused.empty()) {
+                hooks_.say("Couldn't go on with " + row.title + ". " + ui::sentence(refused), true);
+            }
+        } else {
+            sources_.installs.cancelPaused(*row.store, row.id);
+        }
+        return;
+    }
+    if (!row.store && (action == DownloadAction::Pause || action == DownloadAction::Resume)) {
+        const bool paused = action == DownloadAction::Pause;
+        if (row.kind == DownloadKind::WineRunner) {
+            sources_.runners.pause(paused);
+        } else {
+            sources_.emulators.pause(row.id, paused);
+        }
+        return;
+    }
+    if (action == DownloadAction::Pause && !row.inSteamQueue) {
+        sources_.installs.pause();
         return;
     }
     if (action == DownloadAction::Cancel) {

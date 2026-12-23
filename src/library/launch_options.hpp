@@ -1,0 +1,42 @@
+// launch_options — the options a player gives a game's command, kept as they typed them at the
+// game's setting layer and added to whatever starts that copy. They read as Steam's launch options
+// do: words split as a shell splits them, and `NAME=value ... %command% ...` sets variables before
+// the game's own arguments.
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "game.hpp"
+#include "settings/setting_layers.hpp"
+
+namespace opensu::library {
+
+/// The key the options are kept under at the layer of the copy they start (`Game::id`).
+inline constexpr std::string_view launchOptionsKey = "launchOptions";
+
+struct LaunchOptions {
+    /// "NAME=value" pairs.
+    std::vector<std::string> environment;
+    std::vector<std::string> arguments;
+
+    bool operator==(const LaunchOptions&) const = default;
+};
+
+/// `text` as options, or nothing with `refusal` saying why it cannot be used.
+[[nodiscard]] std::optional<LaunchOptions> readLaunchOptions(std::string_view text,
+                                                             std::string& refusal);
+
+/// Whether options can be given to how `game` starts: an installed store game or one of the
+/// player's own started by its file here, not a ROM, whose emulator has its own settings.
+[[nodiscard]] bool takesLaunchOptions(const Game& game);
+
+/// The options kept for `game`; empty for none.
+[[nodiscard]] std::string launchOptionsOf(const settings::SettingLayers& layers, const Game& game);
+
+/// Adds `options` to `game`'s command and environment.
+void addLaunchOptions(const LaunchOptions& options, Game& game);
+
+} // namespace opensu::library

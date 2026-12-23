@@ -3,14 +3,24 @@
 // its redirects the same way, and only the last hop's body is kept. A request with progress is
 // told of its bytes and can be cancelled. Every kind of request ends Stopped as soon as its stop is
 // requested, while it still waits for the answer, and one on a stop already requested is not made.
+#ifndef _WIN32
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+
+#include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <stop_token>
 #include <string>
 #include <thread>
+#include <vector>
 
+#include "net/hold.hpp"
 #include "net/web_client.hpp"
 #include "support/loopback_server.hpp"
 #include "support/scratch_dir.hpp"
@@ -21,6 +31,114 @@ namespace {
 
 using namespace opensu;
 using test::expect;
+
+#ifndef _WIN32
+/// Answers one connection after another on the loopback with the bytes given, then closes it, and
+/// keeps what each asked.
+class BreakingServer {
+  public:
+    explicit BreakingServer(std::vector<std::string> answers)
+        : socket_{::socket(AF_INET, SOCK_STREAM, 0)} {
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        socklen_t size = sizeof address;
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast): the socket API's own cast
+        expect(::bind(socket_, reinterpret_cast<const sockaddr*>(&address), size) == 0 &&
+                   ::listen(socket_, 4) == 0 &&
+                   ::getsockname(socket_, reinterpret_cast<sockaddr*>(&address), &size) == 0,
+               "the breaking server listens");
+        // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+        port_ = ntohs(address.sin_port);
+        thread_ = std::jthread{[this, answers = std::move(answers)] {
+            for (const std::string& answer : answers) {
+                const int peer = ::accept(socket_, nullptr, nullptr);
+                std::string request(2048, '\0');
+                const ssize_t got = ::recv(peer, request.data(), request.size(), 0);
+                request.resize(got > 0 ? static_cast<std::size_t>(got) : 0);
+                asked_.push_back(request);
+                (void)::send(peer, answer.data(), answer.size(), 0);
+                ::close(peer);
+            }
+        }};
+    }
+    ~BreakingServer() {
+        thread_.join();
+        ::close(socket_);
+    }
+    BreakingServer(const BreakingServer&) = delete;
+    BreakingServer& operator=(const BreakingServer&) = delete;
+
+    [[nodiscard]] std::string url() const {
+        return "http://127.0.0.1:" + std::to_string(port_) + "/file";
+    }
+    /// The requests, once every answer was given.
+    [[nodiscard]] const std::vector<std::string>& asked() const {
+        return asked_;
+    }
+
+  private:
+    int socket_;
+    std::uint16_t port_{0};
+    std::vector<std::string> asked_;
+    std::jthread thread_;
+};
+
+std::string contentOf(const std::filesystem::path& file) {
+    std::ifstream in{file, std::ios::binary};
+    return {std::istreambuf_iterator<char>{in}, {}};
+}
+
+/// A download whose connection breaks goes on from what came, while the body is the same one.
+void aBrokenDownloadGoesOn(const net::WebClient& web, const std::filesystem::path& file) {
+    const std::string half = "HTTP/1.1 200 OK\r\nETag: \"one\"\r\nContent-Length: 10\r\n\r\n01234";
+    std::uint64_t last = 0;
+    const net::WebClient::Progress told = [&last](std::uint64_t received, std::uint64_t) {
+        last = received;
+        return true;
+    };
+    {
+        const BreakingServer server{
+            {half, "HTTP/1.1 206 Partial Content\r\nContent-Length: 5\r\n\r\n56789"}};
+        const auto facts = web.download({}, server.url(), file, told);
+        expect(facts.ok() && facts->length == 10 && contentOf(file) == "0123456789" && last == 10,
+               "the rest is added to what came");
+        expect(server.asked()[1].find("Range: bytes=5-") != std::string::npos &&
+                   server.asked()[1].find("If-Range: \"one\"") != std::string::npos,
+               "only the rest is asked for, of the same body");
+    }
+    {
+        const BreakingServer server{{half, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nnew"}};
+        expect(web.download({}, server.url(), file, told).ok() && contentOf(file) == "new",
+               "a body that changed meanwhile is taken from its start");
+    }
+    {
+        const BreakingServer server{{"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n01234"}};
+        expect(!web.download({}, server.url(), file, told).ok(),
+               "without a way to know the body it fails");
+    }
+}
+#endif
+
+/// A held transfer waits until it is let go, or until its stop.
+void aHeldTransferWaits() {
+    net::Hold hold;
+    hold.set(true);
+    std::atomic<bool> passed{false};
+    {
+        const std::jthread waiter{[&hold, &passed] {
+            passed = hold.pass({});
+        }};
+        std::this_thread::sleep_for(std::chrono::milliseconds{50});
+        expect(!passed && hold.held(), "held, it waits");
+        hold.set(false);
+    }
+    expect(passed, "let go, it goes on");
+    hold.set(true);
+    std::stop_source stop;
+    stop.request_stop();
+    expect(!hold.pass(stop.get_token()), "a stop ends the wait");
+}
 
 } // namespace
 
@@ -126,6 +244,10 @@ int main() try {
     endsOnStop("a download", [&](const std::stop_token& stop) {
         return web.download(stop, server.base() + "/slow", file, any).stopped();
     });
+#ifndef _WIN32
+    aBrokenDownloadGoesOn(web, file);
+#endif
+    aHeldTransferWaits();
     std::stop_source already;
     already.request_stop();
     expect(web.get(already.get_token(), server.base() + "/end").stopped(),

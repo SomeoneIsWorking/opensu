@@ -110,7 +110,9 @@ class WebClient {
     /// Streams the body of a 200 response to `file`, following redirects that `refusal` allows,
     /// or without one, only those within the URL's own scheme, and gives the response's facts.
     /// `progress` is called as bytes arrive and cancels the transfer by returning false, as `stop`
-    /// does. A body shorter than its Content-Length fails. Unless it succeeds `file` may hold a
+    /// does; one that waits pauses it. A transfer that breaks off goes on from what `file` holds,
+    /// where the server still serves the same body; else a body shorter than its Content-Length
+    /// fails. Unless it succeeds `file` may hold a
     /// partial body, which the caller removes.
     [[nodiscard]] Result<BodyFacts> download(const std::stop_token& stop, const std::string& url,
                                              const std::filesystem::path& file,

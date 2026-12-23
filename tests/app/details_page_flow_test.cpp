@@ -203,6 +203,9 @@ struct Rig {
                          [this](const library::Game& opened) {
                              calls.push_back("remove " + opened.id);
                          },
+                         [this](const library::Game& opened) {
+                             calls.push_back("launch options " + opened.id);
+                         },
                          [this](const std::string& id) {
                              return id == game.id && artComing;
                          },
@@ -243,6 +246,9 @@ struct Rig {
                          [this](const library::Game& asked) {
                              return asked.id == installingId ? std::optional{installed}
                                                              : std::optional<std::string>{};
+                         },
+                         [](const library::Game&) {
+                             return std::string{};
                          },
                          [this](const library::Game& asked) {
                              return asked.id == updatingId ? std::optional{updated}

@@ -1,9 +1,9 @@
 ---
 id: 364
 title: Finished downloads cannot be cleared from Downloads
-status: open
+status: resolved
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Finished downloads cannot be cleared from Downloads
@@ -16,6 +16,5 @@ Fix: Guide › Downloads shows Clear finished at the top of the list while any d
 again is listed again. Checked by `downloads_board` and `downloads_controller`; not yet seen in the
 running product.
 
-Landed in 95b125f2e. Left to show in the product, once any download has ended since openSU started:
-`POST /guide/pick` `Downloads`, `GET /frame.png` (Clear finished heads the list), `POST /screen/pick`
-`downloads/clear`, `GET /frame.png` (the ended rows are gone, one under way stays).
+Shown 2026-12-23 in a hidden run on Fedora: Clear finished heads the list while anything has ended, and
+pressing it takes the ended rows off; with nothing under way the page reads "No downloads".

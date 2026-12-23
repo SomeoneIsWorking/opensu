@@ -2,8 +2,8 @@
 (src/update/versioned_install.hpp): the tree goes to <prefix>/lib/opensu/<version>; the first
 install points <prefix>/lib/opensu/current at it, a later one points `next` at it, and openSU moves
 `current` there at its next start, keeping the previous version. Reinstalling the version current
-installs over it. The commands in <prefix>/bin link through `current`, and the menu entry and the
-icons are placed in <prefix>/share, the entry starting <prefix>/bin/opensu. The copies of the
+installs over it. The commands in <prefix>/bin link through `current`, and the menu entry, the file
+manager's Add to openSU and the icons are placed in <prefix>/share, both entries starting <prefix>/bin/opensu. The copies of the
 shipped assets an install of the old unversioned layout left in <prefix>/share/opensu, which is
 also openSU's data folder, are removed, so the player's folders hold only the player's own."""
 
@@ -16,6 +16,7 @@ ROOT = Path("lib") / "opensu"
 CURRENT = "current"
 NEXT = "next"
 ENTRY = Path("share") / "applications" / "opensu.desktop"
+SERVICE_MENU = Path("share") / "kio" / "servicemenus" / "opensu-add.desktop"
 ICONS = Path("share") / "icons" / "hicolor" / "scalable" / "apps"
 ASSETS = Path("share") / "opensu"
 VERSION_HEADER = Path("src") / "app" / "generated" / "build_version.hpp"
@@ -80,13 +81,15 @@ def place(prefix: Path, version: str) -> None:
     for command in sorted((tree / "bin").iterdir()):
         link = bin_dir / command.name
         relink(link, os.path.relpath(current / "bin" / command.name, bin_dir))
-    entry = prefix / ENTRY
-    entry.parent.mkdir(parents=True, exist_ok=True)
-    text = (tree / ENTRY).read_text(encoding="utf-8")
-    entry.write_text(
-        re.sub(r"^Exec=.*$", f"Exec={bin_dir / 'opensu'}", text, flags=re.MULTILINE),
-        encoding="utf-8",
-    )
+    for name in (ENTRY, SERVICE_MENU):
+        entry = prefix / name
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        text = (tree / name).read_text(encoding="utf-8")
+        entry.write_text(
+            re.sub(r"^Exec=.*?( --add %f)?$", rf"Exec={bin_dir / 'opensu'}\1", text, flags=re.M),
+            encoding="utf-8",
+        )
+        entry.chmod((tree / name).stat().st_mode & 0o777)
     icons = prefix / ICONS
     icons.mkdir(parents=True, exist_ok=True)
     for icon in sorted((tree / ICONS).iterdir()):

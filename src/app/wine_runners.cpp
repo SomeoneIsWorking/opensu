@@ -125,6 +125,14 @@ void WineRunners::cancel() {
     }
 }
 
+void WineRunners::pause(bool paused) {
+    const std::lock_guard lock{mutex_};
+    if (progress_) {
+        progress_->paused = paused;
+        hold_.set(paused);
+    }
+}
+
 std::string WineRunners::test(std::string runner, std::vector<std::string> command) {
     if (hidden_) {
         return std::string{hiddenRunRefusal};
@@ -322,16 +330,19 @@ bool WineRunners::install(const std::stop_token& stop, const std::string& id,
         const std::lock_guard lock{mutex_};
         progress_ =
             Progress{.id = id, .name = name, .stage = {}, .received = 0, .total = archive.size};
+        hold_.set(false);
     }
     const net::Result<fs::path> installed = library::installArchive(
         stop, web_, archive, into,
         [this, &stop](std::uint64_t received, std::uint64_t total) {
-            const std::lock_guard lock{mutex_};
-            if (progress_) {
-                progress_->received = received;
-                progress_->total = total != 0 ? total : progress_->total;
+            {
+                const std::lock_guard lock{mutex_};
+                if (progress_) {
+                    progress_->received = received;
+                    progress_->total = total != 0 ? total : progress_->total;
+                }
             }
-            return !stop.stop_requested();
+            return hold_.pass(stop);
         },
         [this](library::ArchiveStage stage) {
             const std::lock_guard lock{mutex_};

@@ -6,6 +6,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "game_value_sheet.hpp"
 #include "library/text_fold.hpp"
 #include "lucent/text.h"
 #include "setting_sheet.hpp"
@@ -24,6 +25,7 @@ using settings::SettingType;
 
 constexpr std::string_view rowPrefix = "row/";
 constexpr std::string_view clearId = "clear";
+constexpr std::string_view nextLaunch = "Applies next launch";
 /// The panel's share of the window's width, and the most it takes.
 constexpr float panelShare = 0.5f;
 constexpr float panelMaxDp = 720.0f;
@@ -50,15 +52,9 @@ std::string rowId(std::string_view key) {
     return std::string{rowPrefix} + std::string{key};
 }
 
-/// The tree a screen of `look` lays out in: the side column (a page's) or the panel's head, the
-/// column its body goes in, and the hint bar.
-struct Frame {
-    std::unique_ptr<tk::Widget> root;
-    tk::Column* head{};
-    tk::Column* body{};
-};
+} // namespace
 
-Frame frameFor(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome) {
+EditorFrame editorFrame(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome) {
     const float pad = theme.spacing.pad;
     if (look == EditorLook::Panel) {
         auto card = std::make_unique<tk::Card>();
@@ -70,7 +66,7 @@ Frame frameFor(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome
         card->add<tk::HintBar>();
         tk::Column* bodyAt = &body;
         tk::Column* headAt = &head;
-        return Frame{std::move(card), headAt, bodyAt};
+        return EditorFrame{std::move(card), headAt, bodyAt};
     }
     auto root = std::make_unique<tk::Backdrop>();
     root->space(theme.spacing.gap);
@@ -86,7 +82,7 @@ Frame frameFor(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome
         pane.grow();
         pane.space(theme.spacing.gap * 2.0f);
         root->add<tk::HintBar>();
-        return Frame{std::move(root), &head, &pane};
+        return EditorFrame{std::move(root), &head, &pane};
     }
     tk::Row& row = root->add<tk::Row>();
     row.align(tk::Align::Stretch);
@@ -99,11 +95,11 @@ Frame frameFor(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome
     pane.grow();
     pane.space(theme.spacing.gap * 2.0f);
     root->add<tk::HintBar>();
-    return Frame{std::move(root), &head, &pane};
+    return EditorFrame{std::move(root), &head, &pane};
 }
 
-gpu2d::Rect areaFor(EditorLook look, const gpu2d::Rect& viewport, const tk::Theme& theme,
-                    const ui::Chrome& chrome) {
+gpu2d::Rect editorArea(EditorLook look, const gpu2d::Rect& viewport, const tk::Theme& theme,
+                       const ui::Chrome& chrome) {
     // A panel on a narrow screen takes it all; half of it holds no row.
     if (look == EditorLook::Page || ui::narrow(theme, chrome)) {
         return viewport;
@@ -111,8 +107,6 @@ gpu2d::Rect areaFor(EditorLook look, const gpu2d::Rect& viewport, const tk::Them
     const float width = std::min(viewport.width * panelShare, theme.px(panelMaxDp));
     return gpu2d::Rect{viewport.x + viewport.width - width, viewport.y, width, viewport.height};
 }
-
-} // namespace
 
 LayeredEditor::LayeredEditor(LayeredSettings& settings, tk::Navigator& navigator,
                              const ui::Chrome& chrome, OpenSearch search, EditorContext context,
@@ -166,6 +160,7 @@ std::string EditorPages::addCategories(tk::Column& rows,
                                                        phrased(settings_, context_.scopes.back())});
     }
     addClear(rows);
+    addDefaults(rows);
     return first;
 }
 
@@ -304,6 +299,21 @@ void EditorPages::addClear(tk::Column& rows) const {
         });
 }
 
+void EditorPages::addDefaults(tk::Column& rows) const {
+    if (context_.scopes.back().kind != Layer::Kind::Game || context_.scopes.size() < 2) {
+        return;
+    }
+    rows.add<tk::Item>("defaults", tk::Item::Text{"Defaults for other games",
+                                                  "What this game follows where it has no value "
+                                                  "of its own"})
+        .onPress(
+            [this] {
+                navigator_.push(std::make_unique<GameDefaultsScreen>(settings_, navigator_, chrome_,
+                                                                     search_, context_, look_));
+            },
+            "Open", true);
+}
+
 bool LayeredEditor::below(const settings::ScopedValue& value) const {
     return (section_.empty() || value.setting->section == section_) &&
            (group_.empty() || value.setting->group == group_);
@@ -318,7 +328,7 @@ std::optional<std::uint64_t> LayeredEditor::revision() const {
 }
 
 std::unique_ptr<tk::Widget> LayeredEditor::build(const tk::Theme& theme) {
-    Frame frame = frameFor(look_, theme, chrome_);
+    EditorFrame frame = editorFrame(look_, theme, chrome_);
     frame.head->add<tk::Label>(title(), tk::TextRole::Title, look_ == EditorLook::Page);
     std::vector<settings::ScopedValue> values = settings_.rows(schema_, context_, scope());
     std::erase_if(values, [this](const settings::ScopedValue& value) {
@@ -345,7 +355,12 @@ void LayeredEditor::addRows(tk::Column& rows, const std::vector<settings::Scoped
     }
     if (group_.empty()) {
         // The game's own rows lead their category: Button mapping above the controls settings.
-        for (const ui::SettingsRow& row : pages_.moreIn(section_)) {
+        const std::vector<ui::SettingsRow> own = pages_.moreIn(section_);
+        if (look_ == EditorLook::Panel && section_ == settings::compatibilitySection &&
+            !own.empty()) {
+            rows.add<tk::SectionHeading>(std::string{nextLaunch});
+        }
+        for (const ui::SettingsRow& row : own) {
             if (firstRow_.empty() && row.kind != ui::RowKind::Heading) {
                 firstRow_ = row.id;
             }
@@ -386,20 +401,47 @@ void LayeredEditor::addSummary(tk::Column& rows, const std::string& section) {
 
 void LayeredEditor::addRow(tk::Column& rows, const settings::ScopedValue& value) {
     const Setting& setting = *value.setting;
-    rows.add<tk::Item>(rowId(setting.key), tk::Item::Text{setting.label, setting.help})
-        .value(valueLabel(setting, value.value))
-        .chip(value.from ? settings_.scopeName(*value.from) : std::string{"Default"},
-              value.from.has_value())
-        .onPress(
-            [this, key = setting.key, label = setting.label] {
-                navigator_.push(std::make_unique<SettingSheet>(settings_, navigator_, chrome_,
-                                                               context_, look_, key, label));
+    const bool game = scope().kind == Layer::Kind::Game;
+    std::string line = setting.help;
+    if (look_ == EditorLook::Panel && setting.takes == settings::Takes::NextLaunch) {
+        line = std::string{nextLaunch} + (line.empty() ? "" : ". ") + line;
+    }
+    std::string source = game ? sourceName(settings_, value)
+                              : (value.from ? settings_.scopeName(*value.from) : "Default");
+    tk::Item& row =
+        rows.add<tk::Item>(rowId(setting.key), tk::Item::Text{setting.label, std::move(line)});
+    row.value(valueLabel(setting, value.value)).chip(std::move(source), value.from.has_value());
+    row.onPress(
+        [this, key = setting.key] {
+            change(key);
+        },
+        "Change", true);
+    if (game && value.own) {
+        row.onAction(
+            tk::Action::Secondary,
+            [this, key = setting.key] {
+                settings_.remove(scope(), key);
             },
-            "Change", true);
+            "Remove");
+    }
+}
+
+void LayeredEditor::change(const std::string& key) {
+    const Setting& setting = *schema_.find(key);
+    if (scope().kind != Layer::Kind::Game) {
+        navigator_.push(std::make_unique<SettingSheet>(settings_, navigator_, chrome_, context_,
+                                                       look_, key, setting.label));
+    } else if (setting.type == SettingType::Path) {
+        navigator_.push(std::make_unique<ShaderPresetScreen>(settings_, navigator_, chrome_,
+                                                             context_, scope(), look_));
+    } else {
+        navigator_.push(
+            std::make_unique<GameValueSheet>(settings_, chrome_, context_, key, setting.label));
+    }
 }
 
 gpu2d::Rect LayeredEditor::area(const gpu2d::Rect& viewport, const tk::Theme& theme) const {
-    return areaFor(look_, viewport, theme, chrome_);
+    return editorArea(look_, viewport, theme, chrome_);
 }
 
 std::vector<tk::Hint> LayeredEditor::hints() const {
@@ -461,7 +503,7 @@ std::optional<std::uint64_t> ShaderPresetScreen::revision() const {
 }
 
 std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {
-    Frame frame = frameFor(look_, theme, chrome_);
+    EditorFrame frame = editorFrame(look_, theme, chrome_);
     frame.head->add<tk::Label>(title(), tk::TextRole::Title, look_ == EditorLook::Page);
     frame.head->add<tk::Label>("For " + phrased(settings_, scope_), tk::TextRole::Caption);
     tk::List& list = frame.body->add<tk::List>("presets/" + folder_, theme.spacing.gap);
@@ -520,7 +562,7 @@ std::unique_ptr<tk::Widget> ShaderPresetScreen::build(const tk::Theme& theme) {
 }
 
 gpu2d::Rect ShaderPresetScreen::area(const gpu2d::Rect& viewport, const tk::Theme& theme) const {
-    return areaFor(look_, viewport, theme, chrome_);
+    return editorArea(look_, viewport, theme, chrome_);
 }
 
 tk::Screen::BackReply ShaderPresetScreen::back(tk::ActContext& context) {

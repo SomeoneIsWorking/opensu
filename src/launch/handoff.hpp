@@ -18,6 +18,7 @@
 #include "library/game.hpp"
 #include "process_launcher.hpp"
 #include "shared_sessions.hpp"
+#include "steam_ask.hpp"
 #include "steam_gate.hpp"
 
 namespace opensu::launch {
@@ -100,11 +101,11 @@ class Handoff {
         std::function<void()> show;
         /// How the launch is getting on until then; called on each change.
         std::function<void(const LaunchProgress&)> progress;
-        /// Whether the player accepts the licence agreement Steam's launch waits on: called again
-        /// and again while the game waits, nothing until the player has answered. Declining ends
-        /// the launch as forceClose() does. Only asked of a client openSU owns, whose own question
-        /// no one sees.
-        std::function<std::optional<bool>()> licence{};
+        /// The player's answer to what Steam's launch asks and waits on: called again and again
+        /// while the game waits, nothing until the player has answered. Cancelling ends the launch
+        /// as forceClose() does. Only asked of a client openSU owns, whose own question no one
+        /// sees.
+        SteamAsk::Player question{};
         /// A game in a ProcessLauncher is over without forceClose(): how its started process ended
         /// (`ProcessLauncher::exitStatus`), called before start() returns.
         std::function<void(int exitStatus)> ended;

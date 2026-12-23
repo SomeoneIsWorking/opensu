@@ -66,6 +66,11 @@ flatpakExports(const std::filesystem::path& xdgDataHome);
 [[nodiscard]] std::vector<own::Entry>
 flatpakGames(const std::vector<std::filesystem::path>& exports);
 
+/// The game whose own folder `folder` is, by the program in it that stands for it; nothing when it
+/// holds none.
+[[nodiscard]] std::optional<own::Entry> gameIn(const std::filesystem::path& folder,
+                                               Host host = thisHost());
+
 /// The games in `folder`, each with origin `Folder`; none when it cannot be read.
 [[nodiscard]] std::vector<own::Entry> scan(const std::filesystem::path& folder,
                                            Host host = thisHost());

@@ -274,8 +274,9 @@ void testLaunchActivityParse() {
     })json");
     const opensu::steam::Activities activities = opensu::steam::parseActivities(record);
     expect(activities.size() == 5, "every app the record names is read");
-    expect(activities.at("1472560").licence && !activities.at("960090").licence &&
-               !activities.at("570").licence,
+    const auto& licence = activities.at("1472560").question;
+    expect(licence && licence->request == "ShowEula" && licence->answers.size() == 1 &&
+               !activities.at("960090").question && !activities.at("570").question,
            "a launch under way that asks for a licence waits on it");
     const auto& setup = activities.at("268910");
     expect(setup.actionId == 5 && setup.task == "Running first-time setup" && !setup.actionEnded &&
@@ -306,6 +307,40 @@ void testLaunchActivityReadsThroughDevTools() {
     expect(read && read->at("7").running == true, "activity is read from Steam");
 }
 
+/// Each request Steam's own UI asks the player about has its answers, and a notice has none.
+void testLaunchQuestions() {
+    const auto asked = [](const char* asks, const char* details, const json& options) {
+        return opensu::steam::parseActivities({{"actions",
+                                                {{"1",
+                                                  {{"id", 2},
+                                                   {"asks", asks},
+                                                   {"details", details},
+                                                   {"options", options},
+                                                   {"ended", false}}}}}})
+            .at("1");
+    };
+    const auto conflict = asked("SynchronizingCloud", "cloudconflict", json::array()).question;
+    expect(conflict && conflict->answers.size() == 2 &&
+               conflict->answers[0].value == "KeepRemote" &&
+               conflict->answers[1].value == "KeepLocal" && !conflict->text.empty(),
+           "a save conflict offers both sides");
+    const auto failed = asked("SynchronizingCloud", "syncfailed", json::array()).question;
+    expect(failed && failed->answers.size() == 1 && failed->answers[0].value == "IgnoreCloud",
+           "a failed sync can be played past");
+    expect(!asked("ShowLaunchOption", "", json::array()).question,
+           "options not read yet ask nothing");
+    const auto options =
+        asked("ShowLaunchOption", "",
+              json::array({{{"label", "Play"}, {"value", "0"}}, {{"label", ""}, {"value", "3"}}}))
+            .question;
+    expect(options && options->answers.size() == 2 && options->answers[1].label == "Option 2" &&
+               options->answers[1].value == "3",
+           "a game with several ways to start offers each");
+    const auto notice = asked("ShowInterstitials", "", json::array());
+    expect(!notice.question && notice.notice == "ShowInterstitials", "a notice asks nothing");
+    expect(!asked("Whatever", "", json::array()).question, "an unknown request asks nothing");
+}
+
 /// The player's yes to a launch's licence is recorded as Steam's own dialog records it.
 void testLaunchLicenceAccepted() {
     FakeSteam steam{[](const std::string& expression) {
@@ -317,13 +352,17 @@ void testLaunchLicenceAccepted() {
     DevTools devTools{steam.port()};
     LaunchActivity launches{devTools};
     std::string error;
-    expect(launches.acceptLicence("1472560", 9, error), "the licence is accepted");
+    expect(launches.answer("1472560", 9, "ShowEula", "", error), "the licence is accepted");
     const std::vector<std::string> wanted{
         "SteamClient.Apps.LoadEula(1472560)",
         "SteamClient.Apps.MarkEulaAccepted(1472560,\"1472560_eula_0\",3)",
         "SteamClient.Apps.ContinueGameAction(9,\"ShowEula\")"};
     expect(steam.calls() == wanted, "its agreements are recorded and the launch goes on");
-    expect(!launches.acceptLicence("1); alert(1", 9, error) && steam.calls() == wanted,
+    expect(launches.answer("7", 9, "SynchronizingCloud", "KeepLocal", error) &&
+               steam.calls().back() == "SteamClient.Apps.ContinueGameAction(9,\"KeepLocal\")",
+           "another question goes on with the answer picked");
+    const std::vector<std::string> before = steam.calls();
+    expect(!launches.answer("1); alert(1", 9, "ShowEula", "", error) && steam.calls() == before,
            "a bad app id asks nothing");
 }
 
@@ -587,6 +626,7 @@ int main() try {
         testQueueReadsThroughDevTools();
         testLaunchActivityParse();
         testLaunchActivityReadsThroughDevTools();
+        testLaunchQuestions();
         testLaunchLicenceAccepted();
         testUnreachableSteam();
         testInstallWalksTheWizard();

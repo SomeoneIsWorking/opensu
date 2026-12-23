@@ -22,6 +22,11 @@
 
 namespace opensu::app {
 
+/// Adds `folder` to the player's ROM folders. The first one keeps those openSU had found, which it
+/// stops looking for once the player has a list.
+void keepRomFolder(settings::Settings& settings, const config::Config& defaults,
+                   const std::filesystem::path& folder);
+
 class RomFolderSettings {
   public:
     struct Hooks {
@@ -51,6 +56,8 @@ class RomFolderSettings {
     /// Adds the picked `folder` and says what it holds: no games and where they go, or the loose
     /// files left out because their extension is more than one console's.
     void add(const std::filesystem::path& folder);
+    /// Adds the ROM folder that holds `path`, a ROM or a folder of them; false when it is neither.
+    bool addHolding(const std::filesystem::path& path);
 
   private:
     void ask(const std::filesystem::path& folder);

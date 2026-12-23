@@ -96,6 +96,18 @@ void testMergesEverySource() {
     expect(core != nullptr && core->kind == DownloadKind::Core && core->title == "mGBA" &&
                core->fraction == 0.25 && core->state == DownloadState::Downloading,
            "the emulator download is listed with its bytes");
+    expect(actionsFor(*core) == std::vector{DownloadAction::Pause, DownloadAction::Cancel},
+           "and can be paused");
+    shown.update({.emulator = EmulatorLook{.id = "mgba",
+                                           .name = "mGBA",
+                                           .kind = DownloadKind::Core,
+                                           .received = 25,
+                                           .total = 100,
+                                           .paused = true}});
+    core = shown.find("emulator:mgba");
+    expect(core != nullptr && core->state == DownloadState::Paused &&
+               actionsFor(*core) == std::vector{DownloadAction::Resume, DownloadAction::Cancel},
+           "a paused one can go on or be cancelled");
 }
 
 void testSteamTitles() {
@@ -276,6 +288,53 @@ void testInstallStates() {
            "the same game installed again is listed once, finished");
 }
 
+void testPausedInstall() {
+    DownloadsBoard shown = board();
+    Installs::Status running = install(Source::Epic, "Fortnite", Phase::Running);
+    running.job.fraction = 0.25;
+    running.job.transfer = {
+        .done = 1'000'000, .total = 4'000'000, .perSecond = {}, .secondsLeft = 90};
+    running.pausable = true;
+    shown.update({.install = running});
+    expect(actionsFor(*shown.find("epic:Fortnite")) ==
+                   std::vector{DownloadAction::Pause, DownloadAction::Cancel} &&
+               shown.amounts("epic:Fortnite") == "1.0 MB of 4.0 MB  ·  2 min left",
+           "an install that can go on later has Pause, and says its bytes and time left");
+
+    Installs::Status stopped = running;
+    stopped.job.phase = Phase::Paused;
+    const opensu::app::Installs::Paused held{
+        .job = {.store = Source::Epic, .id = "Fortnite", .title = "Fortnite"},
+        .status = stopped.job};
+    shown.update({.install = stopped, .installsPaused = {held}});
+    const DownloadRow* row = shown.find("epic:Fortnite");
+    expect(row->state == DownloadState::Paused && row->fraction == 0.25 &&
+               row->bytesDone == 1'000'000 && shown.figure("epic:Fortnite") == "Paused" &&
+               actionsFor(*row) == std::vector{DownloadAction::Resume, DownloadAction::Cancel},
+           "a paused install keeps how far it is and has Resume and Cancel");
+}
+
+/// An emulator download's owner gives its bytes and no rate.
+void testMeasuredPace() {
+    DownloadsBoard shown = board();
+    const std::chrono::steady_clock::time_point start{std::chrono::seconds{100}};
+    const auto look = [&](int second, std::uint64_t received) {
+        shown.update({.now = start + std::chrono::seconds{second},
+                      .emulator = EmulatorLook{.id = "mgba",
+                                               .name = "mGBA",
+                                               .kind = DownloadKind::Core,
+                                               .received = received,
+                                               .total = 1000}});
+        return *shown.find("emulator:mgba");
+    };
+    expect(!look(0, 100).bytesPerSecond && !look(1, 200).bytesPerSecond,
+           "no rate is said before it is measured");
+    const DownloadRow measured = look(2, 300);
+    expect(measured.bytesPerSecond == 100U && measured.secondsLeft == 7,
+           "the rate and the time left are worked out from the bytes moved");
+    expect(look(3, 400).bytesPerSecond == 100U, "the rate stays between measurements");
+}
+
 void testUninstallStates() {
     DownloadsBoard shown = board();
     Installs::Status removing = install(Source::Gog, "1207", Phase::Running, 4);
@@ -399,8 +458,8 @@ void testEmulatorEnds() {
     const DownloadRow* unsized = shown.find("emulator:ppsspp");
     expect(unsized->kind == DownloadKind::Emulator && !unsized->fraction &&
                unsized->state == DownloadState::Downloading &&
-               actionsFor(*unsized) == std::vector{DownloadAction::Cancel},
-           "an emulator of unknown size downloads unmeasured and can be cancelled");
+               actionsFor(*unsized) == std::vector{DownloadAction::Pause, DownloadAction::Cancel},
+           "an emulator of unknown size downloads unmeasured and can be stopped or cancelled");
     shown.update(
         {.emulator = EmulatorLook{.id = "ppsspp", .name = "PPSSPP", .received = 10, .total = 10}});
     expect(shown.find("emulator:ppsspp")->state == DownloadState::Installing,
@@ -606,6 +665,8 @@ int main() try {
     testSteamActions();
     testGamePage();
     testInstallStates();
+    testPausedInstall();
+    testMeasuredPace();
     testUninstallStates();
     testUpdateStates();
     testSteamInstallJoinsItsQueueRow();

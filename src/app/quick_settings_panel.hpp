@@ -57,6 +57,8 @@ class QuickSettingsPanel final : public ui::RowActions {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
+        /// The rows of `game` beyond its settings, as its details page adds them.
+        std::function<EditorRows(const library::Game&)> gameRows;
         /// The game played now, here or over remote play, or null.
         std::function<const library::Game*()> game;
         /// Opens the search card on the Game tab's settings editors.
@@ -125,8 +127,10 @@ class QuickSettingsPanel final : public ui::RowActions {
     /// The running game's editor context, read once per game while the panel is open.
     struct GamePages {
         GamePages(LayeredSettings& settings, gpu2d::ui::Navigator& navigator,
-                  const ui::Chrome& chrome, OpenSearch search, EditorContext editorContext)
+                  const ui::Chrome& chrome, OpenSearch search, EditorContext editorContext,
+                  EditorRows gameRows)
             : context{std::move(editorContext)}, schema{settings.schemaOf(context)},
+              more{std::move(gameRows)},
               pages{settings, navigator,         chrome, std::move(search),
                     context,  EditorLook::Panel, schema, more} {
         }

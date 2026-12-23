@@ -254,6 +254,11 @@ void testProbes() {
     expect(shell.commands.size() == 2 && shell.commands[1].kind == Kind::PlayGame &&
                shell.commands[1].argument == "steam:960090",
            "/game/play hands the shell its game");
+    static_cast<void>(channel.handle(post("/game/add", "/games/a game.exe")));
+    expect(shell.commands.size() == 3 && shell.commands[2].kind == Kind::AddGame &&
+               shell.commands[2].argument == "/games/a game.exe",
+           "/game/add hands the shell its file");
+    shell.commands.pop_back();
     shell.commands.pop_back();
     expect(channel.handle(post("/game/launch", "  ")).status == 400 && shell.commands.size() == 1,
            "a launch names its game");

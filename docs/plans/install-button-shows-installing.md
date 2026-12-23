@@ -1,8 +1,9 @@
 ---
 id: 174
 title: Install shows that the game is installing
-status: in-progress
+status: done
 created: 2026-12-03
+updated: 2026-12-23
 ---
 
 # Install shows that the game is installing
@@ -23,3 +24,7 @@ button and More's Install read "Installing · 42%" (`GameSettingsView::installin
 - While the game installs, the Install button says so (and how far it is) instead of refusing
   with a toast when pressed.
 - Pressing it then opens Downloads.
+
+Shown 2026-12-23 in a hidden run on Fedora with a stand-in fumarole: the button reads "Installing · 9%", the
+page's Downloaded line "360.0 MB of 3.7 GB · 49 s left", and pressing the button opens Downloads on that game,
+which stays open when the install ends.

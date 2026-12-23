@@ -8,7 +8,9 @@
 
 #include "gpu2d/ui/screen.hpp"
 
+#include "library/catalog.hpp"
 #include "library/rom_systems.hpp"
+#include "lucent/text.h"
 
 namespace opensu::app {
 namespace {
@@ -49,6 +51,16 @@ std::vector<ui::SettingsRow> RomFolderSettings::rows() const {
     return rows;
 }
 
+void keepRomFolder(settings::Settings& settings, const config::Config& defaults,
+                   const fs::path& folder) {
+    if (settings.romFolders.empty() && settings.findRomFolders) {
+        for (const fs::path& found : library::romRootsOf(defaults)) {
+            settings.addRomFolder(found);
+        }
+    }
+    settings.addRomFolder(folder);
+}
+
 bool RomFolderSettings::owns(const std::string& id) {
     return id == findId || id.starts_with(removePrefix);
 }
@@ -65,7 +77,7 @@ void RomFolderSettings::run(const std::string& id, int step) {
 }
 
 void RomFolderSettings::add(const fs::path& folder) {
-    preferences_.values().addRomFolder(folder);
+    keepRomFolder(preferences_.values(), defaults_, folder);
     hooks_.changed();
     const std::optional<library::roms::RootTop> top = library::roms::readRoot(*tree_, folder);
     const std::size_t leftOut = top ? top->leftOut : 0;
@@ -80,6 +92,39 @@ void RomFolderSettings::add(const fs::path& folder) {
         return;
     }
     hooks_.say(leftOut > 0 ? "ROM folder added. " + waiting : "ROM folder added.");
+}
+
+bool RomFolderSettings::addHolding(const fs::path& path) {
+    const auto named = [](const fs::path& folder) {
+        return library::roms::systemForFolder(folder.filename().string()) != nullptr;
+    };
+    std::error_code error;
+    if (fs::is_directory(path, error)) {
+        const std::optional<library::roms::RootTop> top = library::roms::readRoot(*tree_, path);
+        if (named(path)) {
+            add(path.parent_path());
+            return true;
+        }
+        if (!top || !library::roms::holdsGames(*tree_, *top)) {
+            return false;
+        }
+        add(path);
+        return true;
+    }
+    const fs::path folder = path.parent_path();
+    const std::string extension = lucent::text::ascii_lower(path.extension().string());
+    if (const library::roms::RomSystem* system =
+            library::roms::systemForFolder(folder.filename().string());
+        system != nullptr &&
+        std::ranges::find(system->extensions, extension) != system->extensions.end()) {
+        add(folder.parent_path());
+        return true;
+    }
+    if (library::roms::systemForFile(path.filename().string()) == nullptr) {
+        return false;
+    }
+    add(folder);
+    return true;
 }
 
 void RomFolderSettings::ask(const fs::path& folder) {

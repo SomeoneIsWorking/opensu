@@ -126,6 +126,7 @@ void ShelfTiles::indexGames() {
             gameTiles_.emplace(game->id, i);
         }
     }
+    showInstalling();
 }
 
 void ShelfTiles::set(library::RowedShelf shelf) {
@@ -289,6 +290,25 @@ void ShelfTiles::artworkStarted(std::string_view gameId) {
     eachTileOf(gameId, [](Tile& tile) {
         tile.artDownloading = true;
     });
+}
+
+void ShelfTiles::showInstalling() {
+    for (Tile& tile : tiles_) {
+        tile.installing.reset();
+    }
+    for (const auto& [id, percent] : installing_) {
+        eachTileOf(id, [percent](Tile& tile) {
+            tile.installing = percent;
+        });
+    }
+}
+
+void ShelfTiles::setInstalling(std::map<std::string, int> percents) {
+    if (percents == installing_) {
+        return;
+    }
+    installing_ = std::move(percents);
+    showInstalling();
 }
 
 bool ShelfTiles::artworkDownloading(std::string_view gameId) const {

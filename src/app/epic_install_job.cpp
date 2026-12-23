@@ -20,6 +20,8 @@ EpicInstallJob::~EpicInstallJob() {
 
 std::vector<std::string> EpicInstallJob::arguments(const std::stop_token& /*stop*/,
                                                    const std::string& appName) {
+    appName_ = appName;
+    meter_ = {};
     if (import_) {
         // --skip-dlcs answers the DLC question, as its stdin is closed.
         return {"import",          "--skip-dlcs", "--platform",
@@ -39,8 +41,30 @@ std::vector<std::string> EpicInstallJob::arguments(const std::stop_token& /*stop
     return arguments;
 }
 
-std::optional<double> EpicInstallJob::progressIn(std::string_view line) const {
-    return library::install_log::progress(line);
+std::optional<library::InstallProgress> EpicInstallJob::progressIn(std::string_view line) {
+    if (!update_ && !import_) {
+        // Logged before the first byte is written: a folder there already is not this install's.
+        if (std::filesystem::path folder = library::epic::installPath(line); !folder.empty()) {
+            std::error_code error;
+            if (!std::filesystem::exists(folder, error)) {
+                partial_.insert_or_assign(appName_, folder);
+            }
+            namedFolder_ = std::move(folder);
+        } else if (library::epic::resumesDownload(line)) {
+            partial_.insert_or_assign(appName_, namedFolder_);
+        }
+    }
+    return meter_.read(line);
+}
+
+void EpicInstallJob::discard(const std::string& appName) {
+    if (update_ || import_) {
+        return;
+    }
+    if (const auto folder = partial_.find(appName); folder != partial_.end()) {
+        removeDownloaded(folder->second);
+        partial_.erase(folder);
+    }
 }
 
 std::optional<std::string> EpicInstallJob::failureIn(std::string_view line) const {

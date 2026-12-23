@@ -82,7 +82,7 @@ add_library(opensu_library STATIC
     own_games.cpp own_games_command.cpp
     game_identify.cpp game_matches.cpp
     steam_shortcuts.cpp
-    match_pick.cpp name_pick.cpp
+    match_pick.cpp name_pick.cpp launch_options.cpp
     lutris_games.cpp
 )
 add_library(opensu::library ALIAS opensu_library)

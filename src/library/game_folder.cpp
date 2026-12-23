@@ -586,6 +586,14 @@ std::vector<Entry> flatpakGames(const std::vector<fs::path>& exports) {
     return games;
 }
 
+std::optional<Entry> gameIn(const fs::path& folder, Host host) {
+    if (host == Host::Mac) {
+        return bundleEntry(folder);
+    }
+    const std::optional<fs::path> program = programIn(folder, host);
+    return program ? std::optional{programEntry(*program, folder.parent_path())} : std::nullopt;
+}
+
 std::vector<Entry> scan(const fs::path& folder, Host host) {
     std::vector<Entry> games;
     std::set<fs::path> started;

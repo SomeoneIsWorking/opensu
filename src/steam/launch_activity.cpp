@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 
+#include "launch_questions.hpp"
 #include "library/game.hpp"
 
 namespace opensu::steam {
@@ -70,19 +71,31 @@ std::string withoutParameters(std::string_view text) {
 
 // Kept on window so it survives between reads; a new SharedJSContext starts without it.
 constexpr std::string_view recordAndRead = R"js((() => {
-  if (!window.__opensuLaunch) {
+  if (!window.__opensuLaunches) {
     const record = { actions: {}, running: {} };
     const text = key => { try { return LocalizationManager.LocalizeString(key) || ""; }
                           catch (e) { return ""; } };
     const byId = id => Object.values(record.actions).find(a => a.id === id);
     const apps = SteamClient.Apps;
     apps.RegisterForGameActionStart((id, app, name) => {
-      record.actions[String(app)] = { id, name, task: "", taskText: "", asks: "", error: "",
-                                      ended: false };
+      record.actions[String(app)] = { id, name, task: "", taskText: "", asks: "", details: "",
+                                      options: [], error: "", ended: false };
     });
-    apps.RegisterForGameActionUserRequest((id, app, name) => {
+    const label = option => {
+      const words = option.strDescription || "";
+      const shown = words.startsWith("#") ? text(words) : words;
+      return shown.replace("%1$s", option.strGameName || "");
+    };
+    apps.RegisterForGameActionUserRequest((id, app, name, request, details) => {
       const action = byId(id);
-      if (action) action.asks = name;
+      if (!action) return;
+      action.asks = request;
+      action.details = String(details || "");
+      if (request === "ShowLaunchOption") {
+        apps.GetLaunchOptionsForApp(Number(app)).then(options => {
+          action.options = options.map(o => ({ label: label(o), value: String(o.nIndex) }));
+        });
+      }
     });
     apps.RegisterForGameActionTaskChange((id, app, name, task) => {
       const action = byId(id);
@@ -103,13 +116,10 @@ constexpr std::string_view recordAndRead = R"js((() => {
     SteamClient.GameSessions.RegisterForAppLifetimeNotifications(note => {
       record.running[String(note.unAppID)] = note.bRunning;
     });
-    window.__opensuLaunch = record;
+    window.__opensuLaunches = record;
   }
-  return window.__opensuLaunch;
+  return window.__opensuLaunches;
 })())js";
-
-/// What Steam's launch asks its UI for while a licence agreement is not accepted.
-constexpr std::string_view licenceRequest = "ShowEula";
 
 /// Tasks Steam has no localized line for.
 std::string taskLine(const json& action) {
@@ -122,6 +132,23 @@ std::string taskLine(const json& action) {
         return "Running first-time setup";
     }
     return {};
+}
+
+/// The launch options the recorder read, named by their place where Steam gives no words.
+std::vector<launch::SteamLaunchQuestion::Answer> optionsOf(const json& action) {
+    std::vector<launch::SteamLaunchQuestion::Answer> options;
+    const auto listed = action.find("options");
+    if (listed == action.end() || !listed->is_array()) {
+        return options;
+    }
+    for (const json& option : *listed) {
+        std::string label = option.value("label", "");
+        if (label.empty()) {
+            label = "Option " + std::to_string(options.size() + 1);
+        }
+        options.push_back({.label = std::move(label), .value = option.value("value", "")});
+    }
+    return options;
 }
 
 } // namespace
@@ -138,7 +165,12 @@ Activities parseActivities(const json& record) {
             activity.task = taskLine(action);
             activity.error = action.value("error", "");
             activity.actionEnded = action.value("ended", true);
-            activity.licence = !activity.actionEnded && action.value("asks", "") == licenceRequest;
+            const std::string asks = action.value("asks", "");
+            if (!activity.actionEnded && !asks.empty()) {
+                activity.question =
+                    questionOf(asks, action.value("details", ""), optionsOf(action));
+                activity.notice = isNotice(asks) ? asks : std::string{};
+            }
         }
     }
     if (record.contains("running") && record["running"].is_object()) {
@@ -173,14 +205,20 @@ bool LaunchActivity::cancel(std::string_view appId, std::string& error) {
         .has_value();
 }
 
-bool LaunchActivity::acceptLicence(std::string_view appId, int actionId, std::string& error) {
-    const std::optional<std::vector<Eula>> eulas = licences_.pending(appId, error);
-    return eulas && licences_.accept(appId, *eulas, error) &&
-           devTools_
-               .evaluate("SteamClient.Apps.ContinueGameAction(" + std::to_string(actionId) + ",\"" +
-                             std::string{licenceRequest} + "\")",
-                         error)
-               .has_value();
+bool LaunchActivity::answer(std::string_view appId, int actionId, std::string_view request,
+                            std::string_view value, std::string& error) {
+    if (request == licenceRequest) {
+        const std::optional<std::vector<Eula>> eulas = licences_.pending(appId, error);
+        if (!eulas || !licences_.accept(appId, *eulas, error)) {
+            return false;
+        }
+        value = licenceRequest;
+    }
+    return devTools_
+        .evaluate("SteamClient.Apps.ContinueGameAction(" + std::to_string(actionId) + "," +
+                      json(value).dump() + ")",
+                  error)
+        .has_value();
 }
 
 } // namespace opensu::steam

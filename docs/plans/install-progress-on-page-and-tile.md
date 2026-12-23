@@ -1,9 +1,9 @@
 ---
 id: 120
 title: Install progress on the game's page and tile
-status: in-progress
+status: done
 created: 2026-12-01
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Install progress on the game's page and tile
@@ -25,5 +25,8 @@ those amounts.
 
 ## Status
 
-In progress. The card is gone (b536992cb, 2026-12-08) and the game's button reads "Installing · 42%"
-(37c13b6f3). Not built: the mark on the tile, the amounts everywhere, and the time left.
+2026-12-23: built. A game being installed has its picture dimmed with a ring that fills as the download goes,
+in every tile style; the game's page, the Downloads rows and the update rows read the amounts and the time
+left ("360.0 MB of 3.7 GB · 49 s left"). Shown in a hidden run on Fedora with a stand-in fumarole: Celeste's
+tile carried the ring and it moved on between two frames 7 s apart; the page and Downloads showed the amounts.
+The update rows are checked by `downloads_controller`.

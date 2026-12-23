@@ -43,6 +43,8 @@ class UpdatesController final : public ui::RowActions {
         /// While its update is queued or under way, how far it is ("42%", "Queued" or empty,
         /// as `DownloadsBoard::figure`); nothing otherwise.
         std::optional<std::string> updating{};
+        /// What that has moved and has left, where known (`DownloadsBoard::amounts`).
+        std::string amounts{};
 
         bool operator==(const GameUpdate&) const = default;
     };
@@ -56,6 +58,8 @@ class UpdatesController final : public ui::RowActions {
         std::string newest;
         /// While its download is queued or under way, how far it is, as `GameUpdate::updating`.
         std::optional<std::string> updating{};
+        /// What that has moved and has left, where known (`DownloadsBoard::amounts`).
+        std::string amounts{};
 
         bool operator==(const EmulatorUpdate&) const = default;
     };

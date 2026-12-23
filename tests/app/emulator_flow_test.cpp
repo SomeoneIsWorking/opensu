@@ -19,6 +19,7 @@
 #include "details_controller.hpp"
 #include "emulator_downloads.hpp"
 #include "emulator_settings.hpp"
+#include "game_value_sheet.hpp"
 #include "layered_settings.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/roms.hpp"
@@ -223,6 +224,8 @@ struct Rig {
             },
             [](const library::Game&) {
             },
+            [](const library::Game&) {
+            },
             [](const std::string&) {
                 return false;
             },
@@ -258,6 +261,9 @@ struct Rig {
             },
             [](const library::Game&) {
                 return std::optional<std::string>{};
+            },
+            [](const library::Game&) {
+                return std::string{};
             },
             [](const library::Game&) {
                 return std::optional<std::string>{};
@@ -504,6 +510,57 @@ void aFailedCheckIsTriedAgainSoon(const fs::path& root) {
     expect(rig.downloads.check().failures.empty(), "after a whole check the next waits its day");
 }
 
+/// On a game's page a value goes to that game alone, and "Use … from every game" takes it back.
+void aGamesSheetSetsThatGame(const fs::path& root) {
+    Rig rig{root};
+    const app::EditorContext game = rig.layered.forGame(rig.game());
+    const settings::Schema schema = rig.layered.schemaOf(game);
+    const settings::Layer& own = game.scopes.back();
+    const settings::Layer& all = game.scopes.front();
+    const auto valueOf = [&](const std::string& key) {
+        for (const settings::ScopedValue& value : rig.layered.rows(schema, game, own)) {
+            if (value.setting->key == key) {
+                return value;
+            }
+        }
+        test::fail("the game offers the setting");
+    };
+    std::string key;
+    std::vector<std::string> values;
+    for (const settings::ScopedValue& value : rig.layered.rows(schema, game, all)) {
+        if (value.setting->type == settings::SettingType::Choice &&
+            value.setting->choices.size() > 2) {
+            key = value.setting->key;
+            for (const settings::SettingChoice& choice : value.setting->choices) {
+                if (choice.key != value.setting->fallback) {
+                    values.push_back(choice.key);
+                }
+            }
+            break;
+        }
+    }
+    expect(values.size() >= 2, "a setting with three values is offered to a ROM");
+    expect(app::sourceName(rig.layered, valueOf(key)) == "Default", "nothing is set yet");
+    rig.layered.set(rig.layered.forGlobal(), all, key, values[0]);
+    expect(app::sourceName(rig.layered, valueOf(key)) == "From every game", "it follows the rest");
+
+    const auto pick = [&](const std::string& row) {
+        rig.face.navigator.push(
+            std::make_unique<app::GameValueSheet>(rig.layered, rig.chrome, game, key, "Setting"));
+        rig.face.frame(1.0);
+        expect(rig.face.navigator.focus(row), "the sheet has the row");
+        rig.press({Action::Accept});
+        expect(rig.face.navigator.top() == nullptr, "a pick closes the sheet");
+    };
+    pick("value/" + values[1]);
+    expect(valueOf(key).value == values[1] &&
+               app::sourceName(rig.layered, valueOf(key)) == "This game",
+           "the pick is the game's own");
+    expect(*rig.layered.layersOf().at(all, key) == values[0], "every other game keeps its value");
+    pick("inherit");
+    expect(!valueOf(key).own && valueOf(key).value == values[0], "the game follows them again");
+}
+
 } // namespace
 
 int main() try {
@@ -516,6 +573,7 @@ int main() try {
         detailsCancels(root / "cancel");
         settingsUpdateRemoveAndDefault(root / "settings");
         aFailedCheckIsTriedAgainSoon(root / "retry");
+        aGamesSheetSetsThatGame(root / "sheet");
         fs::remove_all(root, ec);
         std::puts("emulator_flow: ok");
         return 0;

@@ -3,7 +3,7 @@ id: 212
 title: A Steam launch that does not start cannot be cancelled or closed
 status: open
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-23
 ---
 
 # A Steam launch that does not start cannot be cancelled or closed
@@ -37,4 +37,13 @@ The game starts. A launch that does not start can be cancelled at once, and the 
 - The launch that does not start: Steam's log shows the launch "waiting for user response to
   ShowInterstitials", a dialog in Steam's own window, which openSU hides in its Gamescope
   and does not handle; without DevTools it cannot even see the task. Before that, "Standalone
-  evaluator returned error code for app 275390" (its install script). Not fixed yet.
+  evaluator returned error code for app 275390" (its install script).
+
+2026-12-23: ShowInterstitials and Steam's other notices are now passed on by `src/steam/launch_activity.cpp`'s
+recorder as they come, and a request that wants an answer is asked in openSU over the launch card
+([steam-launch-waits-on-hidden-eula](steam-launch-waits-on-hidden-eula.md)). Before, the recorder read the
+wrong argument of Steam's callback and saw no request at all. Fedora and the Ally play through fumarole since,
+which shows no such dialog.
+
+Left to show: with Steam set to the client in Managed mode and port 8080 free, Play Guacamelee (275390); it
+starts with no dialog left waiting.

@@ -824,7 +824,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         const auto steamInstalled = [](const Game& game) {
             return game.installed && !game.fromFumarole && !game.installFolder.empty();
         };
-        // On Linux fumarole runs only a Windows build.
+        // Off macOS an install is the game's Windows build or this OS's own.
         std::set<std::string, std::less<>> windows;
         if (fumaroleOwnOs.empty()) {
             std::vector<std::string> ids;
@@ -836,9 +836,8 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
             windows = windowsBuilds(library_, ids);
         }
         for (Game& game : games) {
-            if (steamInstalled(game) &&
-                (!fumaroleOwnOs.empty() || windows.contains(game.sourceId))) {
-                fumarole::launchThrough(game, fumarole_.program, fumaroleOwnOs.empty());
+            if (steamInstalled(game)) {
+                fumarole::launchThrough(game, fumarole_.program, windows.contains(game.sourceId));
             }
         }
     }

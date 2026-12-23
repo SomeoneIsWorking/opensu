@@ -31,6 +31,7 @@ inline constexpr std::string_view detailsEmulatorId = "details.emulator";
 inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
 /// Which build an install takes, this OS's own or the Windows one.
 inline constexpr std::string_view detailsBuildId = "details.build";
+inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
 inline constexpr std::string_view detailsUninstallId = "details.uninstall";
@@ -104,7 +105,8 @@ struct GameDetails {
     /// The More row's and page's name: "Versions" with several versions, else "More".
     std::string moreTitle;
     /// What Game settings holds besides its settings, by the category it stands in: Controls
-    /// (the button mapping), Compatibility (each copy's build and Wine prefix).
+    /// (the button mapping), Compatibility (each copy's build, Wine prefix
+    /// and launch options).
     std::vector<SettingsCategory> settingsRows;
 
     bool operator==(const GameDetails&) const = default;
@@ -162,6 +164,10 @@ struct GameSettingsView {
     /// It is being installed or downloaded, so its store's section shows and Install reads
     /// Installing; with how far it is ("42%"), empty before that is measured.
     std::optional<std::string> installing;
+    /// What its install or update has moved and has left ("512.0 MB of 3.5 GB"), empty for none.
+    std::string transfer{};
+    /// What the player adds to its command (`library::launchOptionsOf`); empty for nothing.
+    std::string launchOptions{};
     /// The player picked its Windows build over this OS's own (`library::offersBuildChoice`).
     bool windowsBuild{false};
     /// It is being updated, so Update reads Updating; with how far it is, as `installing`.

@@ -25,6 +25,7 @@
 #include "library/ge_proton.hpp"
 #include "library/runtime_archive.hpp"
 #include "library/wine.hpp"
+#include "net/hold.hpp"
 #include "net/web_client.hpp"
 #include "observe/observable.hpp"
 
@@ -64,6 +65,8 @@ class WineRunners {
         std::uint64_t received{0};
         /// 0 until the size is known.
         std::uint64_t total{0};
+        /// The player paused it.
+        bool paused{false};
     };
 
     /// How the last install ended.
@@ -138,6 +141,8 @@ class WineRunners {
     [[nodiscard]] std::string checkNow();
     /// Stops the running download; what is installed stays.
     void cancel();
+    /// Pauses the running download, or lets it go on.
+    void pause(bool paused);
     /// Runs `command` (`env NAME=value ... program args`) as the test of a runner, its output
     /// logged; refused, with the reason, while a job runs or in a hidden run.
     [[nodiscard]] std::string test(std::string runner, std::vector<std::string> command);
@@ -219,6 +224,8 @@ class WineRunners {
     observe::Observable<Standing> standing_;
     std::optional<Clock::time_point> nextCheck_;
     /// Last, so they stop before what they use goes.
+    /// Holds the running download while the player pauses it.
+    net::Hold hold_;
     std::jthread job_;
     std::jthread sweeper_;
 };

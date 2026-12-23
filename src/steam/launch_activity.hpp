@@ -34,9 +34,11 @@ class LaunchActivity {
     /// app's launch action before it runs the game. False when Steam cannot be asked.
     [[nodiscard]] bool cancel(std::string_view appId, std::string& error);
 
-    /// Records the player's acceptance of `appId`'s licence agreements and has launch action
-    /// `actionId` go on, as Steam's own dialog does. False when Steam does not take it.
-    [[nodiscard]] bool acceptLicence(std::string_view appId, int actionId, std::string& error);
+    /// Has `appId`'s launch action `actionId` go on past `request` with `value`, as Steam's own
+    /// dialog does; for a licence the player's acceptance is recorded first. False when Steam
+    /// does not take it.
+    [[nodiscard]] bool answer(std::string_view appId, int actionId, std::string_view request,
+                              std::string_view value, std::string& error);
 
   private:
     DevTools& devTools_;

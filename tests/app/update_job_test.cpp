@@ -179,6 +179,84 @@ exit 0
            "the next install is an install again");
 }
 
+template <typename Ready> bool waits(const Ready& ready) {
+    const Clock::time_point until = Clock::now() + std::chrono::seconds{20};
+    while (!ready()) {
+        if (Clock::now() > until) {
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    return true;
+}
+
+void testPause(const fs::path& dir) {
+    opensu::steam::Client steam{stoppedSteam(dir)};
+    const fs::path folder = dir / "games" / "Long Game";
+    // Logs as legendary does: the folder, then the interrupted download it goes on with.
+    const fs::path legendary = writeStub(dir / "legendary", "folder='" + folder.string() + R"sh('
+echo "[cli] INFO: Install path: $folder" >&2
+if [ -e "$folder/part" ]; then
+    echo "[cli] INFO: Found previously interrupted download." >&2
+fi
+sleep 0.2
+mkdir -p "$folder"
+echo x >> "$folder/part"
+echo "[DLManager] INFO: = Progress: 50.00% (2/4), Running for 00:00:01, ETA: 00:00:01" >&2
+exec sleep 60
+)sh");
+    const auto never = [](const Game&) {
+        return false;
+    };
+    Installs installs{steam,
+                      legendary.string(),
+                      GogInstallJob::Options{.dataDir = dir / "data"},
+                      std::string{},
+                      noFolders(),
+                      never,
+                      never,
+                      never};
+    Game game = updatable(Source::Epic, "Long", "Long Game");
+    game.installed = false;
+    const auto measured = [&installs] {
+        const std::optional<Installs::Status> status = installs.status();
+        return status && status->job.phase == InstallJob::Phase::Running && status->job.fraction;
+    };
+    expect(installs.start(game).empty() && waits(measured), "a long install starts");
+    const std::optional<Installs::Status> running = installs.status();
+    expect(running && running->pausable, "an Epic install can be paused");
+    installs.pause();
+    const InstallJob::Report end = finish(installs);
+    expect(end.paused && end.failure.empty() && !end.cancelled && !installs.running(),
+           "a paused install ends paused");
+    const std::vector<Installs::Paused> held = installs.paused();
+    expect(held.size() == 1 && held.front().job.id == "Long" &&
+               held.front().status.fraction == 0.5 && fs::exists(folder / "part"),
+           "it is kept with how far it was, and its files stay");
+
+    expect(installs.resume(Source::Epic, "Long").empty() && installs.paused().empty() &&
+               waits(measured),
+           "a paused install goes on");
+    installs.pause();
+    expect(finish(installs).paused, "and can be paused again");
+    installs.cancelPaused(Source::Epic, "Long");
+    expect(finish(installs).cancelled && installs.paused().empty() && !fs::exists(folder),
+           "cancelling a paused install deletes what it downloaded");
+
+    expect(installs.start(game).empty() && waits(measured), "the install starts anew");
+    installs.cancel();
+    expect(finish(installs).cancelled && !fs::exists(folder),
+           "cancelling a running install deletes what it downloaded");
+
+    fs::create_directories(folder);
+    std::ofstream{folder / "mine"} << "kept";
+    expect(installs.start(game).empty() && waits(measured),
+           "it starts into a folder there already");
+    installs.cancel();
+    expect(finish(installs).cancelled && fs::exists(folder / "mine"),
+           "a folder the install did not make is not deleted");
+}
+
 /// A fake gogdl: `download` makes the game folder with a goggame file, `update` records its
 /// arguments and rewrites the goggame file with a newer build.
 fs::path writeGogdl(const fs::path& dir) {
@@ -341,6 +419,7 @@ void testSteam(const fs::path& dir) {
 int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "update-job"};
     testEpic(scratch.path() / "epic");
+    testPause(scratch.path() / "pause");
     testGog(scratch.path() / "gog");
     testSteam(scratch.path() / "steam");
     std::printf("update_job: all checks passed\n");

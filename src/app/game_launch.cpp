@@ -170,10 +170,11 @@ void GameLaunch::shown(Slot& slot, bool shows) {
     }
 }
 
-std::optional<bool> GameLaunch::askLicence(Slot& slot) {
-    const std::optional<bool> answer =
-        mailbox_.askLicence({.gameId = slot.game.id, .title = slot.game.title});
-    if (answer == false) {
+std::optional<launch::SteamLaunchReply>
+GameLaunch::ask(Slot& slot, const launch::SteamLaunchQuestion& question) {
+    const std::optional<launch::SteamLaunchReply> answer =
+        mailbox_.ask({.gameId = slot.game.id, .title = slot.game.title, .asked = question});
+    if (answer && !answer->value) {
         const std::lock_guard lock{mutex_};
         slot.cancelled = true;
     }
@@ -206,9 +207,9 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                            [this](const launch::LaunchProgress& progress) {
                                                mailbox_.postProgress(progress);
                                            },
-                                       .licence =
-                                           [this, &slot] {
-                                               return askLicence(slot);
+                                       .question =
+                                           [this, &slot](const launch::SteamLaunchQuestion& asked) {
+                                               return ask(slot, asked);
                                            },
                                        .ended =
                                            [&exitStatus](int status) {
@@ -236,7 +237,7 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
             library::writeLaunchSettings(*setup);
         }
         handoff_.start(slot.run, copy, hooks, environment, failure);
-        mailbox_.withdrawLicence(copy.id);
+        mailbox_.withdrawQuestion(copy.id);
     }
     bool cancelled = false;
     {

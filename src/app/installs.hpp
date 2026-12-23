@@ -108,6 +108,20 @@ class Installs {
     /// Takes `store`'s game `id` off the queue; false when it does not wait.
     bool remove(library::Source store, std::string_view id);
 
+    /// A job the player paused, and how far it was.
+    struct Paused {
+        Waiting job;
+        InstallJob::Status status;
+    };
+    /// The paused jobs, in the order they were paused.
+    [[nodiscard]] std::vector<Paused> paused() const;
+    /// Goes on with the paused job of `store`'s game `id`, now or after the jobs queued before it;
+    /// empty when it started or waits, else why not.
+    [[nodiscard]] std::string resume(library::Source store, std::string_view id);
+    /// Ends the paused job of `store`'s game `id`: what a first install downloaded is deleted, and
+    /// a game being updated stays as it is on disk.
+    void cancelPaused(library::Source store, std::string_view id);
+
     /// True from a start until the job's last report has been taken.
     [[nodiscard]] bool running();
     /// Whether `game` has a job running or waiting.
@@ -134,17 +148,34 @@ class Installs {
         library::Source store{library::Source::Steam};
         Work work{Work::Install};
         InstallJob::Status job;
+        /// It can be paused and go on later.
+        bool pausable{false};
     };
     [[nodiscard]] std::optional<Status> status() const;
 
-    /// Stops the running job; it ends as cancelled.
+    /// Stops the running job; it ends as cancelled, and what a first install downloaded is
+    /// deleted.
     void cancel();
+    /// Stops the running job, which joins `paused`.
+    void pause();
 
   private:
     struct Request {
         library::Game game;
         Work work{Work::Install};
+        /// Deletes what the paused install downloaded instead of running it.
+        bool discard{false};
     };
+    struct Held {
+        Request request;
+        InstallJob::Status status;
+    };
+
+    /// Whether `held` is `store`'s game `id`.
+    [[nodiscard]] static bool isFor(const Request& request, library::Source store,
+                                    std::string_view id);
+    /// Runs `request` now, or queues it behind the jobs before it; empty when it started or waits.
+    [[nodiscard]] std::string enqueue(Request request);
 
     /// The job running, or null.
     [[nodiscard]] InstallJob* current();
@@ -157,14 +188,14 @@ class Installs {
     /// waits, else why not.
     [[nodiscard]] std::string request(const library::Game& game, Work work);
     /// Starts `work` on `game` now; empty when it started, else why not.
-    [[nodiscard]] std::string run(const library::Game& game, Work work);
-    [[nodiscard]] std::string runInstall(const library::Game& game);
+    [[nodiscard]] std::string run(const Request& asked);
+    [[nodiscard]] std::string runInstall(const library::Game& game, bool discard);
     [[nodiscard]] std::string runUpdate(const library::Game& game);
     [[nodiscard]] std::string runVerify(const library::Game& game);
     /// Starts the first job waiting, if any; one refused then ends failed with the reason.
     void advance();
-    /// Starts `job` on `game` as `work`; false while it runs.
-    bool begin(InstallJob& job, const library::Game& game, Work work);
+    /// Starts `job` on `game` as `work`, or its deletion with `discard`; false while it runs.
+    bool begin(InstallJob& job, const library::Game& game, Work work, bool discard = false);
 
     /// Whether Steam runs and can be asked.
     std::function<bool()> steamReady_;
@@ -188,7 +219,10 @@ class Installs {
     InstallJob* last_{nullptr};
     library::Source lastStore_{library::Source::Steam};
     Work lastWork_{Work::Install};
+    /// The job started last, for when it is paused.
+    Request running_;
     std::deque<Request> queue_;
+    std::vector<Held> paused_;
     /// A queued job refused when its turn came: where it stands, and its report until taken.
     std::optional<InstallJob::Status> refused_;
     std::optional<InstallJob::Report> refusedReport_;

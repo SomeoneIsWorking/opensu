@@ -43,6 +43,8 @@ struct Tile {
     /// Whether the artwork fetcher, or SteamGridDB's cover fitting, is downloading or has queued
     /// art for it.
     bool artDownloading{false};
+    /// How far the game's install or update is, in percent, while one runs.
+    std::optional<int> installing{};
     /// The tile's platform frame, or null for a game with no platform identity.
     const Platform* platform{nullptr};
 

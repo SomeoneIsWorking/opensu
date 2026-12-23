@@ -10,6 +10,7 @@
 // that ended stays listed until openSU quits. Pure; no UI and no threads.
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -57,7 +58,8 @@ enum class DownloadState : std::uint8_t {
 };
 
 enum class DownloadAction : std::uint8_t {
-    /// Steam's queue as a whole, as Steam's own pause and resume button.
+    /// A job openSU runs, which keeps what is on disk; or Steam's queue as a whole, as Steam's own
+    /// pause and resume button.
     Pause,
     Resume,
     /// Starts a waiting Steam download now.
@@ -66,7 +68,7 @@ enum class DownloadAction : std::uint8_t {
     MoveDown,
     /// Takes a Steam download, or a job waiting in openSU's own queue, off its queue.
     Remove,
-    /// Stops an install or emulator download openSU runs.
+    /// Ends an install or emulator download openSU runs, deleting what it downloaded.
     Cancel,
     /// Opens the page of the game the row downloads.
     OpenGame,
@@ -110,6 +112,10 @@ struct DownloadRow {
     bool inLibrary{false};
     /// Waiting in openSU's own queue (`Installs` or `EmulatorDownloads`) for the jobs before it.
     bool waiting{false};
+    /// Paused by the player in openSU (`Installs`).
+    bool held{false};
+    /// Its owner can pause it.
+    bool pausable{false};
 
     bool operator==(const DownloadRow&) const = default;
 };
@@ -137,6 +143,8 @@ struct EmulatorLook {
     std::uint64_t received{0};
     /// 0 until the size is known.
     std::uint64_t total{0};
+    /// The player paused it.
+    bool paused{false};
 };
 
 /// One arcade core's romset list fetch, as `RomsetLists` has it.
@@ -201,6 +209,8 @@ class DownloadsBoard {
 
     /// One frame's look at every source.
     struct Sources {
+        /// When they were looked at, which a rate its owner does not give is measured by.
+        std::chrono::steady_clock::time_point now{};
         /// Steam can be asked; its queue below is current.
         bool steamReady{false};
         std::vector<steam::Download> steam{};
@@ -215,6 +225,8 @@ class DownloadsBoard {
         std::vector<CopyLook> copies{};
         /// The jobs waiting in `Installs`' queue, in order.
         std::vector<Installs::Waiting> installsWaiting{};
+        /// The jobs the player paused.
+        std::vector<Installs::Paused> installsPaused{};
         /// The downloads waiting in `EmulatorDownloads`' queue, in order.
         std::vector<WaitingLook> emulatorsWaiting{};
     };
@@ -243,15 +255,22 @@ class DownloadsBoard {
         bool verify{false};
         /// `figure`.
         std::string figure;
+        /// `amounts`.
+        std::string amounts{};
+        /// In whole percent; 0 until it is measured.
+        int percent{0};
 
         bool operator==(const GameJob&) const = default;
     };
     using GameJobs = std::map<std::string, GameJob, std::less<>>;
     /// Every one there is, by the game's id.
     [[nodiscard]] GameJobs gameJobs() const;
-    /// What a game's own button shows of the job on row `key`: "Queued" while it waits, its
-    /// percent once measured, else nothing.
+    /// What a game's own button shows of the job on row `key`: "Queued" while it waits, "Paused",
+    /// its percent once measured, else nothing.
     [[nodiscard]] std::string figure(std::string_view key) const;
+    /// What row `key` has moved and how long it has left, "512.0 MB of 3.5 GB  ·  3 min left";
+    /// empty while its owner says neither.
+    [[nodiscard]] std::string amounts(std::string_view key) const;
     /// Row `key`'s `figure` while its download is queued, downloading, paused or installing;
     /// nothing once it is over or when there is no such row.
     [[nodiscard]] std::optional<std::string> progress(std::string_view key) const;
@@ -266,6 +285,12 @@ class DownloadsBoard {
     [[nodiscard]] bool anyEnded() const;
 
   private:
+    /// The rate of a download whose owner gives none, from the bytes it has moved since `since`.
+    struct Pace {
+        std::chrono::steady_clock::time_point since;
+        std::uint64_t bytes{0};
+        std::optional<double> perSecond;
+    };
     struct Entry {
         DownloadRow row;
         /// When it was first seen and when it ended, in updates.
@@ -276,6 +301,7 @@ class DownloadsBoard {
         /// The install or emulator end already applied.
         std::uint64_t endSerial{0};
         bool live{false};
+        std::optional<Pace> pace;
     };
 
     /// The entry for `key`, made when missing.
@@ -293,6 +319,10 @@ class DownloadsBoard {
     void applyCopies(const std::vector<CopyLook>& copies, std::set<std::string>& live);
     /// Lists the jobs and downloads waiting in openSU's own queues.
     void applyWaiting(const Sources& sources, std::set<std::string>& live);
+    /// Lists the jobs the player paused.
+    void applyPaused(const std::vector<Installs::Paused>& jobs, std::set<std::string>& live);
+    /// Works out the rate and the time left of the downloads whose owner gives neither.
+    void measure(std::chrono::steady_clock::time_point now);
     /// Marks the game rows whose game the library lists.
     void markLibraryGames();
     /// Settles what was live and is gone now.

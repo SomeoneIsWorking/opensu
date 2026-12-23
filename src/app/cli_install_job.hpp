@@ -3,6 +3,7 @@
 // command line and reads the downloader's output.
 #pragma once
 
+#include <filesystem>
 #include <optional>
 #include <stop_token>
 #include <string>
@@ -27,10 +28,15 @@ class CliInstallJob : public InstallJob {
                                                const std::string& appId) = 0;
 
     /// How far the install is, from one line of the downloader's output.
-    virtual std::optional<double> progressIn(std::string_view line) const = 0;
+    virtual std::optional<library::InstallProgress> progressIn(std::string_view line) = 0;
 
     /// Why the install failed, from one line of the downloader's output.
     virtual std::optional<std::string> failureIn(std::string_view line) const = 0;
+
+    /// Runs the downloader with `arguments` to its end, logging why when it fails.
+    void runTool(const std::vector<std::string>& arguments) const;
+    /// Deletes the folder a stopped install was filling; a symlink is left alone.
+    void removeDownloaded(const std::filesystem::path& folder) const;
 
     /// Called once the program is over, or was stopped, with whether it installed the game; a
     /// store takes its own records here. A returned text fails the install.

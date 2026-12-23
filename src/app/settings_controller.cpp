@@ -900,6 +900,10 @@ void SettingsController::addRomFolder() {
     addRoot(std::string{RomFolderSettings::addId});
 }
 
+bool SettingsController::addRoms(const std::filesystem::path& path) {
+    return romFolders_.addHolding(path);
+}
+
 void SettingsController::addGameFolder() {
     addRoot(std::string{GameFolderSettings::addId});
 }

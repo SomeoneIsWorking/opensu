@@ -204,6 +204,8 @@ struct Rig {
             },
             [](const library::Game&) {
             },
+            [](const library::Game&) {
+            },
             [](const std::string&) {
                 return false;
             },
@@ -239,6 +241,9 @@ struct Rig {
             },
             [](const library::Game&) {
                 return std::optional<std::string>{};
+            },
+            [](const library::Game&) {
+                return std::string{};
             },
             [](const library::Game&) {
                 return std::optional<std::string>{};

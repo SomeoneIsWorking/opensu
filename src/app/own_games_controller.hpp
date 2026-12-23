@@ -61,6 +61,8 @@ class OwnGamesController {
         std::function<void()> changed;
         /// The player named `game` `name` (`library::nameKey`).
         std::function<void(const library::Game& game, const std::string& name)> renamed;
+        /// Adds the ROM folder that holds a ROM or folder; false when it is neither.
+        std::function<bool(const std::filesystem::path& path)> addRoms;
     };
 
     OwnGamesController(Parts parts, Places places, Hooks hooks);
@@ -69,6 +71,9 @@ class OwnGamesController {
     void openAdd();
     /// Shows a finished identification for confirming. Main loop only.
     void service();
+    /// Adds what is at `path`: a program or shortcut as `chooseFile` does once picked, a folder
+    /// by the game it holds, a ROM or a folder of ROMs as a ROM folder; else says why not.
+    void add(const std::filesystem::path& path);
     /// Picks the file or shortcut of a new game.
     void chooseFile();
 
@@ -124,9 +129,10 @@ class OwnGamesController {
     /// The title card's text and what takes it.
     std::string title_;
     std::function<void(const std::string&)> titled_;
-    /// A finished identification, waiting for the main loop.
+    /// A finished identification, or why there is none, waiting for the main loop.
     std::mutex mutex_;
     std::optional<Identified> identified_;
+    std::optional<std::string> refused_;
     /// Last, so it stops before anything it writes is destroyed.
     std::jthread identifier_;
 };

@@ -293,6 +293,9 @@ struct ControlCommand {
         /// `argument` is a game id: play it once the library lists it, openSU's window in front, as
         /// `--play` does.
         PlayGame,
+        /// `argument` is the path of a game's program or shortcut, a ROM or a folder: add it,
+        /// openSU's window in front, as `--add` does.
+        AddGame,
         /// End the game in front as Guide › Close game does, without its question; with an
         /// `argument`, the running game of that id instead, as Now playing's Close does.
         CloseGame,

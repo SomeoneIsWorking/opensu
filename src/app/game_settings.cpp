@@ -1,6 +1,7 @@
 #include "game_settings.hpp"
 
 #include "library/emulator_choice.hpp"
+#include "library/launch_options.hpp"
 #include "library/match_pick.hpp"
 #include "library/name_pick.hpp"
 #include "library/rom_systems.hpp"
@@ -29,6 +30,7 @@ settings::Schema keptSchema() {
     schema.addOpen(std::string{library::matchKey});
     schema.addOpen(std::string{library::matchTitleKey});
     schema.addOpen(std::string{library::nameKey});
+    schema.addOpen(std::string{library::launchOptionsKey});
     return schema;
 }
 

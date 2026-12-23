@@ -19,6 +19,7 @@
 #include "library/gog_auth.hpp"
 #include "library/gog_installs.hpp"
 #include "library/gogdl_auth.hpp"
+#include "library/install_log.hpp"
 #include "net/web_client.hpp"
 
 namespace opensu::app {
@@ -60,8 +61,9 @@ class GogInstallJob final : public CliInstallJob {
     [[nodiscard]] std::filesystem::path gameRoot(const std::string& gameId) const;
     std::vector<std::string> arguments(const std::stop_token& stop,
                                        const std::string& gameId) override;
-    std::optional<double> progressIn(std::string_view line) const override;
+    std::optional<library::InstallProgress> progressIn(std::string_view line) override;
     std::optional<std::string> failureIn(std::string_view line) const override;
+    void discard(const std::string& gameId) override;
     std::optional<std::string> ended(const std::string& gameId, bool installed) override;
 
     library::gog::Paths paths_;
@@ -81,6 +83,8 @@ class GogInstallJob final : public CliInstallJob {
     std::optional<library::gog::Installed> updating_;
     /// The platform being downloaded. Job thread only.
     std::string platform_;
+    /// Job thread only.
+    library::install_log::Meter meter_;
 };
 
 } // namespace opensu::app

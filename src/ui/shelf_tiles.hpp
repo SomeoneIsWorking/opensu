@@ -96,6 +96,8 @@ class ShelfTiles {
     void artworkSettled(std::string_view gameId);
     /// A game's artwork is on its way again (a cover being fitted for it): its spinner shows.
     void artworkStarted(std::string_view gameId);
+    /// Sets how far each game being installed or updated is, in percent, by its id.
+    void setInstalling(std::map<std::string, int> percents);
     /// Whether game `gameId`'s tile waits for artwork downloading or queued.
     [[nodiscard]] bool artworkDownloading(std::string_view gameId) const;
 
@@ -105,6 +107,8 @@ class ShelfTiles {
     void fillTile(Tile& tile, library::ShelfItem item) const;
     /// Notes where each game's tiles are.
     void indexGames();
+    /// Puts `installing_` on the tiles.
+    void showInstalling();
     /// Runs `change` on each tile of game `gameId`: it can stand in several rows.
     void eachTileOf(std::string_view gameId, const std::function<void(Tile&)>& change);
 
@@ -121,6 +125,7 @@ class ShelfTiles {
     /// What stands for the folder in the XMB's left column.
     std::optional<Tile> header_;
     bool libraryLoading_{false};
+    std::map<std::string, int> installing_;
     Platforms platforms_;
 };
 

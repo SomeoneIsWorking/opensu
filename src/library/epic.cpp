@@ -166,6 +166,18 @@ std::optional<std::string> installFailure(std::string_view line) {
     return std::nullopt;
 }
 
+std::filesystem::path installPath(std::string_view line) {
+    constexpr std::string_view marker = "INFO: Install path: ";
+    const std::size_t at = line.find(marker);
+    return at == std::string_view::npos
+               ? std::filesystem::path{}
+               : std::filesystem::path{install_log::trimmed(line.substr(at + marker.size()))};
+}
+
+bool resumesDownload(std::string_view line) {
+    return line.find("Found previously interrupted download") != std::string_view::npos;
+}
+
 std::string Provider::run(const std::vector<std::string>& arguments) const {
     // Legendary logs to stderr, so only stdout is captured.
     const std::optional<launch::Captured> result = launch::runCaptured(binary_, arguments);

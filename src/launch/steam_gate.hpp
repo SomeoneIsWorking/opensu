@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace opensu::launch {
 
@@ -57,6 +58,31 @@ enum class SteamState : std::uint8_t {
     return "Steam did not start (" + std::string{name(state)} + ")";
 }
 
+/// What a launch in Steam's client asks the player and waits on.
+struct SteamLaunchQuestion {
+    struct Answer {
+        std::string label{};
+        /// What Steam takes for it.
+        std::string value{};
+
+        bool operator==(const Answer&) const = default;
+    };
+    /// Steam's name for it ("ShowEula").
+    std::string request{};
+    std::string text{};
+    /// The first is the one to offer first.
+    std::vector<Answer> answers{};
+
+    bool operator==(const SteamLaunchQuestion&) const = default;
+};
+
+/// The player's answer to one: its value, or nothing to cancel the launch.
+struct SteamLaunchReply {
+    std::optional<std::string> value{};
+
+    bool operator==(const SteamLaunchReply&) const = default;
+};
+
 /// What the Steam client says about one app: its latest launch and whether it runs.
 struct SteamAppActivity {
     /// Steam's latest launch action for the app; ids only grow. 0 when none was seen.
@@ -68,8 +94,10 @@ struct SteamAppActivity {
     std::string error;
     /// The action is over, succeeded or not.
     bool actionEnded{true};
-    /// The action waits for the player to accept the app's licence agreement.
-    bool licence{false};
+    /// What the action asks the player and waits on.
+    std::optional<SteamLaunchQuestion> question{};
+    /// Steam's name for a notice the action shows and waits on, which asks nothing; else empty.
+    std::string notice{};
     /// Whether Steam runs the app; nothing until Steam has said since opensu started watching.
     std::optional<bool> running;
     /// Steam's launches cannot be read now (its DevTools unreachable), so the rest says nothing.
@@ -110,9 +138,10 @@ class SteamGate {
     /// Callable from any thread.
     virtual void cancelLaunch(std::string_view appId) = 0;
 
-    /// Records that the player accepted `appId`'s licence agreement and lets its launch action
-    /// `actionId` go on; false when Steam does not take it. Callable from any thread.
-    [[nodiscard]] virtual bool acceptLicence(std::string_view appId, int actionId) = 0;
+    /// Answers what `appId`'s launch action `actionId` asked as `request` with `value`, and lets
+    /// it go on; false when Steam does not take it. Callable from any thread.
+    [[nodiscard]] virtual bool answerLaunch(std::string_view appId, int actionId,
+                                            std::string_view request, std::string_view value) = 0;
 
     /// Whether Steam's games show in openSU's Gamescope, where the handoff can see their
     /// windows; a desktop Steam's show on the desktop.

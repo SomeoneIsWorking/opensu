@@ -139,8 +139,9 @@ class GameLaunch {
     Slot* find(const std::string& id);
     /// The game `slot` runs, shown or not: the shell is hidden while any game shows.
     void shown(Slot& slot, bool shows);
-    /// The player's answer to the licence agreement `slot`'s launch waits on; a no cancels it.
-    std::optional<bool> askLicence(Slot& slot);
+    /// The player's answer to the `question` `slot`'s launch waits on.
+    std::optional<launch::SteamLaunchReply> ask(Slot& slot,
+                                                const launch::SteamLaunchQuestion& question);
     /// Runs `slot`'s launch to its end; on its thread.
     void run(Slot& slot, const std::vector<std::string>& environment, const Convert& convert,
              const std::optional<library::LaunchSetup>& setup);

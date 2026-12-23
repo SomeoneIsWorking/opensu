@@ -41,6 +41,7 @@ void showTile(TileVisual& visual, const Tile& tile) {
         visual.greyed = !game->installed;
         visual.update = game->updateAvailable || game->updateOnCopy;
         visual.playing = library::runsOnItsHost(*game);
+        visual.installing = tile.installing;
         if (game->source == library::Source::Rom) {
             visual.console = game->sourceId;
         }

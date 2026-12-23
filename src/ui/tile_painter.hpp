@@ -102,6 +102,8 @@ struct TileVisual {
     bool update{false};
     /// The game runs on the paired openSU it is listed from (`library::runsOnItsHost`).
     bool playing{false};
+    /// How far its install or update is, in percent: its art is dimmed under a ring that fills.
+    std::optional<int> installing{};
     /// Whether the cover is on its way (downloading, queued or decoding): a spinner stands in for
     /// the no-art letter.
     bool loading{false};
@@ -180,6 +182,7 @@ class TilePainter {
     /// A console's photo over `card`, its longer side spanning the card.
     void paintPhoto(Canvas& canvas, const TileVisual& tile, const RoundRect& card);
     void paintRunner(Canvas& canvas, const TileVisual& tile, const Rect& content);
+    void paintInstalling(Canvas& canvas, const TileVisual& tile, const RoundRect& content) const;
     void paintUpdate(Canvas& canvas, const TileVisual& tile, const Rect& content) const;
     void paintPlaying(Canvas& canvas, const TileVisual& tile, const Rect& content) const;
 
