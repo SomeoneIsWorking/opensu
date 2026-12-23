@@ -79,4 +79,5 @@ told apart from chance". It never gives one frame rate as proof.
   now waits the boost out; two starts of the same files after it came to 44.39 and 44.36 ms.
 - 2026-12-24: step 5 is done. Two starts of each at 15 W: 48 fog slices take 2.5 ms less graphics work a frame than 113
   (5.4 %, give or take 0.8), all of it in the fog's lighting and its filter; 119 other parts show no difference.
-- Open: pictures of A and B from one moment, steps 6 and 7.
+- 2026-12-24: step 6 is done: half the detail distance draws 4 % fewer triangles and saves nothing (499).
+- Open: pictures of A and B from one moment, step 7.

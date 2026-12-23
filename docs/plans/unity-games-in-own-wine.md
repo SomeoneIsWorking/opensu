@@ -70,3 +70,6 @@ work a frame; the Ally still has to be timed). The compute shaders are named fro
 On the Ally (2026-12-24, `tools/frame_cost`, 15 W, 1920x1080): the fog at 48 slices against the game's 113 makes the frame
 2.5 ms cheaper (5.4 %): its lighting 6.4 to 3.2 ms, its filter 1.0 to 0.5 ms. What it changes in the picture still has to be
 compared at one moment.
+
+Unity's detail level at half (step 5) is a dead end there: one start each on 2026-12-24 gave 5.39 against 5.60 million
+triangles and 47.3 against 46.4 ms, the main pass 8.44 ms in both. Most of the level's models have no simpler version.

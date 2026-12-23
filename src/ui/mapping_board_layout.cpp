@@ -43,7 +43,10 @@ constexpr float chipHeightDp = 32.0f;
 constexpr float calloutGapDp = 8.0f;
 constexpr float calloutHeightDp = 22.0f;
 constexpr float sideCalloutDp = 150.0f;
-constexpr float innerCalloutDp = 72.0f;
+// Between the d-pad and X: "Swap screens" and "Keyboard" whole on the pad, more on a handheld.
+constexpr float rightCalloutDp = 84.0f;
+constexpr float xCalloutDp = 64.0f;
+constexpr float handheldInnerCalloutDp = 130.0f;
 constexpr float shoulderCalloutDp = 72.0f;
 constexpr float middleCalloutDp = 64.0f;
 constexpr float stickCalloutDp = 92.0f;
@@ -66,10 +69,10 @@ constexpr std::array<Place, 20> gamepadPlaces{{
     {Button::Start, 434.0f, 84.0f, CalloutSide::Above, middleCalloutDp},
     {Button::Up, 255.0f, 88.0f, CalloutSide::Left, sideCalloutDp},
     {Button::Left, 213.0f, 128.0f, CalloutSide::Left, sideCalloutDp},
-    {Button::Right, 297.0f, 128.0f, CalloutSide::Right, innerCalloutDp},
+    {Button::Right, 297.0f, 128.0f, CalloutSide::Right, rightCalloutDp},
     {Button::Down, 255.0f, 168.0f, CalloutSide::Left, sideCalloutDp},
     {Button::Y, 545.0f, 88.0f, CalloutSide::Right, sideCalloutDp},
-    {Button::X, 503.0f, 128.0f, CalloutSide::Left, innerCalloutDp},
+    {Button::X, 503.0f, 128.0f, CalloutSide::Left, xCalloutDp},
     {Button::B, 587.0f, 128.0f, CalloutSide::Right, sideCalloutDp},
     {Button::A, 545.0f, 168.0f, CalloutSide::Right, sideCalloutDp},
     {Button::L3, 352.0f, 204.0f, CalloutSide::Below, stickCalloutDp},
@@ -90,10 +93,10 @@ constexpr std::array<Place, 18> handheldPlaces{{
     {Button::L3, 212.0f, 88.0f, CalloutSide::Left, sideCalloutDp},
     {Button::Up, 212.0f, 136.0f, CalloutSide::Left, sideCalloutDp},
     {Button::Left, 170.0f, 174.0f, CalloutSide::Left, sideCalloutDp},
-    {Button::Right, 254.0f, 174.0f, CalloutSide::Right, innerCalloutDp},
+    {Button::Right, 254.0f, 174.0f, CalloutSide::Right, handheldInnerCalloutDp},
     {Button::Down, 212.0f, 212.0f, CalloutSide::Left, sideCalloutDp},
     {Button::Y, 588.0f, 82.0f, CalloutSide::Right, sideCalloutDp},
-    {Button::X, 546.0f, 120.0f, CalloutSide::Left, innerCalloutDp},
+    {Button::X, 546.0f, 120.0f, CalloutSide::Left, handheldInnerCalloutDp},
     {Button::B, 630.0f, 120.0f, CalloutSide::Right, sideCalloutDp},
     {Button::A, 588.0f, 158.0f, CalloutSide::Right, sideCalloutDp},
     {Button::R3, 588.0f, 206.0f, CalloutSide::Right, sideCalloutDp},

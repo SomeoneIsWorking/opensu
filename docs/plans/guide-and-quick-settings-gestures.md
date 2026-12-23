@@ -68,5 +68,6 @@ dark lights the built-in screen.
 - Swap screens works from the dark (`ShortcutRouter::fromDark`) and lights the screens however it is asked for: seen on
   0.7.2-766 the same day, `/input guide+right` with the screen off moved openSU and left it dark.
 - The gestures are chips on Global chords' strip; Restore defaults puts them back with the chords.
+- Global chords writes "Swap screens" whole beside the d-pad, on either pad drawing.
 
 Left: the same over a game, and the player's own buttons. A double tap of Guide with no game running says that no game is running, as the chord does.
