@@ -1935,6 +1935,8 @@ from `ShellApp::launch` through `WineSettings`; a launch never waits for a downl
 umu's environment (`PROTONPATH`, `WINEPREFIX`, `GAMEID`, `STORE`, `UMU_FOLDERS_PATH=<data>/wine`).
 `GAMEID` picks the game's protonfixes: the umu database's id for a GOG product id or an Epic app
 name (`library/umu_database`), `umu-<app id>` for an own game matched to a Steam app, else `umu-0`.
+openSU applies the fix itself at each launch, from `assets/game-fixes.json` (`library/game_fixes`), and has
+GE-Proton put the prefix's part in once: under `PROTON_VERB=run` Proton applies none.
 umu-launcher takes the id as given and resolves nothing itself; Heroic asks `umu_api.php` per game
 at launch and caches it, Lutris looks it up in a local copy of the whole database. openSU keeps a
 local copy too, fetched with the GE-Proton check (start, daily, Check now; not in a hidden run)

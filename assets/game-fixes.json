@@ -1,0 +1,2905 @@
+{
+ "amazon": {},
+ "battlenet": {
+  "umu-292030": {
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  }
+ },
+ "ea": {},
+ "egs": {
+  "default": {
+   "registry": [
+    {
+     "key": "HKCR\\com.epicgames.launcher"
+    }
+   ],
+   "verbs": [
+    "vcrun2022"
+   ]
+  },
+  "umu-1174180": {
+   "arguments": [
+    "-fullscreen -vulkan"
+   ]
+  },
+  "umu-15100": {
+   "cores": 31
+  },
+  "umu-1659420": {
+   "cores": 16
+  },
+  "umu-220240": {
+   "cores": 24
+  },
+  "umu-233270": {
+   "cores": 24
+  },
+  "umu-2552430": {
+   "environment": {
+    "SteamDeck": "1"
+   }
+  },
+  "umu-2590150": {
+   "incomplete": "util.protonprefix"
+  },
+  "umu-271590": {
+   "registry": [
+    {
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\winebus",
+     "name": "DisableHidraw",
+     "type": "REG_DWORD",
+     "value": "1"
+    },
+    {
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\winebus",
+     "name": "Enable SDL",
+     "type": "REG_DWORD",
+     "value": "1"
+    }
+   ]
+  },
+  "umu-2767030": {
+   "environment": {
+    "SteamDeck": "1"
+   },
+   "replace": [
+    [
+     "epic_launch_helper.exe",
+     "MarvelRivals_Launcher.exe"
+    ]
+   ]
+  },
+  "umu-286690": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-287390": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-292030": {
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "umu-298110": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-306130": {
+   "verbs": [
+    "webview2"
+   ]
+  },
+  "umu-3513350": {
+   "incomplete": "util.del_environment",
+   "verbs": [
+    "sourcehansans",
+    "fakechinese",
+    "corefonts"
+   ]
+  },
+  "umu-371660": {
+   "cores": 31
+  },
+  "umu-3950020": {
+   "environment": {
+    "PROTON_ENABLE_INT3_HACK": "1",
+    "PROTON_SET_GAME_DRIVE": "1"
+   },
+   "overrides": {
+    "dcomp": ""
+   }
+  },
+  "umu-397540": {
+   "verbs": [
+    "d3dcompiler_47",
+    "vcrun2022"
+   ]
+  },
+  "umu-40800": {
+   "verbs": [
+    "d3dcompiler_47",
+    "xact"
+   ]
+  },
+  "umu-409710": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "umu-409720": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "umu-50620": {
+   "verbs": [
+    "d3dcompiler_42",
+    "d3dcompiler_43",
+    "d3dcompiler_46",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-675010": {
+   "verbs": [
+    "d3dx9_43"
+   ]
+  },
+  "umu-7580986b33344aeb8fd733caa7457a72": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-7d690c122fde4c60bed85405f343ad10": {
+   "environment": {
+    "UMU_USE_STEAM": "1",
+    "WINE_DISABLE_VULKAN_OPWR": "1"
+   }
+  },
+  "umu-825cd0b5286c404289d456d47561cc1a": {
+   "incomplete": "util.set_game_drive"
+  }
+ },
+ "gog": {
+  "default": {
+   "environment": {
+    "OPENSSL_ia32cap": "~0x20000000"
+   }
+  },
+  "umu-1030840": {
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\GOG.com\\GalaxyClient"
+    }
+   ]
+  },
+  "umu-1105510": {
+   "environment": {
+    "WINE_DISABLE_SFN": "1"
+   }
+  },
+  "umu-1141086411": {
+   "overrides": {
+    "d3d8": "n,b",
+    "dsound": "n,b"
+   }
+  },
+  "umu-1144400": {
+   "arguments": [
+    "-vomstyle=layer"
+   ]
+  },
+  "umu-1151640": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "umu-1207658752": {
+   "overrides": {
+    "winmm": "n,b"
+   },
+   "registry": [
+    {
+     "key": "HKEY_CURRENT_USER\\Software\\Wine",
+     "name": "Version",
+     "type": "REG_SZ",
+     "value": "win98"
+    }
+   ]
+  },
+  "umu-1207658861": {
+   "verbs": [
+    "xact"
+   ]
+  },
+  "umu-1207659009": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "umu-1207659126": {
+   "environment": {
+    "MESA_EXTENSION_MAX_YEAR": "2002",
+    "__GL_ExtensionStringVersion": "17700"
+   }
+  },
+  "umu-1207661743": {
+   "replace": [
+    [
+     "Warlords.exe",
+     "Warlords_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661753": {
+   "replace": [
+    [
+     "Underworld.exe",
+     "Underworld_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661763": {
+   "replace": [
+    [
+     "Elements.exe",
+     "Elements_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661773": {
+   "replace": [
+    [
+     "Dragons.exe",
+     "Dragons_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661783": {
+   "replace": [
+    [
+     "WorldTree.exe",
+     "WorldTree_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661793": {
+   "replace": [
+    [
+     "FieryMoon.exe",
+     "FieryMoon_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661803": {
+   "replace": [
+    [
+     "Beastmaster.exe",
+     "Beastmaster_og.exe"
+    ]
+   ]
+  },
+  "umu-1207661813": {
+   "replace": [
+    [
+     "Sword.exe",
+     "Sword_og.exe"
+    ]
+   ]
+  },
+  "umu-1228964594": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "umu-1266220": {
+   "cores": 2
+  },
+  "umu-1445591825": {
+   "overrides": {
+    "SDNXLFonts": ""
+   },
+   "verbs": [
+    "usp10",
+    "vcrun2008",
+    "vcrun2015",
+    "d3dx9",
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-15130": {
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\Ubisoft"
+    },
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\Ubisoft\\Beyond Good & Evil",
+     "name": "InstallLanguage",
+     "type": "REG_DWORD",
+     "value": "1"
+    }
+   ],
+   "verbs": [
+    "dsound",
+    "d3dx9",
+    "arial",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-1564851593": {
+   "incomplete": "tempfile.mkdtemp"
+  },
+  "umu-15750": {
+   "verbs": [
+    "mfc90"
+   ]
+  },
+  "umu-1580232252": {
+   "overrides": {
+    "ddraw": "n,b",
+    "dinput": "n,b"
+   }
+  },
+  "umu-1584652180": {
+   "overrides": {
+    "ddraw": "n,b"
+   }
+  },
+  "umu-1587885678": {
+   "overrides": {
+    "ddraw": "n,b",
+    "dinput": "n,b"
+   }
+  },
+  "umu-1597741823": {
+   "overrides": {
+    "ddraw": "n,b",
+    "dinput": "n,b"
+   }
+  },
+  "umu-1661434114": {
+   "overrides": {
+    "ddraw": "n,b",
+    "dinput": "n,b"
+   }
+  },
+  "umu-1662840": {
+   "arguments": [
+    "-vomstyle=layer"
+   ]
+  },
+  "umu-1685981342": {
+   "incomplete": "__main__.g_session.env.copy"
+  },
+  "umu-1697970811": {
+   "incomplete": "__main__.g_session.env.copy"
+  },
+  "umu-1771973390": {
+   "overrides": {
+    "ddraw": "n,b",
+    "dinput": "n,b"
+   }
+  },
+  "umu-1828104558": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "umu-2044697588": {
+   "incomplete": "__main__.g_session.env.copy"
+  },
+  "umu-219990": {
+   "verbs": [
+    "d3dcompiler_43"
+   ]
+  },
+  "umu-22610": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "umu-22650": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "umu-22670": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "umu-2310": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   },
+   "overrides": {
+    "winmm": "n,b"
+   }
+  },
+  "umu-2320": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   },
+   "overrides": {
+    "winmm": "n,b"
+   }
+  },
+  "umu-245050": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-245450": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "umu-254840": {
+   "verbs": [
+    "verdana"
+   ]
+  },
+  "umu-269330": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet20",
+    "dotnet40"
+   ]
+  },
+  "umu-28000": {
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\GOG.com\\GalaxyClient"
+    }
+   ]
+  },
+  "umu-283310": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "umu-292030": {
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "umu-302370": {
+   "environment": {
+    "PROTON_USE_D7VK": "1"
+   }
+  },
+  "umu-311770": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-333980": {
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "umu-3556750": {
+   "verbs": [
+    "ucrtbase2019"
+   ]
+  },
+  "umu-356190": {
+   "verbs": [
+    "vcrun2022"
+   ]
+  },
+  "umu-360430": {
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\GOG.com\\GalaxyClient"
+    }
+   ]
+  },
+  "umu-367500": {
+   "environment": {
+    "SDL_JOYSTICK_HIDAPI": "0"
+   }
+  },
+  "umu-379720": {
+   "arguments": [
+    "+r_renderAPI 1"
+   ],
+   "incomplete": "os.getcwd"
+  },
+  "umu-39190": {
+   "arguments": [
+    "Zonematch=true"
+   ],
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-39200": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-39510": {
+   "incomplete": "util.get_resolution"
+  },
+  "umu-39540": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-39550": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-409710": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "umu-409720": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "umu-50620": {
+   "verbs": [
+    "d3dcompiler_42",
+    "d3dcompiler_43",
+    "d3dcompiler_46",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-6020": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "umu-6030": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "umu-61500": {
+   "environment": {
+    "WAYLANDDRV_FOCUS_LOSS": "0"
+   }
+  },
+  "umu-644930": {
+   "environment": {
+    "WINE_MONO_HIDETYPES": "1"
+   },
+   "verbs": [
+    "gdiplus"
+   ]
+  },
+  "umu-65530": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-65540": {
+   "incomplete": "util.get_resolution"
+  },
+  "umu-7670": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "umu-8190": {
+   "arguments": [
+    "-borderless"
+   ],
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\GOG.com\\GalaxyClient"
+    }
+   ]
+  },
+  "umu-8850": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "umu-9010": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "umu-9060": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   },
+   "overrides": {
+    "winmm": "n,b"
+   }
+  },
+  "umu-910830": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "umu-955050": {
+   "overrides": {
+    "nvapi": "",
+    "nvapi64": "",
+    "nvcuda": "",
+    "nvcuvid": "",
+    "nvencodeapi": "",
+    "nvencodeapi64": ""
+   }
+  },
+  "umu-990050": {
+   "cores": 2
+  }
+ },
+ "humble": {
+  "umu-61500": {
+   "environment": {
+    "WAYLANDDRV_FOCUS_LOSS": "0"
+   }
+  }
+ },
+ "itchio": {
+  "default": {
+   "verbs": [
+    "vcrun2022"
+   ]
+  }
+ },
+ "steam": {
+  "1017900": {
+   "arguments": [
+    "-NoStartup"
+   ]
+  },
+  "10220": {
+   "verbs": [
+    "lucida",
+    "courier",
+    "verdana",
+    "trebuchet",
+    "arial",
+    "tahoma"
+   ]
+  },
+  "1030830": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "1041720": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "105400": {
+   "incomplete": "util.protonprefix",
+   "verbs": [
+    "verbs/xliveless.verb"
+   ]
+  },
+  "105450": {
+   "verbs": [
+    "mfc42",
+    "l3codecx",
+    "corefonts",
+    "winxp"
+   ]
+  },
+  "1056640": {
+   "environment": {
+    "WINE_NO_OPEN_FILE_SEARCH": "pso2_bin/data"
+   }
+  },
+  "1062040": {
+   "overrides": {
+    "xactengine3_7": "n"
+   }
+  },
+  "108710": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "1097150": {
+   "incomplete": "util.install_eac_runtime"
+  },
+  "1105510": {
+   "environment": {
+    "WINE_DISABLE_SFN": "1"
+   }
+  },
+  "110800": {
+   "arguments": [
+    "-dx11"
+   ],
+   "verbs": [
+    "d3dx9_43",
+    "d3dcompiler_43",
+    "d3dx11_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "1112400": {
+   "environment": {
+    "PROTON_DLL_COPY": "*",
+    "PROTON_USE_XALIA": "0"
+   },
+   "verbs": [
+    "dotnet35sp1",
+    "dotnet40",
+    "win10"
+   ]
+  },
+  "1144400": {
+   "arguments": [
+    "-vomstyle=layer"
+   ]
+  },
+  "1151440": {
+   "incomplete": "util.import_saves_folder"
+  },
+  "1151640": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "1174180": {
+   "arguments": [
+    "-fullscreen -vulkan"
+   ]
+  },
+  "1175730": {
+   "verbs": [
+    "d3dcompiler_47",
+    "vcrun2013",
+    "vcrun2022"
+   ]
+  },
+  "1222370": {
+   "replace": [
+    [
+     "Necromunda.exe",
+     "Necromunda/Binaries/Win64/Necromunda-Win64-Shipping.exe"
+    ]
+   ]
+  },
+  "1222700": {
+   "environment": {
+    "OPENSSL_ia32cap": ":~0x20000000"
+   }
+  },
+  "1237970": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "1239520": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "1240440": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "1245620": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "1250410": {
+   "arguments": [
+    "-FastLaunch"
+   ]
+  },
+  "1259970": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "vcrun2019",
+    "allfonts",
+    "dotnet462"
+   ]
+  },
+  "1266220": {
+   "cores": 2
+  },
+  "1277510": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "12810": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "12840": {
+   "verbs": [
+    "verbs/xliveless.verb"
+   ]
+  },
+  "1284190": {
+   "incomplete": "util.import_saves_folder"
+  },
+  "1284410": {
+   "verbs": [
+    "mfc140"
+   ]
+  },
+  "1286880": {
+   "overrides": {
+    "vulkan-1": "b"
+   }
+  },
+  "1293160": {
+   "incomplete": "util.protonprefix"
+  },
+  "1293830": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "1346400": {
+   "verbs": [
+    "dsound"
+   ]
+  },
+  "1361210": {
+   "arguments": [
+    "-eac-untrusted --bundle-dir ../bundle --ini settings"
+   ],
+   "replace": [
+    [
+     "launcher/Launcher.exe",
+     "binaries/Darktide.exe"
+    ]
+   ]
+  },
+  "1361510": {
+   "verbs": [
+    "vcrun2017"
+   ]
+  },
+  "1382330": {
+   "incomplete": "open"
+  },
+  "1392960": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "1434950": {
+   "verbs": [
+    "d3dx11_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "1449110": {
+   "verbs": [
+    "vcrun2022"
+   ]
+  },
+  "1449280": {
+   "incomplete": "util.protonprefix"
+  },
+  "1467450": {
+   "incomplete": "util.get_resolution"
+  },
+  "1500540": {
+   "overrides": {
+    "dinput": "n,b",
+    "winmm": "n,b"
+   }
+  },
+  "15100": {
+   "cores": 31
+  },
+  "15130": {
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\Ubisoft"
+    },
+    {
+     "key": "HKLM\\Software\\Wow6432Node\\Ubisoft\\Beyond Good & Evil",
+     "name": "InstallLanguage",
+     "type": "REG_DWORD",
+     "value": "1"
+    }
+   ],
+   "verbs": [
+    "dsound",
+    "d3dx9",
+    "arial",
+    "d3dcompiler_47"
+   ]
+  },
+  "1532190": {
+   "verbs": [
+    "vcrun2019",
+    "d3dcompiler_47",
+    "msxml3"
+   ]
+  },
+  "1544020": {
+   "verbs": [
+    "vcrun2022"
+   ]
+  },
+  "1557480": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "15750": {
+   "verbs": [
+    "mfc90"
+   ]
+  },
+  "1613450": {
+   "verbs": [
+    "vcrun2019",
+    "d3dcompiler_47",
+    "msxml3"
+   ]
+  },
+  "1659420": {
+   "cores": 16
+  },
+  "1662840": {
+   "arguments": [
+    "-vomstyle=layer"
+   ]
+  },
+  "1664350": {
+   "overrides": {
+    "vulkan-1": "b"
+   }
+  },
+  "16700": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "1671210": {
+   "incomplete": "util.import_saves_folder"
+  },
+  "16730": {
+   "verbs": [
+    "winxp"
+   ]
+  },
+  "1677280": {
+   "verbs": [
+    "ucrtbase2019"
+   ]
+  },
+  "16810": {
+   "verbs": [
+    "oleaut32",
+    "msxml3",
+    "corefonts"
+   ]
+  },
+  "1695791": {
+   "verbs": [
+    "vcrun2019",
+    "d3dcompiler_47",
+    "msxml3"
+   ]
+  },
+  "1695793": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet35",
+    "dotnet45"
+   ]
+  },
+  "1695794": {
+   "verbs": [
+    "vcrun2019",
+    "d3dcompiler_47",
+    "msxml3"
+   ]
+  },
+  "1711950": {
+   "verbs": [
+    "mfc140"
+   ]
+  },
+  "1715130": {
+   "verbs": [
+    "vcrun2019",
+    "d3dcompiler_43"
+   ]
+  },
+  "1716740": {
+   "incomplete": "os.path.exists"
+  },
+  "1795390": {
+   "replace": [
+    [
+     "CarnageCross/CarnageCross",
+     "CarnageCross/CarnageCross/Binaries/Win64/CarnageCross-Win64-Shipping.exe"
+    ]
+   ]
+  },
+  "1873170": {
+   "incomplete": "util.get_game_install_path",
+   "replace": [
+    [
+     "CTB.exe",
+     "nw.exe"
+    ]
+   ]
+  },
+  "1876280": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet48"
+   ]
+  },
+  "1930": {
+   "verbs": [
+    "xact",
+    "d3dx9"
+   ]
+  },
+  "1971650": {
+   "incomplete": "util.get_steam_account_id"
+  },
+  "1971870": {
+   "environment": {
+    "SteamDeck": "0"
+   }
+  },
+  "200940": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dx9_43",
+    "mdx"
+   ]
+  },
+  "201480": {
+   "overrides": {
+    "streamci": "n"
+   },
+   "verbs": [
+    "dmband",
+    "dmime",
+    "dmloader",
+    "dmsynth",
+    "dmstyle",
+    "dmusic",
+    "dsound",
+    "dswave",
+    "directplay"
+   ]
+  },
+  "201810": {
+   "incomplete": "util.protonprefix"
+  },
+  "205650": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "206480": {
+   "overrides": {
+    "libglesv2": ""
+   }
+  },
+  "206500": {
+   "arguments": [
+    "/dx11"
+   ]
+  },
+  "2074920": {
+   "environment": {
+    "WINE_BLOCK_HOSTS": "modules-cdn.eac-prod.on.epicgames.com"
+   }
+  },
+  "208650": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "2111630": {
+   "verbs": [
+    "d3dcompiler_43",
+    "vcrun2008"
+   ]
+  },
+  "211420": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "212500": {
+   "overrides": {
+    "libglesv2": ""
+   }
+  },
+  "2129370": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnetdesktop10"
+   ]
+  },
+  "213330": {
+   "verbs": [
+    "d3dx9_41"
+   ]
+  },
+  "2135150": {
+   "overrides": {
+    "winhttp": "n,b"
+   }
+  },
+  "2138710": {
+   "incomplete": "util.set_ini_options"
+  },
+  "214510": {
+   "verbs": [
+    "d3dx9_41"
+   ]
+  },
+  "214950": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   },
+   "verbs": [
+    "d3dcompiler_42",
+    "directplay"
+   ]
+  },
+  "215280": {
+   "verbs": [
+    "d3dx9_43",
+    "d3dx11_43",
+    "d3dcompiler_43"
+   ]
+  },
+  "216150": {
+   "incomplete": "util.protonprefix"
+  },
+  "2161700": {
+   "incomplete": "util.get_steam_account_id"
+  },
+  "2167580": {
+   "environment": {
+    "SteamDeck": "0"
+   }
+  },
+  "2167850": {
+   "environment": {
+    "SteamDeck": "0"
+   }
+  },
+  "21680": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "219990": {
+   "verbs": [
+    "d3dcompiler_43"
+   ]
+  },
+  "220240": {
+   "cores": 24
+  },
+  "2229850": {
+   "incomplete": "util.checkinstalled"
+  },
+  "2231380": {
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "22330": {
+   "incomplete": "os.path.exists"
+  },
+  "22370": {
+   "incomplete": "os.path.exists"
+  },
+  "223710": {
+   "overrides": {
+    "opengl32": "n,b"
+   }
+  },
+  "223750": {
+   "overrides": {
+    "wbemprox": "n"
+   },
+   "verbs": [
+    "d3dx11_43",
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "22380": {
+   "incomplete": "os.path.exists"
+  },
+  "224960": {
+   "incomplete": "util.create_dosbox_conf"
+  },
+  "225640": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "227320": {
+   "verbs": [
+    "corefonts"
+   ]
+  },
+  "2277560": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "228260": {
+   "overrides": {
+    "SDNXLFonts": ""
+   },
+   "verbs": [
+    "usp10",
+    "vcrun2008",
+    "vcrun2015",
+    "d3dx9",
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "230410": {
+   "environment": {
+    "SteamDeck": "0",
+    "WAYLANDDRV_FOCUS_LOSS": "0"
+   },
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "231430": {
+   "incomplete": "sys.argv",
+   "verbs": [
+    "ucrtbase2019"
+   ]
+  },
+  "231990": {
+   "verbs": [
+    "d3dx9_43",
+    "xact"
+   ]
+  },
+  "2322010": {
+   "environment": {
+    "SteamDeck": "1"
+   }
+  },
+  "23300": {
+   "verbs": [
+    "d3dx9"
+   ]
+  },
+  "233270": {
+   "cores": 24
+  },
+  "23460": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "incomplete": "util.protonmain.g_session.env"
+  },
+  "2399420": {
+   "overrides": {
+    "d3dx11_43": "b"
+   }
+  },
+  "240600": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dx9_43"
+   ]
+  },
+  "241990": {
+   "overrides": {
+    "SDNXLFonts": ""
+   },
+   "verbs": [
+    "usp10",
+    "vcrun2008",
+    "vcrun2015",
+    "d3dx9",
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "2426960": {
+   "environment": {
+    "SteamDeck": "0"
+   }
+  },
+  "242760": {
+   "incomplete": "util.set_cpu_topology_nosmt"
+  },
+  "2437170": {
+   "environment": {
+    "SteamDeck": "0"
+   }
+  },
+  "244210": {
+   "environment": {
+    "PROTON_DLL_COPY": "*",
+    "PULSE_LATENCY_MSEC": "60"
+   },
+   "overrides": {
+    "dwrite": "n,b"
+   },
+   "verbs": [
+    "dotnet48",
+    "d3dx11_43",
+    "d3dcompiler_47",
+    "win10"
+   ]
+  },
+  "244850": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "incomplete": "util.set_xml_options",
+   "verbs": [
+    "xaudio29",
+    "dotnet48",
+    "vcrun2019"
+   ]
+  },
+  "245050": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "245450": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "2457540": {
+   "incomplete": "util.import_saves_folder"
+  },
+  "2475980": {
+   "incomplete": "util.set_ini_options"
+  },
+  "2505910": {
+   "incomplete": "util.set_ini_options"
+  },
+  "251150": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "251290": {
+   "incomplete": "util.protonprefix"
+  },
+  "252430": {
+   "verbs": [
+    "vcrun2010",
+    "dsound"
+   ]
+  },
+  "252950": {
+   "verbs": [
+    "verbs/eossdk.verb"
+   ]
+  },
+  "253430": {
+   "verbs": [
+    "xna40"
+   ]
+  },
+  "254840": {
+   "verbs": [
+    "verdana"
+   ]
+  },
+  "2552430": {
+   "environment": {
+    "SteamDeck": "1"
+   }
+  },
+  "2561580": {
+   "incomplete": "util.import_saves_folder"
+  },
+  "256330": {
+   "verbs": [
+    "d3dx9_42",
+    "d3dx9_43",
+    "xact"
+   ]
+  },
+  "257420": {
+   "incomplete": "os.path.isfile"
+  },
+  "261510": {
+   "verbs": [
+    "corefonts"
+   ]
+  },
+  "261640": {
+   "arguments": [
+    "-NoSplash"
+   ],
+   "environment": {
+    "WINEESYNC": ""
+   },
+   "replace": [
+    [
+     "Launcher.exe",
+     "BorderlandsPreSequel.exe"
+    ]
+   ],
+   "verbs": [
+    "physx"
+   ]
+  },
+  "2620": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "2623190": {
+   "incomplete": "os.path.exists"
+  },
+  "266840": {
+   "replace": [
+    [
+     "Launcher.exe",
+     "aomx.exe"
+    ]
+   ]
+  },
+  "2677660": {
+   "environment": {
+    "__GL_13ebad": "0x1"
+   }
+  },
+  "2679460": {
+   "incomplete": "util.get_steam_account_id"
+  },
+  "268050": {
+   "environment": {
+    "PULSE_LATENCY_MSEC": "60"
+   },
+   "verbs": [
+    "win7"
+   ]
+  },
+  "269330": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet20",
+    "dotnet40"
+   ]
+  },
+  "2699660": {
+   "verbs": [
+    "vcrun2022"
+   ]
+  },
+  "271590": {
+   "registry": [
+    {
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\winebus",
+     "name": "DisableHidraw",
+     "type": "REG_DWORD",
+     "value": "1"
+    },
+    {
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\winebus",
+     "name": "Enable SDL",
+     "type": "REG_DWORD",
+     "value": "1"
+    }
+   ]
+  },
+  "281280": {
+   "arguments": [
+    "-VS0 -CS0"
+   ],
+   "verbs": [
+    "winxp"
+   ]
+  },
+  "282140": {
+   "environment": {
+    "WINENTSYNC": ""
+   }
+  },
+  "282900": {
+   "environment": {
+    "AMD_DEBUG": "nowc",
+    "radeonsi_disable_sam": "true"
+   }
+  },
+  "283310": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "284160": {
+   "verbs": [
+    "d3dx9_43",
+    "d3dcompiler_43",
+    "d3dx11_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "286360": {
+   "incomplete": "os.chdir",
+   "replace": [
+    [
+     "SotV_Launcher.exe",
+     "hd/SotV1.exe"
+    ]
+   ]
+  },
+  "287310": {
+   "overrides": {
+    "ddraw": "n",
+    "dinput": "n"
+   }
+  },
+  "287450": {
+   "replace": [
+    [
+     "patriots.exe",
+     "riseofnations.exe"
+    ]
+   ],
+   "verbs": [
+    "crypt32",
+    "directmusic",
+    "sound=alsa",
+    "directplay"
+   ]
+  },
+  "289130": {
+   "arguments": [
+    "-useembedded"
+   ]
+  },
+  "2909400": {
+   "incomplete": "util.import_saves_folder"
+  },
+  "292030": {
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "292820": {
+   "incomplete": "util.create_dos_device"
+  },
+  "294700": {
+   "incomplete": "util.create_dos_device"
+  },
+  "298030": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "298110": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "302370": {
+   "environment": {
+    "PROTON_USE_D7VK": "1"
+   }
+  },
+  "306130": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "307780": {
+   "verbs": [
+    "xact_x64"
+   ]
+  },
+  "311210": {
+   "verbs": [
+    "sound=alsa"
+   ]
+  },
+  "311240": {
+   "overrides": {
+    "libglesv2": ""
+   }
+  },
+  "311730": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "312060": {
+   "incomplete": "util.protonprefix"
+  },
+  "312450": {
+   "verbs": [
+    "corefonts"
+   ]
+  },
+  "312670": {
+   "arguments": [
+    "-skipdrivercheck -noHDR"
+   ],
+   "replace": [
+    [
+     "StrangeBrigade.exe",
+     "StrangeBrigade_Vulkan.exe"
+    ]
+   ]
+  },
+  "312780": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "31870": {
+   "verbs": [
+    "corefonts"
+   ]
+  },
+  "321040": {
+   "verbs": [
+    "openal"
+   ]
+  },
+  "328500": {
+   "incomplete": "util.protonprefix"
+  },
+  "329380": {
+   "incomplete": "TypeError: 'types.SimpleNamespace' object is not callable"
+  },
+  "33230": {
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "33390": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet48"
+   ]
+  },
+  "333980": {
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "33460": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "34330": {
+   "verbs": [
+    "d3dcompiler_43"
+   ]
+  },
+  "3489700": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "35000": {
+   "verbs": [
+    "openal"
+   ]
+  },
+  "350080": {
+   "incomplete": "util.protonprefix"
+  },
+  "3513350": {
+   "incomplete": "util.del_environment",
+   "verbs": [
+    "sourcehansans",
+    "fakechinese",
+    "corefonts"
+   ]
+  },
+  "351710": {
+   "environment": {
+    "AMD_DEBUG": "nowc",
+    "radeonsi_disable_sam": "true"
+   }
+  },
+  "3556750": {
+   "verbs": [
+    "ucrtbase2019"
+   ]
+  },
+  "356500": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "3590": {
+   "arguments": [
+    "-changedir"
+   ],
+   "incomplete": "util.get_game_install_path"
+  },
+  "359550": {
+   "environment": {
+    "vk_x11_override_min_image_count": "2"
+   },
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "359870": {
+   "incomplete": "util.protonprefix"
+  },
+  "366250": {
+   "verbs": [
+    "d3dcompiler_46"
+   ]
+  },
+  "3669060": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "hidewineexports=enable",
+    "dotnet48"
+   ]
+  },
+  "367500": {
+   "environment": {
+    "SDL_JOYSTICK_HIDAPI": "0"
+   }
+  },
+  "3681810": {
+   "verbs": [
+    "win7"
+   ]
+  },
+  "368500": {
+   "overrides": {
+    "nvapi": "",
+    "nvapi64": "",
+    "nvcuda": "",
+    "nvcuvid": "",
+    "nvencodeapi": "",
+    "nvencodeapi64": ""
+   },
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "371660": {
+   "cores": 31
+  },
+  "372000": {
+   "verbs": [
+    "d3dcompiler_47",
+    "vcrun2013",
+    "vcrun2022"
+   ]
+  },
+  "375900": {
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "377160": {
+   "incomplete": "os.path.exists"
+  },
+  "377840": {
+   "environment": {
+    "PULSE_LATENCY_MSEC": "60"
+   }
+  },
+  "378630": {
+   "incomplete": "os.chdir",
+   "replace": [
+    [
+     "SotV_Launcher.exe",
+     "hd/SotV2.exe"
+    ]
+   ]
+  },
+  "379720": {
+   "arguments": [
+    "+r_renderAPI 1"
+   ],
+   "incomplete": "os.getcwd"
+  },
+  "386360": {
+   "incomplete": "util.get_game_install_path"
+  },
+  "390710": {
+   "verbs": [
+    "d3dxof"
+   ]
+  },
+  "39190": {
+   "arguments": [
+    "Zonematch=true"
+   ],
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "39200": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "39210": {
+   "incomplete": "util.protonprefix"
+  },
+  "3932890": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "incomplete": "util.install_battleye_runtime"
+  },
+  "39500": {
+   "incomplete": "util.set_ini_options"
+  },
+  "3950020": {
+   "environment": {
+    "PROTON_ENABLE_INT3_HACK": "1",
+    "PROTON_SET_GAME_DRIVE": "1"
+   },
+   "overrides": {
+    "dcomp": ""
+   }
+  },
+  "39510": {
+   "incomplete": "util.get_resolution"
+  },
+  "39540": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "39550": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "397540": {
+   "verbs": [
+    "d3dcompiler_47",
+    "vcrun2022"
+   ]
+  },
+  "40800": {
+   "verbs": [
+    "d3dcompiler_47",
+    "xact"
+   ]
+  },
+  "409090": {
+   "incomplete": "util.protonprefix"
+  },
+  "40950": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "40970": {
+   "environment": {
+    "WINE_DDRAW_MAXGAMETICKS": "60"
+   },
+   "incomplete": "os.listdir",
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "409710": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "409720": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "410900": {
+   "verbs": [
+    "ole32"
+   ]
+  },
+  "424840": {
+   "arguments": [
+    "-onethread"
+   ]
+  },
+  "428660": {
+   "replace": [
+    [
+     "MoonMan.exe",
+     "MoonMan/Binaries/Win64/MoonMan-Win64-Shipping.exe"
+    ]
+   ]
+  },
+  "42890": {
+   "verbs": [
+    "d3dcompiler_42",
+    "d3dx9_31",
+    "d3dx9_42"
+   ]
+  },
+  "429720": {
+   "incomplete": "util.protonprefix"
+  },
+  "43110": {
+   "verbs": [
+    "d3dcompiler_42"
+   ]
+  },
+  "431930": {
+   "environment": {
+    "OPENSSL_ia32cap": ":~0x20000000"
+   }
+  },
+  "436670": {
+   "incomplete": "util.protonprefix"
+  },
+  "438100": {
+   "incomplete": "util.protonprefix"
+  },
+  "440900": {
+   "incomplete": "util.install_battleye_runtime"
+  },
+  "44690": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "447040": {
+   "arguments": [
+    "-eac_launcher -nosplash"
+   ]
+  },
+  "452440": {
+   "incomplete": "__main__.g_session.env.copy"
+  },
+  "4560": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "45750": {
+   "cores": 12,
+   "verbs": [
+    "verbs/xliveless.verb"
+   ]
+  },
+  "460930": {
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "46500": {
+   "incomplete": "os.path.isfile"
+  },
+  "465280": {
+   "verbs": [
+    "win7"
+   ]
+  },
+  "465840": {
+   "verbs": [
+    "d3dcompiler_46"
+   ]
+  },
+  "4730": {
+   "verbs": [
+    "d3dx9"
+   ]
+  },
+  "48190": {
+   "arguments": [
+    "-playoffline"
+   ]
+  },
+  "489830": {
+   "incomplete": "os.path.exists"
+  },
+  "49520": {
+   "arguments": [
+    "-NoSplash"
+   ],
+   "environment": {
+    "WINEESYNC": ""
+   },
+   "replace": [
+    [
+     "Launcher.exe",
+     "Borderlands2.exe"
+    ]
+   ],
+   "verbs": [
+    "physx"
+   ]
+  },
+  "495420": {
+   "verbs": [
+    "d3dcompiler_47",
+    "win7"
+   ]
+  },
+  "497360": {
+   "incomplete": "util.create_dos_device"
+  },
+  "49900": {
+   "verbs": [
+    "xna31"
+   ]
+  },
+  "50620": {
+   "verbs": [
+    "d3dcompiler_42",
+    "d3dcompiler_43",
+    "d3dcompiler_46",
+    "d3dcompiler_47"
+   ]
+  },
+  "506510": {
+   "overrides": {
+    "dcomp": ""
+   }
+  },
+  "508980": {
+   "incomplete": "util.protonprefix"
+  },
+  "518790": {
+   "overrides": {
+    "nvapi": "",
+    "nvapi64": "",
+    "nvcuda": "",
+    "nvcuvid": "",
+    "nvencodeapi": "",
+    "nvencodeapi64": ""
+   }
+  },
+  "559620": {
+   "overrides": {
+    "ddraw": "n,b",
+    "winmm": "n,b"
+   }
+  },
+  "570940": {
+   "verbs": [
+    "vcrun2017"
+   ]
+  },
+  "582660": {
+   "environment": {
+    "WINE_DISABLE_KERNEL_WRITEWATCH": "1"
+   },
+   "incomplete": "util.protonprefix",
+   "overrides": {
+    "PASupport": ""
+   }
+  },
+  "593600": {
+   "overrides": {
+    "mprapi": "n"
+   }
+  },
+  "601510": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "6020": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "6030": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "61500": {
+   "environment": {
+    "WAYLANDDRV_FOCUS_LOSS": "0"
+   }
+  },
+  "627270": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "63110": {
+   "arguments": [
+    "AlterEgo.ebr"
+   ],
+   "environment": {
+    "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS": "0"
+   },
+   "replace": [
+    [
+     "AlterEgo.exe",
+     "./RunDev.exe"
+    ]
+   ]
+  },
+  "633230": {
+   "arguments": [
+    "-eac-nop-loaded"
+   ],
+   "replace": [
+    [
+     "NARUTO.exe",
+     "NARUTO/Binaries/Win64/NARUTO-Win64-Shipping.exe"
+    ]
+   ],
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "63700": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dx9_43"
+   ]
+  },
+  "63710": {
+   "overrides": {
+    "d3dcompiler_43": "n",
+    "d3dx9_43": "n"
+   },
+   "verbs": [
+    "openal",
+    "d3dcompiler_43",
+    "d3dx9_43"
+   ]
+  },
+  "638970": {
+   "environment": {
+    "WINEFSYNC": ""
+   }
+  },
+  "644930": {
+   "environment": {
+    "WINE_MONO_HIDETYPES": "1"
+   },
+   "verbs": [
+    "gdiplus"
+   ]
+  },
+  "647830": {
+   "cores": 4
+  },
+  "65530": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "65540": {
+   "incomplete": "util.get_resolution"
+  },
+  "65600": {
+   "incomplete": "util.set_ini_options"
+  },
+  "658150": {
+   "verbs": [
+    "d3dcompiler_43"
+   ]
+  },
+  "65930": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "678950": {
+   "arguments": [
+    "-eac-nop-loaded"
+   ],
+   "replace": [
+    [
+     "DBFighterZ.exe",
+     "RED/Binaries/Win64/RED-Win64-Shipping.exe"
+    ]
+   ],
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "6920": {
+   "verbs": [
+    "dsound"
+   ]
+  },
+  "700600": {
+   "replace": [
+    [
+     "eg2.exe",
+     "../bin/evilgenius_vulkan.exe"
+    ]
+   ]
+  },
+  "70400": {
+   "environment": {
+    "PULSE_LATENCY_MSEC": "60"
+   },
+   "overrides": {
+    "streamci": "n"
+   },
+   "verbs": [
+    "dmime",
+    "dmloader",
+    "dmsynth",
+    "dmusic",
+    "dsound",
+    "dswave",
+    "sound=alsa"
+   ]
+  },
+  "70420": {
+   "environment": {
+    "PULSE_LATENCY_MSEC": "60"
+   },
+   "overrides": {
+    "streamci": "n"
+   },
+   "verbs": [
+    "dmime",
+    "dmloader",
+    "dmsynth",
+    "dmusic",
+    "dsound",
+    "dswave",
+    "sound=alsa"
+   ]
+  },
+  "70650": {
+   "verbs": [
+    "directmusic"
+   ]
+  },
+  "72850": {
+   "incomplete": "os.path.exists"
+  },
+  "729040": {
+   "replace": [
+    [
+     "Launcher.exe",
+     "BorderlandsGOTY.exe"
+    ]
+   ]
+  },
+  "730830": {
+   "verbs": [
+    "verbs/dgvoodoo2.verb"
+   ]
+  },
+  "750920": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "7510": {
+   "replace": [
+    [
+     "launcher\\.exe$",
+     "xblades.exe"
+    ]
+   ]
+  },
+  "7670": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "773370": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "78000": {
+   "environment": {
+    "PROTON_NO_D3D10": "1"
+   }
+  },
+  "782330": {
+   "arguments": [
+    "+com_skipSignInManager 1"
+   ]
+  },
+  "7850": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "813780": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "816020": {
+   "arguments": [
+    "-eac-nop-loaded"
+   ],
+   "replace": [
+    [
+     "JUMP_FORCE.exe",
+     "JUMP_FORCE/Binaries/Win64/JUMP_FORCE-Win64-Shipping.exe"
+    ]
+   ],
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "8190": {
+   "arguments": [
+    "-borderless"
+   ],
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47",
+    "d3dx10"
+   ]
+  },
+  "834530": {
+   "environment": {
+    "WINEFSYNC": ""
+   }
+  },
+  "8850": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "893180": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "895870": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "9010": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "906510": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "910830": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "913740": {
+   "environment": {
+    "WINEESYNC": ""
+   }
+  },
+  "916440": {
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "9350": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "9420": {
+   "environment": {
+    "WINEESYNC": "",
+    "WINEFSYNC": ""
+   }
+  },
+  "950670": {
+   "incomplete": "pathlib.Path"
+  },
+  "955050": {
+   "overrides": {
+    "nvapi": "",
+    "nvapi64": "",
+    "nvcuda": "",
+    "nvcuvid": "",
+    "nvencodeapi": "",
+    "nvencodeapi64": ""
+   }
+  },
+  "959880": {
+   "environment": {
+    "LC_ALL": "C.UTF-8"
+   },
+   "registry": [
+    {
+     "key": "HKLM\\Software\\Microsoft\\Windows NT\\CurrentVersion\\FontSubstitutes",
+     "name": "SourceHanSans-Medium",
+     "type": "REG_SZ",
+     "value": "Source Han Sans Medium",
+     "wide": true
+    }
+   ]
+  },
+  "963930": {
+   "verbs": [
+    "vcrun2022"
+   ]
+  },
+  "968370": {
+   "overrides": {
+    "d3d9": ""
+   },
+   "verbs": [
+    "verbs/segoe_script.verb"
+   ]
+  },
+  "976310": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "976730": {
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "9900": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "990050": {
+   "cores": 2
+  },
+  "997070": {
+   "verbs": [
+    "vcrun2019",
+    "d3dcompiler_47"
+   ]
+  },
+  "default": {
+   "incomplete": "sys.argv"
+  }
+ },
+ "ubisoft": {
+  "umu-220240": {
+   "cores": 24
+  },
+  "umu-233270": {
+   "cores": 24
+  },
+  "umu-298110": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-368500": {
+   "overrides": {
+    "nvapi": "",
+    "nvapi64": "",
+    "nvcuda": "",
+    "nvcuvid": "",
+    "nvencodeapi": "",
+    "nvencodeapi64": ""
+   },
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  },
+  "umu-371660": {
+   "cores": 31
+  },
+  "umu-916440": {
+   "verbs": [
+    "ubisoftconnect"
+   ]
+  }
+ },
+ "umu": {
+  "umu-1041720": {
+   "verbs": [
+    "d3dcompiler_43",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-1144400": {
+   "arguments": [
+    "-vomstyle=layer"
+   ]
+  },
+  "umu-1174180": {
+   "arguments": [
+    "-fullscreen -vulkan"
+   ]
+  },
+  "umu-2016590": {
+   "registry": [
+    {
+     "key": "HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\DungeonCrawler.exe\\DllOverrides",
+     "name": "wininet",
+     "type": "REG_SZ",
+     "value": "builtin"
+    },
+    {
+     "key": "HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\DungeonCrawler.exe\\DllOverrides",
+     "name": "urlmon",
+     "type": "REG_SZ",
+     "value": "builtin"
+    }
+   ],
+   "verbs": [
+    "wininet",
+    "urlmon"
+   ]
+  },
+  "umu-2620": {
+   "environment": {
+    "PROTON_OLD_GL_STRING": "1"
+   }
+  },
+  "umu-271590": {
+   "registry": [
+    {
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\winebus",
+     "name": "DisableHidraw",
+     "type": "REG_DWORD",
+     "value": "1"
+    },
+    {
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\winebus",
+     "name": "Enable SDL",
+     "type": "REG_DWORD",
+     "value": "1"
+    }
+   ]
+  },
+  "umu-283310": {
+   "verbs": [
+    "mfc42"
+   ]
+  },
+  "umu-306130": {
+   "verbs": [
+    "webview2"
+   ]
+  },
+  "umu-321040": {
+   "verbs": [
+    "openal"
+   ]
+  },
+  "umu-3513350": {
+   "incomplete": "util.del_environment",
+   "verbs": [
+    "sourcehansans",
+    "fakechinese",
+    "corefonts"
+   ]
+  },
+  "umu-39190": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-39200": {
+   "verbs": [
+    "directplay"
+   ]
+  },
+  "umu-3950020": {
+   "environment": {
+    "PROTON_ENABLE_INT3_HACK": "1",
+    "PROTON_SET_GAME_DRIVE": "1"
+   },
+   "overrides": {
+    "dcomp": ""
+   }
+  },
+  "umu-582660": {
+   "environment": {
+    "WINE_DISABLE_KERNEL_WRITEWATCH": "1"
+   },
+   "incomplete": "util.protonprefix",
+   "overrides": {
+    "PASupport": ""
+   }
+  },
+  "umu-aa2": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "vcrun2015",
+    "dotnetcore3",
+    "fakejapanese_ipamona"
+   ]
+  },
+  "umu-bepinex": {
+   "overrides": {
+    "winhttp": "n,b"
+   },
+   "verbs": [
+    "corefonts"
+   ]
+  },
+  "umu-cxbxreloaded": {
+   "verbs": [
+    "vcrun2022",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-darkearth": {
+   "verbs": [
+    "cnc_ddraw"
+   ]
+  },
+  "umu-elonaplus-zh-hans": {
+   "environment": {
+    "LANG": "zh_CN.UTF-8"
+   },
+   "verbs": [
+    "hidewineexports=enable"
+   ]
+  },
+  "umu-endfield": {
+   "incomplete": "util.protonprefix"
+  },
+  "umu-frostymodmanager": {
+   "overrides": {
+    "dinput8": "n,b",
+    "winmm": "n,b"
+   }
+  },
+  "umu-genshin": {
+   "environment": {
+    "UMU_USE_STEAM": "1",
+    "WINE_DISABLE_VULKAN_OPWR": "1"
+   }
+  },
+  "umu-heroesofnewerthreborn": {
+   "verbs": [
+    "gdiplus",
+    "corefonts",
+    "ie8",
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-identityv": {
+   "verbs": [
+    "d3dcompiler_47"
+   ]
+  },
+  "umu-kanvaslauncher": {
+   "verbs": [
+    "mfc80",
+    "mfc90",
+    "dotnetdesktop10",
+    "corefonts",
+    "pptfonts",
+    "tahoma"
+   ]
+  },
+  "umu-limelightlj": {
+   "arguments": [
+    "-vomstyle=layer"
+   ],
+   "overrides": {
+    "version": "n,b"
+   }
+  },
+  "umu-melonloader": {
+   "overrides": {
+    "version": "n,b"
+   },
+   "verbs": [
+    "dotnetdesktop6"
+   ]
+  },
+  "umu-model2": {
+   "verbs": [
+    "d3dcompiler_42",
+    "d3dx9_42",
+    "d3dx9",
+    "xact",
+    "xact_x64"
+   ]
+  },
+  "umu-nfsu2": {
+   "cores": 1,
+   "incomplete": "util.create_dos_device",
+   "overrides": {
+    "dinput8": "n,b"
+   }
+  },
+  "umu-pantheonrotf": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet48",
+    "win10"
+   ]
+  },
+  "umu-pkhex": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "dotnet10",
+    "dotnetdesktop10"
+   ]
+  },
+  "umu-richardburnsrally": {
+   "overrides": {
+    "mfc70": "n,b",
+    "mfc71": "n,b",
+    "msvci70": "n,b",
+    "msvcp70": "n,b",
+    "msvcp71": "n,b",
+    "msvcr71": "n,b"
+   }
+  },
+  "umu-silenthill3": {
+   "overrides": {
+    "dsound": "b"
+   },
+   "verbs": [
+    "directmusic"
+   ]
+  },
+  "umu-sptushonka": {
+   "overrides": {
+    "version": "n,b",
+    "winhttp": "n,b"
+   },
+   "registry": [
+    {
+     "key": "HKEY_CURRENT_USER\\Software\\Wine\\X11 Driver",
+     "name": "UseTakeFocus",
+     "type": "REG_SZ",
+     "value": "N"
+    }
+   ],
+   "verbs": [
+    "dotnetdesktop9"
+   ]
+  },
+  "umu-starcitizen": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "incomplete": "util.protonprefix"
+  },
+  "umu-stovelauncher": {
+   "verbs": [
+    "vcrun2026",
+    "webview2"
+   ]
+  },
+  "umu-tenshisz": {
+   "arguments": [
+    "-vomstyle=layer"
+   ]
+  },
+  "umu-ultimaonline": {
+   "verbs": [
+    "webview2"
+   ]
+  },
+  "umu-zenlesszonezero": {
+   "incomplete": "util.set_game_drive"
+  },
+  "umu-zerozone": {
+   "verbs": [
+    "cnc_ddraw"
+   ]
+  },
+  "umu-zwift": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "corefonts",
+    "dotnet48",
+    "d3dcompiler_47",
+    "webview2"
+   ]
+  },
+  "winetricks-gui": {
+   "environment": {
+    "PROTON_DLL_COPY": "*"
+   },
+   "verbs": [
+    "gui"
+   ]
+  }
+ },
+ "zoomplatform": {
+  "umu-10220": {
+   "verbs": [
+    "lucida",
+    "courier",
+    "verdana",
+    "trebuchet",
+    "arial",
+    "tahoma"
+   ]
+  },
+  "umu-12810": {
+   "verbs": [
+    "physx"
+   ]
+  },
+  "umu-1500540": {
+   "overrides": {
+    "dinput": "n,b",
+    "winmm": "n,b"
+   }
+  },
+  "umu-15750": {
+   "verbs": [
+    "mfc90"
+   ]
+  },
+  "umu-240200": {
+   "overrides": {
+    "d3d8": "n,b"
+   },
+   "verbs": [
+    "vcrun2019"
+   ]
+  },
+  "umu-4bff76f4-566a-4714-b481-95d3343afe22": {
+   "overrides": {
+    "d3d8": "n,b",
+    "ddraw": "b",
+    "winmm": "n,b"
+   }
+  }
+ }
+}

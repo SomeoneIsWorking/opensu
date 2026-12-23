@@ -87,7 +87,7 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
 - A Proton-made prefix links 1318 files into the runner that made it, so it stops working once that
   runner is removed: openSU has to adopt the prefix, replacing those links, before the build runs there.
 - GE's binaries need glibc 2.38; only the source build reaches the 2.35 the design asks for.
-- Protonfixes do not run today either ([405](../issues/protonfixes-never-run.md)).
+- Protonfixes did not run then either ([405](../issues/protonfixes-never-run.md)).
 - 2026-12-22, Fedora: `repack` makes a runner from the repository, and its own check passes (Direct3D 9, 11 and
   12, DirectDraw, H.264 and AAC, Mono, Gecko, fonts; 64- and 32-bit). Two faults were fixed on the way: Proton's
   Wine starts every process after the first through two 64-bit files in `lib/wine/i386-unix`, which were left out,
@@ -144,7 +144,7 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
   | Snakebird, settled | 7.6 s | 6.4, 6.9 s | 11.5 s |
   | Snakebird, the first after the other runner | 37.7 s | not run | 32.8 s |
 
-- umu's per-game fixes are not applied to a Steam game under the own build; none of the Steam games installed on
-  Fedora has one.
+- 2026-12-23: openSU ships the fixes itself (`assets/game-fixes.json`), so a Steam or added game gets Steam's fix by
+  its app id under the own build and under GE-Proton; the repository's `tools/fixes.py` writes that file.
 - Still open: times on a quiet machine, a GOG start through gogdl since the takeover was written, a Steam game
-  past its menu and one on .NET, umu's fixes for Steam games, publishing the repository and its release.
+  past its menu and one on .NET, publishing the repository and its release.

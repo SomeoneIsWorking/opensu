@@ -35,7 +35,12 @@ constexpr const char* data = R"({
    "registry": [{"key": "HKCU\\Software\\It's", "name": "Version", "type": "REG_SZ", "value": "win98"}],
    "replace": [["a.exe", "b.exe"]], "incomplete": "shutil.copy"}
  },
- "umu": {"umu-2": {"registry": [{"key": "HKLM\\Key", "wide": true}]}}
+ "umu": {"umu-2": {"registry": [{"key": "HKLM\\Key", "wide": true}]}},
+ "steam": {
+  "default": {"incomplete": "sys.argv"},
+  "2": {"arguments": ["-steam"]},
+  "3": {"environment": {"SteamDeck": "0"}, "verbs": ["hidewineexports"]}
+ }
 })";
 
 /// A program that writes its name and arguments into `<prefix>/ran`, one call a line.
@@ -61,14 +66,15 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game-fixes"};
     const fs::path root = scratch.path() / "wine-opensu-1";
     const fs::path fixes = root / "share/wine-opensu";
-    expect(game_fixes::read(root, "gog", "umu-1", 8) == game_fixes::Fix{},
+    const fs::path file = game_fixes::carriedBy(root);
+    expect(game_fixes::read(file, "gog", "umu-1", 8) == game_fixes::Fix{},
            "a runner without the data has no fixes");
     recorder(root / "bin/wine");
     recorder(root / "bin/wineserver");
     recorder(fixes / "winetricks");
     std::ofstream{fixes / "fixes.json"} << data;
 
-    const game_fixes::Fix fix = game_fixes::read(root, "gog", "umu-1", 8);
+    const game_fixes::Fix fix = game_fixes::read(file, "gog", "umu-1", 8);
     expect(fix.environment ==
                std::vector<std::string>{"OPENSSL_ia32cap=~0x20000000",
                                         "WINE_CPU_TOPOLOGY=4:0,1,2,3",
@@ -78,9 +84,9 @@ int main() try {
            "an argument of two words is two");
     expect(fix.left == std::vector<std::string>{"start b.exe instead of a.exe", "shutil.copy"},
            "what is not applied is named");
-    expect(game_fixes::read(root, "gog", "umu-1", 4).environment.size() == 2,
+    expect(game_fixes::read(file, "gog", "umu-1", 4).environment.size() == 2,
            "a limit the machine does not exceed sets nothing");
-    expect(game_fixes::read(root, "", "umu-0", 8) == game_fixes::Fix{}, "an unknown game has none");
+    expect(game_fixes::read(file, "", "umu-0", 8) == game_fixes::Fix{}, "an unknown game has none");
 
     const fs::path prefix = scratch.path() / "prefix";
     fs::create_directories(prefix);
@@ -103,7 +109,7 @@ int main() try {
            "once");
 
     recorder(fixes / "winetricks", "exit 1\n");
-    const std::string changed = game_fixes::read(root, "gog", "umu-1", 8).setup + "true\n";
+    const std::string changed = game_fixes::read(file, "gog", "umu-1", 8).setup + "true\n";
     expect(game_fixes::applyOnce(root, prefix, "umu-1", changed, command, failure) &&
                run(command) != 0,
            "a changed fix runs again, and says when it fails");
@@ -111,6 +117,33 @@ int main() try {
     expect(game_fixes::applyOnce(root, prefix, "umu-1", changed, command, failure) &&
                !command.empty(),
            "a failed one is tried again");
+
+    expect(game_fixes::read(file, "", "umu-2", 8).id == "umu-2" &&
+               game_fixes::read(file, "", "umu-2", 8).arguments.empty(),
+           "umu's own fix comes before Steam's");
+    const game_fixes::Fix steam = game_fixes::read(file, "", "umu-3", 8);
+    expect(steam.id == "3" && steam.environment == std::vector<std::string>{"SteamDeck=0"} &&
+               steam.left.empty(),
+           "a game of no store gets Steam's fix, without what is for all of Steam's games");
+
+    const fs::path umuRun = scratch.path() / "umu/umu-run";
+    const auto throughProton = [&] {
+        command.clear();
+        return game_fixes::applyOnceThroughProton(
+            umuRun, {"WINEPREFIX=" + prefix.string(), "GAMEID=3", "PROTON_VERB=run"},
+            scratch.path() / "game", prefix, steam, command, failure);
+    };
+    recorder(umuRun, "echo 'ProtonFixes WARN: Winetricks failed running verb \"x\" with 1.'\n");
+    expect(throughProton() && run(command) != 0 && throughProton() && !command.empty(),
+           "a verb Proton could not install is tried again, though its launch went well");
+    fs::remove(prefix / "ran");
+    recorder(umuRun,
+             "echo \"$GAMEID $PROTON_VERB $STEAM_COMPAT_INSTALL_PATH\" >>\"$WINEPREFIX/ran\"\n");
+    expect(throughProton() && run(command) == 0 &&
+               textOf(prefix / "ran") == "umu-run cmd /c exit\n3 waitforexitandrun " +
+                                             (scratch.path() / "game").string() + "\n",
+           "Proton's own code applies the fix under the verb it asks for");
+    expect(throughProton() && command.empty(), "once too");
     std::printf("game_fixes: all checks passed\n");
     return 0;
 } catch (...) {

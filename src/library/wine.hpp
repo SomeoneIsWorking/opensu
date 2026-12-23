@@ -154,6 +154,8 @@ struct Choice {
     std::filesystem::path fumarolePrefix{};
     /// The umu database a Proton launch takes its GAMEID from; null runs every game as `umu-0`.
     const umu::Database* umu{nullptr};
+    /// The per-game fixes a GE-Proton launch gets (`game_fixes::shipped`); empty for none.
+    std::filesystem::path protonFixes{};
 };
 
 /// Why a game runs under its runner.

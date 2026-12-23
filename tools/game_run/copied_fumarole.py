@@ -4,21 +4,15 @@ read and nothing uploaded to Steam Cloud."""
 import os
 import re
 import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+from tools.game_run.copied_tree import copy_tree
 
 COPIED = ("prefix", "manifests", "userdata")
 # What fumarole itself installs beside a game: Steam's redistributables and its signed client.
 SHARED_APPS = ("228980", "1007")
 INSTALL_PATH = re.compile(r'("path"\s+")([^"]+)(")')
-
-
-def copy_tree(source: Path, target: Path) -> None:
-    """Copies `source`, if there is one, sharing its blocks where the disk can."""
-    if source.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["cp", "-a", "--reflink=auto", str(source), str(target)], check=True)
 
 
 def cut_links_out(prefix: Path) -> None:

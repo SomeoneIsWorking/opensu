@@ -48,7 +48,7 @@ add_subdirectory(browser)
 # own backends are covered by tests/launch's win32 test.
 if(WIN32)
     set_target_properties(
-        handoff_test process_launcher_test process_tree_test command_test
+        handoff_test process_launcher_test process_tree_test proton_wait_test command_test
         roms_test gog_test epic_test gog_install_test config_test install_folders_test
         desktop_steam_test steam_client_test steam_devtools_test steamgriddb_sign_in_test
         install_job_test settings_controller_test retro_session_test game_end_test

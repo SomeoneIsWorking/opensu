@@ -23,15 +23,21 @@ or a pinned game keeps one. Test the runner starts a small Windows program with 
 while openSU has no runner yet but is downloading GE-Proton opens Downloads on that download, and
 the game can start once it is in.
 
-A Proton build runs through umu-launcher, with the game's protonfixes picked from the umu database
-by its GOG product id or Epic app name (a local copy is fetched with the GE-Proton check). Plain
+A Proton build runs through umu-launcher. GE-Proton's per-game fixes (protonfixes) reach the game
+from openSU's own copy of them, since Proton applies its own only to a launch that waits for every
+other game in the prefix to end: environment, DLL orders, CPU limit and arguments at every launch, and
+what a fix changes in the prefix (winetricks verbs, registry entries, copied files) once, before the
+game's first start, by GE-Proton itself. That start needs the internet for a verb, can take minutes,
+and is refused while another game runs in the prefix. A game is found by its GOG product id or Epic
+app name in the umu database (a local copy is fetched with the GE-Proton check), a Steam game or an
+added one matched to Steam by its app id. Valve's own Proton builds have no such fixes and get none. Plain
 Wine runs the game directly.
 
 openSU's own Wine build, `openSU Wine <version>`, is an option there once its folder
 (`wine-opensu-<version>`) is in `<data>/opensu/wine/runners/`; nothing downloads it yet. It is
 GE-Proton's Wine with DXVK and VKD3D-Proton built in, so a game starts without umu-launcher, its container or
-Proton's script. Automatic never picks it. A Steam game fumarole runs starts under it too, without the
-umu database's fix. A GOG, Epic or added game gets the umu database's fix: its settings at every launch, and what the fix installs in the prefix
+Proton's script. Automatic never picks it. A Steam game fumarole runs starts under it too. Every game gets its fix from
+the data the build carries: its settings at every launch, and what the fix installs in the prefix
 (winetricks verbs, registry entries) once, before the first start, which needs the internet and can take
 minutes. That first start is refused while another game runs in the prefix. A fix that also copies files or
 replaces the program is applied in part, and the log says what was left out.

@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "library/fumarole_installs.hpp"
+#include "library/game_fixes.hpp"
 #include "library/ge_proton.hpp"
 #include "library/lutris_wine.hpp"
 #include "library/steam.hpp"
@@ -168,7 +169,8 @@ library::wine::Choice WineSettings::choice() const {
                                  .umuRun = found_.get().umuRun,
                                  .fumarolePrefix =
                                      library::fumarole::prefixIn(config_.fumaroleDataDir),
-                                 .umu = &umu_};
+                                 .umu = &umu_,
+                                 .protonFixes = library::game_fixes::shipped(config_.assetsDir)};
 }
 
 std::vector<library::Game> WineSettings::windowsGames() const {

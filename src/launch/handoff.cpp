@@ -15,6 +15,7 @@
 #include "group_freeze.hpp"
 #include "library/game.hpp"
 #include "lucent/log.h"
+#include "process_table.hpp"
 #include "process_tree.hpp"
 #include "steam_request.hpp"
 
@@ -242,6 +243,12 @@ std::vector<ProcessId> Handoff::Run::processes(const library::Game& game) {
     return owners;
 }
 
+bool Handoff::Run::leftToProton() {
+    std::vector<std::string> programs;
+    std::ranges::transform(instance_.members(), std::back_inserter(programs), table::programOf);
+    return protonWait_.ended(programs, ProtonWait::Clock::now());
+}
+
 Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, const Hooks& hooks,
                                          const Report& report, std::string& failure) {
     // The started process says nothing useful about a successful launch, but the instance
@@ -378,6 +385,7 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         run.stop_ = std::stop_source{};
         stop = run.stop_.get_token();
     }
+    run.protonWait_ = {};
     int baseline = 0;
     // Before the game, so what it shares runs outside its group.
     if (!viaSteam && game.launch.shared && !shared_.join(*game.launch.shared, failure, stop)) {
@@ -405,6 +413,7 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
     lucent::info("launch", "started {}", game.title);
 
     bool hidden = false;
+    bool left = false;
     const auto finish = [&] {
         if (viaSteam) {
             // The client keeps running; only this launch and this game's tree are ours to end.
@@ -417,7 +426,8 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
             if (game.launch.shared) {
                 shared_.leave(*game.launch.shared);
             }
-            if (!run.forced_.load() && hooks.ended) {
+            // Ended here, the group's status is not the game's.
+            if (!run.forced_.load() && !left && hooks.ended) {
                 hooks.ended(run.instance_.exitStatus());
             }
         }
@@ -460,8 +470,12 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
 
     // Phase two: the game leaves. No time bound: the player can always force-close from
     // the pad.
-    while (!run.forced_.load() && stillRunning(run, game, viaSteam)) {
+    while (!run.forced_.load() && !left && stillRunning(run, game, viaSteam)) {
         run.pause(pollInterval);
+        left = !viaSteam && game.launch.shared && run.leftToProton();
+    }
+    if (left) {
+        lucent::info("launch", "{} has ended; Proton still waits for its prefix", game.title);
     }
 
     finish();

@@ -10,8 +10,9 @@ over before the capture.
 The game's sound goes to a sink nobody hears; how loud it was is printed.
 
 With --copy, openSU runs on a copy of the player's config, Wine prefixes and GOG games instead
-(scratch/game-run/home, removed when the run ends), which holds no Steam sign-in. Each --runner is a
-run of its own, all in the one copy, so the times of two runners in the same prefix compare:
+(scratch/game-run/home-<pid>, removed when the run ends), which holds no Steam sign-in. An epic:
+game is copied too and starts offline, without the Epic sign-in. Each --runner is a run of its own,
+all in the one copy, so the times of two runners in the same prefix compare:
 --runner A --runner B --runner A --runner B.
 """
 
@@ -146,10 +147,16 @@ class SilentHome(RealHome):
 
 @contextlib.contextmanager
 def _copied_home(
-    added: str, steam_apps: tuple[str, ...], fumarole: Path | None
+    added: str, steam_apps: tuple[str, ...], fumarole: Path | None, epic_app: str
 ) -> Iterator[CopiedHome]:
     """A copy that goes with the run, as it holds the player's sign-ins."""
-    copy = CopiedHome(WORK / "home", added=added, steam_apps=steam_apps, fumarole=fumarole)
+    copy = CopiedHome(
+        WORK / f"home-{os.getpid()}",
+        added=added,
+        steam_apps=steam_apps,
+        fumarole=fumarole,
+        epic_app=epic_app,
+    )
     with silent_sink() as sink:
         try:
             copy.make()
@@ -170,6 +177,16 @@ def _launch(shell: HiddenShell, game: str, timeout: float = 60.0) -> float:
             if refused.code != HTTPStatus.NOT_FOUND or started > deadline:
                 raise
         time.sleep(0.2)
+
+
+def _last(shell: HiddenShell, game: str, until: float) -> bool:
+    """Whether `game` still runs at `until` (`time.monotonic`); returns at once when it ends."""
+    while running := shell.state().get("gameId") == game:
+        left = until - time.monotonic()
+        if left <= 0:
+            break
+        time.sleep(min(left, 1.0))
+    return running
 
 
 def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
@@ -194,14 +211,16 @@ def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
             for seconds in args.shot
         ]
         for seconds, act, what in sorted(acts, key=lambda each: each[0]):
-            time.sleep(max(0.0, opened + seconds - time.monotonic()))
+            if not _last(shell, args.game, opened + seconds):
+                break
             act(what)
-        time.sleep(max(0.0, opened + args.wait - time.monotonic()))
-        running = shell.state().get("gameId") == args.game
+        running = _last(shell, args.game, opened + args.wait)
         if running:
             shell.screenshot(out)
             shell.post("/game/close", args.game)
             shell.wait_until(lambda state: not state.get("gameId"), "the game closed", 60.0)
+        else:
+            print(f"it ended by itself after {time.monotonic() - started:.0f} s")
     for line in log.read_text(errors="replace").splitlines():
         if LAUNCH_LINE.search(line):
             print(line)
@@ -226,7 +245,8 @@ def _play_in_copy(args: argparse.Namespace, out: Path) -> bool:
         args.game = ADDED
     app = args.game.removeprefix("steam:") if args.game.startswith("steam:") else ""
     fumarole = (args.fumarole or installed_program()) if app else None
-    with _copied_home(added, (app,) if app else (), fumarole) as home:
+    epic = args.game.removeprefix("epic:") if args.game.startswith("epic:") else ""
+    with _copied_home(added, (app,) if app else (), fumarole, epic) as home:
         for number, runner in enumerate(args.runner or [None], 1):
             shot = out.with_stem(f"{out.stem}-{number}") if len(args.runner) > 1 else out
             print(f"-- {runner or 'the runner of the settings'}")

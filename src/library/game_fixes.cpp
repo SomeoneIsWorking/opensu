@@ -106,10 +106,36 @@ void add(Fix& fix, std::map<std::string, std::string>& overrides, const json& en
     }
 }
 
+constexpr std::string_view umuPrefix = "umu-";
+
+/// Writes `what` beside `done`, to be put in its place once it is applied. Nothing to do, `pending`
+/// empty, when `done` holds it already; false with `failure` when it cannot be written.
+bool notePending(const fs::path& done, const std::string& what, fs::path& pending,
+                 std::string& failure) {
+    if (std::string unread; fileio::readWhole(done, unread) == what) {
+        return true;
+    }
+    std::error_code error;
+    fs::create_directories(done.parent_path(), error);
+    if (error) {
+        failure = error.message();
+        return false;
+    }
+    pending = done.string() + ".new";
+    return fileio::writeWhole(pending, what, failure);
+}
+
 } // namespace
 
-Fix read(const fs::path& root, std::string_view store, std::string_view gameId, unsigned cores) {
-    const fs::path file = dataOf(root) / "fixes.json";
+fs::path carriedBy(const fs::path& root) {
+    return dataOf(root) / "fixes.json";
+}
+
+fs::path shipped(const fs::path& assetsDir) {
+    return assetsDir / "game-fixes.json";
+}
+
+Fix read(const fs::path& file, std::string_view store, std::string_view gameId, unsigned cores) {
     std::string error;
     const std::optional<std::string> text = fileio::readWhole(file, error);
     if (!text) {
@@ -118,15 +144,24 @@ Fix read(const fs::path& root, std::string_view store, std::string_view gameId, 
     }
     try {
         const json stores = json::parse(*text);
-        const auto found = stores.find(store.empty() ? std::string_view{"umu"} : store);
-        if (found == stores.end()) {
-            return {};
-        }
         Fix fix;
         std::map<std::string, std::string> overrides;
-        for (const std::string_view name : {std::string_view{"default"}, gameId}) {
-            if (const auto entry = found->find(name); entry != found->end()) {
-                add(fix, overrides, *entry, cores);
+        const auto take = [&](std::string_view table, std::string_view name) {
+            const auto fixes = stores.find(table);
+            if (fixes == stores.end() || !fixes->contains(name)) {
+                return false;
+            }
+            add(fix, overrides, fixes->at(std::string{name}), cores);
+            fix.id = gameId;
+            return true;
+        };
+        if (!store.empty()) {
+            take(store, "default");
+            take(store, gameId);
+        } else if (!take("umu", gameId) && gameId.starts_with(umuPrefix)) {
+            const std::string_view app = gameId.substr(umuPrefix.size());
+            if (take("steam", app)) {
+                fix.id = app;
             }
         }
         std::string orders;
@@ -152,18 +187,9 @@ bool applyOnce(const fs::path& root, const fs::path& prefix, std::string_view ga
         return true;
     }
     const fs::path done = prefix / "opensu-fixes" / (std::string{gameId} + ".sh");
-    const fs::path pending = done.string() + ".new";
-    if (std::string unread; fileio::readWhole(done, unread) == setup) {
-        return true;
-    }
-    std::error_code error;
-    fs::create_directories(done.parent_path(), error);
-    if (error) {
-        failure = error.message();
-        return false;
-    }
-    if (!fileio::writeWhole(pending, setup, failure)) {
-        return false;
+    fs::path pending;
+    if (!notePending(done, setup, pending, failure) || pending.empty()) {
+        return failure.empty();
     }
     const fs::path bin = root / "bin";
     command = {"/usr/bin/env",
@@ -178,6 +204,34 @@ bool applyOnce(const fs::path& root, const fs::path& prefix, std::string_view ga
 [ $status = 0 ] && mv "$0" "$1")",
                pending.string(),
                done.string()};
+    return true;
+}
+
+bool applyOnceThroughProton(const fs::path& umuRun, const std::vector<std::string>& environment,
+                            const fs::path& installFolder, const fs::path& prefix, const Fix& fix,
+                            std::vector<std::string>& command, std::string& failure) {
+    std::string what = fix.setup;
+    for (const std::string& left : fix.left) {
+        what += "# " + left + '\n';
+    }
+    if (what.empty()) {
+        return true;
+    }
+    const fs::path done = prefix / "opensu-fixes" / (fix.id + ".proton");
+    fs::path pending;
+    if (!notePending(done, what, pending, failure) || pending.empty()) {
+        return failure.empty();
+    }
+    command = {"/usr/bin/env"};
+    command.insert(command.end(), environment.begin(), environment.end());
+    // Proton applies a fix only under this verb, and goes on when a part of it fails.
+    command.insert(command.end(),
+                   {"PROTON_VERB=waitforexitandrun",
+                    "STEAM_COMPAT_INSTALL_PATH=" + installFolder.string(), "/bin/sh", "-c",
+                    R"(said=$("$0" cmd /c exit 2>&1); status=$?; printf '%s\n' "$said"
+case $said in *"ProtonFixes Traceback"* | *"Winetricks failed"* | *"Winetricks will be skipped"*) exit 1 ;; esac
+[ $status = 0 ] && mv "$1" "$2")",
+                    umuRun.string(), pending.string(), done.string()});
     return true;
 }
 

@@ -278,7 +278,7 @@ class HiddenShell:
             text=True,
         ).stdout
 
-    def screenshot(self, path: Path, timeout: float = 10.0) -> None:
+    def screenshot(self, path: Path, timeout: float = 60.0) -> None:
         """The nested Gamescope's composited screen, game and all, written to `path` (PNG)."""
         if self._nested is None:
             raise RuntimeError("only a run inside a HeadlessGamescope has a Gamescope screen")

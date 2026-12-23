@@ -288,22 +288,47 @@ std::optional<SharedSession> sessionOf(const Game& game, const Runner& runner, c
     return protonSession(runner, prefix, choice.umuRun, choice.dataDir);
 }
 
-/// Gives `game`'s launch the fix openSU's own build `runner` has for `gameId`: its arguments, and
-/// the prefix's part to the session it starts in. What its environment gets.
-std::vector<std::string> applyFix(Game& game, const Runner& runner, const fs::path& prefix,
-                                  std::string_view gameId) {
-    if (!isOwnBuild(runner.wine)) {
+/// Whether `runner` is a Proton build with fixes for games in it: GE-Proton, not Valve's.
+bool hasProtonFixes(const Runner& runner) {
+    std::error_code error;
+    return !runner.proton.empty() && fs::is_directory(runner.proton / "protonfixes", error);
+}
+
+/// Gives `game`'s launch the fix openSU's own build or GE-Proton `runner` has for `gameId`: its
+/// arguments, and the prefix's part to the session it starts in. What its environment gets.
+std::vector<std::string> applyFix(Game& game, const Runner& runner, const Choice& choice,
+                                  const fs::path& prefix, std::string_view gameId) {
+    const bool own = isOwnBuild(runner.wine);
+    if (!own && (choice.protonFixes.empty() || !hasProtonFixes(runner))) {
         return {};
     }
     const fs::path root = runner.wine.parent_path().parent_path();
     const std::string_view store = isGameStore(game.source) ? umuStore(game.source) : "";
-    game_fixes::Fix fix =
-        game_fixes::read(root, store, gameId, std::thread::hardware_concurrency());
-    std::ranges::move(fix.arguments, std::back_inserter(game.launch.args));
+    game_fixes::Fix fix = game_fixes::read(own ? game_fixes::carriedBy(root) : choice.protonFixes,
+                                           store, gameId, std::thread::hardware_concurrency());
+    if (game.fromFumarole && !fix.arguments.empty()) {
+        game.launch.args.emplace_back("--");
+    }
+    std::ranges::copy(fix.arguments, std::back_inserter(game.launch.args));
     std::string failure;
-    if (game.launch.shared && !game_fixes::applyOnce(root, prefix, gameId, fix.setup,
-                                                     game.launch.shared->once, failure)) {
-        lucent::warn("wine", "the fix of {} is not put in its prefix: {}", game.title, failure);
+    if (game.launch.shared) {
+        std::vector<std::string>& once = game.launch.shared->once;
+        bool noted = false;
+        if (own) {
+            noted = game_fixes::applyOnce(root, prefix, gameId, fix.setup, once, failure);
+        } else {
+            std::vector<std::string> environment{"WINEPREFIX=" + prefix.string()};
+            std::ranges::move(protonEnvironment(runner, choice.dataDir, store, fix.id),
+                              std::back_inserter(environment));
+            noted = game_fixes::applyOnceThroughProton(
+                choice.umuRun, environment, game.installFolder, prefix, fix, once, failure);
+        }
+        if (!noted) {
+            lucent::warn("wine", "the fix of {} is not put in its prefix: {}", game.title, failure);
+        }
+    }
+    if (!fix.id.empty()) {
+        lucent::info("wine", "{} gets the fix of {}", game.title, fix.id);
     }
     for (const std::string& left : fix.left) {
         lucent::warn("wine", "the fix of {} asks for what openSU does not do: {}", game.title,
@@ -650,6 +675,8 @@ Prepared prepare(Game& game, const Choice& choice) {
             lucent::info("wine", "{} runs under {} through fumarole and umu-run, GAMEID {}",
                          game.title, runner->name, gameId);
         }
+        std::ranges::move(applyFix(game, *runner, choice, choice.fumarolePrefix, gameId),
+                          std::back_inserter(environment));
         return {.refusal = {}, .environment = std::move(environment)};
     }
     ReadyPrefix ready = readyPrefix(prefixFor(choice.dataDir, game, choice.own), *runner);
@@ -670,7 +697,7 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
                                 invocation.command.end());
         game.launch.program = invocation.command.front();
-        std::ranges::move(applyFix(game, *runner, prefix, gameId),
+        std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
                           std::back_inserter(invocation.environment));
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = std::move(invocation.environment)};
@@ -680,13 +707,16 @@ Prepared prepare(Game& game, const Choice& choice) {
                                                          "--wine-prefix", prefix.string()});
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         std::vector<std::string> environment = plainEnvironment(*runner, gameId);
-        std::ranges::move(applyFix(game, *runner, prefix, gameId), std::back_inserter(environment));
+        std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
+                          std::back_inserter(environment));
         return {.refusal = {}, .environment = std::move(environment)};
     }
     Invocation invocation =
         invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, umuStore(game.source), gameId);
     game.launch.args.insert(game.launch.args.end(),
                             {"--no-wine", "--wrapper", shellWord(invocation.command.front())});
+    std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
+                      std::back_inserter(invocation.environment));
     lucent::info("wine", "{} runs under {} through umu-run in {}, GAMEID {}", game.title,
                  runner->name, prefix.string(), gameId);
     return {.refusal = {}, .environment = std::move(invocation.environment)};

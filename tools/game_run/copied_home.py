@@ -7,24 +7,23 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools.game_run.copied_fumarole import CopiedFumarole, copy_tree
+from tools.game_run.copied_fumarole import CopiedFumarole
+from tools.game_run.copied_legendary import CopiedLegendary, installed_program
+from tools.game_run.copied_tree import copy_tree
 from tools.game_run.silent_sink import playing_to
 
 # Left out: the pairings, with which the run would answer other openSUs as this machine.
 LEFT_OUT = ("lan.json", "lan.lock")
 # Copied from the data directory with links and times kept; the rest is not needed to launch.
-COPIED = (
-    "wine-prefix",
-    "wine-prefixes",
-    "gog-installs.json",
-    "gog-token.json",
-    "own-games.json",
-    "wine/umu-database.json",
-)
+COPIED = ("own-games.json", "wine/umu-database.json")
+PREFIXES = ("wine-prefix", "wine-prefixes")
+GOG = ("gog-installs.json", "gog-token.json")
 # Large and only read, so linked to the player's.
 LINKED = ("wine/runners", "wine/umu-launcher")
-# umu writes a lock and its version file here, so it is copied, sharing its blocks where it can.
+# umu writes a lock and its version file here, so it is copied, sharing its blocks where it can;
+# each runtime's `var` is left out, whole runtimes laid out for earlier starts.
 UMU = "wine/umu"
+UMU_SCRATCH = "var"
 # The copy may not refresh the GOG sign-in: GOG could take the player's own back.
 TOKEN_SPARE_SECONDS = 600
 # The id of the program `CopiedHome.added` adds.
@@ -48,6 +47,19 @@ class CopiedHome:
     # that runs them.
     steam_apps: tuple[str, ...] = ()
     fumarole: Path | None = None
+    # The Epic game of legendary's in the copy, which then gets no GOG sign-in.
+    epic_app: str = ""
+
+    def _legendary(self) -> CopiedLegendary | None:
+        if not self.epic_app:
+            return None
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        return CopiedLegendary(
+            self.root / "data/legendary",
+            self.root / "config/legendary",
+            config / "legendary",
+            installed_program(),
+        )
 
     def _fumarole(self) -> CopiedFumarole | None:
         if self.fumarole is None:
@@ -66,6 +78,8 @@ class CopiedHome:
         )
         if fumarole := self._fumarole():
             env.update(fumarole.environment(dict(os.environ)))
+        if legendary := self._legendary():
+            env.update(legendary.environment(dict(os.environ)))
         if self.sink:
             env.update(playing_to(self.sink))
         return env
@@ -77,7 +91,7 @@ class CopiedHome:
         home = Path.home()
         config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "opensu"
         data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "opensu"
-        if not self.added and not self.steam_apps:
+        if not self.added and not self.steam_apps and not self.epic_app:
             self._check_token(data / "gog-token.json")
         shutil.rmtree(self.root, ignore_errors=True)
         shutil.copytree(
@@ -85,8 +99,17 @@ class CopiedHome:
         )
         (self.root / "home").mkdir()
         copy = self.root / "data/opensu"
-        for name in (*COPIED, UMU):
+        # A Steam game runs in fumarole's prefix, and neither it nor an Epic game needs GOG's.
+        parts = [*COPIED]
+        if not self.steam_apps:
+            parts += PREFIXES
+        if not self.steam_apps and not self.epic_app:
+            parts += GOG
+        for name in parts:
             copy_tree(data / name, copy / name)
+        for part in (*(data / UMU).glob("umu*[!u]"), *(data / UMU).glob("steamrt*/*")):
+            if part.name != UMU_SCRATCH:
+                copy_tree(part, copy / UMU / part.relative_to(data / UMU))
         for name in LINKED:
             if (data / name).exists():
                 (copy / name).parent.mkdir(parents=True, exist_ok=True)
@@ -95,8 +118,9 @@ class CopiedHome:
         if self.added:
             self._add_program(copy)
         if fumarole := self._fumarole():
-            (copy / "gog-token.json").unlink(missing_ok=True)
             fumarole.make(self.steam_apps)
+        if legendary := self._legendary():
+            legendary.make(self.epic_app)
         settings = self.root / "config/opensu/settings.json"
         chosen = json.loads(settings.read_text())
         chosen.setdefault("integrations", {})["lan"] = False

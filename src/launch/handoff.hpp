@@ -17,6 +17,7 @@
 #include "launch_progress.hpp"
 #include "library/game.hpp"
 #include "process_launcher.hpp"
+#include "proton_wait.hpp"
 #include "shared_sessions.hpp"
 #include "steam_ask.hpp"
 #include "steam_gate.hpp"
@@ -67,7 +68,11 @@ class Handoff {
 
       private:
         friend class Handoff;
+        /// Whether the game has ended and only Proton waits on (`ProtonWait`).
+        [[nodiscard]] bool leftToProton();
+
         ProcessLauncher instance_;
+        ProtonWait protonWait_;
         std::atomic<bool> forced_{false};
         std::mutex wakeMutex_;
         /// Requested with `forced_`, for what a start waits on; under `wakeMutex_`, anew each

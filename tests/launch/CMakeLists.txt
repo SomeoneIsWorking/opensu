@@ -13,6 +13,10 @@ target_link_libraries(process_tree_test PRIVATE opensu::launch lucent::lucent Th
 add_test(NAME process_tree COMMAND process_tree_test)
 set_tests_properties(process_tree PROPERTIES TIMEOUT 60)
 
+add_executable(proton_wait_test proton_wait_test.cpp)
+target_link_libraries(proton_wait_test PRIVATE opensu::launch)
+add_test(NAME proton_wait COMMAND proton_wait_test)
+
 add_executable(command_test command_test.cpp)
 target_link_libraries(command_test PRIVATE opensu::launch lucent::lucent Threads::Threads)
 add_test(NAME command COMMAND command_test)

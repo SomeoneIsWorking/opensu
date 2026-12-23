@@ -540,6 +540,51 @@ void prefixesOfAnotherBuildNeedAnUpdate(const fs::path& dir) {
     expect(wine::prefixUpdates({steam}, choice).empty(), "no umu-run: no Proton build runs");
 }
 
+void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
+    const fs::path proton = dir / "data/wine/runners/GE-Proton11-19";
+    const fs::path wine = binary(proton / "files/bin/wine");
+    std::ofstream{proton / "proton"} << "";
+    const fs::path fixes = dir / "game-fixes.json";
+    std::ofstream{fixes} << R"({"egs": {"default": {"verbs": ["vcrun2022"]}},
+ "steam": {"357300": {"environment": {"SteamDeck": "0"}, "arguments": ["-dx11"]}}})";
+    const wine::Choice choice{.runner = wine,
+                              .found = {{.name = "GE-Proton11-19", .wine = wine, .proton = proton}},
+                              .dataDir = dir / "data",
+                              .umuRun = binary(dir / "umu/umu-run"),
+                              .fumarolePrefix = dir / "fumarole/prefix",
+                              .protonFixes = fixes};
+    const auto has = [](const std::vector<std::string>& in, const std::string& what) {
+        return std::ranges::find(in, what) != in.end();
+    };
+    Game valve = windowsGame(Source::Epic, "Fortnite");
+    expect(wine::prepare(valve, choice).refusal.empty() && valve.launch.shared &&
+               valve.launch.shared->once.empty(),
+           "a Proton build without protonfixes gets no fix");
+
+    fs::create_directories(proton / "protonfixes");
+    Game epic = windowsGame(Source::Epic, "Fortnite");
+    expect(wine::prepare(epic, choice).refusal.empty() && epic.launch.shared &&
+               has(epic.launch.shared->once, "STORE=egs") &&
+               has(epic.launch.shared->once, "GAMEID=umu-0") &&
+               has(epic.launch.shared->once, "PROTON_VERB=waitforexitandrun"),
+           "what every Epic game needs is put in the prefix through Proton, once");
+
+    Game steam = windowsGame(Source::Steam, "357300");
+    steam.fromFumarole = true;
+    steam.launch = LaunchSpec{.program = "fumarole", .args = {"launch", "357300"}};
+    const umu::Database database;
+    wine::Choice known = choice;
+    known.umu = &database;
+    const wine::Prepared prepared = wine::prepare(steam, known);
+    expect(has(prepared.environment, "SteamDeck=0") && has(prepared.environment, "PROTON_VERB=run"),
+           "a Steam game fumarole runs gets Steam's fix, and shares its prefix still");
+    expect(steam.launch.args.size() > 2 && steam.launch.args.back() == "-dx11" &&
+               steam.launch.args[steam.launch.args.size() - 2] == "--",
+           "with the game's own arguments after fumarole's");
+    expect(steam.launch.shared && steam.launch.shared->once.empty(),
+           "and nothing runs for a fix that leaves the prefix alone");
+}
+
 void ownBuildRunsAProtonPrefix(const fs::path& dir) {
     const fs::path build = dir / "data/wine/runners/wine-opensu-11-19-1";
     const fs::path own = binary(build / "bin/wine");
@@ -674,6 +719,7 @@ int main() try {
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");
     prefixesOfAnotherBuildNeedAnUpdate(scratch.path() / "updates");
     ownBuildRunsAProtonPrefix(scratch.path() / "own");
+    geProtonLaunchesGetTheirFixes(scratch.path() / "fixes");
     aSetupCutShortIsDoneAgain(scratch.path() / "setup");
     std::printf("wine: all checks passed\n");
     return 0;

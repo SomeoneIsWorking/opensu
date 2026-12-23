@@ -108,7 +108,7 @@ gitignored `docs/reference/`; they are not needed to build or run openSU.
 
 ## License
 
-openSU is MIT-licensed (`LICENSE`). Its typefaces, Cal Sans (`assets/CalSans-Regular.ttf`) and Atkinson Hyperlegible Mono (`assets/AtkinsonHyperlegibleMono-Bold.ttf`, for codes), are under the SIL Open Font License (`assets/CalSans-OFL.txt`, `assets/AtkinsonHyperlegibleMono-OFL.txt`). openSU is an independent
+openSU is MIT-licensed (`LICENSE`). Its typefaces, Cal Sans (`assets/CalSans-Regular.ttf`) and Atkinson Hyperlegible Mono (`assets/AtkinsonHyperlegibleMono-Bold.ttf`, for codes), are under the SIL Open Font License (`assets/CalSans-OFL.txt`, `assets/AtkinsonHyperlegibleMono-OFL.txt`). The per-game Wine fixes (`assets/game-fixes.json`) are data from umu-protonfixes, under the BSD 2-Clause License (`assets/game-fixes-LICENSE.txt`). openSU is an independent
 project, not affiliated with iiSU, and ships none of iiSU's code or assets; iiSU's art and sounds
 are read only from a copy of iiSU's release you place yourself
 ([console-art.md](docs/guide/console-art.md#iisus-art-and-sounds)).
