@@ -49,7 +49,15 @@ and openSU came back whole. Wrong there, and fixed since:
 - The dock named LB and RB, which a remote has not (`LastDevice::stepsTabs`); the tabs are in its list.
 - The Guide's panel and a page's ground ended at the title-safe margin instead of the screen's edge (gpu2d's `bled`).
 
-Left: in the Guide on a television Back's prompt says Close, though Back there leaves openSU.
+Walked again the same way with these fixed (0.7.2-579, 32-bit): the prompts stay OK and Back, OK held opens More on Home and
+in a console's folder, Search from it opens the on-screen keyboard and a key pressed there searches, the dock names no buttons, and the
+Guide's panel reaches the screen's edges.
+
+Left:
+
+- In the Guide on a television Back's prompt says Close, though Back there leaves openSU.
+- The on-screen keyboard names R3 for its settings, which a remote has not.
+- The dock and the on-screen keyboard reach into the bottom 5% that a television may cut off.
 
 ## Not reached with a remote
 
@@ -59,4 +67,4 @@ Left: in the Guide on a television Back's prompt says Close, though Back there l
 ## Check
 
 On a television, with `OPENSU_TELEVISION=1` and a remote's keys, or with `/input ... remote`: Choose artwork's prompts are OK, Back and Hold for more, and holding OK
-lists Match a different game and Connect SteamGridDB, each of which opens. The list was seen from the remote's Menu key, OK held not yet.
+lists Match a different game and Connect SteamGridDB, each of which opens.

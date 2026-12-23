@@ -25,5 +25,8 @@ OK on Close and Back both close it. A desktop start says it in a message box; a 
 only log it.
 
 Check, with a debuggable APK: `OPENSU_NO_VULKAN=1` in `files/environment` for the first page, `SDL_GPU_DRIVER=none`
-for the second. No device or emulator without Vulkan was at hand, so the loader listing none is seen only on the
-television, by the test app of `docs/plans/android-tv.md`.
+for the second. Seen so on the tablet on 2026-12-23 (0.7.2-579) with a remote's keys: both pages show, OK and Back each
+close them, and the next start shows them again.
+
+Left: no device or emulator without Vulkan was at hand. The tablet declares Vulkan, so `findsVulkanDevice` has not run on any
+device, and the desktop's message box has not been seen.
