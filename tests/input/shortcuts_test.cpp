@@ -428,7 +428,7 @@ void triggersAreTheBoundChords() {
     Shortcuts s;
     const ChordSet set{s};
     const opensu::gamepad::ChordTriggers shipped = set.triggers();
-    expect(shipped.holdDelay == holdDelay && shipped.chords.size() == 6 &&
+    expect(shipped.holdDelay == holdDelay && shipped.chords.size() == 7 &&
                shipped.chords.contains(PadChord{Button::Guide, Button::A}),
            "the gate is given every bound chord and the hold delay");
     s.removeChord(Action::VolumeUp, PadChord{Button::Guide, Button::Up});
