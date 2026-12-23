@@ -29,6 +29,8 @@ RetroAchievements.
 3. The notice while playing, from the values changing.
 4. RetroAchievements for ROMs the runner plays: rcheevos (MIT) in `opensu-retro`, with the player's own account.
 5. Other stores that give achievements to the player's sign-in (GOG, Epic).
+6. A RetroAchievements web API key as another way in, for everything it can do (asked 2026-12-23, Fedora): a ROM's
+   achievements and the player's progress shown before the game is ever played in openSU.
 
 ### RetroAchievements (phase 4)
 
