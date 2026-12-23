@@ -250,7 +250,7 @@ void Hud::drawClockBar(Canvas& canvas) const {
         const DockLayout dock = dockLayout();
         const float gap = clockDockGapDp * dp_;
         const float timeSize = clockTimeDp * dp_;
-        const float centre = dock.bar.centreY();
+        const float centre = dock.bar.centreY() - safe_.bottom;
         text_.drawCentred(canvas, clock_,
                           Point{dock.leftBadge.x - gap - text_.measure(clock_, timeSize), centre},
                           timeSize, ink);

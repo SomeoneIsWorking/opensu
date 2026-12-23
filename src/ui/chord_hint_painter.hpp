@@ -8,6 +8,7 @@
 #include "gpu2d/ui/typesetter.hpp"
 #include "paint.hpp"
 #include "panel_fade.hpp"
+#include "panel_inks.hpp"
 
 namespace opensu::ui {
 
@@ -17,6 +18,10 @@ class ChordHintPainter {
         : text_{text}, glyphs_{prompts, text} {
     }
 
+    /// Draws in the interface theme's `palette`; the default palette's until set.
+    void setPalette(const theme::Palette& palette) noexcept {
+        inks_ = panelInksOf(palette);
+    }
     /// Draws `hint` centred in a frame of `size` at `dp` pixels per dp.
     void paint(Canvas& canvas, const ChordHint& hint, Point size, float dp,
                const PanelLook& look) const;
@@ -24,6 +29,7 @@ class ChordHintPainter {
   private:
     gpu2d::ui::Typesetter& text_;
     ButtonGlyphPainter glyphs_;
+    PanelInks inks_{panelInksOf(theme::Palette{})};
 };
 
 } // namespace opensu::ui

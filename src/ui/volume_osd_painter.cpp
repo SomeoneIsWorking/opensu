@@ -62,15 +62,16 @@ void VolumeOsdPainter::paint(Canvas& canvas, const VolumeLevel& level, Point siz
     const Rect pill{rest.centreX() - width * 0.5f, rest.centreY() - height * 0.5f, width, height};
     // Solid, so the page behind never shows through the bar and the number.
     const RoundRect shape{pill, pill.height * 0.5f};
-    fillRoundRect(canvas, shape, [alpha = look.alpha](Point, float) {
-        return withAlpha(Colour{0xF7, 0xF6, 0xFA, 255}, alpha);
+    fillRoundRect(canvas, shape, [panel = withAlpha(inks_.panel, look.alpha)](Point, float) {
+        return panel;
     });
-    fillBand(canvas, shape, shape.grown(-1.5f * dp), [alpha = look.alpha](Point, float) {
-        return withAlpha(palette::off, alpha);
-    });
+    fillBand(canvas, shape, shape.grown(-1.5f * dp),
+             [rim = withAlpha(inks_.rim, look.alpha)](Point, float) {
+                 return rim;
+             });
 
     const float unit = dp * look.scale;
-    const Colour ink = withAlpha(palette::ink, look.alpha);
+    const Colour ink = withAlpha(inks_.ink, look.alpha);
     const float icon = iconDp * unit;
     const float left = pill.x + paddingDp * unit;
     const int waves = level.muted || level.percent == 0 ? 0 : (level.percent < 50 ? 1 : 2);
@@ -81,17 +82,17 @@ void VolumeOsdPainter::paint(Canvas& canvas, const VolumeLevel& level, Point siz
     const float trackRight = pill.right() - paddingDp * unit - percentRoomDp * unit;
     const float radius = barDp * unit * 0.5f;
     const Rect bar{trackLeft, pill.centreY() - radius, trackRight - trackLeft, radius * 2.0f};
-    const Colour track = withAlpha(palette::off, look.alpha);
+    const Colour track = withAlpha(inks_.rim, look.alpha);
     fillRoundRect(canvas, RoundRect{bar, radius}, [track](Point, float) {
         return track;
     });
     const float shown = level.muted ? 0.0f : static_cast<float>(level.percent) / 100.0f;
     if (shown > 0.0f) {
         fillRoundRect(canvas, RoundRect{Rect{bar.x, bar.y, bar.width * shown, bar.height}, radius},
-                      [&bar, alpha = look.alpha](Point point, float) {
-                          return withAlpha(mix(palette::fillStart, palette::fillEnd,
-                                               (point.x - bar.x) / bar.width),
-                                           alpha);
+                      [this, &bar, alpha = look.alpha](Point point, float) {
+                          return withAlpha(
+                              mix(inks_.fillStart, inks_.fillEnd, (point.x - bar.x) / bar.width),
+                              alpha);
                       });
     }
     const float percentSize = percentSp * unit;

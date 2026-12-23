@@ -135,6 +135,9 @@ void Shell::recolour() {
     home().recolour(tinted_.palette);
     hud_.recolour(tinted_.palette);
     keyboardChrome_.setPalette(tinted_.palette);
+    mappingChrome_.setPalette(tinted_.palette);
+    volumeOsdPainter_.setPalette(tinted_.palette);
+    chordHintPainter_.setPalette(tinted_.palette);
 }
 
 void Shell::tint() {

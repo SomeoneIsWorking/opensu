@@ -16,12 +16,6 @@ namespace opensu::ui {
 namespace {
 
 constexpr Colour scrim{0, 0, 0, 115};
-constexpr Colour cardFill{0xF8, 0xF8, 0xFB, 255};
-constexpr Colour chipFill{0xFF, 0xFF, 0xFF, 255};
-constexpr Colour outlineInk = palette::control;
-constexpr Colour accent = palette::control;
-constexpr Colour accentWash = palette::chosen;
-constexpr Colour tileFill{0xF1, 0xF0, 0xF5, 255};
 constexpr Colour shadow{0, 0, 0, 50};
 constexpr float silhouetteShade = 0.12f;
 constexpr float listeningVeil = 0.8f;
@@ -73,9 +67,9 @@ void paintArrow(Canvas& canvas, float x, float centreY, float length, float unit
 }
 
 /// The outline drawn round a focused box.
-void paintFocus(Canvas& canvas, const RoundRect& box, float unit, float alpha) {
-    fillBand(canvas, box, box.grown(-outlineDp * unit), [alpha](Point, float) {
-        return withAlpha(outlineInk, alpha);
+void paintFocus(Canvas& canvas, const RoundRect& box, float unit, Colour outline) {
+    fillBand(canvas, box, box.grown(-outlineDp * unit), [outline](Point, float) {
+        return outline;
     });
 }
 
@@ -119,17 +113,17 @@ void MappingPagePainter::paint(Canvas& canvas, const MappingPage& page, Point si
         canvas.fillRect(screen, withAlpha(scrim, look.alpha));
     }
     const PanelScope scope{canvas, Point{layout.card.centreX(), layout.card.centreY()}, look.scale};
-    fillShape(canvas, RoundRect{layout.card, layout.radius}, cardFill, look.alpha);
+    fillShape(canvas, RoundRect{layout.card, layout.radius}, inks_.panel, look.alpha);
 
     const float unit = layout.unit;
     const float title = titleSp * unit;
     text_.drawCentred(canvas, gpu2d::ui::fitted(text_, page.title(), layout.title.width, title),
                       Point{layout.title.x, layout.title.centreY()}, title,
-                      withAlpha(palette::ink, look.alpha));
+                      withAlpha(inks_.ink, look.alpha));
     const float note = noteSp * unit;
     text_.drawCentred(canvas, gpu2d::ui::fitted(text_, page.noteShown(), layout.note.width, note),
                       Point{layout.note.x, layout.note.centreY()}, note,
-                      withAlpha(palette::inkSoft, look.alpha));
+                      withAlpha(inks_.inkSoft, look.alpha));
 
     paintBoard(canvas, page, layout, look.alpha);
     paintStrip(canvas, page, layout, look.alpha);
@@ -156,7 +150,7 @@ void MappingPagePainter::paintBoard(Canvas& canvas, const MappingPage& page,
         canvas.image(drawing->view(), wholeOf(*drawing),
                      gpu2d::Rect{layout.drawing.x, layout.drawing.y, layout.drawing.width,
                                  layout.drawing.height},
-                     withAlpha(palette::ink, alpha * silhouetteShade));
+                     withAlpha(inks_.ink, alpha * silhouetteShade));
     }
 
     const bool board = page.mode() == MappingMode::Board;
@@ -169,19 +163,20 @@ void MappingPagePainter::paintBoard(Canvas& canvas, const MappingPage& page,
         const MappingItem& item = page.items()[i];
         const bool focused = i == page.focus() && page.mode() != MappingMode::Listening;
         const RoundRect chip{slot.chip, chipRadiusDp * unit};
-        fillShape(canvas, chip, chipFill, alpha);
+        fillShape(canvas, chip, inks_.raised, alpha);
         paintGlyphRun(canvas, item.glyphs,
                       slot.chip.centreX() - glyphRunWidth(item.glyphs, glyph) * 0.5f,
-                      slot.chip.centreY(), glyph, withAlpha(outlineInk, alpha));
+                      slot.chip.centreY(), glyph, withAlpha(inks_.accent, alpha));
         const Rect callout = paintCallout(canvas, item, slot, unit, alpha);
         if (focused && board) {
             // One ring round the chip and what it sends.
             const float pad = calloutPadDp * unit;
             const Rect ring = RoundRect{slot.chip, 0.0f}.grown(pad).rect.united(
                 RoundRect{callout, 0.0f}.grown(pad).rect);
-            paintFocus(canvas, RoundRect{ring, chip.radius + pad}, unit, alpha);
+            paintFocus(canvas, RoundRect{ring, chip.radius + pad}, unit,
+                       withAlpha(inks_.accent, alpha));
         } else if (focused) {
-            paintFocus(canvas, chip, unit, alpha);
+            paintFocus(canvas, chip, unit, withAlpha(inks_.accent, alpha));
         }
     }
 }
@@ -204,9 +199,9 @@ Rect MappingPagePainter::paintCallout(Canvas& canvas, const MappingItem& item,
     const float centreY = slot.callout.centreY();
     // The accent for what the level edited sets, ink for what it inherits, dim for a button
     // sending itself.
-    const Colour ink = item.own       ? withAlpha(accent, alpha)
-                       : item.changed ? withAlpha(palette::ink, alpha)
-                                      : withAlpha(palette::inkSoft, alpha * 0.75f);
+    const Colour ink = item.own       ? withAlpha(inks_.accent, alpha)
+                       : item.changed ? withAlpha(inks_.ink, alpha)
+                                      : withAlpha(inks_.inkSoft, alpha * 0.75f);
     if (showGlyphs) {
         paintGlyphRun(canvas, item.valueGlyphs, x, centreY, glyph, ink);
     } else {
@@ -228,7 +223,8 @@ void MappingPagePainter::paintStrip(Canvas& canvas, const MappingPage& page,
         if (item.trailing) {
             paintStripChip(canvas, item, slot.chip, unit, alpha);
             if (focused) {
-                paintFocus(canvas, RoundRect{slot.chip, stripRadiusDp * unit}, unit, alpha);
+                paintFocus(canvas, RoundRect{slot.chip, stripRadiusDp * unit}, unit,
+                           withAlpha(inks_.accent, alpha));
             }
             continue;
         }
@@ -239,18 +235,19 @@ void MappingPagePainter::paintStrip(Canvas& canvas, const MappingPage& page,
         const ScopedClip clip{canvas, layout.chordWindow};
         paintStripChip(canvas, item, slot.chip, unit, alpha);
         if (focused) {
-            paintFocus(canvas, RoundRect{slot.chip, stripRadiusDp * unit}, unit, alpha);
+            paintFocus(canvas, RoundRect{slot.chip, stripRadiusDp * unit}, unit,
+                       withAlpha(inks_.accent, alpha));
         }
     }
 }
 
 void MappingPagePainter::paintStripChip(Canvas& canvas, const MappingItem& item, const Rect& chip,
                                         float unit, float alpha) const {
-    fillShape(canvas, RoundRect{chip, stripRadiusDp * unit}, chipFill, alpha);
+    fillShape(canvas, RoundRect{chip, stripRadiusDp * unit}, inks_.raised, alpha);
     const float size = stripSp * unit;
     const float inset = stripInsetDp * unit;
     const float centreY = chip.centreY();
-    const Colour ink = withAlpha(palette::ink, alpha);
+    const Colour ink = withAlpha(inks_.ink, alpha);
     if (item.glyphs.empty()) {
         // Add chord, Steam Input with its setting, Reset.
         const std::string label = item.value.empty() ? item.label : item.label + " · ";
@@ -261,7 +258,7 @@ void MappingPagePainter::paintStripChip(Canvas& canvas, const MappingItem& item,
         text_.drawCentred(canvas, gpu2d::ui::fitted(text_, label, room, size), Point{x, centreY},
                           size, ink);
         text_.drawCentred(canvas, value, Point{x + labelWidth, centreY}, size,
-                          withAlpha(palette::inkSoft, alpha));
+                          withAlpha(inks_.inkSoft, alpha));
         return;
     }
     paintBinding(canvas, item, chip.x + inset, centreY, chip.right() - inset, unit, alpha);
@@ -271,20 +268,19 @@ void MappingPagePainter::paintBinding(Canvas& canvas, const MappingItem& item, f
                                       float centreY, float right, float unit, float alpha) const {
     const float size = stripSp * unit;
     const float glyph = glyphDp * unit;
-    const Colour ink = withAlpha(palette::ink, alpha);
+    const Colour ink = withAlpha(inks_.ink, alpha);
     x = paintGlyphRun(canvas,
                       std::span{item.glyphs}.first(std::min<std::size_t>(item.glyphs.size(), 1)), x,
                       centreY, glyph, ink);
     if (item.glyphs.size() > 1) {
-        text_.drawCentred(canvas, " + ", Point{x, centreY}, size,
-                          withAlpha(palette::inkSoft, alpha));
+        text_.drawCentred(canvas, " + ", Point{x, centreY}, size, withAlpha(inks_.inkSoft, alpha));
         x += text_.measure(" + ", size);
         x = paintGlyphRun(canvas, std::span{item.glyphs}.subspan(1), x, centreY, glyph, ink);
     }
     x += arrowGapDp * unit;
-    paintArrow(canvas, x, centreY, arrowDp * unit, unit, withAlpha(palette::inkSoft, alpha));
+    paintArrow(canvas, x, centreY, arrowDp * unit, unit, withAlpha(inks_.inkSoft, alpha));
     x += (arrowDp + arrowGapDp) * unit;
-    const Colour sends = withAlpha(item.own ? accent : palette::ink, alpha);
+    const Colour sends = withAlpha(item.own ? inks_.accent : inks_.ink, alpha);
     if (item.changed && !item.valueGlyphs.empty()) {
         paintGlyphRun(canvas, item.valueGlyphs, x, centreY, glyph * 0.9f, sends);
     } else {
@@ -295,7 +291,7 @@ void MappingPagePainter::paintBinding(Canvas& canvas, const MappingItem& item, f
 
 void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
                                     const MappingPanel& panel, float unit, float alpha) const {
-    fillShape(canvas, RoundRect{panel.box, popoverRadiusDp * unit}, tileFill, alpha);
+    fillShape(canvas, RoundRect{panel.box, popoverRadiusDp * unit}, inks_.sunk, alpha);
     const float header = headerSp * unit;
     const float small = noteSp * unit;
     const MappingItem* button = page.focused();
@@ -304,16 +300,15 @@ void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
         text_.drawCentred(
             canvas,
             gpu2d::ui::fitted(text_, "A button's bindings show here", panel.header.width, small),
-            Point{panel.header.x, panel.header.centreY()}, small,
-            withAlpha(palette::inkSoft, alpha));
+            Point{panel.header.x, panel.header.centreY()}, small, withAlpha(inks_.inkSoft, alpha));
         return;
     }
     const float x = paintGlyphRun(canvas, button->glyphs, panel.header.x, panel.header.centreY(),
-                                  glyphDp * unit, withAlpha(outlineInk, alpha)) +
+                                  glyphDp * unit, withAlpha(inks_.accent, alpha)) +
                     glyphGapDp * 2.0f * unit;
     text_.drawCentred(canvas,
                       gpu2d::ui::fitted(text_, button->label, panel.header.right() - x, header),
-                      Point{x, panel.header.centreY()}, header, withAlpha(palette::ink, alpha));
+                      Point{x, panel.header.centreY()}, header, withAlpha(inks_.ink, alpha));
 
     const ScopedClip clip{canvas, panel.body};
     const float inset = rowInsetDp * unit;
@@ -324,28 +319,27 @@ void MappingPagePainter::paintPanel(Canvas& canvas, const MappingPage& page,
             // A level's name over its rows.
             text_.drawCentred(canvas, gpu2d::ui::fitted(text_, item.label, row.width, small),
                               Point{row.x + inset * 0.5f, row.y + row.height * 0.62f}, small,
-                              withAlpha(palette::inkSoft, alpha));
+                              withAlpha(inks_.inkSoft, alpha));
             continue;
         }
         const RoundRect shape{row, tileRadiusDp * unit};
-        fillShape(canvas, shape, chipFill, alpha);
+        fillShape(canvas, shape, inks_.raised, alpha);
         if (item.glyphs.empty()) {
             const std::string says =
                 item.value.empty() ? item.label : item.label + " · " + item.value;
             text_.drawCentred(
                 canvas, gpu2d::ui::fitted(text_, says, row.width - 2.0f * inset, stripSp * unit),
-                Point{row.x + inset, row.centreY()}, stripSp * unit,
-                withAlpha(palette::ink, alpha));
+                Point{row.x + inset, row.centreY()}, stripSp * unit, withAlpha(inks_.ink, alpha));
         } else {
             paintBinding(canvas, item, row.x + inset, row.y + row.height * rowLineDp,
                          row.right() - inset, unit, alpha);
             text_.drawCentred(
                 canvas, gpu2d::ui::fitted(text_, item.origin, row.width - 2.0f * inset, small),
                 Point{row.x + inset, row.y + row.height * (1.0f - rowLineDp)}, small,
-                withAlpha(item.own ? accent : palette::inkSoft, alpha));
+                withAlpha(item.own ? inks_.accent : inks_.inkSoft, alpha));
         }
         if (page.mode() == MappingMode::Panel && i == page.panelFocus()) {
-            paintFocus(canvas, shape, unit, alpha);
+            paintFocus(canvas, shape, unit, withAlpha(inks_.accent, alpha));
         }
     }
 }
@@ -360,14 +354,15 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     fillSoft(canvas, below.grown(2.0f * unit), 8.0f * unit, [alpha](Point, float) {
         return withAlpha(shadow, alpha);
     });
-    fillShape(canvas, box, chipFill, alpha);
-    fillBand(canvas, box, box.grown(-1.0f * unit), [alpha](Point, float) {
-        return withAlpha(palette::off, alpha);
-    });
+    fillShape(canvas, box, inks_.raised, alpha);
+    fillBand(canvas, box, box.grown(-1.0f * unit),
+             [rim = withAlpha(inks_.rim, alpha)](Point, float) {
+                 return rim;
+             });
 
     // The header: what is being changed, and an arrow to the tiles.
     const MappingPick& pick = page.picker();
-    const Colour ink = withAlpha(palette::ink, alpha);
+    const Colour ink = withAlpha(inks_.ink, alpha);
     const float heading = headerSp * unit;
     const float glyph = glyphDp * unit;
     const float centreY = popover.header.centreY();
@@ -383,7 +378,7 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
         for (std::size_t i = 0; i < pick.glyphs.size(); ++i) {
             if (i > 0) {
                 text_.drawCentred(canvas, " + ", Point{x, centreY}, heading,
-                                  withAlpha(palette::inkSoft, alpha));
+                                  withAlpha(inks_.inkSoft, alpha));
                 x += text_.measure(" + ", heading);
             }
             x = paintGlyphRun(canvas, std::span{pick.glyphs}.subspan(i, 1), x, centreY, glyph, ink);
@@ -391,7 +386,7 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
         if (!pick.label.empty()) {
             const std::string named = "  " + pick.label;
             text_.drawCentred(canvas, named, Point{x, centreY}, heading,
-                              withAlpha(palette::inkSoft, alpha));
+                              withAlpha(inks_.inkSoft, alpha));
         }
     }
 
@@ -400,7 +395,7 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
     const gpu2d::Rect thumb = gpu2d::ui::scrollThumb(onCanvas(popover.track), popover.scroll,
                                                      gpu2d::ui::scrollBarMinDp * unit);
     if (thumb.width > 0.0f && thumb.height > 0.0f) {
-        canvas.fillRoundRect(thumb, thumb.width * 0.5f, withAlpha(outlineInk, alpha * 0.6f));
+        canvas.fillRoundRect(thumb, thumb.width * 0.5f, withAlpha(inks_.accent, alpha * 0.6f));
     }
 
     const ScopedClip clip{canvas, popover.body};
@@ -414,8 +409,8 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
         const MappingChoice& choice = pick.choices[i];
         const bool current = pick.inForce && i == pick.current;
         const RoundRect shape{tile, tileRadiusDp * unit};
-        fillShape(canvas, shape, current ? accentWash : tileFill, alpha);
-        const Colour tint = withAlpha(current ? accent : outlineInk, alpha);
+        fillShape(canvas, shape, current ? inks_.chosen : inks_.sunk, alpha);
+        const Colour tint = withAlpha(inks_.accent, alpha);
         if (choice.glyphs.empty()) {
             const std::string text =
                 gpu2d::ui::fitted(text_, choice.label, tile.width - 2.0f * inset, label);
@@ -429,7 +424,7 @@ void MappingPagePainter::paintPopover(Canvas& canvas, const MappingPage& page,
                           tile.centreY(), glyph, tint);
         }
         if (i == page.choice()) {
-            paintFocus(canvas, shape, unit, alpha);
+            paintFocus(canvas, shape, unit, withAlpha(inks_.accent, alpha));
         }
     }
 }
@@ -444,7 +439,7 @@ void MappingPagePainter::paintTabs(Canvas& canvas, const MappingPage& page,
         const bool chosen = i == page.tab();
         // As the toolkit's side tabs: the chosen one filled, with the accent bar at its left.
         const RoundRect shape{box, tileRadiusDp * unit};
-        fillShape(canvas, shape, chosen ? accentWash : tileFill, alpha);
+        fillShape(canvas, shape, chosen ? inks_.chosen : inks_.sunk, alpha);
         if (chosen) {
             const float bar = tabBarDp * unit;
             const float height = box.height * 0.4f;
@@ -452,12 +447,12 @@ void MappingPagePainter::paintTabs(Canvas& canvas, const MappingPage& page,
                       RoundRect{Rect{box.x + tabBarInsetDp * unit, box.centreY() - height * 0.5f,
                                      bar, height},
                                 bar * 0.5f},
-                      accent, alpha);
+                      inks_.accent, alpha);
         }
         const std::string words =
             gpu2d::ui::fitted(text_, pick.tabs[i], box.width - 1.5f * inset, size);
         text_.drawCentred(canvas, words, Point{box.x + inset, box.centreY()}, size,
-                          withAlpha(chosen ? palette::ink : palette::inkSoft, alpha));
+                          withAlpha(chosen ? inks_.ink : inks_.inkSoft, alpha));
     }
 }
 
@@ -466,7 +461,7 @@ void MappingPagePainter::paintListening(Canvas& canvas, const MappingPage& page,
     const float unit = layout.unit;
     const Rect dimmed{layout.board.x, layout.board.y, layout.board.width,
                       layout.chordWindow.bottom() - layout.board.y};
-    canvas.fillRect(onCanvas(dimmed), withAlpha(cardFill, alpha * listeningVeil));
+    canvas.fillRect(onCanvas(dimmed), withAlpha(inks_.panel, alpha * listeningVeil));
 
     const float size = promptSp * unit;
     const float hint = noteSp * unit;
@@ -480,18 +475,19 @@ void MappingPagePainter::paintListening(Canvas& canvas, const MappingPage& page,
     const Rect panel{dimmed.centreX() - width * 0.5f, dimmed.centreY() - height * 0.5f, width,
                      height};
     const RoundRect shape{panel, popoverRadiusDp * unit};
-    fillShape(canvas, shape, chipFill, alpha);
-    fillBand(canvas, shape, shape.grown(-1.0f * unit), [alpha](Point, float) {
-        return withAlpha(palette::off, alpha);
-    });
+    fillShape(canvas, shape, inks_.raised, alpha);
+    fillBand(canvas, shape, shape.grown(-1.0f * unit),
+             [rim = withAlpha(inks_.rim, alpha)](Point, float) {
+                 return rim;
+             });
     const float first = panel.y + pad * 0.5f + promptLineDp * unit * 0.5f;
     text_.drawCentred(canvas, page.prompt(),
                       Point{panel.centreX() - text_.measure(page.prompt(), size) * 0.5f, first},
-                      size, withAlpha(palette::ink, alpha));
+                      size, withAlpha(inks_.ink, alpha));
     const float second = first + promptLineDp * unit;
     const float x = paintGlyphRun(canvas, cancelKey, panel.centreX() - hintWidth * 0.5f, second,
-                                  glyph, withAlpha(outlineInk, alpha));
-    text_.drawCentred(canvas, cancels, Point{x, second}, hint, withAlpha(palette::inkSoft, alpha));
+                                  glyph, withAlpha(inks_.accent, alpha));
+    text_.drawCentred(canvas, cancels, Point{x, second}, hint, withAlpha(inks_.inkSoft, alpha));
 }
 
 void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
@@ -516,7 +512,7 @@ void MappingPagePainter::paintHints(Canvas& canvas, const MappingPage& page,
     }
     paintHintRow(canvas, glyphs_, text_, hints,
                  Point{layout.card.centreX(), layout.hints.centreY()}, layout.unit,
-                 withAlpha(outlineInk, alpha));
+                 withAlpha(inks_.accent, alpha));
 }
 
 } // namespace opensu::ui

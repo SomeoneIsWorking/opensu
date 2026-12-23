@@ -1,7 +1,7 @@
 ---
 id: 446
 title: The mapping card, the chord list and the volume display stay white in a dark theme
-status: open
+status: resolved
 symptom: opening Controller mapping in Channels Dark puts a white card over the dark page
 state_items: []
 tags: [ui, theme]
@@ -23,3 +23,8 @@ violet glyphs while everything else is dark in the theme's blue.
 
 The three draw in `ui::PanelInks`, made from the theme's palette, which `Shell::recolour` hands them as it does the
 keyboard. The fixed palette is gone.
+
+## Shown (2026-12-23)
+
+A hidden run in Channels Dark: the Global chords card and its picker are dark, with the theme's blue
+on the glyphs and the chosen tile. The chord list and the volume display draw from the same inks.

@@ -47,15 +47,16 @@ void ChordHintPainter::paint(Canvas& canvas, const ChordHint& hint, Point size, 
 
     // Solid, as the volume display, so a busy game behind never muddies the list.
     const RoundRect shape{panel, cornerDp * unit};
-    fillRoundRect(canvas, shape, [alpha = look.alpha](Point, float) {
-        return withAlpha(Colour{0xF7, 0xF6, 0xFA, 255}, alpha);
+    fillRoundRect(canvas, shape, [fill = withAlpha(inks_.panel, look.alpha)](Point, float) {
+        return fill;
     });
-    fillBand(canvas, shape, shape.grown(-1.5f * dp), [alpha = look.alpha](Point, float) {
-        return withAlpha(palette::off, alpha);
-    });
+    fillBand(canvas, shape, shape.grown(-1.5f * dp),
+             [rim = withAlpha(inks_.rim, look.alpha)](Point, float) {
+                 return rim;
+             });
 
-    const Colour ink = withAlpha(palette::ink, look.alpha);
-    const Colour soft = withAlpha(palette::inkSoft, look.alpha);
+    const Colour ink = withAlpha(inks_.ink, look.alpha);
+    const Colour soft = withAlpha(inks_.inkSoft, look.alpha);
     const float glyphX = panel.x + padding + column * 0.5f;
     const float textX = panel.x + padding + column + gap;
     float centreY = panel.y + padding + glyph * 0.5f;
@@ -65,7 +66,7 @@ void ChordHintPainter::paint(Canvas& canvas, const ChordHint& hint, Point size, 
     centreY += glyph * 0.5f + ruleGapDp * unit;
     canvas.fillRect(
         gpu2d::Rect{panel.x + padding, centreY, panel.width - 2.0f * padding, ruleDp * unit},
-        withAlpha(palette::off, look.alpha));
+        withAlpha(inks_.rim, look.alpha));
     centreY += ruleGapDp * unit + rowDp * unit * 0.5f;
     for (const ChordHintRow& row : hint.rows()) {
         glyphs_.paint(canvas, row.glyph, Point{glyphX, centreY}, glyph, ink);

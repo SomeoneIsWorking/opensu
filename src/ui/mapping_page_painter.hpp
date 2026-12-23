@@ -1,10 +1,11 @@
-// mapping_page_painter — draws the button mapping editor in the context menu's look: a white card
-// over the dimmed screen with the title and note on top, the pad's faint drawing (`padDrawing`)
-// with a chip per pad button and what it sends beside it (dim when it sends itself, in the accent
-// when changed), the strip of chords and settings under it, the focused button's bindings panel
-// right of them, the picker popover of tiles in its tabs with the scroll bar beside them, the
-// listening prompt over the dimmed board, and the button hints along the foot. The card's buttons
-// draw as the pad's glyphs whatever device was used last; only the hints follow it.
+// mapping_page_painter — draws the button mapping editor in the context menu's look: a card in
+// the theme's colours over the dimmed screen with the title and note on top, the pad's faint
+// drawing (`padDrawing`) with a chip per pad button and what it sends beside it (dim when it sends
+// itself, in the accent when changed), the strip of chords and settings under it, the focused
+// button's bindings panel right of them, the picker popover of tiles in its tabs with the scroll
+// bar beside them, the listening prompt over the dimmed board, and the button hints along the foot.
+// The card's buttons draw as the pad's glyphs whatever device was used last; only the hints follow
+// it.
 #pragma once
 
 #include <span>
@@ -16,6 +17,8 @@
 #include "panel_fade.hpp"
 #include "vector_icon.hpp"
 
+#include "panel_inks.hpp"
+
 namespace opensu::ui {
 
 class MappingPagePainter {
@@ -25,6 +28,10 @@ class MappingPagePainter {
         : text_{text}, icons_{icons}, glyphs_{prompts, text}, padGlyphs_{prompts, text, true} {
     }
 
+    /// Draws in `palette`'s colours from now on; the default palette's until set.
+    void setPalette(const theme::Palette& palette) noexcept {
+        inks_ = panelInksOf(palette);
+    }
     /// Draws `page` into a frame of `size` at `dp` pixels per dp, as faded and scaled by `look`.
     void paint(Canvas& canvas, const MappingPage& page, Point size, float dp,
                const PanelLook& look) const;
@@ -73,6 +80,7 @@ class MappingPagePainter {
     ButtonGlyphPainter glyphs_;
     /// The card's pad buttons, always the pad's: what the layout sizes chips and tiles for.
     ButtonGlyphPainter padGlyphs_;
+    PanelInks inks_{panelInksOf(theme::Palette{})};
 };
 
 } // namespace opensu::ui

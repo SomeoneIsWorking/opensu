@@ -76,3 +76,11 @@ hand, the on-screen keyboard names no R3 for a remote, and the dock and the keyb
 title-safe margin.
 
 Left: those three seen in one run with `OPENSU_TELEVISION=1`.
+
+## The clock beside the dock (2026-12-23)
+
+A run with `OPENSU_TELEVISION=1` shows the three. It also showed the clock and date below the raised
+dock: `Hud::drawClockBar` centred them on the dock's place without the margin. They stand with the
+dock now.
+
+Left: the clock beside the dock in a television run.

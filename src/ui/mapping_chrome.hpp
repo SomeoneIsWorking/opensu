@@ -22,6 +22,10 @@ class MappingChrome final : public gpu2d::ui::Screen {
         : Screen{"mapping", "Mapping"}, page_{page}, painter_{prompts, text, icons} {
     }
 
+    /// Draws in the interface theme's `palette`.
+    void setPalette(const theme::Palette& palette) noexcept {
+        painter_.setPalette(palette);
+    }
     /// Before the navigator lays it out; follows the editor opening and closing.
     void setFrame(const ChromeFrame& frame) noexcept {
         frame_ = frame;
