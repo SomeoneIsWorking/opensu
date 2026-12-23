@@ -1,7 +1,7 @@
 ---
 id: 275
 title: Play during the Wine runner's download says no runner is installed
-status: open
+status: resolved
 created: 2026-12-09
 updated: 2026-12-23
 ---
@@ -25,9 +25,9 @@ error.
 picked runner that is gone), and `ShellApp::startLaunch` turns that refusal, while
 `WineRunners::runnerDownload` has a GE-Proton build downloading or unpacking, into a notice ("<game>
 needs GE-Proton …, which is downloading; it can start once that is in") and the Downloads page,
-which lists that download's progress. Tested in `wine_test`; not yet seen in the product, since it
-needs a machine with no runner while one downloads.
+which lists that download's progress. Tested in `wine_test`.
 
-2026-12-23: a hidden run downloads no runner (`WineRunners` is read only there), so it cannot show this. Left
-to show, on a machine where openSU has no runner yet: press Play on a Windows game while Downloads lists
-GE-Proton; the notice names it and Downloads opens.
+Shown 2026-12-23 (Fedora, 0.7.2-623) in an openSU with an empty home and no Wine within reach: while its first
+GE-Proton was coming in, Play on Nuclear Throne (Epic) opened Downloads on "GE-Proton 11-19, Downloading, 3%, 20.4 MB
+of 599.0 MB" with the notice "Nuclear Throne needs GE-Proton 11-19, which is still downloading. It can start once
+that's done."
