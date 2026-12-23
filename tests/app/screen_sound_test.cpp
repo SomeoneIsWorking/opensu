@@ -74,7 +74,7 @@ struct Rig {
                 told = true;
             });
         while (!told) {
-            sound.poll(clock);
+            sound.poll(clock, true);
         }
     }
 
@@ -160,7 +160,7 @@ void noScreenNoChoice() {
     // The second read starts once the first was taken.
     while (reads < 2) {
         rig.clock += app::ScreenSound::interval;
-        sound.poll(rig.clock);
+        sound.poll(rig.clock, true);
     }
     expect(!sound.reading() && sound.deviceName().empty() && sound.summary().empty(),
            "with no screen the system default plays");
@@ -177,12 +177,47 @@ void noScreenNoChoice() {
            "a screen without an identity cannot keep a choice");
 }
 
+void aSwappedOrLitScreenIsReadSooner() {
+    Rig rig{"sooner"};
+    std::atomic<int> reads{0};
+    app::ScreenSound sound{rig.runner(), rig.preferences, [&reads] {
+                               ++reads;
+                               return std::optional<display::DrmScreen>{};
+                           }};
+    const auto readsNext = [&](std::chrono::seconds later) {
+        rig.clock += later;
+        for (const int before = reads; reads == before;) {
+            sound.poll(rig.clock, true);
+        }
+    };
+    const auto staysUnread = [&](std::chrono::seconds later, bool lit) {
+        const int before = reads;
+        rig.clock += later;
+        for (int pass = 0; pass < 1000; ++pass) {
+            sound.poll(rig.clock, lit);
+        }
+        return reads == before;
+    };
+    readsNext(app::ScreenSound::interval);
+    expect(staysUnread(app::ScreenSound::settlingInterval, true), "a screen left alone waits");
+    sound.screenSwapped(rig.clock);
+    for (int second = 0; second < 5; ++second) {
+        readsNext(app::ScreenSound::settlingInterval);
+    }
+    readsNext(app::ScreenSound::settling);
+    expect(staysUnread(app::ScreenSound::settlingInterval, true), "a settled one waits again");
+    expect(staysUnread(app::ScreenSound::settlingInterval, false), "a dark one waits too");
+    readsNext(app::ScreenSound::settlingInterval);
+    expect(reads >= 8, "a swapped and a lit screen are read each second");
+}
+
 } // namespace
 
 int main() try {
     followsTheScreen();
     aChosenSinkIsKeptForTheScreen();
     noScreenNoChoice();
+    aSwappedOrLitScreenIsReadSooner();
     return 0;
 } catch (...) {
     return opensu::test::escaped();

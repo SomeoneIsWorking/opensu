@@ -1542,6 +1542,7 @@ class ShellApp final {
                                   },
                               .swapScreens =
                                   [this] {
+                                      screenSound_.screenSwapped(std::chrono::steady_clock::now());
                                       return host::useNextScreen(host_.screens.get());
                                   },
                               .disconnectPad =

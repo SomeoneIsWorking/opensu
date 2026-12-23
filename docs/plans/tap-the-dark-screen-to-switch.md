@@ -27,3 +27,9 @@ and any button brings back a screen that is off.
 - Any button lights a screen that is off (`ScreenOff`), as it does already.
 - Gamescope drives one screen at a time; its `GAMESCOPE_DISPLAY_FORCE_INTERNAL` atom moves the picture while it runs.
   The sound follows the screen, as it does when the TV is plugged in.
+
+## Progress
+
+Seen 2026-12-24 on the Ally with 0.7.2-766, the chord sent as Guide + Right: the TV went dark and the built-in screen lit
+within a second, and back again; a game-like stream's sound moved with it. openSU's own sound came 10 s late
+([516](../issues/sound-lags-a-screen-swap.md), fixed). Left: Start and Select held with Right on the real buttons.

@@ -17,7 +17,10 @@ ScreenSound::~ScreenSound() {
     }
 }
 
-void ScreenSound::poll(std::chrono::steady_clock::time_point now) {
+void ScreenSound::poll(std::chrono::steady_clock::time_point now, bool lit) {
+    if (!std::exchange(lit_, lit) && lit) {
+        settlesUntil_ = now + settling;
+    }
     if (pending_.valid()) {
         if (pending_.wait_for(std::chrono::seconds{0}) != std::future_status::ready) {
             return;
@@ -28,7 +31,7 @@ void ScreenSound::poll(std::chrono::steady_clock::time_point now) {
         }
         return;
     }
-    if (readOnce_ && now - lastRead_ < interval) {
+    if (readOnce_ && now - lastRead_ < (now < settlesUntil_ ? settlingInterval : interval)) {
         return;
     }
     lastRead_ = now;

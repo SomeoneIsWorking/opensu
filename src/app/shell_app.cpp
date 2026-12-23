@@ -3384,7 +3384,7 @@ int ShellApp::run() {
             brightness_.poll(std::chrono::steady_clock::now());
         }
         systemControls_.poll(std::chrono::steady_clock::now());
-        screenSound_.poll(std::chrono::steady_clock::now());
+        screenSound_.poll(std::chrono::steady_clock::now(), !screenOff_.off());
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
         paths_.poll();
         if (const auto direction = repeat_.poll(std::chrono::steady_clock::now())) {

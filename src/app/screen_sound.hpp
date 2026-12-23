@@ -1,5 +1,6 @@
 // screen_sound — the sound output of the screen openSU shows on (`audio::screenSinkOf` over the
-// shown DRM screen and PipeWire's cards and sinks), read every few seconds off the loop, so
+// shown DRM screen and PipeWire's cards and sinks), read every few seconds off the loop, and each
+// second for a while after the screen was swapped or lit, whose sink comes seconds later, so
 // openSU's own sound and the games it starts play where the picture is. The player can choose
 // another sink for a screen (Devices › Audio), kept by the screen's EDID identity. A screen with no
 // sound now leaves the system default playing, and says so once.
@@ -24,6 +25,9 @@ class ScreenSound {
   public:
     /// How often the screen and its sink are read again.
     static constexpr std::chrono::seconds interval{10};
+    /// The same while a screen just swapped or lit settles, and how long that lasts.
+    static constexpr std::chrono::seconds settlingInterval{1};
+    static constexpr std::chrono::seconds settling{12};
 
     /// The shown screen and its sound as last read, with the sinks there are to choose from.
     struct Reading {
@@ -49,8 +53,13 @@ class ScreenSound {
     ScreenSound& operator=(ScreenSound&&) = delete;
     ~ScreenSound();
 
-    /// Starts a read when one is due and takes the last one when done.
-    void poll(std::chrono::steady_clock::time_point now);
+    /// Starts a read when one is due and takes the last one when done; `lit` is whether the screen
+    /// is on.
+    void poll(std::chrono::steady_clock::time_point now, bool lit);
+    /// The picture moved to another screen at `now`: its sound is looked for sooner.
+    void screenSwapped(std::chrono::steady_clock::time_point now) noexcept {
+        settlesUntil_ = now + settling;
+    }
 
     /// The last reading; none before the first one and while no screen is shown.
     [[nodiscard]] const std::optional<Reading>& reading() const noexcept {
@@ -88,7 +97,9 @@ class ScreenSound {
     observe::Observable<std::optional<Reading>> reading_;
     std::future<std::optional<Reading>> pending_;
     std::chrono::steady_clock::time_point lastRead_{};
+    std::chrono::steady_clock::time_point settlesUntil_{};
     bool readOnce_{false};
+    bool lit_{true};
 };
 
 } // namespace opensu::app

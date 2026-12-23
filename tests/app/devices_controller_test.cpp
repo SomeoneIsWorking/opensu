@@ -780,7 +780,7 @@ void audioChoosesTheShownScreensSink() {
         .connector = "DP-2", .monitorName = "Monitor", .identity = "DEL:A0F1:1", .gpu = ""};
     rig.openOn("audio");
     while (!rig.screenSound.reading()) {
-        rig.screenSound.poll(std::chrono::steady_clock::now());
+        rig.screenSound.poll(std::chrono::steady_clock::now(), true);
     }
     expect(rig.row("audio.screen").note ==
                "Monitor (DP-2) has no sound output, so sound plays on the system default",
