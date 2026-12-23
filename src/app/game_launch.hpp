@@ -106,8 +106,9 @@ class GameLaunch {
     void cancel();
     /// Ends the game in front, from a menu. Main loop only.
     void close();
-    /// Ends the game `id`, from a menu; false when no such game runs. Main loop only.
-    bool close(const std::string& id);
+    /// Ends the game `id`; false when no such game runs. `why` is told with its end when openSU
+    /// itself closes it. Main loop only.
+    bool close(const std::string& id, const std::string& why = {});
     /// Ends every game here. Main loop only.
     void closeAll();
 
@@ -128,6 +129,7 @@ class GameLaunch {
         /// Under `mutex_`.
         bool running{true};
         bool cancelled{false};
+        std::string closedFor;
         bool shown{false};
         /// Last, so it is joined before the rest of the slot goes.
         std::jthread thread;

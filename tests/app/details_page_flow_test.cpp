@@ -82,6 +82,8 @@ struct Rig {
     std::string updated;
     /// Whether a paired host's game can be copied here and how that stands.
     std::optional<std::string> copyState{std::string{}};
+    /// Whether it can be played here from its files there and how that stands.
+    std::optional<std::string> fromHost;
     std::vector<ui::ElsewhereInstall> elsewhere;
     /// How the game's entry in Applications starts it.
     bool workshop{false};
@@ -267,6 +269,14 @@ struct Rig {
                          [this](const library::Game& game) {
                              return game.source == library::Source::Remote
                                         ? copyState
+                                        : std::optional<std::string>{};
+                         },
+                         [this](const library::Game& wanted) {
+                             calls.push_back("from host " + wanted.id);
+                         },
+                         [this](const library::Game& game) {
+                             return game.source == library::Source::Remote
+                                        ? fromHost
                                         : std::optional<std::string>{};
                          },
                          [this](const library::Game&) {
@@ -557,6 +567,18 @@ void copyToThisDevice(const fs::path& dir) {
         });
     };
     expect(copyRows() == 0, "with a copy here there is nothing to copy");
+
+    Rig drive{dir};
+    drive.game = hostRom();
+    drive.game.remote.source = library::key(library::Source::Gog);
+    drive.fromHost = std::string{};
+    drive.open();
+    row = ui::actionOf(*drive.controller.details(), ui::detailsPlayFromHostId);
+    expect(row != nullptr && row->label == "Play from fedora",
+           "a game that starts from its folder can be played from there");
+    drive.run(row->id, 0);
+    expect((drive.calls == std::vector<std::string>{"from host lan:fedora:rom:/r/Ben10.iso"}),
+           "the row asks for that");
 
     Rig steam{dir};
     steam.game = hostRom();

@@ -262,18 +262,27 @@ std::vector<SettingsRow> factsOf(const PageCopy& top, std::span<const PageCopy> 
     return facts;
 }
 
-/// Copy to this device on a paired host's game this device can copy, while no copy is here.
-std::vector<SettingsRow> copyHereRows(const library::Game& game, std::span<const PageCopy> page,
-                                      const GameMarks& marks) {
+/// Play from <host> and Copy to this device on a paired host's game this device can take so, while
+/// no copy is here.
+std::vector<SettingsRow> hereRows(const library::Game& game, std::span<const PageCopy> page,
+                                  const GameMarks& marks) {
     const bool here = std::ranges::any_of(page, [](const PageCopy& copy) {
         return copy.game.source != library::Source::Remote && copy.game.installed;
     });
-    const auto state = marks.copying.find(game.id);
-    if (here || state == marks.copying.end()) {
-        return {};
+    std::vector<SettingsRow> rows;
+    if (here) {
+        return rows;
     }
-    return {
-        withIcon(action(detailsCopyHereId, "Copy to this device", state->second), Icon::Downloads)};
+    if (const auto state = marks.fromHost.find(game.id); state != marks.fromHost.end()) {
+        rows.push_back(
+            withIcon(action(detailsPlayFromHostId, "Play from " + game.hostName, state->second),
+                     Icon::QuickPlay));
+    }
+    if (const auto state = marks.copying.find(game.id); state != marks.copying.end()) {
+        rows.push_back(withIcon(action(detailsCopyHereId, "Copy to this device", state->second),
+                                Icon::Downloads));
+    }
+    return rows;
 }
 
 std::vector<SettingsRow> updateRows(const library::Game& game,
@@ -555,7 +564,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
                      Icon::MonitorDown));
     }
     if (page.size() == 1) {
-        add(actions, top, copyHereRows(top.game, page, marks));
+        add(actions, top, hereRows(top.game, page, marks));
     }
     for (const PageCopy& copy : elsewhere) {
         const LaunchButton launch = launchOf(copy);
@@ -564,7 +573,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         play.runner = launch.runner;
         play.note = copy.game.unavailable;
         actions.push_back(std::move(play));
-        for (SettingsRow& row : copyHereRows(copy.game, page, marks)) {
+        for (SettingsRow& row : hereRows(copy.game, page, marks)) {
             row.id = copyRowId(copy.game.id, row.id);
             actions.push_back(std::move(row));
         }
@@ -624,7 +633,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             }
         }
         for (const PageCopy& copy : page) {
-            add(more, copy, copyHereRows(copy.game, page, marks));
+            add(more, copy, hereRows(copy.game, page, marks));
         }
         for (const PageCopy& copy : page) {
             if (&copy != &top) {

@@ -489,6 +489,8 @@ struct RomFile {
     std::uint64_t bytes{0};
     /// Whether the host may run it, which a copy keeps.
     bool executable{false};
+    /// When it was last written there, in seconds since 1970; 0 where the host does not say.
+    std::int64_t modified{0};
 
     bool operator==(const RomFile&) const = default;
 };
@@ -546,7 +548,7 @@ struct Shelf {
 
 /// `GET /lan/roms`: `{"consoles":[{"system","folder","games":[{"title","root","entry","files",
 /// "id"}],"bios"}],"installs":[{"id","title","store","storeId","platform","folder"}]}`, `files`
-/// and `bios` each `[{"path","bytes","x"}]` (`x` only when executable).
+/// and `bios` each `[{"path","bytes","x","m"}]` (`x` only when executable, `m` only when known).
 [[nodiscard]] std::string write(const Shelf& shelf);
 /// A listing read back; nothing when `body` is not one. A file whose path could step out of
 /// its folder, or a game's file outside its entry, drops the game; a console without a key or

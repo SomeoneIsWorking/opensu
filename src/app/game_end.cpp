@@ -5,6 +5,9 @@
 namespace opensu::app {
 
 EndNotice noticeOf(const GameEnd& end) {
+    if (!end.closedFor.empty()) {
+        return {end.title + " was closed: " + end.closedFor, true};
+    }
     if (!end.runnerError.empty()) {
         return {end.runnerError, true};
     }

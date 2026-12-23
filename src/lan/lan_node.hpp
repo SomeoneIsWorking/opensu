@@ -216,6 +216,12 @@ class LanNode {
     [[nodiscard]] std::optional<std::vector<wire::RomFile>>
     installFilesOf(const std::stop_token& stop, const std::string& hostId,
                    const std::string& installId, std::string& error) const;
+    /// `length` bytes (at most `wire::romChunkBytes`) from `offset` of file `path` of that
+    /// install; blocks and fails as `romsOf` does.
+    [[nodiscard]] std::optional<std::string>
+    installChunkOf(const std::stop_token& stop, const std::string& hostId,
+                   const std::string& installId, const std::string& path, std::uint64_t offset,
+                   std::uint64_t length, std::string& error) const;
     /// The ROMs being imported from paired peers.
     [[nodiscard]] RomImport& imports() noexcept {
         return *imports_;

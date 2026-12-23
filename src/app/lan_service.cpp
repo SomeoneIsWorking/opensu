@@ -38,6 +38,7 @@ LanService::LanService(Places places, Preferences& preferences, gpu2d::ui::Navig
 
 LanService::~LanService() {
     stopAskers();
+    door_->close();
     node_.reset();
 }
 
@@ -115,6 +116,7 @@ void LanService::start() {
         hooks_.say("LAN couldn't start. " + ui::sentence(error.what()), true);
         return;
     }
+    door_->open(*node_);
     offerGames();
     node_->shareRoms(roms_);
     // The imports of the node before it are gone.
@@ -135,6 +137,7 @@ void LanService::stop() {
     stopAskers();
     question_.close();
     closeCard();
+    door_->close();
     node_.reset();
     asked_.reset();
     look();

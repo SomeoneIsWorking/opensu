@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <fstream>
 #include <system_error>
 #include <utility>
@@ -104,8 +105,11 @@ std::optional<std::vector<wire::RomFile>> filesOf(const fs::path& root, const fs
         if (ec || path.empty() || !fileio::staysInside(path)) {
             return false;
         }
-        files.push_back(
-            wire::RomFile{path, static_cast<std::uint64_t>(size), executableFile(file)});
+        const fs::file_time_type written = fs::last_write_time(file, ec);
+        const std::int64_t modified =
+            ec ? 0 : std::chrono::floor<std::chrono::seconds>(clock::sinceEpoch(written)).count();
+        files.push_back(wire::RomFile{path, static_cast<std::uint64_t>(size), executableFile(file),
+                                      std::max<std::int64_t>(modified, 0)});
         return true;
     };
     if (fs::is_regular_file(entry, ec)) {

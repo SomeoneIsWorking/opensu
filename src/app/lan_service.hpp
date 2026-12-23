@@ -29,6 +29,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "lan/lan_node.hpp"
 #include "lan/remote_library.hpp"
+#include "lan_door.hpp"
 #include "library/game.hpp"
 #include "observe/observable.hpp"
 #include "peer_question.hpp"
@@ -117,6 +118,10 @@ class LanService {
     }
     [[nodiscard]] lan::LanNode* node() noexcept {
         return node_.get();
+    }
+    /// The node for work of its own thread that outlives a switch of LAN.
+    [[nodiscard]] const std::shared_ptr<LanDoor>& door() const noexcept {
+        return door_;
     }
     /// How LAN stands as of the last look, a second old at most, to watch.
     [[nodiscard]] const observe::Observable<Standing>& observed() const noexcept {
@@ -248,6 +253,8 @@ class LanService {
     std::chrono::steady_clock::time_point looked_{};
     /// Last, so it stops before what its callbacks reach goes.
     std::unique_ptr<lan::LanNode> node_;
+    /// Open while `node_` runs.
+    std::shared_ptr<LanDoor> door_{std::make_shared<LanDoor>()};
     /// A request to play a host's game under way; stopped and joined before the node goes.
     std::jthread asker_;
     std::shared_ptr<std::atomic<bool>> asking_{std::make_shared<std::atomic<bool>>(false)};

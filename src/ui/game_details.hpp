@@ -56,6 +56,8 @@ inline constexpr std::string_view detailsPlayOnlineId = "details.playOnline";
 inline constexpr std::string_view detailsMoreId = "details.more";
 /// A paired host's ROM game copied here.
 inline constexpr std::string_view detailsCopyHereId = "details.copyHere";
+/// A paired host's game played here from its files there.
+inline constexpr std::string_view detailsPlayFromHostId = "details.playFromHost";
 /// An Install on row's id: this and the paired device's id, or this alone for a choice of them.
 inline constexpr std::string_view detailsInstallOnPrefix = "details.installOn:";
 /// A version's Make default on Versions.
@@ -232,6 +234,9 @@ struct GameMarks {
     /// The page's paired hosts' games this device can copy, by id: how each copy stands, empty
     /// while none runs.
     std::map<std::string, std::string, std::less<>> copying{};
+    /// Those this device can play from their files there, by id: how each stands, empty while it
+    /// is not played.
+    std::map<std::string, std::string, std::less<>> fromHost{};
     /// The game's installs on paired devices, on offer or under way.
     std::vector<ElsewhereInstall> elsewhere{};
 };

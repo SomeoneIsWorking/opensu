@@ -169,6 +169,11 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
             return lanRoms_.copyState(game);
         });
     });
+    details_.follow(lanDrive_.states(), [this](const DetailsController::Shown& page) {
+        return page.each([this](const library::Game& game) {
+            return lanDrive_.state(game);
+        });
+    });
     details_.follow(installElsewhere_.observed(), [this](const DetailsController::Shown& page) {
         return installElsewhere_.rowsFor(page.game);
     });
@@ -1968,10 +1973,10 @@ void ShellApp::closeRunningGame() {
     closeGameHere(launches_.front().id);
 }
 
-bool ShellApp::closeGameHere(const std::string& id) {
+bool ShellApp::closeGameHere(const std::string& id, const std::string& why) {
     // The overlay holds until no game is left; another game here takes the screen instead.
     const bool last = launches_.count() == 1;
-    if (!launches_.close(id)) {
+    if (!launches_.close(id, why)) {
         if (!playWait_.holds(id) && !workshopLaunch_.holds(id)) {
             return false;
         }
@@ -3076,11 +3081,6 @@ display::Placed ShellApp::remotePlacement() const {
                                      remoteTouch_->band());
 }
 
-void ShellApp::showGamePicture() {
-    const std::chrono::nanoseconds refresh = presentInterval();
-    window_->presentEvery(refresh);
-    if (!remotePlay_.streaming()) {
-        remotePicture_->clear();
 std::chrono::steady_clock::time_point ShellApp::pictureVblank(std::chrono::nanoseconds refresh) {
     if (remotePlay_.generating()) {
         return window_->nextVblank(refresh);
@@ -3089,11 +3089,16 @@ std::chrono::steady_clock::time_point ShellApp::pictureVblank(std::chrono::nanos
     return std::chrono::steady_clock::now();
 }
 
+void ShellApp::showGamePicture() {
+    const std::chrono::nanoseconds refresh = presentInterval();
+    window_->presentEvery(refresh);
+    if (!remotePlay_.streaming()) {
+        window_->leaveVblanks();
+        remotePicture_->clear();
         remoteScaled_ = false;
         // The library covers the game, so its frames are not imported while it is up.
         if (shell_.libraryOverGame()) {
             return;
-        window_->leaveVblanks();
         }
         if (const std::optional<gpu2d::TextureView> stage = stagePicture()) {
             shell_.setPicture(stage);
@@ -3114,12 +3119,12 @@ std::chrono::steady_clock::time_point ShellApp::pictureVblank(std::chrono::nanos
     }
     const gpu2d::PixelSize window = window_->size();
     remotePlay_.showsIn(window.width, window.height);
+    const std::chrono::steady_clock::time_point vblank = pictureVblank(refresh);
     if (std::optional<stream::GuestVideo::Frame> frame = remotePlay_.takePicture(
             stream::wire::microsOf(vblank), static_cast<std::uint64_t>(refresh.count()))) {
         if (!remotePicture_->show(*frame)) {
             remotePlay_.readPicturesBack();
         }
-    const std::chrono::steady_clock::time_point vblank = pictureVblank(refresh);
     }
     remotePicture_->shapeAs(remotePlay_.shape());
     shell_.setPicture(remotePicture_->view());
@@ -3155,6 +3160,7 @@ void ShellApp::serviceRequests() {
         embed_.close();
         layered_.keepScreenTurn(*ended);
         lanNetplay_.ended(*ended);
+        lanDrive_.ended(*ended);
         netplayRun_.ended(*ended);
         onlinePlay_.ended();
         saveSharing_.ended(*ended, playingAs_);
@@ -3383,6 +3389,7 @@ int ShellApp::run() {
                                     : "Keep awake is on in Settings");
         }
         lanRoms_.service();
+        lanDrive_.service();
         lanProfiles_.service();
         lanLoginAsks_.service();
         lanNetplay_.service();

@@ -19,7 +19,8 @@ libcurl (`libcurl-devel`) downloads missing artwork; libcrypto (`openssl-devel`)
 game's own title and icon with the player's keys; zlib (`zlib-devel`) inflates zips, nlohmann/json
 (`json-devel`) reads and writes the settings, SQLite (`sqlite-devel`) reads Lutris's game list for
 Add a game, libX11 and libXi (`libX11-devel libXi-devel`) read the in-game shortcut keys, and on
-Linux sd-bus from libsystemd (`systemd-devel`) serves openSU's own polkit agent, and
+Linux sd-bus from libsystemd (`systemd-devel`) serves openSU's own polkit agent, libfuse
+(`fuse3-devel`; Debian and Ubuntu `libfuse3-dev`) shows a paired openSU's game as a folder, and
 WebKitGTK 4.1 (`webkit2gtk4.1-devel`; Debian and Ubuntu `libwebkit2gtk-4.1-dev`) is openSU's
 browser, `opensu-browser`.
 

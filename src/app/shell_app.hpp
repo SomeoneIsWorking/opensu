@@ -94,12 +94,14 @@
 #include "interface_theme_settings.hpp"
 #include "keyboard_pad.hpp"
 #include "lan/remote_library.hpp"
+#include "lan_drive.hpp"
 #include "lan_login_asks.hpp"
 #include "lan_netplay.hpp"
 #include "lan_profiles.hpp"
 #include "lan_roms.hpp"
 #include "lan_service.hpp"
 #include "lan_settings.hpp"
+#include "launch/command.hpp"
 #include "launch/handoff.hpp"
 #include "launch/process_table.hpp"
 #include "launch/process_tree.hpp"
@@ -481,7 +483,7 @@ class ShellApp final {
     /// Ends the game in front from a menu.
     void closeRunningGame();
     /// Ends the running game `id` from a menu; false when no such game runs here.
-    bool closeGameHere(const std::string& id);
+    bool closeGameHere(const std::string& id, const std::string& why = {});
     /// Ends every game here, for openSU's close or a paired openSU that wants this device.
     void closeEveryGame();
     /// Puts the running game `id` in front and takes the library down from over it; false when no
@@ -491,12 +493,12 @@ class ShellApp final {
     /// from the OS, the Guide's Quit openSU or the control channel, ends the running game
     /// first and openSU once it is gone; a second one while it ends leaves at once.
     [[nodiscard]] bool stillOpen(bool closeAsked);
-    /// Shows the newest picture of a remote game and hands it to the shell to draw.
-    void showGamePicture();
     /// The time a remote game's next picture is chosen by: its vblank while frames are generated
     /// here, else now.
     [[nodiscard]] std::chrono::steady_clock::time_point
     pictureVblank(std::chrono::nanoseconds refresh);
+    /// Shows the newest picture of a remote game and hands it to the shell to draw.
+    void showGamePicture();
     /// The stage's picture while it has the screen (`stageInFront`); nothing without a stage,
     /// outside it, or where it cannot be shown (logged once a game).
     [[nodiscard]] std::optional<gpu2d::TextureView> stagePicture();
@@ -1383,6 +1385,12 @@ class ShellApp final {
                 return lanRoms_.copyState(game);
             },
             [this](const library::Game& game) {
+                lanDrive_.play(game);
+            },
+            [this](const library::Game& game) {
+                return lanDrive_.state(game);
+            },
+            [this](const library::Game& game) {
                 return installElsewhere_.rowsFor(game);
             },
             [this](const library::Game& game, const std::string& deviceId) {
@@ -1929,6 +1937,25 @@ class ShellApp final {
                 return resolved_.gameFolders;
             }}};
     /// ROMs offered to paired openSUs, and those of theirs imported here.
+    LanDrive lanDrive_{
+        lan_.door(),
+        LanDrive::Places{.cache = resolved_.cacheDir / "lan-drive",
+                         .data = environment_.dataDir / "lan-drive",
+                         .helper =
+                             launch::resolveExecutable("fusermount3", environment_.executablePath)},
+        LanDrive::Hooks{.say =
+                            [this](const std::string& text, bool isError) {
+                                shell_.setToast(text, isError);
+                            },
+                        .launch =
+                            [this](const library::Game& game) {
+                                return launch(
+                                    game, LaunchRequest{.profile = profiles_.book().active().id});
+                            },
+                        .end =
+                            [this](const std::string& id, const std::string& why) {
+                                (void)closeGameHere(id, why);
+                            }}};
     LanRoms lanRoms_{
         lan_, paths_, romTree_, resolved_.home,
         LanRoms::Hooks{.say =

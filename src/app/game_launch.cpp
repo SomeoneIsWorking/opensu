@@ -274,17 +274,20 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
         mailbox_.withdrawQuestion(copy.id);
     }
     bool cancelled = false;
+    std::string closedFor;
     {
         const std::lock_guard lock{mutex_};
         slot.running = false;
         cancelled = slot.cancelled || !picked;
+        closedFor = slot.closedFor;
         ended_.push_back(slot.game);
     }
     const EndNotice notice = noticeOf(GameEnd{.title = copy.title,
                                               .failure = failure,
                                               .exitStatus = exitStatus,
                                               .runnerError = slot.runner ? retro_.end() : "",
-                                              .cancelled = cancelled});
+                                              .cancelled = cancelled,
+                                              .closedFor = closedFor});
     lucent::info("launch", "{} is over: {}", copy.title, notice.text);
     mailbox_.postToast(notice.text, notice.error);
 }
@@ -328,13 +331,14 @@ void GameLaunch::close() {
     close(front_.game.id);
 }
 
-bool GameLaunch::close(const std::string& id) {
+bool GameLaunch::close(const std::string& id, const std::string& why) {
     const std::lock_guard lock{mutex_};
     Slot* slot = find(id);
     if (slot == nullptr) {
         return false;
     }
-    lucent::info("launch", "closing {} from a menu", slot->game.title);
+    lucent::info("launch", "closing {}: {}", slot->game.title, why.empty() ? "from a menu" : why);
+    slot->closedFor = why;
     slot->run.forceClose();
     return true;
 }

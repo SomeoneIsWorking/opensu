@@ -871,6 +871,9 @@ json filesOf(const std::vector<RomFile>& files) {
         if (file.executable) {
             entry["x"] = true;
         }
+        if (file.modified != 0) {
+            entry["m"] = file.modified;
+        }
         list.push_back(std::move(entry));
     }
     return list;
@@ -890,7 +893,8 @@ std::optional<std::vector<RomFile>> filesIn(const json& document, const char* ke
         const auto executable = entry.find("x");
         RomFile file{textField(entry, "path"), countField(entry, "bytes").value_or(0),
                      executable != entry.end() && executable->is_boolean() &&
-                         executable->get<bool>()};
+                         executable->get<bool>(),
+                     static_cast<std::int64_t>(countField(entry, "m").value_or(0))};
         if (file.path.empty() || !fileio::staysInside(file.path)) {
             return std::nullopt;
         }

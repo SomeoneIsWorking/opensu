@@ -53,6 +53,13 @@ void noticesSayHowTheGameEnded() {
                                                                 .cancelled = true});
     expect(cancelled.text == "Metroid launch cancelled" && !cancelled.error,
            "a cancelled launch says so, not that the game closed");
+    const app::EndNotice lost = app::noticeOf(app::GameEnd{.title = "Metroid",
+                                                           .failure = "",
+                                                           .exitStatus = 128 + SIGKILL,
+                                                           .runnerError = "",
+                                                           .closedFor = "its files are gone."});
+    expect(lost.text == "Metroid was closed: its files are gone." && lost.error,
+           "a game openSU closed itself says why");
 }
 
 } // namespace

@@ -160,6 +160,9 @@ ui::GameDetails DetailsController::detailsOf(const Shown& shown) const {
         if (std::optional<std::string> state = hooks_.copyState(copy)) {
             marks.copying.emplace(copy.id, std::move(*state));
         }
+        if (std::optional<std::string> state = hooks_.fromHostState(copy)) {
+            marks.fromHost.emplace(copy.id, std::move(*state));
+        }
     };
     copying(game);
     for (const library::Game& copy : shown.copies) {
@@ -329,6 +332,8 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         }
     } else if (id == ui::detailsCopyHereId) {
         hooks_.copyHere(*game);
+    } else if (id == ui::detailsPlayFromHostId) {
+        hooks_.playFromHost(*game);
     } else if (id.starts_with(ui::detailsInstallOnPrefix)) {
         hooks_.installOn(*game, id.substr(ui::detailsInstallOnPrefix.size()));
     } else if (id == ui::detailsDownloadId) {

@@ -23,6 +23,9 @@ RUN dnf -y install --setopt=install_weak_deps=False \
     && dnf -y builddep gamescope SDL3 SDL3_ttf SDL3_image \
     && dnf clean all
 
+# A layer of its own, so adding it kept the large one above.
+RUN dnf -y install --setopt=install_weak_deps=False fuse3-devel && dnf clean all
+
 ENV CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
 
 CMD ["/sbin/init"]

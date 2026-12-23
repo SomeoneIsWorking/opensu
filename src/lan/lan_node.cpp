@@ -554,6 +554,17 @@ std::optional<std::vector<wire::RomFile>> LanNode::installFilesOf(const std::sto
     return files;
 }
 
+std::optional<std::string> LanNode::installChunkOf(const std::stop_token& stop,
+                                                   const std::string& hostId,
+                                                   const std::string& installId,
+                                                   const std::string& path, std::uint64_t offset,
+                                                   std::uint64_t length, std::string& error) const {
+    return askHost(stop, hostId, "POST", wire::romChunkRoute,
+                   wire::write(wire::RomAsk{wire::RomKind::Install, 0, installId + "/" + path,
+                                            offset, length}),
+                   wire::romChunkBytes, error);
+}
+
 std::optional<std::string> LanNode::frameGenModulesOf(const std::stop_token& stop,
                                                       const std::string& hostId,
                                                       std::string& error) const {

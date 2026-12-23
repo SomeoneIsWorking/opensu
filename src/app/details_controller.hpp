@@ -119,6 +119,11 @@ class DetailsController final : public ui::RowActions {
         /// Whether `game` can be copied here and how that stands: nothing when it cannot, empty
         /// while no copy runs.
         std::function<std::optional<std::string>(const library::Game& game)> copyState;
+        /// Plays `game`, a paired host's game, here from its files there.
+        std::function<void(const library::Game& game)> playFromHost;
+        /// Whether `game` can be played so and how that stands: nothing when it cannot, empty
+        /// while it is not.
+        std::function<std::optional<std::string>(const library::Game& game)> fromHostState;
         /// `game`'s installs on paired devices, on offer or under way.
         std::function<std::vector<ui::ElsewhereInstall>(const library::Game& game)> elsewhere;
         /// Installs `game` on the paired device `deviceId`, or shows how that goes; asks which one
