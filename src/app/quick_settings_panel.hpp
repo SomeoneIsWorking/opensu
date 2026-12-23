@@ -2,7 +2,8 @@
 // home screen or a running game. Its tabs show as icons; the chosen tab's categories each head the
 // items under them, and an item is a live Settings row (`QuickLayoutEditor`'s pins, looked up
 // through `SettingsController`, which also does what the row does). The Game tab lists the running
-// game's setting categories instead, each opening the layered editor's page as a panel over it.
+// game's setting categories instead, each opening the layered editor's page as a panel over it,
+// then the browser's shortcuts.
 // Customize arranges tabs, categories and items by grabbing and moving them, removes them, renames
 // a category, changes a tab's icon and adds any Settings row through Add a setting. The Quick
 // settings shortcut opens and closes it; Back, Start or a tap beside it closes it. The game is not
@@ -22,6 +23,7 @@
 #include "gpu2d/ui/screen.hpp"
 
 #include "audio/sdl_sound_player.hpp"
+#include "browser_shortcuts.hpp"
 #include "devices_controller.hpp"
 #include "keyboard_pad.hpp"
 #include "layered_editor.hpp"
@@ -41,6 +43,8 @@ class QuickSettingsPanel final : public ui::RowActions {
     struct Services {
         QuickLayoutEditor& layout;
         SettingsController& settings;
+        /// The browser's shortcuts, on the Game tab.
+        BrowserShortcuts& browser;
         /// Read as the panel opens: the brightness and power profile its rows show.
         SystemControls& system;
         ui::ScreenImages& images;
@@ -68,9 +72,10 @@ class QuickSettingsPanel final : public ui::RowActions {
     QuickSettingsPanel(gpu2d::ui::Navigator& navigator, Services services,
                        audio::SdlSoundPlayer& sounds, Hooks hooks)
         : navigator_{navigator}, layout_{services.layout}, settings_{services.settings},
-          system_{services.system}, images_{services.images}, keyboard_{services.keyboard},
-          layered_{services.layered}, devices_{services.devices}, chrome_{services.chrome},
-          machine_{services.machine}, sounds_{sounds}, hooks_{std::move(hooks)} {
+          browser_{services.browser}, system_{services.system}, images_{services.images},
+          keyboard_{services.keyboard}, layered_{services.layered}, devices_{services.devices},
+          chrome_{services.chrome}, machine_{services.machine}, sounds_{sounds},
+          hooks_{std::move(hooks)} {
     }
 
     /// Opens the panel, or closes it when open.
@@ -89,6 +94,9 @@ class QuickSettingsPanel final : public ui::RowActions {
     }
     [[nodiscard]] SettingsController& settings() noexcept {
         return settings_;
+    }
+    [[nodiscard]] BrowserShortcuts& browser() noexcept {
+        return browser_;
     }
     [[nodiscard]] ui::ScreenImages& images() noexcept {
         return images_;
@@ -152,6 +160,7 @@ class QuickSettingsPanel final : public ui::RowActions {
     gpu2d::ui::Navigator& navigator_;
     QuickLayoutEditor& layout_;
     SettingsController& settings_;
+    BrowserShortcuts& browser_;
     SystemControls& system_;
     ui::ScreenImages& images_;
     KeyboardPad& keyboard_;
@@ -211,7 +220,7 @@ class QuickSettingsScreen final : public gpu2d::ui::Screen {
     void buildTabs(gpu2d::ui::Column& root, const gpu2d::ui::Theme& theme,
                    const settings::QuickLayout& layout);
     void buildUse(gpu2d::ui::Column& rows, const settings::QuickTab& tab);
-    /// The Game tab: the running game's setting categories.
+    /// The Game tab: the running game's setting categories, then the browser's shortcuts.
     void buildGame(gpu2d::ui::Column& rows);
     void buildEdit(gpu2d::ui::Column& rows, const gpu2d::ui::Theme& theme,
                    const settings::QuickTab& tab);

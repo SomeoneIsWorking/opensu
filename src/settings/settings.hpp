@@ -106,6 +106,17 @@ struct QuickLayout {
     bool operator==(const QuickLayout&) const = default;
 };
 
+/// A page of openSU's browser the player opens by name; `library::filledAddress` fills its address.
+struct BrowserShortcut {
+    std::string name;
+    std::string address;
+
+    bool operator==(const BrowserShortcut&) const = default;
+};
+
+/// The shortcuts there are until the player changes them.
+[[nodiscard]] std::vector<BrowserShortcut> defaultBrowserShortcuts();
+
 struct Settings {
     /// How Library lays out its folders (iiSU `romCategoryLayoutMode`).
     library::LibraryMode libraryMode{library::LibraryMode::Standard};
@@ -225,6 +236,12 @@ struct Settings {
 
     /// What the Quick settings panel holds; unset for its default layout.
     std::optional<QuickLayout> quickSettings;
+
+    /// The browser's shortcuts, once the player changed them; else the default ones.
+    std::optional<std::vector<BrowserShortcut>> browserShortcuts;
+    [[nodiscard]] std::vector<BrowserShortcut> browserShortcutsNow() const {
+        return browserShortcuts.value_or(defaultBrowserShortcuts());
+    }
 
     /// The console art theme the home shows (`artwork::ConsoleThemes`); empty for the default.
     std::string consoleTheme;

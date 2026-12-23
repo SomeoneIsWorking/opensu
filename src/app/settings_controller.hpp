@@ -25,6 +25,7 @@
 #include "achievement_settings.hpp"
 #include "artwork_settings.hpp"
 #include "audio/sdl_sound_player.hpp"
+#include "browser_shortcuts.hpp"
 #include "config/config.hpp"
 #include "emulator_settings.hpp"
 #include "game_folder_settings.hpp"
@@ -127,6 +128,7 @@ class SettingsController final : public ui::RowActions {
         SteamLibrarySettings& steamLibraries;
         PluginSettings& plugins;
         ShortcutSettings& shortcutPages;
+        BrowserShortcuts& browser;
         MappingEditor& mappings;
         WineSettings& wine;
         IntegrationSettings& integrations;
@@ -162,14 +164,15 @@ class SettingsController final : public ui::RowActions {
           shortcutEditor_{services.shortcutEditor}, emulators_{services.emulators},
           layers_{services.layers}, layered_{services.layered},
           steamLibraries_{services.steamLibraries}, plugins_{services.plugins},
-          shortcutPages_{services.shortcutPages}, mappings_{services.mappings},
-          wine_{services.wine}, integrations_{services.integrations}, artwork_{services.artwork},
-          achievements_{services.achievements}, interfaceSounds_{services.interfaceSounds},
-          interfaceThemes_{services.interfaceThemes}, lan_{services.lan}, online_{services.online},
-          lanRoms_{services.lanRoms}, lanProfiles_{services.lanProfiles}, saves_{services.saves},
-          profiles_{services.profiles}, shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes},
-          system_{services.system}, quick_{services.quick}, inForce_{services.inForce},
-          images_{services.images}, sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
+          shortcutPages_{services.shortcutPages}, browser_{services.browser},
+          mappings_{services.mappings}, wine_{services.wine}, integrations_{services.integrations},
+          artwork_{services.artwork}, achievements_{services.achievements},
+          interfaceSounds_{services.interfaceSounds}, interfaceThemes_{services.interfaceThemes},
+          lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
+          lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
+          shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, system_{services.system},
+          quick_{services.quick}, inForce_{services.inForce}, images_{services.images},
+          sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
           hooks_{std::move(hooks)} {
     }
 
@@ -304,6 +307,7 @@ class SettingsController final : public ui::RowActions {
     SteamLibrarySettings& steamLibraries_;
     PluginSettings& plugins_;
     ShortcutSettings& shortcutPages_;
+    BrowserShortcuts& browser_;
     MappingEditor& mappings_;
     WineSettings& wine_;
     IntegrationSettings& integrations_;

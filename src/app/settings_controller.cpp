@@ -17,6 +17,7 @@
 #include "settings/setting_schema.hpp"
 #include "settings_screen.hpp"
 #include "ui/interface_input.hpp"
+#include "web_browser.hpp"
 
 namespace opensu::app {
 namespace {
@@ -133,6 +134,9 @@ std::optional<ui::SettingsCategory> SettingsController::subPage(const std::strin
     if (std::optional<ui::SettingsCategory> found = shortcutPages_.page(id)) {
         return found;
     }
+    if (std::optional<ui::SettingsCategory> found = browser_.subPage(id)) {
+        return found;
+    }
     if (std::optional<ui::SettingsCategory> found = emulators_.subPage(id)) {
         return found;
     }
@@ -233,6 +237,9 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
                          {ui::makeRow(std::string{wifiRowId}, RowKind::Action, "Wi-Fi networks",
                                       "Join a network, forget one, turn Wi-Fi on or off", *wifi)},
                          ui::Icon::QuickNetwork});
+    }
+    if (hasWebBrowser()) {
+        pages.push_back(ui::withIcon(browser_.page(), ui::Icon::Bookmark));
     }
     // Playing online links two of the runner's cores.
     if (emulators_.playsCores()) {
@@ -791,6 +798,11 @@ void SettingsController::run(const std::string& id, int step) {
     }
     if (ShortcutSettings::owns(id)) {
         shortcutPages_.run(id);
+        refresh();
+        return;
+    }
+    if (BrowserShortcuts::owns(id)) {
+        browser_.run(id, step);
         refresh();
         return;
     }

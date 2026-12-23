@@ -286,6 +286,9 @@ std::optional<std::uint64_t> QuickSettingsScreen::revision() const {
                 std::ranges::move(panel_.rowsOf(pin), std::back_inserter(pinned));
             }
         }
+        if (layout.tabs[std::min(tab_, layout.tabs.size() - 1)].game) {
+            std::ranges::move(panel_.browser().quickRows(), std::back_inserter(pinned));
+        }
     }
     const bool game = panel_.gamePages() != nullptr;
     gpu2d::Fingerprint out;
@@ -360,10 +363,18 @@ void QuickSettingsScreen::buildGame(tk::Column& rows) {
     if (pages == nullptr) {
         rows.add<tk::Item>(gameNoneId, tk::Item::Text{"No game is running",
                                                       "The running game's settings show here"});
+    } else {
+        rows.add<tk::SectionHeading>(panel_.gameTitle());
+        firstGameRow_ = pages->addCategories(rows, pages->values());
+    }
+    const std::vector<ui::SettingsRow> shortcuts = panel_.browser().quickRows();
+    if (shortcuts.empty()) {
         return;
     }
-    rows.add<tk::SectionHeading>(panel_.gameTitle());
-    firstGameRow_ = pages->addCategories(rows, pages->values());
+    rows.add<tk::SectionHeading>("Browser");
+    for (const ui::SettingsRow& row : shortcuts) {
+        ui::addRow(rows, row, panel_.browser());
+    }
 }
 
 void QuickSettingsScreen::buildUse(tk::Column& rows, const settings::QuickTab& tab) {

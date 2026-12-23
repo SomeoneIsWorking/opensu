@@ -45,6 +45,7 @@
 #include "ui/entry_screen.hpp"
 #include "ui/screen_images.hpp"
 #include "volume_control.hpp"
+#include "web_browser.hpp"
 
 namespace {
 
@@ -181,6 +182,7 @@ struct Rig {
                                                        steamLibrarySettings,
                                                        pluginSettings,
                                                        shortcutSettings,
+                                                       browserShortcuts,
                                                        mappings,
                                                        wine,
                                                        integrationSettings,
@@ -540,6 +542,32 @@ struct Rig {
                                   }}};
     app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home};
     app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
+    /// The game in front, which the browser's shortcuts are filled for, and what they opened.
+    std::optional<library::Game> playing;
+    std::vector<std::string> opened;
+    app::BrowserShortcuts browserShortcuts{
+        preferences, screens.navigator, pad, sounds,
+        app::BrowserShortcuts::Hooks{.game =
+                                         [this] {
+                                             return playing ? &*playing : nullptr;
+                                         },
+                                     .offered =
+                                         [] {
+                                             return true;
+                                         },
+                                     .open =
+                                         [this](const std::string& address, std::string&) {
+                                             opened.push_back(address);
+                                             return true;
+                                         },
+                                     .changed =
+                                         [this] {
+                                             controller.refresh();
+                                         },
+                                     .say =
+                                         [this](const std::string& text, bool error) {
+                                             said.push_back({text, error});
+                                         }}};
     app::PlayerFiles playerFiles{{.config = config.configDir,
                                   .data = config.dataDir,
                                   .state = config.dataDir / "state",
@@ -780,10 +808,14 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
-                                             "Audio", "Controls", "Install folders", "Artwork",
-                                             "Wi-Fi", "Play online", "Achievements", "Profiles",
-                                             "Saves", "About"},
+    std::vector<std::string> expected{"Appearance", "Library",     "Game settings",   "Emulators",
+                                      "Audio",      "Controls",    "Install folders", "Artwork",
+                                      "Wi-Fi",      "Play online", "Achievements",    "Profiles",
+                                      "Saves",      "About"};
+    if (app::hasWebBrowser()) {
+        expected.insert(std::ranges::find(expected, "Play online"), "Browser");
+    }
+    expect(names == expected,
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
     rig.enter("Library");
     expect(std::ranges::none_of(rig.rows(),
@@ -980,11 +1012,14 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
-                                             "Audio", "Controls", "Install folders", "Artwork",
-                                             "Wine", "Plugins", "Wi-Fi", "Play online",
-                                             "Achievements", "Profiles", "Saves", "About"},
-           "every category, Steam's page only on its tile");
+    std::vector<std::string> expected{"Appearance",   "Library",  "Game settings",   "Emulators",
+                                      "Audio",        "Controls", "Install folders", "Artwork",
+                                      "Wine",         "Plugins",  "Wi-Fi",           "Play online",
+                                      "Achievements", "Profiles", "Saves",           "About"};
+    if (app::hasWebBrowser()) {
+        expected.insert(std::ranges::find(expected, "Play online"), "Browser");
+    }
+    expect(names == expected, "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
                rig.controller.category() == "Appearance" &&
                rig.focused() == "categories/appearance",
@@ -2464,6 +2499,60 @@ void aCopyWaitsForNoInstall(const fs::path& root) {
            "the copy is refused, and the player told why");
 }
 
+/// Settings › Browser lists the shortcuts, adds, points and removes one, and Quick settings' rows
+/// open them for the game in front.
+void browserShortcutsAreKeptAndOpened(const fs::path& root) {
+    if (!app::hasWebBrowser()) {
+        return;
+    }
+    Rig rig{root};
+    const auto offered = [&rig] {
+        std::vector<std::string> names;
+        for (const ui::SettingsRow& row : rig.browserShortcuts.quickRows()) {
+            names.push_back(row.label);
+        }
+        return names;
+    };
+    expect(offered().empty(), "with no game, none that needs one is offered");
+    rig.playing.emplace();
+    rig.playing->source = library::Source::Rom;
+    rig.playing->title = "Tyrian 2000";
+    expect(offered() == std::vector<std::string>{"Search the web", "Search its wiki"},
+           "a ROM has no store page");
+    rig.browserShortcuts.run(rig.browserShortcuts.quickRows().back().id, 0);
+    expect(rig.opened == std::vector<std::string>{"https://duckduckgo.com/?q=Tyrian%202000+wiki"},
+           "one opens its address for the game");
+
+    rig.controller.open();
+    rig.enter("Browser");
+    rig.focus("browser.add");
+    rig.act(Button::A);
+    rig.typeAndSubmit("Maps");
+    rig.typeAndSubmit("not an address");
+    expect(!rig.said.empty() && rig.said.back().error && rig.top() == "browser-shortcut",
+           "text that is no address is refused, and the card stays");
+    rig.typeAndSubmit("maps.example.org/{game}");
+    const auto kept = rig.onDisk().browserShortcuts;
+    expect(kept && kept->size() == 4 &&
+               kept->back() == settings::BrowserShortcut{"Maps", "https://maps.example.org/{game}"},
+           "a new one is kept after the ones there");
+    expect(offered().back() == "Maps", "and offered");
+
+    rig.focus("browser.shortcut.0");
+    rig.act(Button::A);
+    rig.focus("browser.remove.0");
+    rig.act(Button::A);
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    expect(rig.pageId() == "browser" && offered().front() == "Search its wiki",
+           "one removed leaves with its page");
+    rig.focus("browser.restore");
+    rig.act(Button::A);
+    rig.focus("dialog/1");
+    rig.act(Button::A);
+    expect(!rig.onDisk().browserShortcuts && offered().size() == 2, "the first ones come back");
+}
+
 int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
@@ -2510,6 +2599,7 @@ int main() try {
     profilesAreAddedAndPlayedAs(root / "profiles");
     zeroTierIsTurnedOffAndOn(root / "zerotier");
     aboutOpensUpdates(root / "about-updates");
+    browserShortcutsAreKeptAndOpened(root / "browser");
     aCopyWaitsForNoInstall(root);
     std::printf("settings_controller: all checks passed\n");
     return 0;

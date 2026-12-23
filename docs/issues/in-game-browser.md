@@ -3,12 +3,10 @@ id: 29
 title: A browser while playing, with shortcuts
 status: open
 created: 2026-10-22
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 # A browser while playing, with shortcuts
-
-Status: open, planned.
 
 The player: like the Decky web browser plugin, browser shortcuts to look something up while playing; a browser is needed.
 
@@ -45,4 +43,20 @@ plan 285), with openSU drawing an arrow where it points; Start closes it. It ope
 no game running (Choose artwork's Search the web), the stage's picture then in front of the shell.
 Shown by pad on a nested stage. GOG's and Epic's
 sign-ins open in it since 2026-12-22 (plan 91). The bar and the pages are sized to the screen since
-2026-12-22 (`screenScale`, an 800 pixel tall screen being 1): GOG's sign-in was a tenth of a 4K stage wide. A finger's long press does not open a page's menu yet.
+2026-12-22 (`screenScale`, an 800 pixel tall screen being 1): GOG's sign-in was a tenth of a 4K stage wide.
+
+Progress (2026-12-23, Fedora, a hidden run with a test game):
+- Shortcuts (`app::BrowserShortcuts`): Settings › Browser lists them, adds, renames, points and removes them, and
+  restores the first ones (a web search, the game's wiki, its store page). `{game}` stands for the
+  name of the game in front, `{store}` for its store page. Quick settings' Game tab shows them under Browser while a
+  game is in front; one whose address needs something the game lacks is left out. Picking one closed Quick settings
+  and opened the page with the game's name filled in, and the game was in front again once the browser closed.
+- A hold opens the page's own menu on every page, on the lift, without following the link (`BrowserWindow::onLongPress`);
+  shown with a held left button, which the same GTK gesture takes. Its entries are spaced for a finger.
+- A link that asks for a new window opens in the one there is; before, it did nothing.
+- The Guide menu's Keyboard types into a page's field.
+
+Cookies from another browser are step 3 of `docs/plans/store-sign-in.md`, not of this issue.
+
+Left to check, on the Ally or another touchscreen: hold a finger on a link in the browser and lift it; the link's menu
+should open and stay.

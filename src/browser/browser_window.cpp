@@ -35,6 +35,15 @@ double screenScale() {
     return std::max(screen.height / pageHeight, 1.0);
 }
 
+/// A menu's entries as tall as a finger needs, in the menu's own text size.
+void spaceMenus() {
+    GtkCssProvider* style = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(style, "menu menuitem { padding: 0.7em 1em; }", -1, nullptr);
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(style),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(style);
+}
+
 GtkWidget* iconButton(const char* icon, const char* name, GCallback clicked, gpointer self) {
     constexpr double iconSide = 24.0;
     GtkWidget* button = gtk_button_new_from_icon_name(icon, GTK_ICON_SIZE_LARGE_TOOLBAR);
@@ -63,6 +72,7 @@ BrowserWindow::BrowserWindow(const Options& options)
     constexpr double fontDpi = 96.0 * 1024.0;
     g_object_set(gtk_settings_get_default(), "gtk-xft-dpi",
                  static_cast<int>(std::lround(fontDpi * screenScale())), nullptr);
+    spaceMenus();
     view_ = WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(context_));
     address_ = gtk_entry_new();
     gtk_widget_set_hexpand(address_, TRUE);
@@ -85,28 +95,22 @@ BrowserWindow::BrowserWindow(const Options& options)
         gtk_box_pack_start(GTK_BOX(bar), useImage_, FALSE, FALSE, 0);
         useAsCover_ = g_simple_action_new("use-as-cover", G_VARIANT_TYPE_STRING);
         g_signal_connect(useAsCover_, "activate", G_CALLBACK(onUseAsCover), this);
-        g_signal_connect(view_, "context-menu", G_CALLBACK(onContextMenu), this);
         g_signal_connect(view_, "load-changed", G_CALLBACK(onLoad), this);
-        // A held finger would drag the picture away instead of opening its menu.
-        WebKitUserStyleSheet* undraggable = webkit_user_style_sheet_new(
-            "img { -webkit-user-drag: none; }", WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
-            WEBKIT_USER_STYLE_LEVEL_USER, nullptr, nullptr);
-        webkit_user_content_manager_add_style_sheet(webkit_web_view_get_user_content_manager(view_),
-                                                    undraggable);
-        webkit_user_style_sheet_unref(undraggable);
-        longPress_ = gtk_gesture_long_press_new(GTK_WIDGET(view_));
-        gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(longPress_),
-                                                   GTK_PHASE_CAPTURE);
-        g_signal_connect(longPress_, "pressed", G_CALLBACK(onLongPress), this);
-        g_signal_connect(longPress_, "end", G_CALLBACK(onPressEnd), this);
         g_signal_connect(view_, "key-press-event", G_CALLBACK(onKey), this);
-        pressMenu_ = gtk_menu_new();
-        GtkWidget* use = gtk_menu_item_new_with_label("Use as cover");
-        g_signal_connect(use, "activate", G_CALLBACK(onMenuUse), this);
-        gtk_menu_shell_append(GTK_MENU_SHELL(pressMenu_), use);
-        gtk_widget_show_all(pressMenu_);
-        gtk_menu_attach_to_widget(GTK_MENU(pressMenu_), GTK_WIDGET(view_), nullptr);
     }
+    // A held finger would drag the link or picture away instead of opening its menu.
+    WebKitUserStyleSheet* undraggable = webkit_user_style_sheet_new(
+        "a, img { -webkit-user-drag: none; }", WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
+        WEBKIT_USER_STYLE_LEVEL_USER, nullptr, nullptr);
+    webkit_user_content_manager_add_style_sheet(webkit_web_view_get_user_content_manager(view_),
+                                                undraggable);
+    webkit_user_style_sheet_unref(undraggable);
+    longPress_ = gtk_gesture_long_press_new(GTK_WIDGET(view_));
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(longPress_), GTK_PHASE_CAPTURE);
+    g_signal_connect(longPress_, "pressed", G_CALLBACK(onLongPress), this);
+    g_signal_connect(longPress_, "end", G_CALLBACK(onPressEnd), this);
+    g_signal_connect(view_, "context-menu", G_CALLBACK(onContextMenu), this);
+    g_signal_connect(view_, "create", G_CALLBACK(onNewWindow), this);
     gtk_box_pack_start(GTK_BOX(bar), iconButton("window-close", "Close", G_CALLBACK(onClose), this),
                        FALSE, FALSE, 0);
 
@@ -136,6 +140,9 @@ BrowserWindow::~BrowserWindow() {
     }
     if (useAsCover_ != nullptr) {
         g_object_unref(useAsCover_);
+    }
+    if (menuSource_ != 0) {
+        g_source_remove(menuSource_);
     }
     if (longPress_ != nullptr) {
         g_object_unref(longPress_);
@@ -241,14 +248,24 @@ gboolean BrowserWindow::onDelete(GtkWidget* /*widget*/, GdkEvent* /*event*/, gpo
 gboolean BrowserWindow::onContextMenu(WebKitWebView* /*view*/, WebKitContextMenu* menu,
                                       GdkEvent* /*event*/, WebKitHitTestResult* hit,
                                       gpointer self) {
-    if (webkit_hit_test_result_context_is_image(hit) == FALSE) {
+    // The stage shows one browser window, so these would do what Open does.
+    for (GList* at = webkit_context_menu_get_items(menu); at != nullptr;) {
+        auto* item = static_cast<WebKitContextMenuItem*>(at->data);
+        at = at->next;
+        const WebKitContextMenuAction action = webkit_context_menu_item_get_stock_action(item);
+        if (action == WEBKIT_CONTEXT_MENU_ACTION_OPEN_LINK_IN_NEW_WINDOW ||
+            action == WEBKIT_CONTEXT_MENU_ACTION_OPEN_FRAME_IN_NEW_WINDOW) {
+            webkit_context_menu_remove(menu, item);
+        }
+    }
+    auto* window = static_cast<BrowserWindow*>(self);
+    if (!window->pickImage_ || webkit_hit_test_result_context_is_image(hit) == FALSE) {
         return FALSE;
     }
     const gchar* uri = webkit_hit_test_result_get_image_uri(hit);
     if (uri == nullptr || !pickable(uri)) {
         return FALSE;
     }
-    auto* window = static_cast<BrowserWindow*>(self);
     webkit_context_menu_prepend(menu, webkit_context_menu_item_new_separator());
     webkit_context_menu_prepend(
         menu, webkit_context_menu_item_new_from_gaction(G_ACTION(window->useAsCover_),
@@ -281,42 +298,18 @@ void BrowserWindow::onUseImage(GtkButton* /*button*/, gpointer self) {
 void BrowserWindow::onLongPress(GtkGestureLongPress* /*gesture*/, gdouble x, gdouble y,
                                 gpointer self) {
     auto* window = static_cast<BrowserWindow*>(self);
-    window->pressedImage_.clear();
     window->held_ = true;
-    window->pressedAt_ = GdkRectangle{static_cast<int>(x), static_cast<int>(y), 1, 1};
+    window->pressedX_ = x;
+    window->pressedY_ = y;
     // The lift's click is eaten in the page, so it does not also follow the link under the
-    // finger; the next press disarms it. Then the picture under the press, which the page knows:
-    // WebKitGTK has no hit test on demand.
-    const std::string script = "(() => { const eat = (e) => { e.preventDefault(); "
-                               "e.stopImmediatePropagation(); }; "
-                               "addEventListener('click', eat, {capture: true, once: true}); "
-                               "addEventListener('mousedown', () => removeEventListener('click', "
-                               "eat, true), {capture: true, once: true}); "
-                               "const at = document.elementFromPoint(" +
-                               std::to_string(x) + ", " + std::to_string(y) +
-                               "); const img = at && at.closest('img'); "
-                               "return img ? (img.currentSrc || img.src) : ''; })()";
-    webkit_web_view_evaluate_javascript(window->view_, script.c_str(), -1, nullptr, nullptr,
-                                        nullptr, onPressedImage, self);
-}
-
-void BrowserWindow::onPressedImage(GObject* view, GAsyncResult* result, gpointer self) {
-    auto* window = static_cast<BrowserWindow*>(self);
-    GError* error = nullptr;
-    JSCValue* value =
-        webkit_web_view_evaluate_javascript_finish(WEBKIT_WEB_VIEW(view), result, &error);
-    if (value == nullptr) {
-        lucent::warn("browser", "the picture under a long press: {}", error->message);
-        g_error_free(error);
-        return;
-    }
-    gchar* uri = jsc_value_to_string(value);
-    g_object_unref(value);
-    window->pressedImage_ = uri != nullptr && pickable(uri) ? uri : "";
-    g_free(uri);
-    if (!window->held_) {
-        window->showPressMenu();
-    }
+    // finger; the next press disarms it.
+    constexpr const char* eatClick =
+        "(() => { const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); }; "
+        "addEventListener('click', eat, {capture: true, once: true}); "
+        "addEventListener('mousedown', () => removeEventListener('click', eat, true), "
+        "{capture: true, once: true}); })()";
+    webkit_web_view_evaluate_javascript(window->view_, eatClick, -1, nullptr, nullptr, nullptr,
+                                        nullptr, nullptr);
 }
 
 gboolean BrowserWindow::onKey(GtkWidget* /*view*/, GdkEventKey* event, gpointer self) {
@@ -333,24 +326,43 @@ gboolean BrowserWindow::onKey(GtkWidget* /*view*/, GdkEventKey* event, gpointer 
 void BrowserWindow::onPressEnd(GtkGesture* /*gesture*/, GdkEventSequence* /*sequence*/,
                                gpointer self) {
     auto* window = static_cast<BrowserWindow*>(self);
-    if (window->held_) {
-        window->held_ = false;
-        window->showPressMenu();
+    if (window->held_ && window->menuSource_ == 0) {
+        // Once the view has had the lift, which would close the menu.
+        window->menuSource_ = g_idle_add(onPressMenu, self);
     }
+    window->held_ = false;
 }
 
-void BrowserWindow::showPressMenu() {
-    if (pressedImage_.empty()) {
-        return;
-    }
-    // Opened once the finger lifts, so the lift does not close it.
-    gtk_menu_popup_at_rect(GTK_MENU(pressMenu_), gtk_widget_get_window(GTK_WIDGET(view_)),
-                           &pressedAt_, GDK_GRAVITY_SOUTH_EAST, GDK_GRAVITY_NORTH_WEST, nullptr);
-}
-
-void BrowserWindow::onMenuUse(GtkMenuItem* /*item*/, gpointer self) {
+gboolean BrowserWindow::onPressMenu(gpointer self) {
     auto* window = static_cast<BrowserWindow*>(self);
-    window->pick(window->pressedImage_.c_str());
+    window->menuSource_ = 0;
+    GtkWidget* view = GTK_WIDGET(window->view_);
+    GdkWindow* inside = gtk_widget_get_window(view);
+    int left = 0;
+    int top = 0;
+    gdk_window_get_origin(inside, &left, &top);
+    for (const GdkEventType type : {GDK_BUTTON_PRESS, GDK_BUTTON_RELEASE}) {
+        GdkEvent* click = gdk_event_new(type);
+        click->button.window = GDK_WINDOW(g_object_ref(inside));
+        click->button.time = GDK_CURRENT_TIME;
+        click->button.button = GDK_BUTTON_SECONDARY;
+        click->button.x = window->pressedX_;
+        click->button.y = window->pressedY_;
+        click->button.x_root = left + window->pressedX_;
+        click->button.y_root = top + window->pressedY_;
+        gdk_event_set_device(
+            click, gdk_seat_get_pointer(gdk_display_get_default_seat(gdk_display_get_default())));
+        gtk_widget_event(view, click);
+        gdk_event_free(click);
+    }
+    return G_SOURCE_REMOVE;
+}
+
+GtkWidget* BrowserWindow::onNewWindow(WebKitWebView* view, WebKitNavigationAction* action,
+                                      gpointer /*self*/) {
+    // The stage shows one browser window.
+    webkit_web_view_load_request(view, webkit_navigation_action_get_request(action));
+    return nullptr;
 }
 
 void BrowserWindow::onUseAsCover(GSimpleAction* /*action*/, GVariant* uri, gpointer self) {

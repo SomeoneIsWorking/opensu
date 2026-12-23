@@ -57,6 +57,7 @@ constexpr const char* wiiPointerKey = "wiiPointer";
 constexpr std::array<const char*, 4> wiiPointerEdges{"left", "right", "top", "bottom"};
 constexpr const char* nightLightKey = "nightLight";
 constexpr const char* quickSettingsKey = "quickSettings";
+constexpr const char* browserShortcutsKey = "browserShortcuts";
 constexpr const char* consoleThemeKey = "consoleTheme";
 constexpr const char* interfaceThemeKey = "interfaceTheme";
 constexpr const char* lanNameKey = "lanName";
@@ -297,6 +298,27 @@ class Reader {
             }
         }
         return layout;
+    }
+
+    /// `[{"name", "address"}, …]`; there only when the file has it.
+    void browserShortcuts(const char* name,
+                          std::optional<std::vector<BrowserShortcut>>& out) const {
+        const auto found = document_.find(name);
+        if (found == document_.end()) {
+            return;
+        }
+        const auto kept = [](const json& item) {
+            return item.is_object() && item.contains("name") && item["name"].is_string() &&
+                   item.contains("address") && item["address"].is_string();
+        };
+        if (!found->is_array() || !std::ranges::all_of(*found, kept)) {
+            reject(name, *found, "keeping the default browser shortcuts");
+            return;
+        }
+        out.emplace();
+        for (const json& item : *found) {
+            out->push_back({item["name"].get<std::string>(), item["address"].get<std::string>()});
+        }
     }
 
     static bool isTexts(const json& value) {
@@ -746,6 +768,7 @@ Settings readDocument(const json& document, const std::string& file) {
         }
     }
     read.quickLayout(quickSettingsKey, settings.quickSettings);
+    read.browserShortcuts(browserShortcutsKey, settings.browserShortcuts);
     read.text(consoleThemeKey, settings.consoleTheme, "showing the default console art theme");
     read.text(interfaceThemeKey, settings.interfaceTheme, "showing the default interface theme");
     // The default's id before it was named Glass.
@@ -985,6 +1008,13 @@ json documentOf(const Settings& settings) {
         }
         document[quickSettingsKey] = json{{"tabs", std::move(tabs)}};
     }
+    if (settings.browserShortcuts) {
+        json kept = json::array();
+        for (const BrowserShortcut& shortcut : *settings.browserShortcuts) {
+            kept.push_back(json{{"name", shortcut.name}, {"address", shortcut.address}});
+        }
+        document[browserShortcutsKey] = std::move(kept);
+    }
     if (settings.homeMode) {
         document[homeModeKey] = std::string{config::key(*settings.homeMode)};
     }
@@ -1081,6 +1111,12 @@ bool patch(Settings& settings, std::string_view changes, std::string& error) {
     }
     settings = std::move(next);
     return true;
+}
+
+std::vector<BrowserShortcut> defaultBrowserShortcuts() {
+    return {{"Search the web", "https://duckduckgo.com/?q={game}"},
+            {"Search its wiki", "https://duckduckgo.com/?q={game}+wiki"},
+            {"Store page", "{store}"}};
 }
 
 void Settings::addRomFolder(const std::filesystem::path& folder) {

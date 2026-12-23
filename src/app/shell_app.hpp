@@ -35,6 +35,7 @@
 #include "breadcrumb_trail.hpp"
 #include "brightness_control.hpp"
 #include "browser_pad.hpp"
+#include "browser_shortcuts.hpp"
 #include "busy_host.hpp"
 #include "close_asks.hpp"
 #include "config/config.hpp"
@@ -2168,6 +2169,30 @@ class ShellApp final {
                                                    interfaceThemeSettings_, [this] {
                                                        applyLayout();
                                                    }};
+    /// The browser's shortcuts: their Settings page, and Quick settings' rows that open them.
+    BrowserShortcuts browserShortcuts_{
+        preferences_, shell_.screens().navigator(), keyboardPad_, sounds_,
+        BrowserShortcuts::Hooks{.game = [this]() -> const library::Game* {
+                                    return shell_.inGame() ? &gamePlaying() : nullptr;
+                                },
+                                .offered =
+                                    [this] {
+                                        return hasWebBrowser() && hostsGames_ &&
+                                               !remotePlay_.streaming();
+                                    },
+                                .open =
+                                    [this](const std::string& address, std::string& failure) {
+                                        quickPanel_.close();
+                                        return openWebPage(address, {}, {}, failure);
+                                    },
+                                .changed =
+                                    [this] {
+                                        settingsScreen_.refresh();
+                                    },
+                                .say =
+                                    [this](const std::string& text, bool error) {
+                                        shell_.setToast(text, error);
+                                    }}};
     /// The Settings screen, reached from the options panel.
     SettingsController settingsScreen_{
         shell_.screens().navigator(),
@@ -2180,6 +2205,7 @@ class ShellApp final {
                                      steamLibrarySettings_,
                                      pluginSettings_,
                                      shortcutSettings_,
+                                     browserShortcuts_,
                                      mappings_,
                                      wineSettings_,
                                      integrationSettings_,
@@ -2624,6 +2650,7 @@ class ShellApp final {
         shell_.screens().navigator(),
         QuickSettingsPanel::Services{.layout = quickLayout_,
                                      .settings = settingsScreen_,
+                                     .browser = browserShortcuts_,
                                      .system = systemControls_,
                                      .images = shell_.screens().images(),
                                      .keyboard = keyboardPad_,

@@ -1,11 +1,10 @@
 // browser_window — the browser's one full-screen GTK window: a bar (Back, Forward, Reload, the
 // address field, Close) over a WebKit view, both sized to the screen. Its cookies and cache live
 // in the profile, if any. With a watched prefix, the first address that starts with it is
-// printed and ends the run, or that page's text once it has loaded. In picking mode, a picture's
-// context menu has Use as cover and the bar Use this image (while the page is a picture); either
-// prints the picture's address and ends the run. A long press on a picture, which is how a
-// finger asks, opens a menu with Use as cover too, and Enter on a page that is a picture uses
-// it.
+// printed and ends the run, or that page's text once it has loaded. A right click or a finger's
+// long press opens the page's menu, and a link meant for a new window opens in this one. In picking
+// mode, a picture's menu has Use as cover and the bar Use this image (while the page is a picture);
+// either prints the picture's address and ends the run, as Enter does on a page that is a picture.
 #pragma once
 
 #include <string>
@@ -44,12 +43,12 @@ class BrowserWindow {
     static void onUseImage(GtkButton* button, gpointer self);
     static void onUseAsCover(GSimpleAction* action, GVariant* uri, gpointer self);
     static void onLongPress(GtkGestureLongPress* gesture, gdouble x, gdouble y, gpointer self);
-    static void onPressedImage(GObject* view, GAsyncResult* result, gpointer self);
     static gboolean onKey(GtkWidget* view, GdkEventKey* event, gpointer self);
     static void onPressEnd(GtkGesture* gesture, GdkEventSequence* sequence, gpointer self);
-    static void onMenuUse(GtkMenuItem* item, gpointer self);
-    /// Opens the long press's menu, when it was on a picture.
-    void showPressMenu();
+    /// Right-clicks the view where the long press was, which opens the page's menu there.
+    static gboolean onPressMenu(gpointer self);
+    static GtkWidget* onNewWindow(WebKitWebView* view, WebKitNavigationAction* action,
+                                  gpointer self);
 
     /// Whether `uri` is the watched one.
     [[nodiscard]] bool watched(const gchar* uri) const;
@@ -70,13 +69,13 @@ class BrowserWindow {
     /// Use this image, in picking mode.
     GtkWidget* useImage_{nullptr};
     GSimpleAction* useAsCover_{nullptr};
-    /// Where the last long press was, in the view, and the picture its menu is open for.
-    GdkRectangle pressedAt_{};
+    /// Where the last long press was, in the view.
+    double pressedX_{0};
+    double pressedY_{0};
     /// A long press is held: its menu waits for the finger to lift.
     bool held_{false};
-    std::string pressedImage_;
     GtkGesture* longPress_{nullptr};
-    GtkWidget* pressMenu_{nullptr};
+    guint menuSource_{0};
     WebKitWebView* view_{nullptr};
     GMainLoop* loop_{nullptr};
 };

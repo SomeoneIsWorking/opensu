@@ -110,6 +110,7 @@ constexpr std::array chipColours{
     ChipColour{Icon::QuickNetwork, unpack(0x0EA5E9)},
     ChipColour{Icon::Stream, unpack(0x6366F1)},
     ChipColour{Icon::Globe, unpack(0x06B6D4)},
+    ChipColour{Icon::Bookmark, unpack(0xF43F5E)},
     ChipColour{Icon::Person, unpack(0x22C55E)},
     ChipColour{Icon::Floppy, unpack(0xA16207)},
 };
