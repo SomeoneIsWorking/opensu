@@ -267,7 +267,7 @@ same day: 397, 402, 398, 400, 393.
 | S073 | Friends: the account's Steam friends in a screen of their own, for Steam through fumarole (`docs/plans/friends.md`): who plays what, live; Join; messages; how the player is shown to them. Shown with a stand-in fumarole; the real session listed the account's friends and two of their changes, no real message or Join yet | partial | S016, S035 | G001 |
 | S074 | Agent access (`docs/plans/agent-access-switch.md`): one switch in Settings and Quick settings that shuts the control channel to agents and, through the root helper, stops logins from elsewhere, and gives both back. The switch and the refusal shown in a hidden run; the logins only by the helper's tests | partial | S020 | G002 |
 | S075 | Play from <host>: a paired openSU's GOG or games-folder Windows game runs here under Wine from its files on the host, read as they are asked for and kept on disk, writes kept here (`docs/plans/lan-game-drive.md`; shown with two hidden openSUs on one PC; not between two machines, not a GOG game; Epic, Steam and Android not started) | partial | S050 | G001 |
-| S076 | The touch screen of a DS game by a finger or the mouse on the picture, on the built-in runner (`docs/plans/second-screen-device.md` step 1; shown with melonDS DS; not from a remote guest, not a 3DS game; the second screen on another device not started) | partial | S052 | G001 |
+| S076 | The touch screen of a DS game by a finger or the mouse on the picture, on the built-in runner (`docs/plans/second-screen-device.md` step 1; shown with melonDS DS; not from a remote guest, not a 3DS game; the second screen on another device not started) | partial | S032 | G001 |
 
 ## Capability details
 

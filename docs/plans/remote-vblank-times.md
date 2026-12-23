@@ -69,9 +69,9 @@ late shell pass (a stall in the loop) included.
 
 Steps 1 and 2 are done for Linux. Shown 2026-12-23: a shown guest in a headless Gamescope at 60 Hz, a hidden host on
 the same PC streaming a 60 fps game at 30, openSU's generator. The vblanks given stepped by whole refreshes within
-0.07 ms (p99) while the loop's own time wandered by 1.5 ms. Where the stream came evenly, 697 of 746 in-betweens were
-within 0.005 of t 0.5, the rest at the start and around four 40 ms stops of the whole process; after each stop t was
-back at 0.5 within a few frames.
+0.07 ms (p99) while the loop's own time wandered by 1.5 ms. Where the stream came evenly, 529 of 565 in-betweens were
+within 0.005 of t 0.5 in the last run, four 40 ms stops of the whole process included; the rest came in short spells
+while the pacer re-aligned.
 
 Two things beside the vblank times still cost pictures: `ready-need-held-by-one-stall.md` (479) and
 `thirty-a-second-stream-comes-unevenly.md` (480).
