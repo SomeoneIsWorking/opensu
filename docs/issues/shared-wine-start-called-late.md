@@ -1,10 +1,10 @@
 ---
 id: 511
 title: A Wine prefix's start is called late when it left its server running
-status: open
+status: resolved
 symptom: Wine did not start in time after 20 ms
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # A Wine prefix's start is called late when it left its server running
@@ -19,5 +19,10 @@ comes as an event that carries no status; the status is known only once the keep
 last process of the group. A start that leaves the wineserver running therefore has ended with status -1, which
 `SharedSessions::start` takes for a start that is still going.
 
-Proper fix: the keeper tells how the started program ended with the event that it ended, and `startedRunning` hands it
-on, as the systemd scope and the macOS process group do.
+Fix: the keeper writes the program's wait status as the event that it ended, and the launcher takes it as the exit
+status at once (`Keeper::keeperRunning`), as the systemd scope and the macOS process group do. The login session's wait
+for its Gamescope (`CompositorSession::runOnce`) reads the same status, so there too a crash is seen while something it
+started runs on.
+
+Checked by `tests/launch/process_launcher_test.cpp` (a program that ends with 3 and leaves one running), and by
+`tests/launch/handoff_test.cpp` where there is no systemd user manager: both failed before.

@@ -75,7 +75,8 @@ class ProcessLauncher {
     void stop();
 
     /// How the started process ended (128 plus the signal when a signal did it; its exit code on
-    /// Windows), or -1 while it has not been seen to exit. Observed by running() and stop().
+    /// Windows), or -1 while it has not been seen to exit. Observed by running(),
+    /// startedRunning() and stop(), while what it left runs on too.
     [[nodiscard]] int exitStatus() const;
 
   private:

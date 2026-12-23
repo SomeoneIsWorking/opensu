@@ -48,8 +48,6 @@ constexpr auto step = std::chrono::milliseconds{5};
 /// The processes one /proc sweep reads, and how many of them can be the keeper's.
 constexpr std::size_t sweepCapacity = 8192;
 constexpr std::size_t treeCapacity = 1024;
-/// The one byte the keeper writes when the game itself has exited.
-constexpr char gameEnded = 'e';
 
 /// What the keeper and the game need, built before the fork.
 struct Plan {
@@ -60,8 +58,9 @@ struct Plan {
     const char* workingDirectory;
     /// -1 for openSU's own stdout and stderr.
     int output;
-    /// The keeper's end of the pipe whose reader is openSU: the game's end goes down it, and
-    /// POLLERR on it says openSU is gone.
+    /// The keeper's end of the pipe whose reader is openSU: the game's wait status goes down it
+    /// when the game itself has exited, whatever it left running, and POLLERR on it says openSU is
+    /// gone.
     int events;
     /// The writer of the pipe start() reads the errno of a failed start from; it closes on exec.
     int exec;
@@ -324,7 +323,7 @@ void signalTree(pid_t game, bool gameReaped, int signal) {
             if (done == game) {
                 gameStatus = status;
                 gameReaped = true;
-                static_cast<void>(::write(plan.events, &gameEnded, 1));
+                static_cast<void>(::write(plan.events, &status, sizeof status));
             }
             continue;
         }
@@ -374,7 +373,7 @@ class Keeper final : public LaunchGroup {
     void stop(int& exitStatus) override;
 
   private:
-    /// Reaps the keeper once it has exited; true while it runs.
+    /// Takes in the game's end and reaps the keeper once it has exited; true while it runs.
     bool keeperRunning(int& exitStatus);
     /// Waits up to `keeperWait` for the keeper, SIGKILLs it after that, and reaps it.
     void reapKeeper(int& exitStatus);
@@ -487,14 +486,7 @@ bool Keeper::running(int& exitStatus) {
 }
 
 bool Keeper::startedRunning(int& exitStatus) {
-    if (!keeperRunning(exitStatus)) {
-        return false;
-    }
-    char event = 0;
-    while (events_ && ::read(events_->get(), &event, 1) == 1) {
-        gameEnded_ = gameEnded_ || event == gameEnded;
-    }
-    return !gameEnded_;
+    return keeperRunning(exitStatus) && !gameEnded_;
 }
 
 std::vector<ProcessId> Keeper::members() {
@@ -518,6 +510,10 @@ bool Keeper::keeperRunning(int& exitStatus) {
     int status = 0;
     const pid_t done = ::waitpid(keeper_, &status, WNOHANG);
     if (done == 0) {
+        if (events_ && ::read(events_->get(), &status, sizeof status) == sizeof status) {
+            exitStatus = exitStatusOf(status);
+            gameEnded_ = true;
+        }
         return true;
     }
     if (done == keeper_) {

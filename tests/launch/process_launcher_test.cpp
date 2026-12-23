@@ -165,10 +165,11 @@ void checkKeeper(const fs::path& scratch) {
         ProcessLauncher instance{Containment::keeper};
         const fs::path pidFile = scratch / "linger.pid";
         std::string failure;
-        expect(instance.start(unitName("linger"), "/bin/sh",
-                              {"-c", "(setsid sleep 60 & echo $! > " + pidFile.string() + ")"},
-                              failure),
-               "a launcher that leaves an orphan starts");
+        expect(
+            instance.start(unitName("linger"), "/bin/sh",
+                           {"-c", "(setsid sleep 60 & echo $! > " + pidFile.string() + "); exit 3"},
+                           failure),
+            "a launcher that leaves an orphan starts");
         const pid_t orphan = awaitPid(pidFile);
         expect(waitUntil(
                    [&instance] {
@@ -176,6 +177,7 @@ void checkKeeper(const fs::path& scratch) {
                    },
                    std::chrono::seconds{10}),
                "the started process is seen to exit");
+        expect(instance.exitStatus() == 3, "how it ended is known while its orphan runs");
         expect(instance.running(), "the launch runs while its orphan does");
         instance.stop();
         expect(endsWithin(orphan), "stop() ends the orphan");
