@@ -871,6 +871,47 @@ void aFullLinkFallsToWhatArrives() {
     expect(fell <= carried, "a full link's plan falls to what it carried within five seconds");
 }
 
+/// The rate `link` plans after `seconds` of video at its plan over a link that carries `capacity`
+/// and loses `share` of what is sent at any rate.
+std::uint64_t planAfter(stream::LinkRate& link, std::uint64_t& now, int seconds, double capacity,
+                        double share) {
+    const stream::VideoCodecs hevc = stream::codecBit(stream::VideoCodec::Hevc);
+    constexpr double datagramBytes = 1428;
+    double sent = 0;
+    double received = 0;
+    for (int tick = 0; tick < seconds * 10; ++tick) {
+        now += 100'000;
+        const double rate = static_cast<double>(link.plan().value().bitsPerSecond);
+        const double datagrams = rate / 8 / datagramBytes / 10;
+        sent += datagrams;
+        received += datagrams * std::min(1.0, capacity / rate) * (1 - share);
+        link.report(reported(static_cast<std::uint64_t>(sent), static_cast<std::uint64_t>(received),
+                             static_cast<std::uint64_t>(datagramBytes), hevc),
+                    now);
+    }
+    return link.plan().value().bitsPerSecond;
+}
+
+void lossAtAnyRateIsNotCongestion() {
+    using stream::VideoCodec;
+    const stream::VideoCodecs hevc = stream::codecBit(VideoCodec::Hevc);
+    stream::LinkRate link{hevc};
+    drive(link, 0, 1'000'000, [&](const Probed& burst) {
+        stream::wire::Report back = reported(burst.sent, burst.sent, 0, hevc);
+        back.probeBurst = burst.burst;
+        back.probeDatagrams = burst.sent;
+        return back;
+    });
+    std::uint64_t now = 3'000'000;
+    const std::uint64_t steady = planAfter(link, now, 60, 1e9, 0.08);
+    expect(steady == stream::hardwareTop, "a link losing 8% at any rate keeps its rate");
+    const std::uint64_t full = planAfter(link, now, 60, 12e6, 0.08);
+    std::printf(
+        "stream: 8%% lost at any rate planned %.1f Mbit/s, and %.1f once the link carried 12\n",
+        static_cast<double>(steady) / 1e6, static_cast<double>(full) / 1e6);
+    expect(full <= 14'000'000, "and still falls when the link fills");
+}
+
 /// A 5 Mbit/s link under HEVC with no PyroWave to probe for: once the video that filled its plan
 /// lost frames, raises stay under what arrived.
 void aFilledLinkBoundsRaisesWithoutProbes() {
@@ -1625,6 +1666,7 @@ int main(int argc, char** argv) try {
     aCalmPictureKeepsItsRateAfterALoss();
     aRaiseStopsWhereAProbeFoundTheLinkFull();
     aFullLinkFallsToWhatArrives();
+    lossAtAnyRateIsNotCongestion();
     aFilledLinkBoundsRaisesWithoutProbes();
     theHostsEndReachesTheGuest();
     // A tree built without PyroWave (`--pyrowave off`) codes with the hardware codecs alone.

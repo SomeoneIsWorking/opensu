@@ -55,6 +55,9 @@ constexpr int hardwareLossyWindows = 3;
 /// A hardware codec's rate after a lossy window. What it delivered says nothing of the link: a calm
 /// picture sends far less than the plan allows.
 constexpr double hardwareBackOff = 0.75;
+/// A cut that left this much of the loss was for nothing. On a full link a quarter less sent leaves
+/// at most this share, unless over `fullLoss` was lost.
+constexpr double lossKept = 0.7;
 /// The share of the most a failed probe saw delivered that a raise reaches: a Wi-Fi link's own
 /// wobble loses frames just under its full rate.
 constexpr double ceilingShare = 0.8;
@@ -258,6 +261,30 @@ void LinkRate::probeHeard(Burst& burst, const wire::Report& report, std::uint64_
     probeFailed(nowUs);
 }
 
+void LinkRate::backOff(std::uint64_t nowUs) {
+    const double loss = lossySum_ / lossyWindows_;
+    lossyWindows_ = 0;
+    lossySum_ = 0;
+    LinkPlan next = plan_.value();
+    if (cut_ && loss <= fullLoss && loss >= cut_->loss * lossKept) {
+        next.bitsPerSecond = cut_->fromBps;
+        steadyLoss_ = std::max(loss, cut_->loss);
+        cut_.reset();
+        // What arrived was no measure of a full link.
+        ceilingBps_.reset();
+        lucent::info("stream", "the link loses {:.1f}% at any rate", steadyLoss_ * 100);
+        adopt(next, nowUs, "a lower rate lost as much");
+        return;
+    }
+    cut_ = Cut{.fromBps = next.bitsPerSecond, .loss = loss};
+    double rate = static_cast<double>(next.bitsPerSecond) * hardwareBackOff;
+    if (loss_ > fullLoss) {
+        rate = std::min(rate, deliveredBps_ * ceilingShare);
+    }
+    next.bitsPerSecond = std::max(hardwareFloor, static_cast<std::uint64_t>(rate));
+    adopt(next, nowUs, "the link lost frames");
+}
+
 void LinkRate::judge(std::uint64_t nowUs) {
     if (!plan_ || heard_.size() < 2 || nowUs - changedUs_ < settleUs) {
         return;
@@ -276,7 +303,9 @@ void LinkRate::judge(std::uint64_t nowUs) {
     deliveredBps_ = deliveredBetween(from->report, from->atUs, last.report, last.atUs);
     heard_.erase(heard_.begin(), heard_.end() - 1);
     const bool pyroWave = plan_->codec == VideoCodec::PyroWave;
-    lossyWindows_ = loss_ > (pyroWave ? overLoss : hardwareOverLoss) ? lossyWindows_ + 1 : 0;
+    const bool lossy = loss_ > (pyroWave ? overLoss : hardwareOverLoss + steadyLoss_);
+    lossyWindows_ = lossy ? lossyWindows_ + 1 : 0;
+    lossySum_ = lossy ? lossySum_ + loss_ : 0;
     if (lossyWindows_ > 0 && !pyroWave && loss_ < 1 &&
         deliveredBps_ / (1 - loss_) >= static_cast<double>(plan_->bitsPerSecond) * filledShare) {
         filled(nowUs);
@@ -285,18 +314,15 @@ void LinkRate::judge(std::uint64_t nowUs) {
         if (pyroWave) {
             choose(deliveredBps_, nowUs, "the link lost frames");
         } else if (lossyWindows_ >= hardwareLossyWindows) {
-            lossyWindows_ = 0;
-            LinkPlan lowered = plan_.value();
-            double rate = static_cast<double>(lowered.bitsPerSecond) * hardwareBackOff;
-            if (loss_ > fullLoss) {
-                rate = std::min(rate, deliveredBps_ * ceilingShare);
-            }
-            lowered.bitsPerSecond = std::max(hardwareFloor, static_cast<std::uint64_t>(rate));
-            adopt(lowered, nowUs, "the link lost frames");
+            backOff(nowUs);
         }
         return;
     }
-    if (loss_ >= (pyroWave ? quiet : hardwareQuiet)) {
+    if (loss_ < hardwareQuiet) {
+        steadyLoss_ = 0;
+        cut_.reset();
+    }
+    if (loss_ >= (pyroWave ? quiet : hardwareQuiet + steadyLoss_)) {
         return;
     }
     LinkPlan raised = plan_.value();
@@ -313,6 +339,7 @@ void LinkRate::judge(std::uint64_t nowUs) {
     raised.bitsPerSecond =
         std::min(top, static_cast<std::uint64_t>(static_cast<double>(raised.bitsPerSecond) *
                                                  (pyroWave ? pyroWaveRaise : hardwareRaise)));
+    cut_.reset();
     adopt(raised, nowUs, "the link kept up");
 }
 

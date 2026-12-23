@@ -3,7 +3,7 @@ id: 256
 title: Stream latency
 status: open
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-23
 ---
 
 # Stream latency
@@ -75,3 +75,6 @@ about 111 ms against 26 ms on a Mac over Wi-Fi with the playout delay absorbing 
    is not measured: `remoteVideo` ends at submit and SDL GPU gives no present timing. Measure it
    first, with the window's present queue depth (FIFO, SDL's two frames in flight), which may
    hold a frame a refresh more after submit and is not in any figure above.
+
+Left: the measurement of step 1 (when a submitted frame reaches the screen), on a real screen; a
+hidden run has none.

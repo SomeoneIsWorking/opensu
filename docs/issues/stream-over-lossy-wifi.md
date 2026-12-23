@@ -3,7 +3,7 @@ id: 58
 title: Remote play over a lossy Wi-Fi link
 status: open
 created: 2026-11-06
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Remote play over a lossy Wi-Fi link
@@ -25,3 +25,12 @@ Two things follow in `LinkRate` and the predicted codecs:
 What would fix it: tell loss that does not grow with the rate from loss that does, in `LinkRate`,
 and mend a lost packet without a key frame (forward error correction per frame, or intra refresh
 on the host's encoder). Not tried: the same tablet on 5 GHz.
+
+Done since: parity mends most of a steady loss without a key frame, and `LinkRate::backOff` (2026-12-23)
+tells the two kinds of loss apart: a full link loses clearly less after a quarter less is sent, so
+loss that stays is the link's own. The old rate comes back, and only loss over that share counts as
+congestion until the link is clean again. `stream` covers it: 8 % lost at any rate keeps 40 Mbit/s,
+and falls to 12 once the link carries 12.
+
+Left: played on the tablet's 2.4 GHz link, the log line "the link loses N% at any rate" and the rate
+staying up.

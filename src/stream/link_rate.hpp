@@ -109,6 +109,9 @@ class LinkRate {
     /// The plan for a link that carries `capacity` bits a second.
     void choose(double capacity, std::uint64_t nowUs, const char* why);
     void adopt(LinkPlan plan, std::uint64_t nowUs, const char* why);
+    /// A hardware codec's lossy windows: a lower rate, or the old one back where the last cut did
+    /// not lessen the loss, which then is the link's own.
+    void backOff(std::uint64_t nowUs);
     /// Judges the last second of reports, outside a probe.
     void judge(std::uint64_t nowUs);
     /// The best hardware codec both ends have, if any.
@@ -126,8 +129,17 @@ class LinkRate {
     std::uint64_t nextProbeUs_{0};
     std::uint64_t probeGapUs_{0};
     std::size_t switches_{0};
-    /// The judged windows in a row that lost too much.
+    /// The judged windows in a row that lost too much, and their losses added up.
     int lossyWindows_{0};
+    double lossySum_{0};
+    /// The last cut for loss: the rate before it and the loss that asked for it.
+    struct Cut {
+        std::uint64_t fromBps{0};
+        double loss{0};
+    };
+    std::optional<Cut> cut_;
+    /// The share the link loses at any rate, which is not congestion.
+    double steadyLoss_{0};
     double deliveredBps_{0};
     double loss_{0};
     /// What the link was last found to carry.
