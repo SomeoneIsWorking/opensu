@@ -1,7 +1,7 @@
 ---
 id: 30
 title: Several things open at once: browse, launch, switch
-status: open
+status: resolved
 created: 2026-10-22
 updated: 2026-12-23
 ---
@@ -43,3 +43,11 @@ held game reads Paused. A game on openSU's own runner still runs alone, so it is
 another.
 
 Left: two games in one run, the one behind frozen, silent, resumed and closed.
+
+## Shown (2026-12-23)
+
+Fedora, a hidden run of the built openSU with two of the player's own games, each a window and a
+tone, read from PipeWire and the scopes' `cgroup.events`: starting the second silenced the first's
+stream (`softMute` on) while its scope ran on; set to Paused, the scope read frozen; in front again
+it ran, unmuted at its full level, and the other fell silent; frozen again behind, it closed in 3.4
+s and the other played on.

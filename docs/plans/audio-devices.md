@@ -50,3 +50,9 @@ not remember, so a game never comes back quiet in the desktop's mixer (`stream::
 Steam game takes the volume but not the output: the Steam client starts it.
 
 Left: a game's volume changed while it plays, measured on its stream.
+
+## Shown (2026-12-23)
+
+In the same run as [30](../issues/multitasking.md), Volume at 50% while the game played set
+its stream to 0.125 on each channel, half on the mixer's cubic scale, and it came back at that after
+being behind another game.
