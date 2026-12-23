@@ -1,5 +1,6 @@
 ---
 id: 447
+title: The picture behind the Guide can be another Gamescope's
 status: open
 created: 2026-12-23
 updated: 2026-12-23
