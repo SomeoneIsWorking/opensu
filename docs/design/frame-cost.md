@@ -37,10 +37,11 @@ its saves and the steps to the place: `draws LOW HIGH` waits until three batches
 power hold still, and `key`, `click`, `wait`, `picture` and `measure` do what they say. Keys and clicks go to the X display
 the game itself runs on, since openSU takes injected input for itself while the screen is dark.
 
-`on_device.py` does the run there and refuses while the screen is lit, a game runs, somebody streams or agents are switched
-off. It gives way when somebody turns the screen on, and stops a chip that stays above 88 °C. Every end, a failed one too,
-closes the game and puts back the sound, the game's files (by hash) and the layer's manifest, then says whether a save
-changed. `--queue` keeps the device's other agents' jobs out meanwhile.
+Every start waits until the graphics chip is down to 55 °C, since openSU holds the power of a warm device and the clock
+with it. `on_device.py` does the run there and refuses while the screen is lit, a game runs, somebody streams or agents
+are switched off. It gives way when somebody turns the screen on, and stops a chip that stays above 88 °C. Every end, a
+failed one too, closes the game and puts back the sound, the game's files (by hash) and the layer's manifest, then says
+whether a save changed. `--queue` keeps the device's other agents' jobs out meanwhile.
 
 ## How it works
 

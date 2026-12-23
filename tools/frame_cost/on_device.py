@@ -29,6 +29,8 @@ MANIFEST = HOME / ".local/share/vulkan/implicit_layer.d/frame_cost.json"
 OPENSU = "http://127.0.0.1:7311"
 TOKEN = Path(f"/run/user/{os.getuid()}/opensu/control-7311.token")
 TOO_HOT, HOT_FOR = 88, 15
+# Every start begins no warmer than this: openSU holds the power of a device that is warm already.
+COOL, COOLS_FOR = 55, 480
 # Batches that must be alike, and how alike, for a machine that has settled.
 SETTLED, STILL = 10, 0.05
 STOPS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
@@ -212,6 +214,17 @@ class Run:
         self.gpu = Path(glob.glob("/sys/class/drm/card[0-9]/device/gpu_busy_percent")[0]).parent
         self.heat = Path(glob.glob(f"{self.gpu}/hwmon/hwmon*/temp1_input")[0])
 
+    def degrees(self) -> float:
+        return int(self.heat.read_text()) / 1000
+
+    def cool(self) -> None:
+        end = time.time() + COOLS_FOR
+        while self.degrees() > COOL:
+            if time.time() > end:
+                raise Stopped(f"still {self.degrees():.0f} C after {COOLS_FOR} s")
+            self.wait(1)
+        say(f"starts at {self.degrees():.0f} C")
+
     def look(self) -> None:
         """Raises Stopped when the run has to give way."""
         if select.select([sys.stdin], [], [], 0)[0]:
@@ -223,7 +236,7 @@ class Run:
             raise Stopped("somebody streams")
         if not now.get("screenOff"):
             raise Stopped("somebody turned the screen on")
-        degrees = int(self.heat.read_text()) / 1000
+        degrees = self.degrees()
         if degrees < TOO_HOT:
             self.hot_since = None
         elif self.hot_since is None:
@@ -334,6 +347,7 @@ class Run:
             # A game's start lights the screen unless its dark was picked.
             post("/screen/on")
             post("/screen/off")
+            self.cool()
             post("/game/launch", self.job["game"])
             for step in self.job["steps"]:
                 self.step(step)

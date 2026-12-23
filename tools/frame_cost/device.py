@@ -95,7 +95,7 @@ def measure(args, build: Path) -> None:
     order = ["A"]
     if args.b:
         order = [v for i in range(args.pairs) for v in ("AB" if i % 2 == 0 else "BA")]
-    minutes = 5 * len(order)
+    minutes = 8 * len(order)
     print(f"{len(order)} starts of {args.spot}, up to {minutes} minutes", flush=True)
     with reserved(args.queue, minutes):
         for number, variant in enumerate(order, 1):
