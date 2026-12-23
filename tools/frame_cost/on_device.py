@@ -252,8 +252,9 @@ class Run:
 
     def batches(self) -> list[dict]:
         file = WORK / "batches.jsonl"
-        lines = file.read_text().splitlines() if file.exists() else []
-        return [json.loads(line) for line in lines]
+        text = file.read_text() if file.exists() else ""
+        # The game may be in the middle of writing the last line.
+        return [json.loads(line) for line in text[: text.rfind("\n") + 1].splitlines()]
 
     def wait_draws(self, low: int, high: int, limit: float = 150) -> None:
         """Until three batches in a row draw that much: the game shows that place."""
@@ -305,8 +306,9 @@ class Run:
         elif word == "measure":
             first = len(self.batches())
             self.wait(float(rest[0]))
-            kept = (WORK / "batches.jsonl").read_text().splitlines()[first + 1 :]
-            (WORK / "measured.jsonl").write_text("\n".join(kept) + "\n")
+            kept = self.batches()[first + 1 :]
+            lines = [json.dumps(batch) + "\n" for batch in kept]
+            (WORK / "measured.jsonl").write_text("".join(lines))
             say(f"measured {len(kept)} batches")
         else:
             raise Stopped(f"no such step: {text}")
