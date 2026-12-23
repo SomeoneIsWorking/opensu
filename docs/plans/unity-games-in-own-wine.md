@@ -1,7 +1,7 @@
 ---
 id: 499
 title: Unity games run faster in openSU's own Wine
-status: planned
+status: in-progress
 created: 2026-12-23
 ---
 
@@ -9,6 +9,9 @@ created: 2026-12-23
 
 A maybe of the user's, 2026-12-23: make Unity games in general lighter in openSU's own Wine. It covers the whole layer
 between the game and the chip, so DXVK and the graphics driver as well.
+
+2026-12-23, after repeated reports about power profiles: the aim is I Am Fish made cheaper to draw. Which profile or
+setting gives more frames is not an answer to it.
 
 ## Known
 
