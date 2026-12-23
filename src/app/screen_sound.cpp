@@ -17,27 +17,24 @@ ScreenSound::~ScreenSound() {
     }
 }
 
-bool ScreenSound::poll(std::chrono::steady_clock::time_point now) {
+void ScreenSound::poll(std::chrono::steady_clock::time_point now) {
     if (pending_.valid()) {
         if (pending_.wait_for(std::chrono::seconds{0}) != std::future_status::ready) {
-            return false;
+            return;
         }
         std::optional<Reading> reading = pending_.get();
-        const bool changed = !readOnce_ || reading != reading_;
-        readOnce_ = true;
-        if (changed) {
+        if (!std::exchange(readOnce_, true) || reading != this->reading()) {
             adopt(std::move(reading));
         }
-        return changed;
+        return;
     }
     if (readOnce_ && now - lastRead_ < interval) {
-        return false;
+        return;
     }
     lastRead_ = now;
     pending_ = std::async(std::launch::async, [this] {
         return read();
     });
-    return false;
 }
 
 std::optional<ScreenSound::Reading> ScreenSound::read() const {
@@ -61,66 +58,66 @@ std::optional<ScreenSound::Reading> ScreenSound::read() const {
     return reading;
 }
 
-void ScreenSound::adopt(std::optional<Reading> reading) {
+void ScreenSound::adopt(std::optional<Reading> next) {
     const std::optional<audio::NamedSink> before = target();
-    const bool sameScreen = reading_ && reading && reading_->connector == reading->connector &&
-                            reading_->identity == reading->identity;
-    reading_ = std::move(reading);
+    const bool sameScreen = reading() && next && reading()->connector == next->connector &&
+                            reading()->identity == next->identity;
+    reading_.set(std::move(next));
     if (!sameScreen || target() != before) {
         logTarget();
     }
 }
 
 void ScreenSound::logTarget() const {
-    if (!reading_) {
+    if (!reading()) {
         lucent::info("audio", "no screen is shown on; sound plays on the system default");
         return;
     }
     if (const std::string sink = chosen(); !sink.empty()) {
         if (const std::optional<audio::NamedSink> playing = target();
             playing && playing->sink == sink) {
-            lucent::info("audio", "the screen {} ({}) plays on its chosen {}", reading_->connector,
-                         reading_->monitorName, sink);
+            lucent::info("audio", "the screen {} ({}) plays on its chosen {}", reading()->connector,
+                         reading()->monitorName, sink);
             return;
         }
         lucent::info("audio", "the screen {} ({}) has its chosen {} missing; following the screen",
-                     reading_->connector, reading_->monitorName, sink);
+                     reading()->connector, reading()->monitorName, sink);
     }
-    if (!reading_->sink) {
+    if (!reading()->sink) {
         lucent::info("audio",
                      "the screen {} ({}) has no sound output; sound plays on the system default",
-                     reading_->connector, reading_->monitorName);
-    } else if (!reading_->sink->playing()) {
+                     reading()->connector, reading()->monitorName);
+    } else if (!reading()->sink->playing()) {
         lucent::info("audio",
                      "the screen {} ({}) has no sound now; sound plays on the system default",
-                     reading_->connector, reading_->monitorName);
+                     reading()->connector, reading()->monitorName);
     } else {
-        lucent::info("audio", "sound follows the screen {} ({}) to {}", reading_->connector,
-                     reading_->monitorName, reading_->sink->sink);
+        lucent::info("audio", "sound follows the screen {} ({}) to {}", reading()->connector,
+                     reading()->monitorName, reading()->sink->sink);
     }
 }
 
 std::string ScreenSound::chosen() const {
-    if (!reading_ || reading_->identity.empty()) {
+    if (!reading() || reading()->identity.empty()) {
         return {};
     }
     const auto& sinks = preferences_.values().screenSinks;
-    const auto found = sinks.find(reading_->identity);
+    const auto found = sinks.find(reading()->identity);
     return found == sinks.end() ? std::string{} : found->second;
 }
 
 std::string ScreenSound::choose(const std::string& sink) {
-    if (!reading_) {
+    if (!reading()) {
         return "No screen is shown on to choose its sound";
     }
-    if (reading_->identity.empty()) {
+    if (reading()->identity.empty()) {
         return "This screen does not say who made it, so its choice could not be kept";
     }
     auto& sinks = preferences_.values().screenSinks;
     if (sink.empty()) {
-        sinks.erase(reading_->identity);
+        sinks.erase(reading()->identity);
     } else {
-        sinks[reading_->identity] = sink;
+        sinks[reading()->identity] = sink;
     }
     preferences_.save();
     logTarget();
@@ -128,40 +125,40 @@ std::string ScreenSound::choose(const std::string& sink) {
 }
 
 std::optional<audio::NamedSink> ScreenSound::target() const {
-    if (!reading_) {
+    if (!reading()) {
         return std::nullopt;
     }
     if (const std::string sink = chosen(); !sink.empty()) {
-        const auto found = std::ranges::find(reading_->sinks, sink, &audio::NamedSink::sink);
-        if (found != reading_->sinks.end()) {
+        const auto found = std::ranges::find(reading()->sinks, sink, &audio::NamedSink::sink);
+        if (found != reading()->sinks.end()) {
             return *found;
         }
     }
-    if (reading_->sink && reading_->sink->playing()) {
-        return audio::NamedSink{.sink = reading_->sink->sink,
-                                .description = reading_->sink->description};
+    if (reading()->sink && reading()->sink->playing()) {
+        return audio::NamedSink{.sink = reading()->sink->sink,
+                                .description = reading()->sink->description};
     }
     return std::nullopt;
 }
 
 std::string ScreenSound::summary() const {
-    if (!reading_) {
+    if (!reading()) {
         return {};
     }
-    const std::string screen = reading_->monitorName.empty()
-                                   ? reading_->connector
-                                   : reading_->monitorName + " (" + reading_->connector + ")";
+    const std::string screen = reading()->monitorName.empty()
+                                   ? reading()->connector
+                                   : reading()->monitorName + " (" + reading()->connector + ")";
     const std::optional<audio::NamedSink> playing = target();
     if (!chosen().empty() && playing && playing->sink == chosen()) {
         return screen + " plays on " + playing->description;
     }
-    if (!reading_->sink) {
+    if (!reading()->sink) {
         return screen + " has no sound output, so sound plays on the system default";
     }
-    if (!reading_->sink->playing()) {
+    if (!reading()->sink->playing()) {
         return screen + " has no sound right now, so sound plays on the system default";
     }
-    return screen + " plays on its own sound, " + reading_->sink->description;
+    return screen + " plays on its own sound, " + reading()->sink->description;
 }
 
 std::string ScreenSound::deviceName() const {

@@ -164,7 +164,25 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
         return installElsewhere_.rowsFor(page.game);
     });
     installGames_.follow(installElsewhere_.observed());
-    // And for Devices.
+    // And for Devices, whose controllers' buttons show on their own tab alone.
+    if (wifi_) {
+        devicesScreen_.follow(wifi_->observed());
+    }
+    if (bluetooth_) {
+        devicesScreen_.follow(bluetooth_->observed());
+    }
+    devicesScreen_.follow(preferences_.observed());
+    devicesScreen_.follow(ringLights_.helper());
+    devicesScreen_.follow(outputs_.observed());
+    devicesScreen_.follow(screenSound_.observed());
+    devicesScreen_.follow(roster_.held(), [this] {
+        return devicesScreen_.chosen() == DevicesController::controllersTabId
+                   ? roster_.held().get()
+                   : ControllerRoster::Held{};
+    });
+    devicesScreen_.follow(lan_.observed(), [this] {
+        return pairedDevices();
+    });
     devicesScreen_.follow(installElsewhere_.observed(), [this] {
         return pairedDevices();
     });
@@ -1194,9 +1212,7 @@ void ShellApp::handlePads() {
     const std::vector<gamepad::Event> events = padOwner_.admit(std::move(taken));
     for (const gamepad::Event& event : events) {
         shell_.inputDevice().notePad(event);
-        if (roster_.note(event)) {
-            devicesScreen_.controllerChanged();
-        }
+        roster_.note(event);
     }
     handleEvents(events);
 }
@@ -2169,9 +2185,7 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
             : quickPanel_.isOpen() || settingsScreen_.isOpen() || devicesScreen_.isOpen()
                 ? WifiInterest::State
                 : WifiInterest::None;
-        if (wifi_->poll(now, interest)) {
-            devicesScreen_.refresh();
-        }
+        wifi_->poll(now, interest);
         if (const std::optional<WifiNotice> notice = wifi_->takeNotice()) {
             shell_.setToast(notice->text, notice->error);
         }
@@ -2181,9 +2195,7 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
                                            : quickPanel_.shows(QuickLayoutEditor::bluetoothPin())
                                                ? BluetoothInterest::State
                                                : BluetoothInterest::None;
-        if (bluetooth_->poll(now, interest)) {
-            devicesScreen_.refresh();
-        }
+        bluetooth_->poll(now, interest);
         if (const std::optional<BluetoothNotice> notice = bluetooth_->takeNotice()) {
             shell_.setToast(notice->text, notice->error);
         }
@@ -3213,9 +3225,7 @@ int ShellApp::run() {
         if (settingsScreen_.isOpen() || quickPanel_.isOpen()) {
             brightness_.poll(std::chrono::steady_clock::now());
         }
-        if (screenSound_.poll(std::chrono::steady_clock::now()) && devicesScreen_.isOpen()) {
-            devicesScreen_.refresh();
-        }
+        screenSound_.poll(std::chrono::steady_clock::now());
         sounds_.follow(screenSound_.deviceName());
         paths_.poll();
         if (const auto direction = repeat_.poll(std::chrono::steady_clock::now())) {
@@ -3266,7 +3276,6 @@ int ShellApp::run() {
         if (rootHelperInstall_ && rootHelperInstall_->service()) {
             ringLights_.applySaved();
             systemControls_.read();
-            devicesScreen_.refresh();
         }
         if (polkitPrompt_) {
             polkitPrompt_->service();

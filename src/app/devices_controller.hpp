@@ -126,8 +126,6 @@ class DevicesController final : public ui::RowActions {
     /// Closes the screen and what is over it with iiSU's Close sound; the scan ends with it.
     void close();
     [[nodiscard]] bool isOpen() const;
-    /// Shows the rows again after something outside the screen changed one.
-    void refresh();
     /// Shows the rows again whenever `value`, which one of them reads, changes.
     template <typename T> void follow(const observe::Observable<T>& value) {
         follows_.add(value);
@@ -142,8 +140,6 @@ class DevicesController final : public ui::RowActions {
     void showTabs();
     /// Keeps the controllers' batteries fresh while their tab shows. Main loop only.
     void tick(Clock::time_point now);
-    /// A button went down or up on a pad, which the Controllers tab shows.
-    void controllerChanged();
 
     /// The chosen tab's name, or empty when the screen is closed.
     [[nodiscard]] std::string tab() const;
@@ -179,6 +175,7 @@ class DevicesController final : public ui::RowActions {
     void choose(const std::string& tab);
     /// The Paired devices tab's id.
     static constexpr const char* pairedTabId = "paired";
+    static constexpr const char* controllersTabId = "controllers";
     void run(const std::string& id, int step) override;
     void openPage(const std::string& id) override;
     void setLevel(const std::string& id, int level) override;
@@ -193,6 +190,9 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] bool chosen(const std::string& name);
 
   private:
+    /// Has the rows built again for what no owner tells of: the tab chosen, the screens, and what
+    /// is read from the system's files.
+    void refresh();
     [[nodiscard]] ui::SettingsCategory wifiTab() const;
     [[nodiscard]] ui::SettingsCategory bluetoothTab() const;
     [[nodiscard]] ui::SettingsCategory controllersTab() const;

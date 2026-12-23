@@ -34,15 +34,25 @@ struct Rig {
             return pad.uniq == "aa" ? std::optional{device::BatteryStatus{70, false}}
                                     : std::nullopt;
         }}};
+
+    /// Notes `event`; whether who watches the held buttons is told.
+    bool tells(const gamepad::Event& event) {
+        bool told = false;
+        const observe::Subscription watching =
+            roster.held().subscribe([&told](const app::ControllerRoster::Held&) {
+                told = true;
+            });
+        roster.note(event);
+        return told;
+    }
 };
 
 void padsAreInConnectionOrderWithTheirHeldButtons() {
     Rig rig;
     const auto now = app::ControllerRoster::Clock::now();
-    expect(rig.roster.note(button("/dev/input/event7", Button::A, true)), "a press is noted");
-    expect(!rig.roster.note(button("/dev/input/event7", Button::A, true)),
-           "a repeat changes nothing");
-    expect(!rig.roster.note(button("", Button::B, true)), "an event without a pad is not a pad's");
+    expect(rig.tells(button("/dev/input/event7", Button::A, true)), "a press is noted");
+    expect(!rig.tells(button("/dev/input/event7", Button::A, true)), "a repeat changes nothing");
+    expect(!rig.tells(button("", Button::B, true)), "an event without a pad is not a pad's");
     const auto list = rig.roster.controllers(now);
     expect(list.size() == 2 && list[0].player == 1 && list[1].player == 2 &&
                list[0].name == "Pad One",
@@ -50,7 +60,7 @@ void padsAreInConnectionOrderWithTheirHeldButtons() {
     expect(list[0].held.empty() && list[1].held == std::vector<Button>{Button::A},
            "held buttons are the named pad's");
     expect(test::need(list[0].battery, "a battery").percent == 70 && !list[1].battery, "batteries");
-    expect(rig.roster.note(button("/dev/input/event7", Button::A, false)), "a release is noted");
+    expect(rig.tells(button("/dev/input/event7", Button::A, false)), "a release is noted");
     expect(rig.roster.controllers(now)[1].held.empty(), "nothing held now");
 }
 
@@ -67,7 +77,7 @@ void batteryIsReadOncePerLifetime() {
 void aPadThatLeavesIsForgotten() {
     Rig rig;
     const auto now = app::ControllerRoster::Clock::now();
-    static_cast<void>(rig.roster.note(button("/dev/input/event7", Button::X, true)));
+    rig.roster.note(button("/dev/input/event7", Button::X, true));
     static_cast<void>(rig.roster.controllers(now));
     rig.pads.pop_back();
     expect(rig.roster.controllers(now).size() == 1, "one pad left");

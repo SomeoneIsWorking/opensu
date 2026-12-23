@@ -40,11 +40,14 @@ class WifiSession {
     static constexpr std::chrono::seconds joinQuiet{8};
     static constexpr std::chrono::seconds joinLimit{60};
 
-    /// What NetworkManager said last.
+    /// What NetworkManager said last, and what it is asked for now.
     struct Reading {
         /// Whether a read has come back yet.
         bool known{false};
         host::WifiState state;
+        /// `WifiSession::busyWith` and `joining`.
+        std::string busyWith;
+        std::string joining;
 
         bool operator==(const Reading&) const = default;
     };
@@ -56,7 +59,7 @@ class WifiSession {
     WifiSession(const WifiSession&) = delete;
     WifiSession& operator=(const WifiSession&) = delete;
 
-    /// The last read, to watch.
+    /// The last read and the change under way, to watch.
     [[nodiscard]] const observe::Observable<Reading>& observed() const noexcept {
         return reading_;
     }
@@ -84,8 +87,8 @@ class WifiSession {
 
     /// Takes the finished read or change and follows a join. Then starts the next read when
     /// anything shows Wi-Fi and one is due, with `interest` Page asking the radio to look for
-    /// networks first every `scanInterval`. Returns whether anything shown changed.
-    bool poll(Clock::time_point now, WifiInterest interest);
+    /// networks first every `scanInterval`.
+    void poll(Clock::time_point now, WifiInterest interest);
     /// Reads at the next poll, whatever the interval, looking for networks when the page shows.
     void readSoon() noexcept;
     /// The finished change's outcome, once.
@@ -124,6 +127,8 @@ class WifiSession {
     template <class Work> std::string start(std::string busy, Work work);
     /// How the join stands after the read that gave `state`: done, failed, or still going.
     void follow(Clock::time_point now);
+    /// Puts the change and the join under way in `reading_`.
+    void tell();
 
     host::WifiNetworks* backend_;
     observe::Observable<Reading> reading_;

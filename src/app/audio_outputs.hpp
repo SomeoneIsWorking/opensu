@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "audio/system_volume.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -18,6 +19,11 @@ class AudioOutputs {
     /// Reads the outputs again.
     void refresh();
     [[nodiscard]] const std::vector<audio::AudioSink>& sinks() const noexcept {
+        return sinks_.get();
+    }
+    /// The outputs as last read, to watch.
+    [[nodiscard]] const observe::Observable<std::vector<audio::AudioSink>>&
+    observed() const noexcept {
         return sinks_;
     }
     /// The default output, or nothing when none is known.
@@ -29,7 +35,7 @@ class AudioOutputs {
 
   private:
     audio::SystemVolume& volume_;
-    std::vector<audio::AudioSink> sinks_;
+    observe::Observable<std::vector<audio::AudioSink>> sinks_;
 };
 
 } // namespace opensu::app

@@ -1,27 +1,28 @@
 #include "controller_roster.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace opensu::app {
 
-bool ControllerRoster::note(const gamepad::Event& event) {
+void ControllerRoster::note(const gamepad::Event& event) {
     if (event.kind != gamepad::Event::Kind::Button || event.source.empty()) {
-        return false;
+        return;
     }
     if (event.pressed) {
         lastPressed_ = event.source;
     }
-    std::vector<gamepad::Button>& held = held_[event.source];
-    const auto at = std::ranges::find(held, event.button);
-    if (event.pressed && at == held.end()) {
+    Held next = held_.get();
+    std::vector<gamepad::Button>& held = next[event.source];
+    if (!event.pressed) {
+        std::erase(held, event.button);
+    } else if (std::ranges::find(held, event.button) == held.end()) {
         held.push_back(event.button);
-        return true;
     }
-    if (!event.pressed && at != held.end()) {
-        held.erase(at);
-        return true;
+    if (held.empty()) {
+        next.erase(event.source);
     }
-    return false;
+    held_.set(std::move(next));
 }
 
 std::vector<ControllerStatus> ControllerRoster::controllers(Clock::time_point now) {
@@ -34,7 +35,7 @@ std::vector<ControllerStatus> ControllerRoster::controllers(Clock::time_point no
         status.uniq = pad.uniq;
         status.calibration = pad.calibration;
         status.player = list.size() + 1;
-        if (const auto held = held_.find(pad.id); held != held_.end()) {
+        if (const auto held = held_.get().find(pad.id); held != held_.get().end()) {
             status.held = held->second;
         }
         Reading& reading = batteries_[pad.id];
@@ -47,9 +48,11 @@ std::vector<ControllerStatus> ControllerRoster::controllers(Clock::time_point no
         list.push_back(std::move(status));
     }
     // A pad that left holds nothing and has no battery to remember.
-    std::erase_if(held_, [&present](const auto& entry) {
+    Held held = held_.get();
+    std::erase_if(held, [&present](const auto& entry) {
         return !present.contains(entry.first);
     });
+    held_.set(std::move(held));
     std::erase_if(batteries_, [&present](const auto& entry) {
         return !present.contains(entry.first);
     });

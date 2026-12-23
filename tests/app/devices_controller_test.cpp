@@ -95,19 +95,29 @@ struct Rig {
         radioWifi.state = test::onHomeWifi();
         keyboard.setStyle(input::KeyboardStyle::Regular);
         pads = {{"/dev/input/event5", "Pro Pad", "aa", "Pro Pad aa"}};
+        controller.follow(wifi.observed());
+        controller.follow(bluetooth.observed());
+        controller.follow(preferences.observed());
+        controller.follow(lights.helper());
+        controller.follow(outputs.observed());
+        controller.follow(screenSound.observed());
+        controller.follow(roster.held(), [this] {
+            return controller.chosen() == app::DevicesController::controllersTabId
+                       ? roster.held().get()
+                       : app::ControllerRoster::Held{};
+        });
     }
 
     /// Lets the session finish what it started and shows the result.
     void settle() {
         for (int attempt = 0; attempt < 2000; ++attempt) {
-            static_cast<void>(bluetooth.poll(app::BluetoothSession::Clock::now(),
-                                             controller.showsBluetooth()
-                                                 ? app::BluetoothInterest::Scan
-                                                 : app::BluetoothInterest::State));
+            bluetooth.poll(app::BluetoothSession::Clock::now(),
+                           controller.showsBluetooth() ? app::BluetoothInterest::Scan
+                                                       : app::BluetoothInterest::State);
             if (withWifi_) {
-                static_cast<void>(wifi.poll(app::WifiSession::Clock::now(),
-                                            controller.showsWifi() ? app::WifiInterest::Page
-                                                                   : app::WifiInterest::State));
+                wifi.poll(app::WifiSession::Clock::now(), controller.showsWifi()
+                                                              ? app::WifiInterest::Page
+                                                              : app::WifiInterest::State);
             }
             const bool wifiSettled = !withWifi_ || (wifi.known() && wifi.busyWith().empty());
             if (bluetooth.known() && bluetooth.busyWith().empty() && wifiSettled && attempt > 5) {
@@ -115,8 +125,12 @@ struct Rig {
             }
             std::this_thread::sleep_for(std::chrono::milliseconds{1});
         }
-        controller.refresh();
         ui.frame(1.0);
+    }
+    /// The next look at what is read from the system's files, the Controllers tab showing.
+    void later() {
+        controller.tick(app::DevicesController::Clock::now() +
+                        app::DevicesController::controllerRefresh);
     }
     void press(Action action) {
         ui.navigator.act(action);
@@ -471,12 +485,10 @@ void controllersShowTheLiveButtonTest() {
     event.button = gamepad::Button::A;
     event.pressed = true;
     event.source = "/dev/input/event5";
-    expect(rig.roster.note(event), "the press is noted");
-    rig.controller.controllerChanged();
+    rig.roster.note(event);
     expect(rig.row(id).value != "Press a button", "the held button shows");
     event.button = gamepad::Button::R4;
-    expect(rig.roster.note(event), "the back button's press is noted");
-    rig.controller.controllerChanged();
+    rig.roster.note(event);
     expect(rig.row(id).value.find("M1") != std::string::npos &&
                rig.row(id).value.find("R4") == std::string::npos,
            "a back button shows by its maker's name");
@@ -565,16 +577,16 @@ void wiiRemotesSayWhatWiiGamesPlay() {
                                 }),
            "no Wii Remote, no line for one");
     rig.wiiRemotes = device::WiiRemotes{.dolphinBars = 1, .barSlots = {}};
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("wii.bar").label == "DolphinBar (Wii Remote mode)" &&
                rig.row("wii.bar").note == "Wii games play the remotes synced to it",
            "a DolphinBar in Wii Remote mode is named");
     rig.wiiRemotes.barsReachable = false;
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("wii.bar").note.find("udev") != std::string::npos,
            "one Dolphin cannot open says what it needs");
     rig.wiiRemotes = device::WiiRemotes{.otherModeBars = 1, .bluetoothRemotes = 2, .barSlots = {}};
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("wii.bar.mode").note.find("mode 4") != std::string::npos,
            "a DolphinBar in another mode is told to switch to mode 4");
     expect(rig.row("wii.bluetooth").label == "2 Wii Remotes", "Bluetooth remotes are counted");
@@ -617,7 +629,7 @@ void xboxAdapterPairsAndDisconnects() {
                                 }),
            "no Xbox adapter, no line for one");
     const std::filesystem::path interface = xboxDongle(rig.usb, "1-4", true);
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("xbox.pair:1-4").label == "Xbox wireless adapter" &&
                rig.row("xbox.pair:1-4").note == "No controller connected" &&
                rig.row("xbox.pair:1-4").value == "Start pairing",
@@ -630,7 +642,7 @@ void xboxAdapterPairsAndDisconnects() {
            "and the row shows it pairing");
     put(interface / "gip0" / "gip0.0" / "input" / "input30" / "name", "Microsoft Xbox Controller");
     put(interface / "pairing", "0");
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("xbox.pair:1-4").note == "1 controller connected" && !rig.said.empty() &&
                rig.said.back() == "Paired Microsoft Xbox Controller",
            "a controller joining ends pairing, and is said");
@@ -650,7 +662,7 @@ void xboxAdapterPairsAndDisconnects() {
                rig.said.back() == "Pairing: hold the pair button on the controller",
            "starting it says what to do on the controller");
     put(interface / "pairing", "0");
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("xbox.pair:1-4").value == "Start pairing" &&
                rig.said.back() == "Pairing ended: no controller joined",
            "pairing that times out says no controller joined");
@@ -662,7 +674,7 @@ void aDeadXboxAdapterSaysItIsNotWorking() {
     xboxDongle(rig.usb, "1-5", false);
     xboxDongle(rig.usb, "1-6", true);
     put(rig.usb.devices / "1-6" / "power" / "runtime_status", "suspended");
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("xbox.pair:1-5").value == "Not working" &&
                rig.row("xbox.pair:1-5").note.find("xone") != std::string::npos,
            "an adapter with no driver is not working");
@@ -675,18 +687,32 @@ void anAdapterThatNeverConnectsSaysToReplugIt() {
     Rig rig;
     rig.openOn("controllers");
     put(rig.usb.devices / "3-0:1.0" / "usb3-port2" / "state", "default");
-    rig.controller.refresh();
+    rig.later();
     expect(std::ranges::none_of(rig.controller.tabs()[1].rows,
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("xbox.");
                                 }),
            "without xone loaded, a port stuck connecting is no adapter");
     std::filesystem::create_directories(rig.usb.drivers / "xone-dongle");
-    rig.controller.refresh();
+    rig.later();
     expect(rig.row("xbox.pair:3-2").value == "Not responding" &&
                rig.row("xbox.pair:3-2").note.find("port 3-2") != std::string::npos &&
                rig.row("xbox.pair:3-2").note.find("unplug") != std::string::npos,
            "with xone loaded and no adapter, the stuck port says to replug it");
+}
+
+/// What changes away from the screen shows on it, with nobody telling it by hand.
+void changesFromOutsideShow() {
+    Rig rig;
+    rig.openOn("audio");
+    expect(rig.row("sink:1").value == "In use", "the first output plays");
+    expect(rig.outputs.choose("2").empty() && rig.row("sink:2").value == "In use",
+           "an output picked elsewhere shows");
+    rig.settle();
+    expect(rig.bluetooth.setPowered(false).empty(), "Bluetooth is turned off elsewhere");
+    expect(rig.row("bluetooth.busy").label == "Turning Bluetooth off", "its tab says so at once");
+    rig.settle();
+    expect(!rig.row("bluetooth.power").on, "and shows it off");
 }
 
 void audioChoosesTheOutput() {
@@ -701,10 +727,10 @@ void audioChoosesTheShownScreensSink() {
     Rig rig;
     rig.shownScreen = display::DrmScreen{
         .connector = "DP-2", .monitorName = "Monitor", .identity = "DEL:A0F1:1", .gpu = ""};
-    static_cast<void>(rig.screenSound.poll(std::chrono::steady_clock::now()));
-    while (!rig.screenSound.poll(std::chrono::steady_clock::now())) {
-    }
     rig.openOn("audio");
+    while (!rig.screenSound.reading()) {
+        rig.screenSound.poll(std::chrono::steady_clock::now());
+    }
     expect(rig.row("audio.screen").note ==
                "Monitor (DP-2) has no sound output, so sound plays on the system default",
            "the tab says what the shown screen plays on");
@@ -815,6 +841,7 @@ int main() try {
     xboxAdapterPairsAndDisconnects();
     aDeadXboxAdapterSaysItIsNotWorking();
     anAdapterThatNeverConnectsSaysToReplugIt();
+    changesFromOutsideShow();
     audioChoosesTheOutput();
     audioChoosesTheShownScreensSink();
     displayShowsTheOutput();

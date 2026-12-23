@@ -11,6 +11,7 @@
 #include <string>
 
 #include "host/bluetooth.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -31,6 +32,18 @@ class BluetoothSession {
     static constexpr std::chrono::milliseconds readInterval{2000};
     static constexpr std::chrono::milliseconds scanInterval{1000};
 
+    /// What BlueZ said last, and what it is asked for now.
+    struct Reading {
+        /// Whether a read has come back yet.
+        bool known{false};
+        host::BluetoothState state;
+        /// `BluetoothSession::busyWith` and `scanRefusal`.
+        std::string busyWith;
+        std::string scanRefusal;
+
+        bool operator==(const Reading&) const = default;
+    };
+
     /// `backend` outlives the session.
     explicit BluetoothSession(host::Bluetooth& backend) noexcept : backend_{&backend} {
     }
@@ -38,13 +51,17 @@ class BluetoothSession {
     BluetoothSession(const BluetoothSession&) = delete;
     BluetoothSession& operator=(const BluetoothSession&) = delete;
 
+    /// The last read and the change under way, to watch.
+    [[nodiscard]] const observe::Observable<Reading>& observed() const noexcept {
+        return reading_;
+    }
     /// What BlueZ held at the last read.
     [[nodiscard]] const host::BluetoothState& state() const noexcept {
-        return state_;
+        return reading_.get().state;
     }
     /// Whether a read has come back yet.
     [[nodiscard]] bool known() const noexcept {
-        return known_;
+        return reading_.get().known;
     }
     /// What the change in progress is doing ("Pairing Joy-Con (R)"), or empty when none is.
     [[nodiscard]] const std::string& busyWith() const noexcept {
@@ -52,7 +69,7 @@ class BluetoothSession {
     }
     /// Whether the session's scan runs, as of the last read or change.
     [[nodiscard]] bool scanning() const noexcept {
-        return state_.scanning;
+        return state().scanning;
     }
     /// Why the scan could not start, until the page leaves or the scan is restarted.
     [[nodiscard]] const std::string& scanRefusal() const noexcept {
@@ -61,9 +78,8 @@ class BluetoothSession {
 
     /// Takes the finished read or change. With `interest` Scan and the adapter on, starts a scan
     /// when none runs (a held one ends after 60 s); otherwise ends the one that runs. Then starts
-    /// the next read when anything shows Bluetooth and one is due. Returns whether anything shown
-    /// changed.
-    bool poll(Clock::time_point now, BluetoothInterest interest);
+    /// the next read when anything shows Bluetooth and one is due.
+    void poll(Clock::time_point now, BluetoothInterest interest);
     /// Reads at the next poll, whatever the interval.
     void readSoon() noexcept {
         due_ = true;
@@ -101,15 +117,16 @@ class BluetoothSession {
     template <class Work> std::string start(std::string busy, Work work);
     /// Starts or ends the scan as `wanted`, `restart` ending it first.
     std::string scan(bool wanted, bool restart);
+    /// Puts the change under way and the scan's refusal in `reading_`.
+    void tell();
 
     host::Bluetooth* backend_;
-    host::BluetoothState state_;
-    bool known_{false};
+    observe::Observable<Reading> reading_;
     bool due_{true};
     Clock::time_point lastRead_{};
     std::string busyWith_;
     // std::async futures: each one's destructor waits for its worker.
-    std::future<host::BluetoothState> reading_;
+    std::future<host::BluetoothState> asked_;
     std::future<Outcome> changing_;
     std::optional<BluetoothNotice> notice_;
     std::string scanRefusal_;

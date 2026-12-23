@@ -25,8 +25,11 @@ std::string lowered(std::string text) {
 
 BluetoothSession::~BluetoothSession() = default;
 
-bool BluetoothSession::poll(Clock::time_point now, BluetoothInterest interest) {
-    bool changed = false;
+void BluetoothSession::tell() {
+    reading_.set({known(), state(), busyWith_, scanRefusal_});
+}
+
+void BluetoothSession::poll(Clock::time_point now, BluetoothInterest interest) {
     if (ready(changing_)) {
         Outcome done = changing_.get();
         if (!done.notice.text.empty()) {
@@ -36,38 +39,32 @@ bool BluetoothSession::poll(Clock::time_point now, BluetoothInterest interest) {
             scanRefusal_ = std::move(*done.scanRefusal);
         }
         busyWith_.clear();
-        state_ = std::move(done.state);
-        known_ = true;
+        reading_.set({true, std::move(done.state), busyWith_, scanRefusal_});
         lastRead_ = now;
-        changed = true;
     }
-    if (ready(reading_)) {
-        host::BluetoothState next = reading_.get();
-        changed = changed || !known_ || next != state_;
-        state_ = std::move(next);
-        known_ = true;
+    if (ready(asked_)) {
+        reading_.set({true, asked_.get(), busyWith_, scanRefusal_});
     }
     if (interest != BluetoothInterest::Scan && !changing_.valid() && !scanRefusal_.empty()) {
         // Asked again when the page comes back.
         scanRefusal_.clear();
-        changed = true;
+        tell();
     }
     const bool scanWanted = interest == BluetoothInterest::Scan && scanRefusal_.empty() &&
-                            state_.adapter && state_.adapter->powered;
-    if (known_ && !reading_.valid() && !changing_.valid() && scanWanted != scanning()) {
+                            state().adapter && state().adapter->powered;
+    if (known() && !asked_.valid() && !changing_.valid() && scanWanted != scanning()) {
         static_cast<void>(scan(scanWanted, false));
-        return true;
+        return;
     }
     const auto interval = scanning() ? scanInterval : readInterval;
-    if (interest != BluetoothInterest::None && !reading_.valid() && !changing_.valid() &&
+    if (interest != BluetoothInterest::None && !asked_.valid() && !changing_.valid() &&
         (due_ || now - lastRead_ >= interval)) {
         due_ = false;
         lastRead_ = now;
-        reading_ = std::async(std::launch::async, [backend = backend_] {
+        asked_ = std::async(std::launch::async, [backend = backend_] {
             return backend->read();
         });
     }
-    return changed;
 }
 
 std::optional<BluetoothNotice> BluetoothSession::takeNotice() {
@@ -76,7 +73,7 @@ std::optional<BluetoothNotice> BluetoothSession::takeNotice() {
 
 std::optional<int> BluetoothSession::batteryOf(const std::string& address) const {
     const std::string wanted = lowered(address);
-    for (const host::BluetoothDevice& device : state_.devices) {
+    for (const host::BluetoothDevice& device : state().devices) {
         if (device.battery && lowered(device.address) == wanted) {
             return device.battery;
         }
@@ -86,20 +83,20 @@ std::optional<int> BluetoothSession::batteryOf(const std::string& address) const
 
 const host::BluetoothDevice* BluetoothSession::deviceOf(const std::string& address) const {
     const std::string wanted = lowered(address);
-    const auto found = std::ranges::find_if(state_.devices, [&wanted](const auto& device) {
+    const auto found = std::ranges::find_if(state().devices, [&wanted](const auto& device) {
         return lowered(device.address) == wanted;
     });
-    return found == state_.devices.end() ? nullptr : &*found;
+    return found == state().devices.end() ? nullptr : &*found;
 }
 
 template <class Work> std::string BluetoothSession::start(std::string busy, Work work) {
     if (changing_.valid()) {
         return busyWith_ + " isn't finished yet.";
     }
-    if (reading_.valid()) {
+    if (asked_.valid()) {
         // A read in flight is about to be stale; wait for it, it takes milliseconds.
-        reading_.wait();
-        reading_ = {};
+        asked_.wait();
+        asked_ = {};
     }
     busyWith_ = std::move(busy);
     changing_ = std::async(std::launch::async, [backend = backend_, work = std::move(work)] {
@@ -113,6 +110,7 @@ template <class Work> std::string BluetoothSession::start(std::string busy, Work
         outcome.state = backend->read();
         return outcome;
     });
+    tell();
     return {};
 }
 
@@ -147,6 +145,7 @@ std::string BluetoothSession::scan(bool wanted, bool restart) {
     });
     if (refused.empty()) {
         scanRefusal_.clear();
+        tell();
     }
     return refused;
 }

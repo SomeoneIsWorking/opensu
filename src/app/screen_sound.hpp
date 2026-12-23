@@ -15,6 +15,7 @@
 #include "audio/screen_sink.hpp"
 #include "audio/volume_backend.hpp"
 #include "display/panel.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 
 namespace opensu::app {
@@ -48,12 +49,15 @@ class ScreenSound {
     ScreenSound& operator=(ScreenSound&&) = delete;
     ~ScreenSound();
 
-    /// Starts a read when one is due and takes the last one when done; true when what the screen
-    /// plays on changed.
-    bool poll(std::chrono::steady_clock::time_point now);
+    /// Starts a read when one is due and takes the last one when done.
+    void poll(std::chrono::steady_clock::time_point now);
 
     /// The last reading; none before the first one and while no screen is shown.
     [[nodiscard]] const std::optional<Reading>& reading() const noexcept {
+        return reading_.get();
+    }
+    /// The same to watch; the sink chosen is the settings' (`Preferences::observed`).
+    [[nodiscard]] const observe::Observable<std::optional<Reading>>& observed() const noexcept {
         return reading_;
     }
     /// The sink chosen for the shown screen; empty while it follows the screen.
@@ -75,13 +79,13 @@ class ScreenSound {
 
   private:
     [[nodiscard]] std::optional<Reading> read() const;
-    void adopt(std::optional<Reading> reading);
+    void adopt(std::optional<Reading> next);
     void logTarget() const;
 
     audio::Runner run_;
     Preferences& preferences_;
     ScreenReader shown_;
-    std::optional<Reading> reading_;
+    observe::Observable<std::optional<Reading>> reading_;
     std::future<std::optional<Reading>> pending_;
     std::chrono::steady_clock::time_point lastRead_{};
     bool readOnce_{false};

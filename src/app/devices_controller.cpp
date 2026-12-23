@@ -27,7 +27,6 @@ constexpr const char* passwordCardId = "devices/wifi/password";
 /// The longest WPA password, and the shortest.
 constexpr std::size_t longestPassword = 63;
 constexpr std::size_t shortestPassword = 8;
-constexpr const char* controllersTabId = "controllers";
 constexpr const char* audioTabId = "audio";
 constexpr const char* displayTabId = "display";
 constexpr const char* devicePrefix = "bt:";
@@ -631,14 +630,9 @@ void DevicesController::tick(Clock::time_point now) {
     }
 }
 
-void DevicesController::controllerChanged() {
-    if (isOpen() && chosen_ == controllersTabId) {
-        refresh();
-    }
-}
-
 void DevicesController::readScreens() {
     shownScreens_ = screens_ != nullptr ? screens_->read() : std::nullopt;
+    refresh();
 }
 
 void DevicesController::refuse(const std::string& reason) {
@@ -648,9 +642,11 @@ void DevicesController::refuse(const std::string& reason) {
 }
 
 std::string DevicesController::disconnect(const host::BluetoothDevice& device) {
+    // The session's list, which holds `device`, is replaced as the change starts.
+    const std::string name = device.name;
     std::string refused = bluetooth_->disconnect(device);
     if (refused.empty()) {
-        disconnecting_.push_back(device.name);
+        disconnecting_.push_back(name);
     }
     return refused;
 }
@@ -660,6 +656,7 @@ std::string DevicesController::disconnect(const device::XboxController& pad) {
     if (refused.empty()) {
         disconnecting_.push_back(pad.name);
         hooks_.say("Turning off " + pad.name + ".", false);
+        refresh();
     }
     return refused;
 }
@@ -725,12 +722,10 @@ void DevicesController::run(const std::string& id, int step) {
         refuse(screens_->use(id.substr(std::string_view{screenPrefix}.size())));
         readScreens();
     }
-    refresh();
 }
 
 void DevicesController::setLevel(const std::string& id, int level) {
     lights_.setLevel(id, level);
-    refresh();
 }
 
 void DevicesController::runBluetooth(const std::string& id) {
@@ -814,7 +809,6 @@ void DevicesController::askPassword(const host::WifiNetwork& network) {
                               refuse(wifi_->connect(*chosen, password_));
                           }
                           password_.clear();
-                          refresh();
                       },
                   .cancelled =
                       [this] {
@@ -862,6 +856,7 @@ void DevicesController::runXbox(const std::string& id) {
             }
             // Pairing the player stopped is not a pairing that ended by itself.
             dongles_ = hooks_.xboxDongles();
+            refresh();
             return;
         }
         for (const device::XboxController& pad : dongle.controllers) {
@@ -876,7 +871,6 @@ void DevicesController::runXbox(const std::string& id) {
 void DevicesController::secondary(const std::string& id) {
     if (PadCalibrationFlow::owns(id)) {
         calibration_.reset(id, controllers_.controllers(Clock::now()));
-        refresh();
         return;
     }
     if (const host::WifiNetwork* network = networkOf(id); network != nullptr) {
@@ -890,7 +884,6 @@ void DevicesController::secondary(const std::string& id) {
                                                if (const host::WifiNetwork* gone = networkOf(id)) {
                                                    refuse(wifi_->forget(*gone));
                                                }
-                                               refresh();
                                            }));
         return;
     }
@@ -904,7 +897,6 @@ void DevicesController::secondary(const std::string& id) {
                                            if (const host::BluetoothDevice* gone = deviceOf(id)) {
                                                refuse(bluetooth_->forget(*gone));
                                            }
-                                           refresh();
                                        }));
 }
 

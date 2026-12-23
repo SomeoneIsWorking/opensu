@@ -15,6 +15,7 @@
 #include "device/battery.hpp"
 #include "gamepad/event.hpp"
 #include "gamepad/pad_source.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -51,8 +52,14 @@ class ControllerRoster {
     explicit ControllerRoster(Sources sources) : sources_{std::move(sources)} {
     }
 
-    /// Notes a button going down or up on a pad. Returns whether a listed pad's held set changed.
-    bool note(const gamepad::Event& event);
+    using Held = std::map<std::string, std::vector<gamepad::Button>>;
+
+    /// Notes a button going down or up on a pad.
+    void note(const gamepad::Event& event);
+    /// The buttons held now, by pad, to watch.
+    [[nodiscard]] const observe::Observable<Held>& held() const noexcept {
+        return held_;
+    }
     /// The pad that pressed a button last (`gamepad::PadInfo::id`); empty before any.
     [[nodiscard]] const std::string& lastPressed() const noexcept {
         return lastPressed_;
@@ -67,7 +74,7 @@ class ControllerRoster {
     };
 
     Sources sources_;
-    std::map<std::string, std::vector<gamepad::Button>> held_;
+    observe::Observable<Held> held_;
     std::string lastPressed_;
     std::map<std::string, Reading> batteries_;
 };

@@ -23,10 +23,10 @@ using Clock = WifiSession::Clock;
 void settle(WifiSession& session, Clock::time_point at = Clock::now(),
             WifiInterest interest = WifiInterest::State) {
     for (int attempt = 0; attempt < 50; ++attempt) {
-        static_cast<void>(session.poll(at, interest));
+        session.poll(at, interest);
         std::this_thread::sleep_for(std::chrono::milliseconds{2});
     }
-    static_cast<void>(session.poll(at, interest));
+    session.poll(at, interest);
     expect(session.known() && session.busyWith().empty(), "the session settled");
 }
 
@@ -44,9 +44,9 @@ void readsOnlyWhenWanted() {
     test::FakeWifi wifi;
     wifi.state = test::onHomeWifi();
     WifiSession session{wifi};
-    static_cast<void>(session.poll(Clock::now(), WifiInterest::None));
+    session.poll(Clock::now(), WifiInterest::None);
     std::this_thread::sleep_for(std::chrono::milliseconds{5});
-    static_cast<void>(session.poll(Clock::now(), WifiInterest::None));
+    session.poll(Clock::now(), WifiInterest::None);
     expect(!session.known() && !session.status(), "nothing is read while nothing shows Wi-Fi");
     settle(session);
     const std::optional<device::WifiStatus> status = session.status();

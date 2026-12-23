@@ -55,8 +55,11 @@ void WifiSession::readSoon() noexcept {
     scanDue_ = true;
 }
 
-bool WifiSession::poll(Clock::time_point now, WifiInterest interest) {
-    bool changed = false;
+void WifiSession::tell() {
+    reading_.set({known(), state(), busyWith_, joining()});
+}
+
+void WifiSession::poll(Clock::time_point now, WifiInterest interest) {
     if (ready(changing_)) {
         Outcome done = changing_.get();
         if (!done.notice.text.empty()) {
@@ -67,18 +70,15 @@ bool WifiSession::poll(Clock::time_point now, WifiInterest interest) {
             join_->since = now;
         }
         busyWith_.clear();
-        reading_.set({true, std::move(done.state)});
+        reading_.set({true, std::move(done.state), busyWith_, joining()});
         lastRead_ = now;
-        changed = true;
         follow(now);
+        tell();
     }
     if (ready(asked_)) {
-        Reading next{true, asked_.get()};
-        changed = changed || next != reading_.get();
-        reading_.set(std::move(next));
-        const bool wasJoining = join_.has_value();
+        reading_.set({true, asked_.get(), busyWith_, joining()});
         follow(now);
-        changed = changed || wasJoining != join_.has_value();
+        tell();
     }
     // A join is followed whatever shows, so its outcome is told.
     const bool wanted = interest != WifiInterest::None || join_;
@@ -100,7 +100,6 @@ bool WifiSession::poll(Clock::time_point now, WifiInterest interest) {
             return backend->read();
         });
     }
-    return changed;
 }
 
 void WifiSession::follow(Clock::time_point now) {
@@ -159,6 +158,7 @@ template <class Work> std::string WifiSession::start(std::string busy, Work work
         outcome.state = backend->read();
         return outcome;
     });
+    tell();
     return {};
 }
 

@@ -19,7 +19,7 @@ using test::expect;
 void settle(app::BluetoothSession& session,
             app::BluetoothInterest interest = app::BluetoothInterest::State) {
     for (int attempt = 0; attempt < 2000; ++attempt) {
-        static_cast<void>(session.poll(app::BluetoothSession::Clock::now(), interest));
+        session.poll(app::BluetoothSession::Clock::now(), interest);
         if (session.known() && session.busyWith().empty()) {
             return;
         }
@@ -32,8 +32,7 @@ void readsOnlyWhenWanted() {
     test::FakeBluetooth bluetooth;
     bluetooth.state = test::pairedPadAndHeadset();
     app::BluetoothSession session{bluetooth};
-    static_cast<void>(
-        session.poll(app::BluetoothSession::Clock::now(), app::BluetoothInterest::None));
+    session.poll(app::BluetoothSession::Clock::now(), app::BluetoothInterest::None);
     expect(!session.known(), "nothing is read while nothing shows Bluetooth");
     settle(session);
     expect(session.state().devices.size() == 2 &&
@@ -48,12 +47,20 @@ void pairingTrustsAndConnects() {
     app::BluetoothSession session{bluetooth};
     settle(session);
     const host::BluetoothDevice buds = session.state().devices[1];
+    std::vector<std::string> busy;
+    const observe::Subscription watching =
+        session.observed().subscribe([&busy](const app::BluetoothSession::Reading& now) {
+            busy.push_back(now.busyWith);
+        });
     expect(session.pair(buds).empty(), "pairing starts");
+    expect(busy == std::vector<std::string>{"Pairing " + buds.name},
+           "who watches the session is told as it starts");
     expect(!session.pair(buds).empty(), "a second change waits for the first");
     settle(session);
     expect(bluetooth.log ==
                std::vector<std::string>{"pair /d/buds", "trust /d/buds", "connect /d/buds"},
            "pair, then trust, then connect");
+    expect(busy.back().empty(), "and as it ends");
     const std::optional<app::BluetoothNotice> notice = session.takeNotice();
     expect(notice && !notice->error && notice->text.find("Buds") != std::string::npos,
            "the player is told");
@@ -91,9 +98,8 @@ void scansWhileThePageShows() {
            "a restart ends the scan and starts another");
     bluetooth.state.scanning = false;
     for (int attempt = 0; attempt < 2000 && session.busyWith().empty(); ++attempt) {
-        static_cast<void>(
-            session.poll(app::BluetoothSession::Clock::now() + std::chrono::seconds{5},
-                         BluetoothInterest::Scan));
+        session.poll(app::BluetoothSession::Clock::now() + std::chrono::seconds{5},
+                     BluetoothInterest::Scan);
         std::this_thread::sleep_for(std::chrono::milliseconds{1});
     }
     settle(session, BluetoothInterest::Scan);

@@ -1,6 +1,7 @@
 // Where openSU's sound goes for the shown screen: its own sink, the system default while it has
 // none, a sink chosen for it (kept by the screen's identity, and given up while it is missing), and
 // following the screen again; through `ScreenSound` over a fake screen and `pactl` text.
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <map>
@@ -67,8 +68,13 @@ struct Rig {
         cards = cardsWith(availability);
         list = sinks(withSpeakers, withTv);
         clock += app::ScreenSound::interval;
-        static_cast<void>(sound.poll(clock));
-        while (!sound.poll(clock)) {
+        bool told = false;
+        const observe::Subscription watching =
+            sound.observed().subscribe([&told](const std::optional<app::ScreenSound::Reading>&) {
+                told = true;
+            });
+        while (!told) {
+            sound.poll(clock);
         }
     }
 
@@ -141,12 +147,15 @@ void aChosenSinkIsKeptForTheScreen() {
 
 void noScreenNoChoice() {
     Rig rig{"none"};
-    app::ScreenSound sound{rig.runner(), rig.preferences, [] {
+    std::atomic<int> reads{0};
+    app::ScreenSound sound{rig.runner(), rig.preferences, [&reads] {
+                               ++reads;
                                return std::optional<display::DrmScreen>{};
                            }};
-    rig.clock += app::ScreenSound::interval;
-    static_cast<void>(sound.poll(rig.clock));
-    while (!sound.poll(rig.clock)) {
+    // The second read starts once the first was taken.
+    while (reads < 2) {
+        rig.clock += app::ScreenSound::interval;
+        sound.poll(rig.clock);
     }
     expect(!sound.reading() && sound.deviceName().empty() && sound.summary().empty(),
            "with no screen the system default plays");

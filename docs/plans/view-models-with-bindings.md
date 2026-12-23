@@ -49,8 +49,8 @@ the user takes that for a case this structure prevents.
    (`EmulatorDownloads::Standing::finished`) or a Settings row's own action.
    Quick settings' panel (`QuickSettingsPanel`) still has Settings read its rows again as it opens
    and after its own rows act.
-3. Game details, then Devices. `ShellApp` calls `details_.refresh()` and `installGames_.refresh()`
-   nowhere now; done 2026-12-23, with tests, not yet seen in the product: an open page following an
+3. Game details, then Devices. `ShellApp` calls `details_.refresh()`, `installGames_.refresh()` and
+   `devicesScreen_.refresh()` nowhere now; done 2026-12-23, with tests, not yet seen in the product: an open page following an
    install's percent, a cover picked for it, a save read and a profile switched.
    The page is built whole, so it follows through `observe::Follows` and is built once a turn of
    the loop (`DetailsController::service`), after every owner's own `service`.
@@ -60,6 +60,10 @@ the user takes that for a case this structure prevents.
    on any change.
    It still builds itself again after Make default, whose order of versions is the page's own, and
    after a refused Start fresh, whose state file no owner watches.
-   Devices: its 5 calls are left.
+   Devices follows Wi-Fi, Bluetooth, the settings, the stick lights' helper, the outputs, the shown
+   screen's sound, the LAN's paired devices and, on the Controllers tab, the buttons held. It reads
+   on its own what no owner watches: the batteries, Wii Remotes and Xbox adapters every 2 s while
+   the Controllers tab shows, the adapters after its own rows act on one, and the screens as Display
+   is reached or one is picked. Not yet seen in the product.
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
 5. No `refresh()` is left for `ShellApp` to call.
