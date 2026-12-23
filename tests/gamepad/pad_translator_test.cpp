@@ -507,6 +507,23 @@ void aGameChordHoldsItsButtons() {
     feed(pad, {{EV_KEY, BTN_SOUTH, 0}, {EV_KEY, BTN_MODE, 0}}, start + 1s);
 }
 
+void theStickPlaysNoGameChord() {
+    PadTranslator pad{dualSense()};
+    pad.setChords(ChordTriggers{{}, 500ms});
+    pad.setForwardMap(ForwardMap{{}, {{Chord{Button::L2, Button::Up}, {Button::Select}}}});
+    feed(pad, {{EV_ABS, ABS_Z, 255}});
+    Run run = feed(pad, {{EV_ABS, ABS_Y, 0}}, start + 50ms);
+    expect(fromStick(run, Button::Up) && !moved(run, EV_KEY, BTN_SELECT),
+           "walking with the stick while L2 is held plays no L2 + Up");
+    run = feed(pad, {{EV_ABS, ABS_HAT0Y, -1}}, start + 100ms);
+    expect(run.forward == Events{{EV_KEY, BTN_SELECT, 1}}, "the d-pad's Up plays it");
+    run = feed(pad, {{EV_ABS, ABS_Y, 128}}, start + 150ms);
+    expect(!moved(run, EV_ABS, ABS_HAT0Y) && !moved(run, EV_KEY, BTN_SELECT),
+           "the stick let go neither ends the chord nor sends the game the d-pad's Up");
+    run = feed(pad, {{EV_ABS, ABS_HAT0Y, 0}}, start + 200ms);
+    expect(run.forward == Events{{EV_KEY, BTN_SELECT, 0}}, "the d-pad let go ends it");
+}
+
 void aMappedStartTapSendsItsOutput() {
     // Start sends X and starts a game chord: a tap is Start's mapped press, X.
     PadTranslator pad{switchPro()};
@@ -862,6 +879,7 @@ int main() try {
     startAndSelectHeldAreGuide();
     everyProgramGetsGuideAndTheBackButtons();
     aGameChordHoldsItsButtons();
+    theStickPlaysNoGameChord();
     aMappedStartTapSendsItsOutput();
     hallCorrectionTakesOutTheTriggerPull();
     calibrationStretchesAShortStickAndTrigger();

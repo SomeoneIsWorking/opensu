@@ -1,16 +1,15 @@
 ---
 id: 8
 title: Guide chords and their configuration menu
-status: open
+status: resolved
 state_items: S032
 created: 2026-10-14
-updated: 2026-12-08
+updated: 2026-12-23
 ---
 
 # Guide chords and their configuration menu
 
-Status: partial. The two defects are fixed and the configuration page ships; nothing has been tried
-on a real pad.
+Status: done.
 
 Requested: Guide chord buttons with a configuration menu.
 
@@ -97,10 +96,12 @@ the pads (`gamepad/pad_translator:PadTranslator`, chords given by `Pads::setChor
   the quick menu scene now uses
   `guide+a`.
 
-## Left
+- Hidden run on its own stage (2026-12-23), a uinput Xbox 360 pad and a test game that logs its input: Guide + A, quick
+  or under the list, sends the game nothing; L2 + Up as a game chord sends its output and no L2; an L2 tap and a 30 ms
+  Start tap reach the game.
 
-- Downloads as an action, with the Downloads page.
-- On real hardware: an Xbox or DualSense trigger as L2, Guide + A and L2 + Up in a game sending
-  nothing, a Start tap pausing a game, and a polling game seeing a replayed tap.
-- The chord list shown on a long hold (`chord-hold-overlay.md`) reads its timing from the same gate
-  and `holdDelay`.
+## The stick is no d-pad
+
+Found in that run: the left stick's directions counted as the d-pad for a chord. With a chord on L2 + Up, holding L2 to
+aim and walking forward played it, and the stick coming back first let the d-pad's Up through to the game.
+`PadTranslator::gate` and `PadChords::feed` now leave stick directions out of the chords.

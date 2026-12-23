@@ -1,14 +1,14 @@
 ---
 id: 1
 title: Guide shrinks the running game
-status: open
+status: resolved
 created: 2026-10-08
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Guide shrinks the running game
 
-Status: open, not reproduced.
+Status: resolved.
 
 Observed (user, real session, Cuphead): after Steam's "Game already running" dialog was
 closed, pressing Guide opened the menu and the game drew small at the top-left of the
@@ -35,3 +35,9 @@ Leads:
 - Gamescope draws an unfocused or non-fullscreen surface at its own size from the
   top-left. Check `GAMESCOPE_FOCUSABLE_WINDOWS`/`GAMESCOPE_FOCUSED_WINDOW` and the game
   window's geometry at the moment it is small, on the real display.
+
+## Closed (2026-12-23)
+
+Never reproduced, and what the Guide did to the windows then is gone: the game now runs on a stage of its own and its
+picture is drawn under the menu. On a hidden run's stage a full-screen game keeps its size and place while the Guide
+menu, its chord list and Quick settings are over it.

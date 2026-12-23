@@ -516,6 +516,17 @@ void gameChordsJoinTheShells() {
     expect(chords.longHeld(start + 3s + holdDelay) == Button::Start,
            "Start held long is reported, so its chords are listed");
 
+    static_cast<void>(chords.feed({press(Button::Start, false)}, start + 4s));
+
+    set.setGame({ChordMapping{PadChord{Button::L2, Button::Up}, Action::SaveState}});
+    Event walk = press(Button::Up);
+    walk.stick = true;
+    fed = chords.feed({press(Button::L2), walk}, start + 5s);
+    expect(fed.actions.empty() && fed.events.size() == 1 && fed.events[0].stick,
+           "walking with the stick while L2 is held plays no L2 + Up");
+    fed = chords.feed({press(Button::Up)}, start + 5s);
+    expect(fed.actions == std::vector{Action::SaveState}, "the d-pad's Up plays it");
+
     set.setGame({});
     expect(set.triggers().chords.size() == 6 && set.on(Button::Start).empty(),
            "the game's chords go with it");

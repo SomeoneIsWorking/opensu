@@ -1,15 +1,14 @@
 ---
 id: 12
 title: Guide opens Steam's Big Picture, and openSU keeps acting behind it
-status: open
+status: resolved
 created: 2026-10-14
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Guide opens Steam's Big Picture, and openSU keeps acting behind it
 
-Status: partial. Fixed and unit-tested through the shipping code; not yet seen on the real pad in
-the real Gamescope session.
+Status: fixed.
 
 ## Observed
 
@@ -100,3 +99,8 @@ fork would have to honour `GAMESCOPECTRL_BASELAYER_WINDOW` under the SingleAppli
 Big Picture's power menu offers "Switch to Desktop" because the player's own
 `/usr/bin/steamos-session-select` exists (from their fedora-kde-steamdeck setup) and Gamescope sets
 `XDG_CURRENT_DESKTOP=gamescope`. With Big Picture closed on sight this menu is rarely reachable.
+
+## Closed (2026-12-23)
+
+Games no longer share openSU's window with Steam: they run on the stage, Steam runs in its own (isolated) session, and
+the pads a game sees are openSU's. The Guide has opened openSU's menu in the Ally's session since then.

@@ -6,7 +6,9 @@ PadChords::Result PadChords::feed(const std::vector<gamepad::Event>& events, Clo
     Result result;
     const gamepad::ChordTriggers triggers = chords_->triggers();
     for (const gamepad::Event& event : events) {
-        if (event.kind != gamepad::Event::Kind::Button) {
+        // A stick's direction is no chord's d-pad: the player walks with it while a trigger is
+        // held.
+        if (event.kind != gamepad::Event::Kind::Button || event.stick) {
             result.events.push_back(event);
             continue;
         }

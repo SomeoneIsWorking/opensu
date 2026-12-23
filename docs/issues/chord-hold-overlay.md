@@ -3,13 +3,12 @@ id: 5
 title: Holding a chord button shows that button's chords
 status: open
 created: 2026-10-14
-updated: 2026-11-26
+updated: 2026-12-23
 ---
 
 # Holding a chord button shows that button's chords
 
-Status: partial. Built and verified in hidden runs; the list over a real game in Gamescope and on a
-real pad has not been seen.
+Status: partial. Built and seen over a game on the stage; the Ally's physical button is open (below).
 
 Requested: holding a chord button could show that button's mappings.
 
@@ -77,12 +76,11 @@ them to `chordsOn`'s source when it lands.
 - Parity scene `chord-hint` in `tools/screenshots`: the panel centred over Home, clear of the top
   bar, dock and hints.
 
-## Left
+## Seen over a game
 
-- On hardware, inside Gamescope over a running game: the list shows, the game keeps its input
-  (keyboard, pointer and the buttons that are not part of a chord), and a chord played under it
-  still works.
-- Whether 500 ms suits a real pad (SteamOS's delay is not measured here).
+2026-12-23, a hidden run on its own stage with a test game that logs its input: holding Guide lists its chords over
+the running game, keys pressed meanwhile reach the game, Guide and A do not, and A under the list opens Quick settings.
+A game's own chord (L2 + Up) lists the same way. Left: whether 500 ms suits a real pad.
 
 ## On the Ally (open)
 

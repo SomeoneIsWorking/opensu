@@ -25,7 +25,7 @@ game running beside others, or for the browser; a second window of the same game
 
 ## Progress
 
-- Built 2026-12-22, not seen in the product yet. Guide › Windows (`GuideMenuController`) shows over
+- Built 2026-12-22. Guide › Windows (`GuideMenuController`) shows over
   a game here with more than one window and lists what `StageFront::windows` answers; picking one
   calls `StageFront::pick` and goes back to the game.
 - `session::WindowPicks` keeps one pick for each running game. A window the game opens after the
@@ -36,11 +36,13 @@ game running beside others, or for the browser; a second window of the same game
   connection for [no-x11-with-gamescope](no-x11-with-gamescope.md) to remove, which the fork change
   below does.
 - A Wayland (xdg) window is picked by its id with the top bit set, which the fork's
-  `pick_primary_focus_and_override` compares as it does an X id; to be shown on the stage.
+  `pick_primary_focus_and_override` compares as it does an X id.
+- Seen 2026-12-23 on a hidden run's stage, with a program of two windows, once on X11 and once on Wayland: each pick
+  brings its window and the keyboard to the front, a dialog opened over a pick shows within a second or two, and
+  closing it brings the pick back.
 
 ## Left
 
-- See it on the stage: two X windows, a dialog opened over a pick, two Wayland windows.
 - Titles of Wayland windows, listed as "Window N" by their place until then. The fork never sets an
   xdg window's `steamcompmgr_win_t::title`. It needs `gamescope_windows` version 3 with an event
   `title(window: uint, title: string)`, sent on bind and on change for every focusable window: an

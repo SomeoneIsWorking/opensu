@@ -263,6 +263,10 @@ void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>&
     for (const Event& edge : edges) {
         // opensu hears every edge; it plays the chords from them with its own gate.
         controls.push_back(edge);
+        // The stick goes to the game as it moves; its directions are no chord's d-pad.
+        if (edge.stick) {
+            continue;
+        }
         if (edge.pressed) {
             pressedAt_[edge.button] = at;
         }
