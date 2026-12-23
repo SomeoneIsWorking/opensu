@@ -397,9 +397,9 @@ void ShellApp::applyLayout() {
     }
     sounds_.setMuted(!chosen.uiSounds);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
-    if (shell_.setStyle(chosen.interfaceStyle) && !sources_.empty()) {
-        covers_.catalogChanged(games_);
-        refreshShelf();
+    if (shell_.setStyle(chosen.interfaceStyle) && !library_.sources().empty()) {
+        covers_.catalogChanged(library_.games());
+        homeShelf_.refresh();
         requestArtwork();
     }
 }
@@ -542,9 +542,11 @@ library::Catalog ShellApp::catalogOf(const library::CatalogStores& stores) {
 }
 
 void ShellApp::applyVersions() {
-    preferences_.values().versionDefaults.apply(games_);
-    library::markCopies(games_);
-    refreshShelf();
+    library_.amend([this](std::vector<library::Game>& games) {
+        preferences_.values().versionDefaults.apply(games);
+        library::markCopies(games);
+    });
+    homeShelf_.refresh();
 }
 
 void ShellApp::serviceCatalog() {
@@ -556,8 +558,10 @@ void ShellApp::serviceCatalog() {
     } else if (const std::uint64_t arrived = steamFacts_.arrivals(); arrived != factsApplied_) {
         // The automatic folders take the tags that came, a game its maker and year.
         factsApplied_ = arrived;
-        steamFacts_.apply(games_);
-        refreshShelf();
+        library_.amend([this](std::vector<library::Game>& games) {
+            steamFacts_.apply(games);
+        });
+        homeShelf_.refresh();
     }
 }
 
@@ -567,10 +571,11 @@ void ShellApp::servicePlay() {
     }
     const library::Game* listed = ownGame(*play_);
     if (listed == nullptr) {
-        const bool reading = sources_.empty() ||
-                             std::ranges::any_of(sources_, [](const library::SourceStatus& source) {
-                                 return source.availability == library::Availability::Loading;
-                             });
+        const bool reading =
+            library_.sources().empty() ||
+            std::ranges::any_of(library_.sources(), [](const library::SourceStatus& source) {
+                return source.availability == library::Availability::Loading;
+            });
         if (!reading) {
             lucent::warn("play", "no game {} in the library", *play_);
             shell_.setToast("That game isn't in your library any more.", true);
@@ -590,44 +595,36 @@ void ShellApp::loadCatalogNow() {
 }
 
 void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
-    games_ = std::move(snapshot.games);
-    ++catalogRevision_;
-    prefixUpdates_.look();
+    std::vector<library::Game>& read = snapshot.games;
     factsApplied_ = steamFacts_.arrivals();
-    steamFacts_.apply(games_);
-    preferences_.values().versionDefaults.apply(games_);
-    library::markCopies(games_);
-    sources_ = std::move(snapshot.sources);
-    preferences_.values().lastPlayed.apply(games_);
-    library::shareTitleData(games_,
+    steamFacts_.apply(read);
+    preferences_.values().versionDefaults.apply(read);
+    library::markCopies(read);
+    preferences_.values().lastPlayed.apply(read);
+    library::shareTitleData(read,
                             {gameSettings_.keptData(), mappings_.keptData(), covers_.keptData()});
-    library::applyEmulatorPicks(gameSettings_.layers(), games_);
-    library::applyMatchPicks(gameSettings_.layers(), games_);
-    library::applyNamePicks(gameSettings_.layers(), games_);
-    plugins_.apply(games_);
-    plugins_.request(games_);
-    artworkStore_.apply(games_);
-    covers_.catalogChanged(games_);
+    library::applyEmulatorPicks(gameSettings_.layers(), read);
+    library::applyMatchPicks(gameSettings_.layers(), read);
+    library::applyNamePicks(gameSettings_.layers(), read);
+    plugins_.apply(read);
+    artworkStore_.apply(read);
+    library_.list(std::move(snapshot));
+    prefixUpdates_.look();
+    plugins_.request(library_.games());
+    covers_.catalogChanged(library_.games());
     // With the covers already on disk; one fetched later is shared from the next listing.
     shareLibrary();
-    lanRoms_.share(games_);
-    saveSharing_.know(games_, emulatorSettings_.catalog());
+    lanRoms_.share(library_.games());
+    saveSharing_.know(library_.games(), emulatorSettings_.catalog());
     requestArtwork();
-    for (const library::SourceStatus& source : sources_) {
+    for (const library::SourceStatus& source : library_.sources()) {
         if (source.availability != library::Availability::Ready &&
             source.availability != library::Availability::Loading) {
             lucent::warn("catalog", "{}: {}", library::label(source.source), source.detail);
         }
     }
-    lucent::info("catalog", "{} games loaded", games_.size());
-
-    installedCount_ =
-        static_cast<std::size_t>(std::ranges::count_if(games_, &library::Game::installed));
-    pairedRunning_ =
-        static_cast<std::size_t>(std::ranges::count_if(games_, [](const library::Game& game) {
-            return library::runsOnItsHost(game);
-        }));
-    refreshShelf();
+    lucent::info("catalog", "{} games loaded", library_.games().size());
+    homeShelf_.refresh();
 }
 
 void ShellApp::requestArtwork() {
@@ -646,148 +643,20 @@ void ShellApp::requestArtwork() {
         consoleThemeIisu_ = std::move(iisu);
     }
     std::vector<std::string> systems;
-    for (const library::Console& console : library::consoles(games_)) {
+    for (const library::Console& console : library::consoles(library_.games())) {
         systems.push_back(console.system);
     }
     shell_.useConsoleArt(consoleTheme_, systems);
     // The iiSU file placed serves the sounds too.
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
-    artworkFetcher_.request(games_, shell_.home().wideArt());
-    steamFacts_.want(games_);
+    artworkFetcher_.request(library_.games(), shell_.home().wideArt());
+    steamFacts_.want(library_.games());
     delivery_.restart();
-}
-
-void ShellApp::pushCatalogToShell() {
-    showShelf(shell_.home().focusIndex());
 }
 
 void ShellApp::resumeGame() {
     closePages();
     shell_.setLibraryOverGame(false);
-}
-
-library::RunningGames ShellApp::runningGames() const {
-    library::RunningGames running;
-    for (const GameLaunch::Running& here : launches_.games()) {
-        running.here.push_back(here.game.id);
-    }
-    for (const library::Game& game : games_) {
-        if (library::runsOnItsHost(game)) {
-            running.paired.push_back(game.id);
-        }
-    }
-    return running;
-}
-
-library::FlatPages ShellApp::flatPages() const {
-    library::FlatPages flat = preferences_.values().view.flat;
-    const std::string library = library::key(library::Tab{library::Section::Library});
-    if (shell_.home().listsFolders() && !flat.contains(library)) {
-        flat.toggle(library);
-    }
-    return flat;
-}
-
-bool ShellApp::listSorted() const {
-    const bool home = browser_.section() == library::Section::Home && !browser_.folder();
-    return shelfOptions_.listed() && !home && !search_.searching();
-}
-
-library::RowedShelf ShellApp::shelfShown() {
-    const settings::Settings& chosen = preferences_.values();
-    library::ViewOptions view = chosen.view;
-    view.flat = flatPages();
-    if (listSorted()) {
-        view.sort = chosen.listSort;
-        // By name every game stands under its letter.
-        if (view.sort == library::SortKey::Name) {
-            view.banded = false;
-            view.installedFirst = false;
-        }
-    }
-    const auto shown = [this, &chosen, &view](auto query) {
-        return query(browser_, games_, sources_, libraryAdditions_.tiles(), view, chosen.hidden,
-                     chosen.home, chosen.folders, runningGames());
-    };
-    library::RowedShelf shelf =
-        shell_.home().showsRows()
-            ? shown(library::visibleRows)
-            : library::RowedShelf{.items = shown(library::visibleShelf), .rows = {}};
-    artworkStore_.apply(shelf.items);
-    covers_.apply(shelf.items);
-    return shelf;
-}
-
-void ShellApp::showShelf(std::size_t focus) {
-    library::RowedShelf shelf = shelfShown();
-    shell_.setShelf(std::move(shelf), browser_.takeReturn().value_or(focus));
-    finishShelf(preferences_.values());
-}
-
-void ShellApp::refreshShelf() {
-    library::RowedShelf shelf = shelfShown();
-    if (const std::optional<std::size_t> slot = browser_.takeReturn()) {
-        shell_.setShelf(std::move(shelf), *slot);
-    } else {
-        shell_.updateShelf(std::move(shelf));
-    }
-    finishShelf(preferences_.values());
-}
-
-void ShellApp::finishShelf(const settings::Settings& chosen) {
-    std::vector<ui::DockTab> tabs;
-    for (const library::Tab& tab : browser_.tabs()) {
-        const library::PlayerFolder* folder = chosen.folders.find(tab.folder);
-        tabs.push_back(ui::DockTab{
-            .tab = tab,
-            .icon = folder == nullptr ? "" : folder->icon,
-            .label = folder == nullptr ? std::string{library::label(tab.section)} : folder->name});
-    }
-    shell_.setTabs(std::move(tabs));
-    if (shell_.home().listsFolders()) {
-        shell_.home().setPlaces(placesListed());
-    }
-    if (shell_.dock().section() != browser_.tab()) {
-        shell_.setSection(browser_.tab(), false);
-    }
-    shell_.shelf().setHeader(folderCard());
-    shell_.shelf().setLibraryLoading(library::anyLoading(sources_));
-    shell_.setStatus(std::to_string(games_.size()) + " games · " + std::to_string(installedCount_) +
-                     " installed" + (library::narrowing(chosen.view) ? " · filtered" : ""));
-    std::vector<std::string> downloading = artworkFetcher_.pendingGames();
-    std::ranges::copy(covers_.pendingGames(), std::back_inserter(downloading));
-    shell_.shelf().setArtworkDownloading(downloading);
-}
-
-ui::HomeStyle::Places ShellApp::placesListed() const {
-    const settings::Settings& chosen = preferences_.values();
-    const library::SortKey sort = listSorted() ? chosen.listSort : chosen.view.sort;
-    ui::HomeStyle::Places places{.open = browser_.path(),
-                                 .sort = std::string{library::label(sort)},
-                                 .byName = listSorted() && sort == library::SortKey::Name};
-    const library::LibraryView view =
-        library::applyOptions(games_, sources_, chosen.view, chosen.hidden);
-    for (const library::ShelfItem& item :
-         library::libraryShelf(view.games, view.sources, {}, chosen.folders)) {
-        if (std::optional<library::Folder> folder = library::folderOf(item)) {
-            places.folders.push_back(std::move(*folder));
-        }
-    }
-    return places;
-}
-
-std::optional<library::ShelfItem> ShellApp::folderCard() const {
-    const std::optional<library::Folder> folder = browser_.folder();
-    if (!folder || search_.searching()) {
-        return std::nullopt;
-    }
-    std::vector<library::ShelfItem> card{std::visit(
-        [](const auto& opened) {
-            return library::ShelfItem{opened};
-        },
-        *folder)};
-    artworkStore_.apply(card);
-    return std::move(card.front());
 }
 
 void ShellApp::openFolder(const library::Folder& folder) {
@@ -807,7 +676,7 @@ void ShellApp::openFolder(const library::Folder& folder) {
     const std::size_t from = search_.searching() ? 0 : shell_.home().focusIndex();
     search_.clear();
     browser_.open(folder, from);
-    showShelf(0);
+    homeShelf_.show(0);
 }
 
 void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId) {
@@ -834,7 +703,7 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
         moveToSection(tab);
     }
     if (const std::optional<std::size_t> focus = browser_.top()) {
-        showShelf(*focus);
+        homeShelf_.show(*focus);
     }
     for (const std::string& each : lineage) {
         const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
@@ -845,7 +714,7 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
         const std::size_t from =
             tile == tiles.end() ? 0 : static_cast<std::size_t>(tile - tiles.begin());
         browser_.open(library::FolderTile{.id = each}, from);
-        showShelf(0);
+        homeShelf_.show(0);
     }
     sounds_.play(audio::Effect::EnterConsolesApps);
     const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
@@ -861,7 +730,7 @@ void ShellApp::showPlayerFolder(const std::string& id, const std::string& gameId
 FolderPlace ShellApp::folderPlace(const library::Game& game) const {
     FolderPlace place;
     const library::PlayerFolders& folders = preferences_.values().folders;
-    const library::GameSlot slot = library::gameSlot(games_, game);
+    const library::GameSlot slot = library::gameSlot(library_.games(), game);
     // The folder open around it: the innermost one opened, else the folder tab showing.
     const std::optional<library::Folder> open = browser_.folder();
     const auto* inner = open ? std::get_if<library::FolderTile>(&*open) : nullptr;
@@ -1358,7 +1227,7 @@ void ShellApp::selectLauncher(library::Source source) {
     if (browser_.section() != library::Section::Library) {
         clickSection(library::Tab{library::Section::Library});
     } else if (const std::optional<std::size_t> focus = browser_.top()) {
-        showShelf(*focus);
+        homeShelf_.show(*focus);
     }
     const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
     const auto tile = std::ranges::find_if(tiles, [source](const ui::Tile& candidate) {
@@ -1367,7 +1236,8 @@ void ShellApp::selectLauncher(library::Source source) {
     });
     if (tile == tiles.end()) {
         // Shown flat, Library has the store's games and not its tile.
-        for (const library::ShelfItem& item : library::libraryShelf(games_, sources_, {}, {})) {
+        for (const library::ShelfItem& item :
+             library::libraryShelf(library_.games(), library_.sources(), {}, {})) {
             const auto* launcher = std::get_if<library::Launcher>(&item);
             if (launcher != nullptr && launcher->source == source) {
                 openFolder(*launcher);
@@ -1407,7 +1277,7 @@ void ShellApp::goToSection(const library::Tab& tab) {
     }
     search_.clear();
     if (const std::optional<std::size_t> focus = browser_.top()) {
-        showShelf(*focus);
+        homeShelf_.show(*focus);
     }
 }
 
@@ -1474,7 +1344,7 @@ void ShellApp::backOnHome() {
         // input-sound.md 3.4 ExitConsolesApps: back out of a console, an app category or a
         // collection.
         sounds_.play(audio::Effect::ExitConsolesApps);
-        showShelf(*focus);
+        homeShelf_.show(*focus);
     } else {
         // Back at the root of the shell has nothing to go back to; it opens the Guide menu.
         toggleGuide();
@@ -1488,7 +1358,7 @@ void ShellApp::cycleSection(int delta) {
     }
     const std::size_t focus = browser_.cycle(delta);
     shell_.setSection(browser_.tab(), true);
-    showShelf(focus);
+    homeShelf_.show(focus);
     // input-sound.md 3.3 (`dg3.a`): the cue is sized by how many tiles the section shows at once.
     const std::size_t visible = ui::visibleTiles(
         browser_.section(), preferences_.values().libraryMode,
@@ -1558,7 +1428,7 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             shell_.setToast(game.unavailable, true);
             return false;
         }
-        const library::Game* busy = library::playingOn(games_, game.hostId);
+        const library::Game* busy = library::playingOn(library_.games(), game.hostId);
         const bool seated =
             busy != nullptr &&
             (busy->hostControl ||
@@ -1601,10 +1471,10 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
 }
 
 std::optional<library::Game> ShellApp::localGame(const std::string& id) const {
-    const auto found = std::ranges::find_if(games_, [&id](const library::Game& game) {
+    const auto found = std::ranges::find_if(library_.games(), [&id](const library::Game& game) {
         return game.id == id && game.installed && game.source != library::Source::Remote;
     });
-    return found == games_.end() ? std::nullopt : std::optional{*found};
+    return found == library_.games().end() ? std::nullopt : std::optional{*found};
 }
 
 bool ShellApp::launchSession(const library::Game& game, const std::filesystem::path& saves) {
@@ -1766,12 +1636,12 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
             false);
     }
     // Last, since it replaces the tile `game` may be: this copy may now top its title.
-    refreshShelf();
+    homeShelf_.refresh();
     return running;
 }
 
 std::vector<library::Game> ShellApp::everyCopy(const library::Game& game) const {
-    std::vector<library::Game> games = games_;
+    std::vector<library::Game> games = library_.games();
     for (library::Game& listed : games) {
         listed.hostOnline = true;
     }
@@ -1779,7 +1649,7 @@ std::vector<library::Game> ShellApp::everyCopy(const library::Game& game) const 
 }
 
 std::vector<library::Game> ShellApp::copiesOffered(const library::Game& game) const {
-    const library::TitleCopies titles{games_};
+    const library::TitleCopies titles{library_.games()};
     // A tile that stands for its own copy plays it by default and still offers the other copies.
     std::vector<library::ShelfItem> shelf;
     for (library::Game& copy : library::keepsOwnCopy(browser_, preferences_.values().view)
@@ -2064,7 +1934,7 @@ void ShellApp::toggleFlat() {
     preferences_.save();
     sounds_.play(preferences_.values().view.flat.contains(page) ? audio::Effect::EnterConsolesApps
                                                                 : audio::Effect::ExitConsolesApps);
-    refreshShelf();
+    homeShelf_.refresh();
     if (const library::Game* now = home.focusedGame(); now == nullptr || now->id != focused) {
         home.focusTile(0);
     }
@@ -2207,18 +2077,18 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
 void ShellApp::setHidden(const library::Game& game, bool hidden) {
     preferences_.values().hidden.set(game, hidden);
     preferences_.save();
-    refreshShelf();
+    homeShelf_.refresh();
     shell_.setToast(game.title + (hidden ? " hidden" : " shown again"));
 }
 
 std::optional<bool> ShellApp::onHome(const library::ShelfItem& item) const {
-    return library::onHome(games_, item, preferences_.values().home);
+    return library::onHome(library_.games(), item, preferences_.values().home);
 }
 
 void ShellApp::setOnHome(const library::ShelfItem& item, bool on) {
-    library::setOnHome(games_, item, on, preferences_.values().home);
+    library::setOnHome(library_.games(), item, on, preferences_.values().home);
     preferences_.save();
-    refreshShelf();
+    homeShelf_.refresh();
     // Paired openSUs show this Home after theirs.
     shareLibrary();
     const auto* game = std::get_if<library::Game>(&item);
@@ -2235,13 +2105,15 @@ void ShellApp::applyRumble(const library::Game* game) {
 
 void ShellApp::recordLaunch(const library::Game& game) {
     preferences_.values().lastPlayed.record(game.id, std::chrono::system_clock::now());
-    preferences_.values().lastPlayed.apply(games_);
+    library_.amend([this](std::vector<library::Game>& games) {
+        preferences_.values().lastPlayed.apply(games);
+    });
     preferences_.save();
 }
 
 void ShellApp::shareLibrary() {
-    lan_.share(covers_.shown(games_), remotePlay_.hosting(),
-               library::homeGameIds(games_, preferences_.values().home));
+    lan_.share(covers_.shown(library_.games()), remotePlay_.hosting(),
+               library::homeGameIds(library_.games(), preferences_.values().home));
 }
 
 void ShellApp::serveGuests() {
@@ -2298,7 +2170,7 @@ std::optional<library::Game> ShellApp::shownGame(const std::string& id) const {
     const library::Game* own = ownGame(id);
     // A title's tile moves to whichever copy tops it.
     const std::vector<library::Game> copies =
-        own == nullptr ? std::vector<library::Game>{} : library::copiesOf(games_, *own);
+        own == nullptr ? std::vector<library::Game>{} : library::copiesOf(library_.games(), *own);
     for (const ui::Tile& tile : shell_.shelf().tiles()) {
         const auto* game = std::get_if<library::Game>(&tile.item);
         if (game == nullptr ||
@@ -2313,30 +2185,16 @@ std::optional<library::Game> ShellApp::shownGame(const std::string& id) const {
     return std::nullopt;
 }
 
-void ShellApp::keepWideArt(const std::string& id, const std::filesystem::path& wide,
-                           const std::filesystem::path& logo) {
-    const auto game = std::ranges::find(games_, id, &library::Game::id);
-    if (game == games_.end()) {
-        return;
-    }
-    if (!wide.empty()) {
-        game->artworkWide = wide;
-    }
-    if (!logo.empty()) {
-        game->logo = logo;
-    }
-}
-
 const library::Game* ShellApp::ownGame(const std::string& id) const {
-    const auto found = std::ranges::find(games_, id, &library::Game::id);
-    return found == games_.end() ? nullptr : &*found;
+    return library_.find(id);
 }
 
 const library::Game* ShellApp::storeGame(library::Source store, const std::string& sourceId) const {
-    const auto found = std::ranges::find_if(games_, [store, &sourceId](const library::Game& one) {
-        return one.source == store && one.sourceId == sourceId;
-    });
-    return found == games_.end() ? nullptr : &*found;
+    const auto found =
+        std::ranges::find_if(library_.games(), [store, &sourceId](const library::Game& one) {
+            return one.source == store && one.sourceId == sourceId;
+        });
+    return found == library_.games().end() ? nullptr : &*found;
 }
 
 ui::Trail ShellApp::currentTrail() const {
@@ -2349,7 +2207,8 @@ ui::Trail ShellApp::currentTrail() const {
         state.search = chosen.view.search;
     }
     if (!chosen.view.source.empty()) {
-        state.filters = filtersOf(chosen.view, library::sourceChoices(games_, sources_));
+        state.filters =
+            filtersOf(chosen.view, library::sourceChoices(library_.games(), library_.sources()));
     } else {
         state.filters = filtersOf(chosen.view, {});
     }
@@ -2395,7 +2254,7 @@ void ShellApp::activateCrumb(std::size_t index) {
             : crumb.kind == ui::CrumbKind::Folder ? browser_.backTo(crumb.depth)
                                                   : std::nullopt;
         if (focus) {
-            showShelf(*focus);
+            homeShelf_.show(*focus);
         }
     }
 }
@@ -2424,7 +2283,7 @@ ui::HintContext ShellApp::hints() const {
         .search = !shell_.gameInView(),
         .layout = !shell_.gameInView(),
         .flatten = !shell_.gameInView() && !search_.searching() && browser_.hasFolders(),
-        .flat = flatPages().contains(browser_.page()),
+        .flat = homeShelf_.flatPages().contains(browser_.page()),
         .pad = shell_.inputDevice().current() == input::Device::Pad,
         .remote = shell_.inputDevice().current() == input::Device::Remote};
 }
@@ -2445,9 +2304,9 @@ void ShellApp::syncChrome() {
                                          .layout = true,
                                          .flatten = browser_.hasFolders()});
     shell_.setStartPromptRoom(static_cast<int>(most.size()));
-    shell_.setLaunchers(launcherBadges(steamClientState(), downloadsScreen_.board().rows(),
-                                       sources_, pairedRunning_ + launches_.count(),
-                                       updatesScreen_.pending()));
+    shell_.setLaunchers(
+        launcherBadges(steamClientState(), downloadsScreen_.board().rows(), library_.sources(),
+                       library_.pairedRunning() + launches_.count(), updatesScreen_.pending()));
     const gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
     // iiSU's Home has no title (pl3.q); openSU's names the focused tile, except over a
     // screen, whose trail names where it is.
@@ -2472,8 +2331,8 @@ void ShellApp::syncChrome() {
 
 void ShellApp::publishSnapshot() {
     ShellSnapshot next;
-    next.games = games_.size();
-    next.installed = installedCount_;
+    next.games = library_.games().size();
+    next.installed = library_.installed();
     const ui::HomeStyle& home = shell_.home();
     next.artworkPending = shell_.artworkPending();
     next.libraryLoading = shell_.shelf().showsLibraryLoading();
@@ -2529,7 +2388,7 @@ void ShellApp::publishSnapshot() {
         next.breadcrumb += (next.breadcrumb.empty() ? "" : " > ") + crumb.label;
     }
     next.iconSize = static_cast<std::size_t>(shell_.grid().iconSize());
-    next.shelfFlat = browser_.hasFolders() && flatPages().contains(browser_.page());
+    next.shelfFlat = browser_.hasFolders() && homeShelf_.flatPages().contains(browser_.page());
     next.shelf = browser_.folder() ? library::key(*browser_.folder()) : next.section;
     next.focusIndex = home.focusIndex();
     next.page = static_cast<std::size_t>(std::max(home.page(), 0));
@@ -2568,9 +2427,9 @@ void ShellApp::publishSnapshot() {
     next.steam = std::string{launch::name(steam_.state())};
     next.inputDevice = std::string{input::name(shell_.inputDevice().current())};
     next.pointing = shell_.inputDevice().pointing();
-    next.launchers =
-        describe(launcherBadges(steamClientState(), downloadsScreen_.board().rows(), sources_,
-                                pairedRunning_ + launches_.count(), updatesScreen_.pending()));
+    next.launchers = describe(
+        launcherBadges(steamClientState(), downloadsScreen_.board().rows(), library_.sources(),
+                       library_.pairedRunning() + launches_.count(), updatesScreen_.pending()));
     const LanService::Glance lan = lan_.glance();
     next.lanOn = lan.on;
     next.lanSeen = lan.seen;
@@ -3042,7 +2901,7 @@ void ShellApp::serviceRequests() {
     saveSharing_.playing(std::move(playing));
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
         // The game leaves the lists' running band.
-        refreshShelf();
+        homeShelf_.refresh();
         embed_.close();
         layered_.keepScreenTurn(*ended);
         lanNetplay_.ended(*ended);
@@ -3097,7 +2956,7 @@ void ShellApp::serviceRequests() {
         panels_.endLaunch();
         if (!running) {
             // Emulators write their play time as a game ends.
-            plugins_.request(games_);
+            plugins_.request(library_.games());
         }
     }
     // A game beside others shows its window: the library and its launch panel make way for it.
@@ -3262,7 +3121,7 @@ int ShellApp::run() {
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         togetherQuestions_.service();
         closeAsks_.service();
-        busyHost_.service(games_);
+        busyHost_.service(library_.games());
         installElsewhere_.service();
         installGames_.service();
         delivery_.service();
@@ -3412,10 +3271,10 @@ bool ShellApp::renderToFile(const std::string& path, bool keyboardPrompts) {
     if (keyboardPrompts) {
         shell_.inputDevice().noteKey();
     }
-    if (games_.empty()) {
+    if (library_.games().empty()) {
         loadCatalogNow();
     } else {
-        pushCatalogToShell();
+        homeShelf_.show(shell_.home().focusIndex());
     }
 
     // Textures need a device, and the device a window, which is never mapped.

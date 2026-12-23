@@ -1,0 +1,75 @@
+// home_shelf — what Home shows where the player is (`library::ShelfBrowser`): the tab's or the open
+// folder's games from the library, as the preferences filter, sort and file them, in rows for a
+// style that shows rows, with the covers on disk; and what goes with it: the dock's tabs, a style's
+// list of folders, the folder's card, the count of games. One thread only: the loop's.
+#pragma once
+
+#include <cstddef>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "library/library_query.hpp"
+#include "library/shelf.hpp"
+#include "library/shelf_rows.hpp"
+#include "listed_library.hpp"
+#include "preferences.hpp"
+#include "shelf_options.hpp"
+#include "ui/home_style.hpp"
+#include "ui/shell.hpp"
+
+namespace opensu::app {
+
+class HomeShelf {
+  public:
+    struct Parts {
+        ui::Shell& shell;
+        const ListedLibrary& library;
+        const Preferences& preferences;
+        const ShelfOptions& options;
+        /// Where the player is.
+        library::ShelfBrowser& browser;
+    };
+    struct Hooks {
+        /// Whether a search narrows the shelf.
+        std::function<bool()> searching;
+        /// Library's tiles that add to it.
+        std::function<std::vector<library::AddTile>()> adds;
+        /// The games running here, by id.
+        std::function<std::vector<std::string>()> playing;
+        /// Puts the covers on disk on the tiles.
+        std::function<void(std::vector<library::ShelfItem>&)> dress;
+        /// The games whose artwork is on its way.
+        std::function<std::vector<std::string>()> downloading;
+    };
+
+    HomeShelf(Parts parts, Hooks hooks) : parts_{parts}, hooks_{std::move(hooks)} {
+    }
+
+    /// Shows the shelf the browser is on, focusing `focus`.
+    void show(std::size_t focus);
+    /// Updates the shelf in place, its focused tile kept, without replaying the entrance.
+    void refresh();
+
+    /// The pages shown flat: the player's, and Library where the style lists its folders.
+    [[nodiscard]] library::FlatPages flatPages() const;
+
+  private:
+    /// Whether the page shown is ordered by Split's own sort.
+    [[nodiscard]] bool listSorted() const;
+    /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
+    [[nodiscard]] library::RowedShelf shelf() const;
+    /// The chrome the shelf's cards, title and status show.
+    void finish();
+    /// Library's folders as the filters leave them, and which are open, for a style that lists
+    /// them.
+    [[nodiscard]] ui::HomeStyle::Places placesListed() const;
+    /// The folder open now as the tile that stands for it, or nothing in a section.
+    [[nodiscard]] std::optional<library::ShelfItem> folderCard() const;
+
+    Parts parts_;
+    Hooks hooks_;
+};
+
+} // namespace opensu::app

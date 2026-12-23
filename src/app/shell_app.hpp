@@ -66,6 +66,7 @@
 #include "giveaways_controller.hpp"
 #include "guide_menu_controller.hpp"
 #include "home_screen.hpp"
+#include "home_shelf.hpp"
 #include "host_services.hpp"
 #include "hosted_input.hpp"
 #include "hosted_picture.hpp"
@@ -107,6 +108,7 @@
 #include "library/shelf.hpp"
 #include "library/steam_facts.hpp"
 #include "library_additions.hpp"
+#include "listed_library.hpp"
 #include "loop_cost.hpp"
 #include "loop_rest.hpp"
 #include "lucent/log.h"
@@ -230,7 +232,7 @@ class ShellApp final {
 
     /// The catalog as last read.
     [[nodiscard]] const std::vector<library::Game>& games() const noexcept {
-        return games_;
+        return library_.games();
     }
 
   private:
@@ -368,28 +370,8 @@ class ShellApp final {
     [[nodiscard]] std::string startFresh(const library::Game& game) const;
     /// Takes the library down from over the running game, which has the input again.
     void resumeGame();
-    /// The games running now, which lead every list: the launch here; a paired openSU's come with
-    /// plan 308.
-    [[nodiscard]] library::RunningGames runningGames() const;
-    /// The pages shown flat: the player's, and Library where the style lists its folders.
-    [[nodiscard]] library::FlatPages flatPages() const;
-    /// Whether the page shown is ordered by Split's own sort.
-    [[nodiscard]] bool listSorted() const;
-    /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
-    [[nodiscard]] library::RowedShelf shelfShown();
-    /// Shows the shelf the browser is on, focusing `focus`.
-    void showShelf(std::size_t focus);
-    /// Updates the shelf in place as the catalogue fills in, without replaying the entrance.
-    void refreshShelf();
     /// Marks the library's games with the player's default versions and shows it again.
     void applyVersions();
-    /// The chrome the shelf's cards, title and status show, after either shelf update.
-    void finishShelf(const settings::Settings& chosen);
-    /// Library's folders as the filters leave them, and which are open, for a style that lists
-    /// them.
-    [[nodiscard]] ui::HomeStyle::Places placesListed() const;
-    /// The folder open now as the tile that stands for it, or nothing in a section.
-    [[nodiscard]] std::optional<library::ShelfItem> folderCard() const;
     /// Opens a console, a launcher or the combined library on its games.
     void openFolder(const library::Folder& folder);
     /// Shows the player's folder `id` open in Library, inside the folders above it, with the game
@@ -584,10 +566,6 @@ class ShellApp final {
     [[nodiscard]] std::string closeForPeer();
     /// The game with `id` as its source lists it, its own cover in `artwork`; null when gone.
     [[nodiscard]] const library::Game* ownGame(const std::string& id) const;
-    /// Gives the library's game `id` its wide art and logo, whichever is there, for the folders it
-    /// stands for.
-    void keepWideArt(const std::string& id, const std::filesystem::path& wide,
-                     const std::filesystem::path& logo);
     /// Plays the game `--play` or `/game/play` asked for once the library lists it, or says it is
     /// not there once every source has answered.
     void servicePlay();
@@ -596,7 +574,6 @@ class ShellApp final {
                                                  const std::string& sourceId) const;
     /// What each button does now, for the corner prompts: the same tests the actions make.
     [[nodiscard]] ui::HintContext hints() const;
-    void pushCatalogToShell();
     /// Puts a change of the integrations into effect and shows it.
     void applyIntegrations();
     /// Takes a Library tile's store or openSU out of the library: the store's integration
@@ -695,6 +672,10 @@ class ShellApp final {
                                     artwork::RemoteSources::of(environment_).steamTagList};
     /// `steamFacts_.arrivals()` when the games last took what it knows.
     std::uint64_t factsApplied_{0};
+    /// The games every screen lists.
+    ListedLibrary library_;
+    /// Home or the open folder. Main loop only.
+    library::ShelfBrowser browser_;
     /// The UI sounds, played from the loop's input handling.
     audio::SdlSoundPlayer sounds_;
     /// Whose sounds `sounds_` holds, as the preferences choose.
@@ -828,7 +809,7 @@ class ShellApp final {
                                },
                                [this](const std::string& id, const std::filesystem::path& wide,
                                       const std::filesystem::path& logo) {
-                                   keepWideArt(id, wide, logo);
+                                   library_.keepWideArt(id, wide, logo);
                                },
                                [this](const std::string& id) {
                                    covers_.coverMissing(id);
@@ -840,18 +821,19 @@ class ShellApp final {
                                 applyLayout();
                             },
                             [this] {
-                                refreshShelf();
+                                homeShelf_.refresh();
                             },
                             [this] {
-                                return library::sourceChoices(games_, sources_);
+                                return library::sourceChoices(library_.games(), library_.sources());
                             },
                             [this] {
                                 return interfaceThemeSettings_.homeMode(settings_.homeMode);
                             },
                             [this] {
-                                return ui::previewArtOf(games_, [this](const library::Game& game) {
-                                    return !preferences_.values().hidden.contains(game);
-                                });
+                                return ui::previewArtOf(
+                                    library_.games(), [this](const library::Game& game) {
+                                        return !preferences_.values().hidden.contains(game);
+                                    });
                             }}};
     SearchController search_{
         SearchController::Parts{.navigator = shell_.screens().navigator(),
@@ -860,7 +842,7 @@ class ShellApp final {
                                 .sounds = sounds_,
                                 .preferences = preferences_},
         SearchController::Hooks{[this](std::size_t focus) {
-                                    showShelf(focus);
+                                    homeShelf_.show(focus);
                                 },
                                 [this] {
                                     return searchResults();
@@ -875,6 +857,40 @@ class ShellApp final {
                                        const std::vector<std::string>& pages) {
                                     settingsScreen_.openAt(category, row, pages);
                                 }}};
+    /// What Home shows there, after the search that narrows it.
+    HomeShelf homeShelf_{
+        HomeShelf::Parts{.shell = shell_,
+                         .library = library_,
+                         .preferences = preferences_,
+                         .options = shelfOptions_,
+                         .browser = browser_},
+        HomeShelf::Hooks{.searching =
+                             [this] {
+                                 return search_.searching();
+                             },
+                         .adds =
+                             [this] {
+                                 return libraryAdditions_.tiles();
+                             },
+                         .playing =
+                             [this] {
+                                 std::vector<std::string> ids;
+                                 for (const GameLaunch::Running& here : launches_.games()) {
+                                     ids.push_back(here.game.id);
+                                 }
+                                 return ids;
+                             },
+                         .dress =
+                             [this](std::vector<library::ShelfItem>& items) {
+                                 artworkStore_.apply(items);
+                                 covers_.apply(items);
+                             },
+                         .downloading =
+                             [this] {
+                                 std::vector<std::string> ids = artworkFetcher_.pendingGames();
+                                 std::ranges::copy(covers_.pendingGames(), std::back_inserter(ids));
+                                 return ids;
+                             }}};
     /// Uninstall on the details page and the tile menu.
     UninstallPrompt uninstallPrompt_{
         UninstallPrompt::Hooks{[this](const library::Game& game) {
@@ -913,11 +929,11 @@ class ShellApp final {
                                 .preferences = preferences_},
         FolderController::Hooks{.slotOf =
                                     [this](const library::Game& game) {
-                                        return library::gameSlot(games_, game);
+                                        return library::gameSlot(library_.games(), game);
                                     },
                                 .changed =
                                     [this] {
-                                        refreshShelf();
+                                        homeShelf_.refresh();
                                     },
                                 .show =
                                     [this](const std::string& id, const std::string& gameId) {
@@ -929,7 +945,8 @@ class ShellApp final {
                                     },
                                 .tags =
                                     [this] {
-                                        return library::tagCounts(games_, steamFacts_.names());
+                                        return library::tagCounts(library_.games(),
+                                                                  steamFacts_.names());
                                     }}};
     ContextMenuController contextMenu_{
         shell_.screens().navigator(), shell_.screens().images(), sounds_,
@@ -1128,7 +1145,7 @@ class ShellApp final {
                                                return saveCopy_.reader(game);
                                            }}};
     /// A version a game's page made its default; the library is marked again at once.
-    GameVersions versions_{preferences_, games_, [this] {
+    GameVersions versions_{preferences_, library_.games(), [this] {
                                applyVersions();
                            }};
     /// Add to Applications. A hidden run's entries stay in its own folder.
@@ -1463,11 +1480,12 @@ class ShellApp final {
                 },
             .join =
                 [this](const std::string& hostId, const std::string& gameId) {
-                    const auto found = std::ranges::find_if(games_, [&](const library::Game& game) {
-                        return game.source == library::Source::Remote && game.hostId == hostId &&
-                               game.sourceId == gameId;
-                    });
-                    return found != games_.end() && launch(*found, LaunchRequest{});
+                    const auto found =
+                        std::ranges::find_if(library_.games(), [&](const library::Game& game) {
+                            return game.source == library::Source::Remote &&
+                                   game.hostId == hostId && game.sourceId == gameId;
+                        });
+                    return found != library_.games().end() && launch(*found, LaunchRequest{});
                 },
             .facts =
                 [this] {
@@ -1700,7 +1718,7 @@ class ShellApp final {
                                     },
                                 .versions =
                                     [this](const library::Game& game) {
-                                        return library::copiesOf(games_, game);
+                                        return library::copiesOf(library_.games(), game);
                                     },
                                 .say =
                                     [this](const std::string& text, bool error) {
@@ -1880,7 +1898,7 @@ class ShellApp final {
                                   shell_.setToast(text, isError);
                               },
                           .games = [this]() -> const std::vector<library::Game>& {
-                              return games_;
+                              return library_.games();
                           },
                           .sessionPort =
                               [this] {
@@ -1899,7 +1917,7 @@ class ShellApp final {
                                   shell_.setToast(text, isError);
                               },
                           .games = [this]() -> const std::vector<library::Game>& {
-                              return games_;
+                              return library_.games();
                           },
                           .copy =
                               [this](const std::string& text) {
@@ -1911,8 +1929,11 @@ class ShellApp final {
                                                     shell_.setToast(text, isError);
                                                 },
                                                 [this] {
-                                                    plugins_.apply(games_);
-                                                    refreshShelf();
+                                                    library_.amend(
+                                                        [this](std::vector<library::Game>& games) {
+                                                            plugins_.apply(games);
+                                                        });
+                                                    homeShelf_.refresh();
                                                 }}};
     PluginSettings pluginSettings_{plugins_, shell_.screens().navigator(), sounds_,
                                    environment_.home};
@@ -1920,35 +1941,36 @@ class ShellApp final {
     /// hidden run.
     WineRunners wineRunners_{
         resolved_.dataDir, resolved_.cacheDir, resolved_.geProtonRelease, settings_.hidden,
-        WineRunners::Hooks{
-            .say =
-                [this](const std::string& text, bool isError) {
-                    shell_.setToast(text, isError);
-                },
-            .changed =
-                [this] {
-                    wineSettings_.rescan();
-                    prefixUpdates_.look();
-                },
-            .wanted =
-                [this] {
-                    const settings::Integrations& in = integrations_.current();
-                    return std::ranges::any_of(settings::wineSources, [&](library::Source source) {
-                        return in.runsOnWine(source) && library::isReady(sources_, source);
-                    });
-                },
-            .keepCurrent =
-                [this] {
-                    return preferences_.values().keepGeProtonCurrent;
-                },
-            .inUse =
-                [this] {
-                    return wineSettings_.inUse();
-                },
-            .gameRunning =
-                [this] {
-                    return launches_.running() || prefixUpdates_.running();
-                }}};
+        WineRunners::Hooks{.say =
+                               [this](const std::string& text, bool isError) {
+                                   shell_.setToast(text, isError);
+                               },
+                           .changed =
+                               [this] {
+                                   wineSettings_.rescan();
+                                   prefixUpdates_.look();
+                               },
+                           .wanted =
+                               [this] {
+                                   const settings::Integrations& in = integrations_.current();
+                                   return std::ranges::any_of(
+                                       settings::wineSources, [&](library::Source source) {
+                                           return in.runsOnWine(source) &&
+                                                  library::isReady(library_.sources(), source);
+                                       });
+                               },
+                           .keepCurrent =
+                               [this] {
+                                   return preferences_.values().keepGeProtonCurrent;
+                               },
+                           .inUse =
+                               [this] {
+                                   return wineSettings_.inUse();
+                               },
+                           .gameRunning =
+                               [this] {
+                                   return launches_.running() || prefixUpdates_.running();
+                               }}};
     /// Settings › Wine, and the runner and prefix a Windows launch gets.
     WineSettings wineSettings_{
         preferences_, resolved_, integrations_.current(), wineRunners_,
@@ -1958,7 +1980,7 @@ class ShellApp final {
                                 },
                             .games =
                                 [this] {
-                                    return games_;
+                                    return library_.games();
                                 },
                             .gameRunning =
                                 [this] {
@@ -2033,7 +2055,7 @@ class ShellApp final {
                                       applyLayout();
                                   },
                                   [this] {
-                                      refreshShelf();
+                                      homeShelf_.refresh();
                                   },
                                   [this] {
                                       reloadCatalog();
@@ -2138,49 +2160,49 @@ class ShellApp final {
     /// Library's Add tile and the page it opens: the integrations not added, and what adds games.
     LibraryAdditions libraryAdditions_{
         integrations_, shell_.screens().navigator(), shell_.screens().chrome(),
-        LibraryAdditions::Hooks{.addGame =
-                                    [this] {
-                                        ownGames_.openAdd();
-                                    },
-                                .addGameFolder =
-                                    [this] {
-                                        settingsScreen_.addGameFolder();
-                                    },
-                                .addRomFolder =
-                                    [this] {
-                                        settingsScreen_.addRomFolder();
-                                    },
-                                .importFromLan =
-                                    [this] {
-                                        settingsScreen_.openLanImport();
-                                    },
-                                .newFolder =
-                                    [this] {
-                                        folders_.newFolder({});
-                                    },
-                                .newAutoFolder =
-                                    [this] {
-                                        folders_.newAutoFolder();
-                                    },
-                                .addIntegration =
-                                    [this](std::string_view entry) {
-                                        integrationWizard_.start(entry);
-                                    },
-                                .unsignedStores =
-                                    [this] {
-                                        std::vector<library::Source> stores;
-                                        for (const library::SourceStatus& status : sources_) {
-                                            if (status.availability ==
-                                                library::Availability::Attention) {
-                                                stores.push_back(status.source);
-                                            }
-                                        }
-                                        return stores;
-                                    },
-                                .signIn =
-                                    [this](library::Source source) {
-                                        signInTo(source);
-                                    }}};
+        LibraryAdditions::Hooks{
+            .addGame =
+                [this] {
+                    ownGames_.openAdd();
+                },
+            .addGameFolder =
+                [this] {
+                    settingsScreen_.addGameFolder();
+                },
+            .addRomFolder =
+                [this] {
+                    settingsScreen_.addRomFolder();
+                },
+            .importFromLan =
+                [this] {
+                    settingsScreen_.openLanImport();
+                },
+            .newFolder =
+                [this] {
+                    folders_.newFolder({});
+                },
+            .newAutoFolder =
+                [this] {
+                    folders_.newAutoFolder();
+                },
+            .addIntegration =
+                [this](std::string_view entry) {
+                    integrationWizard_.start(entry);
+                },
+            .unsignedStores =
+                [this] {
+                    std::vector<library::Source> stores;
+                    for (const library::SourceStatus& status : library_.sources()) {
+                        if (status.availability == library::Availability::Attention) {
+                            stores.push_back(status.source);
+                        }
+                    }
+                    return stores;
+                },
+            .signIn =
+                [this](library::Source source) {
+                    signInTo(source);
+                }}};
     std::unique_ptr<gamepad::PadSource> pads_{gamepad::openPadSource(
         PadOwner::padsFor(environment_.dataDir, settings_.hidden, settings_.television))};
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
@@ -2271,7 +2293,7 @@ class ShellApp final {
             .games =
                 [this] {
                     std::vector<UpdatesController::GameUpdate> found;
-                    for (const library::Game& game : games_) {
+                    for (const library::Game& game : library_.games()) {
                         if (game.installed && game.updateAvailable &&
                             game.source != library::Source::Rom) {
                             const DownloadsBoard& board = downloadsScreen_.board();
@@ -2284,15 +2306,15 @@ class ShellApp final {
                 },
             .updateGame =
                 [this](const std::string& id) {
-                    const auto found = std::ranges::find(games_, id, &library::Game::id);
-                    if (found != games_.end()) {
+                    const auto found = std::ranges::find(library_.games(), id, &library::Game::id);
+                    if (found != library_.games().end()) {
                         updateRequest_.request(*found);
                     }
                 },
             .updateGames =
                 [this] {
                     std::vector<library::Game> found;
-                    for (const library::Game& game : games_) {
+                    for (const library::Game& game : library_.games()) {
                         if (game.installed && game.updateAvailable &&
                             game.source != library::Source::Rom) {
                             found.push_back(game);
@@ -2624,17 +2646,6 @@ class ShellApp final {
     /// Created after construction, because it drives this shell.
     std::unique_ptr<ControlChannel> control_;
 
-    std::vector<library::Game> games_;
-    /// Counts the catalogs applied to `games_`.
-    std::uint64_t catalogRevision_{0};
-    /// How many of `games_` are installed, counted when the catalog arrives.
-    std::size_t installedCount_{0};
-    /// How many of `games_` run on the paired openSU they are listed from, counted likewise.
-    std::size_t pairedRunning_{0};
-    /// Each store's state from the last catalog read.
-    std::vector<library::SourceStatus> sources_;
-    /// Home or the open folder. Main loop only.
-    library::ShelfBrowser browser_;
     /// Started in run(), before the loop, and shut down with the app.
     steam::Client steam_;
     /// The player's SteamGridDB key, handed to `steamGridDb_`; after the Steam client its sign-in
@@ -2663,11 +2674,11 @@ class ShellApp final {
         .board = giveawayBoard_,
         .claim = offerClaim_,
         .games = [this]() -> const std::vector<library::Game>& {
-            return games_;
+            return library_.games();
         },
         .libraryRevision =
             [this] {
-                return catalogRevision_;
+                return library_.listings();
             },
         .turnedOn =
             [this] {
@@ -2899,7 +2910,7 @@ class ShellApp final {
                     return here;
                 },
             .games = [this]() -> const std::vector<library::Game>& {
-                return games_;
+                return library_.games();
             },
             .profile =
                 [this] {

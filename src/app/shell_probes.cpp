@@ -93,7 +93,7 @@ bool opensPage(std::string_view row) {
 std::optional<std::size_t> ShellApp::tileOfGame(const std::string& id) const {
     const library::Game* own = ownGame(id);
     const std::vector<library::Game> copies =
-        own == nullptr ? std::vector<library::Game>{} : library::copiesOf(games_, *own);
+        own == nullptr ? std::vector<library::Game>{} : library::copiesOf(library_.games(), *own);
     const std::vector<ui::Tile>& tiles = shell_.shelf().tiles();
     for (std::size_t index = 0; index < tiles.size(); ++index) {
         const auto* game = std::get_if<library::Game>(&tiles[index].item);
@@ -112,7 +112,7 @@ std::variant<std::string, ControlAnswer> ShellApp::probeGame(const std::string& 
     }
     std::vector<const library::Game*> whole;
     std::vector<const library::Game*> holding;
-    for (const library::Game& game : games_) {
+    for (const library::Game& game : library_.games()) {
         if (sameWords(game.title, named)) {
             whole.push_back(&game);
         } else if (holdsWords(game.title, named)) {
@@ -493,7 +493,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         preferences_.save();
         applyLayout();
         if (values.view != before.view || values.listSort != before.listSort) {
-            refreshShelf();
+            homeShelf_.refresh();
         }
         integrations_.choose(values.integrations);
         applyIntegrations();
@@ -847,7 +847,7 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
             return *refusal;
         }
         const library::Game* game = ownGame(std::get<std::string>(named));
-        const library::GameSlot slot = library::gameSlot(games_, *game);
+        const library::GameSlot slot = library::gameSlot(library_.games(), *game);
         changed = op == "add" ? folders.add(id, slot) : folders.take(id, slot);
         answer["game"] = slot.key;
     } else {
@@ -858,7 +858,7 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
         return refused(409, op + " changed nothing");
     }
     preferences_.save();
-    refreshShelf();
+    homeShelf_.refresh();
     return done(answer);
 }
 
