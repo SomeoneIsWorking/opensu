@@ -7,10 +7,12 @@ Gamescope's composited screen is captured to OUT and the game closed. Prints the
 the time from the launch to the first window and the screenshot's path; exits 1 when the game is
 over before the capture.
 
+The game's sound goes to a sink nobody hears; how loud it was is printed.
+
 With --copy, openSU runs on a copy of the player's config, Wine prefixes and GOG games instead
-(scratch/game-run/home, removed when the run ends), and the game's sound goes to a sink nobody
-hears; how loud it was is printed. Each --runner is a run of its own, all in the one copy, so the
-times of two runners in the same prefix compare: --runner A --runner B --runner A --runner B.
+(scratch/game-run/home, removed when the run ends), which holds no Steam sign-in. Each --runner is a
+run of its own, all in the one copy, so the times of two runners in the same prefix compare:
+--runner A --runner B --runner A --runner B.
 """
 
 import argparse
@@ -21,12 +23,12 @@ import shutil
 import time
 import urllib.error
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
 
 from tools.game_run.copied_home import ADDED, CopiedHome
-from tools.game_run.silent_sink import loudness, recorded, silent_sink
+from tools.game_run.silent_sink import loudness, playing_to, recorded, silent_sink
 from tools.game_run.test_pad import CONTROLS, TestPad
 from tools.screenshots.shell import HeadlessGamescope, HiddenShell, Home, RealHome
 
@@ -124,6 +126,16 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     return args
 
 
+@dataclass(frozen=True)
+class SilentHome(RealHome):
+    """The player's own home, with every sound sent to `sink`."""
+
+    sink: str
+
+    def environment(self) -> dict[str, str]:
+        return super().environment() | playing_to(self.sink)
+
+
 @contextlib.contextmanager
 def _copied_home(added: str) -> Iterator[CopiedHome]:
     """A copy that goes with the run, as it holds the player's sign-ins."""
@@ -187,6 +199,15 @@ def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
     return running
 
 
+def _play_in_own_home(args: argparse.Namespace, out: Path) -> bool:
+    """The run on the player's own home; whether the game lasted in it."""
+    sound = out.with_suffix(".s16")
+    with silent_sink() as sink, recorded(sink, sound):
+        lasted = _play(args, SilentHome(sink), out)
+    print(f"sound: {loudness(sound)}", flush=True)
+    return lasted
+
+
 def _play_in_copy(args: argparse.Namespace, out: Path) -> bool:
     """A run for each runner in one copied home; whether the game lasted in all of them."""
     lasted = True
@@ -211,5 +232,5 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
     out = args.out or WORK / f"{args.game.replace(':', '-')}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    lasted = _play_in_copy(args, out) if args.copy else _play(args, RealHome(), out)
+    lasted = _play_in_copy(args, out) if args.copy else _play_in_own_home(args, out)
     return 0 if lasted else 1

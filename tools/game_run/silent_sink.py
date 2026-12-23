@@ -27,6 +27,11 @@ def silent_sink() -> Iterator[str]:
         subprocess.run(["pactl", "unload-module", made], check=True)
 
 
+def playing_to(sink: str) -> dict[str, str]:
+    """The environment that sends a program's sound to `sink`."""
+    return {"PULSE_SINK": sink, "PIPEWIRE_NODE": sink}
+
+
 @contextmanager
 def recorded(sink: str, out: Path) -> Iterator[None]:
     """Records what `sink` plays to `out`, as mono 16-bit samples at `RATE`."""

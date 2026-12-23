@@ -31,3 +31,7 @@ game the shown screen's sound over what the run asked for. A hidden run no longe
 2026-12-23: a `--copy` run has an empty home of its own inside the copy. Until then a prefix Wine made in the run
 could link to the player's own Documents and Downloads. Shown with Flashback: every process of the run had that home, and
 no link in its prefix left the copy.
+
+2026-12-23: a run on the player's own home is silent too, as a copy's was: its sound goes to the sink nobody hears.
+Shown with I Am Fish, whose streams stood on that sink alone. A Steam game needs this kind of run, since the copy
+holds no Steam sign-in.

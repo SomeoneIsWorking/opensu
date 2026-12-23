@@ -43,7 +43,11 @@ Not part of it: updating or uninstalling remotely, and picking the folder from a
   question and a device that leaves and comes back are covered by tests only.
 - A cover the installing device has not fetched itself yet shows as an icon on the asking one until
   that device next reads its catalog.
-- Open: the check below, with a real store install between two devices.
+- Shown 2026-12-23 between two devices: the tablet (Android, 0.7.2-579) asked Fedora (0.7.2-549) for
+  I Am Fish. The percent rose on both, the install ended after 14 minutes, the game counted as installed
+  on Fedora without a reload, and the tablet, asleep meanwhile, read it as finished on waking.
+- Open: playing it. I Am Fish does not start on Fedora: fumarole's SteamStub shell is refused under umu
+  (fumarole issue 16), which starting fumarole's games without umu (375) is to lift.
 
 ## Check
 

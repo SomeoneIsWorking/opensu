@@ -8,6 +8,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.game_run.silent_sink import playing_to
+
 # Left out: the pairings, with which the run would answer other openSUs as this machine.
 LEFT_OUT = ("lan.json", "lan.lock")
 # Copied from the data directory with links and times kept; the rest is not needed to launch.
@@ -59,7 +61,7 @@ class CopiedHome:
             OPENSU_SECRET_STORE="file",
         )
         if self.sink:
-            env.update(PULSE_SINK=self.sink, PIPEWIRE_NODE=self.sink)
+            env.update(playing_to(self.sink))
         return env
 
     def runtime(self) -> Path:
