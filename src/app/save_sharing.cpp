@@ -39,9 +39,8 @@ std::string hostOf(const std::string& url) {
 } // namespace
 
 SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, save_sync::EpicCloud::Setup epic,
-                         secrets::SecretStore secrets, const profiles::ProfileBook& profiles,
-                         std::function<void()> changed)
-    : secrets_{std::move(secrets)}, profiles_{profiles}, changed_{std::move(changed)} {
+                         secrets::SecretStore secrets, const profiles::ProfileBook& profiles)
+    : secrets_{std::move(secrets)}, profiles_{profiles} {
     setup.changed = [news = news_] {
         news->store(true);
     };
@@ -171,7 +170,7 @@ bool SaveSharing::syncing(const std::string& gameId) const {
 
 void SaveSharing::service() {
     if (news_->exchange(false)) {
-        changed_();
+        changes_.set(changes_.get() + 1);
     }
     if (!held_) {
         return;

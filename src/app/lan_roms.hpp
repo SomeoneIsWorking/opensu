@@ -54,8 +54,6 @@ class LanRoms {
         std::function<std::filesystem::path()> biosFolder;
         /// ROMs arrived: the catalog reads them.
         std::function<void()> reloadCatalog;
-        /// How a copy stands changed: the details page shows it.
-        std::function<void()> refresh;
         /// Whether copies of a game of `store` (`library::key`) can be taken here at all.
         std::function<bool(std::string_view store)> takesCopy;
         /// Whether a store here installs `game` or has it waiting to.
@@ -136,6 +134,12 @@ class LanRoms {
     romsHere() const noexcept {
         return romsHere_;
     }
+    /// How the copy of each paired game asked for this run stands, by the game's id
+    /// (`copyState`), to watch.
+    using Copies = std::map<std::string, std::string, std::less<>>;
+    [[nodiscard]] const observe::Observable<Copies>& copyStates() const noexcept {
+        return copyStates_;
+    }
     /// Acts on row `id`: a game or console turns over, Import imports, Cancel stops.
     void run(const std::string& id);
     /// The import's news and the listings that arrived. Every frame, main loop only.
@@ -197,8 +201,8 @@ class LanRoms {
     /// Imports `copy`'s files, which its host just listed.
     void copyFiles(const std::string& remoteId, const InstallCopy& copy,
                    const std::vector<lan::wire::RomFile>& files);
-    /// Hands each finished install copy to its store here.
-    void adoptCopies();
+    /// Hands each finished install copy to its store here; whether one was handed or given up.
+    [[nodiscard]] bool adoptCopies();
     /// The paired hosts, each opening its page.
     [[nodiscard]] ui::SettingsCategory hostsPage() const;
     [[nodiscard]] ui::SettingsCategory hostPage(const std::string& peerId) const;
@@ -212,7 +216,7 @@ class LanRoms {
     [[nodiscard]] std::vector<OfferedBios> offeredBios(const std::string& peerId,
                                                        const Picks& picks) const;
     void ask(const std::string& peerId);
-    /// Takes how the imports stand now.
+    /// Takes how the imports and the copies stand now.
     void look();
     /// Imports `picks` from `peerId`, asking for a folder first when none can be written.
     void startImport(const std::string& peerId, const Picks& picks);
@@ -244,6 +248,7 @@ class LanRoms {
     /// waiting to be taken over.
     std::map<std::string, InstallCopy, std::less<>> listingFiles_;
     std::map<std::string, InstallCopy, std::less<>> adopting_;
+    observe::Observable<Copies> copyStates_;
     std::shared_ptr<std::atomic<bool>> news_{std::make_shared<std::atomic<bool>>(false)};
     std::chrono::steady_clock::time_point shown_{};
     /// How many imports were done when last looked, so each new one reloads the catalog.

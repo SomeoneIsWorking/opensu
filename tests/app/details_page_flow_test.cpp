@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <functional>
 #include <initializer_list>
+#include <map>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -93,6 +94,10 @@ struct Rig {
     /// Why `Installs` would refuse the update; empty when it would not.
     std::string updateRefusal;
     app::UpdateRequest update;
+    /// Counts the changes of the library the page reads its game from.
+    observe::Observable<int> library{0};
+    /// Every game's job under way, by its id, of which the page reads its own.
+    observe::Observable<std::map<std::string, std::string>> jobs;
     app::DetailsController controller;
 
     explicit Rig(const fs::path& dir)
@@ -106,8 +111,6 @@ struct Rig {
           game{rom("rom:/r/Kirby.nsp")},
           downloads{library::roms::EmulatorSetup{},
                     app::EmulatorDownloads::Hooks{[](const std::string&, bool) {
-                                                  },
-                                                  [] {
                                                   },
                                                   [] {
                                                   },
@@ -280,6 +283,25 @@ struct Rig {
                          [this](const library::Game& entered) {
                              calls.push_back("app entry " + entered.id);
                          }}} {
+        controller.follow(library);
+        controller.follow(preferences.observed());
+        controller.follow(jobs, [this](const app::DetailsController::Shown& page) {
+            return page.each([this](const library::Game& shown) {
+                const auto job = jobs.get().find(shown.id);
+                return job == jobs.get().end() ? std::string{} : job->second;
+            });
+        });
+    }
+
+    /// The library changes: the page shows its game again at the loop's next turn.
+    void changed() {
+        library.set(library.get() + 1);
+        controller.service();
+    }
+    /// Runs row `id`, then the loop's turn.
+    void run(const std::string& id, int step) {
+        controller.run(id, step);
+        controller.service();
     }
 
     /// Opens the page; the saves read it asks for is checked by `copySavesOpens`.
@@ -294,6 +316,7 @@ struct Rig {
     void press(std::initializer_list<Action> actions) {
         for (const Action action : actions) {
             ui.navigator.act(action);
+            controller.service();
             ui.frame(1.0);
         }
     }
@@ -404,7 +427,7 @@ void aRowPerStoreCopy(const fs::path& dir) {
 
     rig.game = rig.copies.back();
     rig.copies = {rig.copies.back(), rig.copies.front()};
-    rig.controller.refresh();
+    rig.changed();
     expect(rig.controller.details()->launch.gameId == "epic:h",
            "a new top copy from elsewhere moves no row while the page is open");
     rig.press({Action::Back});
@@ -445,7 +468,7 @@ void installShowsItsInstall(const fs::path& dir) {
     expect(rig.calls == std::vector<std::string>{"downloads epic:h"},
            "pressing it opens Downloads on the install rather than asking to install again");
     rig.installingId.clear();
-    rig.controller.refresh();
+    rig.changed();
     expect(rig.controller.details()->launch.label == "Install", "Install again once it is not");
 }
 
@@ -467,10 +490,10 @@ void aStoreSectionFollowsItsInstall(const fs::path& dir) {
     };
     expect(heading("GOG") && !heading("Epic"), "only what is installed has a section");
     rig.installingId = "epic:h";
-    rig.controller.refresh();
+    rig.changed();
     expect(heading("Epic"), "a copy on its way has one too");
     rig.installingId.clear();
-    rig.controller.refresh();
+    rig.changed();
     expect(!heading("Epic"), "and it goes when the install does");
 }
 
@@ -493,11 +516,11 @@ void copyToThisDevice(const fs::path& dir) {
     const ui::SettingsRow* row = ui::actionOf(*rig.controller.details(), ui::detailsCopyHereId);
     expect(row != nullptr && row->label == "Copy to this device" && row->value.empty(),
            "a paired host's ROM can be copied here");
-    rig.controller.run(row->id, 0);
+    rig.run(row->id, 0);
     expect((rig.calls == std::vector<std::string>{"copy lan:fedora:rom:/r/Ben10.iso"}),
            "the row asks for the copy");
     rig.copyState = "42 %";
-    rig.controller.refresh();
+    rig.changed();
     row = ui::actionOf(*rig.controller.details(), ui::detailsCopyHereId);
     expect(row != nullptr && row->value == "42 %", "the row shows how the copy stands");
 
@@ -530,14 +553,14 @@ void installOnAnotherDevice(const fs::path& dir) {
     expect(ui::actionOf(*rig.controller.details(), row) == nullptr,
            "without a paired device that could install it there is no row");
     rig.elsewhere = {{.deviceId = "fedora", .label = "Install on Fedora"}};
-    rig.controller.refresh();
+    rig.changed();
     const ui::SettingsRow* shown = ui::actionOf(*rig.controller.details(), row);
     expect(shown != nullptr && shown->label == "Install on Fedora", "one offers it by name");
-    rig.controller.run(shown->id, 0);
+    rig.run(shown->id, 0);
     expect(rig.calls == std::vector<std::string>{"install " + rig.game.id + " on fedora"},
            "the row asks for that device");
     rig.elsewhere = {{.deviceId = "fedora", .label = "Installing on Fedora · 42%"}};
-    rig.controller.refresh();
+    rig.changed();
     expect(ui::actionOf(*rig.controller.details(), row)->label == "Installing on Fedora · 42%",
            "while it runs the row says how far it is");
 }
@@ -642,7 +665,7 @@ void updateStartsWithOnePress(const fs::path& dir) {
     rig.calls.clear();
     rig.updatingId = "gog:2";
     rig.updated = "42%";
-    rig.controller.refresh();
+    rig.changed();
     const ui::SettingsRow* updating = ui::actionOf(*rig.controller.details(), ui::detailsUpdateId);
     expect(updating != nullptr && updating->label == "Updating · 42%",
            "while it updates, Update says so and how far");
@@ -650,7 +673,7 @@ void updateStartsWithOnePress(const fs::path& dir) {
     expect(rig.calls == std::vector<std::string>{"downloads gog:2"},
            "pressing it then shows the update in Downloads rather than starting another");
     rig.updatingId.clear();
-    rig.controller.refresh();
+    rig.changed();
     rig.calls.clear();
     rig.updateRefusal = "Beta is running";
     rig.press({Action::Accept});
@@ -671,14 +694,14 @@ void verifyFilesStartsWithOnePress(const fs::path& dir) {
     rig.controller.openPage(std::string{ui::detailsMoreId});
     rig.ui.frame(1.0);
     const std::string row = ui::copyRowId(rig.game.id, ui::detailsVerifyId);
-    rig.controller.run(row, 0);
+    rig.run(row, 0);
     expect((rig.calls ==
             std::vector<std::string>{"verify steam:268910", "say Checking Cuphead's files."}) &&
                rig.top() == "details.more",
            "Verify files starts at once and the page stays");
     rig.calls.clear();
     rig.verifyingId = "steam:268910";
-    rig.controller.run(row, 0);
+    rig.run(row, 0);
     expect(rig.calls == std::vector<std::string>{"downloads steam:268910"},
            "pressed while it runs, it shows the check in Downloads rather than starting another");
 }
@@ -688,7 +711,7 @@ void applicationsRowFollowsTheEntry(const fs::path& dir) {
     rig.open();
     const std::string row{ui::detailsAppEntryId};
     const auto shown = [&]() -> const ui::SettingsRow* {
-        rig.controller.refresh();
+        rig.changed();
         const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
         const auto found = std::ranges::find(more, row, &ui::SettingsRow::id);
         return found == more.end() ? nullptr : &*found;
@@ -696,7 +719,7 @@ void applicationsRowFollowsTheEntry(const fs::path& dir) {
     expect(shown() == nullptr, "no row where a game can have no entry");
     rig.appEntry = "";
     expect(shown() != nullptr && shown()->label == "Add to Applications", "none yet, one is added");
-    rig.controller.run(row, 0);
+    rig.run(row, 0);
     expect(rig.calls == std::vector<std::string>{"app entry " + rig.game.id},
            "the row asks how it starts");
     rig.appEntry = "Starts on its own";
@@ -713,14 +736,14 @@ void winePrefixIsChosenPerGame(const fs::path& dir) {
     expect(rig.row(ui::detailsWinePrefixId).value == ui::sharedPrefix,
            "Game settings holds a Windows install's prefix, shared");
     rig.calls.clear();
-    rig.controller.run(row, 1);
+    rig.run(row, 1);
     expect(
         rig.row(ui::detailsWinePrefixId).value == ui::ownPrefix &&
             settings::Store{dir / "settings.json"}.load().ownWinePrefixes.contains("epic:Fortnite"),
         "stepping gives the game its own prefix and keeps that");
     expect(rig.calls == std::vector<std::string>{"say Fortnite gets a Wine prefix of its own."},
            "the player is told");
-    rig.controller.run(row, 1);
+    rig.run(row, 1);
     expect(rig.row(ui::detailsWinePrefixId).value == ui::sharedPrefix &&
                settings::Store{dir / "settings.json"}.load().ownWinePrefixes.ids().empty(),
            "again shares the prefix again");
@@ -730,15 +753,42 @@ void refreshFollowsTheGame(const fs::path& dir) {
     Rig rig{dir};
     rig.open();
     rig.game.emulator = "Ryujinx";
-    rig.controller.refresh();
+    rig.changed();
     expect(ui::factOf(*rig.controller.details(), "Emulator")->value.starts_with("Ryujinx"),
            "a refresh shows the new emulator");
     expect(rig.controller.details()->title == "Kirby", "the trail reads the page's game");
     rig.game.id = "rom:/gone";
-    rig.controller.refresh();
+    rig.changed();
     rig.ui.frame(1.0);
     expect(!rig.controller.isOpen() && rig.controller.details() == nullptr,
            "a game that left the shelf closes the page");
+}
+
+/// Many changes in one turn build the page once, and another game's download not at all.
+void onlyWhatThePageReadsBuildsIt(const fs::path& dir) {
+    Rig rig{dir};
+    rig.open();
+    const std::uint64_t shown = rig.controller.revision();
+    rig.game.emulator = "Ryujinx";
+    rig.jobs.set({{"steam:1", "41%"}});
+    rig.controller.service();
+    rig.jobs.set({{"steam:1", "42%"}});
+    rig.controller.service();
+    expect(rig.controller.revision() == shown &&
+               ui::factOf(*rig.controller.details(), "Emulator")->value.starts_with("Eden"),
+           "another game's percent leaves the page as it was built");
+    rig.installingId = rig.game.id;
+    rig.jobs.set({{rig.game.id, "7%"}, {"steam:1", "42%"}});
+    expect(rig.controller.revision() == shown, "a change is shown at the loop's turn");
+    rig.library.set(rig.library.get() + 1);
+    rig.controller.service();
+    expect(rig.controller.revision() == shown + 1 &&
+               ui::factOf(*rig.controller.details(), "Emulator")->value.starts_with("Ryujinx"),
+           "its own shows it again, once for both changes");
+    rig.controller.close();
+    rig.ui.frame(2.0);
+    rig.changed();
+    expect(!rig.controller.isOpen(), "a closed page stays closed");
 }
 
 void coverSpinnerFollowsTheGame(const fs::path& dir) {
@@ -762,7 +812,7 @@ void copySavesOpens(const fs::path& dir) {
     expect(ui::settingsRowOf(*rig.controller.details(), rig.game.id, ui::detailsSavesId) == nullptr,
            "no Copy saves row while the read offers no copy");
     rig.savesOffer = "Eden, Ryujinx";
-    rig.controller.refresh();
+    rig.changed();
     const ui::SettingsRow& row = rig.row(ui::detailsSavesId);
     expect(row.label == "Copy saves" && row.value == "Eden, Ryujinx",
            "the row names the emulators keeping a save");
@@ -779,13 +829,13 @@ void sharedSavesShow(const fs::path& dir) {
                    nullptr,
            "no Saves fact or row while no " OPENSU_DISPLAY_NAME " shares the game's saves");
     rig.sharedSaves = app::SharedSaves::View{"Conflict with Desk", "Pick which save to keep"};
-    rig.controller.refresh();
+    rig.changed();
     const ui::SettingsRow* fact = ui::factOf(*rig.controller.details(), "Saves");
     expect(fact != nullptr && fact->value == "Conflict with Desk",
            "the Saves fact says how they stand");
     expect(rig.row(ui::detailsSyncSavesId).label == "Pick which save to keep",
            "and the row what it does");
-    rig.controller.run(rig.row(ui::detailsSyncSavesId).id, 0);
+    rig.run(rig.row(ui::detailsSyncSavesId).id, 0);
     expect(rig.calls == std::vector<std::string>{"sync saves rom:/r/Kirby.nsp"},
            "the row acts on the page's game");
 }
@@ -839,6 +889,7 @@ int main() try {
     backClosesWithoutActing(dir);
     panelRowsActWithoutATile(dir / "panel");
     refreshFollowsTheGame(dir);
+    onlyWhatThePageReadsBuildsIt(dir / "reads");
     coverSpinnerFollowsTheGame(dir);
     copySavesOpens(dir);
     sharedSavesShow(dir);

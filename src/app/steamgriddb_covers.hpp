@@ -45,8 +45,6 @@ class SteamGridDbCovers {
         std::function<void(const std::string& text, bool error)> say;
         /// Starts connecting SteamGridDB, on Settings › Artwork where the sign-in shows.
         std::function<void()> connect;
-        /// Game `id`'s tile shows another cover: pages showing the game read it again.
-        std::function<void(const std::string& id)> shown;
         /// Opens Match a different game for game `id`.
         std::function<void(const std::string& id)> match;
         /// Opens a page in the browser to pick a picture (`CoverPickerController::Hooks`).

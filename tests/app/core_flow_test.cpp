@@ -49,6 +49,10 @@ struct Rig {
                       }} {
         buildbot.publish("mgba_libretro", "2026-10-01", "core one", std::nullopt,
                          std::string{gbInfo});
+        details.follow(library);
+        details.follow(downloads.observed(), [this](const app::DetailsController::Shown& page) {
+            return details.downloadOf(page.game);
+        });
     }
 
     /// `root` with a Game Boy ROM and a opensu-retro to start.
@@ -111,6 +115,8 @@ struct Rig {
     ui::IconAtlas icons{{}, loader};
     ui::ScreenImages images{loader, icons};
     const ui::Chrome chrome{.width = 1280.0f};
+    /// Counts the library's reads after an emulator came or went.
+    observe::Observable<int> library{0};
     audio::SdlSoundPlayer sounds;
     app::EmulatorDownloads downloads{
         setup(), app::EmulatorDownloads::Hooks{[this](const std::string& text, bool error) {
@@ -118,9 +124,7 @@ struct Rig {
                                                },
                                                [this] {
                                                    emulators.rescan();
-                                               },
-                                               [this] {
-                                                   details.refresh();
+                                                   library.set(library.get() + 1);
                                                },
                                                [] {
                                                    return false;
@@ -268,6 +272,7 @@ struct Rig {
     void press(std::initializer_list<Action> actions) {
         for (const Action action : actions) {
             face.navigator.act(action);
+            details.service();
             face.frame(1.0);
         }
     }
@@ -328,7 +333,7 @@ void detailsDownloadsTheCore(const fs::path& root) {
     expect(!rig.said.back().second &&
                rig.said.back().first == "GB (libretro) 2026-10-01 is installed",
            "the core is installed with its build date");
-    rig.details.refresh();
+    rig.details.service();
     rig.face.frame(1.0);
     rig.press({Action::Accept});
     const fs::path core =
@@ -460,8 +465,6 @@ void buildbotCoreMovesToItsRelease(const fs::path& root) {
     app::EmulatorDownloads downloads{
         named, app::EmulatorDownloads::Hooks{[&told](const std::string& text, bool error) {
                                                  told.push_back(error ? "error: " + text : text);
-                                             },
-                                             [] {
                                              },
                                              [] {
                                              },

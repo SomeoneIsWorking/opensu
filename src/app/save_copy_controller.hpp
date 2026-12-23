@@ -27,6 +27,7 @@
 #include "library/game.hpp"
 #include "library/game_saves.hpp"
 #include "library/save_copy.hpp"
+#include "observe/observable.hpp"
 #include "player_profiles.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
@@ -39,8 +40,6 @@ class SaveCopyController final : public ui::RowActions {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// A read, a copy or an undo changed what the details page offers.
-        std::function<void()> changed;
     };
 
     /// Where the saves are: the catalog of `downloads`, the active profile's (its built-in runner
@@ -68,6 +67,18 @@ class SaveCopyController final : public ui::RowActions {
     /// The emulators keeping saves of `game` as the last read found them ("Eden, Ryujinx"); empty
     /// while it reads, or when there is no save to copy or no emulator to take it.
     [[nodiscard]] std::string offer(const library::Game& game) const;
+    /// What `offer` reads.
+    struct Offer {
+        std::string gameId;
+        /// The emulators keeping saves of it.
+        std::string emulators;
+
+        bool operator==(const Offer&) const = default;
+    };
+    /// The copy the last read, copy or undo leaves on offer, to watch; empty without one.
+    [[nodiscard]] const observe::Observable<Offer>& offered() const noexcept {
+        return offered_;
+    }
 
     /// Whether openSU finds saves of `game` for the active profile.
     [[nodiscard]] bool finds(const library::Game& game) const {
@@ -146,10 +157,9 @@ class SaveCopyController final : public ui::RowActions {
     library::saves::SaveCopier copier_;
     Hooks hooks_;
     std::optional<Opened> opened_;
-    /// What the last read found; the card and the details row read it.
+    /// What the last read found, which the card shows.
     std::optional<Found> found_;
-    /// The game being read for the details row.
-    std::string reading_;
+    observe::Observable<Offer> offered_;
     std::size_t from_{0};
     std::size_t to_{1};
     Work work_{Work::None};

@@ -102,7 +102,9 @@ void SaveCopyController::read(const library::Game& game) {
     if (!opened || work_ != Work::None) {
         return;
     }
-    reading_ = game.id;
+    if (offered_.get().gameId == game.id) {
+        offered_.set({});
+    }
     library::roms::EmulatorCatalog catalog = downloads_.setup().catalog;
     // Moved in: the worker's job copies nothing.
     start(Work::Reading, [this, opened = std::move(*opened), catalog = std::move(catalog)] {
@@ -135,11 +137,7 @@ SaveCopyController::reader(const library::Game& game) const {
 }
 
 std::string SaveCopyController::offer(const library::Game& game) const {
-    if (!found_ || found_->gameId != game.id || reading_ == game.id ||
-        !library::saves::copyable(found_->saves)) {
-        return {};
-    }
-    return namesOf(found_->saves);
+    return offered_.get().gameId == game.id ? offered_.get().emulators : std::string{};
 }
 
 void SaveCopyController::open(const library::Game& game) {
@@ -178,7 +176,6 @@ void SaveCopyController::service() {
     }
     worker_.join();
     const Work finished = std::exchange(work_, Work::None);
-    reading_.clear();
     const bool shown = found_ && opened_ && found_->gameId == opened_->game.id;
     const std::string source = shown ? found_->saves[from_].emulatorId : std::string{};
     const std::string target = shown ? found_->saves[to_].emulatorId : std::string{};
@@ -186,7 +183,9 @@ void SaveCopyController::service() {
     if (finished != Work::Reading) {
         hooks_.say(done->said, done->error);
     }
-    hooks_.changed();
+    offered_.set(library::saves::copyable(found_->saves)
+                     ? Offer{.gameId = found_->gameId, .emulators = namesOf(found_->saves)}
+                     : Offer{});
     if (!opened_ || !isOpen()) {
         return;
     }

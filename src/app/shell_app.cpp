@@ -121,6 +121,53 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(brightness_.observed());
     settingsScreen_.follow(systemControls_.powerProfile());
     settingsScreen_.follow(systemControls_.reading());
+    // The same for the values a game's details page reads; of those that change often or are
+    // mostly other games', only what its own game shows.
+    details_.follow(shell_.shelf().replaced());
+    details_.follow(preferences_.observed());
+    details_.follow(gameSettings_.observed());
+    details_.follow(mappings_.observed());
+    details_.follow(profiles_.observed());
+    details_.follow(lan_.observed());
+    details_.follow(appEntries_.starts());
+    details_.follow(shell_.shelf().pictured(), [this](const DetailsController::Shown& page) {
+        return page.each([this](const library::Game& game) {
+            return shell_.shelf().pictureOf(game.id);
+        });
+    });
+    details_.follow(emulatorDownloads_.observed(), [this](const DetailsController::Shown& page) {
+        return details_.downloadOf(page.game);
+    });
+    details_.follow(downloadsScreen_.gameJobs(), [this](const DetailsController::Shown& page) {
+        return page.each([this](const library::Game& game) {
+            const DownloadsBoard::GameJobs& jobs = downloadsScreen_.gameJobs().get();
+            const auto job = jobs.find(game.id);
+            return job == jobs.end() ? std::nullopt : std::optional{job->second};
+        });
+    });
+    details_.follow(saveCopy_.offered(), [this](const DetailsController::Shown& page) {
+        return page.each([this](const library::Game& game) {
+            return saveCopy_.offer(game);
+        });
+    });
+    details_.follow(saveSharing_.changes(), [this](const DetailsController::Shown& page) {
+        return page.each([this](const library::Game& game) {
+            return sharedSaves_.view(game);
+        });
+    });
+    details_.follow(lanRoms_.copyStates(), [this](const DetailsController::Shown& page) {
+        return page.each([this](const library::Game& game) {
+            return lanRoms_.copyState(game);
+        });
+    });
+    details_.follow(installElsewhere_.observed(), [this](const DetailsController::Shown& page) {
+        return installElsewhere_.rowsFor(page.game);
+    });
+    installGames_.follow(installElsewhere_.observed());
+    // And for Devices.
+    devicesScreen_.follow(installElsewhere_.observed(), [this] {
+        return pairedDevices();
+    });
     // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
     shell_.shortcuts() =
         input::Shortcuts{preferences_.values().shortcuts,
@@ -175,7 +222,6 @@ void ShellApp::switchProfile(const std::string& id) {
     }
     lucent::info("profiles", "playing as {}", next->id);
     shell_.setToast("Playing as " + next->name, false);
-    details_.refresh();
 }
 
 void ShellApp::askProfile() {
@@ -693,7 +739,6 @@ void ShellApp::finishShelf(const settings::Settings& chosen) {
     std::vector<std::string> downloading = artworkFetcher_.pendingGames();
     std::ranges::copy(covers_.pendingGames(), std::back_inserter(downloading));
     shell_.shelf().setArtworkDownloading(downloading);
-    details_.refresh();
 }
 
 ui::HomeStyle::Places ShellApp::placesListed() const {
@@ -3234,6 +3279,8 @@ int ShellApp::run() {
         nowPlaying_.service();
         profiles_.service();
         settingsScreen_.service();
+        // After every owner whose values its page shows.
+        details_.service();
         giveaways_.service();
         ownGames_.service();
         gameMatch_.service();

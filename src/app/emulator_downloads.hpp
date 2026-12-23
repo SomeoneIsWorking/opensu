@@ -41,8 +41,6 @@ class EmulatorDownloads {
         std::function<void(const std::string& text, bool error)> say;
         /// An emulator was installed, updated or removed: the library reads again.
         std::function<void()> installedChanged;
-        /// Progress or an update check moved: the details page shows it.
-        std::function<void()> refresh;
         /// Whether a game is playing, so no core is replaced under it.
         std::function<bool()> gameRunning;
     };

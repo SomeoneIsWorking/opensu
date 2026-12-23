@@ -17,6 +17,7 @@
 #include "downloads_board.hpp"
 #include "lan/remote_installs.hpp"
 #include "library/game.hpp"
+#include "observe/observable.hpp"
 #include "peer_question.hpp"
 #include "ui/game_details.hpp"
 
@@ -38,8 +39,6 @@ class InstallElsewhere {
         std::function<void(const std::string& key)> openDownloads;
         /// Whether a game has the screen, over which no question goes.
         std::function<bool()> gameRunning;
-        /// What a game's page or a device's list shows of these installs changed.
-        std::function<void()> changed;
     };
 
     InstallElsewhere(gpu2d::ui::Navigator& navigator, audio::SdlSoundPlayer& sounds, Hooks hooks)
@@ -86,7 +85,19 @@ class InstallElsewhere {
     void cancel(const std::string& id);
     /// The installs asked for, as last read.
     [[nodiscard]] const std::vector<Job>& jobs() const noexcept {
-        return jobs_;
+        return standing_.get().jobs;
+    }
+    struct Standing {
+        /// `lan::RemoteInstalls::changes`, which grows with the devices' lists and fetched covers
+        /// too; 0 while LAN is off.
+        std::uint64_t changes{0};
+        std::vector<Job> jobs;
+
+        bool operator==(const Standing&) const = default;
+    };
+    /// What there is to install and how the installs stand, as last read, to watch.
+    [[nodiscard]] const observe::Observable<Standing>& observed() const noexcept {
+        return standing_;
     }
     /// The install of `gameId` on `hostId`, or null.
     [[nodiscard]] const Job* jobOf(const std::string& hostId, const std::string& gameId) const;
@@ -118,8 +129,7 @@ class InstallElsewhere {
     audio::SdlSoundPlayer& sounds_;
     PeerQuestion question_;
     Hooks hooks_;
-    std::vector<Job> jobs_;
-    std::uint64_t seen_{0};
+    observe::Observable<Standing> standing_;
     std::map<std::string, Shelf> shelves_;
     /// The install whose licence is asked about now, and the one answered last while its device
     /// still shows it waiting.

@@ -19,6 +19,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gpu2d/ui/navigator.hpp"
@@ -32,6 +33,8 @@
 #include "gamepad/forward_map.hpp"
 #include "host/screens.hpp"
 #include "keyboard_pad.hpp"
+#include "observe/follows.hpp"
+#include "observe/observable.hpp"
 #include "pad_calibration_flow.hpp"
 #include "ring_light_settings.hpp"
 #include "screen_sound.hpp"
@@ -58,6 +61,8 @@ class DevicesController final : public ui::RowActions {
         bool installs{false};
         /// How many it could install; nothing until it answered.
         std::optional<std::size_t> games;
+
+        bool operator==(const PairedDevice&) const = default;
     };
 
     /// What the screen asks of the shell app.
@@ -123,6 +128,16 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] bool isOpen() const;
     /// Shows the rows again after something outside the screen changed one.
     void refresh();
+    /// Shows the rows again whenever `value`, which one of them reads, changes.
+    template <typename T> void follow(const observe::Observable<T>& value) {
+        follows_.add(value);
+    }
+    /// The same for a `value` mostly of other things: only when `part`, what the rows read of it,
+    /// is another.
+    template <typename T, typename Part>
+    void follow(const observe::Observable<T>& value, Part part) {
+        follows_.add(value, std::move(part));
+    }
     /// The focus goes back to the tabs; the trail's "Devices" level does this.
     void showTabs();
     /// Keeps the controllers' batteries fresh while their tab shows. Main loop only.
@@ -227,10 +242,10 @@ class DevicesController final : public ui::RowActions {
     std::string chosen_;
     /// The controllers the player disconnected here whose disconnect has not come yet.
     std::vector<std::string> disconnecting_;
-    /// The tabs as last built; emptied by `refresh`.
+    /// The tabs as last built. Stale, they are rebuilt at the next `tabs()`; until then the old
+    /// ones name the open tab.
     std::optional<std::vector<ui::SettingsCategory>> tabs_;
-    /// The tabs are rebuilt at the next `tabs()`; until then the old ones name the open tab.
-    bool stale_{false};
+    observe::Follows follows_;
     Clock::time_point refreshedAt_{};
     /// The Xbox adapters as last read, when the tabs were built.
     std::vector<device::XboxDongle> dongles_;

@@ -464,8 +464,6 @@ struct Rig {
                                       [] {
                                       },
                                       [] {
-                                      },
-                                      [] {
                                           return false;
                                       }}};
     app::GameSettings gameSettings{
@@ -549,8 +547,7 @@ struct Rig {
                                     .recordFile = config.configDir / "epic-saves.json",
                                     .backups = config.configDir,
                                     .changed = {}},
-        secrets::SecretStore{config.configDir / "secrets", false}, profiles, [] {
-        }};
+        secrets::SecretStore{config.configDir / "secrets", false}, profiles};
     app::LanService lan{app::LanService::Places{
                             .bookFile = config.configDir / "lan.json",
                             .lockFile = config.configDir / "lan.lock",
@@ -595,7 +592,6 @@ struct Rig {
                             .biosToShare = {},
                             .biosFolder = {},
                             .reloadCatalog = {},
-                            .refresh = {},
                             .takesCopy = {},
                             .installing =
                                 [](const library::Game&) {

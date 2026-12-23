@@ -42,6 +42,10 @@ struct Rig {
           preferences{settings::Store{root / "settings.json"}, [](const std::string&) {
                       }} {
         server.publish("emu", "v1", 1, "Emu-1.AppImage", "build one");
+        details.follow(library);
+        details.follow(downloads.observed(), [this](const app::DetailsController::Shown& page) {
+            return details.downloadOf(page.game);
+        });
     }
 
     /// `root` with a Game Boy Advance ROM in its ROM folder.
@@ -102,6 +106,8 @@ struct Rig {
     ui::ScreenImages images{loader, icons};
     const ui::Chrome chrome{.width = 1280.0f};
     int changes{0};
+    /// Counts the library's reads after an emulator came or went.
+    observe::Observable<int> library{0};
     audio::SdlSoundPlayer sounds;
     app::EmulatorDownloads downloads{
         setup(), app::EmulatorDownloads::Hooks{[this](const std::string& text, bool error) {
@@ -110,9 +116,7 @@ struct Rig {
                                                [this] {
                                                    ++changes;
                                                    emulators.rescan();
-                                               },
-                                               [this] {
-                                                   details.refresh();
+                                                   library.set(library.get() + 1);
                                                },
                                                [] {
                                                    return false;
@@ -287,6 +291,7 @@ struct Rig {
     void press(std::initializer_list<Action> actions) {
         for (const Action action : actions) {
             face.navigator.act(action);
+            details.service();
             face.frame(1.0);
         }
     }
@@ -339,7 +344,7 @@ void detailsDownloadsTheMissingEmulator(const fs::path& root) {
     expect(!rig.said.back().second && rig.said.back().first == "Emu v1 is installed" &&
                rig.changes == 1,
            "it is installed and the library is asked to read again");
-    rig.details.refresh();
+    rig.details.service();
     rig.face.frame(1.0);
     expect(ui::actionOf(*rig.details.details(), ui::detailsDownloadId) == nullptr &&
                rig.face.navigator.focused() == ui::detailsLaunchId,
@@ -356,8 +361,6 @@ void withoutCoresNothingIsOffered(const fs::path& root) {
     setup.catalog = setup.catalog.installedByPlayerOnly();
     app::EmulatorDownloads downloads{std::move(setup),
                                      app::EmulatorDownloads::Hooks{[](const std::string&, bool) {
-                                                                   },
-                                                                   [] {
                                                                    },
                                                                    [] {
                                                                    },

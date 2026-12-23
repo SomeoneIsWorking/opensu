@@ -27,6 +27,8 @@ class SharedSaves {
         std::string fact;
         /// The row's label; empty with the fact.
         std::string action;
+
+        bool operator==(const View&) const = default;
     };
     [[nodiscard]] View view(const library::Game& game) const;
     /// The row: syncs now, or asks which save to keep while two conflict.

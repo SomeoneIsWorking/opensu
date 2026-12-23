@@ -108,10 +108,10 @@ std::string installingText(const InstallElsewhere::Job& job) {
 
 const InstallElsewhere::Job* InstallElsewhere::jobOf(const std::string& hostId,
                                                      const std::string& gameId) const {
-    const auto found = std::ranges::find_if(jobs_, [&](const Job& job) {
+    const auto found = std::ranges::find_if(jobs(), [&](const Job& job) {
         return job.hostId == hostId && job.status.game == gameId;
     });
-    return found == jobs_.end() ? nullptr : &*found;
+    return found == jobs().end() ? nullptr : &*found;
 }
 
 const std::vector<library::Game>&
@@ -152,7 +152,7 @@ std::vector<InstallElsewhere::There> InstallElsewhere::thereOf(const library::Ga
             .job = job != nullptr && !isOver(job->status.stage) ? job : nullptr});
     }
     // A device out of reach goes on with what it was asked.
-    for (const Job& job : jobs_) {
+    for (const Job& job : jobs()) {
         const Host host{.id = job.hostId, .name = job.hostName, .revision = {}};
         if (isOver(job.status.stage) || std::ranges::any_of(offers, [&](const auto& offer) {
                 return offer.host.id == job.hostId;
@@ -221,7 +221,6 @@ void InstallElsewhere::pick(const library::Game& game, const std::string& device
     if (!deviceId.empty() || choices.empty()) {
         // The device left, or has the game by now, since the row was drawn.
         hooks_.say("That device can't install " + game.title + " now.", true);
-        hooks_.changed();
         return;
     }
     choices.push_back(gpu2d::ui::Dialog::Choice{
@@ -311,13 +310,13 @@ std::vector<InstallElsewhere::Device> InstallElsewhere::devices() const {
 
 std::vector<CopyLook> InstallElsewhere::downloads() const {
     std::vector<CopyLook> looks;
-    std::ranges::transform(jobs_, std::back_inserter(looks), lookOf);
+    std::ranges::transform(jobs(), std::back_inserter(looks), lookOf);
     return looks;
 }
 
 void InstallElsewhere::cancel(const std::string& id) {
     lan::RemoteInstalls* const remote = hooks_.remote();
-    for (const Job& job : jobs_) {
+    for (const Job& job : jobs()) {
         if (elsewhereId(job.hostId, job.status.game) != id) {
             continue;
         }
@@ -354,7 +353,7 @@ void InstallElsewhere::tell(const Job& job) const {
 
 void InstallElsewhere::askLicence() {
     const auto waiting = [this](const std::string& id) {
-        return std::ranges::any_of(jobs_, [&id](const Job& job) {
+        return std::ranges::any_of(jobs(), [&id](const Job& job) {
             return job.status.stage == InstallStage::Licence && !job.away &&
                    elsewhereId(job.hostId, job.status.game) == id;
         });
@@ -372,11 +371,11 @@ void InstallElsewhere::askLicence() {
         }
         return;
     }
-    const auto waits = std::ranges::find_if(jobs_, [this](const Job& job) {
+    const auto waits = std::ranges::find_if(jobs(), [this](const Job& job) {
         return job.status.stage == InstallStage::Licence && !job.away &&
                elsewhereId(job.hostId, job.status.game) != answered_;
     });
-    if (waits == jobs_.end() || hooks_.gameRunning()) {
+    if (waits == jobs().end() || hooks_.gameRunning()) {
         return;
     }
     asking_ = elsewhereId(waits->hostId, waits->status.game);
@@ -393,16 +392,13 @@ void InstallElsewhere::askLicence() {
 void InstallElsewhere::service() {
     lan::RemoteInstalls* const remote = hooks_.remote();
     if (remote == nullptr) {
-        if (seen_ != 0) {
-            seen_ = 0;
-            jobs_.clear();
-            shelves_.clear();
-            hooks_.changed();
-        }
-    } else if (const std::uint64_t changes = remote->changes(); changes != seen_) {
-        seen_ = changes;
-        const std::vector<Job> before = std::exchange(jobs_, remote->jobs());
-        for (const Job& job : jobs_) {
+        shelves_.clear();
+        standing_.set({});
+    } else if (const std::uint64_t changes = remote->changes();
+               changes != standing_.get().changes) {
+        const std::vector<Job> before = jobs();
+        standing_.set({.changes = changes, .jobs = remote->jobs()});
+        for (const Job& job : jobs()) {
             const auto was = std::ranges::find_if(before, [&job](const Job& each) {
                 return each.hostId == job.hostId && each.status.game == job.status.game;
             });
@@ -413,7 +409,6 @@ void InstallElsewhere::service() {
         for (const std::string& problem : remote->takeProblems()) {
             hooks_.say(ui::sentence(problem), true);
         }
-        hooks_.changed();
     }
     askLicence();
 }

@@ -298,6 +298,7 @@ void DownloadsController::service() {
             WaitingLook{.id = id, .name = sources_.emulators.nameOf(id), .kind = kindOf(id)});
     }
     board_.update(look);
+    gameJobs_.set(board_.gameJobs());
     showRows();
 }
 

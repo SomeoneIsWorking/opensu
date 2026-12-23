@@ -130,14 +130,22 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     return view;
 }
 
-ui::GameDetails DetailsController::detailsOf(const library::Game& game) const {
-    std::string download;
+std::string DetailsController::downloadOf(const library::Game& game) const {
     const std::optional<EmulatorDownloads::Progress> progress = downloads_.progress();
     if (const library::EmulatorOption* missing = ui::emulatorToDownload(game);
         missing != nullptr && progress && progress->id == missing->id) {
         const std::optional<int> percent = progress->percent();
-        download = percent ? std::to_string(*percent) + "% · A cancels" : "Starting · A cancels";
+        return percent ? std::to_string(*percent) + "% · A cancels" : "Starting · A cancels";
     }
+    return {};
+}
+
+DetailsController::Shown DetailsController::shownOf(const library::Game& game) const {
+    return {.game = game, .copies = copiesOf(game)};
+}
+
+ui::GameDetails DetailsController::detailsOf(const Shown& shown) const {
+    const library::Game& game = shown.game;
     const library::wine::OwnPrefixes& own = preferences_.values().ownWinePrefixes;
     std::vector<ui::CopyPart> copies;
     ui::GameMarks marks{.hidden = preferences_.values().hidden.contains(game),
@@ -149,13 +157,11 @@ ui::GameDetails DetailsController::detailsOf(const library::Game& game) const {
         }
     };
     copying(game);
-    for (library::Game& copy : copiesOf(game)) {
+    for (const library::Game& copy : shown.copies) {
         copying(copy);
-        const bool prefix = own.contains(copy.id);
-        ui::GameSettingsView settings = settingsOf(copy);
-        copies.push_back(ui::CopyPart{std::move(copy), prefix, std::move(settings)});
+        copies.push_back(ui::CopyPart{copy, own.contains(copy.id), settingsOf(copy)});
     }
-    return ui::detailsOf(game, marks, std::chrono::system_clock::now(), download,
+    return ui::detailsOf(game, marks, std::chrono::system_clock::now(), downloadOf(game),
                          own.contains(game.id), settingsOf(game), copies);
 }
 
@@ -178,7 +184,7 @@ void DetailsController::open() {
     if (openOrder_.empty()) {
         hooks_.readSaves(*game);
     }
-    show(detailsOf(*game));
+    show(*game);
     navigator_.push(std::make_unique<DetailsScreen>(*this, chrome_, images_));
 }
 
@@ -197,12 +203,21 @@ bool DetailsController::artDownloading() const {
     return shown != nullptr && hooks_.artDownloading(shown->gameId);
 }
 
-const ui::GameDetails& DetailsController::show(ui::GameDetails next) {
+const ui::GameDetails& DetailsController::show(const library::Game& game) {
+    shown_ = shownOf(game);
+    ui::GameDetails next = detailsOf(shown_);
+    follows_.built();
     if (!details_ || *details_ != next) {
         details_ = std::move(next);
         ++revision_;
     }
     return *details_;
+}
+
+void DetailsController::service() {
+    if (follows_.stale()) {
+        refresh();
+    }
 }
 
 void DetailsController::refresh() {
@@ -215,7 +230,7 @@ void DetailsController::refresh() {
         return;
     }
     const bool downloading = ui::actionOf(*details_, ui::detailsDownloadId) != nullptr;
-    const ui::GameDetails& shown = show(detailsOf(*game));
+    const ui::GameDetails& shown = show(*game);
     // The emulator arrived: Play is what the player came for.
     if (downloading && ui::actionOf(shown, ui::detailsDownloadId) == nullptr &&
         navigator_.top() == page() && navigator_.focused() == ui::detailsDownloadId) {
@@ -259,7 +274,7 @@ std::optional<library::Game> DetailsController::rowGame(const std::string& gameI
 
 std::vector<ui::SettingsCategory>
 DetailsController::settingsRowsOf(const library::Game& game) const {
-    return detailsOf(game).settingsRows;
+    return detailsOf(shownOf(game)).settingsRows;
 }
 
 void DetailsController::launch(const std::string& id) {
@@ -285,7 +300,6 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     }
     const std::optional<library::Game> game = rowGame(gameId);
     if (!game) {
-        refresh();
         return;
     }
     if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
@@ -314,7 +328,7 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     } else if (id == ui::detailsBuildId) {
         toggleWindowsBuild(*game);
     } else if (id == ui::detailsHomeId) {
-        // Off Home, the page closes with the tile it was opened over (`refresh`).
+        // Off Home, the page closes with the tile it was opened over (`service`).
         hooks_.setOnHome(*game, !hooks_.onHome(*game));
     } else if (id == ui::detailsHiddenId) {
         hooks_.setHidden(*game, !preferences_.values().hidden.contains(*game));
@@ -345,6 +359,7 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     } else if (id == ui::detailsStartFreshId) {
         if (const std::string refused = hooks_.startFresh(*game); !refused.empty()) {
             hooks_.say(refused, true);
+            // No owner watches the state's file, which may have changed.
             refresh();
             return;
         }
@@ -356,7 +371,6 @@ void DetailsController::openPage(const std::string& rowId) {
     const auto [id, gameId] = ui::copyRowOf(rowId);
     const std::optional<library::Game> game = rowGame(gameId);
     if (!game) {
-        refresh();
         return;
     }
     if (id == ui::detailsMoreId) {
@@ -393,7 +407,6 @@ void DetailsController::downloadEmulator(const library::Game& game) {
     } else if (const std::string refused = downloads_.start(missing->id); !refused.empty()) {
         hooks_.say(refused, true);
     }
-    refresh();
 }
 
 void DetailsController::toggleOwnPrefix(const library::Game& game) {
@@ -404,7 +417,6 @@ void DetailsController::toggleOwnPrefix(const library::Game& game) {
     hooks_.say(game.title + (nowOwn ? " gets a Wine prefix of its own."
                                     : " shares the Wine prefix again, and its own is kept."),
                false);
-    refresh();
 }
 
 void DetailsController::toggleWindowsBuild(const library::Game& game) {
@@ -421,7 +433,6 @@ void DetailsController::toggleWindowsBuild(const library::Game& game) {
                                     " build next time. Uninstall it to switch now."
                               : game.title + " installs its " + build + " build.",
                false);
-    refresh();
 }
 
 void DetailsController::uninstall(const library::Game& game) {

@@ -806,9 +806,6 @@ class ShellApp final {
                                          std::string{ArtworkSettings::categoryId});
                                      artworkSettings_.connect();
                                  },
-                                 [this](const std::string& /*id*/) {
-                                     details_.refresh();
-                                 },
                                  [this](const std::string& id) {
                                      if (const library::Game* game = ownGame(id)) {
                                          gameMatch_.open(*game);
@@ -990,9 +987,6 @@ class ShellApp final {
                                      reloadCatalog();
                                  },
                                  [this] {
-                                     details_.refresh();
-                                 },
-                                 [this] {
                                      return launches_.running();
                                  }}};
     /// The Settings screen's Emulators category.
@@ -1023,7 +1017,6 @@ class ShellApp final {
                                    reloadCatalog();
                                },
                                [this] {
-                                   details_.refresh();
                                    remoteScaled_ = false;
                                    applyRumble(shell_.inGame() ? &launches_.front() : nullptr);
                                },
@@ -1106,11 +1099,8 @@ class ShellApp final {
         emulatorDownloads_,
         SaveCopyController::Places{profiles_, files_.stateDir()},
         SaveCopyController::Hooks{[this](const std::string& text, bool isError) {
-                                      shell_.setToast(text, isError);
-                                  },
-                                  [this] {
-                                      details_.refresh();
-                                  }}};
+            shell_.setToast(text, isError);
+        }}};
     /// What Split's page says of the game with the focus.
     GamePage gamePage_{GamePage::Hooks{.game =
                                            [this](const std::string& id) {
@@ -1154,9 +1144,6 @@ class ShellApp final {
                                   [this](const std::string& id) {
                                       const library::Game* game = ownGame(id);
                                       return game == nullptr ? std::nullopt : std::optional{*game};
-                                  },
-                                  [this] {
-                                      details_.refresh();
                                   }}};
     DetailsController details_{
         DetailsController::Place{shell_.screens().navigator(), shell_.screens().chrome(),
@@ -1591,9 +1578,7 @@ class ShellApp final {
                                     .recordFile = files_.stateDir() / save_sync::epicSavesFile,
                                     .backups = files_.stateDir(),
                                     .changed = {}},
-        files_.secrets(environment_.keyring), profiles_.book(), [this] {
-            details_.refresh();
-        }};
+        files_.secrets(environment_.keyring), profiles_.book()};
     /// A paired openSU's closes of the game here; before `lan_`, whose listener hands them
     /// in.
     CloseAsks closeAsks_{[this] {
@@ -1728,12 +1713,6 @@ class ShellApp final {
                                 .gameRunning =
                                     [this] {
                                         return shell_.inGame();
-                                    },
-                                .changed =
-                                    [this] {
-                                        details_.refresh();
-                                        installGames_.refresh();
-                                        devicesScreen_.refresh();
                                     }}};
     /// A paired openSU's Install games page, opened from Devices.
     InstallGamesController installGames_{InstallGamesController::Place{shell_.screens().navigator(),
@@ -1824,10 +1803,6 @@ class ShellApp final {
                        .reloadCatalog =
                            [this] {
                                reloadCatalog();
-                           },
-                       .refresh =
-                           [this] {
-                               details_.refresh();
                            },
                        .takesCopy =
                            [this](std::string_view store) {

@@ -23,6 +23,7 @@
 #include "emulator_downloads.hpp"
 #include "installs.hpp"
 #include "library/romset_lists.hpp"
+#include "observe/observable.hpp"
 #include "steam/download_control.hpp"
 #include "ui/screen_stack.hpp"
 #include "updates_controller.hpp"
@@ -134,6 +135,11 @@ class DownloadsController {
     [[nodiscard]] const DownloadsBoard& board() const noexcept {
         return board_;
     }
+    /// The games' jobs under way as of the last `service`, to watch: they change with a job and by
+    /// whole percents.
+    [[nodiscard]] const observe::Observable<DownloadsBoard::GameJobs>& gameJobs() const noexcept {
+        return gameJobs_;
+    }
     /// A Steam call is out and its answer not yet taken.
     [[nodiscard]] bool answering() const noexcept {
         return asking_;
@@ -175,6 +181,7 @@ class DownloadsController {
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
     DownloadsBoard board_;
+    observe::Observable<DownloadsBoard::GameJobs> gameJobs_;
     std::vector<DownloadsEntry> shown_;
     std::mutex mutex_;
     std::optional<SteamAnswer> answer_;

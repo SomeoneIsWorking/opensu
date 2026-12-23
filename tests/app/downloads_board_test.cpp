@@ -566,6 +566,11 @@ void testWaitingRows() {
                    std::vector<DownloadAction>{DownloadAction::Remove, DownloadAction::OpenGame} ||
                actionsFor(*row) == std::vector<DownloadAction>{DownloadAction::Remove},
            "its button is Remove");
+    const DownloadsBoard::GameJobs jobs = shown.gameJobs();
+    expect(jobs.contains("epic:Running") && !jobs.contains("emulator:eden") &&
+               jobs.at("epic:Fortnite") ==
+                   DownloadsBoard::GameJob{.update = true, .verify = false, .figure = "Queued"},
+           "each game's job is listed for its page, an emulator's download is not");
     expect(shown.updating("epic:Fortnite") && shown.figure("epic:Fortnite") == "Queued",
            "its game's button shows Queued");
 

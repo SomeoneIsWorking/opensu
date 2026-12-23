@@ -138,6 +138,7 @@ void ShelfTiles::set(library::RowedShelf shelf) {
     }
     rows_ = std::move(shelf.rows);
     indexGames();
+    replaced_.set(replaced_.get() + 1);
 }
 
 std::size_t ShelfTiles::update(library::RowedShelf shelf, std::size_t focus) {
@@ -171,6 +172,7 @@ std::size_t ShelfTiles::update(library::RowedShelf shelf, std::size_t focus) {
     }
     rows_ = std::move(shelf.rows);
     indexGames();
+    replaced_.set(replaced_.get() + 1);
     // Into rows or out of them, the focus stays on what it was on.
     if (regrouped && !entry.empty()) {
         const auto at = std::ranges::find_if(tiles_, [&entry](const Tile& tile) {
@@ -217,6 +219,17 @@ void ShelfTiles::setArtwork(std::string_view gameId, const std::filesystem::path
         TileArtwork::unload(tile);
         tile.artDownloading = false;
     });
+    pictured_.set(pictured_.get() + 1);
+}
+
+std::pair<std::filesystem::path, std::filesystem::path>
+ShelfTiles::pictureOf(std::string_view gameId) const {
+    const auto found = gameTiles_.find(std::string{gameId});
+    if (found == gameTiles_.end()) {
+        return {};
+    }
+    const auto& game = std::get<library::Game>(tiles_[found->second].item);
+    return {game.artwork, game.artworkWide};
 }
 
 void ShelfTiles::setWideArt(std::string_view gameId, const std::filesystem::path& wide,
@@ -233,6 +246,7 @@ void ShelfTiles::setWideArt(std::string_view gameId, const std::filesystem::path
             }
         }
     });
+    pictured_.set(pictured_.get() + 1);
 }
 
 void ShelfTiles::setIcon(std::string_view gameId, const std::filesystem::path& icon) {

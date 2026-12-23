@@ -630,7 +630,6 @@ void EmulatorDownloads::service() {
     checkWhenDue(now);
     if (refresh || !ended.empty()) {
         publish();
-        hooks_.refresh();
     }
 }
 

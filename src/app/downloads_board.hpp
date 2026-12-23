@@ -237,6 +237,18 @@ class DownloadsBoard {
     [[nodiscard]] bool updating(std::string_view id) const;
     /// Whether `id`'s files are being verified now.
     [[nodiscard]] bool verifying(std::string_view id) const;
+    /// A game's install, update or check under way, as its own button shows it.
+    struct GameJob {
+        bool update{false};
+        bool verify{false};
+        /// `figure`.
+        std::string figure;
+
+        bool operator==(const GameJob&) const = default;
+    };
+    using GameJobs = std::map<std::string, GameJob, std::less<>>;
+    /// Every one there is, by the game's id.
+    [[nodiscard]] GameJobs gameJobs() const;
     /// What a game's own button shows of the job on row `key`: "Queued" while it waits, its
     /// percent once measured, else nothing.
     [[nodiscard]] std::string figure(std::string_view key) const;

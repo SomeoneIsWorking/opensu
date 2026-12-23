@@ -129,10 +129,7 @@ void SteamGridDbCovers::show(const std::string& id) {
     } else if (const library::Game* game = hooks_.original(id);
                game != nullptr && !game->artwork.empty()) {
         shell_.shelf().setArtwork(id, game->artwork);
-    } else {
-        return;
     }
-    hooks_.shown(id);
 }
 
 std::vector<library::Game> SteamGridDbCovers::shown(std::vector<library::Game> games) const {

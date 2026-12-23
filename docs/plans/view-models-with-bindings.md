@@ -49,6 +49,17 @@ the user takes that for a case this structure prevents.
    (`EmulatorDownloads::Standing::finished`) or a Settings row's own action.
    Quick settings' panel (`QuickSettingsPanel`) still has Settings read its rows again as it opens
    and after its own rows act.
-3. Game details (`details_.refresh()`, 10 calls), then Devices (5).
+3. Game details, then Devices. `ShellApp` calls `details_.refresh()` and `installGames_.refresh()`
+   nowhere now; done 2026-12-23, with tests, not yet seen in the product: an open page following an
+   install's percent, a cover picked for it, a save read and a profile switched.
+   The page is built whole, so it follows through `observe::Follows` and is built once a turn of
+   the loop (`DetailsController::service`), after every owner's own `service`.
+   Of what changes often or is mostly other games' it follows only the part its game and its copies
+   show: downloads and copies (each whole percent), installs on paired devices, shared saves, and
+   covers landing. The rest (settings, mappings, profiles, the LAN, the shelf) has it built again
+   on any change.
+   It still builds itself again after Make default, whose order of versions is the page's own, and
+   after a refused Start fresh, whose state file no owner watches.
+   Devices: its 5 calls are left.
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
 5. No `refresh()` is left for `ShellApp` to call.

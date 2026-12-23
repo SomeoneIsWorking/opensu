@@ -289,6 +289,16 @@ bool DownloadsBoard::verifying(std::string_view id) const {
     return row != nullptr && row->verify && underWay(*row);
 }
 
+DownloadsBoard::GameJobs DownloadsBoard::gameJobs() const {
+    GameJobs jobs;
+    for (const DownloadRow& row : rows_) {
+        if (row.kind == DownloadKind::Game && underWay(row)) {
+            jobs.emplace(row.key, GameJob{row.update, row.verify, figure(row.key)});
+        }
+    }
+    return jobs;
+}
+
 void DownloadsBoard::removed(const std::string& key) {
     entries_.erase(key);
     removed_.insert(key);

@@ -47,6 +47,9 @@ class MacAppEntries {
     void read();
     /// How the entry of game `id` starts it, as last read; nothing without one.
     [[nodiscard]] std::optional<EntryStart> startOf(const std::string& id) const;
+    /// How each game's entry starts it, by the id as the entry spells it, as last
+    /// read.
+    [[nodiscard]] std::map<std::string, EntryStart> starts() const;
     /// Writes `game`'s entry with `icns` as its icon (none when empty), over the one it had. Why
     /// not, or empty.
     [[nodiscard]] std::string add(const Game& game, EntryStart start, const std::string& icns);

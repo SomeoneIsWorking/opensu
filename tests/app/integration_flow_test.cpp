@@ -709,8 +709,6 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                                                    [] {
                                                                    },
                                                                    [] {
-                                                                   },
-                                                                   [] {
                                                                        return false;
                                                                    }}};
     const input::Shortcuts shortcuts;
@@ -740,8 +738,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                                          .recordFile = dir / "epic-saves.json",
                                                          .backups = dir,
                                                          .changed = {}},
-                             secrets::SecretStore{dir / "secrets", false}, profiles, [] {
-                             }};
+                             secrets::SecretStore{dir / "secrets", false}, profiles};
     app::LanService lan{
         app::LanService::Places{.bookFile = dir / "lan.json",
                                 .lockFile = dir / "lan.lock",

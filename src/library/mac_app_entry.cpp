@@ -165,6 +165,14 @@ std::optional<EntryStart> MacAppEntries::startOf(const std::string& id) const {
     return found == entries_.end() ? std::nullopt : std::optional{found->second.start};
 }
 
+std::map<std::string, EntryStart> MacAppEntries::starts() const {
+    std::map<std::string, EntryStart> starts;
+    for (const auto& [id, entry] : entries_) {
+        starts.emplace(id, entry.start);
+    }
+    return starts;
+}
+
 std::string MacAppEntries::script(const Game& game, EntryStart start) const {
     std::string text = "#!/bin/sh\n# " OPENSU_DISPLAY_NAME "'s Add to Applications wrote this.\n";
     if (start == EntryStart::InOpenSu) {

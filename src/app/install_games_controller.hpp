@@ -16,6 +16,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "install_elsewhere.hpp"
 #include "lan/remote_installs.hpp"
+#include "observe/observable.hpp"
 #include "ui/screen_images.hpp"
 #include "ui/screen_stack.hpp"
 
@@ -43,8 +44,12 @@ class InstallGamesController {
     bool open(const std::string& hostId);
     void close();
     [[nodiscard]] bool isOpen() const;
-    /// Reads the list and the installs again after they changed.
-    void refresh();
+    /// Shows the list and the installs again whenever `value`, which says how they stand, changes.
+    template <typename T> void follow(const observe::Observable<T>& value) {
+        followed_.push_back(value.subscribe([this](const T&) {
+            refresh();
+        }));
+    }
     /// Adds the rows the page scrolled near.
     void service();
 
@@ -83,6 +88,8 @@ class InstallGamesController {
     void choose(std::size_t index);
 
   private:
+    /// Reads the list and the installs again while the page is open.
+    void refresh();
     [[nodiscard]] const gpu2d::ui::Screen* screen() const;
     [[nodiscard]] Cell cellOf(const lan::RemoteInstalls& remote,
                               const lan::wire::ListedGame& game) const;
@@ -102,6 +109,7 @@ class InstallGamesController {
     std::size_t found_{0};
     /// The page scrolled near the last cell while there are more.
     bool grow_{false};
+    std::vector<observe::Subscription> followed_;
 };
 
 } // namespace opensu::app

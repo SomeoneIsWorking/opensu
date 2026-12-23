@@ -69,6 +69,7 @@ struct Rig {
                       return folder / token;
                   },
               .covers = root / "covers"}} {
+        page.follow(elsewhere.observed());
     }
 
     std::optional<std::string> answer(const std::string& hostId, std::string_view route,
@@ -195,10 +196,6 @@ struct Rig {
                                      .gameRunning =
                                          [this] {
                                              return gameRunning;
-                                         },
-                                     .changed =
-                                         [this] {
-                                             page.refresh();
                                          }}};
     app::InstallGamesController page{
         app::InstallGamesController::Place{ui.navigator, chrome, images}, sounds, elsewhere,
@@ -219,6 +216,13 @@ void oneDeviceIsAskedAbout(const fs::path& root) {
            "the device that could install the game is offered by name");
     expect(rig.elsewhere.rowsFor(other).empty(), "a game it does not own is not offered");
 
+    int told = 0;
+    const observe::Subscription watching =
+        rig.elsewhere.observed().subscribe([&told](const app::InstallElsewhere::Standing&) {
+            ++told;
+        });
+    rig.elsewhere.service();
+    expect(told == 0, "nothing new tells nobody");
     rig.elsewhere.pick(fish, "fedora");
     expect(rig.question() == "I Am Fish", "it is asked about first");
     rig.press(Action::Accept);
@@ -235,6 +239,7 @@ void oneDeviceIsAskedAbout(const fs::path& root) {
             return rig.rowReads(fish, "Installing on Fedora · 42%");
         },
         "the game's page says how far it is");
+    expect(told > 0, "and who watches the installs is told");
     const std::vector<app::CopyLook> downloads = rig.elsewhere.downloads();
     expect(downloads.size() == 1 && downloads[0].kind == app::DownloadKind::LanInstall &&
                downloads[0].from == "Fedora" && downloads[0].done == 42 &&

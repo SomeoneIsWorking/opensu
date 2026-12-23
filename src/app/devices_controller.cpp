@@ -296,9 +296,8 @@ const host::BluetoothDevice* DevicesController::deviceOf(const std::string& id) 
 }
 
 const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
-    if (!tabs_ || stale_) {
+    if (!tabs_ || follows_.stale()) {
         refreshedAt_ = Clock::now();
-        stale_ = false;
         readDongles();
         tabs_.emplace();
         if (wifi_ != nullptr && (!wifi_->known() || wifi_->available())) {
@@ -315,6 +314,7 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
         if (!paired.empty()) {
             tabs_->push_back(pairedTab(paired));
         }
+        follows_.built();
     }
     return *tabs_;
 }
@@ -593,7 +593,7 @@ void DevicesController::close() {
 }
 
 void DevicesController::refresh() {
-    stale_ = true;
+    follows_.mark();
 }
 
 void DevicesController::choose(const std::string& tab) {

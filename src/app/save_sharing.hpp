@@ -19,6 +19,7 @@
 #include "library/emulator_catalog.hpp"
 #include "library/game.hpp"
 #include "net/web_client.hpp"
+#include "observe/observable.hpp"
 #include "profiles/profile_book.hpp"
 #include "save_sync/epic_cloud.hpp"
 #include "save_sync/save_sync.hpp"
@@ -33,10 +34,8 @@ inline constexpr std::string_view webDavPasswordSecret = "save-share-webdav-pass
 
 class SaveSharing {
   public:
-    /// `changed`: how a game's saves stand changed; called on the loop from `service`.
     SaveSharing(save_sync::SaveSync::Setup setup, save_sync::EpicCloud::Setup epic,
-                secrets::SecretStore secrets, const profiles::ProfileBook& profiles,
-                std::function<void()> changed);
+                secrets::SecretStore secrets, const profiles::ProfileBook& profiles);
 
     /// The engine the LAN adds its paired openSUs to.
     [[nodiscard]] save_sync::SaveSync& engine() noexcept {
@@ -66,6 +65,11 @@ class SaveSharing {
     void keep(const library::Game& game, const std::string& targetId, bool theirs);
     [[nodiscard]] std::vector<save_sync::TargetSaves> standings(const std::string& gameId) const;
     [[nodiscard]] bool syncing(const std::string& gameId) const;
+    /// Counts the times how some game's saves stand changed, as of the last `service`, to watch;
+    /// `standings` has one game's.
+    [[nodiscard]] const observe::Observable<std::uint64_t>& changes() const noexcept {
+        return changes_;
+    }
 
     /// Lets a held launch go once its saves are synced and passes on the sync's news. Every
     /// frame, main loop only.
@@ -86,7 +90,7 @@ class SaveSharing {
     net::WebClient web_;
     secrets::SecretStore secrets_;
     const profiles::ProfileBook& profiles_;
-    std::function<void()> changed_;
+    observe::Observable<std::uint64_t> changes_;
     std::shared_ptr<Playing> playing_{std::make_shared<Playing>()};
     std::shared_ptr<std::atomic<bool>> news_{std::make_shared<std::atomic<bool>>(false)};
     std::optional<Held> held_;

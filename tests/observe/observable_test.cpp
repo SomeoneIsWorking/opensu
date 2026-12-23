@@ -6,12 +6,14 @@
 #include <utility>
 #include <vector>
 
+#include "observe/follows.hpp"
 #include "observe/observable.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
 
 namespace {
 
+using opensu::observe::Follows;
 using opensu::observe::Observable;
 using opensu::observe::Subscription;
 using opensu::test::expect;
@@ -76,6 +78,30 @@ void aSubscriptionMayOutliveItsValue() {
     left.reset();
 }
 
+void aFollowedValueMarksWhatIsBuiltOfIt() {
+    Observable<int> whole;
+    Observable<std::pair<int, int>> often;
+    Follows follows;
+    follows.add(whole);
+    follows.add(often, [&] {
+        return often.get().first;
+    });
+    follows.built();
+    expect(!follows.stale(), "built, it stands");
+    often.set({0, 1});
+    expect(!follows.stale(), "a change outside the part read marks nothing");
+    often.set({1, 1});
+    expect(follows.stale(), "one of the part does");
+    follows.built();
+    often.set({1, 2});
+    expect(!follows.stale(), "the part is compared with what was built last");
+    whole.set(1);
+    expect(follows.stale(), "any change of a value followed whole marks it");
+    follows.built();
+    follows.mark();
+    expect(follows.stale(), "and so does a mark by hand");
+}
+
 } // namespace
 
 int main() try {
@@ -83,6 +109,7 @@ int main() try {
     aSubscriptionLetGoIsToldNoMore();
     anObserverMayEndSubscriptionsWhileTold();
     aSubscriptionMayOutliveItsValue();
+    aFollowedValueMarksWhatIsBuiltOfIt();
     std::printf("observable: all checks passed\n");
     return 0;
 } catch (...) {

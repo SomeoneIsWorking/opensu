@@ -154,8 +154,6 @@ sleep 60
                                                [] {
                                                },
                                                [] {
-                                               },
-                                               [] {
                                                    return false;
                                                }}};
     app::WineRunners runners{root / "data",

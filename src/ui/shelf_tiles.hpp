@@ -12,12 +12,14 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "gpu2d/image_loader.hpp"
 
 #include "library/shelf.hpp"
 #include "library/shelf_rows.hpp"
+#include "observe/observable.hpp"
 #include "platform.hpp"
 #include "tile.hpp"
 #include "tile_artwork.hpp"
@@ -27,7 +29,7 @@ namespace opensu::ui {
 class ShelfTiles {
   public:
     /// Tile art comes through `images`.
-    explicit ShelfTiles(gpu2d::ImageLoader& images) noexcept : artwork_{images} {
+    explicit ShelfTiles(gpu2d::ImageLoader& images) : artwork_{images} {
     }
 
     /// Replaces the entries, releasing their artwork. A shelf without rows is one flat list.
@@ -54,6 +56,17 @@ class ShelfTiles {
     [[nodiscard]] const std::vector<Tile>& tiles() const noexcept {
         return tiles_;
     }
+    /// Counts the times the entries were replaced, to watch.
+    [[nodiscard]] const observe::Observable<std::uint64_t>& replaced() const noexcept {
+        return replaced_;
+    }
+    /// Counts the covers and wide art given to tiles since, to watch; `pictureOf` has one game's.
+    [[nodiscard]] const observe::Observable<std::uint64_t>& pictured() const noexcept {
+        return pictured_;
+    }
+    /// The cover and wide art of game `gameId`'s tile; both empty without one.
+    [[nodiscard]] std::pair<std::filesystem::path, std::filesystem::path>
+    pictureOf(std::string_view gameId) const;
     /// The rows the tiles are in, in order; empty for a flat shelf.
     [[nodiscard]] const std::vector<library::ShelfRow>& rows() const noexcept {
         return rows_;
@@ -97,6 +110,8 @@ class ShelfTiles {
 
     std::vector<Tile> tiles_;
     std::vector<library::ShelfRow> rows_;
+    observe::Observable<std::uint64_t> replaced_;
+    observe::Observable<std::uint64_t> pictured_;
     std::map<std::string, library::FolderArt> folderArt_;
     /// A game's tiles in `tiles_`, by game id.
     std::unordered_multimap<std::string, std::size_t> gameTiles_;

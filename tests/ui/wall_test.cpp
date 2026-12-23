@@ -323,6 +323,20 @@ void thePlacesFollowTheLibrary() {
            "no group without anything in it");
 }
 
+/// What shows a game's page follows the tiles: the shelf replaced, or a picture given to one.
+void theTilesSayWhatChanged() {
+    Rig rig;
+    const std::uint64_t replaced = rig.tiles.replaced().get();
+    const std::uint64_t pictured = rig.tiles.pictured().get();
+    rig.tiles.setArtwork("steam:3", "/covers/3.png");
+    expect(rig.tiles.pictured().get() != pictured && rig.tiles.replaced().get() == replaced &&
+               rig.tiles.pictureOf("steam:3").first == "/covers/3.png" &&
+               rig.tiles.pictureOf("steam:4").first.empty(),
+           "a cover that lands is one tile's");
+    static_cast<void>(rig.tiles.update(games(5), 0));
+    expect(rig.tiles.replaced().get() != replaced, "an update replaces the entries");
+}
+
 } // namespace
 
 int main() try {
@@ -339,6 +353,7 @@ int main() try {
     aDragScrollsTheCovers();
     theLineSaysWhereTheGamesAreFrom();
     thePlacesFollowTheLibrary();
+    theTilesSayWhatChanged();
     std::printf("wall: all checks passed\n");
     return 0;
 } catch (...) {

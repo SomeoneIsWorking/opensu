@@ -14,6 +14,11 @@ namespace opensu::app {
 
 using library::EntryStart;
 
+void AppEntryController::read() {
+    entries_.read();
+    starts_.set(entries_.starts());
+}
+
 std::optional<std::string> AppEntryController::state(const library::Game& game) const {
     if (!entries_.available()) {
         return std::nullopt;
@@ -77,7 +82,7 @@ void AppEntryController::add(const std::string& id, EntryStart start) {
                                                         : "It opens in " OPENSU_DISPLAY_NAME "."),
                    false);
     }
-    hooks_.changed();
+    starts_.set(entries_.starts());
 }
 
 void AppEntryController::uninstalled(const std::string& id) {
@@ -85,6 +90,7 @@ void AppEntryController::uninstalled(const std::string& id) {
     if (const std::string refused = entries_.remove(id); !refused.empty()) {
         lucent::warn("app-entry", "{}: {}", id, refused);
     }
+    starts_.set(entries_.starts());
 }
 
 void AppEntryController::remove(const std::string& id) {
@@ -94,7 +100,7 @@ void AppEntryController::remove(const std::string& id) {
     } else {
         hooks_.say("Removed from Applications.", false);
     }
-    hooks_.changed();
+    starts_.set(entries_.starts());
 }
 
 } // namespace opensu::app

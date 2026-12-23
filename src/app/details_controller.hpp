@@ -13,6 +13,9 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 #include "gpu2d/ui/navigator.hpp"
 
@@ -20,6 +23,8 @@
 #include "emulator_downloads.hpp"
 #include "game_settings.hpp"
 #include "library/game.hpp"
+#include "observe/follows.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "retro/resume_file.hpp"
 #include "shared_saves.hpp"
@@ -74,7 +79,7 @@ class DetailsController final : public ui::RowActions {
         /// Opens Match a different game for a game the player added.
         std::function<void(const library::Game& game)> matchGame;
         /// Reads `game`'s saves again off the frame, for the Copy saves row and the shared saves'
-        /// fact; `refresh` shows them.
+        /// fact.
         std::function<void(const library::Game& game)> readSaves;
         /// The emulators keeping a save of `game`, as Copy saves reads them; empty for no row.
         std::function<std::string(const library::Game& game)> copySavesOffer;
@@ -160,8 +165,42 @@ class DetailsController final : public ui::RowActions {
     /// Closes the page and what is over it with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;
-    /// Shows the game again as the grid has it now; the page closes when the game is gone.
-    void refresh();
+
+    /// The games the page was last built for.
+    struct Shown {
+        library::Game game;
+        /// The versions with rows of their own, in the order shown.
+        std::vector<library::Game> copies;
+
+        /// What `read` gives for the game, then for each copy.
+        template <typename Read> [[nodiscard]] auto each(Read read) const {
+            std::vector<std::invoke_result_t<Read&, const library::Game&>> all;
+            all.reserve(copies.size() + 1);
+            all.push_back(read(game));
+            for (const library::Game& copy : copies) {
+                all.push_back(read(copy));
+            }
+            return all;
+        }
+    };
+    /// Shows the game again at the next `service` after `value`, which its page reads, changes.
+    template <typename T> void follow(const observe::Observable<T>& value) {
+        follows_.add(value);
+    }
+    /// The same for a `value` that changes often or is mostly other games': only when `part`,
+    /// what the page reads of it, is another.
+    template <typename T, typename Part>
+    void follow(const observe::Observable<T>& value, Part part) {
+        follows_.add(value, [this, part = std::move(part)] {
+            return part(shown_);
+        });
+    }
+    /// Shows what changed since the last call, once for all of it; the page closes when its game
+    /// is gone. Once a frame, after the owners of what it follows.
+    void service();
+    /// How far the download of the emulator `game` is missing is, as its row says; empty while
+    /// it does not run.
+    [[nodiscard]] std::string downloadOf(const library::Game& game) const;
     /// What the page shows; null while it is closed.
     [[nodiscard]] const ui::GameDetails* details() const;
     /// Counts each change to what the page shows.
@@ -182,9 +221,13 @@ class DetailsController final : public ui::RowActions {
     void start(const library::Game& game);
     /// The page on the stack, or null.
     [[nodiscard]] const gpu2d::ui::Screen* page() const;
-    [[nodiscard]] ui::GameDetails detailsOf(const library::Game& game) const;
-    /// Keeps `next` as what the page shows, counting a change; returns what it keeps.
-    const ui::GameDetails& show(ui::GameDetails next);
+    [[nodiscard]] ui::GameDetails detailsOf(const Shown& shown) const;
+    /// `game` with the copies its page has rows for.
+    [[nodiscard]] Shown shownOf(const library::Game& game) const;
+    /// Shows the game again as the grid has it now; the page closes when the game is gone.
+    void refresh();
+    /// Has the page show `game` as it is now, counting a change; returns what it shows.
+    const ui::GameDetails& show(const library::Game& game);
     /// The game's emulator source, on a built-in core its video settings, and what the Game
     /// settings row reads when the game has anything to set.
     [[nodiscard]] ui::GameSettingsView settingsOf(const library::Game& game) const;
@@ -217,6 +260,8 @@ class DetailsController final : public ui::RowActions {
     Hooks hooks_;
     /// What the page shows, as last read.
     std::optional<ui::GameDetails> details_;
+    Shown shown_;
+    observe::Follows follows_;
     std::uint64_t revision_{0};
     /// The copies' ids as the page opened, or as Make default left them: buttons never swap
     /// under a pointer by themselves.

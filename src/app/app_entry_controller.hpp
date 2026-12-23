@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -13,6 +14,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "library/game.hpp"
 #include "library/mac_app_entry.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -23,8 +25,6 @@ class AppEntryController {
         std::function<void(const std::string& text, bool error)> say;
         /// The game with this id as the library has it now, or nothing when it is gone.
         std::function<std::optional<library::Game>(const std::string& id)> find;
-        /// An entry came, changed or went.
-        std::function<void()> changed;
     };
 
     AppEntryController(gpu2d::ui::Navigator& navigator, audio::SdlSoundPlayer& sounds,
@@ -34,8 +34,11 @@ class AppEntryController {
     }
 
     /// Reads the entries again, as a details page opens.
-    void read() {
-        entries_.read();
+    void read();
+    /// How each game's entry starts it (`MacAppEntries::starts`), to watch.
+    [[nodiscard]] const observe::Observable<std::map<std::string, library::EntryStart>>&
+    starts() const noexcept {
+        return starts_;
     }
     /// How `game`'s entry starts it, in words, empty without an entry; nothing where the game can
     /// have none.
@@ -52,6 +55,7 @@ class AppEntryController {
     gpu2d::ui::Navigator& navigator_;
     audio::SdlSoundPlayer& sounds_;
     library::MacAppEntries entries_;
+    observe::Observable<std::map<std::string, library::EntryStart>> starts_;
     Hooks hooks_;
 };
 
