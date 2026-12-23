@@ -6,7 +6,7 @@ symptom: A Windows user whose name has a letter like ł cannot open files in the
 state_items: [S046]
 tags: [windows, build, paths]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # On Windows, openSU may not open files under a user folder with letters outside the code page
@@ -23,3 +23,7 @@ untried.
 
 To prove: openSU's Windows build run as `USER=Łukasz` with a new Wine prefix, from a folder named `Łukasz`,
 before and after. René is not enough: é is in the usual code page.
+
+2026-12-23: the manifest that sets the UTF-8 code page is in and linked to every Windows program
+(`packaging/windows/utf8.manifest`, `cmake/Windowed.cmake`). Left: a Windows build run as a user named Łukasz,
+from a folder of that name, before and after; no Windows build was made here.
