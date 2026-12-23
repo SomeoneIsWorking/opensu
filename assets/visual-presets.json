@@ -19,6 +19,12 @@
       "sha256": "79c664f010c154af9267add41b166e8f8b6cebbec79dd09ef15fea1933f85cda"
     },
     {
+      "id": "nes-portrait",
+      "url": "https://raw.githubusercontent.com/SomeoneIsWorking/port-assets/674117941446e0f3a9029ebdadeda9ac9d9a2202/sets/console-frames/front_loader_portrait.png",
+      "size": 22934,
+      "sha256": "606e84b7450e9df12602b6ecfb382887190a184c33faceb348202d0fffceac94"
+    },
+    {
       "id": "psx-console",
       "url": "https://raw.githubusercontent.com/libretro/common-overlays/8cc97a529fc642ec9e40e2c2f7e7e5c53ea88428/borders/animated-border/img-psx/main_body_lights.png",
       "size": 128627,
@@ -39,7 +45,7 @@
       "consoles": ["nes"],
       "aspect": "4:3",
       "landscape": {"art": "nes-console", "picture": [255, 0, 1410, 1080]},
-      "portrait": {"art": "nes-console", "picture": [255, 0, 1410, 1080]}
+      "portrait": {"art": "nes-portrait", "picture": [40, 60, 1120, 840]}
     },
     {
       "id": "psx",
