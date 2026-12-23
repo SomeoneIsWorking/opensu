@@ -1,5 +1,6 @@
 // interface_text — the interface theme's face, else openSU's own (Cal Sans), hinted and
-// kerned: what every painter and the interface toolkit draw words with.
+// kerned: what every painter and the interface toolkit draw words with. Letters it lacks (Chinese,
+// Greek and the like) come from the system's typefaces.
 #pragma once
 
 #include <filesystem>

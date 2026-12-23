@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "gpu2d/fingerprint.hpp"
+#include "gpu2d/ui/text_fit.hpp"
 #include "interface_theme.hpp"
 #include "progress_spinner.hpp"
 #include "theme/contrast.hpp"
@@ -153,27 +154,6 @@ struct Stop {
     float at;
     Colour colour;
 };
-
-/// `text` broken at spaces into lines that each take as many words as fit `room`; a word wider
-/// than `room` stands on a line of its own.
-std::vector<std::string_view> breakLines(gpu2d::ui::Typesetter& typesetter, std::string_view text,
-                                         float size, float room) {
-    std::vector<std::string_view> lines;
-    std::size_t start = 0;
-    do {
-        std::size_t end = std::min(text.find(' ', start), text.size());
-        while (end < text.size()) {
-            const std::size_t next = std::min(text.find(' ', end + 1), text.size());
-            if (typesetter.measure(text.substr(start, next - start), size) > room) {
-                break;
-            }
-            end = next;
-        }
-        lines.push_back(text.substr(start, end - start));
-        start = end + 1;
-    } while (start < text.size());
-    return lines;
-}
 
 Colour alphaColour(int r, int g, int b, float alpha) noexcept {
     return Colour{static_cast<std::uint8_t>(r), static_cast<std::uint8_t>(g),
@@ -849,8 +829,9 @@ void TilePainter::paintBlock(Canvas& canvas, const TileVisual& tile, const Rect&
     const float room = content.width - 2.0f * std::max(frame.tab, frame.stroke * 2.0f);
     const float name = text_.sizeForLineHeight(side * 0.15f);
     const float count = text_.sizeForLineHeight(side * 0.1f);
-    const std::vector<std::string_view> lines = breakLines(text_, tile.title, name, room);
-    const std::vector<std::string_view> captions = breakLines(text_, tile.caption, count, room);
+    const std::vector<std::string_view> lines = gpu2d::ui::broken(text_, tile.title, room, name);
+    const std::vector<std::string_view> captions =
+        gpu2d::ui::broken(text_, tile.caption, room, count);
     const float nameBox = text_.lineHeight(name);
     const float countBox = text_.lineHeight(count);
     // A store still listing shows a spinner on its count's line.
@@ -967,7 +948,7 @@ void TilePainter::paintName(Canvas& canvas, const TileVisual& tile, const Rect& 
     const float size = text_.sizeForLineHeight(side * channelNameLine);
     const float box = text_.lineHeight(size);
     std::vector<std::string_view> lines =
-        breakLines(text_, tile.title, size, content.width - 2.0f * side * channelNameInset);
+        gpu2d::ui::broken(text_, tile.title, content.width - 2.0f * side * channelNameInset, size);
     lines.resize(std::min(lines.size(), channelNameLines));
     const Colour ink =
         tile.chrome ? withAlpha(mix(colourOf(tiles_.edge), black, channelNameDepth), tile.alpha)

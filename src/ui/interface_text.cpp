@@ -8,6 +8,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include "gpu2d/gpu_error.hpp"
+#include "gpu2d/system_faces.hpp"
 
 #include "lucent/log.h"
 
@@ -21,13 +22,23 @@ constexpr std::array<const char*, 2> systemFaces{
     "/usr/share/fonts/google-noto/NotoSans-Bold.ttf",
 };
 
+/// The face in `file`, letters it lacks taken from the system's own faces.
+std::unique_ptr<gpu2d::Text> open(SDL_GPUDevice& device, const std::filesystem::path& file) {
+    return std::make_unique<gpu2d::Text>(device, file, gpu2d::FaceOptions{}, [] {
+        std::vector<std::filesystem::path> faces =
+            gpu2d::fallbackFaces(gpu2d::systemFaceDirectories());
+        lucent::info("ui", "{} system typefaces for letters the interface's lacks", faces.size());
+        return faces;
+    });
+}
+
 } // namespace
 
 void InterfaceText::load(SDL_GPUDevice& device) {
     device_ = &device;
     if (!themeFace_.empty()) {
         try {
-            face_ = std::make_unique<gpu2d::Text>(device, themeFace_);
+            face_ = open(device, themeFace_);
             lucent::info("ui", "typeface loaded from {}", themeFace_.string());
             return;
         } catch (const gpu2d::GpuError& error) {
@@ -41,7 +52,7 @@ void InterfaceText::load(SDL_GPUDevice& device) {
         if (!std::filesystem::is_regular_file(path)) {
             continue;
         }
-        face_ = std::make_unique<gpu2d::Text>(device, path);
+        face_ = open(device, path);
         lucent::info("ui", "typeface loaded from {}", path.string());
         return;
     }
