@@ -42,7 +42,8 @@ Every start waits until the graphics chip is down to 55 °C, since openSU holds 
 with it. `on_device.py` does the run there and refuses while the screen is lit, a game runs, somebody streams or agents
 are switched off. It gives way when somebody turns the screen on, and stops a chip that stays above 88 °C. Every end, a
 failed one too, closes the game and puts back the sound, the game's files (by hash) and the layer's manifest, then says
-whether a save changed. `--queue` keeps the device's other agents' jobs out meanwhile.
+whether a save changed. `--queue` keeps the device's other agents' jobs out during each start and
+lets them in between two.
 
 ## How it works
 

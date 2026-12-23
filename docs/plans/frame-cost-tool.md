@@ -77,4 +77,6 @@ told apart from chance". It never gives one frame rate as proof.
   writing is left for the next look.
 - 2026-12-24: runs at one spot lay 36 and 44 ms apart, those in the chip's boost at 19 W and those after it at 15 W. `settle`
   now waits the boost out; two starts of the same files after it came to 44.39 and 44.36 ms.
-- Open: pictures of A and B from one moment, steps 5 to 7.
+- 2026-12-24: step 5 is done. Two starts of each at 15 W: 48 fog slices take 2.5 ms less graphics work a frame than 113
+  (5.4 %, give or take 0.8), all of it in the fog's lighting and its filter; 119 other parts show no difference.
+- Open: pictures of A and B from one moment, steps 6 and 7.

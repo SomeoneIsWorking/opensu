@@ -66,3 +66,7 @@ work a frame; the Ally still has to be timed). The compute shaders are named fro
   overdraw.
 - The fog's lighting is the dearest single shader. Lighting its volume every second frame, or half of it in turn, is the
   first candidate for a cheaper pass that looks the same.
+
+On the Ally (2026-12-24, `tools/frame_cost`, 15 W, 1920x1080): the fog at 48 slices against the game's 113 makes the frame
+2.5 ms cheaper (5.4 %): its lighting 6.4 to 3.2 ms, its filter 1.0 to 0.5 ms. What it changes in the picture still has to be
+compared at one moment.

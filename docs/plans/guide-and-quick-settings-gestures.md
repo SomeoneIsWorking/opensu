@@ -53,7 +53,10 @@ once, over a game and on Home; a single tap still opens its panel at once. Then 
 
 ## Progress
 
-Built 2026-12-24, shown by unit tests only (`pads` and `game_keys` skip on the build machine); nothing here has been seen on the Ally yet.
+Seen 2026-12-24 on the Ally with 0.7.2-779, a virtual pad sending the Ally's own codes, in the menus: a tap of either
+button opens and closes its panel, quick settings held lists the chords, quick settings + Right and a held Guide swap the
+screens, a double tap of Guide plays Now playing and one of quick settings darkens the screen, and a held Guide from the
+dark lights the built-in screen.
 
 - `Button::QuickMenu` is the Ally's `machineChordButton`. Its hold delay is 40 ms (`quickMenuHoldDelay`), so a tap, down
   and up at once, opens the panel and a hold lists its chords. It is offered on Global chords only on an Ally.
@@ -66,4 +69,4 @@ Built 2026-12-24, shown by unit tests only (`pads` and `game_keys` skip on the b
   0.7.2-766 the same day, `/input guide+right` with the screen off moved openSU and left it dark.
 - The gestures are chips on Global chords' strip; Restore defaults puts them back with the chords.
 
-Left: the proof above. A double tap of Guide with no game running says that no game is running, as the chord does.
+Left: the same over a game, and the player's own buttons. A double tap of Guide with no game running says that no game is running, as the chord does.

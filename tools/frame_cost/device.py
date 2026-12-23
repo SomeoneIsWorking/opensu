@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 JOB = ".cache/frame-cost-job"
 WORK = ".cache/frame-cost"
 RESERVED = "agents/opensu/frame-cost"
+START_MINUTES = 14
 
 
 def ssh(host: str, command: str) -> str:
@@ -25,12 +26,13 @@ def ssh(host: str, command: str) -> str:
 
 
 @contextmanager
-def reserved(queue: str | None, minutes: int):
+def reserved(queue: str | None):
     """Nothing else of the agents' runs on the device meanwhile."""
     if queue is None:
         yield
         return
-    hold = f"touch {RESERVED}.held; timeout {minutes * 60} cat >/dev/null; rm -f {RESERVED}.held"
+    wait = f"timeout {START_MINUTES * 60} cat >/dev/null"
+    hold = f"touch {RESERVED}.held; {wait}; rm -f {RESERVED}.held"
     ssh(queue, f"rm -f {RESERVED}.held")
     turn = "python3 agents/turn.py --alone --jobs 4 --memory 4000 opensu bash -c "
     # Held until this connection's stdin closes, so it ends with this program too.
@@ -95,9 +97,9 @@ def measure(args, build: Path) -> None:
     order = ["A"]
     if args.b:
         order = [v for i in range(args.pairs) for v in ("AB" if i % 2 == 0 else "BA")]
-    minutes = 14 * len(order)
-    print(f"{len(order)} starts of {args.spot}, up to {minutes} minutes", flush=True)
-    with reserved(args.queue, minutes):
-        for number, variant in enumerate(order, 1):
-            files = args.b if variant == "B" else None
+    print(f"{len(order)} starts of {args.spot}, up to {START_MINUTES} minutes each", flush=True)
+    for number, variant in enumerate(order, 1):
+        files = args.b if variant == "B" else None
+        # Every start cools and settles by itself, so other jobs may run between two.
+        with reserved(args.queue):
             start(args.host, spot, build, files, lines, args.out / f"{variant.lower()}{number}")
