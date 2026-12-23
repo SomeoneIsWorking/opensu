@@ -73,6 +73,29 @@ void theBookKeepsItsProfiles(const fs::path& root) {
            "forgetting the peer keeps the profile, unlinked");
 }
 
+void aProfileBecomesTheSamePlayersElsewhere(const fs::path& root) {
+    profiles::ProfileBook book{root / "same.json"};
+    const std::string mine = book.active().id;
+    const std::string name = book.active().name;
+    const std::string theirs(32, 'c');
+    std::string error;
+    expect(book.become(mine, theirs, "desk", error) && book.active().id == theirs &&
+               book.active().name == name && book.linked(theirs, "desk") && !book.find(mine),
+           "it takes the other's id, linked, with its own name, and stays the one played as");
+    expect(!book.become(theirs, std::string(32, 'd'), "tv", error) && !error.empty(),
+           "a linked profile keeps its id");
+
+    const fs::path file = root / "same-versions.json";
+    save_sync::SaveVersions versions{file};
+    const library::saves::SaveKey before{.system = "gba", .game = "Kirby", .profile = mine};
+    const library::saves::SaveKey after{.system = "gba", .game = "Kirby", .profile = theirs};
+    versions.synced(before, "share", "h");
+    versions.rename(mine, theirs);
+    const save_sync::SaveVersions again{file};
+    expect(again.syncedWith(after, "share") == "h" && again.syncedWith(before, "share").empty(),
+           "its saves' record goes with it");
+}
+
 void savesMoveIntoTheFirstProfileOnce(const fs::path& root) {
     const fs::path saves = root / "saves";
     const fs::path state = root / "state";
@@ -131,6 +154,7 @@ void savesMoveIntoTheFirstProfileOnce(const fs::path& root) {
 int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "profiles"};
     theBookKeepsItsProfiles(scratch.path() / "book");
+    aProfileBecomesTheSamePlayersElsewhere(scratch.path() / "same");
     savesMoveIntoTheFirstProfileOnce(scratch.path() / "move");
     std::printf("profiles: all checks passed\n");
     return 0;

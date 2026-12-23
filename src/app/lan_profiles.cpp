@@ -15,6 +15,7 @@ using ui::RowKind;
 
 constexpr std::string_view pagePrefix = "lanprofiles:";
 constexpr std::string_view copyPrefix = "lanprofiles.copy:";
+constexpr std::string_view samePrefix = "lanprofiles.same:";
 /// How often the asker looks at how its ask stands, and how long it waits for the player there.
 constexpr std::chrono::seconds pollEvery{1};
 constexpr std::chrono::seconds waitAtMost{130};
@@ -35,7 +36,7 @@ std::string LanProfiles::pageOf(const std::string& peerId) {
 }
 
 bool LanProfiles::owns(const std::string& id) {
-    return id.starts_with(pagePrefix) || id.starts_with(copyPrefix);
+    return id.starts_with(pagePrefix) || id.starts_with(copyPrefix) || id.starts_with(samePrefix);
 }
 
 void LanProfiles::opening(const std::string& id) {
@@ -96,6 +97,7 @@ std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) 
                                         "Cannot list its profiles", listing.error, ""));
         return page;
     }
+    const profiles::Profile mine = profiles_.active();
     for (const lan::wire::ListedProfile& profile : listing.profiles) {
         const std::string row = std::string{copyPrefix} + peerId + ":" + profile.id;
         if (profile.linked) {
@@ -109,6 +111,17 @@ std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) 
             page.rows.push_back(ui::makeRow(
                 row, RowKind::Action, "Copy " + profile.name,
                 "Asks " + host + " first, and the copy's saves then stay the same on both", ""));
+            if (mine.links.empty() && !profiles_.find(profile.id)) {
+                ui::SettingsRow same =
+                    ui::makeRow(std::string{samePrefix} + peerId + ":" + profile.id,
+                                RowKind::Action, profile.name + " there is " + mine.name + " here",
+                                "One player on both devices, with the same saves", "");
+                same.confirm = "Are " + profile.name + " on " + host + " and " + mine.name +
+                               " here the same player? Their saves are shared from then on. "
+                               "Where both have saves of a game, you are asked which to keep.";
+                same.confirmVerb = "Link";
+                page.rows.push_back(std::move(same));
+            }
         }
     }
     if (listing.profiles.empty()) {
@@ -118,10 +131,12 @@ std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) 
 }
 
 void LanProfiles::run(const std::string& id) {
-    if (!id.starts_with(copyPrefix)) {
+    const bool same = id.starts_with(samePrefix);
+    if (!same && !id.starts_with(copyPrefix)) {
         return;
     }
-    const auto [peerId, profileId] = splitFirst(std::string_view{id}.substr(copyPrefix.size()));
+    const auto [peerId, profileId] =
+        splitFirst(std::string_view{id}.substr(same ? samePrefix.size() : copyPrefix.size()));
     const Listings& listings = listings_.get();
     const auto found = listings.find(peerId);
     if (found == listings.end() || !waiting_.get().peer.empty()) {
@@ -132,44 +147,47 @@ void LanProfiles::run(const std::string& id) {
     if (profile == found->second.profiles.end() || profile->linked) {
         return;
     }
-    copy(peerId, *profile);
+    copy(peerId, *profile, same ? profiles_.active().id : std::string{});
 }
 
-void LanProfiles::copy(const std::string& peerId, const lan::wire::ListedProfile& profile) {
-    const bool asked = lan_.askPeers([arrived = arrived_, peerId = peerId, profile = profile](
-                                         const lan::LanNode& node, const std::stop_token& stop) {
-        Arrived::Copy outcome{.peerId = peerId, .profile = std::nullopt, .refusal = {}};
-        std::string error;
-        if (!node.askCopy(stop, peerId, profile.id, error)) {
-            outcome.refusal = error;
-        } else {
-            const auto until = std::chrono::steady_clock::now() + waitAtMost;
-            outcome.refusal = "no answer came";
-            while (!stop.stop_requested() && std::chrono::steady_clock::now() < until) {
-                std::this_thread::sleep_for(pollEvery);
-                const std::optional<lan::wire::CopyVerdict> verdict =
-                    node.copyStatus(stop, peerId, profile.id, error);
-                if (!verdict) {
-                    outcome.refusal = error;
-                    break;
-                }
-                if (verdict->verdict == "accepted") {
-                    outcome.profile = verdict->profile;
-                    outcome.refusal.clear();
-                    break;
-                }
-                if (verdict->verdict == "declined") {
-                    outcome.refusal = "it was declined";
-                    break;
+void LanProfiles::copy(const std::string& peerId, const lan::wire::ListedProfile& profile,
+                       const std::string& mine) {
+    const bool asked =
+        lan_.askPeers([arrived = arrived_, peerId = peerId, profile = profile,
+                       mine = mine](const lan::LanNode& node, const std::stop_token& stop) {
+            Arrived::Copy outcome{
+                .peerId = peerId, .mine = mine, .profile = std::nullopt, .refusal = {}};
+            std::string error;
+            if (!node.askCopy(stop, peerId, profile.id, error)) {
+                outcome.refusal = error;
+            } else {
+                const auto until = std::chrono::steady_clock::now() + waitAtMost;
+                outcome.refusal = "no answer came";
+                while (!stop.stop_requested() && std::chrono::steady_clock::now() < until) {
+                    std::this_thread::sleep_for(pollEvery);
+                    const std::optional<lan::wire::CopyVerdict> verdict =
+                        node.copyStatus(stop, peerId, profile.id, error);
+                    if (!verdict) {
+                        outcome.refusal = error;
+                        break;
+                    }
+                    if (verdict->verdict == "accepted") {
+                        outcome.profile = verdict->profile;
+                        outcome.refusal.clear();
+                        break;
+                    }
+                    if (verdict->verdict == "declined") {
+                        outcome.refusal = "it was declined";
+                        break;
+                    }
                 }
             }
-        }
-        if (stop.stop_requested()) {
-            return;
-        }
-        const std::lock_guard lock{arrived->mutex};
-        arrived->copies.push_back(std::move(outcome));
-    });
+            if (stop.stop_requested()) {
+                return;
+            }
+            const std::lock_guard lock{arrived->mutex};
+            arrived->copies.push_back(std::move(outcome));
+        });
     if (!asked) {
         hooks_.say("Couldn't reach " + profile.name + "'s device just now. Try again in a moment.",
                    true);
@@ -178,14 +196,22 @@ void LanProfiles::copy(const std::string& peerId, const lan::wire::ListedProfile
     waiting_.set({peerId, profile.id});
     lucent::info("lan", "asking {} for a copy of the profile {}", lan_.peerName(peerId),
                  profile.id);
-    hooks_.say("Allow the copy of " + profile.name + " on " + lan_.peerName(peerId), false);
+    hooks_.say((mine.empty() ? "Allow the copy of " : "Allow the link with ") + profile.name +
+                   " on " + lan_.peerName(peerId),
+               false);
 }
 
 void LanProfiles::keepCopy(const Arrived::Copy& copy) {
     const std::string host = lan_.peerName(copy.peerId);
     if (!copy.profile) {
         lucent::info("lan", "no copy of a profile from {}: {}", host, copy.refusal);
-        hooks_.say("Couldn't copy from " + host + ". " + ui::sentence(copy.refusal), true);
+        hooks_.say((copy.mine.empty() ? "Couldn't copy from " : "Couldn't link with ") + host +
+                       ". " + ui::sentence(copy.refusal),
+                   true);
+        return;
+    }
+    if (!copy.mine.empty()) {
+        keepSame(copy);
         return;
     }
     const profiles::Profile kept{.id = copy.profile->id,
@@ -200,6 +226,22 @@ void LanProfiles::keepCopy(const Arrived::Copy& copy) {
     lucent::info("lan", "copied the profile {} from {}, linked with it", kept.id, host);
     saves_.syncAll(kept.id);
     hooks_.say("Copied " + kept.name + " from " + host, false);
+}
+
+void LanProfiles::keepSame(const Arrived::Copy& same) {
+    const std::string host = lan_.peerName(same.peerId);
+    const std::string& theirs = same.profile->id;
+    std::string error;
+    if (!hooks_.become(same.mine, theirs, same.peerId, error)) {
+        // The owner linked its half as it allowed this.
+        unlink(theirs, same.peerId);
+        hooks_.say("Couldn't link with " + host + ". " + ui::sentence(error), true);
+        return;
+    }
+    lucent::info("lan", "the profile {} is {} on {}, linked with it", same.mine, theirs, host);
+    saves_.renameProfile(same.mine, theirs);
+    saves_.syncAll(theirs);
+    hooks_.say(same.profile->name + " on " + host + " is you now", false);
 }
 
 void LanProfiles::unlink(const std::string& profileId, const std::string& peerId) {

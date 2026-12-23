@@ -31,6 +31,11 @@ class PlayerProfiles {
     [[nodiscard]] const std::string& moveProblem() const noexcept {
         return moveProblem_;
     }
+    /// The profile `id` here is the player `theirs` is on `peer` (`ProfileBook::become`): its saves
+    /// and their backups go with it to that id. False with `error` when it cannot be, everything as
+    /// it was. No game may be running.
+    [[nodiscard]] bool become(const std::string& id, const std::string& theirs,
+                              const std::string& peer, std::string& error);
     /// The runner's saves root, which each profile's folder is under.
     [[nodiscard]] const std::filesystem::path& runnerSaves() const noexcept {
         return runnerSaves_;
@@ -48,6 +53,7 @@ class PlayerProfiles {
   private:
     profiles::ProfileBook book_;
     std::filesystem::path runnerSaves_;
+    std::filesystem::path stateDir_;
     std::string moveProblem_;
     /// The book's `changes` that `kept_` has.
     std::uint64_t seen_;

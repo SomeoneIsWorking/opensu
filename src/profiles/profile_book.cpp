@@ -234,6 +234,35 @@ bool ProfileBook::adopt(const Profile& copy, std::string_view peer, std::string&
     return keep(std::move(next), error);
 }
 
+bool ProfileBook::become(std::string_view id, std::string_view theirs, std::string_view peer,
+                         std::string& error) {
+    if (!isProfileId(theirs)) {
+        error = "that is not a profile id";
+        return false;
+    }
+    const std::lock_guard lock{mutex_};
+    Kept next = kept_;
+    const auto found = std::ranges::find(next.profiles, id, &Profile::id);
+    if (found == next.profiles.end()) {
+        error = "there is no such profile";
+        return false;
+    }
+    if (!found->links.empty()) {
+        error = found->name + " is linked with another device; unlink it first";
+        return false;
+    }
+    if (at(theirs) != nullptr) {
+        error = "that profile is here already";
+        return false;
+    }
+    found->id = std::string{theirs};
+    found->links.emplace_back(peer);
+    if (next.active == id) {
+        next.active = std::string{theirs};
+    }
+    return keep(std::move(next), error);
+}
+
 bool ProfileBook::forgetPeer(std::string_view peer, std::string& error) {
     const std::lock_guard lock{mutex_};
     Kept next = kept_;

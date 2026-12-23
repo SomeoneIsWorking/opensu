@@ -47,5 +47,15 @@ game). Not built yet: linking existing profiles ("Is Player 1 on fedora you?") a
 ## Changed by plan 213 (2026-12-23)
 
 The permission to control games per device is gone: hosting games for other devices is one switch
-([game-server-toggle](game-server-toggle.md)). Copy from here stays per device. Left: linking a
-profile that exists already with one on a paired openSU.
+([game-server-toggle](game-server-toggle.md)). Copy from here stays per device.
+
+## Linking the profiles there are (2026-12-23)
+
+Settings › LAN › Profiles on <name> has, beside Copy for each profile there, "<their profile> there
+is <the profile played as> here". After a question here and Allow there, the profile here takes the
+other's id (`PlayerProfiles::become`): its saves, their backups and the sync record move to it, its
+name and picture stay, and the two are linked and synced. Saves of a game on both stay a conflict
+the player answers. It is offered only while the profile here has no link, and refused while a game
+runs.
+
+Left: done once between two openSUs.

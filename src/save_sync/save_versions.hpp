@@ -84,6 +84,8 @@ class SaveVersions {
                 const std::string& hash);
     /// The games recorded before profiles, which name none, become `profile`'s. Kept.
     void adopt(std::string_view profile);
+    /// The games of the profile `from` are `to`'s, which has none. Kept.
+    void rename(std::string_view from, std::string_view to);
 
   private:
     struct Game {

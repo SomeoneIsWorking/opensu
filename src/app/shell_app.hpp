@@ -1944,9 +1944,19 @@ class ShellApp final {
         saveSharing_.engine(),
         shell_.screens().navigator(),
         sounds_,
-        LanProfiles::Hooks{.say = [this](const std::string& text, bool isError) {
-            shell_.setToast(text, isError);
-        }}};
+        LanProfiles::Hooks{.say =
+                               [this](const std::string& text, bool isError) {
+                                   shell_.setToast(text, isError);
+                               },
+                           .become =
+                               [this](const std::string& id, const std::string& theirs,
+                                      const std::string& peer, std::string& error) {
+                                   if (launches_.count() > 0) {
+                                       error = "close the game that is running first";
+                                       return false;
+                                   }
+                                   return profiles_.become(id, theirs, peer, error);
+                               }}};
     /// Paired openSUs' asks for this one's store sign-ins, put to the player.
     LanLoginAsks lanLoginAsks_{lan_, shell_.screens().navigator(), sounds_,
                                [this](const std::string& text, bool isError) {

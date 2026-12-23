@@ -2,7 +2,9 @@
 // paired openSU's ask for a copy of a profile here, put to the player as a question (Decline
 // focused, Allow), the way pairing asks. As the asker: Settings › LAN › Profiles on <name>, that
 // openSU's profiles, each copied with Copy: asked of it, waited for, and once allowed kept
-// here as a profile with the same id linked with it, whose saves are then synced from it. Unlink
+// here as a profile with the same id linked with it, whose saves are then synced from it. Or the
+// profile played as here is that same player: once allowed it takes that profile's id, its saves
+// with it, and the two sides' saves are synced, a game with saves on both a conflict. Unlink
 // drops a profile's link on both, each keeping its profile. The calls run off the loop through
 // `LanService::askPeers`.
 #pragma once
@@ -36,6 +38,11 @@ class LanProfiles {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
+        /// The profile `id` here is `theirs` on `peer` (`PlayerProfiles::become`); false with
+        /// `error` when it cannot be.
+        std::function<bool(const std::string& id, const std::string& theirs,
+                           const std::string& peer, std::string& error)>
+            become;
     };
 
     /// A peer's profiles as last asked for.
@@ -92,6 +99,8 @@ class LanProfiles {
         /// Copies allowed (with the profile) or refused (with why), by peer.
         struct Copy {
             std::string peerId;
+            /// The profile here that is the same player; empty for a copy.
+            std::string mine;
             std::optional<lan::wire::ListedProfile> profile;
             std::string refusal;
         };
@@ -101,8 +110,11 @@ class LanProfiles {
     };
 
     void ask(const std::string& peerId);
-    void copy(const std::string& peerId, const lan::wire::ListedProfile& profile);
+    /// Asks for `profile` as a copy, or as the same player as `mine` here.
+    void copy(const std::string& peerId, const lan::wire::ListedProfile& profile,
+              const std::string& mine);
     void keepCopy(const Arrived::Copy& copy);
+    void keepSame(const Arrived::Copy& same);
     void serviceQuestion();
     void answerQuestion(bool allow);
 

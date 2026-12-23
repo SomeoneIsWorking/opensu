@@ -172,6 +172,21 @@ void SaveVersions::adopt(std::string_view profile) {
     }
 }
 
+void SaveVersions::rename(std::string_view from, std::string_view to) {
+    const std::lock_guard lock{mutex_};
+    const std::string prefix = std::string{from} + "\n";
+    bool changed = false;
+    for (auto at = games_.lower_bound(prefix);
+         at != games_.end() && at->first.starts_with(prefix);) {
+        games_.try_emplace(std::string{to} + at->first.substr(from.size()), std::move(at->second));
+        at = games_.erase(at);
+        changed = true;
+    }
+    if (changed) {
+        keep();
+    }
+}
+
 void SaveVersions::keep() const {
     json games = json::array();
     for (const auto& [name, game] : games_) {

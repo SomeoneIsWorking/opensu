@@ -131,6 +131,10 @@ class SaveSync {
     void sync(const library::Game& game, const std::string& profile);
     /// Syncs every game known with every target: a profile just linked takes its saves.
     void syncAll(const std::string& profile);
+    /// The profile `from` goes by `to` from now on, and its saves with it.
+    void renameProfile(std::string_view from, std::string_view to) {
+        versions_.rename(from, to);
+    }
     /// Finds how `game`'s saves stand with each target, for `standings`.
     void look(const library::Game& game, const std::string& profile);
     /// Whether `game` has saves to share and a target can be asked now.
