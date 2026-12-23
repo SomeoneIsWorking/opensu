@@ -1,11 +1,13 @@
 #include "retroachievements_account.hpp"
 
+#include <exception>
 #include <string_view>
 #include <utility>
 
 #include <rc_api_user.h>
 
 #include "build_version.hpp"
+#include "library/game.hpp"
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
 
@@ -13,9 +15,10 @@ namespace opensu::app {
 namespace {
 
 /// The secret's name in the store, and what the keyring's own manager shows for it. Its value is
-/// the player's name and the token, a line each.
+/// the player's name and the token, a line each, or the name, the web API key and `keyMark`.
 constexpr std::string_view secretName = "retroachievements";
 constexpr std::string_view secretLabel = OPENSU_DISPLAY_NAME ": RetroAchievements sign-in";
+constexpr std::string_view keyMark = "web";
 constexpr std::size_t maxAnswer = std::size_t{1} << 20U;
 
 } // namespace
@@ -43,6 +46,16 @@ void RetroAchievementsAccount::signIn(std::string user, std::string password) {
     });
 }
 
+void RetroAchievementsAccount::signInWithKey(std::string user, std::string key) {
+    {
+        const std::scoped_lock lock{mutex_};
+        state_ = State::SigningIn;
+    }
+    post([this, user = std::move(user), key = std::move(key)](const std::stop_token& stop) mutable {
+        askWithKey(user, std::move(key), stop);
+    });
+}
+
 void RetroAchievementsAccount::signOut() {
     post([this](const std::stop_token& /*stop*/) {
         std::string error;
@@ -55,7 +68,7 @@ void RetroAchievementsAccount::signOut() {
 
 RetroAchievementsAccount::Status RetroAchievementsAccount::status() const {
     const std::scoped_lock lock{mutex_};
-    return Status{state_, login_ ? login_->user : std::string{}};
+    return login_ ? Status{state_, login_->user, login_->kind} : Status{.state = state_};
 }
 
 std::optional<RetroAchievementsAccount::Login> RetroAchievementsAccount::login() const {
@@ -102,6 +115,12 @@ void RetroAchievementsAccount::finish(std::optional<Login> login, std::optional<
     }
 }
 
+void RetroAchievementsAccount::refuse(std::string why) {
+    const std::scoped_lock lock{mutex_};
+    state_ = login_ ? State::SignedIn : State::SignedOut;
+    news_.push_back(News{std::move(why), true});
+}
+
 void RetroAchievementsAccount::load() {
     std::string error;
     const std::optional<secrets::SecretStore::Found> found = secrets_.read(secretName, error);
@@ -117,7 +136,13 @@ void RetroAchievementsAccount::load() {
         finish(std::nullopt, std::nullopt);
         return;
     }
-    finish(Login{found->value.substr(0, line), found->value.substr(line + 1)}, std::nullopt);
+    const std::size_t mark = found->value.find('\n', line + 1);
+    const bool key =
+        mark != std::string::npos && std::string_view{found->value}.substr(mark + 1) == keyMark;
+    finish(Login{.user = found->value.substr(0, line),
+                 .secret = found->value.substr(line + 1, mark - line - 1),
+                 .kind = key ? Login::Kind::WebKey : Login::Kind::Token},
+           std::nullopt);
 }
 
 void RetroAchievementsAccount::ask(const std::string& user, std::string password,
@@ -131,7 +156,7 @@ void RetroAchievementsAccount::ask(const std::string& user, std::string password
     secrets::wipe(password);
     if (made != RC_OK) {
         rc_api_destroy_request(&request);
-        finish(std::nullopt, News{"Enter both the name and the password.", true});
+        refuse("Enter both the name and the password.");
         return;
     }
     net::WebClient::Sent sent{
@@ -146,8 +171,7 @@ void RetroAchievementsAccount::ask(const std::string& user, std::string password
     rc_buffer_destroy(&request.buffer);
     if (!answer) {
         if (!answer.stopped()) {
-            finish(std::nullopt,
-                   News{"RetroAchievements can't be reached: " + answer.error(), true});
+            refuse("RetroAchievements can't be reached: " + answer.error());
         }
         return;
     }
@@ -157,24 +181,42 @@ void RetroAchievementsAccount::ask(const std::string& user, std::string password
     rc_api_login_response_t login{};
     const int read = rc_api_process_login_server_response(&login, &came);
     if (read == RC_OK && login.response.succeeded != 0) {
-        keep(Login{login.username, login.api_token});
+        keep(Login{.user = login.username, .secret = login.api_token, .kind = Login::Kind::Token});
     } else {
         const char* why = login.response.error_message;
-        finish(std::nullopt,
-               News{why != nullptr ? why : "RetroAchievements refused the sign-in.", true});
+        refuse(why != nullptr ? why : "RetroAchievements refused the sign-in.");
     }
     rc_api_destroy_login_response(&login);
 }
 
+void RetroAchievementsAccount::askWithKey(const std::string& user, std::string key,
+                                          const std::stop_token& stop) {
+    namespace retro = library::retro_achievements;
+    try {
+        std::string name = retro::askName(
+            stop, web_, {.client = "openSU/" + std::string{buildVersion}, .server = server_}, user,
+            key);
+        keep(Login{.user = std::move(name), .secret = std::move(key), .kind = Login::Kind::WebKey});
+    } catch (const library::RequestStopped&) {
+        secrets::wipe(key);
+    } catch (const std::exception& failed) {
+        secrets::wipe(key);
+        refuse(failed.what());
+    }
+}
+
 void RetroAchievementsAccount::keep(Login login) {
-    std::string value = login.user + "\n" + login.token;
+    std::string value = login.user + "\n" + login.secret;
+    if (login.kind == Login::Kind::WebKey) {
+        value += "\n" + std::string{keyMark};
+    }
     std::string error;
     const std::optional<secrets::SecretPlace> place =
         secrets_.save(secretName, secretLabel, value, error);
     secrets::wipe(value);
     if (!place) {
         lucent::warn("achievements", "cannot keep the sign-in: {}", error);
-        finish(std::nullopt, News{"The RetroAchievements sign-in can't be kept: " + error, true});
+        refuse("The RetroAchievements sign-in can't be kept: " + error);
         return;
     }
     News news{"Signed in to RetroAchievements as " + login.user};

@@ -171,6 +171,10 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     details_.follow(installElsewhere_.observed(), [this](const DetailsController::Shown& page) {
         return installElsewhere_.rowsFor(page.game);
     });
+    details_.follow(onlineAchievements_.kept(), [this](const DetailsController::Shown& page) {
+        achievementBook_.lookAgain();
+        return achievements_.summary(page.game);
+    });
     installGames_.follow(installElsewhere_.observed());
     // Home's shelf follows the library, the preferences and the style itself.
     homeShelf_.follow(launches_.playing());
@@ -1707,10 +1711,10 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     std::vector<std::string> environment = std::move(held.environment);
     environment.push_back(std::move(control));
     if (builtIn != nullptr) {
-        if (const std::optional<RetroAchievementsAccount::Login> login =
-                retroAchievements_.login()) {
+        const std::optional<RetroAchievementsAccount::Login> login = retroAchievements_.login();
+        if (login && login->kind == RetroAchievementsAccount::Login::Kind::Token) {
             environment.push_back("OPENSU_ACHIEVEMENTS_USER=" + login->user);
-            environment.push_back("OPENSU_ACHIEVEMENTS_TOKEN=" + login->token);
+            environment.push_back("OPENSU_ACHIEVEMENTS_TOKEN=" + login->secret);
         }
     }
     environment.insert(environment.end(), wine.environment.begin(), wine.environment.end());
@@ -1863,9 +1867,9 @@ std::vector<std::filesystem::path> ShellApp::achievementFolders() const {
 
 std::optional<AchievementSource> ShellApp::achievementsOf(const library::Game& game,
                                                           std::chrono::minutes age) {
-    if (StoreAchievements::serves(game)) {
-        storeAchievements_.ask(game, age);
-        return AchievementSource{.file = storeAchievements_.fileOf(game)};
+    if (OnlineAchievements::serves(game)) {
+        onlineAchievements_.ask(game, age);
+        return AchievementSource{.file = onlineAchievements_.fileOf(game)};
     }
     if (const std::optional<std::uint32_t> app = library::steamAppOf(game)) {
         return AchievementSource{.app = *app};
@@ -1873,8 +1877,17 @@ std::optional<AchievementSource> ShellApp::achievementsOf(const library::Game& g
     if (game.source != library::Source::Rom || game.file.empty()) {
         return std::nullopt;
     }
-    return AchievementSource{.file = library::saves::runnerAchievementsFile(
-                                 profiles_.runnerSaves(), profiles_.book().active().id, game)};
+    std::filesystem::path file = library::saves::runnerAchievementsFile(
+        profiles_.runnerSaves(), profiles_.book().active().id, game);
+    if (!runnerKeepsAchievements(game)) {
+        onlineAchievements_.askRom(game, file, age);
+    }
+    return AchievementSource{.file = std::move(file)};
+}
+
+bool ShellApp::runnerKeepsAchievements(const library::Game& game) const {
+    return launches_.runs(game) && builtInOf(game, emulatorSettings_.catalog()) != nullptr &&
+           retroAchievements_.status().kind == RetroAchievementsAccount::Login::Kind::Token;
 }
 
 const library::Game* ShellApp::gameInFront() const {
@@ -3140,9 +3153,7 @@ void ShellApp::serviceRequests() {
         netplayRun_.ended(*ended);
         onlinePlay_.ended();
         saveSharing_.ended(*ended, playingAs_);
-        if (StoreAchievements::serves(*ended)) {
-            storeAchievements_.ask(*ended, std::chrono::minutes{0});
-        }
+        static_cast<void>(achievementsOf(*ended, std::chrono::minutes{0}));
     }
     if (padOwner_.held() && !launching) {
         padOwner_.release();
@@ -3159,7 +3170,7 @@ void ShellApp::serviceRequests() {
     friendsService_.service(FriendsService::Clock::now());
     workshopLaunch_.service();
     achievementWatch_.service(
-        launches_.running() ? achievementsOf(launches_.front(), StoreAchievements::whilePlayed)
+        launches_.running() ? achievementsOf(launches_.front(), OnlineAchievements::whilePlayed)
                             : std::nullopt,
         std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::system_clock::now().time_since_epoch())
@@ -3406,6 +3417,7 @@ int ShellApp::run() {
         settingsScreen_.service();
         // After every owner whose values it shows, and before the page that reads its tiles.
         homeShelf_.catchUp();
+        onlineAchievements_.service();
         // After every owner whose values its page shows.
         details_.service();
         giveaways_.service();

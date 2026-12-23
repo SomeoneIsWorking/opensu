@@ -9,7 +9,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 
 #include <rc_client.h>
 #include <rc_libretro.h>
@@ -19,10 +18,6 @@
 #include "core_environment.hpp"
 
 namespace opensu::retro {
-
-/// RetroAchievements' number for the console of the ES-DE system `system`; nothing for one it has
-/// no games for.
-[[nodiscard]] std::optional<std::uint32_t> achievementConsole(std::string_view system);
 
 class AchievementClient {
   public:

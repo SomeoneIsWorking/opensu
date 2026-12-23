@@ -132,6 +132,7 @@
 #include "now_playing_controller.hpp"
 #include "observe/observable.hpp"
 #include "offer_claim.hpp"
+#include "online_achievements.hpp"
 #include "online_play.hpp"
 #include "opening_splash.hpp"
 #include "own_games_controller.hpp"
@@ -189,7 +190,6 @@
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
-#include "store_achievements.hpp"
 #include "together_questions.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
@@ -595,10 +595,13 @@ class ShellApp final {
     [[nodiscard]] const library::Game* gameInFront() const;
     /// Where the achievement files are: each Steam install's, then fumarole's.
     [[nodiscard]] std::vector<std::filesystem::path> achievementFolders() const;
-    /// Where `game`'s achievements are read; nothing for a game no one lists any for. A store asked
-    /// for them is asked again once its answer is older than `age`.
+    /// Where `game`'s achievements are read; nothing for a game no one lists any for. A service
+    /// asked for them is asked again once its answer is older than `age`.
     [[nodiscard]] std::optional<AchievementSource> achievementsOf(const library::Game& game,
                                                                   std::chrono::minutes age);
+    /// Whether `game` is being played by the built-in runner signed in to RetroAchievements, whose
+    /// list is then newer than the server's.
+    [[nodiscard]] bool runnerKeepsAchievements(const library::Game& game) const;
     /// The pads play with the mapping of the game in front, once it changes while games run.
     void padsFollowFront();
     /// The game the player plays while one runs: the remote one while streaming, else the one
@@ -2969,11 +2972,16 @@ class ShellApp final {
                 emulatorDownloads_.cancel(id);
             },
     }};
-    /// GOG's and Epic's, asked of the stores. Main loop only.
-    StoreAchievements storeAchievements_{
-        StoreAchievements::Setup{.folder = environment_.dataDir / "achievements",
-                                 .dataDir = environment_.dataDir,
-                                 .epic = {.legendaryConfig = environment_.legendaryConfigDir}}};
+    /// GOG's and Epic's, asked of the stores, and ROMs', of RetroAchievements. Main loop only.
+    OnlineAchievements onlineAchievements_{
+        OnlineAchievements::Setup{.folder = environment_.dataDir / "achievements",
+                                  .dataDir = environment_.dataDir,
+                                  .epic = {.legendaryConfig = environment_.legendaryConfigDir},
+                                  .retroLogin =
+                                      [this] {
+                                          return retroAchievements_.login();
+                                      },
+                                  .retroServer = environment_.achievementsServer}};
     /// The games' achievements, from the files Steam, fumarole, the runner and those keep: a
     /// game's page of them, and those the game in front unlocks shown over it. Main loop only.
     AchievementBook achievementBook_{achievementFolders()};
@@ -2986,7 +2994,7 @@ class ShellApp final {
                                       .book = achievementBook_,
                                       .pictures = achievementPictures_,
                                       .sourceOf = [this](const library::Game& game) {
-                                          return achievementsOf(game, StoreAchievements::forPage);
+                                          return achievementsOf(game, OnlineAchievements::forPage);
                                       }}};
     AchievementWatch achievementWatch_{
         achievementBook_,

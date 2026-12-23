@@ -15,10 +15,12 @@ using ui::RowKind;
 using State = RetroAchievementsAccount::State;
 
 constexpr const char* statusId = "achievements.retro";
-/// Signs in, or out: one row, which keeps the focus as that changes.
+/// Each signs in its own way and turns into Sign out once that signed the player in, so the focus
+/// stays on it.
 constexpr const char* signId = "achievements.retro.sign";
+constexpr const char* keyId = "achievements.retro.key";
 constexpr std::string_view nameCardId = "achievements-name";
-constexpr std::string_view passwordCardId = "achievements-password";
+constexpr std::string_view secretCardId = "achievements-secret";
 constexpr std::size_t mostBytes = 256;
 
 std::string statusText(const RetroAchievementsAccount::Status& status) {
@@ -42,24 +44,36 @@ AchievementSettings::AchievementSettings(Parts parts)
 }
 
 AchievementSettings::~AchievementSettings() {
-    secrets::wipe(password_);
+    secrets::wipe(secret_);
 }
 
 ui::SettingsCategory AchievementSettings::page() const {
     const RetroAchievementsAccount::Status& status = shown_.get();
     ui::SettingsCategory page{std::string{categoryId}, "Achievements", {}};
     page.rows.push_back(ui::makeRow(statusId, RowKind::Info, "RetroAchievements",
-                                    "Achievements for games on the built-in cores",
-                                    statusText(status)));
-    if (status.state == State::SignedIn) {
-        ui::SettingsRow out = ui::makeRow(signId, RowKind::Action, "Sign out",
-                                          "What you unlocked stays on RetroAchievements", "");
-        out.confirm = "Games unlock nothing on RetroAchievements until you sign in again.";
-        page.rows.push_back(std::move(out));
-    } else if (status.state != State::Loading) {
-        page.rows.push_back(ui::makeRow(signId, RowKind::Action, "Sign in",
-                                        "With your account from retroachievements.org", ""));
+                                    "Achievements for ROMs", statusText(status)));
+    if (status.state == State::Loading) {
+        return page;
     }
+    const auto signOut = [](const char* id, std::string text) {
+        ui::SettingsRow out = ui::makeRow(id, RowKind::Action, "Sign out",
+                                          "What you unlocked stays on RetroAchievements", "");
+        out.confirm = std::move(text);
+        return out;
+    };
+    if (status.kind == Kind::Token) {
+        page.rows.push_back(
+            signOut(signId, "Games unlock nothing on RetroAchievements until you sign in again."));
+        return page;
+    }
+    page.rows.push_back(ui::makeRow(signId, RowKind::Action, "Sign in with password",
+                                    "Shows your achievements and unlocks them as you play", ""));
+    page.rows.push_back(
+        status.kind == Kind::WebKey
+            ? signOut(keyId, "Achievements stop being updated until you sign in again.")
+            : ui::makeRow(keyId, RowKind::Action, "Sign in with web API key",
+                          "Shows your achievements; unlocking them as you play needs the password",
+                          ""));
     return page;
 }
 
@@ -68,13 +82,16 @@ bool AchievementSettings::owns(const std::string& id) {
 }
 
 void AchievementSettings::run(const std::string& id, int step) {
-    if (step != 0 || id != signId) {
+    const RetroAchievementsAccount::Status& status = shown_.get();
+    if (step != 0 || (id != signId && id != keyId) || status.state == State::Loading ||
+        status.state == State::SigningIn) {
         return;
     }
-    if (shown_.get().state == State::SignedOut) {
-        askName();
-    } else if (shown_.get().state == State::SignedIn) {
+    const Kind kind = id == keyId ? Kind::WebKey : Kind::Token;
+    if (status.kind == kind) {
         parts_.account.signOut();
+    } else {
+        askName(kind);
     }
 }
 
@@ -88,7 +105,7 @@ void AchievementSettings::service() {
 const gpu2d::ui::Screen* AchievementSettings::card() const {
     const std::vector<const gpu2d::ui::Screen*> open = parts_.navigator.screens();
     const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return (screen->id() == nameCardId || screen->id() == passwordCardId) && !screen->closing();
+        return (screen->id() == nameCardId || screen->id() == secretCardId) && !screen->closing();
     });
     return found == open.end() ? nullptr : *found;
 }
@@ -103,7 +120,7 @@ void AchievementSettings::closeCard() {
     }
 }
 
-void AchievementSettings::askName() {
+void AchievementSettings::askName(Kind kind) {
     if (typing()) {
         return;
     }
@@ -123,10 +140,10 @@ void AchievementSettings::askName() {
                           name_ = std::move(text);
                       },
                   .submitted =
-                      [this] {
+                      [this, kind] {
                           closeCard();
                           if (!name_.empty()) {
-                              askPassword();
+                              askSecret(kind);
                           }
                       },
                   .cancelled =
@@ -137,34 +154,42 @@ void AchievementSettings::askName() {
     parts_.keyboard.open();
 }
 
-void AchievementSettings::askPassword() {
+void AchievementSettings::askSecret(Kind kind) {
+    const bool key = kind == Kind::WebKey;
+    const std::string label = key ? "Web API key" : "Password";
     parts_.navigator.push(std::make_unique<ui::EntryScreen>(
-        ui::Entry{.id = std::string{passwordCardId},
+        ui::Entry{.id = std::string{secretCardId},
                   .title = "Sign in to RetroAchievements",
-                  .note = "Password for " + name_ + ". It is sent once and not kept.",
-                  .label = "Password",
-                  .placeholder = "Password",
+                  .note = key ? "The key from Settings on retroachievements.org, under Keys."
+                              : "Password for " + name_ + ". It is sent once and not kept.",
+                  .label = label,
+                  .placeholder = label,
                   .secret = true,
                   .mostBytes = mostBytes,
                   .text = [this]() -> const std::string& {
-                      return password_;
+                      return secret_;
                   },
                   .changed =
                       [this](std::string text) {
-                          secrets::wipe(password_);
-                          password_ = std::move(text);
+                          secrets::wipe(secret_);
+                          secret_ = std::move(text);
                       },
                   .submitted =
-                      [this] {
+                      [this, key] {
                           closeCard();
                           parts_.sounds.play(audio::Effect::Close);
-                          parts_.account.signIn(name_, std::exchange(password_, std::string{}));
+                          std::string given = std::exchange(secret_, std::string{});
+                          if (key) {
+                              parts_.account.signInWithKey(name_, std::move(given));
+                          } else {
+                              parts_.account.signIn(name_, std::move(given));
+                          }
                       },
                   .cancelled =
                       [this] {
                           closeCard();
                           parts_.sounds.play(audio::Effect::Close);
-                          secrets::wipe(password_);
+                          secrets::wipe(secret_);
                       }}));
     parts_.keyboard.open();
 }

@@ -51,6 +51,19 @@ RetroAchievements.
   RetroAchievements requires. The game's hash is all it is told about a ROM.
 - A core or a system RetroAchievements has no set for shows nothing and says nothing.
 
+### Either sign-in (phase 6)
+
+- One sign-in is held at a time, by password or by web API key; the password can be added to a key's later. Both read
+  every ROM's list and the player's unlocks from its file's hash, whichever emulator plays it.
+- Only the password's token unlocks: RetroAchievements' server takes unlocks and play sessions with that token alone
+  (its `BaseAuthenticatedApiAction`), and the web API gives an achievement's condition only as a checksum, so a game
+  cannot be watched with it either. The settings row says so.
+- The key is sent as the web API wants it, in the address, over HTTPS; no log line and no error names the address.
+- The token's list tells what is unlocked but not when; a time already known is kept.
+- A signed-in built-in runner owns its game's file while it plays, so an unlock on its way is not undone by an older
+  answer. A game in another emulator that is signed in itself is asked every 3 minutes, so its unlocks are told too.
+- A file RetroAchievements knows only as incompatible or untested shows none.
+
 Proof: a homebrew ROM with a published set, a test account of the player's choice, one unlock seen as a notice, on
 the page and on the site.
 
@@ -67,11 +80,15 @@ the page and on the site.
   in for RetroAchievements: a wrong password told, the sign-in kept, uCity on mGBA recognised, one unlocked after ten
   seconds, told over the game and on its page. The proof with a real account waits for the player's.
 - 2026-12-23: phase 5 is written: an installed GOG or Epic game's list is its store's own answer for the signed-in
-  account (`src/app/store_achievements.*`), asked when its page is opened (at most every 10 minutes), every 3 minutes
+  account (`src/app/online_achievements.*`), asked when its page is opened (at most every 10 minutes), every 3 minutes
   while it is played and once more after it. Epic's games unlock theirs themselves. GOG's unlock theirs only through
   GOG Galaxy, which does not run here, so what openSU shows of them was unlocked elsewhere.
   Both stores' real answers were read for the player's accounts (63 for Death Stranding on Epic, 12 for Flashback and
   20 for Absolute Drift on GOG); the page itself is proven against a stand-in for both stores, not yet seen with a
   real store game.
+- 2026-12-23: phase 6 is built: Settings › Achievements takes the web API key or the password, and a ROM's list comes
+  from its file's hash without playing it. Shown in a hidden run with a server standing in for RetroAchievements: a
+  wrong key told, the right one kept (0600, in no log), the Achievements row arriving on uCity's open page (1 of 3),
+  its list with the unlock's day, and the password added to the key afterwards. Not yet seen with the real site.
 - When several Steam accounts have played a game on this device, the values are those of the account that played it
   last.

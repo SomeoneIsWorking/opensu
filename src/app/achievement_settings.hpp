@@ -1,6 +1,7 @@
 // achievement_settings — Settings › Achievements: the RetroAchievements account
-// (`RetroAchievementsAccount`) with its status, Sign in, on two cards for the name and the
-// password, and Sign out. The password shows as dots and is wiped when its card closes.
+// (`RetroAchievementsAccount`) with its status, signing in on two cards, the name and then the
+// password or the account's web API key, and Sign out. Both show as dots and are wiped when their
+// card closes.
 #pragma once
 
 #include <functional>
@@ -52,15 +53,19 @@ class AchievementSettings {
     [[nodiscard]] bool typing() const;
 
   private:
-    void askName();
-    void askPassword();
+    using Kind = RetroAchievementsAccount::Login::Kind;
+
+    /// The card for the name, then the one for what `kind` signs in with.
+    void askName(Kind kind);
+    void askSecret(Kind kind);
     /// Closes the card that is up.
     void closeCard();
     [[nodiscard]] const gpu2d::ui::Screen* card() const;
 
     Parts parts_;
     std::string name_;
-    std::string password_;
+    /// The password or the key while its card is up.
+    std::string secret_;
     observe::Observable<RetroAchievementsAccount::Status> shown_;
 };
 

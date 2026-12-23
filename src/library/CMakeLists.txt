@@ -55,7 +55,7 @@ add_library(opensu_library STATIC
     duckstation_config.cpp
     xemu_config.cpp
     shadps4_config.cpp
-    shell_link.cpp game_folder.cpp flatpak_watch.cpp mac_bundle.cpp mac_app_entry.cpp pe_resources.cpp steam_items.cpp steam_achievements.cpp steam_facts.cpp steam_store_search.cpp
+    shell_link.cpp game_folder.cpp flatpak_watch.cpp mac_bundle.cpp mac_app_entry.cpp pe_resources.cpp steam_items.cpp steam_achievements.cpp retro_achievements.cpp steam_facts.cpp steam_store_search.cpp
     emulator_choice.cpp linked_play.cpp
     text_fold.cpp
     sections.cpp
@@ -126,7 +126,7 @@ target_link_libraries(opensu_library
         opensu::config
         opensu::net
         opensu::secrets
-    PRIVATE opensu::clock opensu::command opensu::fileio opensu::zip lucent::lucent OpenSSL::Crypto
+    PRIVATE opensu::rcheevos opensu::clock opensu::command opensu::fileio opensu::zip lucent::lucent OpenSSL::Crypto
         PkgConfig::SQLITE3
 )
 target_compile_features(opensu_library PUBLIC cxx_std_20)

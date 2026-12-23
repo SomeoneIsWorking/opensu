@@ -1,13 +1,10 @@
 #include "achievement_client.hpp"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <span>
 #include <utility>
 #include <vector>
-
-#include <rc_consoles.h>
 
 #include "achievements/achievement_file.hpp"
 #include "lucent/log.h"
@@ -21,29 +18,6 @@ constexpr std::chrono::milliseconds lastWait{3000};
 /// The one rcheevos adds to a list to warn of a client the server does not know, which matters to
 /// hardcore alone.
 constexpr std::uint32_t warningId = 101000001;
-
-struct SystemConsole {
-    std::string_view system;
-    std::uint32_t console;
-};
-
-constexpr std::array consoles{
-    SystemConsole{"nes", RC_CONSOLE_NINTENDO},
-    SystemConsole{"snes", RC_CONSOLE_SUPER_NINTENDO},
-    SystemConsole{"gb", RC_CONSOLE_GAMEBOY},
-    SystemConsole{"gbc", RC_CONSOLE_GAMEBOY_COLOR},
-    SystemConsole{"gba", RC_CONSOLE_GAMEBOY_ADVANCE},
-    SystemConsole{"n64", RC_CONSOLE_NINTENDO_64},
-    SystemConsole{"nds", RC_CONSOLE_NINTENDO_DS},
-    SystemConsole{"n3ds", RC_CONSOLE_NINTENDO_3DS},
-    SystemConsole{"gc", RC_CONSOLE_GAMECUBE},
-    SystemConsole{"wii", RC_CONSOLE_WII},
-    SystemConsole{"psx", RC_CONSOLE_PLAYSTATION},
-    SystemConsole{"ps2", RC_CONSOLE_PLAYSTATION_2},
-    SystemConsole{"psp", RC_CONSOLE_PSP},
-    SystemConsole{"dreamcast", RC_CONSOLE_DREAMCAST},
-    SystemConsole{"arcade", RC_CONSOLE_ARCADE},
-};
 
 std::string text(const char* from) {
     return from != nullptr ? from : "";
@@ -75,11 +49,6 @@ AchievementClient& ownerOf(const rc_client_t* client) {
 }
 
 } // namespace
-
-std::optional<std::uint32_t> achievementConsole(std::string_view system) {
-    const auto* const found = std::ranges::find(consoles, system, &SystemConsole::system);
-    return found == consoles.end() ? std::nullopt : std::optional{found->console};
-}
 
 AchievementClient::AchievementClient(const Account& account, Game game, const Service& service,
                                      Core& core, const CoreEnvironment& environment)

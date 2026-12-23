@@ -43,6 +43,8 @@ class AchievementBook {
 
     /// The achievements at `source`; an empty list when none are known.
     [[nodiscard]] const GameAchievements& of(const AchievementSource& source);
+    /// Looks at the files at the next `of`, however short ago the last look was.
+    void lookAgain();
 
   private:
     struct Entry {

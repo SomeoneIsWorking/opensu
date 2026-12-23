@@ -15,6 +15,7 @@
 #include <SDL3/SDL_scancode.h>
 
 #include "achievement_client.hpp"
+#include "achievements/achievement_console.hpp"
 #include "achievements/achievement_file.hpp"
 #include "arcade_cabinet.hpp"
 #include "audio_output.hpp"
@@ -154,7 +155,8 @@ std::unique_ptr<AchievementClient> openAchievements(const RunnerOptions& options
     if (!options.achievements || options.netplay) {
         return nullptr;
     }
-    const std::optional<std::uint32_t> console = achievementConsole(options.achievements->system);
+    const std::optional<std::uint32_t> console =
+        achievements::achievementConsole(options.achievements->system);
     if (!console) {
         return nullptr;
     }

@@ -61,4 +61,10 @@ const GameAchievements& AchievementBook::of(const AchievementSource& source) {
     return entry.achievements;
 }
 
+void AchievementBook::lookAgain() {
+    for (auto& [source, entry] : entries_) {
+        entry.checked = {};
+    }
+}
+
 } // namespace opensu::app
