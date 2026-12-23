@@ -81,8 +81,8 @@ runs.
 ## macOS (early, little tested)
 
 `OpenSU-<version>-macos-arm64.zip`: `openSU.app` for Apple silicon, macOS 14 or newer. It is signed
-ad hoc, not notarised, so the first start is right-click › Open. MoltenVK and librashader are inside
-the app. Wine is not offered on macOS; a store's Mac builds are installed and run.
+ad hoc, not notarised, so macOS blocks the first start: try to open it once, then choose System Settings › Privacy &
+Security › Open Anyway. MoltenVK and librashader are inside the app. Wine is not offered on macOS; a store's Mac builds are installed and run.
 
 ## Android
 
