@@ -1,7 +1,6 @@
 """The shared native prefix and openSU's libraries per ABI: libmain.so,
 libopensu-retro.so and librashader.so."""
 
-import os
 from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
@@ -30,7 +29,7 @@ def ensure_prefix(layout: config.Layout, port: ModuleType, abi: str) -> object:
     except SystemExit as missing:
         print(f"building the {abi} prefix: {missing}", flush=True)
         port.build_native_dependencies(
-            port.native_dependency_request_for_profile(profile, layout.ndk), os.cpu_count() or 4
+            port.native_dependency_request_for_profile(profile, layout.ndk), DEFAULT_JOBS
         )
         port.validate_native_dependency_prefix(profile)
     return profile

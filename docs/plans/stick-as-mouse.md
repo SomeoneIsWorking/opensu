@@ -62,3 +62,6 @@ real setup windows and small fixed-size games before anything relies on them:
 
 Seen 2026-12-22 on Fedora (0.7.2-465): Flashback's configuration window is recognised by its title and mouse mode
 turns on, at every start. Left: the stick moving the pointer and clicking Play, with a real pad.
+
+Seen 2026-12-23 on Fedora, in Hello Neighbor on a hidden run's stage: R1 mapped to Left click holds the X server's button 1
+over the game's window for as long as the pad button is held, press after press.

@@ -1,8 +1,8 @@
 """`uv run --frozen python -m tools.package.android build [--store S] [--build-dir D]`.
 
-Builds openSU for arm64-v8a, armeabi-v7a and x86_64 against the shared android-port prefix (built once when
-missing), stages the Gradle project, assembles and signs the release APK with the key in
-OPENSU_ANDROID_KEYSTORE (base64) or OPENSU_ANDROID_KEYSTORE_FILE, with
+Builds openSU for arm64-v8a, armeabi-v7a and x86_64 against the shared android-port prefix
+(built once when missing), stages the Gradle project, assembles and signs the release APK
+with the key in OPENSU_ANDROID_KEYSTORE (base64) or OPENSU_ANDROID_KEYSTORE_FILE, with
 OPENSU_ANDROID_KEYSTORE_PASSWORD, OPENSU_ANDROID_KEY_ALIAS and
 OPENSU_ANDROID_KEY_PASSWORD, checks it and writes D/out/OpenSU-<version>-android.apk and
 its .sha256 (D: build/android). `--debuggable` makes the same release-signed APK debuggable

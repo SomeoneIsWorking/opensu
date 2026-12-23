@@ -12,6 +12,7 @@ import argparse
 import subprocess
 
 from tools.check import process
+from tools.check.cmake import JOBS_VARIABLE
 from tools.checkout import REPO
 from tools.package.appimage import config, container, inner, smoke
 
@@ -43,7 +44,7 @@ def build(layout: config.Layout, version: str) -> None:
         ],
         layout,
         env,
-        passthrough=(config.SIGNING_KEY_ENV,),
+        passthrough=(config.SIGNING_KEY_ENV, JOBS_VARIABLE),
     )
 
 

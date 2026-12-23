@@ -6,7 +6,7 @@ symptom: Touching "CLICK ME or PRESS Q" in a Hello Neighbor mod moves the camera
 state_items: []
 tags: [input, touch, gamescope]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A touch on a button turns the camera when the game holds the mouse
@@ -27,3 +27,7 @@ that owns the click releases it.
 
 Left: two overlapping fingers and then a tap that clicks, in the running product. Also whether the mod's first
 screen takes a click at all: it was seen before the stuck button was known.
+
+2026-12-23: the game's own bindings (`Config/DefaultInput.ini`) give the left mouse button to `InputApply`, use the held
+item, which is L1 on a pad; picking up is E or R1. A mod that waits for the mouse button itself needs a button mapped to
+Left click, and that should be a spare one (a back button), so R1 keeps picking up.

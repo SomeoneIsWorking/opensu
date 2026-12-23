@@ -51,3 +51,10 @@ client; Steam reads them as empty. Proton 10 and Steam Input off stay, as the ch
 the Ally shows one linked pad, `event17`, with Steam running.
 
 Not shown: the game's title screen taking the pad on the Ally since then, and a second controller joining.
+
+## Checked on Fedora
+
+2026-12-23, openSU's own Wine, a hidden run with its own stage and one pad: the pad passes the title, picks an act and
+walks the player through Act 1. In one start of several the title took neither the pad nor the keyboard with that one
+pad connected. A click on the title, presses during the loading, presses as the title arrives, two idle minutes and the
+same order of inputs again did not bring it back, so its cause is not known; starting the game again cures it.
