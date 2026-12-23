@@ -7,14 +7,14 @@
 #include <system_error>
 #include <utility>
 
+#include "clock/local_time.hpp"
+
 namespace opensu::app {
 namespace {
 
 /// `openSU 2026-12-23 10-04-31`: the local time, in a name every file system takes.
 std::string nameAt(std::chrono::system_clock::time_point at) {
-    const std::time_t seconds = std::chrono::system_clock::to_time_t(at);
-    std::tm local{};
-    localtime_r(&seconds, &local);
+    const std::tm local = clock::localTime(std::chrono::system_clock::to_time_t(at));
     std::array<char, 64> text{};
     const std::size_t length = std::strftime(text.data(), text.size(), "%Y-%m-%d %H-%M-%S", &local);
     return std::string{text.data(), length};

@@ -62,5 +62,8 @@ pass.
 Brightness up and down, Screen off, Now playing, Game settings and Screenshot joined
 `input::Action`, on chords, keys and mapped buttons alike.
 
+A screenshot's name takes its time from `clock::localTime`; the first version's `localtime_r` does not exist on
+Windows and broke that build.
+
 Left: one picker with one list for chords and buttons, and the Guide menu's and Quick settings' own
 rows in it.

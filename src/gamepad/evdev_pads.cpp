@@ -1023,11 +1023,15 @@ void EvdevPads::joinJoyCons(Pad& half, std::vector<Event>& events) {
     const auto other = std::ranges::find_if(pads_, [side = half.joycon->side](const auto& pad) {
         return pad->joycon && !pad->partner && pad->joycon->side != side;
     });
-    if (other == pads_.end() || !(*other)->device) {
+    if (other == pads_.end()) {
+        return;
+    }
+    const std::optional<EvdevDevice>& found = (*other)->device;
+    if (!found) {
         return;
     }
     half.joycon->held = {};
-    const std::filesystem::path node = (*other)->device->node();
+    const std::filesystem::path node = found->node();
     drop(static_cast<std::size_t>(other - pads_.begin()), events);
     std::optional<EvdevDevice> device = EvdevDevice::openPad(node, own_);
     if (device) {
