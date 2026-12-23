@@ -21,7 +21,15 @@ few times and leaves the form open.
    the switch say **Back to the TV**, one press each. The same tap card is on the built-in screen again afterwards.
 4. The switch works in openSU's own session, which plan 115 does not cover yet.
 
-## Needs
+## What Gamescope gives
 
-- The touch of a screen that is off (issue 501).
-- Gamescope showing a picture on a second output, or switching its output, in the session.
+- It drives one screen at a time, so the built-in one cannot show a card while the TV shows the game. The tap (two taps,
+  against a hand on the glass) therefore moves the picture itself, with the card over it: **Stay here**, **Back to the
+  TV**. Unanswered for ten seconds, it goes back.
+- Its `GAMESCOPE_DISPLAY_FORCE_INTERNAL` atom moves the picture to the built-in screen and back while it runs.
+
+## Order
+
+1. Devices › Display and the quick menu switch the screen in openSU's own session through that atom. Useful without
+   any touch.
+2. The taps, once issue 501 says whether the panel reports a finger while it is off.
