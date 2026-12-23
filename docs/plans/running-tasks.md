@@ -1,7 +1,7 @@
 ---
 id: 310
 title: A task list of what openSU has running
-status: in-progress
+status: done
 created: 2026-12-15
 ---
 
@@ -36,3 +36,6 @@ what openSU itself runs: games, the browser when open, a plugin's background ser
   Services showed "helper" with Stop; Stop asked "Stop helper?" and, confirmed, the scope was gone
   from systemd and the page; X listed every process with Stop only on the user's own. Not yet
   shown on the Ally; Open for an app with a window and plugin services wait for those owners.
+
+Done 2026-12-23: every part shown on Fedora above. The Ally runs the same page; nothing in it is the
+machine's own.

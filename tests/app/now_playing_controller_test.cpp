@@ -77,6 +77,14 @@ void entriesSayWhereHowLongAndWho() {
     expect(entries[3].actions ==
                std::vector<NowPlayingAction>{NowPlayingAction::PlayHere, NowPlayingAction::Close},
            "the profile's own game there can be closed");
+    library::Game unlinked = paired("lan:desk:5", "Kirby", {});
+    unlinked.runningSince = now;
+    const std::vector<library::Game> streamed{unlinked};
+    const std::vector<app::NowPlayingEntry> unnamed = app::nowPlayingEntries(app::NowPlayingLook{
+        .here = {}, .games = streamed, .profile = "ana", .nameOf = nameOf, .now = now});
+    expect(unnamed.size() == 1 && unnamed[0].running == "Just started" &&
+               unnamed[0].players.empty(),
+           "one whose player the host cannot name still runs, with nobody claimed");
     const std::vector<app::NowPlayingEntry> none = app::nowPlayingEntries(app::NowPlayingLook{
         .here = {}, .games = {}, .profile = "ana", .nameOf = nameOf, .now = now});
     expect(none.empty(), "nothing running, no entries");

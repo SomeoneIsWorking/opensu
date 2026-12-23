@@ -91,7 +91,7 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
     game.hostId = host.id;
     game.hostName = host.name;
     game.playingAs = listed.playingAs;
-    if (!listed.playingAs.empty() && listed.since != 0) {
+    if (listed.since != 0) {
         game.runningSince =
             std::chrono::system_clock::time_point{std::chrono::seconds{listed.since}};
     }

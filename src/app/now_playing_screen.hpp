@@ -35,6 +35,8 @@ class NowPlayingScreen final : public gpu2d::ui::Screen {
     NowPlayingController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;
+    /// The first game has had the focus since the page opened.
+    bool gameFocused_{false};
 };
 
 /// The id of button `action` on the entry `key`.

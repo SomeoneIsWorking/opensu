@@ -1,7 +1,7 @@
 ---
 id: 308
 title: See what is running where, and resume, take over or close it
-status: in-progress
+status: done
 created: 2026-12-15
 ---
 
@@ -61,4 +61,7 @@ Ideas the user raised after the busy-host refusal (issue 357), not yet designed:
   playing badge while it ran; Guide › Now playing showed its cover, "Here · Just started" and
   "Played by Player 1" with Resume and Close; Resume brought the game back; Close asked first, and
   confirmed it closed the game and the badge went away. A paired openSU's entry, its close and the
-  tile's mark are covered by `now_playing_controller_test`; not yet shown on the Ally.
+  tile's mark are covered by `now_playing_controller_test`.
+
+- Shown 2026-12-23 between two paired hidden openSUs: the guest's Now playing lists the host's game
+  with Play here and Close, and Close ended it on both sides.

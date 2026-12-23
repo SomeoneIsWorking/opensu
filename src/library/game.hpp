@@ -474,9 +474,11 @@ void order(std::vector<Game>& games, bool installedFirst = true);
     return game.source == Source::Remote;
 }
 
-/// Whether `game` is another openSU's and runs there now: its listing names who plays it.
+/// Whether `game` is another openSU's and runs there now: its listing says since when, or names who
+/// plays it. A player whose profile is not linked with the host's is not named.
 [[nodiscard]] inline bool runsOnItsHost(const Game& game) noexcept {
-    return game.source == Source::Remote && !game.playingAs.empty();
+    return game.source == Source::Remote &&
+           (game.runningSince.has_value() || !game.playingAs.empty());
 }
 
 /// Whether `game` starts through the Steam client (`steam -applaunch`) rather than its own

@@ -114,7 +114,8 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
                               .cover = coverOf(game),
                               .where = "On " + game.hostName,
                               .running = runningText(game.runningSince, look.now),
-                              .players = playersText(game.playingAs, look),
+                              .players = game.playingAs.empty() ? std::string{}
+                                                                : playersText(game.playingAs, look),
                               .actions = {NowPlayingAction::PlayHere, NowPlayingAction::Close}};
         entries.push_back(std::move(entry));
     }

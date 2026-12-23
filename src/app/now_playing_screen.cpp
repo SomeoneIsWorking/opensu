@@ -109,6 +109,14 @@ std::unique_ptr<tk::Widget> NowPlayingScreen::build(const tk::Theme& theme) {
         }
         addEntry(list.rows(), theme, entry, controller_, images_);
     }
+    // The entries come a moment after the page.
+    const auto game = std::ranges::find_if(entries, [](const NowPlayingEntry& entry) {
+        return entry.section == TaskSection::Games && !entry.actions.empty();
+    });
+    if (!gameFocused_ && game != entries.end()) {
+        gameFocused_ = true;
+        view().focused = nowPlayingButtonId(game->key, 0);
+    }
     const bool every = controller_.everyProcess();
     // At the end of the buttons' column, so a press down from the last Stop reaches it.
     tk::Row& toggle = list.rows().add<tk::Row>();
