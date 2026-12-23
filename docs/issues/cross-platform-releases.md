@@ -1,10 +1,10 @@
 ---
 id: 26
 title: Windows, macOS and Android releases beside the Linux AppImage
-status: open
+status: resolved
 state_items: S042, S046, S047
 created: 2026-10-22
-updated: 2026-12-10
+updated: 2026-12-23
 ---
 
 # Windows, macOS and Android releases beside the Linux AppImage
@@ -615,3 +615,6 @@ Android install layout already looks. Shown on the AVD (x86_64): the shader pack
 Settings › Emulators, `crt › crt-1tap` set for NES, and the runner logging "librashader ABI 2 API
 5 loaded" and "shader preset …/crt/crt-1tap.slangp built" with the scanlines on the game's frame.
 The arm64 build is packaged but not run.
+
+2026-12-23: release v0.7.2 carries the Linux AppImage, the Windows setup, the macOS zip and the Android APK,
+built by CI and published on GitHub.

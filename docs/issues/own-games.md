@@ -1,10 +1,10 @@
 ---
 id: 38
 title: The player's own games: Add a game
-status: open
+status: resolved
 state_items: S045
 created: 2026-10-27
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # The player's own games: Add a game
@@ -118,3 +118,6 @@ grid with covers `r6-your-games.png`):
 - Imported entries are not identified; they keep the title Steam or Lutris gives and have no cover
   until Choose artwork.
 - Epic's `.egstore` metadata is not read (it holds no title).
+
+2026-12-23: shown on the player's setup as described above. SteamGridDB is connected there since (32) and
+covers own games; matching an imported entry is in its details page's More (Match a different game).

@@ -1,9 +1,9 @@
 ---
 id: 255
 title: Folders in the library, made by the player and automatic
-status: in-progress
+status: done
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-23
 ---
 
 # Folders in the library, made by the player and automatic
@@ -201,7 +201,6 @@ probe picks a row of a folder page. On a hidden run on this PC's library:
 - Library showed it under Favourites, "59 games", and opened it on Guacamelee!, Castle Crashers,
   Cuphead, Broforce and the rest.
 
-The manifest's tags wait on the manifest.
 
 ### How to check it
 
@@ -215,3 +214,6 @@ On a hidden run:
 6. Favourites holds the Steam favourites.
 7. `/library/add new-auto-folder`, then `/folder/pick folder-tag:3841`: Library shows Local Co-Op
    with the people icon and the co-op games in it.
+
+2026-12-23: every phase is built and shown. Tags from an own manifest have no manifest to come from, so they
+are not part of this plan.

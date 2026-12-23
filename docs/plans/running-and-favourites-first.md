@@ -1,9 +1,9 @@
 ---
 id: 309
 title: Every game list puts running games first, then favourites, then the rest
-status: in-progress
+status: done
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 # Every game list puts running games first, then favourites, then the rest
@@ -55,3 +55,5 @@ favourites, then the others.
   frames arriving meanwhile are counted as never drawn, none imported.
 - 2026-12-16: `RunningGames::paired` holds every paired openSU's game its listing names players for
   (`library::runsOnItsHost`), so a game running on a paired device leads every list here too.
+
+2026-12-23: built and shown, here (Progress above) and for paired devices' games.

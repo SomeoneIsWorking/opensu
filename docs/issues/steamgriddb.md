@@ -1,9 +1,9 @@
 ---
 id: 32
 title: SteamGridDB artwork, its API key got through the Steam login
-status: open
+status: resolved
 created: 2026-10-22
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # SteamGridDB artwork, its API key got through the Steam login
@@ -179,3 +179,6 @@ Not checked:
   bar, but did not focus anything in the page itself, and the left stick moved no cursor; Steam
   offers "Use joystick" there, not tried.
 - Normal mode against a desktop Steam with DevTools.
+
+2026-12-23: connected through fumarole's Steam sign-in within 3 s on Fedora, with nothing typed. Big Picture's
+own page is no longer the way in where fumarole is signed in, so what was not checked above stays a note.

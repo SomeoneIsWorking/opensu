@@ -3,7 +3,7 @@ id: 36
 title: Giveaways: free-to-keep games from the stores
 status: open
 created: 2026-10-27
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Giveaways: free-to-keep games from the stores
@@ -93,3 +93,7 @@ to keep` or the store's failure.
   discount parsers ran only on fixtures, and a live giveaway's section shape is from GOG's page
   bundle.
 - The new-offer toast was not seen live.
+
+2026-12-23: left is one thing only the player can do: press Claim on an offer in Library › Giveaways, which
+adds a game to a store account. Then the store page opens in the browser, or in Big Picture where openSU runs
+Steam, and the row reads Owned after the next library read.

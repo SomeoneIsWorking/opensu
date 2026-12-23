@@ -1,10 +1,10 @@
 ---
 id: 37
 title: GE-Proton is the default Wine runner, kept up to date by openSU
-status: open
+status: resolved
 state_items: S038
 created: 2026-10-27
-updated: 2026-12-07
+updated: 2026-12-23
 ---
 
 # GE-Proton is the default Wine runner, kept up to date by openSU
@@ -217,3 +217,7 @@ against a release URL answering HTTP 403 logged one `[wine:warn]` line, no toast
   presses Check now.
 - The Steam Linux Runtime is fetched by umu itself on the first Proton run, without progress in
   openSU; umu keeps it current on later runs.
+
+2026-12-23: shown on the player's setup as described above. openSU's own Wine build is now offered beside
+GE-Proton and applies the fixes itself, so what is under Open concerns only games kept on GE-Proton or a
+system Wine.
