@@ -241,13 +241,10 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         if (!helper_.installed() || !low || !high || !now || *low > *high) {
             return {};
         }
-        // The driver keeps one set of limits and ranges for the charger and one for the battery.
-        const bool sourceChanged = rangeKept_ != high;
-        rangeKept_ = high;
         const bool dropped = now == watts(spl / "default_value");
         const bool holds = *now == profileWatts(profile, *low, *high) &&
                            firstLineOf(acpi_ / "platform_profile") == platformProfile(profile);
-        return (sourceChanged || dropped) && !holds ? set(profile) : std::string{};
+        return sourceChanged(high) || (dropped && !holds) ? set(profile) : std::string{};
     }
 
     std::string hold(int limit) override {
@@ -262,8 +259,9 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             return "the firmware did not give the power limit's range";
         }
         const int wanted = std::clamp(limit, *low, *high);
-        const bool holds = watts(spl / "current_value") == wanted &&
+        const bool holds = !sourceChanged(high) && watts(spl / "current_value") == wanted &&
                            firstLineOf(acpi_ / "platform_profile") == "balanced";
+        rangeKept_ = high;
         return holds ? std::string{} : helper_.power("balanced", wanted);
     }
 
@@ -271,6 +269,14 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     [[nodiscard]] static std::optional<int> watts(const std::filesystem::path& file) {
         const std::optional<std::int64_t> number = numberIn(file);
         return number ? std::optional{static_cast<int>(*number)} : std::nullopt;
+    }
+
+    /// Whether the charger went in or out since the limits were last set, or openSU has not set
+    /// them yet. The driver keeps one set of limits for the charger and one for the battery, and
+    /// shows the other set at once without giving it to the firmware, so what it shows may not be
+    /// in force.
+    [[nodiscard]] bool sourceChanged(std::optional<int> highest) const {
+        return rangeKept_ != highest;
     }
 
     [[nodiscard]] std::vector<PowerLimit> limits() const {

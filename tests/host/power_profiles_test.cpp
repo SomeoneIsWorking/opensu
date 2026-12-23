@@ -120,6 +120,9 @@ class FakeHelper final : public opensu::host::RootHelper {
         powers.push_back(profile + " " + std::to_string(watts));
         return {};
     }
+    std::string remoteLogins(bool /*allowed*/) override {
+        return {};
+    }
 
     bool isInstalled{false};
     std::vector<std::string> powers;
@@ -206,14 +209,17 @@ void theFirmwaresLimitsGiveWayToThePick() {
     FakeHelper helper;
     helper.isInstalled = true;
     const auto profiles = opensu::host::withArmouryLimits(helper, sys, nullptr);
-    expect(profiles->keep("balanced").empty() && helper.powers.empty(),
+    expect(profiles->keep("balanced").empty() &&
+               helper.powers == std::vector<std::string>{"balanced 15"},
+           "the pick is set once at the start, whatever the driver shows");
+    expect(profiles->keep("balanced").empty() && helper.powers.size() == 1,
            "a pick in force is left alone");
     write(spl / "current_value", "18");
-    expect(profiles->keep("balanced").empty() && helper.powers.empty(),
+    expect(profiles->keep("balanced").empty() && helper.powers.size() == 1,
            "and so is a limit another program set");
     write(spl / "current_value", "30");
     expect(profiles->keep("balanced").empty() &&
-               helper.powers == std::vector<std::string>{"balanced 15"},
+               helper.powers == std::vector<std::string>{"balanced 15", "balanced 15"},
            "the firmware's default is replaced by the pick's limit");
     write(spl / "current_value", "15");
     write(spl / "max_value", "25");
@@ -224,6 +230,18 @@ void theFirmwaresLimitsGiveWayToThePick() {
     const std::size_t sets = helper.powers.size();
     expect(profiles->keep("balanced").empty() && helper.powers.size() == sets,
            "and it is set once");
+    write(spl / "current_value", "15");
+    write(spl / "max_value", "30");
+    write(spl / "default_value", "30");
+    expect(profiles->keep("balanced").empty() && helper.powers.size() == sets + 1 &&
+               helper.powers.back() == "balanced 15",
+           "back on the charger its limit is set again, though the driver already shows it");
+    write(spl / "max_value", "25");
+    write(spl / "default_value", "25");
+    write(spl / "current_value", "12");
+    expect(profiles->hold(12).empty() && helper.powers.size() == sets + 2 &&
+               helper.powers.back() == "balanced 12",
+           "and so is a held limit");
     write(spl / "current_value", "25");
     expect(profiles->keep("performance").empty() && helper.powers.back() == "performance 25",
            "another platform profile than the pick's is put right with it");
