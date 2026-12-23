@@ -1,7 +1,7 @@
 ---
 id: 72
 title: Invite code legibility: Z and 2, 9 and Y look alike
-status: open
+status: resolved
 created: 2026-11-12
 updated: 2026-12-23
 ---
@@ -59,4 +59,7 @@ option 3 only if the face still leaves a pair alike.
 Option 1: `ui::CodeBlock` draws the invite and reply codes in Atkinson Hyperlegible Mono Bold (OFL,
 `assets/`), four groups a line, through the shell's `codeText()`. Rendered side by side it tells Z
 from 2, 9 from Y and 0 from O; B612 Mono was passed over because its 0 has no slash. `code_block`
-covers the grouping. The reply typed into the field is still in the theme's face.
+covers the grouping.
+While a reply is typed, the card turns to it: "Your friend's reply code", the letters so far in the
+code face, four to a group, to check against what the friend sent; Copy code and List publicly come
+back with the invite when the field is cleared (`OnlinePlay::shown`). Shown in a hidden run.

@@ -48,6 +48,8 @@ class OnlinePlay {
         std::string code;
         /// Whether the host may paste a reply.
         bool replyField{false};
+        /// The code is the reply being typed, to check against what the friend sent.
+        bool readsBack{false};
         /// The meeting is over: Close, not Cancel.
         bool over{false};
         /// The host may list this game publicly now.
@@ -98,6 +100,8 @@ class OnlinePlay {
     }
     void editReply(std::string text) {
         replyDraft_ = std::move(text);
+        // What was wrong was wrong with the code before.
+        replyProblem_.clear();
     }
     /// The player's reply field is done.
     void submitReply();

@@ -35,6 +35,8 @@ std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
     }
     if (!page.code.empty()) {
         card.add<ui::CodeBlock>(codeText_, lucent::p2p::spaced(page.code));
+    }
+    if (!page.code.empty() && !page.readsBack) {
         card.add<tk::Button>(
             copyId, "Copy code",
             [this] {
@@ -65,7 +67,7 @@ std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
         online_.close();
     });
     // A code that just appeared takes the focus, so A copies it and never cancels.
-    if (page.code != codeSeen_) {
+    if (!page.readsBack && page.code != codeSeen_) {
         codeSeen_ = page.code;
         if (!page.code.empty() && view().editing != fieldId) {
             view().focused = copyId;

@@ -1,6 +1,7 @@
 #include "online_play.hpp"
 
 #include <array>
+#include <cctype>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -39,6 +40,14 @@ constexpr std::string_view seenByAnyone =
     "Anyone who finds your game in the list and asks for a seat gets your code and sees your "
     "public IP address, which shows roughly where you are. The list shows only the name you type. "
     "The first person to ask gets the code, and the game leaves the list then or when you cancel.";
+
+std::string unspaced(std::string text) {
+    std::erase_if(text, [](char letter) {
+        return std::isspace(static_cast<unsigned char>(letter)) != 0;
+    });
+    return text;
+}
+
 std::string stepName(online::Meeting::Step step) {
     using Step = online::Meeting::Step;
     switch (step) {
@@ -545,6 +554,13 @@ OnlinePlay::Page OnlinePlay::shown() const {
         page.note = online::Meeting::sentenceOf(view_.failure, view_.refusal);
         page.over = true;
         break;
+    }
+    if (std::string typed = unspaced(replyDraft_); page.replyField && !typed.empty()) {
+        page.title = "Your friend's reply code";
+        page.code = std::move(typed);
+        page.note = "Check it against the code your friend sent.";
+        page.readsBack = true;
+        page.listable = false;
     }
     if (!replyProblem_.empty() && page.replyField) {
         page.note = replyProblem_;
