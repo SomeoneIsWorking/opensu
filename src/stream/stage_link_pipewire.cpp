@@ -207,9 +207,11 @@ class PipeWireStageLink final : public StageLink {
     }
 
     void openStream(const std::string& serial) {
-        pw_properties* props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY,
-                                                 "Capture", PW_KEY_MEDIA_ROLE, "Screen",
-                                                 PW_KEY_TARGET_OBJECT, serial.c_str(), nullptr);
+        // Without these WirePlumber links any other Gamescope's screen when it misses this one.
+        pw_properties* props = pw_properties_new(
+            PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE,
+            "Screen", PW_KEY_TARGET_OBJECT, serial.c_str(), "node.dont-fallback", "true",
+            "node.dont-move", "true", "node.linger", "true", nullptr);
         stream_ = pw_stream_new(session_.core(), OPENSU_DISPLAY_NAME " stage", props);
         if (stream_ == nullptr) {
             throw std::runtime_error{"cannot make a PipeWire stream"};
