@@ -152,6 +152,11 @@ inline constexpr std::string_view runnerSavesId = "built-in";
 [[nodiscard]] std::filesystem::path runnerResumeFile(const std::filesystem::path& runnerSaves,
                                                      std::string_view profile, const Game& game);
 
+/// Where the built-in runner keeps ROM `game`'s achievements for `profile`, beside its saves.
+[[nodiscard]] std::filesystem::path runnerAchievementsFile(const std::filesystem::path& runnerSaves,
+                                                           std::string_view profile,
+                                                           const Game& game);
+
 /// Whether `saves` can be copied between: one holds files and another can take them.
 [[nodiscard]] bool copyable(const std::vector<EmulatorSaves>& saves);
 

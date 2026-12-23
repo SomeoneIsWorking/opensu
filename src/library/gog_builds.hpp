@@ -20,6 +20,8 @@ namespace opensu::library::gog {
 /// The build gogdl downloads from a content-system builds answer: the first on no branch, else the
 /// first. Nothing when there is none. Throws std::runtime_error for an answer of another shape.
 [[nodiscard]] std::optional<std::string> offeredWindowsBuild(std::string_view body);
+/// Where that build's manifest is.
+[[nodiscard]] std::optional<std::string> offeredWindowsManifest(std::string_view body);
 
 /// The version of the Linux installer gogdl downloads from a product answer with its downloads:
 /// the only Linux installer, else the English one. Nothing when there is none or it has no version.

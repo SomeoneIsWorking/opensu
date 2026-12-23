@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "fileio/frame_record.hpp"
 
@@ -54,6 +55,10 @@ class ControlCommands {
     [[nodiscard]] bool quitting() const noexcept {
         return quitting_;
     }
+    /// Whether a command took the game to another moment since the last call.
+    [[nodiscard]] bool takeMoved() noexcept {
+        return std::exchange(moved_, false);
+    }
     [[nodiscard]] bool held() const noexcept {
         return held_;
     }
@@ -72,6 +77,7 @@ class ControlCommands {
     std::unique_ptr<fileio::FrameRecord> record_;
     bool suspended_{false};
     bool held_{false};
+    bool moved_{false};
     bool quitting_{false};
 };
 

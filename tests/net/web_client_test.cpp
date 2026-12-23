@@ -176,6 +176,8 @@ int main() try {
            "an allowed redirect is followed");
     expect(asked == server.base() + "/hop " + server.base() + "/end ", "each hop is asked about");
 
+    const auto unguarded = web.request(never, server.base() + "/hop", {}, {.maxBody = 1024});
+    expect(unguarded.ok(), "a guard without a refusal follows a redirect within its scheme");
     const net::WebClient::Guard closed{.maxBody = 1024, .refusal = [](const std::string& url) {
                                            return url.ends_with("/end") ? "no" : std::string{};
                                        }};

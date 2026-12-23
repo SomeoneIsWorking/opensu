@@ -64,6 +64,7 @@ bool CoreEnvironment::answerWithoutData(unsigned command) {
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
     case RETRO_ENVIRONMENT_GET_SAVESTATE_CONTEXT:
@@ -159,6 +160,15 @@ bool CoreEnvironment::answer(unsigned command, void* data) {
             ++controllerPorts_;
         }
         return true;
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS: {
+        const auto& map = *static_cast<const retro_memory_map*>(data);
+        memory_.assign(map.descriptors, map.descriptors + map.num_descriptors);
+        for (retro_memory_descriptor& part : memory_) {
+            // The name is only the core's to read, and only during this call.
+            part.addrspace = nullptr;
+        }
+        return true;
+    }
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:
         *static_cast<bool*>(data) = true;
         return true;
@@ -241,6 +251,13 @@ bool CoreEnvironment::answer(unsigned command, void* data) {
     default:
         return refuse(command);
     }
+}
+
+std::optional<retro_memory_map> CoreEnvironment::memoryMap() const noexcept {
+    if (memory_.empty()) {
+        return std::nullopt;
+    }
+    return retro_memory_map{memory_.data(), static_cast<unsigned>(memory_.size())};
 }
 
 bool CoreEnvironment::canRollBack() const noexcept {

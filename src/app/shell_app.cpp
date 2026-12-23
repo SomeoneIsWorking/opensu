@@ -118,6 +118,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(wineRunners_.observed());
     settingsScreen_.follow(wineSettings_.found());
     settingsScreen_.follow(artworkSettings_.status());
+    settingsScreen_.follow(achievementSettings_.status());
     settingsScreen_.follow(steamLibrarySettings_.listed());
     if (wifi_) {
         settingsScreen_.follow(wifi_->observed());
@@ -1699,6 +1700,13 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     }
     std::vector<std::string> environment = std::move(held.environment);
     environment.push_back(std::move(control));
+    if (builtIn != nullptr) {
+        if (const std::optional<RetroAchievementsAccount::Login> login =
+                retroAchievements_.login()) {
+            environment.push_back("OPENSU_ACHIEVEMENTS_USER=" + login->user);
+            environment.push_back("OPENSU_ACHIEVEMENTS_TOKEN=" + login->token);
+        }
+    }
     environment.insert(environment.end(), wine.environment.begin(), wine.environment.end());
     environment.insert(environment.end(), started.launch.environment.begin(),
                        started.launch.environment.end());
@@ -1847,6 +1855,22 @@ std::vector<std::filesystem::path> ShellApp::achievementFolders() const {
     return folders;
 }
 
+std::optional<AchievementSource> ShellApp::achievementsOf(const library::Game& game,
+                                                          std::chrono::minutes age) {
+    if (StoreAchievements::serves(game)) {
+        storeAchievements_.ask(game, age);
+        return AchievementSource{.file = storeAchievements_.fileOf(game)};
+    }
+    if (const std::optional<std::uint32_t> app = library::steamAppOf(game)) {
+        return AchievementSource{.app = *app};
+    }
+    if (game.source != library::Source::Rom || game.file.empty()) {
+        return std::nullopt;
+    }
+    return AchievementSource{.file = library::saves::runnerAchievementsFile(
+                                 profiles_.runnerSaves(), profiles_.book().active().id, game)};
+}
+
 const library::Game* ShellApp::gameInFront() const {
     if (!shell_.inGame() || remotePlay_.streaming()) {
         return nullptr;
@@ -1917,7 +1941,8 @@ const library::Game& ShellApp::gamePlaying() const {
 }
 
 bool ShellApp::menusBlocked() {
-    return panels_.active() || paths_.active() || artworkSettings_.typing() || mappings_.active() ||
+    return panels_.active() || paths_.active() || artworkSettings_.typing() ||
+           achievementSettings_.typing() || mappings_.active() ||
            (sessionInstall_ && sessionInstall_->active()) ||
            (rootHelperInstall_ && rootHelperInstall_->active()) ||
            (polkitPrompt_ && polkitPrompt_->asking()) || shortcutEditor_.capturing() ||
@@ -3106,6 +3131,9 @@ void ShellApp::serviceRequests() {
         netplayRun_.ended(*ended);
         onlinePlay_.ended();
         saveSharing_.ended(*ended, playingAs_);
+        if (StoreAchievements::serves(*ended)) {
+            storeAchievements_.ask(*ended, std::chrono::minutes{0});
+        }
     }
     if (padOwner_.held() && !launching) {
         padOwner_.release();
@@ -3120,11 +3148,12 @@ void ShellApp::serviceRequests() {
     playWait_.service();
     workshopService_.service();
     workshopLaunch_.service();
-    achievementWatch_.service(launches_.running() ? library::steamAppOf(launches_.front())
-                                                  : std::nullopt,
-                              std::chrono::duration_cast<std::chrono::seconds>(
-                                  std::chrono::system_clock::now().time_since_epoch())
-                                  .count());
+    achievementWatch_.service(
+        launches_.running() ? achievementsOf(launches_.front(), StoreAchievements::whilePlayed)
+                            : std::nullopt,
+        std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch())
+            .count());
     // Here, not in the wait's hook: a guest's launch starts the wait under the host's lock.
     if (std::optional<std::string> line = playWait_.newLine()) {
         remotePlay_.hostStage(std::move(*line));

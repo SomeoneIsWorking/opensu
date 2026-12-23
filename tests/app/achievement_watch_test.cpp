@@ -20,6 +20,7 @@ namespace {
 
 namespace fs = std::filesystem;
 using opensu::app::AchievementBook;
+using opensu::app::AchievementSource;
 using opensu::app::AchievementWatch;
 using opensu::ui::Unlock;
 
@@ -105,20 +106,20 @@ int main() try {
                                     return coming;
                                 }}};
     watch.service({}, started - 10);
-    watch.service(5, started);
+    watch.service(AchievementSource{.app = 5}, started);
     expect(shown.empty(), "what was unlocked before the game started is not told");
 
     values(folder, 0b111, {started - 50, started - 20, started + 30});
-    watch.service(5, started + 31);
+    watch.service(AchievementSource{.app = 5}, started + 31);
     expect(shown.empty(), "one waits for its picture");
     coming = false;
-    watch.service(5, started + 32);
-    watch.service(5, started + 33);
+    watch.service(AchievementSource{.app = 5}, started + 32);
+    watch.service(AchievementSource{.app = 5}, started + 33);
     expect(shown == std::vector{Unlock{.title = "Now", .text = {}, .picture = "here.jpg"}},
            "the one unlocked now is told once, the one from elsewhere is not");
 
     watch.service({}, started + 40);
-    watch.service(5, started + 50);
+    watch.service(AchievementSource{.app = 5}, started + 50);
     expect(shown.size() == 1, "nor again at the next start");
     std::puts("achievement_watch: ok");
     return 0;

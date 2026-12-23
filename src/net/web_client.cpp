@@ -234,6 +234,16 @@ WebClient::BodyFacts factsOf(CURL* curl) {
                                 static_cast<std::int64_t>(length)};
 }
 
+/// `refusal`, or for none one that keeps to the scheme of `url`.
+WebClient::Refusal orOwnScheme(const WebClient::Refusal& refusal, const std::string& url) {
+    if (refusal) {
+        return refusal;
+    }
+    return [scheme = url.substr(0, url.find(':') + 1)](const std::string& next) {
+        return next.starts_with(scheme) ? std::string{} : next + " leaves " + scheme;
+    };
+}
+
 } // namespace
 
 std::string originOf(std::string_view url) {
@@ -356,9 +366,10 @@ Result<WebClient::Answer> WebClient::request(const std::stop_token& stop, const 
         list = curl_slist_append(list, header.c_str());
     }
     const std::unique_ptr<curl_slist, HeaderListDeleter> owned{list};
+    const Refusal allowed = orOwnScheme(guard.refusal, url);
     std::string next = url;
     for (long hop = 0; hop <= redirectLimit; ++hop) {
-        if (std::string refused = guard.refusal(next); !refused.empty()) {
+        if (std::string refused = allowed(next); !refused.empty()) {
             return Failure{std::move(refused)};
         }
         const Easy handle = newEasy(trust_);
@@ -433,9 +444,10 @@ Result<WebClient::Answer> WebClient::request(const std::stop_token& stop, const 
 
 Result<WebClient::BodyFacts> WebClient::head(const std::stop_token& stop, const std::string& url,
                                              const Refusal& refusal) const {
+    const Refusal allowed = orOwnScheme(refusal, url);
     std::string next = url;
     for (long hop = 0; hop <= redirectLimit; ++hop) {
-        if (std::string refused = refusal(next); !refused.empty()) {
+        if (std::string refused = allowed(next); !refused.empty()) {
             return Failure{std::move(refused)};
         }
         const Easy handle = newEasy(trust_);
@@ -478,11 +490,7 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
                                                  const std::filesystem::path& file,
                                                  const Progress& progress,
                                                  const Refusal& refusal) const {
-    const std::string scheme = url.substr(0, url.find(':') + 1);
-    const Refusal sameScheme = [&scheme](const std::string& next) {
-        return next.starts_with(scheme) ? std::string{} : next + " leaves " + scheme;
-    };
-    const Refusal& allowed = refusal ? refusal : sameScheme;
+    const Refusal allowed = orOwnScheme(refusal, url);
     std::string next = url;
     std::uint64_t kept = 0;
     std::string validator;

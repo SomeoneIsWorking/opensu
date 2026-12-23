@@ -4,21 +4,21 @@
 
 namespace opensu::app {
 
-using library::Achievement;
+using achievements::Achievement;
 
 AchievementWatch::AchievementWatch(AchievementBook& book, Hooks hooks)
     : book_{book}, hooks_{std::move(hooks)} {
 }
 
-void AchievementWatch::start(std::optional<std::uint32_t> playing, std::int64_t now) {
-    playing_ = playing;
+void AchievementWatch::start(std::optional<AchievementSource> playing, std::int64_t now) {
+    playing_ = std::move(playing);
     started_ = now;
     known_.clear();
     waiting_.clear();
-    if (!playing) {
+    if (!playing_) {
         return;
     }
-    const GameAchievements& achievements = book_.of(*playing);
+    const GameAchievements& achievements = book_.of(*playing_);
     reading_ = achievements.reading;
     for (const Achievement& one : achievements.list) {
         if (one.unlocked) {
@@ -27,9 +27,9 @@ void AchievementWatch::start(std::optional<std::uint32_t> playing, std::int64_t 
     }
 }
 
-void AchievementWatch::service(std::optional<std::uint32_t> playing, std::int64_t now) {
+void AchievementWatch::service(std::optional<AchievementSource> playing, std::int64_t now) {
     if (playing != playing_) {
-        start(playing, now);
+        start(std::move(playing), now);
     }
     if (!playing_) {
         return;

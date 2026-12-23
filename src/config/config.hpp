@@ -259,6 +259,14 @@ struct Config {
     /// Where `opensu-retro` announces its control port or its load failure, from
     /// OPENSU_RETRO_CONTROL, which the shell sets for each launch; empty when unset.
     std::filesystem::path retroControl;
+    /// The player's RetroAchievements account for a launch of `opensu-retro`, from
+    /// OPENSU_ACHIEVEMENTS_USER and OPENSU_ACHIEVEMENTS_TOKEN, which the shell sets; empty when
+    /// unset.
+    std::string achievementsUser;
+    std::string achievementsToken;
+    /// Another server in place of RetroAchievements' own (OPENSU_ACHIEVEMENTS_SERVER), for tests;
+    /// empty for its own.
+    std::string achievementsServer;
 
     /// The directories searched for a launch's program: PATH, then the user's `~/.local/bin` (and
     /// Homebrew's on macOS) when PATH lacks them, as a desktop-started app's PATH does.

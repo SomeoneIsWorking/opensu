@@ -238,6 +238,9 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     if (emulators_.playsCores()) {
         pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
     }
+    if (emulators_.playsCores()) {
+        pages.push_back(ui::withIcon(achievements_.page(), ui::Icon::FolderTrophy));
+    }
     pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
     pages.push_back(ui::withIcon(saves_.page(), ui::Icon::Floppy));
     pages.push_back(ui::withIcon(aboutPage(), ui::Icon::Info));
@@ -605,6 +608,7 @@ void SettingsController::refresh() {
 void SettingsController::service() {
     steamLibraries_.service();
     artwork_.service();
+    achievements_.service();
     const auto* shown = dynamic_cast<const SettingsScreen*>(navigator_.top());
     const auto now = std::chrono::steady_clock::now();
     if (shown != nullptr && shown->categoryId() == performanceId &&
@@ -792,6 +796,11 @@ void SettingsController::run(const std::string& id, int step) {
     }
     if (IntegrationSettings::owns(id)) {
         integrations_.run(id, step);
+        refresh();
+        return;
+    }
+    if (AchievementSettings::owns(id)) {
+        achievements_.run(id, step);
         refresh();
         return;
     }

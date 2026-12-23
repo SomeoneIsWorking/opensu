@@ -22,6 +22,7 @@
 #include "gpu2d/ui/navigator.hpp"
 #include "gpu2d/ui/screen.hpp"
 
+#include "achievement_settings.hpp"
 #include "artwork_settings.hpp"
 #include "audio/sdl_sound_player.hpp"
 #include "config/config.hpp"
@@ -130,6 +131,7 @@ class SettingsController final : public ui::RowActions {
         WineSettings& wine;
         IntegrationSettings& integrations;
         ArtworkSettings& artwork;
+        AchievementSettings& achievements;
         InterfaceSoundSettings& interfaceSounds;
         InterfaceThemeSettings& interfaceThemes;
         LanSettings& lan;
@@ -162,12 +164,12 @@ class SettingsController final : public ui::RowActions {
           steamLibraries_{services.steamLibraries}, plugins_{services.plugins},
           shortcutPages_{services.shortcutPages}, mappings_{services.mappings},
           wine_{services.wine}, integrations_{services.integrations}, artwork_{services.artwork},
-          interfaceSounds_{services.interfaceSounds}, interfaceThemes_{services.interfaceThemes},
-          lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
-          lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
-          shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, system_{services.system},
-          quick_{services.quick}, inForce_{services.inForce}, images_{services.images},
-          sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
+          achievements_{services.achievements}, interfaceSounds_{services.interfaceSounds},
+          interfaceThemes_{services.interfaceThemes}, lan_{services.lan}, online_{services.online},
+          lanRoms_{services.lanRoms}, lanProfiles_{services.lanProfiles}, saves_{services.saves},
+          profiles_{services.profiles}, shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes},
+          system_{services.system}, quick_{services.quick}, inForce_{services.inForce},
+          images_{services.images}, sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
           hooks_{std::move(hooks)} {
     }
 
@@ -306,6 +308,7 @@ class SettingsController final : public ui::RowActions {
     WineSettings& wine_;
     IntegrationSettings& integrations_;
     ArtworkSettings& artwork_;
+    AchievementSettings& achievements_;
     InterfaceSoundSettings& interfaceSounds_;
     InterfaceThemeSettings& interfaceThemes_;
     LanSettings& lan_;

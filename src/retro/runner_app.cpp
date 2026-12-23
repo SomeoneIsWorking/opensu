@@ -14,6 +14,8 @@
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_scancode.h>
 
+#include "achievement_client.hpp"
+#include "achievements/achievement_file.hpp"
 #include "arcade_cabinet.hpp"
 #include "audio_output.hpp"
 #include "audio_sink.hpp"
@@ -143,6 +145,26 @@ void holdControlPad(Joypad& joypad, const ControlInput& held) {
     lucent::debug("retro", "control pad holds {} buttons, left stick {},{}, right stick {},{}",
                   held.buttons.size(), held.sticks.leftX, held.sticks.leftY, held.sticks.rightX,
                   held.sticks.rightY);
+}
+
+/// The game's achievements when the player has an account and RetroAchievements has the console. A
+/// session with others has none: a frame guessed and run again would count.
+std::unique_ptr<AchievementClient> openAchievements(const RunnerOptions& options, Core& core,
+                                                    const CoreEnvironment& environment) {
+    if (!options.achievements || options.netplay) {
+        return nullptr;
+    }
+    const std::optional<std::uint32_t> console = achievementConsole(options.achievements->system);
+    if (!console) {
+        return nullptr;
+    }
+    return std::make_unique<AchievementClient>(
+        options.achievements->account,
+        AchievementClient::Game{.console = *console,
+                                .rom = options.rom,
+                                .file =
+                                    achievements::romAchievementsFile(options.saves, options.rom)},
+        options.achievements->service, core, environment);
 }
 
 /// The control channel when the shell asked for one and it listens; none otherwise.
@@ -302,6 +324,9 @@ RunnerExit RunnerApp::run() {
     if (netplay) {
         netplay->attach(*core, environment);
     }
+    // After the resume state, so the moment it goes on from is the first one watched.
+    std::unique_ptr<AchievementClient> achievements =
+        openAchievements(options_, *core, environment);
     const std::unique_ptr<AudioOutput> audio = openAudio(sink, options_.silent);
     const std::unique_ptr<gamepad::PadSource> pads =
         options_.silent || options_.embedded ? nullptr : openPads();
@@ -472,6 +497,9 @@ RunnerExit RunnerApp::run() {
             if (commands.quitting()) {
                 break;
             }
+            if (commands.takeMoved() && achievements) {
+                achievements->moved();
+            }
         }
         if (waiting || commands.suspended()) {
             next = Clock::now() + interval;
@@ -504,6 +532,11 @@ RunnerExit RunnerApp::run() {
             if (netplay) {
                 netplay->ran(*core);
             }
+            if (achievements) {
+                achievements->ran();
+            }
+        } else if (achievements) {
+            achievements->held();
         }
         if (control) {
             control->publish(frame, state.exists());
@@ -683,6 +716,7 @@ RunnerExit RunnerApp::run() {
             exit = RunnerExit::PresenterFailed;
         }
     }
+    achievements.reset();
     // A GPU core's context goes before its game, and the device after both.
     hardware.detach();
     core->unloadGame();

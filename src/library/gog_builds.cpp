@@ -25,9 +25,8 @@ std::optional<std::string> text(const json& object, std::string_view key) {
     return value->get<std::string>();
 }
 
-} // namespace
-
-std::optional<std::string> offeredWindowsBuild(std::string_view body) {
+/// The text at `key` of the build gogdl downloads from a content-system builds answer.
+std::optional<std::string> ofWindowsBuild(std::string_view body, std::string_view key) {
     const json document = parsed(body, "builds");
     const json::const_iterator items = document.find("items");
     if (items == document.end() || !items->is_array()) {
@@ -47,7 +46,17 @@ std::optional<std::string> offeredWindowsBuild(std::string_view body) {
             break;
         }
     }
-    return chosen != nullptr ? text(*chosen, "build_id") : std::nullopt;
+    return chosen != nullptr ? text(*chosen, key) : std::nullopt;
+}
+
+} // namespace
+
+std::optional<std::string> offeredWindowsBuild(std::string_view body) {
+    return ofWindowsBuild(body, "build_id");
+}
+
+std::optional<std::string> offeredWindowsManifest(std::string_view body) {
+    return ofWindowsBuild(body, "link");
 }
 
 std::optional<std::string> offeredLinuxVersion(std::string_view body) {

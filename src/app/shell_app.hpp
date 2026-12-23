@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "achievement_book.hpp"
+#include "achievement_settings.hpp"
 #include "achievement_watch.hpp"
 #include "achievements_controller.hpp"
 #include "app_entry_controller.hpp"
@@ -158,6 +159,7 @@
 #include "remote_touch.hpp"
 #include "retro/resume_file.hpp"
 #include "retro_session.hpp"
+#include "retroachievements_account.hpp"
 #include "root_helper_words.hpp"
 #include "root_install_controller.hpp"
 #include "runner_relay.hpp"
@@ -184,6 +186,7 @@
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
+#include "store_achievements.hpp"
 #include "together_questions.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
@@ -589,6 +592,10 @@ class ShellApp final {
     [[nodiscard]] const library::Game* gameInFront() const;
     /// Where the achievement files are: each Steam install's, then fumarole's.
     [[nodiscard]] std::vector<std::filesystem::path> achievementFolders() const;
+    /// Where `game`'s achievements are read; nothing for a game no one lists any for. A store asked
+    /// for them is asked again once its answer is older than `age`.
+    [[nodiscard]] std::optional<AchievementSource> achievementsOf(const library::Game& game,
+                                                                  std::chrono::minutes age);
     /// The pads play with the mapping of the game in front, once it changes while games run.
     void padsFollowFront();
     /// The game the player plays while one runs: the remote one while streaming, else the one
@@ -2136,6 +2143,18 @@ class ShellApp final {
                                [this] {
                                    requestArtwork();
                                }}};
+    /// The player's RetroAchievements account and Settings › Achievements.
+    RetroAchievementsAccount retroAchievements_{
+        secrets::SecretStore{environment_.configDir / secrets::secretsFolder, environment_.keyring},
+        environment_.achievementsServer};
+    AchievementSettings achievementSettings_{
+        AchievementSettings::Parts{.account = retroAchievements_,
+                                   .navigator = shell_.screens().navigator(),
+                                   .keyboard = keyboardPad_,
+                                   .sounds = sounds_,
+                                   .say = [this](const std::string& text, bool isError) {
+                                       shell_.setToast(text, isError);
+                                   }}};
     /// Settings › Appearance › Interface theme, and the theme in force.
     InterfaceThemeSettings interfaceThemeSettings_{
         preferences_, environment_.assetsDir / "interface-themes",
@@ -2163,6 +2182,7 @@ class ShellApp final {
                                      wineSettings_,
                                      integrationSettings_,
                                      artworkSettings_,
+                                     achievementSettings_,
                                      interfaceSoundSettings_,
                                      interfaceThemeSettings_,
                                      lanSettings_,
@@ -2918,8 +2938,13 @@ class ShellApp final {
                 emulatorDownloads_.cancel(id);
             },
     }};
-    /// The achievements of the Steam games, from the files Steam and fumarole keep: a game's page
-    /// of them, and those the game in front unlocks shown over it. Main loop only.
+    /// GOG's and Epic's, asked of the stores. Main loop only.
+    StoreAchievements storeAchievements_{
+        StoreAchievements::Setup{.folder = environment_.dataDir / "achievements",
+                                 .dataDir = environment_.dataDir,
+                                 .epic = {.legendaryConfig = environment_.legendaryConfigDir}}};
+    /// The games' achievements, from the files Steam, fumarole, the runner and those keep: a
+    /// game's page of them, and those the game in front unlocks shown over it. Main loop only.
     AchievementBook achievementBook_{achievementFolders()};
     artwork::WebPictures achievementPictures_{environment_.cacheDir / "artwork" / "achievements"};
     AchievementsController achievements_{
@@ -2928,7 +2953,10 @@ class ShellApp final {
                                       .images = shell_.screens().images(),
                                       .sounds = sounds_,
                                       .book = achievementBook_,
-                                      .pictures = achievementPictures_}};
+                                      .pictures = achievementPictures_,
+                                      .sourceOf = [this](const library::Game& game) {
+                                          return achievementsOf(game, StoreAchievements::forPage);
+                                      }}};
     AchievementWatch achievementWatch_{
         achievementBook_,
         AchievementWatch::Hooks{.show =

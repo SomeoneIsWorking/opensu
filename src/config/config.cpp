@@ -317,6 +317,9 @@ Config read() {
     value.desktopRequest = value.runtimeDir / "desktop";
     value.gameOutputDir = value.runtimeDir / "games";
     value.retroControl = std::filesystem::path{env("OPENSU_RETRO_CONTROL")};
+    value.achievementsUser = std::string{env("OPENSU_ACHIEVEMENTS_USER")};
+    value.achievementsToken = std::string{env("OPENSU_ACHIEVEMENTS_TOKEN")};
+    value.achievementsServer = std::string{env("OPENSU_ACHIEVEMENTS_SERVER")};
     value.executablePath = splitPaths(env("PATH"));
     std::vector<std::filesystem::path> userBins{value.home / ".local/bin"};
 #ifdef __APPLE__

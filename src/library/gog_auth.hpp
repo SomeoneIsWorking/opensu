@@ -23,6 +23,14 @@ struct Endpoints {
     std::string content{"https://content-system.gog.com"};
     /// Products and their installers (gogdl's GOG_API).
     std::string api{"https://api.gog.com"};
+    /// Achievements.
+    std::string gameplay{"https://gameplay.gog.com"};
+};
+
+/// The client a game is on GOG's servers.
+struct GameClient {
+    std::string id;
+    std::string secret;
 };
 
 /// Thrown when no token is saved or the saved one can no longer be refreshed.
@@ -46,14 +54,20 @@ class Auth {
     /// NotSignedIn when there is none to use, and RequestStopped once `stop` ends the refresh.
     [[nodiscard]] std::string accessToken(const std::stop_token& stop) const;
 
+    /// A token of the player's for `game`, which is not saved; the saved sign-in stays as it is.
+    /// Throws as `accessToken` does.
+    [[nodiscard]] Token gameToken(const std::stop_token& stop, const GameClient& game) const;
+
     [[nodiscard]] const Endpoints& endpoints() const noexcept {
         return endpoints_;
     }
 
   private:
-    /// Asks the token endpoint with `grant` ("grant_type=..."), saves what it grants and returns
-    /// it.
-    Token request(const std::stop_token& stop, const std::string& grant) const;
+    /// What the token endpoint grants `client` for `grant` ("grant_type=...").
+    [[nodiscard]] Token request(const std::stop_token& stop, const GameClient& client,
+                                const std::string& grant) const;
+    /// The same for Galaxy's client, saved.
+    Token renew(const std::stop_token& stop, const std::string& grant) const;
 
     TokenStore store_;
     Endpoints endpoints_;

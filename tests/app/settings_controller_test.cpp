@@ -122,6 +122,16 @@ struct Rig {
                                                       [this] {
                                                           ++consoleArtChanges;
                                                       }}},
+          retroAchievements{secrets::SecretStore{config.configDir / "secrets", false}, {}},
+          achievementSettings{
+              app::AchievementSettings::Parts{.account = retroAchievements,
+                                              .navigator = screens.navigator,
+                                              .keyboard = pad,
+                                              .sounds = sounds,
+                                              .say =
+                                                  [this](const std::string& text, bool error) {
+                                                      said.push_back({text, error});
+                                                  }}},
           interfaceThemeSettings{preferences, fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
                                  config.home / "interface-themes",
                                  [this] {
@@ -175,6 +185,7 @@ struct Rig {
                                                        wine,
                                                        integrationSettings,
                                                        artworkSettings,
+                                                       achievementSettings,
                                                        interfaceSoundSettings,
                                                        interfaceThemeSettings,
                                                        lanSettings,
@@ -257,6 +268,7 @@ struct Rig {
         controller.follow(runners.observed());
         controller.follow(wine.found());
         controller.follow(artworkSettings.status());
+        controller.follow(achievementSettings.status());
         controller.follow(steamLibrarySettings.listed());
         controller.follow(lights.helper());
         controller.follow(volume.system().observed());
@@ -441,6 +453,8 @@ struct Rig {
     /// Console art themes from folders a test fills in.
     artwork::ConsoleThemes themes{config.home / "shipped-themes", config.home / "user-themes"};
     app::ArtworkSettings artworkSettings;
+    app::RetroAchievementsAccount retroAchievements;
+    app::AchievementSettings achievementSettings;
     app::InterfaceThemeSettings interfaceThemeSettings;
     app::InterfaceSoundSettings interfaceSoundSettings;
     audio::VolumeState mixerState{40, false};
@@ -768,7 +782,8 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     }
     expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
                                              "Audio", "Controls", "Install folders", "Artwork",
-                                             "Wi-Fi", "Play online", "Profiles", "Saves", "About"},
+                                             "Wi-Fi", "Play online", "Achievements", "Profiles",
+                                             "Saves", "About"},
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
     rig.enter("Library");
     expect(std::ranges::none_of(rig.rows(),
@@ -967,8 +982,8 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     }
     expect(names == std::vector<std::string>{"Appearance", "Library", "Game settings", "Emulators",
                                              "Audio", "Controls", "Install folders", "Artwork",
-                                             "Wine", "Plugins", "Wi-Fi", "Play online", "Profiles",
-                                             "Saves", "About"},
+                                             "Wine", "Plugins", "Wi-Fi", "Play online",
+                                             "Achievements", "Profiles", "Saves", "About"},
            "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
                rig.controller.category() == "Appearance" &&

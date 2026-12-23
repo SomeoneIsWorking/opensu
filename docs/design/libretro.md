@@ -180,8 +180,8 @@ and `hardware_render` (and through it `core_environment`) include Vulkan, only t
 ## 4. Contracts
 
 **Command line.** `opensu-retro --core <path.so> [--saves <dir>] [--system <dir>] [--settings
-<file>] [--option <key>=<value>]... [--players N] [--netplay <file>] [--arcade <buttons>:<ways>] [--hidden | --silent] [--touch <dp>] [--validate] [--frames N] [--frame-png <file>]
-<rom>`. `--arcade` says the game is an arcade machine and what its set's listing says of its controls (**Touch controls**). `--option` sets a core option for this run: the core's value for that key when it offers
+<file>] [--option <key>=<value>]... [--players N] [--netplay <file>] [--achievements <system>] [--arcade <buttons>:<ways>] [--hidden | --silent] [--touch <dp>] [--validate] [--frames N] [--frame-png <file>]
+<rom>`. `--arcade` says the game is an arcade machine and what its set's listing says of its controls (**Touch controls**). `--achievements` names the game's openSU system and turns RetroAchievements on for the account in `OPENSU_ACHIEVEMENTS_USER` and `OPENSU_ACHIEVEMENTS_TOKEN` (`retro::AchievementClient`, [the plan](../plans/achievements.md)). `--option` sets a core option for this run: the core's value for that key when it offers
 it, else (a warning logged) its default. `--settings` names a JSON
 object of resolved video settings (`{"video.aspect": "4:3", "video.integer": "off",
 "video.sampling": "nearest", "video.filter": "none", "video.shader": "<absolute .slangp path>",

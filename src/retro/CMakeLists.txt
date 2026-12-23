@@ -14,7 +14,7 @@ add_library(opensu_retro STATIC
     shared_library.cpp librashader_library.cpp shader_chain.cpp shader_scale.cpp gpu_timer.cpp
     reduced_output.cpp streamed_texture.cpp fullscreen_pipeline.cpp frame_compositor.cpp frame_art.cpp sdl_runner_window.cpp presenter.cpp hardware_render.cpp
     save_state.cpp resume_state.cpp control_server.cpp control_commands.cpp overlay_pass.cpp frame_stages.cpp
-    netplay_link.cpp arcade_cabinet.cpp runner_touch.cpp screen_turn.cpp runner_app.cpp)
+    netplay_link.cpp achievement_client.cpp achievement_server.cpp arcade_cabinet.cpp runner_touch.cpp screen_turn.cpp runner_app.cpp)
 gpu2d_compile_shaders(opensu_retro shaders/frame.vert shaders/frame.frag shaders/sharp_bilinear.frag
     shaders/crt_lottes.frag shaders/sampled.frag)
 add_library(opensu::retro ALIAS opensu_retro)
@@ -23,7 +23,7 @@ target_include_directories(opensu_retro
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(opensu_retro
     PUBLIC opensu::retro_saves opensu::libretro_header opensu::librashader_header opensu::pad opensu::command opensu::fileio opensu::setting_layers opensu::netplay lucent::lucent
-           PkgConfig::SDL3 opensu::vulkan opensu::touch opensu::input opensu::display
+           opensu::rcheevos opensu::net opensu::achievements PkgConfig::SDL3 opensu::vulkan opensu::touch opensu::input opensu::display
     PRIVATE gpu2d::image opensu::zip opensu::secrets)
 # Where the shell cannot draw over the runner (Android), Guide and Back bring the shell's Activity
 # forward and the runner draws its own touch controls.
@@ -52,6 +52,9 @@ else()
 endif()
 target_link_libraries(opensu-retro PRIVATE opensu::retro opensu::config lucent::lucent)
 opensu_warnings(opensu-retro)
+# Its version is the shell's.
+add_dependencies(opensu-retro opensu_build_version)
+target_include_directories(opensu-retro PRIVATE "${CMAKE_BINARY_DIR}/src/app/generated")
 opensu_windowed(opensu-retro)
 # Beside opensu, in the build tree as installed, where the shell looks for it.
 set_target_properties(opensu-retro PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/src"

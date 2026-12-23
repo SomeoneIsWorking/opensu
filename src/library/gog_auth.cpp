@@ -39,8 +39,8 @@ std::string Auth::loginUrl() const {
 }
 
 void Auth::signIn(const std::stop_token& stop, std::string_view code) const {
-    request(stop, "grant_type=authorization_code&code=" + net::percentEncode(code) +
-                      "&redirect_uri=" + std::string{redirectUri});
+    renew(stop, "grant_type=authorization_code&code=" + net::percentEncode(code) +
+                    "&redirect_uri=" + std::string{redirectUri});
 }
 
 std::string Auth::accessToken(const std::stop_token& stop) const {
@@ -49,16 +49,36 @@ std::string Auth::accessToken(const std::stop_token& stop) const {
         throw NotSignedIn{"GOG is not signed in"};
     }
     if (token->expiresAt - refreshMarginSeconds <= now()) {
-        return request(stop, "grant_type=refresh_token&refresh_token=" +
-                                 net::percentEncode(token->refreshToken))
+        return renew(stop, "grant_type=refresh_token&refresh_token=" +
+                               net::percentEncode(token->refreshToken))
             .accessToken;
     }
     return token->accessToken;
 }
 
-Token Auth::request(const std::stop_token& stop, const std::string& grant) const {
-    const std::string url = endpoints_.auth + "/token?client_id=" + std::string{clientId} +
-                            "&client_secret=" + std::string{clientSecret} + "&" + grant;
+Token Auth::gameToken(const std::stop_token& stop, const GameClient& game) const {
+    const std::optional<Token> token = store_.load();
+    if (!token) {
+        throw NotSignedIn{"GOG is not signed in"};
+    }
+    // Without a new session the saved refresh token is not spent.
+    return request(stop, game,
+                   "grant_type=refresh_token&without_new_session=1&refresh_token=" +
+                       net::percentEncode(token->refreshToken));
+}
+
+Token Auth::renew(const std::stop_token& stop, const std::string& grant) const {
+    Token token =
+        request(stop, GameClient{std::string{clientId}, std::string{clientSecret}}, grant);
+    store_.save(token);
+    lucent::info("gog", "token granted");
+    return token;
+}
+
+Token Auth::request(const std::stop_token& stop, const GameClient& client,
+                    const std::string& grant) const {
+    const std::string url = endpoints_.auth + "/token?client_id=" + client.id +
+                            "&client_secret=" + client.secret + "&" + grant;
     const net::Result<std::string> body = web_.get(stop, url);
     if (body.stopped()) {
         throw RequestStopped{};
@@ -77,8 +97,6 @@ Token Auth::request(const std::stop_token& stop, const std::string& grant) const
     token.refreshToken = granted.value("refresh_token", "");
     token.userId = granted.value("user_id", "");
     token.expiresAt = now() + granted.value("expires_in", std::int64_t{0});
-    store_.save(token);
-    lucent::info("gog", "token granted");
     return token;
 }
 

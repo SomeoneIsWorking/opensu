@@ -28,22 +28,22 @@ class AchievementWatch {
 
     AchievementWatch(AchievementBook& book, Hooks hooks);
 
-    /// Follows the Steam app `playing`, nothing while no game that has achievements is played;
-    /// `now` in seconds since 1970. Main loop only.
-    void service(std::optional<std::uint32_t> playing, std::int64_t now);
+    /// Follows the game whose achievements are at `playing`, nothing while no game that has
+    /// achievements is played; `now` in seconds since 1970. Main loop only.
+    void service(std::optional<AchievementSource> playing, std::int64_t now);
 
   private:
-    void start(std::optional<std::uint32_t> playing, std::int64_t now);
+    void start(std::optional<AchievementSource> playing, std::int64_t now);
 
     AchievementBook& book_;
     Hooks hooks_;
-    std::optional<std::uint32_t> playing_;
+    std::optional<AchievementSource> playing_;
     std::int64_t started_{0};
     std::uint64_t reading_{0};
     /// The ids already unlocked or told.
     std::set<std::string> known_;
     /// Those that wait for their picture.
-    std::vector<library::Achievement> waiting_;
+    std::vector<achievements::Achievement> waiting_;
 };
 
 } // namespace opensu::app

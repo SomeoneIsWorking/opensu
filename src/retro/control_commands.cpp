@@ -169,9 +169,11 @@ ControlAnswer ControlCommands::perform(const ControlRequest& request) {
         break;
     case ControlCommand::LoadState:
         answer = answerOf(parts_.state.load(parts_.core));
+        moved_ = moved_ || answer.status == 200;
         break;
     case ControlCommand::Reset:
         parts_.core.reset();
+        moved_ = true;
         lucent::info("retro", "game reset");
         break;
     case ControlCommand::Video:

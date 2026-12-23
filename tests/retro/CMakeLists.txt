@@ -43,3 +43,14 @@ add_test(NAME retro_runner
             "$<TARGET_FILE:fake_crashing_core>" "$<TARGET_FILE:fake_stateless_core>"
             "$<TARGET_FILE:fake_vulkan_core>")
 set_tests_properties(retro_runner PROPERTIES TIMEOUT 120)
+
+add_executable(retro_achievement_test achievement_test.cpp)
+target_link_libraries(retro_achievement_test PRIVATE opensu::achievements opensu::launch lucent::lucent)
+target_include_directories(retro_achievement_test
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/../support")
+target_compile_definitions(retro_achievement_test
+    PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(retro_achievement_test)
+add_dependencies(retro_achievement_test opensu-retro fake_core)
+add_test(NAME retro_achievement
+    COMMAND retro_achievement_test "$<TARGET_FILE:opensu-retro>" "$<TARGET_FILE:fake_core>")

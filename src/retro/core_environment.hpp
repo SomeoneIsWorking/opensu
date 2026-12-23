@@ -74,6 +74,9 @@ class CoreEnvironment {
         netplaySlot_ = slot;
         netplayClock_ = clock;
     }
+    /// The console's address space as the core described it (SET_MEMORY_MAPS), good while this is
+    /// unchanged; nothing when it did not.
+    [[nodiscard]] std::optional<retro_memory_map> memoryMap() const noexcept;
     /// Whether going back to a state a few frames old is safe with this core, which a core's
     /// serialization quirks and a picture kept on the GPU rule out.
     [[nodiscard]] bool canRollBack() const noexcept;
@@ -92,6 +95,7 @@ class CoreEnvironment {
     std::optional<retro_game_geometry> geometry_;
     std::optional<std::vector<InputDescriptor>> inputDescriptors_;
     bool namesSticks_{false};
+    std::vector<retro_memory_descriptor> memory_;
     unsigned controllerPorts_{0};
     std::optional<unsigned> netplaySlot_;
     std::optional<NetplayClock> netplayClock_;

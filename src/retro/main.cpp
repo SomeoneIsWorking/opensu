@@ -4,11 +4,16 @@
 //   opensu-retro --core <path.so> [--saves <dir>] [--system <dir>] [--settings <file>]
 //                [--option <key>=<value>]... [--players N] [--netplay <file>]
 //                [--arcade <buttons>:<ways>] [--hidden | --silent] [--embedded] [--touch <dp>]
-//                [--lossless-dll <file>] [--validate] [--perf] [--frames N] [--frame-png <file>]
+//                [--lossless-dll <file>] [--achievements <system>] [--validate] [--perf] [--frames
+//                N] [--frame-png <file>]
 //                [--frame-pngs <dir>] <rom>
 //
 // --lossless-dll is the player's Lossless.dll, for Lossless Scaling's frame generation. --perf ends
 // the run with frame generation's own work on the runner's thread (`[perf]` lines).
+//
+// --achievements names the console, as ES-DE does, whose RetroAchievements the game has; the
+// account comes in OPENSU_ACHIEVEMENTS_USER and OPENSU_ACHIEVEMENTS_TOKEN, and there are none
+// without it.
 //
 // Exit status: 0 on quit, 1 for a bad command line or a window, Vulkan or frame-file failure, 2
 // when the core, the game or its save cannot be loaded, 3 when --validate saw Vulkan validation
@@ -27,6 +32,7 @@
 // Renames main to SDL_main where the OS enters through SDL (Android's Activity).
 #include <SDL3/SDL_main.h>
 
+#include "build_version.hpp"
 #include "config/config.hpp"
 #include "lucent/log.h"
 #include "lucent/text.h"
@@ -84,7 +90,7 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
                    arg == "--settings" || arg == "--frame-png" || arg == "--frame-pngs" ||
                    arg == "--frames" || arg == "--option" || arg == "--players" ||
                    arg == "--netplay" || arg == "--arcade" || arg == "--touch" ||
-                   arg == "--lossless-dll") {
+                   arg == "--lossless-dll" || arg == "--achievements") {
             const std::optional<std::string> given = value();
             if (!given) {
                 return std::nullopt;
@@ -109,6 +115,8 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
                 }
                 options.coreOptions.insert_or_assign(given->substr(0, equals),
                                                      given->substr(equals + 1));
+            } else if (arg == "--achievements") {
+                options.achievements.emplace().system = *given;
             } else if (arg == "--lossless-dll") {
                 options.losslessDll = *given;
             } else if (arg == "--frame-png") {
@@ -174,7 +182,8 @@ std::optional<opensu::retro::RunnerOptions> parse(std::span<const std::string> a
             "usage: opensu-retro --core <path.so> [--saves <dir>] "
             "[--system <dir>] [--settings <file>] [--option <key>=<value>]... "
             "[--players N] [--netplay <file>] [--arcade <buttons>:<ways>] [--hidden | --silent] "
-            "[--touch <dp>] [--lossless-dll <file>] [--validate] [--perf] [--frames N] "
+            "[--touch <dp>] [--lossless-dll <file>] [--achievements <system>] [--validate] "
+            "[--perf] [--frames N] "
             "[--frame-png <file>] [--frame-pngs <dir>] <rom>");
         return std::nullopt;
     }
@@ -212,6 +221,17 @@ int main(int argc, char** argv) try {
                       .unscaled = config.insideGamescope || options->hidden,
                       .connector = options->fullscreen};
     options->control = config.retroControl;
+    if (options->achievements) {
+        if (config.achievementsUser.empty() || config.achievementsToken.empty()) {
+            options->achievements.reset();
+        } else {
+            options->achievements->account = {.user = config.achievementsUser,
+                                              .token = config.achievementsToken};
+            options->achievements->service = {.userAgent = "openSU/" +
+                                                           std::string{opensu::app::buildVersion},
+                                              .host = config.achievementsServer};
+        }
+    }
     options->librashader = config.librashader;
     options->touchArt = config.assetsDir / "touch";
     opensu::retro::RunnerApp app{std::move(*options)};

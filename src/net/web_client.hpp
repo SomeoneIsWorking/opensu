@@ -60,7 +60,7 @@ class WebClient {
     using Progress = std::function<bool(std::uint64_t received, std::uint64_t total)>;
 
     /// Why `url` may not be requested, or empty when it may. Asked for the URL and for every
-    /// redirect before it is followed.
+    /// redirect before it is followed. Without one a request keeps to its URL's own scheme.
     using Refusal = std::function<std::string(const std::string& url)>;
 
     /// What a guarded request may do: how large a body it takes, and which URLs it may reach.
@@ -68,7 +68,7 @@ class WebClient {
     /// only a stall limit instead of an overall time limit.
     struct Guard {
         std::size_t maxBody{0};
-        Refusal refusal;
+        Refusal refusal{};
         Progress progress{};
     };
 
@@ -108,7 +108,7 @@ class WebClient {
                                          const Refusal& refusal) const;
 
     /// Streams the body of a 200 response to `file`, following redirects that `refusal` allows,
-    /// or without one, only those within the URL's own scheme, and gives the response's facts.
+    /// and gives the response's facts.
     /// `progress` is called as bytes arrive and cancels the transfer by returning false, as `stop`
     /// does; one that waits pauses it. A transfer that breaks off goes on from what `file` holds,
     /// where the server still serves the same body; else a body shorter than its Content-Length

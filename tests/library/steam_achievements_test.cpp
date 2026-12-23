@@ -18,7 +18,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using opensu::library::Achievement;
+using opensu::achievements::Achievement;
 
 void expect(bool condition, const char* what) {
     if (!condition) {

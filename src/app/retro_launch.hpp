@@ -61,6 +61,7 @@ struct PreparedRetro {
 /// preset as its path under `shaders`, the shader pack; the visual preset from `looks`) and the
 /// options naming both added, `--lossless-dll` with the DLL the runner runs Lossless Scaling's
 /// frame generation with (`retroVideoOf`), an arcade game's controls read from `romsets`, and
+/// `--achievements` with its console, which the launch's environment gives the account for, and
 /// `--embedded` when `embedded`. A game on no built-in core is left alone.
 [[nodiscard]] PreparedRetro
 prepareRetroLaunch(library::Game& game, const settings::SettingLayers& layers,

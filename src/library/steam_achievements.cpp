@@ -12,6 +12,7 @@ namespace opensu::library {
 namespace {
 
 namespace fs = std::filesystem;
+using achievements::Achievement;
 
 constexpr std::string_view pictures =
     "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/";

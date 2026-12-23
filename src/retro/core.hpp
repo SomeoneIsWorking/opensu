@@ -84,6 +84,10 @@ class Core {
     /// The console's main memory, where the core exposes it; empty otherwise.
     [[nodiscard]] std::span<std::byte> systemRam();
 
+    /// The memory `id` (RETRO_MEMORY_*) of the core loaded in this process, for a callback that
+    /// carries no context; empty when it exposes none.
+    [[nodiscard]] static std::span<std::byte> memoryOfLoaded(unsigned id);
+
     /// The game's geometry and timing as the core reported them at load.
     [[nodiscard]] const retro_system_av_info& avInfo() const {
         return avInfo_;

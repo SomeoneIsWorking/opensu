@@ -102,6 +102,12 @@ target_compile_definitions(achievement_watch_test PRIVATE OPENSU_TEST_SCRATCH="$
 opensu_warnings(achievement_watch_test)
 add_test(NAME achievement_watch COMMAND achievement_watch_test)
 
+add_executable(store_achievements_test store_achievements_test.cpp)
+target_link_libraries(store_achievements_test PRIVATE opensu::app)
+target_compile_definitions(store_achievements_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(store_achievements_test)
+add_test(NAME store_achievements COMMAND store_achievements_test)
+
 add_executable(brightness_control_test brightness_control_test.cpp)
 target_link_libraries(brightness_control_test PRIVATE opensu::app)
 opensu_warnings(brightness_control_test)

@@ -15,7 +15,7 @@ namespace opensu::app {
 namespace {
 
 namespace tk = gpu2d::ui;
-using library::Achievement;
+using achievements::Achievement;
 
 constexpr float pictureDp = 56.0f;
 

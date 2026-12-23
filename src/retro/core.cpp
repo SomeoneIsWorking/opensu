@@ -222,6 +222,10 @@ void Core::video(const void* data, unsigned width, unsigned height, std::size_t 
                      host_.environment.rotation());
 }
 
+std::span<std::byte> Core::memoryOfLoaded(unsigned id) {
+    return active != nullptr ? active->memory(id) : std::span<std::byte>{};
+}
+
 void Core::audio(std::span<const std::int16_t> interleaved) {
     if (!quiet_) {
         host_.audio.push(interleaved);

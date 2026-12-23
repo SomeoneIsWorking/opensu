@@ -9,7 +9,7 @@
 namespace opensu::app {
 namespace {
 
-using library::Achievement;
+using achievements::Achievement;
 
 const gpu2d::ui::Screen* pageIn(const gpu2d::ui::Navigator& navigator) {
     for (const gpu2d::ui::Screen* screen : navigator.screens()) {
@@ -27,20 +27,20 @@ std::string achievementsText(const GameAchievements& achievements) {
            std::to_string(achievements.list.size()) + " unlocked";
 }
 
-AchievementsController::AchievementsController(Parts parts) : parts_{parts} {
+AchievementsController::AchievementsController(Parts parts) : parts_{std::move(parts)} {
 }
 
 std::optional<std::string> AchievementsController::summary(const library::Game& game) const {
-    const std::optional<std::uint32_t> app = library::steamAppOf(game);
-    if (!app) {
+    const std::optional<AchievementSource> source = parts_.sourceOf(game);
+    if (!source) {
         return std::nullopt;
     }
-    const GameAchievements& achievements = parts_.book.of(*app);
+    const GameAchievements& achievements = parts_.book.of(*source);
     return achievements.list.empty() ? std::nullopt : std::optional{achievementsText(achievements)};
 }
 
-void AchievementsController::take(std::uint32_t app) {
-    const GameAchievements& known = parts_.book.of(app);
+void AchievementsController::take(const AchievementSource& source) {
+    const GameAchievements& known = parts_.book.of(source);
     if (known.reading == view_.achievements.reading) {
         return;
     }
@@ -53,14 +53,14 @@ void AchievementsController::take(std::uint32_t app) {
 }
 
 void AchievementsController::open(const library::Game& game) {
-    const std::optional<std::uint32_t> app = library::steamAppOf(game);
-    if (isOpen() || !app) {
+    const std::optional<AchievementSource> source = parts_.sourceOf(game);
+    if (isOpen() || !source) {
         return;
     }
     parts_.sounds.play(audio::Effect::Open);
-    view_ = AchievementsView{.app = *app, .game = game.title};
+    view_ = AchievementsView{.source = source, .game = game.title};
     ++revision_;
-    take(*app);
+    take(*source);
     parts_.navigator.push(
         std::make_unique<AchievementsScreen>(*this, parts_.chrome, parts_.images));
 }
@@ -77,7 +77,7 @@ bool AchievementsController::isOpen() const {
 }
 
 void AchievementsController::service() {
-    if (view_.app == 0) {
+    if (!view_.source) {
         return;
     }
     if (!isOpen()) {
@@ -86,7 +86,7 @@ void AchievementsController::service() {
         ++revision_;
         return;
     }
-    take(view_.app);
+    take(*view_.source);
 }
 
 std::filesystem::path AchievementsController::picture(const Achievement& achievement) const {

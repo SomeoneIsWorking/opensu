@@ -5,6 +5,7 @@
 #include <system_error>
 #include <utility>
 
+#include "achievements/achievement_file.hpp"
 #include "clock/file_time.hpp"
 #include "mgba_saves.hpp"
 #include "ps1_cards.hpp"
@@ -193,6 +194,11 @@ const EmulatorSaves* launchedSaves(const std::vector<EmulatorSaves>& saves, cons
 
 fs::path runnerResumeFile(const fs::path& runnerSaves, std::string_view profile, const Game& game) {
     return retro::resumeStateFile(runnerFolder(runnerSaves, profile, game), game.file);
+}
+
+fs::path runnerAchievementsFile(const fs::path& runnerSaves, std::string_view profile,
+                                const Game& game) {
+    return achievements::romAchievementsFile(runnerFolder(runnerSaves, profile, game), game.file);
 }
 
 bool copyable(const std::vector<EmulatorSaves>& saves) {

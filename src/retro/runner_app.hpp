@@ -9,7 +9,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <string>
 
+#include "achievement_client.hpp"
 #include "arcade_cabinet.hpp"
 #include "core_options.hpp"
 #include "display/scale.hpp"
@@ -27,6 +29,14 @@ enum class RunnerExit : std::uint8_t {
     LoadFailed = 2,
     /// The Vulkan validation layer reported errors.
     ValidationErrors = 3,
+};
+
+/// What the game's achievements take.
+struct AchievementSetup {
+    /// The console, by its ES-DE name.
+    std::string system;
+    AchievementClient::Account account;
+    AchievementClient::Service service;
 };
 
 struct RunnerOptions {
@@ -78,6 +88,8 @@ struct RunnerOptions {
     /// Drawn in the shell's window: its surface where it can be, and the shell's input and
     /// menu in place of pads and a window of its own.
     bool embedded{false};
+    /// The player's RetroAchievements, and the console the game is on; none without an account.
+    std::optional<AchievementSetup> achievements;
     /// An arcade game, with what its set's listing says of its controls.
     std::optional<CabinetListing> arcade;
 };

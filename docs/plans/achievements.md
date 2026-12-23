@@ -18,7 +18,7 @@ RetroAchievements.
   game's order. A secret one hides its text until it is unlocked.
 - While a game openSU started is played, an achievement it unlocks shows as a notice over the game, with its
   picture and name.
-- Every source gives the same list (`library::Achievement`), so the page and the notice know no store.
+- Every source gives the same list (`achievements::Achievement`), so the page and the notice know no store.
 
 ## Phases
 
@@ -36,15 +36,15 @@ RetroAchievements.
   `rc_client` holds the login, the game's set, the progress and the unlocks.
 - Memory: the runner answers `rc_client`'s reads through `rc_libretro`, from the core's memory map
   (`RETRO_ENVIRONMENT_SET_MEMORY_MAPS`, which `CoreEnvironment` has to take) or else its system RAM and save RAM.
-- Each frame that is really run calls `rc_client_do_frame`; a frame run again after a netplay rollback does not, a
-  paused game calls `rc_client_idle`, and a state loaded resets its tracking.
-- Softcore only at first: openSU loads states, fast-forwards and plays netplay, all of which hardcore forbids.
+- Each frame run calls `rc_client_do_frame`, a paused game `rc_client_idle`, and a state loaded or a reset starts its
+  tracking over. A netplay session has no achievements.
+- Softcore only at first: openSU loads states, which hardcore forbids.
 - The account is the player's: signed in once in Settings with name and password, which goes to RetroAchievements and
   is not kept. The token it answers with is kept in the secret store and handed to the runner in the environment of
-  the launch, never on its command line. Each player profile may have its own.
-- The runner tells the shell what it unlocked and the game's list over its control channel, as
-  `library::Achievement`s; the shell shows the notice and keeps the list for the game's page, so the page works while
-  the game is not running.
+  the launch, never on its command line.
+- The runner writes the game's list, with what is unlocked, into a file beside its saves, again at each unlock; the
+  shell reads it as it reads Steam's files, so the notice and the page need nothing else and the page works while the
+  game is not running.
 - Requests go through the runner's own HTTP client with a user agent that names openSU and its version, as
   RetroAchievements requires. The game's hash is all it is told about a ROM.
 - A core or a system RetroAchievements has no set for shows nothing and says nothing.
@@ -58,5 +58,18 @@ the page and on the site.
   the same two files since its 651a91a), and the notice over the game for one unlocked while it is played. Shown in
   a hidden run with an added game matched to Steam app 960090: 127 of 156 on its page, and two unlocks written to
   its files while it ran, told one after the other.
+- 2026-12-23: phase 4 is written: `achievement_client` in the runner, which keeps the ROM's list beside its saves
+  (`<rom stem>.achievements.json`, `src/achievements/achievement_file.*`), Settings › Achievements with the sign-in,
+  and the page, row and notice reading that file as they read Steam's. A game played with others over netplay
+  unlocks nothing, as a frame guessed wrong and run again could count. Shown in a hidden run with a server standing
+  in for RetroAchievements: a wrong password told, the sign-in kept, uCity on mGBA recognised, one unlocked after ten
+  seconds, told over the game and on its page. The proof with a real account waits for the player's.
+- 2026-12-23: phase 5 is written: an installed GOG or Epic game's list is its store's own answer for the signed-in
+  account (`src/app/store_achievements.*`), asked when its page is opened (at most every 10 minutes), every 3 minutes
+  while it is played and once more after it. Epic's games unlock theirs themselves. GOG's unlock theirs only through
+  GOG Galaxy, which does not run here, so what openSU shows of them was unlocked elsewhere.
+  Both stores' real answers were read for the player's accounts (63 for Death Stranding on Epic, 12 for Flashback and
+  20 for Absolute Drift on GOG); the page itself is proven against a stand-in for both stores, not yet seen with a
+  real store game.
 - When several Steam accounts have played a game on this device, the values are those of the account that played it
   last.

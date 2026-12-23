@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <set>
 #include <string>
@@ -22,8 +23,8 @@
 namespace opensu::app {
 
 struct AchievementsView {
-    /// The Steam app shown; 0 while the page is closed.
-    std::uint32_t app{0};
+    /// Where those shown are read; nothing while the page is closed.
+    std::optional<AchievementSource> source{};
     std::string game{};
     GameAchievements achievements{};
     /// The ids of the locked secret ones whose text the player asked for.
@@ -41,6 +42,8 @@ class AchievementsController {
         audio::SdlSoundPlayer& sounds;
         AchievementBook& book;
         artwork::WebPictures& pictures;
+        /// Where a game's achievements are read; nothing for a game that can have none.
+        std::function<std::optional<AchievementSource>(const library::Game& game)> sourceOf;
     };
 
     explicit AchievementsController(Parts parts);
@@ -60,14 +63,14 @@ class AchievementsController {
     [[nodiscard]] std::uint64_t revision() const noexcept {
         return revision_ + parts_.pictures.arrivals();
     }
-    [[nodiscard]] std::filesystem::path picture(const library::Achievement& achievement) const;
+    [[nodiscard]] std::filesystem::path picture(const achievements::Achievement& achievement) const;
     /// Whether `achievement`'s text stays covered.
-    [[nodiscard]] bool covered(const library::Achievement& achievement) const;
+    [[nodiscard]] bool covered(const achievements::Achievement& achievement) const;
     /// Shows a covered one's text.
     void uncover(const std::string& id);
 
   private:
-    void take(std::uint32_t app);
+    void take(const AchievementSource& source);
 
     Parts parts_;
     AchievementsView view_;

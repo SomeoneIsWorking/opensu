@@ -118,6 +118,8 @@ PreparedRetro prepareRetroLaunch(library::Game& game, const settings::SettingLay
         options.emplace_back("--arcade");
         options.push_back(arcadeControls(game, *builtInOf(game, catalog), romsets));
     }
+    options.emplace_back("--achievements");
+    options.push_back(game.sourceId);
     if (embedded) {
         options.emplace_back(retro::embeddedArgument);
     }

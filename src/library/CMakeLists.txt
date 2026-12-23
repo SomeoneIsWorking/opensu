@@ -6,13 +6,13 @@ add_library(opensu_library STATIC
     steam.cpp
     fumarole_installs.cpp fumarole_workshop.cpp
     lossless_scaling.cpp
-    epic.cpp
+    epic.cpp epic_achievements.cpp
     install_log.cpp
     gog.cpp
     gog_auth.cpp
     gog_token.cpp
     gogdl_auth.cpp
-    gog_builds.cpp
+    gog_builds.cpp gog_achievements.cpp
     gog_installs.cpp
     roms.cpp
     rom_systems.cpp
@@ -120,6 +120,7 @@ endif()
 target_include_directories(opensu_library PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_library
     PUBLIC opensu::vdf
+        opensu::achievements
         opensu::setting_layers
         opensu::retro_saves
         opensu::config
