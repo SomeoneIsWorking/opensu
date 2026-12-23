@@ -295,8 +295,10 @@ sleep 60
     const Clock::time_point asked = Clock::now();
     expect(cancelled.start("Game", "Game"), "a long Epic install starts");
     const Clock::time_point until = Clock::now() + std::chrono::seconds{20};
-    while (!(statusOf(cancelled).fraction && fs::exists(dir / "busy-pid")) &&
-           Clock::now() < until) {
+    const auto pidWritten = [&dir] {
+        return fs::exists(dir / "busy-pid") && !firstLine(dir / "busy-pid").empty();
+    };
+    while (!(statusOf(cancelled).fraction && pidWritten()) && Clock::now() < until) {
         std::this_thread::sleep_for(std::chrono::milliseconds{2});
     }
     expect(statusOf(cancelled).fraction == 0.42, "the state carries legendary's progress");
