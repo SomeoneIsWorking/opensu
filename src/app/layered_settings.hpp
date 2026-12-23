@@ -116,6 +116,8 @@ class LayeredSettings {
     void restore(const settings::Layer& scope, const std::string& key);
     /// Keeps the player's last Rotate screen press as `game`'s own, when it changes what it has.
     void keepScreenTurn(const library::Game& game);
+    /// Shaders or frame art were downloaded or removed: the running game's picture takes them now.
+    void artChanged();
     /// Removes everything `scope` keeps; how many went.
     std::size_t clear(const settings::Layer& scope);
 
@@ -150,6 +152,8 @@ class LayeredSettings {
     void changed(const std::string& key);
     /// Puts the layers' video and core options into the running game.
     void applyToRunning();
+    /// Gives the built-in runner `running`'s picture settings; whether their frame art is missing.
+    [[nodiscard]] bool sendVideo(const library::Game& running);
 
     GameSettings& gameSettings_;
     std::function<const library::roms::Emulators&()> found_;

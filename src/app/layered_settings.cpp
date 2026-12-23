@@ -377,22 +377,36 @@ void LayeredSettings::changed(const std::string& key) {
     hooks_.changed();
 }
 
+bool LayeredSettings::sendVideo(const library::Game& running) {
+    const std::optional<RetroVideo> video =
+        retroVideoOf(running, gameSettings_.layers(), found_().catalog(), shaders_.root(), presets_,
+                     presentation_.runnerLossless());
+    if (!video) {
+        return false;
+    }
+    if (const std::string refused = retro_.setVideo(video->video); !refused.empty()) {
+        hooks_.say(refused, true);
+    }
+    return video->artMissing;
+}
+
+void LayeredSettings::artChanged() {
+    const library::Game* running = hooks_.running();
+    if (running != nullptr && retro_.status()) {
+        // What is still missing was removed or failed to come, so it is not asked for again.
+        static_cast<void>(sendVideo(*running));
+    }
+}
+
 void LayeredSettings::applyToRunning() {
     const library::Game* running = hooks_.running();
     if (running == nullptr || !retro_.status()) {
         return;
     }
-    const settings::SettingLayers& layers = gameSettings_.layers();
-    if (const std::optional<RetroVideo> video =
-            retroVideoOf(*running, layers, found_().catalog(), shaders_.root(), presets_,
-                         presentation_.runnerLossless())) {
-        if (const std::string refused = retro_.setVideo(video->video); !refused.empty()) {
-            hooks_.say(refused, true);
-        }
-        if (video->artMissing && hooks_.artMissing) {
-            hooks_.artMissing();
-        }
+    if (sendVideo(*running) && hooks_.artMissing) {
+        hooks_.artMissing();
     }
+    const settings::SettingLayers& layers = gameSettings_.layers();
     const std::map<std::string, std::string> wanted =
         settings::resolveCoreOptions(layers, library::layerKeysOf(*running));
     for (const RetroSession::CoreOption& option : retro_.options()) {

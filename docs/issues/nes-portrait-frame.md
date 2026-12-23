@@ -1,7 +1,7 @@
 ---
 id: 63
 title: The NES visual preset has no portrait art of its own
-status: open
+status: resolved
 created: 2026-11-10
 updated: 2026-12-23
 ---
@@ -26,4 +26,18 @@ No free portrait art exists, so it is drawn: port-assets' `console-frames/front_
 (6741179), a grey front-loading console under a television, with no maker's name or logo. The `nes`
 preset's `portrait` pins its PNG by commit, size and checksum.
 
-Left: a NES game on a tall screen with Auto Console, seen in a frame.
+## Not in a running game (2026-12-23)
+
+A NES game in a tall hidden window with Auto Console set while it ran: the art came down in 3 s and
+the game kept its bare picture until the next launch, for `app::LayeredSettings` gave the runner its
+settings once, before the art was there. It gives them again when art or shaders arrive or go
+(`artChanged`).
+
+## The game showed no picture in it (2026-12-23)
+
+The run gave the frame and a black screen: the drawing's glass was painted black over the game, for
+the runner lays the art on top. The glass is clear now (port-assets 72c5f50, pinned with its size
+and checksum; a machine with the first one downloads it again).
+
+Shown: a NES game started in a 1080x1920 hidden window, Auto Console chosen while it ran, and the
+game's picture stands in the television with the console under it.

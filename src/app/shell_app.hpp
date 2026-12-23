@@ -1051,6 +1051,7 @@ class ShellApp final {
                                  },
                                  [this] {
                                      emulatorSettings_.rescan();
+                                     layered_.artChanged();
                                      reloadCatalog();
                                  },
                                  [this] {

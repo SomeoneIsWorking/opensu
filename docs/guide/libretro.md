@@ -101,7 +101,7 @@ None.
 The frames are never shipped. Each image is pinned to a libretro common-overlays commit by URL,
 size and SHA-256 and downloads on demand into `<data>/opensu/overlays/<id>.png`: on the first
 launch with a preset whose art is missing (the game runs without its frame and a toast says the
-frame shows from the next launch), when a preset is chosen over a running game, or from Settings ›
+frame shows as soon as it is here), when a preset is chosen over a running game, or from Settings ›
 Emulators › Overlay art, which also removes it. The frames are CC BY 4.0; the Visual preset row and
 the Overlay art row carry the credit.
 

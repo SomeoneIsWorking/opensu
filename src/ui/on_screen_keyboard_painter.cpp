@@ -106,7 +106,7 @@ std::vector<HintPrompt> OnScreenKeyboardPainter::hints(const OnScreenKeyboard& k
                 {"B", "Delete"}};
     }
     std::vector<HintPrompt> grid{{"A", "Type"},
-                                 {"B", "Delete"},
+                                 {"B", game && keyboard.preview()->empty() ? "Close" : "Delete"},
                                  {"X", keyboard.shifted() ? "Caps on" : "Caps"},
                                  {"Y", "Space"}};
     if (!game) {

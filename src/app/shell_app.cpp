@@ -1619,7 +1619,7 @@ void ShellApp::fetchFrameArt() {
                         true);
         return;
     }
-    shell_.setToast("Downloading the visual preset's frame. It shows from the next launch.", false);
+    shell_.setToast("Downloading the visual preset's frame. It shows once it's here.", false);
 }
 
 bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
