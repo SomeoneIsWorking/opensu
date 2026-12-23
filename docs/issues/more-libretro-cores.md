@@ -49,8 +49,8 @@ Eleven systems and eight cores, 2026-12-23. The first core of each is the automa
   (`achievementConsole` in `retro/achievement_client`).
 
 Proof: a hidden openSU with one free homebrew game for each system but Sega CD. Every card was in Library; Play
-fetched each core from the buildbot, each game showed its title, and nine of the ten were started from it (the
-Atari 2600 one only shown). Select turns the picture on WonderSwan and Lynx, as those cores do. PC Engine CD is not offered. Sega CD has not run: there is no disc and no BIOS here.
+fetched each core from the buildbot, each game ran and showed its title, and seven went on from it with the pad (those of
+Master System, Neo Geo Pocket and Atari 2600 were not taken further). Select turns the picture on WonderSwan and Lynx, as those cores do. PC Engine CD is not offered. Sega CD has not run: there is no disc and no BIOS here.
 
 ## GPU cores (Vulkan)
 
