@@ -6,6 +6,7 @@ this program alone. Whatever happens, the game is closed and its files, the soun
 put back as they were.
 """
 
+import ctypes
 import glob
 import hashlib
 import json
@@ -71,6 +72,51 @@ def running(program: str) -> int | None:
         except OSError:
             continue
     return None
+
+
+class Hands:
+    """Presses keys and clicks on the X display the game draws to; openSU passes none on while its
+    screen is dark."""
+
+    def __init__(self, pid: int) -> None:
+        said = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+        display = next(entry[8:] for entry in said if entry.startswith(b"DISPLAY="))
+        self._x11 = ctypes.CDLL("libX11.so.6")
+        self._test = ctypes.CDLL("libXtst.so.6")
+        self._x11.XOpenDisplay.restype = ctypes.c_void_p
+        self._x11.XStringToKeysym.restype = ctypes.c_ulong
+        self._x11.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        self._x11.XFlush.argtypes = self._x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        # Python's int is a C int by default, too small for the display's pointer.
+        numbers = [ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
+        self._test.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, *numbers]
+        self._test.XTestFakeButtonEvent.argtypes = [ctypes.c_void_p, *numbers]
+        self._test.XTestFakeMotionEvent.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_ulong,
+        ]
+        self._display = self._x11.XOpenDisplay(display)
+        if not self._display:
+            raise Stopped(f"cannot open the game's display {display.decode()}")
+
+    def _press(self, fake, what: int) -> None:
+        for down in (1, 0):
+            fake(self._display, what, down, 0)
+            self._x11.XFlush(self._display)
+            time.sleep(0.2)
+
+    def key(self, name: str) -> None:
+        code = self._x11.XKeysymToKeycode(self._display, self._x11.XStringToKeysym(name.encode()))
+        self._press(self._test.XTestFakeKeyEvent, code)
+
+    def click(self, x: int, y: int) -> None:
+        self._test.XTestFakeMotionEvent(self._display, -1, x, y, 0)
+        self._x11.XFlush(self._display)
+        time.sleep(0.3)
+        self._press(self._test.XTestFakeButtonEvent, 1)
 
 
 class Silence:
@@ -236,9 +282,9 @@ class Run:
         elif word == "wait":
             self.wait(float(rest[0]))
         elif word == "key":
-            post("/key", rest[0])
+            Hands(running(self.job["program"])).key(rest[0])
         elif word == "click":
-            post("/pointer", f"click {rest[0]} {rest[1]}")
+            Hands(running(self.job["program"])).click(int(rest[0]), int(rest[1]))
         elif word == "picture":
             self.picture(rest[0])
         elif word == "settle":

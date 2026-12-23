@@ -70,4 +70,5 @@ told apart from chance". It never gives one frame rate as proof.
 - 2026-12-24: step 4 is written and has run on the Ally as far as I Am Fish's menus, cleaning up after itself each time
   (`tools/frame_cost/device.py`); the layer saves the game's own picture; Unity's shaders get their names; functions on
   the processor's side come from `perf_run.py --functions` in re-harness.
+- 2026-12-24: keys and clicks go to the game's own X display, not yet seen working on the Ally.
 - Open: pictures of A and B from one moment, steps 5 to 7.
