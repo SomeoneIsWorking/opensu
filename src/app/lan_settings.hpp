@@ -5,7 +5,6 @@
 // (`LanRoms`' page), and Share saves, off until the player turns it on.
 #pragma once
 
-#include <functional>
 #include <string>
 #include <string_view>
 
@@ -21,13 +20,10 @@ namespace opensu::app {
 
 class LanSettings {
   public:
-    /// After the name changed: the screen shows it.
-    using Changed = std::function<void()>;
-
     LanSettings(LanService& lan, Preferences& preferences, gpu2d::ui::Navigator& navigator,
-                KeyboardPad& keyboard, audio::SdlSoundPlayer& sounds, Changed changed)
+                KeyboardPad& keyboard, audio::SdlSoundPlayer& sounds)
         : lan_{lan}, preferences_{preferences}, navigator_{navigator}, keyboard_{keyboard},
-          sounds_{sounds}, changed_{std::move(changed)} {
+          sounds_{sounds} {
     }
 
     /// The category's id, which its rows' ids start with.
@@ -43,7 +39,7 @@ class LanSettings {
 
   private:
     /// Flips the control or copy switch row `id` names.
-    void allow(lan::LanNode& node, const std::string& id);
+    void allow(const std::string& id);
     void askName();
     void closeName();
 
@@ -52,7 +48,6 @@ class LanSettings {
     gpu2d::ui::Navigator& navigator_;
     KeyboardPad& keyboard_;
     audio::SdlSoundPlayer& sounds_;
-    Changed changed_;
     /// The name as the card edits it.
     std::string draft_;
 };

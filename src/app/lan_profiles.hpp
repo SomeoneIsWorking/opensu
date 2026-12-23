@@ -23,6 +23,7 @@
 #include "lan/profile_copies.hpp"
 #include "lan/wire.hpp"
 #include "lan_service.hpp"
+#include "observe/observable.hpp"
 #include "peer_question.hpp"
 #include "profiles/profile_book.hpp"
 #include "save_sync/save_sync.hpp"
@@ -35,8 +36,24 @@ class LanProfiles {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// What the pages show changed.
-        std::function<void()> refresh;
+    };
+
+    /// A peer's profiles as last asked for.
+    struct Listing {
+        bool asking{false};
+        std::string error;
+        std::vector<lan::wire::ListedProfile> profiles;
+
+        bool operator==(const Listing&) const = default;
+    };
+    /// By peer.
+    using Listings = std::map<std::string, Listing, std::less<>>;
+    /// A copy being waited for; both empty when none is.
+    struct Waiting {
+        std::string peer;
+        std::string profile;
+
+        bool operator==(const Waiting&) const = default;
     };
 
     LanProfiles(LanService& lan, profiles::ProfileBook& profiles, save_sync::SaveSync& saves,
@@ -54,6 +71,13 @@ class LanProfiles {
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
     /// Acts on row `id`: Copy asks for that profile.
     void run(const std::string& id);
+    /// What the pages show, to watch.
+    [[nodiscard]] const observe::Observable<Listings>& listings() const noexcept {
+        return listings_;
+    }
+    [[nodiscard]] const observe::Observable<Waiting>& waiting() const noexcept {
+        return waiting_;
+    }
     /// Drops the link of `profileId` with `peerId` on both, and says so.
     void unlink(const std::string& profileId, const std::string& peerId);
     /// Shows the owner's question as the asks stand, and takes what the calls brought back. Every
@@ -61,12 +85,6 @@ class LanProfiles {
     void service();
 
   private:
-    /// A peer's profiles as last asked for.
-    struct Listing {
-        bool asking{false};
-        std::string error;
-        std::vector<lan::wire::ListedProfile> profiles;
-    };
     /// What the calls off the loop brought back.
     struct Arrived {
         std::mutex mutex;
@@ -94,10 +112,8 @@ class LanProfiles {
     gpu2d::ui::Navigator& navigator_;
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
-    std::map<std::string, Listing, std::less<>> listings_;
-    /// The copy being waited for, by peer and profile id; empty when none.
-    std::string waitingPeer_;
-    std::string waitingProfile_;
+    observe::Observable<Listings> listings_;
+    observe::Observable<Waiting> waiting_;
     std::shared_ptr<Arrived> arrived_{std::make_shared<Arrived>()};
     /// The question asked now, and its dialog.
     std::optional<lan::ProfileCopies::Question> asked_;

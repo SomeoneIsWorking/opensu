@@ -30,6 +30,7 @@
 #include "lan/lan_node.hpp"
 #include "lan/remote_library.hpp"
 #include "library/game.hpp"
+#include "observe/observable.hpp"
 #include "peer_question.hpp"
 #include "preferences.hpp"
 #include "save_sync/save_sync.hpp"
@@ -61,8 +62,6 @@ class LanService {
         std::function<void(const std::string& text, bool error)> say;
         /// The remote games changed: the catalog reads them again.
         std::function<void()> remoteChanged;
-        /// Who is found or paired changed: the Settings page shows it.
-        std::function<void()> peersChanged;
         /// How the ROMs imported from peers stand changed: the import page shows it.
         std::function<void()> romsChanged;
         /// A paired peer asks to play a game here, and how its ask to join one stands; on the
@@ -82,6 +81,17 @@ class LanService {
         decltype(lan::LanNode::Setup::logins) logins;
         /// A request came from the LAN; on the listener's thread.
         decltype(lan::LanNode::Setup::heard) heard;
+    };
+
+    /// How the node stands and who is around.
+    struct Standing {
+        /// Whether the node runs.
+        bool on{false};
+        lan::LanNode::Status status;
+        std::vector<lan::Sighting> seen;
+        std::vector<lan::Peer> paired;
+
+        bool operator==(const Standing&) const = default;
     };
 
     /// On from the start when `active`. The question and the card go on `navigator`.
@@ -104,6 +114,10 @@ class LanService {
     }
     [[nodiscard]] lan::LanNode* node() noexcept {
         return node_.get();
+    }
+    /// How LAN stands as of the last look, a second old at most, to watch.
+    [[nodiscard]] const observe::Observable<Standing>& observed() const noexcept {
+        return standing_;
     }
     /// The name this openSU goes by: the player's, else the machine's.
     [[nodiscard]] std::string name() const;
@@ -150,6 +164,10 @@ class LanService {
     void pair(const std::string& peerId);
     /// Forgets `peerId` and says so.
     void forget(const std::string& peerId);
+    /// Whether the paired `peerId` may control the games here and copy from here; false with
+    /// `error` when that cannot be kept.
+    [[nodiscard]] bool allow(const std::string& peerId, bool control, bool copy,
+                             std::string& error);
 
     /// What a host answered a request to play: its offer, or why there is none.
     using PlayAnswer = std::function<void(std::optional<lan::LanNode::PlayOffer>, std::string)>;
@@ -192,6 +210,8 @@ class LanService {
   private:
     void start();
     void stop();
+    /// Takes how the node stands and who is around now.
+    void look();
     /// Stops the requests to a host under way and waits for them.
     void stopAskers();
     void serviceQuestion();
@@ -221,9 +241,8 @@ class LanService {
     PeerQuestion question_{navigator_, sounds_};
     /// Whether the pairing card is up.
     bool carded_{false};
-    /// Who was found and paired when last looked, and when.
-    std::vector<lan::Sighting> seen_;
-    std::vector<lan::Peer> paired_;
+    /// As last looked at, and when.
+    observe::Observable<Standing> standing_;
     std::chrono::steady_clock::time_point looked_{};
     /// Last, so it stops before what its callbacks reach goes.
     std::unique_ptr<lan::LanNode> node_;

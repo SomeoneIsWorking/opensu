@@ -19,7 +19,7 @@ namespace {
 using Phase = lan::GuestPairing::Phase;
 
 constexpr std::string_view cardId = "lan-pairing";
-/// How often who is found and paired is looked at.
+/// How often how LAN stands is looked at.
 constexpr std::chrono::seconds lookEvery{1};
 
 } // namespace
@@ -65,7 +65,6 @@ void LanService::setActive(bool on) {
         stop();
         lucent::info("lan", "LAN is off");
     }
-    hooks_.peersChanged();
 }
 
 void LanService::rename() {
@@ -74,7 +73,6 @@ void LanService::rename() {
     }
     stop();
     start();
-    hooks_.peersChanged();
 }
 
 void LanService::start() {
@@ -114,6 +112,18 @@ void LanService::start() {
     }
     offerGames();
     node_->shareRoms(roms_);
+    // The imports of the node before it are gone.
+    romsNews_->store(true);
+    look();
+}
+
+void LanService::look() {
+    looked_ = std::chrono::steady_clock::now();
+    standing_.set(node_ == nullptr ? Standing{}
+                                   : Standing{.on = true,
+                                              .status = node_->status(),
+                                              .seen = node_->sightings(),
+                                              .paired = node_->paired()});
 }
 
 void LanService::stop() {
@@ -122,8 +132,7 @@ void LanService::stop() {
     closeCard();
     node_.reset();
     asked_.reset();
-    seen_.clear();
-    paired_.clear();
+    look();
     if (remote_->replace({})) {
         hooks_.remoteChanged();
     }
@@ -233,9 +242,12 @@ void LanService::playing(std::string id, std::vector<std::string> profiles) {
 
 std::vector<lan::Peer> LanService::announced() const {
     std::vector<lan::Peer> peers;
-    std::ranges::copy_if(paired_, std::back_inserter(peers), [this](const lan::Peer& peer) {
-        return std::ranges::find(seen_, peer.id, &lan::Sighting::id) != seen_.end();
-    });
+    const Standing& standing = standing_.get();
+    std::ranges::copy_if(standing.paired, std::back_inserter(peers),
+                         [&standing](const lan::Peer& peer) {
+                             return std::ranges::find(standing.seen, peer.id, &lan::Sighting::id) !=
+                                    standing.seen.end();
+                         });
     return peers;
 }
 
@@ -352,7 +364,17 @@ void LanService::forget(const std::string& peerId) {
         return;
     }
     hooks_.say("Removed " + shown, false);
-    hooks_.peersChanged();
+    look();
+}
+
+bool LanService::allow(const std::string& peerId, bool control, bool copy, std::string& error) {
+    if (node_ == nullptr) {
+        error = "LAN is off";
+        return false;
+    }
+    const bool kept = node_->allow(peerId, control, copy, error);
+    look();
+    return kept;
 }
 
 void LanService::service() {
@@ -361,24 +383,15 @@ void LanService::service() {
     }
     if (news_->exchange(false)) {
         hooks_.remoteChanged();
-        hooks_.peersChanged();
+        look();
     }
     if (romsNews_->exchange(false)) {
         hooks_.romsChanged();
     }
     serviceQuestion();
     serviceCard();
-    const auto now = std::chrono::steady_clock::now();
-    if (now - looked_ < lookEvery) {
-        return;
-    }
-    looked_ = now;
-    std::vector<lan::Sighting> seen = node_->sightings();
-    std::vector<lan::Peer> paired = node_->paired();
-    if (seen != seen_ || paired != paired_) {
-        seen_ = std::move(seen);
-        paired_ = std::move(paired);
-        hooks_.peersChanged();
+    if (std::chrono::steady_clock::now() - looked_ >= lookEvery) {
+        look();
     }
 }
 
@@ -415,7 +428,7 @@ void LanService::answerQuestion(bool accept) {
         return;
     }
     hooks_.say((accept ? "Accepted " : "Declined ") + guest.name, false);
-    hooks_.peersChanged();
+    look();
 }
 
 void LanService::serviceCard() {
@@ -447,7 +460,7 @@ void LanService::serviceCard() {
     case Phase::Cancelled:
         break;
     }
-    hooks_.peersChanged();
+    look();
 }
 
 void LanService::closeCard() {
@@ -467,7 +480,9 @@ LanService::Glance LanService::glance() const {
     if (node_ == nullptr) {
         return {};
     }
-    Glance glance{.on = true, .seen = seen_.size(), .paired = paired_.size(), .code = {}};
+    const Standing& standing = standing_.get();
+    Glance glance{
+        .on = true, .seen = standing.seen.size(), .paired = standing.paired.size(), .code = {}};
     if (asked_) {
         glance.code = asked_->code;
     } else if (const std::optional<lan::GuestPairing::State> state = node_->asking()) {

@@ -64,6 +64,8 @@ class RomImport {
         State state{State::Queued};
         /// Why it waits or failed; empty otherwise.
         std::string note;
+
+        bool operator==(const Progress&) const = default;
     };
     struct Setup {
         std::string selfId;

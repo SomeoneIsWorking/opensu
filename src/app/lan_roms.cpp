@@ -98,26 +98,28 @@ lan::RomImport::Setup LanRoms::importSetup(fs::path staging,
 
 void LanRoms::share(const std::vector<library::Game>& games) {
     lan::RomShelf::Contents contents{.roots = hooks_.romFolders(), .games = {}, .bios = {}};
-    romsHere_.clear();
+    std::set<std::string, std::less<>> romsHere;
     for (const library::Game& game : games) {
         // Every game: the shelf offers ROMs and, apart, the installs a store here can take over.
         contents.games.push_back(game);
         if (game.source != library::Source::Rom) {
             continue;
         }
-        romsHere_.insert(game.sourceId + "\n" + library::titleKey(game.title));
-        romsHere_.insert(game.sourceId + "\nfile:" + game.file.filename().string());
+        romsHere.insert(game.sourceId + "\n" + library::titleKey(game.title));
+        romsHere.insert(game.sourceId + "\nfile:" + game.file.filename().string());
         if (!contents.bios.contains(game.sourceId)) {
             contents.bios[game.sourceId] = hooks_.biosToShare(game.sourceId);
         }
     }
+    romsHere_.set(std::move(romsHere));
     lan_.shareRoms(std::move(contents));
 }
 
 bool LanRoms::here(const std::string& system, const lan::wire::RomGame& game) const {
     // By title, or by file name where this catalog has not named the game yet (an arcade set).
-    return romsHere_.contains(system + "\n" + library::titleKey(game.title)) ||
-           romsHere_.contains(system + "\nfile:" + fs::path{game.entry}.filename().string());
+    const std::set<std::string, std::less<>>& roms = romsHere_.get();
+    return roms.contains(system + "\n" + library::titleKey(game.title)) ||
+           roms.contains(system + "\nfile:" + fs::path{game.entry}.filename().string());
 }
 
 std::string LanRoms::pageOf(const std::string& peerId) {
@@ -248,12 +250,13 @@ void LanRoms::cancelCopy(const std::string& id) {
         }
         adopting_.erase(copy);
     }
+    look();
     hooks_.refresh();
 }
 
 void LanRoms::copyListed(const Wanted& wanted) {
     const std::string host = lan_.peerName(wanted.peerId);
-    const Listing& listing = listings_[wanted.peerId];
+    const Listing& listing = listings_.get().at(wanted.peerId);
     if (!listing.error.empty()) {
         hooks_.say("Couldn't copy " + wanted.title + " from " + host + ". " +
                        ui::sentence(listing.error),
@@ -327,6 +330,7 @@ void LanRoms::copyFiles(const std::string& remoteId, const InstallCopy& copy,
     copies_[remoteId] = item.id;
     adopting_[item.id] = std::move(placed);
     node->imports().add({std::move(item)});
+    look();
     hooks_.say("Copying " + copy.install.title + " from " + host, false);
 }
 
@@ -404,14 +408,16 @@ void LanRoms::opening(const std::string& id) {
         return;
     }
     const auto [peerId, system] = splitFirst(std::string_view{id}.substr(pagePrefix.size()));
-    const auto known = listings_.find(peerId);
-    if (system.empty() || known == listings_.end() || !known->second.error.empty()) {
+    const Listings& listings = listings_.get();
+    const auto known = listings.find(peerId);
+    if (system.empty() || known == listings.end() || !known->second.error.empty()) {
         ask(peerId);
     }
 }
 
 void LanRoms::ask(const std::string& peerId) {
-    Listing& listing = listings_[peerId];
+    Listings next = listings_.get();
+    Listing& listing = next[peerId];
     if (listing.asking) {
         return;
     }
@@ -432,6 +438,12 @@ void LanRoms::ask(const std::string& peerId) {
     if (!asked && lan_.node() == nullptr) {
         listing.error = "LAN is off";
     }
+    listings_.set(std::move(next));
+}
+
+void LanRoms::look() {
+    const lan::LanNode* node = lan_.node();
+    imports_.set(node == nullptr ? std::vector<RomImport::Progress>{} : node->imports().progress());
 }
 
 void LanRoms::service() {
@@ -465,7 +477,9 @@ void LanRoms::service() {
             lucent::warn("lan", "the ROMs of {} cannot be listed: {}", lan_.peerName(peerId),
                          listing.error);
         }
-        listings_[peerId] = std::move(listing);
+        Listings next = listings_.get();
+        next[peerId] = std::move(listing);
+        listings_.set(std::move(next));
         for (auto wanted = wanted_.begin(); wanted != wanted_.end();) {
             if (wanted->second.peerId != peerId) {
                 ++wanted;
@@ -476,20 +490,21 @@ void LanRoms::service() {
             copyListed(copy);
         }
     }
+    if (lan_.node() == nullptr && !imports_.get().empty()) {
+        look();
+    }
     const auto now = std::chrono::steady_clock::now();
     if (news_->load() && now - shown_ >= showEvery) {
         news_->store(false);
         shown_ = now;
         show = true;
-        if (lan::LanNode* node = lan_.node()) {
-            const std::vector<RomImport::Progress> all = node->imports().progress();
-            const auto done = static_cast<std::size_t>(
-                std::ranges::count(all, RomImport::State::Done, &RomImport::Progress::state));
-            if (done > done_) {
-                hooks_.reloadCatalog();
-            }
-            done_ = done;
+        look();
+        const auto done = static_cast<std::size_t>(std::ranges::count(
+            imports_.get(), RomImport::State::Done, &RomImport::Progress::state));
+        if (done > done_) {
+            hooks_.reloadCatalog();
         }
+        done_ = done;
     }
     if (show) {
         hooks_.refresh();
@@ -499,8 +514,8 @@ void LanRoms::service() {
 std::vector<LanRoms::OfferedBios> LanRoms::offeredBios(const std::string& peerId,
                                                        const Picks& picks) const {
     std::vector<OfferedBios> offered;
-    const auto listing = listings_.find(peerId);
-    if (listing == listings_.end()) {
+    const auto listing = listings_.get().find(peerId);
+    if (listing == listings_.get().end()) {
         return offered;
     }
     std::set<std::string> systems;
@@ -564,12 +579,9 @@ std::optional<ui::SettingsCategory> LanRoms::subPage(const std::string& id) cons
 
 ui::SettingsCategory LanRoms::hostsPage() const {
     ui::SettingsCategory page{std::string{hostsId}, "Import ROMs from", {}};
-    const lan::LanNode* node = lan_.node();
-    if (node == nullptr) {
-        return page;
-    }
-    const std::vector<lan::Sighting> seen = node->sightings();
-    for (const lan::Peer& peer : node->paired()) {
+    const LanService::Standing& standing = lan_.observed().get();
+    const std::vector<lan::Sighting>& seen = standing.seen;
+    for (const lan::Peer& peer : standing.paired) {
         const bool online = std::ranges::find(seen, peer.id, &lan::Sighting::id) != seen.end();
         page.rows.push_back(ui::makePage(
             pageOf(peer.id), peer.name,
@@ -581,9 +593,9 @@ ui::SettingsCategory LanRoms::hostsPage() const {
 ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
     const std::string host = lan_.peerName(peerId);
     ui::SettingsCategory page{pageOf(peerId), "ROMs on " + host, {}};
-    const auto listing = listings_.find(peerId);
-    const auto picks = picks_.find(peerId);
-    if (listing == listings_.end() || listing->second.asking) {
+    const auto listing = listings_.get().find(peerId);
+    const auto picks = picks_.get().find(peerId);
+    if (listing == listings_.get().end() || listing->second.asking) {
         page.rows.push_back(ui::makeRow("lanroms.status", RowKind::Info, "Asking " + host,
                                         "For the ROMs it has", ""));
     } else if (!listing->second.error.empty()) {
@@ -599,7 +611,7 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
                 auto& [count, size] = consoles[console.system];
                 ++count;
                 size += game.bytes();
-                if (picks != picks_.end() && !here(console.system, game) &&
+                if (picks != picks_.get().end() && !here(console.system, game) &&
                     picks->second.games.contains(gameKey(game.root, game.entry))) {
                     ++picked[console.system];
                 }
@@ -618,7 +630,7 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
                                             host + " lists no ROMs to import", ""));
         }
         const std::vector<OfferedBios> bios =
-            offeredBios(peerId, picks != picks_.end() ? picks->second : Picks{});
+            offeredBios(peerId, picks != picks_.get().end() ? picks->second : Picks{});
         if (!bios.empty()) {
             page.rows.push_back(ui::makeHeading("BIOS"));
         }
@@ -633,11 +645,7 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
             page.rows.push_back(std::move(*import));
         }
     }
-    const lan::LanNode* node = lan_.node();
-    if (node == nullptr) {
-        return page;
-    }
-    std::vector<RomImport::Progress> imports = node->imports().progress();
+    std::vector<RomImport::Progress> imports = imports_.get();
     std::erase_if(imports, [&](const RomImport::Progress& progress) {
         return progress.host != peerId;
     });
@@ -673,9 +681,9 @@ ui::SettingsCategory LanRoms::hostPage(const std::string& peerId) const {
 }
 
 std::optional<ui::SettingsRow> LanRoms::importRow(const std::string& peerId) const {
-    const auto listing = listings_.find(peerId);
-    const auto picks = picks_.find(peerId);
-    if (listing == listings_.end() || picks == picks_.end()) {
+    const auto listing = listings_.get().find(peerId);
+    const auto picks = picks_.get().find(peerId);
+    if (listing == listings_.get().end() || picks == picks_.get().end()) {
         return std::nullopt;
     }
     std::size_t games = 0;
@@ -712,11 +720,11 @@ ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
                                           const std::string& system) const {
     ui::SettingsCategory page{
         pageOf(peerId) + ":" + system, library::roms::systemLabel(system), {}};
-    const auto listing = listings_.find(peerId);
-    if (listing == listings_.end()) {
+    const auto listing = listings_.get().find(peerId);
+    if (listing == listings_.get().end()) {
         return page;
     }
-    const auto picks = picks_.find(peerId);
+    const auto picks = picks_.get().find(peerId);
     std::vector<const lan::wire::RomGame*> games;
     std::vector<const lan::wire::RomGame*> already;
     for (const lan::wire::RomConsole& console : listing->second.consoles) {
@@ -729,7 +737,7 @@ ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
     std::ranges::sort(games, {}, &lan::wire::RomGame::title);
     std::ranges::sort(already, {}, &lan::wire::RomGame::title);
     const auto isPicked = [&](const lan::wire::RomGame& game) {
-        return picks != picks_.end() &&
+        return picks != picks_.get().end() &&
                picks->second.games.contains(gameKey(game.root, game.entry));
     };
     std::uint64_t bytes = 0;
@@ -747,9 +755,7 @@ ui::SettingsCategory LanRoms::consolePage(const std::string& peerId,
     if (std::optional<ui::SettingsRow> import = importRow(peerId)) {
         page.rows.push_back(std::move(*import));
     }
-    const lan::LanNode* node = lan_.node();
-    const std::vector<RomImport::Progress> imports =
-        node == nullptr ? std::vector<RomImport::Progress>{} : node->imports().progress();
+    const std::vector<RomImport::Progress>& imports = imports_.get();
     if (!games.empty()) {
         page.rows.push_back(ui::makeHeading("Games"));
     }
@@ -790,18 +796,20 @@ void LanRoms::run(const std::string& id) {
     const std::string_view row{id};
     if (row.starts_with(againPrefix)) {
         ask(std::string{row.substr(againPrefix.size())});
-        hooks_.refresh();
         return;
     }
     if (row.starts_with(importPrefix)) {
         const std::string peerId{row.substr(importPrefix.size())};
-        startImport(peerId, picks_[peerId]);
+        const auto picked = picks_.get().find(peerId);
+        // A copy: the import takes what it imports off the picks.
+        startImport(peerId, picked != picks_.get().end() ? Picks{picked->second} : Picks{});
         return;
     }
     if (row.starts_with(cancelPrefix)) {
         if (lan::LanNode* node = lan_.node()) {
             node->imports().cancel(std::string{row.substr(cancelPrefix.size())});
         }
+        look();
         hooks_.refresh();
         return;
     }
@@ -809,7 +817,8 @@ void LanRoms::run(const std::string& id) {
                                     : row.starts_with(allPrefix) ? allPrefix
                                                                  : biosPrefix;
     const auto [peerId, rest] = splitFirst(row.substr(prefix.size()));
-    Picks& picks = picks_[peerId];
+    AllPicks next = picks_.get();
+    Picks& picks = next[peerId];
     if (prefix == gamePrefix) {
         if (!picks.games.erase(rest)) {
             picks.games.insert(rest);
@@ -827,7 +836,8 @@ void LanRoms::run(const std::string& id) {
                 picks.biosOff.erase(rest);
             }
         }
-    } else if (const auto listing = listings_.find(peerId); listing != listings_.end()) {
+    } else if (const auto listing = listings_.get().find(peerId);
+               listing != listings_.get().end()) {
         std::vector<std::string> keys;
         for (const lan::wire::RomConsole& console : listing->second.consoles) {
             if (console.system == rest) {
@@ -849,7 +859,7 @@ void LanRoms::run(const std::string& id) {
             }
         }
     }
-    hooks_.refresh();
+    picks_.set(std::move(next));
 }
 
 void LanRoms::startImport(const std::string& peerId, const Picks& picks) {
@@ -895,8 +905,8 @@ std::string LanRoms::consoleFolder(const fs::path& folder, const std::string& sy
 
 void LanRoms::importInto(const std::string& peerId, const fs::path& folder, const Picks& picks) {
     lan::LanNode* node = lan_.node();
-    const auto listing = listings_.find(peerId);
-    if (node == nullptr || listing == listings_.end()) {
+    const auto listing = listings_.get().find(peerId);
+    if (node == nullptr || listing == listings_.get().end()) {
         return;
     }
     const std::string host = lan_.peerName(peerId);
@@ -944,11 +954,14 @@ void LanRoms::importInto(const std::string& peerId, const fs::path& folder, cons
     lucent::info("lan", "importing {} games and {} BIOS files from {} into {}", games, bios, host,
                  tree_->label(folder));
     node->imports().add(std::move(items));
-    // What was imported is no longer picked on the host's page, which `picks` may be.
-    if (const auto page = picks_.find(peerId); page != picks_.end()) {
+    look();
+    // What was imported is no longer picked on the host's page.
+    AllPicks left = picks_.get();
+    if (const auto page = left.find(peerId); page != left.end()) {
         std::erase_if(page->second.games, [&picks](const std::string& key) {
             return picks.games.contains(key);
         });
+        picks_.set(std::move(left));
     }
     hooks_.say("Importing " +
                    (games > 0 ? lucent::text::counted(games, "game")

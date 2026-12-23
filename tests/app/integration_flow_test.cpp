@@ -764,9 +764,6 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                .remoteChanged =
                                    [] {
                                    },
-                               .peersChanged =
-                                   [] {
-                                   },
                                .romsChanged = {},
                                .play = {},
                                .playStatus = {},

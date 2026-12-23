@@ -1644,10 +1644,6 @@ class ShellApp final {
                 [this] {
                     reloadCatalog();
                 },
-            .peersChanged =
-                [this] {
-                    settingsScreen_.refresh();
-                },
             .romsChanged =
                 [this] {
                     lanRoms_.progressed();
@@ -1777,10 +1773,8 @@ class ShellApp final {
                                        lanProfiles_.unlink(profileId, peerId);
                                    }}};
     /// Settings › LAN.
-    LanSettings lanSettings_{
-        lan_, preferences_, shell_.screens().navigator(), keyboardPad_, sounds_, [this] {
-            settingsScreen_.refresh();
-        }};
+    LanSettings lanSettings_{lan_, preferences_, shell_.screens().navigator(), keyboardPad_,
+                             sounds_};
     /// Where a paired openSU's install copied here goes, and whether it can be taken over.
     CopyPlaces copyPlaces_{CopyPlaces::Places{
         .fumaroleApps =
@@ -1834,7 +1828,6 @@ class ShellApp final {
                            },
                        .refresh =
                            [this] {
-                               settingsScreen_.refresh();
                                details_.refresh();
                            },
                        .takesCopy =
@@ -1858,19 +1851,15 @@ class ShellApp final {
                                return panels_.installs().adopt(game, folder, platform);
                            }}};
     /// Profiles copied to and from paired openSUs, and their links.
-    LanProfiles lanProfiles_{lan_,
-                             profiles_.book(),
-                             saveSharing_.engine(),
-                             shell_.screens().navigator(),
-                             sounds_,
-                             LanProfiles::Hooks{.say =
-                                                    [this](const std::string& text, bool isError) {
-                                                        shell_.setToast(text, isError);
-                                                    },
-                                                .refresh =
-                                                    [this] {
-                                                        settingsScreen_.refresh();
-                                                    }}};
+    LanProfiles lanProfiles_{
+        lan_,
+        profiles_.book(),
+        saveSharing_.engine(),
+        shell_.screens().navigator(),
+        sounds_,
+        LanProfiles::Hooks{.say = [this](const std::string& text, bool isError) {
+            shell_.setToast(text, isError);
+        }}};
     /// Paired openSUs' asks for this one's store sign-ins, put to the player.
     LanLoginAsks lanLoginAsks_{lan_, shell_.screens().navigator(), sounds_,
                                [this](const std::string& text, bool isError) {

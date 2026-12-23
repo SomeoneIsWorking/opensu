@@ -97,6 +97,13 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(mappings_.observed());
     settingsScreen_.follow(mouseMode_.observed());
     settingsScreen_.follow(profiles_.observed());
+    settingsScreen_.follow(lan_.observed());
+    settingsScreen_.follow(lanRoms_.listings());
+    settingsScreen_.follow(lanRoms_.picks());
+    settingsScreen_.follow(lanRoms_.imports());
+    settingsScreen_.follow(lanRoms_.romsHere());
+    settingsScreen_.follow(lanProfiles_.listings());
+    settingsScreen_.follow(lanProfiles_.waiting());
     settingsScreen_.follow(shortcutEditor_.target());
     settingsScreen_.follow(wiiRemoteSettings_.corner());
     settingsScreen_.follow(saveSettings_.entered());

@@ -35,7 +35,7 @@ std::string rowOf(std::string_view prefix, const std::string& peerId) {
 
 ui::SettingsCategory LanSettings::page() const {
     ui::SettingsCategory page{std::string{categoryId}, "LAN", {}};
-    const lan::LanNode* node = lan_.node();
+    const LanService::Standing& standing = lan_.observed().get();
     page.rows.push_back(ui::makeRow(std::string{nameId}, RowKind::Action, "Name",
                                     "How other " OPENSU_DISPLAY_NAME "s"
                                     " on the LAN list this one",
@@ -44,12 +44,12 @@ ui::SettingsCategory LanSettings::page() const {
         std::string{streamMeterId}, "Stream meter",
         "Latency, bitrate and frames over a game streamed from another " OPENSU_DISPLAY_NAME,
         preferences_.values().streamMeter));
-    if (node == nullptr) {
+    if (!standing.on) {
         page.rows.push_back(ui::makeRow("lan.status", RowKind::Info, "Not running",
                                         "LAN couldn't start. The log says why", "Off"));
         return page;
     }
-    const lan::LanNode::Status status = node->status();
+    const lan::LanNode::Status& status = standing.status;
     if (!status.problem.empty()) {
         page.rows.push_back(ui::makeRow("lan.status", RowKind::Info, "Not found by others",
                                         status.problem, "Not available"));
@@ -59,8 +59,8 @@ ui::SettingsCategory LanSettings::page() const {
                         "As " + status.name + ", port " + std::to_string(status.port), "On"));
     }
 
-    const std::vector<lan::Peer> paired = node->paired();
-    const std::vector<lan::Sighting> seen = node->sightings();
+    const std::vector<lan::Peer>& paired = standing.paired;
+    const std::vector<lan::Sighting>& seen = standing.seen;
     page.rows.push_back(ui::makeHeading("Found here"));
     std::size_t unpaired = 0;
     for (const lan::Sighting& sighting : seen) {
@@ -137,30 +137,24 @@ void LanSettings::run(const std::string& id, int step) {
     if (id == streamMeterId) {
         preferences_.values().streamMeter = !preferences_.values().streamMeter;
         preferences_.save();
-        changed_();
         return;
     }
     if (id == shareGamesId) {
         preferences_.values().lanShareGames = !preferences_.values().lanShareGames;
         preferences_.save();
         lan_.offerGames();
-        changed_();
         return;
     }
     if (id.starts_with(pairPrefix)) {
         lan_.pair(id.substr(pairPrefix.size()));
         return;
     }
-    lan::LanNode* node = lan_.node();
-    if (node == nullptr) {
-        return;
-    }
     if (id.starts_with(controlPrefix) || id.starts_with(copyPrefix)) {
-        allow(*node, id);
+        allow(id);
         return;
     }
     const std::string peerId = id.substr(forgetPrefix.size());
-    const std::vector<lan::Peer> paired = node->paired();
+    const std::vector<lan::Peer>& paired = lan_.observed().get().paired;
     const auto peer = std::ranges::find(paired, peerId, &lan::Peer::id);
     if (peer == paired.end()) {
         return;
@@ -175,19 +169,22 @@ void LanSettings::run(const std::string& id, int step) {
         }));
 }
 
-void LanSettings::allow(lan::LanNode& node, const std::string& id) {
+void LanSettings::allow(const std::string& id) {
     const bool control = id.starts_with(controlPrefix);
     const std::string peerId = id.substr(control ? controlPrefix.size() : copyPrefix.size());
-    const std::optional<lan::Peer> peer = node.find(peerId);
-    if (!peer) {
+    const std::vector<lan::Peer>& paired = lan_.observed().get().paired;
+    const auto found = std::ranges::find(paired, peerId, &lan::Peer::id);
+    if (found == paired.end()) {
         return;
     }
+    // The change replaces the list `found` is in.
+    const std::string name = found->name;
+    const bool mayControl = found->control != control;
+    const bool mayCopy = found->copy == control;
     std::string error;
-    if (!node.allow(peerId, control ? !peer->control : peer->control,
-                    control ? peer->copy : !peer->copy, error)) {
-        lucent::warn("lan", "cannot change what {} may do here: {}", peer->name, error);
+    if (!lan_.allow(peerId, mayControl, mayCopy, error)) {
+        lucent::warn("lan", "cannot change what {} may do here: {}", name, error);
     }
-    changed_();
 }
 
 void LanSettings::askName() {
@@ -216,7 +213,6 @@ void LanSettings::askName() {
                 preferences_.values().lanName = chosen == lan::machineName() ? "" : chosen;
                 preferences_.save();
                 lan_.rename();
-                changed_();
             },
         .cancelled =
             [this] {

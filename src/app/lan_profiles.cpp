@@ -45,7 +45,8 @@ void LanProfiles::opening(const std::string& id) {
 }
 
 void LanProfiles::ask(const std::string& peerId) {
-    Listing& listing = listings_[peerId];
+    Listings next = listings_.get();
+    Listing& listing = next[peerId];
     if (listing.asking) {
         return;
     }
@@ -72,6 +73,7 @@ void LanProfiles::ask(const std::string& peerId) {
                                                : "busy with another " OPENSU_DISPLAY_NAME
                                                  ", so try again in a moment";
     }
+    listings_.set(std::move(next));
 }
 
 std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) const {
@@ -81,8 +83,9 @@ std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) 
     const std::string peerId = id.substr(pagePrefix.size());
     const std::string host = lan_.peerName(peerId);
     ui::SettingsCategory page{id, "Profiles on " + host, {}};
-    const auto found = listings_.find(peerId);
-    if (found == listings_.end() || (found->second.asking && found->second.profiles.empty())) {
+    const Listings& listings = listings_.get();
+    const auto found = listings.find(peerId);
+    if (found == listings.end() || (found->second.asking && found->second.profiles.empty())) {
         page.rows.push_back(ui::makeRow("lanprofiles.asking", RowKind::Info, "Asking " + host,
                                         "Its profiles show here", ""));
         return page;
@@ -99,7 +102,7 @@ std::optional<ui::SettingsCategory> LanProfiles::subPage(const std::string& id) 
             page.rows.push_back(ui::makeRow(row, RowKind::Info, profile.name,
                                             "Linked: its saves stay the same here and on " + host,
                                             "Linked"));
-        } else if (waitingPeer_ == peerId && waitingProfile_ == profile.id) {
+        } else if (waiting_.get() == Waiting{peerId, profile.id}) {
             page.rows.push_back(ui::makeRow(row, RowKind::Info, profile.name,
                                             "Allow the copy on " + host, "Waiting"));
         } else {
@@ -119,8 +122,9 @@ void LanProfiles::run(const std::string& id) {
         return;
     }
     const auto [peerId, profileId] = splitFirst(std::string_view{id}.substr(copyPrefix.size()));
-    const auto found = listings_.find(peerId);
-    if (found == listings_.end() || !waitingPeer_.empty()) {
+    const Listings& listings = listings_.get();
+    const auto found = listings.find(peerId);
+    if (found == listings.end() || !waiting_.get().peer.empty()) {
         return;
     }
     const auto profile =
@@ -171,12 +175,10 @@ void LanProfiles::copy(const std::string& peerId, const lan::wire::ListedProfile
                    true);
         return;
     }
-    waitingPeer_ = peerId;
-    waitingProfile_ = profile.id;
+    waiting_.set({peerId, profile.id});
     lucent::info("lan", "asking {} for a copy of the profile {}", lan_.peerName(peerId),
                  profile.id);
     hooks_.say("Allow the copy of " + profile.name + " on " + lan_.peerName(peerId), false);
-    hooks_.refresh();
 }
 
 void LanProfiles::keepCopy(const Arrived::Copy& copy) {
@@ -209,7 +211,6 @@ void LanProfiles::unlink(const std::string& profileId, const std::string& peerId
             return;
         }
         hooks_.say("Unlinked here. " + host + " will find out once LAN is on again.", false);
-        hooks_.refresh();
         return;
     }
     const bool asked = lan_.askPeers([arrived = arrived_, peerId = peerId, profileId = profileId,
@@ -236,20 +237,20 @@ void LanProfiles::service() {
         copies.swap(arrived_->copies);
         said.swap(arrived_->said);
     }
-    for (auto& [peerId, listing] : listings) {
-        listings_[peerId] = std::move(listing);
+    if (!listings.empty()) {
+        Listings next = listings_.get();
+        for (auto& [peerId, listing] : listings) {
+            next[peerId] = std::move(listing);
+        }
+        listings_.set(std::move(next));
     }
     for (const Arrived::Copy& copy : copies) {
-        waitingPeer_.clear();
-        waitingProfile_.clear();
+        waiting_.set({});
         keepCopy(copy);
         ask(copy.peerId);
     }
     for (const auto& [text, refusal] : said) {
         hooks_.say(text, refusal);
-    }
-    if (!listings.empty() || !copies.empty() || !said.empty()) {
-        hooks_.refresh();
     }
 }
 
@@ -291,7 +292,6 @@ void LanProfiles::answerQuestion(bool allow) {
     hooks_.say(allow ? asked.profile.name + " is linked with " + asked.peer.name
                      : "Declined " + asked.peer.name,
                false);
-    hooks_.refresh();
 }
 
 } // namespace opensu::app

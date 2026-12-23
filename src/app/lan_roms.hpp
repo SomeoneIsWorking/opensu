@@ -31,6 +31,7 @@
 #include "library/core_bios.hpp"
 #include "library/game.hpp"
 #include "library/rom_tree.hpp"
+#include "observe/observable.hpp"
 #include "path_editor.hpp"
 #include "ui/setting_row.hpp"
 
@@ -53,7 +54,7 @@ class LanRoms {
         std::function<std::filesystem::path()> biosFolder;
         /// ROMs arrived: the catalog reads them.
         std::function<void()> reloadCatalog;
-        /// What the pages show changed.
+        /// How a copy stands changed: the details page shows it.
         std::function<void()> refresh;
         /// Whether copies of a game of `store` (`library::key`) can be taken here at all.
         std::function<bool(std::string_view store)> takesCopy;
@@ -70,6 +71,29 @@ class LanRoms {
                                                  std::string_view platform)>
             adopt;
     };
+
+    /// A host's ROMs as last asked for.
+    struct Listing {
+        bool asking{false};
+        std::string error;
+        std::vector<lan::wire::RomConsole> consoles;
+        std::vector<lan::wire::InstallCopy> installs;
+
+        bool operator==(const Listing&) const = default;
+    };
+    /// What the player picked from a host.
+    struct Picks {
+        /// Games by `gameKey`.
+        std::set<std::string> games;
+        /// BIOS files the player turned off, and those turned on that are off by default.
+        std::set<std::string> biosOff;
+        std::set<std::string> biosOn;
+
+        bool operator==(const Picks&) const = default;
+    };
+    /// Both by host.
+    using Listings = std::map<std::string, Listing, std::less<>>;
+    using AllPicks = std::map<std::string, Picks, std::less<>>;
 
     /// `tree` is the one the import places with (`importSetup`); `home` is where a folder chooser
     /// starts.
@@ -96,6 +120,22 @@ class LanRoms {
     void opening(const std::string& id);
     /// A host's page, or one of its consoles; nothing for another id.
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
+    /// What the pages show, to watch: the hosts' listings, what is picked from each, the imports
+    /// as last looked at, and the ROMs here.
+    [[nodiscard]] const observe::Observable<Listings>& listings() const noexcept {
+        return listings_;
+    }
+    [[nodiscard]] const observe::Observable<AllPicks>& picks() const noexcept {
+        return picks_;
+    }
+    [[nodiscard]] const observe::Observable<std::vector<lan::RomImport::Progress>>&
+    imports() const noexcept {
+        return imports_;
+    }
+    [[nodiscard]] const observe::Observable<std::set<std::string, std::less<>>>&
+    romsHere() const noexcept {
+        return romsHere_;
+    }
     /// Acts on row `id`: a game or console turns over, Import imports, Cancel stops.
     void run(const std::string& id);
     /// The import's news and the listings that arrived. Every frame, main loop only.
@@ -125,21 +165,6 @@ class LanRoms {
     }
 
   private:
-    /// A host's ROMs as last asked for.
-    struct Listing {
-        bool asking{false};
-        std::string error;
-        std::vector<lan::wire::RomConsole> consoles;
-        std::vector<lan::wire::InstallCopy> installs;
-    };
-    /// What the player picked from a host.
-    struct Picks {
-        /// Games by `gameKey`.
-        std::set<std::string> games;
-        /// BIOS files the player turned off, and those turned on that are off by default.
-        std::set<std::string> biosOff;
-        std::set<std::string> biosOn;
-    };
     /// A BIOS file offered with the picked games.
     struct OfferedBios {
         std::string system;
@@ -187,6 +212,8 @@ class LanRoms {
     [[nodiscard]] std::vector<OfferedBios> offeredBios(const std::string& peerId,
                                                        const Picks& picks) const;
     void ask(const std::string& peerId);
+    /// Takes how the imports stand now.
+    void look();
     /// Imports `picks` from `peerId`, asking for a folder first when none can be written.
     void startImport(const std::string& peerId, const Picks& picks);
     void importInto(const std::string& peerId, const std::filesystem::path& folder,
@@ -201,11 +228,12 @@ class LanRoms {
     std::shared_ptr<const library::roms::RomTree> tree_;
     std::filesystem::path home_;
     Hooks hooks_;
-    std::map<std::string, Listing, std::less<>> listings_;
-    std::map<std::string, Picks, std::less<>> picks_;
+    observe::Observable<Listings> listings_;
+    observe::Observable<AllPicks> picks_;
+    observe::Observable<std::vector<lan::RomImport::Progress>> imports_;
     /// This device's ROM games, as `console + "\n" + library::titleKey(title)` and as
     /// `console + "\nfile:" + file name`.
-    std::set<std::string, std::less<>> romsHere_;
+    observe::Observable<std::set<std::string, std::less<>>> romsHere_;
     /// Whether this device has `game` of the console `system` already.
     [[nodiscard]] bool here(const std::string& system, const lan::wire::RomGame& game) const;
     /// Copies to this device by the remote game's id: waiting for the listing, and the import

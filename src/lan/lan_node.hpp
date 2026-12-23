@@ -112,6 +112,8 @@ class LanNode {
         std::uint16_t port{0};
         /// Why it cannot be found or reached; empty when it can.
         std::string problem;
+
+        bool operator==(const Status&) const = default;
     };
     [[nodiscard]] Status status() const;
     [[nodiscard]] const std::string& id() const noexcept {

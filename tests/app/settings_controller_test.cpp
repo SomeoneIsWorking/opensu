@@ -254,6 +254,9 @@ struct Rig {
         controller.follow(mappings.observed());
         controller.follow(mouse.observed());
         controller.follow(players.observed());
+        controller.follow(lan.observed());
+        controller.follow(lanRoms.listings());
+        controller.follow(lanProfiles.listings());
         controller.follow(shortcutEditor.target());
         controller.follow(wiiRemotes.corner());
         controller.follow(saveSettings.entered());
@@ -571,9 +574,6 @@ struct Rig {
                                                .remoteChanged =
                                                    [] {
                                                    },
-                                               .peersChanged =
-                                                   [] {
-                                                   },
                                                .romsChanged = {},
                                                .play = {},
                                                .playStatus = {},
@@ -584,8 +584,7 @@ struct Rig {
                                                .frameGenModules = {},
                                                .logins = {},
                                                .heard = {}}};
-    app::LanSettings lanSettings{lan, preferences, screens.navigator, pad, sounds, [] {
-                                 }};
+    app::LanSettings lanSettings{lan, preferences, screens.navigator, pad, sounds};
     app::LanRoms lanRoms{
         lan, paths, std::shared_ptr<const library::roms::RomTree>{library::roms::openRomTree()},
         config.home,
@@ -615,14 +614,9 @@ struct Rig {
         sharing.engine(),
         screens.navigator,
         sounds,
-        app::LanProfiles::Hooks{.say =
-                                    [this](const std::string& text, bool error) {
-                                        said.push_back({text, error});
-                                    },
-                                .refresh =
-                                    [this] {
-                                        controller.refresh();
-                                    }}};
+        app::LanProfiles::Hooks{.say = [this](const std::string& text, bool error) {
+            said.push_back({text, error});
+        }}};
     app::SaveSettings saveSettings{app::SaveSettings::Services{.sharing = sharing,
                                                                .preferences = preferences,
                                                                .paths = paths,
@@ -1895,6 +1889,13 @@ void theRowsFollowTheirOwners(const fs::path& root) {
     });
     redrawn("an integration", [&rig] {
         rig.inForce.choose(settings::IntegrationChoices{});
+    });
+
+    redrawn("a host's answer about its ROMs", [&rig] {
+        rig.lanRoms.opening(app::LanRoms::pageOf("den"));
+    });
+    redrawn("its answer about its profiles", [&rig] {
+        rig.lanProfiles.opening(app::LanProfiles::pageOf("den"));
     });
 
     rig.controller.openCategory("controls");
