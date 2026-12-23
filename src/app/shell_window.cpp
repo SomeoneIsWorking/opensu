@@ -159,6 +159,23 @@ bool ShellWindow::displayPaces() const {
            interval_ <= std::chrono::nanoseconds{std::chrono::seconds{1}} / shown->refreshHz;
 }
 
+std::chrono::steady_clock::time_point ShellWindow::nextVblank(std::chrono::nanoseconds refresh) {
+    const auto now = std::chrono::steady_clock::now();
+    if (hidden_ || !displayPaces()) {
+        leaveVblanks();
+        return now;
+    }
+    window_.watchPresents(true);
+    if (const std::optional<gpu2d::ShownPresent> shown = window_.lastShown()) {
+        vblanks_.shown(shown->number, shown->at, refresh);
+    }
+    return vblanks_.vblankOf(window_.nextPresent(), now, refresh);
+}
+
+void ShellWindow::leaveVblanks() {
+    window_.watchPresents(false);
+}
+
 void* ShellWindow::cocoaWindow() const {
     return SDL_GetPointerProperty(SDL_GetWindowProperties(window_.window()),
                                   SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);

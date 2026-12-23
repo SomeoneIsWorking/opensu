@@ -3081,10 +3081,19 @@ void ShellApp::showGamePicture() {
     window_->presentEvery(refresh);
     if (!remotePlay_.streaming()) {
         remotePicture_->clear();
+std::chrono::steady_clock::time_point ShellApp::pictureVblank(std::chrono::nanoseconds refresh) {
+    if (remotePlay_.generating()) {
+        return window_->nextVblank(refresh);
+    }
+    window_->leaveVblanks();
+    return std::chrono::steady_clock::now();
+}
+
         remoteScaled_ = false;
         // The library covers the game, so its frames are not imported while it is up.
         if (shell_.libraryOverGame()) {
             return;
+        window_->leaveVblanks();
         }
         if (const std::optional<gpu2d::TextureView> stage = stagePicture()) {
             shell_.setPicture(stage);
@@ -3106,10 +3115,11 @@ void ShellApp::showGamePicture() {
     const gpu2d::PixelSize window = window_->size();
     remotePlay_.showsIn(window.width, window.height);
     if (std::optional<stream::GuestVideo::Frame> frame = remotePlay_.takePicture(
-            stream::wire::nowMicros(), static_cast<std::uint64_t>(refresh.count()))) {
+            stream::wire::microsOf(vblank), static_cast<std::uint64_t>(refresh.count()))) {
         if (!remotePicture_->show(*frame)) {
             remotePlay_.readPicturesBack();
         }
+    const std::chrono::steady_clock::time_point vblank = pictureVblank(refresh);
     }
     remotePicture_->shapeAs(remotePlay_.shape());
     shell_.setPicture(remotePicture_->view());

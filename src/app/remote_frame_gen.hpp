@@ -43,10 +43,11 @@ class RemoteFrameGen {
     RemoteFrameGen(RemoteFrameGen&&) = delete;
     RemoteFrameGen& operator=(RemoteFrameGen&&) = delete;
 
-    /// The picture the present at `nowUs` shows, on a display refreshing every `refreshNs`: a real
-    /// frame, or one generated between two, which carries the number of the later; nothing keeps
-    /// the one shown. Real frames have their rate measured by `Frame::capturedUs` (on
-    /// `wire::nowMicros`'s clock) and are placed by when they reach the generator.
+    /// The picture the present for the vblank at `nowUs` shows, on a display refreshing every
+    /// `refreshNs`: a real frame, or one generated between two, which carries the number of the
+    /// later; nothing keeps the one shown. Real frames have their rate measured by
+    /// `Frame::capturedUs` (on `wire::nowMicros`'s clock) and are placed by when they reach the
+    /// generator.
     [[nodiscard]] virtual std::optional<stream::GuestVideo::Frame>
     present(std::uint64_t nowUs, std::uint64_t refreshNs) = 0;
     /// Whether it reads the decoder's DMA-BUF pictures on the GPU; else they must be read back.

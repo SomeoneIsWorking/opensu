@@ -328,7 +328,8 @@ class RemotePlay {
     void capLink(std::uint64_t bitsPerSecond);
     /// The picture the present at `nowUs` shows, on a display refreshing every `refreshNs`: the
     /// newest from the host not taken yet, or with frame generation the one its pacer picks;
-    /// nothing keeps the one shown. Main loop only.
+    /// nothing keeps the one shown. While `generating`, `nowUs` is the present's vblank
+    /// (`ShellWindow::nextVblank`). Main loop only.
     [[nodiscard]] std::optional<stream::GuestVideo::Frame> takePicture(std::uint64_t nowUs,
                                                                        std::uint64_t refreshNs);
     /// Whether frames are generated here, so the loop presents at the display's rate. Main loop

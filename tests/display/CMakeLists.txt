@@ -12,3 +12,8 @@ add_executable(recommended_scale_test recommended_scale_test.cpp)
 target_link_libraries(recommended_scale_test PRIVATE opensu::display)
 opensu_warnings(recommended_scale_test)
 add_test(NAME recommended_scale COMMAND recommended_scale_test)
+
+add_executable(vblank_clock_test vblank_clock_test.cpp)
+target_link_libraries(vblank_clock_test PRIVATE opensu::display)
+opensu_warnings(vblank_clock_test)
+add_test(NAME vblank_clock COMMAND vblank_clock_test)

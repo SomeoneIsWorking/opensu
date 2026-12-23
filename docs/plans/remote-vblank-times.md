@@ -1,7 +1,7 @@
 ---
 id: 74
 title: Real vblank times for the remote guest's frame pacing
-status: planned
+status: in-progress
 created: 2026-11-13
 ---
 
@@ -22,20 +22,21 @@ refresh off at 48 vblanks, against 13 without the snap. Gamescope gives the pace
 times and shows neither. Proven when a remote run's in-betweens sit within 0.005 of t 0.5 outside a step's re-align, a
 late shell pass (a stall in the loop) included.
 
-## What the shell has today (Linux)
+## How it works on Linux
 
-- gpu2d presents through SDL GPU on Vulkan, `SDL_GPU_PRESENTMODE_VSYNC` (FIFO) when shown and
-  `IMMEDIATE` or `MAILBOX` when hidden (`gpu2d/src/render/gpu_window.cpp`); `ShellWindow::pace`
-  then sleeps to the next present on a steady-clock timer (`presentInterval()`: the display's
-  refresh while a remote game generates, 60 otherwise).
-- The time the pacer gets is `stream::wire::nowMicros()` in `ShellApp` before
-  `RemotePlay::takePicture`, so it carries the timer's wake and the loop's work before it.
-- SDL GPU has no present timing in its API, and the SDL fork's Vulkan backend
-  (`src/gpu/vulkan/SDL_gpu_vulkan.c`) enables neither `VK_KHR_present_id`/`VK_KHR_present_wait`
-  nor `VK_GOOGLE_display_timing`, and calls `vkQueuePresentKHR` itself. Its Wayland backend binds no
-  `wp_presentation` (presentation-time).
+- The SDL fork's Vulkan backend numbers each present of a window (`VK_KHR_present_id`) and
+  `SDL_WaitForGPUPresent` waits for one to be on screen (`VK_KHR_present_wait`), where the device was
+  made with `SDL_PROP_GPU_DEVICE_CREATE_VULKAN_PRESENT_WAIT_BOOLEAN` and the driver has both.
+- `gpu2d::GpuWindow::watchPresents` waits for them on a thread of its own and `lastShown` gives the last
+  one's number and time. The time is the wait's return, so late by a wake, never by the shell's loop.
+- `display::VblankClock` keeps the display's grid from those times, on the earliest of the last 64
+  waits, since a wake is late and never early, and gives the vblank the next present is for: one refresh after
+  the present before's, whatever moment the loop asks, and more when the loop was too late for it.
+- `ShellWindow::nextVblank` is that while the display paces the window (`displayPaces`), and the clock
+  as before for a hidden window, one paced by the timer, or a driver without the extensions.
+  `ShellApp` gives it to `RemotePlay::takePicture` while frames are generated.
 
-## Options
+## Options weighed
 
 - Linux, Vulkan: `VK_KHR_present_id` and `VK_KHR_present_wait` in the SDL fork's Vulkan backend: an
   id on each present and an SDL call that waits for the id to be shown, with the time it returns
@@ -57,10 +58,23 @@ late shell pass (a stall in the loop) included.
 
 ## Order
 
-1. The SDL fork: present id and present wait in the Vulkan backend, one SDL call for the shown time
-   of the last present; gpu2d's `GpuWindow` reports it.
-2. `ShellWindow` passes it on with each present; `RemotePlay::takePicture` gives `PacedFrames` that
-   time instead of the loop's clock.
-3. Proof: a remote run with a stalled loop pass logged, and its replay through the fork's
-   `framegen_pacer_replay`.
-4. Android through `VK_GOOGLE_display_timing` or `AChoreographer`; Windows as Linux.
+1. Linux through present wait, as above.
+2. Its proof: a remote run with a stalled loop pass logged.
+3. Android through `VK_GOOGLE_display_timing` or `AChoreographer`; Windows as Linux, where AMD's and
+   NVIDIA's drivers have the extensions.
+4. `VK_EXT_present_timing`, which gives the display's own times, in place of the wait where a driver
+   has it (Mesa 26.3 does).
+
+## State
+
+Steps 1 and 2 are done for Linux. Shown 2026-12-23: a shown guest in a headless Gamescope at 60 Hz, a hidden host on
+the same PC streaming a 60 fps game at 30, openSU's generator. The vblanks given stepped by whole refreshes within
+0.07 ms (p99) while the loop's own time wandered by 1.5 ms. Where the stream came evenly, 697 of 746 in-betweens were
+within 0.005 of t 0.5, the rest at the start and around four 40 ms stops of the whole process; after each stop t was
+back at 0.5 within a few frames.
+
+Two things beside the vblank times still cost pictures: `ready-need-held-by-one-stall.md` (479) and
+`thirty-a-second-stream-comes-unevenly.md` (480).
+
+Not shown: a real display, where the wait is the driver's own, and a guest on another machine. Steps 3 and 4 are not
+started.

@@ -493,6 +493,10 @@ class ShellApp final {
     [[nodiscard]] bool stillOpen(bool closeAsked);
     /// Shows the newest picture of a remote game and hands it to the shell to draw.
     void showGamePicture();
+    /// The time a remote game's next picture is chosen by: its vblank while frames are generated
+    /// here, else now.
+    [[nodiscard]] std::chrono::steady_clock::time_point
+    pictureVblank(std::chrono::nanoseconds refresh);
     /// The stage's picture while it has the screen (`stageInFront`); nothing without a stage,
     /// outside it, or where it cannot be shown (logged once a game).
     [[nodiscard]] std::optional<gpu2d::TextureView> stagePicture();

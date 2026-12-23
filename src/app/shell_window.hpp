@@ -28,6 +28,7 @@
 
 #include "display/output.hpp"
 #include "display/scale.hpp"
+#include "display/vblank_clock.hpp"
 #include "input/key_names.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "input/remote_ok.hpp"
@@ -270,6 +271,13 @@ class ShellWindow {
     /// sleep of its own: two clocks beside each other drift, and a frame then misses its vsync. Not
     /// while the window is occluded, whose presents macOS does not hold to the display.
     [[nodiscard]] bool displayPaces() const;
+    /// The vblank to choose the next present's picture by, on a display refreshing every `refresh`:
+    /// from when the display showed the presents before, where the display paces and the driver
+    /// says so; now elsewhere. The presents are watched from the first call on.
+    [[nodiscard]] std::chrono::steady_clock::time_point
+    nextVblank(std::chrono::nanoseconds refresh);
+    /// Stops watching the presents.
+    void leaveVblanks();
     /// Draws one frame the window's size into an offscreen target and reads it back
     /// (premultiplied RGBA).
     [[nodiscard]] gpu2d::image::Bitmap render(const Draw& draw);
@@ -321,6 +329,7 @@ class ShellWindow {
     std::optional<ui::Point> posted_;
     std::optional<gpu2d::PixelSize> resized_;
     display::DisplayScale scale_;
+    display::VblankClock vblanks_;
     /// SDL hands app lifecycle events only to watchers, on whichever thread sends them.
     static bool watchLifecycle(void* self, SDL_Event* event);
     std::atomic<bool> foreground_{false};
