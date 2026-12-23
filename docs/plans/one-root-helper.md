@@ -1,18 +1,14 @@
 ---
 id: 504
-title: Related root tasks share one helper
+title: One power helper, never a second beside it
 status: done
 created: 2026-12-23
 ---
 
-# Related root tasks share one helper
+# One power helper, never a second beside it
 
-Asked by the user on 2026-12-23 while the Ally's power helper was replaced: openSU should not gather root helpers; the
-ones that belong together become one. Switching the login session does not belong with the power limits and the stick
-lights, so its script stays on its own (their correction the same day).
+Asked by the user on 2026-12-23 while the Ally's power helper was replaced: a newer power helper takes the place of
+the old one and never stands beside it. Lights, power and the login session are separate things and need no merging.
 
-What holds:
-
-- `opensu-root-helper` is the one for the handheld's hardware: stick lights, power profile and limits. It also stops
-  remote logins for Agent access. A new root task of that kind is a command there, not a new script.
-- `opensu-session-select` only chooses the session that starts next.
+What holds: the installer writes the new version over `/usr/local/libexec/opensu-root-helper`, so there is one. A new
+power task is a command of that helper, not a new script.
