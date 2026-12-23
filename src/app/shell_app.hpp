@@ -24,7 +24,7 @@
 #include "artwork_settings.hpp"
 #include "artwork_store.hpp"
 #include "audio/sdl_sound_player.hpp"
-#include "audio_outputs.hpp"
+#include "audio_devices.hpp"
 #include "background_games.hpp"
 #include "bluetooth_session.hpp"
 #include "breadcrumb_trail.hpp"
@@ -1392,7 +1392,7 @@ class ShellApp final {
     /// Null where the machine has no NetworkManager to ask; its Wi-Fi may still be missing.
     std::unique_ptr<WifiSession> wifi_{host_.wifi ? std::make_unique<WifiSession>(*host_.wifi)
                                                   : nullptr};
-    AudioOutputs outputs_{volume_.system()};
+    AudioDevices outputs_{volume_.system()};
     /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
     ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
     HiddenGameSound hiddenSound_{settings_.silencesGames};
@@ -2466,7 +2466,7 @@ class ShellApp final {
         shell_.screens().navigator(), shell_.screens().chrome(),
         DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_, ringLights_,
                                     padCalibration_, gyroCalibration_, host_.screens.get(),
-                                    backButtons_, wifi_.get(), &keyboardPad_},
+                                    backButtons_, wifi_.get(), &keyboardPad_, &systemControls_},
         sounds_,
         DevicesController::Hooks{
             [this](const std::string& text, bool isError) {

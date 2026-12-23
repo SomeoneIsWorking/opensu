@@ -46,7 +46,7 @@ class AudioManagerVolume final : public VolumeBackend {
                call.takeException().empty();
     }
 
-    [[nodiscard]] std::vector<AudioSink> sinks() override {
+    [[nodiscard]] std::vector<AudioDevice> sinks() override {
         return {};
     }
 

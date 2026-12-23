@@ -56,3 +56,12 @@ Left: a game's volume changed while it plays, measured on its stream.
 In the same run as [30](../issues/multitasking.md), Volume at 50% while the game played set
 its stream to 0.125 on each channel, half on the mixer's cubic scale, and it came back at that after
 being behind another game.
+
+## Devices › Audio (2026-12-23)
+
+Elements 1 and 2: the tab is called Audio and has the volume and mute, the output to play through,
+the microphone, and a page with the volume of each output and microphone (`app::AudioDevices` over
+`audio::SystemVolume`). Devices › Display has the brightness and interface size themselves, no
+longer a row that points at the Guide.
+
+Left: the two tabs seen in the running product.

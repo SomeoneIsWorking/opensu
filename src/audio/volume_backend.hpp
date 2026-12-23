@@ -21,15 +21,17 @@ struct VolumeState {
     bool operator==(const VolumeState&) const = default;
 };
 
-/// One output the mixer can play to.
-struct AudioSink {
-    /// What the mixer's set-default command takes: wpctl's number, pactl's sink name.
+/// An output the mixer can play to, or an input it can record from.
+struct AudioDevice {
+    /// What the mixer's commands take: wpctl's number, pactl's name.
     std::string id;
     /// The name the player reads.
     std::string name;
     bool isDefault{false};
+    /// Its own volume, 0 to 100, and mute.
+    VolumeState level{100, false};
 
-    bool operator==(const AudioSink&) const = default;
+    bool operator==(const AudioDevice&) const = default;
 };
 
 /// What a finished program said.
@@ -54,9 +56,23 @@ class VolumeBackend {
     virtual bool setPercent(int percent) = 0;
     virtual bool setMuted(bool muted) = 0;
     /// Every output, in the mixer's order; empty when the mixer did not answer.
-    [[nodiscard]] virtual std::vector<AudioSink> sinks() = 0;
+    [[nodiscard]] virtual std::vector<AudioDevice> sinks() = 0;
     /// Makes sink `id` the default output; whether the mixer accepted it.
     virtual bool setDefaultSink(const std::string& id) = 0;
+    /// The same of the inputs; none on a system openSU does not choose them on.
+    [[nodiscard]] virtual std::vector<AudioDevice> sources() {
+        return {};
+    }
+    virtual bool setDefaultSource(const std::string& /*id*/) {
+        return false;
+    }
+    /// Sets output or input `id`'s own volume (0 to 100); whether the mixer accepted it.
+    virtual bool setSinkPercent(const std::string& /*id*/, int /*percent*/) {
+        return false;
+    }
+    virtual bool setSourcePercent(const std::string& /*id*/, int /*percent*/) {
+        return false;
+    }
 };
 
 /// PipeWire's `wpctl`.
@@ -75,11 +91,13 @@ detectBackend(Runner run, const std::function<bool(const std::string& program)>&
 /// What to tell the player when no mixer is installed, with the install command per platform.
 [[nodiscard]] std::string missingBackendAdvice();
 
-/// `wpctl status` output as the sinks of its Audio section.
-[[nodiscard]] std::vector<AudioSink> parseWpctlSinks(std::string_view status);
-/// `pactl --format=json list sinks` output, with the default sink's name, as sinks.
-[[nodiscard]] std::vector<AudioSink> parsePactlSinks(std::string_view json,
-                                                     std::string_view defaultName);
+/// `wpctl status` output as the devices of its Audio section's `block` ("Sinks", "Sources").
+[[nodiscard]] std::vector<AudioDevice> parseWpctlDevices(std::string_view status,
+                                                         std::string_view block);
+/// `pactl --format=json list sinks` (or `sources`) output, with the default one's name; an
+/// output's monitor is no input.
+[[nodiscard]] std::vector<AudioDevice> parsePactlDevices(std::string_view json,
+                                                         std::string_view defaultName);
 
 /// `wpctl get-volume` output ("Volume: 0.45 [MUTED]") as a state.
 [[nodiscard]] std::optional<VolumeState> parseWpctl(std::string_view output);

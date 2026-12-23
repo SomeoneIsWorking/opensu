@@ -179,7 +179,7 @@ struct Rig {
     test::InterfaceRig ui;
     const ui::Chrome chrome{.width = 1280.0f};
     audio::SystemVolume volume;
-    app::AudioOutputs outputs;
+    app::AudioDevices outputs;
     test::FakeBluetooth radio;
     app::BluetoothSession bluetooth;
     std::vector<gamepad::PadInfo> pads;
@@ -256,7 +256,7 @@ void opensAtARowOfAnotherTab() {
     openWifi(rig);
     rig.controller.openAt("controllers", {});
     rig.ui.frame(1.0);
-    rig.controller.openAt("audio", "audio.volume");
+    rig.controller.openAt("audio", "sink:1");
     rig.ui.frame(1.1);
     expect(rig.controller.chosen() == "audio" && rig.ui.navigator.focused() == "tabs/audio",
            "a row that takes no focus leaves it on the tab shown");
@@ -302,8 +302,8 @@ void wifiListsTheNetworksConnectedFirst() {
     for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
         labels.push_back(tab.label);
     }
-    expect(labels == std::vector<std::string>{"Wi-Fi", "Bluetooth", "Controllers", "Audio output",
-                                              "Display"},
+    expect(labels ==
+               std::vector<std::string>{"Wi-Fi", "Bluetooth", "Controllers", "Audio", "Display"},
            "Wi-Fi is a tab of its own, first");
     expect(rig.controller.showsWifi() && rig.radioWifi.log == std::vector<std::string>{"scan"},
            "its tab shows, and the radio looks for networks");
@@ -418,8 +418,7 @@ void hasFourTabs() {
     for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
         labels.push_back(tab.label);
     }
-    expect(labels ==
-               std::vector<std::string>{"Bluetooth", "Controllers", "Audio output", "Display"},
+    expect(labels == std::vector<std::string>{"Bluetooth", "Controllers", "Audio", "Display"},
            "the tabs");
     expect(rig.controller.tab() == "Bluetooth" && rig.controller.showsBluetooth() &&
                rig.ui.navigator.focused() == "tabs/bluetooth",
@@ -438,7 +437,7 @@ void withoutBluetoothItsTabIsLeftOut() {
     for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
         labels.push_back(tab.label);
     }
-    expect(labels == std::vector<std::string>{"Controllers", "Audio output", "Display"},
+    expect(labels == std::vector<std::string>{"Controllers", "Audio", "Display"},
            "no Bluetooth tab without a Bluetooth service");
     expect(rig.controller.tab() == "Controllers" && !rig.controller.showsBluetooth(),
            "it opens on Controllers");

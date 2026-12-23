@@ -33,6 +33,9 @@ constexpr const char* devicePrefix = "bt:";
 constexpr const char* padPrefix = "pad:";
 constexpr const char* sinkPrefix = "sink:";
 constexpr const char* screenSinkPrefix = "screenSink:";
+constexpr const char* sourcePrefix = "source:";
+constexpr const char* sinkLevelPrefix = "level.sink:";
+constexpr const char* sourceLevelPrefix = "level.source:";
 constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* remapId = "pads.remap";
@@ -506,7 +509,8 @@ ui::SettingsCategory DevicesController::controllersTab() const {
 }
 
 ui::SettingsCategory DevicesController::audioTab() const {
-    ui::SettingsCategory tab{audioTabId, "Audio output", {}};
+    ui::SettingsCategory tab{audioTabId, "Audio", {}};
+    addSystem(tab.rows, {SystemControl::Volume, SystemControl::Mute});
     if (const std::optional<ScreenSound::Reading>& reading = screenSound_.reading();
         reading && !reading->sinks.empty()) {
         const bool following = screenSound_.chosen().empty();
@@ -524,8 +528,7 @@ ui::SettingsCategory DevicesController::audioTab() const {
                                            chosen ? RowKind::Info : RowKind::Action,
                                            sink.description, {}, chosen ? "In use" : "Use"));
         }
-        tab.rows.push_back(
-            ui::makeRow("audio.volume", RowKind::Info, "Volume", {}, "In the Guide menu"));
+        addInputsAndLevels(tab.rows);
         return tab;
     }
     if (const std::string why = outputs_.unavailable(); !why.empty()) {
@@ -537,14 +540,52 @@ ui::SettingsCategory DevicesController::audioTab() const {
         tab.rows.push_back(ui::makeRow("audio.none", RowKind::Info, "No output found",
                                        "The mixer lists none", ""));
     }
-    for (const audio::AudioSink& sink : outputs_.sinks()) {
+    for (const audio::AudioDevice& sink : outputs_.sinks()) {
         tab.rows.push_back(ui::makeRow(sinkPrefix + sink.id,
                                        sink.isDefault ? RowKind::Info : RowKind::Action, sink.name,
                                        {}, sink.isDefault ? "In use" : "Use"));
     }
-    tab.rows.push_back(
-        ui::makeRow("audio.volume", RowKind::Info, "Volume", {}, "In the Guide menu"));
+    addInputsAndLevels(tab.rows);
     return tab;
+}
+
+void DevicesController::addSystem(std::vector<SettingsRow>& rows,
+                                  std::initializer_list<SystemControl> controls) const {
+    if (system_ == nullptr) {
+        return;
+    }
+    for (const SystemControl control : controls) {
+        std::ranges::move(system_->rows(control), std::back_inserter(rows));
+    }
+}
+
+void DevicesController::addInputsAndLevels(std::vector<SettingsRow>& rows) const {
+    if (!outputs_.sources().empty()) {
+        rows.push_back(ui::makeHeading("Microphone"));
+    }
+    for (const audio::AudioDevice& source : outputs_.sources()) {
+        rows.push_back(ui::makeRow(sourcePrefix + source.id,
+                                   source.isDefault ? RowKind::Info : RowKind::Action, source.name,
+                                   {}, source.isDefault ? "In use" : "Use"));
+    }
+    std::vector<SettingsRow> levels;
+    const auto add = [&levels](const char* prefix, const audio::AudioDevice& device) {
+        levels.push_back(ui::makeSlider(
+            prefix + device.id, device.name, device.level.muted ? "Muted" : std::string{},
+            ui::SliderRange{device.level.percent, 0, 100, audio::volumeStep, "%"}));
+    };
+    for (const audio::AudioDevice& sink : outputs_.sinks()) {
+        if (!sink.isDefault) {
+            add(sinkLevelPrefix, sink);
+        }
+    }
+    for (const audio::AudioDevice& source : outputs_.sources()) {
+        add(sourceLevelPrefix, source);
+    }
+    if (!levels.empty()) {
+        rows.push_back(ui::makeHeading("Volume of each device"));
+        std::ranges::move(levels, std::back_inserter(rows));
+    }
 }
 
 ui::SettingsCategory DevicesController::displayTab() const {
@@ -560,8 +601,7 @@ ui::SettingsCategory DevicesController::displayTab() const {
                 screen.name, screen.mode, screen.inUse ? "In use" : "Use"));
         }
     }
-    tab.rows.push_back(ui::makeRow("display.scale", RowKind::Info, "Brightness and interface size",
-                                   {}, "In Settings › Appearance and Quick settings"));
+    addSystem(tab.rows, {SystemControl::Brightness, SystemControl::InterfaceSize});
     return tab;
 }
 
@@ -741,7 +781,12 @@ void DevicesController::openPage(const std::string& id) {
 }
 
 void DevicesController::run(const std::string& id, int step) {
-    if (RingLightSettings::owns(id)) {
+    if (id.starts_with(sourcePrefix)) {
+        refuse(outputs_.chooseSource(id.substr(std::string_view{sourcePrefix}.size())));
+    } else if (system_ != nullptr && !RingLightSettings::owns(id) && SystemControls::owns(id)) {
+        system_->run(id, step);
+        refresh();
+    } else if (RingLightSettings::owns(id)) {
         lights_.run(id, step);
     } else if (PadCalibrationFlow::owns(id)) {
         calibration_.run(id, controllers_.controllers(Clock::now()));
@@ -776,7 +821,17 @@ void DevicesController::run(const std::string& id, int step) {
 }
 
 void DevicesController::setLevel(const std::string& id, int level) {
-    lights_.setLevel(id, level);
+    if (id.starts_with(sinkLevelPrefix)) {
+        refuse(outputs_.setSinkPercent(id.substr(std::string_view{sinkLevelPrefix}.size()), level));
+    } else if (id.starts_with(sourceLevelPrefix)) {
+        refuse(outputs_.setSourcePercent(id.substr(std::string_view{sourceLevelPrefix}.size()),
+                                         level));
+    } else if (system_ != nullptr && !RingLightSettings::owns(id) && SystemControls::owns(id)) {
+        system_->setLevel(id, level);
+        refresh();
+    } else {
+        lights_.setLevel(id, level);
+    }
 }
 
 void DevicesController::runBluetooth(const std::string& id) {

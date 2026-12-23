@@ -86,7 +86,7 @@ std::string SystemVolume::toggleMute() {
     return setMuted(!current.muted);
 }
 
-std::vector<AudioSink> SystemVolume::sinks() {
+std::vector<AudioDevice> SystemVolume::sinks() {
     if (!backend_) {
         return {};
     }
@@ -104,6 +104,46 @@ std::string SystemVolume::setDefaultSink(const std::string& id) {
     }
     adopt(backend_->read());
     return {};
+}
+
+std::vector<AudioDevice> SystemVolume::sources() {
+    if (!backend_) {
+        return {};
+    }
+    finishPoll();
+    return backend_->sources();
+}
+
+std::string SystemVolume::setDefaultSource(const std::string& id) {
+    if (!backend_) {
+        return missingBackendAdvice();
+    }
+    finishPoll();
+    return backend_->setDefaultSource(id) ? std::string{}
+                                          : std::string{backend_->name()} + " refused the input";
+}
+
+std::string SystemVolume::setSinkPercent(const std::string& id, int percent) {
+    if (!backend_) {
+        return missingBackendAdvice();
+    }
+    finishPoll();
+    if (!backend_->setSinkPercent(id, percent)) {
+        return std::string{backend_->name()} + " refused the volume";
+    }
+    // It may be the default one's.
+    adopt(backend_->read());
+    return {};
+}
+
+std::string SystemVolume::setSourcePercent(const std::string& id, int percent) {
+    if (!backend_) {
+        return missingBackendAdvice();
+    }
+    finishPoll();
+    return backend_->setSourcePercent(id, percent)
+               ? std::string{}
+               : std::string{backend_->name()} + " refused the volume";
 }
 
 void SystemVolume::finishPoll() {

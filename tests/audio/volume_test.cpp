@@ -214,24 +214,34 @@ constexpr const char* wpctlStatus =
     " │      99. Not audio\n";
 
 constexpr const char* pactlSinks =
-    R"([{"index":1,"name":"alsa_output.analog","description":"Built-in Audio"},)"
+    R"([{"index":1,"name":"alsa_output.analog","description":"Built-in Audio","mute":true,)"
+    R"("volume":{"front-left":{"value":26214,"value_percent":"40%","db":"-23.88 dB"}}},)"
     R"({"index":2,"name":"alsa_output.hdmi","description":"HDMI [SAMSUNG]"}])";
 
 void sinkParsing() {
-    const std::vector<AudioSink> sinks = parseWpctlSinks(wpctlStatus);
+    const std::vector<AudioDevice> sinks = parseWpctlDevices(wpctlStatus, "Sinks");
     expect(sinks.size() == 2, "only the Audio section's Sinks block is read");
-    expect(sinks[0] == AudioSink{"49", "Built-in Audio Analog Stereo", false}, "a plain sink");
+    expect(sinks[0] == AudioDevice{"49", "Built-in Audio Analog Stereo", false}, "a plain sink");
     expect(sinks[1] ==
-               AudioSink{"75",
-                         "Navi 21/23 HDMI/DP Audio Controller Digital Stereo (HDMI) [SAMSUNG]",
-                         true},
+               AudioDevice{"75",
+                           "Navi 21/23 HDMI/DP Audio Controller Digital Stereo (HDMI) [SAMSUNG]",
+                           true,
+                           {35, false}},
            "the starred sink is the default and keeps its bracketed name");
-    expect(parseWpctlSinks("nothing").empty(), "noise has no sinks");
-    const std::vector<AudioSink> pulse = parsePactlSinks(pactlSinks, "alsa_output.hdmi");
+    expect(parseWpctlDevices("nothing", "Sinks").empty(), "noise has no sinks");
+    const std::vector<AudioDevice> pulse = parsePactlDevices(pactlSinks, "alsa_output.hdmi");
     expect(pulse.size() == 2 && !pulse[0].isDefault && pulse[1].isDefault &&
                pulse[1].name == "HDMI [SAMSUNG]" && pulse[0].id == "alsa_output.analog",
            "pactl sinks");
-    expect(parsePactlSinks("not json", "x").empty(), "bad json has no sinks");
+    expect(pulse.at(0).level == VolumeState{40, true} &&
+               pulse.at(1).level == VolumeState{100, false},
+           "with its own volume");
+    const std::vector<AudioDevice> inputs = parseWpctlDevices(wpctlStatus, "Sources");
+    expect(inputs == std::vector<AudioDevice>{{"50", "Microphone", false}}, "and the inputs");
+    expect(parsePactlDevices(R"([{"name":"alsa_output.hdmi.monitor"},{"name":"mic"}])", "mic") ==
+               std::vector<AudioDevice>{{"mic", "mic", true}},
+           "an output's monitor is no input");
+    expect(parsePactlDevices("not json", "x").empty(), "bad json has no sinks");
 }
 
 /// Answers sink commands; each sink has its own volume.
@@ -286,7 +296,7 @@ void switchingTheOutput() {
             }
             return std::optional{CommandOutput{0, a.front() == "--format=json" ? pactlSinks : ""}};
         });
-    const std::vector<AudioSink> listed = pactl->sinks();
+    const std::vector<AudioDevice> listed = pactl->sinks();
     expect(listed.size() == 2 && listed[1].isDefault, "pactl lists its sinks and the default");
     expect(pactl->setDefaultSink("alsa_output.analog") &&
                ran.back() == "pactl set-default-sink alsa_output.analog",
@@ -311,10 +321,13 @@ void readOnlyOutputs() {
     SinkMixer mixer;
     SystemVolume volume{makeReadOnly(makeWpctl(mixer.runner()))};
     expect(volume.setDefaultSink("49").empty(), "a held switch is accepted");
-    const std::vector<AudioSink> sinks = volume.sinks();
+    const std::vector<AudioDevice> sinks = volume.sinks();
     expect(sinks.size() == 2 && sinks[0].isDefault && !sinks[1].isDefault,
            "the held default shows in the list");
     expect(!volume.setDefaultSink("nope").empty(), "an unknown sink is refused");
+    expect(volume.setSourcePercent("50", 30).empty() &&
+               volume.sources().front().level.percent == 30,
+           "a held volume shows in the list");
     expect(mixer.current == "75", "the real default is untouched");
     for (const std::string& command : mixer.commands) {
         expect(command.find("set-") == std::string::npos, "no write command ran");

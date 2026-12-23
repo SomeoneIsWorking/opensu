@@ -52,10 +52,16 @@ class SystemVolume {
     std::string setMuted(bool muted);
 
     /// The mixer's outputs now; empty without a mixer or when it did not answer.
-    [[nodiscard]] std::vector<AudioSink> sinks();
+    [[nodiscard]] std::vector<AudioDevice> sinks();
     /// Makes output `id` the default and reads the volume again, which is per output. Empty on
     /// success, else why not.
     std::string setDefaultSink(const std::string& id);
+    /// The mixer's inputs now, and making `id` the default one.
+    [[nodiscard]] std::vector<AudioDevice> sources();
+    std::string setDefaultSource(const std::string& id);
+    /// Sets the own volume of an output or an input. Empty on success, else why not.
+    std::string setSinkPercent(const std::string& id, int percent);
+    std::string setSourcePercent(const std::string& id, int percent);
 
     /// Watches the mixer: reads it in the background once `interval` has passed since the last
     /// read and takes a change someone else made. Never blocks.

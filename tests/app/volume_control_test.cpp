@@ -37,7 +37,7 @@ class FakeMixer final : public audio::VolumeBackend {
         return true;
     }
 
-    std::vector<audio::AudioSink> sinks() override {
+    std::vector<audio::AudioDevice> sinks() override {
         return {};
     }
     bool setDefaultSink(const std::string&) override {

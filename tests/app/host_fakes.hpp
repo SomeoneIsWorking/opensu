@@ -2,6 +2,7 @@
 // asked and never touch the machine.
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -177,18 +178,33 @@ class FakeMixer final : public audio::VolumeBackend {
         state.muted = muted;
         return true;
     }
-    std::vector<audio::AudioSink> sinks() override {
+    std::vector<audio::AudioDevice> sinks() override {
         return outputs;
     }
     bool setDefaultSink(const std::string& id) override {
-        for (audio::AudioSink& sink : outputs) {
+        for (audio::AudioDevice& sink : outputs) {
             sink.isDefault = sink.id == id;
         }
         return true;
     }
 
+    std::vector<audio::AudioDevice> sources() override {
+        return inputs;
+    }
+    bool setDefaultSource(const std::string& id) override {
+        for (audio::AudioDevice& source : inputs) {
+            source.isDefault = source.id == id;
+        }
+        return true;
+    }
+    bool setSourcePercent(const std::string& id, int percent) override {
+        std::ranges::find(inputs, id, &audio::AudioDevice::id)->level.percent = percent;
+        return true;
+    }
+
     audio::VolumeState state{40, false};
-    std::vector<audio::AudioSink> outputs{{"1", "Speakers", true}, {"2", "Headphones", false}};
+    std::vector<audio::AudioDevice> outputs{{"1", "Speakers", true}, {"2", "Headphones", false}};
+    std::vector<audio::AudioDevice> inputs{{"3", "Headset", true}, {"4", "Webcam", false}};
 };
 
 /// NetworkManager's Wi-Fi as the tests want it: a join takes effect only when a check says so.

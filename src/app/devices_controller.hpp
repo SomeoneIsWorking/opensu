@@ -11,11 +11,12 @@
 // with no screen known, the default output), Display (the output's size) and, while LAN is on with
 // devices paired, Paired devices (each one's Install games). Volume, brightness and the interface
 // size are `SystemControls`'. Everything it changes goes through the owner of that thing:
-// `WifiSession`, `BluetoothSession`, `ScreenSound` and `AudioOutputs`.
+// `WifiSession`, `BluetoothSession`, `ScreenSound` and `AudioDevices`.
 #pragma once
 
 #include <chrono>
 #include <functional>
+#include <initializer_list>
 #include <optional>
 #include <span>
 #include <string>
@@ -25,7 +26,7 @@
 #include "gpu2d/ui/navigator.hpp"
 
 #include "audio/sdl_sound_player.hpp"
-#include "audio_outputs.hpp"
+#include "audio_devices.hpp"
 #include "bluetooth_session.hpp"
 #include "controller_roster.hpp"
 #include "device/wii_remotes.hpp"
@@ -39,6 +40,7 @@
 #include "pad_calibration_flow.hpp"
 #include "ring_light_settings.hpp"
 #include "screen_sound.hpp"
+#include "system_controls.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
@@ -96,7 +98,7 @@ class DevicesController final : public ui::RowActions {
         /// Null where the machine has no Bluetooth service; the tab is then left out.
         BluetoothSession* bluetooth;
         ControllerRoster& controllers;
-        AudioOutputs& outputs;
+        AudioDevices& outputs;
         /// The shown screen's sound and the sink chosen for it.
         ScreenSound& screenSound;
         /// The stick lights' rows on the Controllers tab.
@@ -112,6 +114,8 @@ class DevicesController final : public ui::RowActions {
         WifiSession* wifi{nullptr};
         /// Asks a network's password; null leaves secured networks to be saved elsewhere.
         KeyboardPad* keyboard{nullptr};
+        /// The volume, brightness and interface size, on Audio and Display; null leaves them out.
+        SystemControls* system{nullptr};
     };
 
     /// The screen goes on `navigator`'s stack, under `chrome`.
@@ -122,7 +126,7 @@ class DevicesController final : public ui::RowActions {
           screenSound_{services.screenSound}, lights_{services.lights},
           calibration_{services.calibration}, gyro_{services.gyro}, screens_{services.screens},
           backButtons_{services.backButtons}, wifi_{services.wifi}, keyboard_{services.keyboard},
-          sounds_{sounds}, hooks_{std::move(hooks)} {
+          system_{services.system}, sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the screen on its first tab.
@@ -203,6 +207,11 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory bluetoothTab() const;
     [[nodiscard]] ui::SettingsCategory controllersTab() const;
     [[nodiscard]] ui::SettingsCategory audioTab() const;
+    /// The inputs to choose between, and the volume of each device that is not the default output.
+    void addInputsAndLevels(std::vector<ui::SettingsRow>& rows) const;
+    /// The machine's own `controls` as the rows Settings has them as.
+    void addSystem(std::vector<ui::SettingsRow>& rows,
+                   std::initializer_list<SystemControl> controls) const;
     [[nodiscard]] ui::SettingsCategory displayTab() const;
     [[nodiscard]] static ui::SettingsCategory pairedTab(const std::vector<PairedDevice>& devices);
     /// The device whose row is `id`, or null.
@@ -230,7 +239,7 @@ class DevicesController final : public ui::RowActions {
     const ui::Chrome& chrome_;
     BluetoothSession* bluetooth_;
     ControllerRoster& controllers_;
-    AudioOutputs& outputs_;
+    AudioDevices& outputs_;
     ScreenSound& screenSound_;
     RingLightSettings& lights_;
     PadCalibrationFlow& calibration_;
@@ -239,6 +248,7 @@ class DevicesController final : public ui::RowActions {
     std::span<const gamepad::BackButton> backButtons_;
     WifiSession* wifi_;
     KeyboardPad* keyboard_;
+    SystemControls* system_;
     /// The password the entry card edits, and the network it is for; cleared once used.
     std::string password_;
     std::string passwordFor_;

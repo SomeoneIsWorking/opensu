@@ -183,6 +183,9 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     devicesScreen_.follow(preferences_.observed());
     devicesScreen_.follow(ringLights_.helper());
     devicesScreen_.follow(outputs_.observed());
+    devicesScreen_.follow(outputs_.observedSources());
+    devicesScreen_.follow(volume_.system().observed());
+    devicesScreen_.follow(brightness_.observed());
     devicesScreen_.follow(screenSound_.observed());
     devicesScreen_.follow(roster_.held(), [this] {
         return devicesScreen_.chosen() == DevicesController::controllersTabId

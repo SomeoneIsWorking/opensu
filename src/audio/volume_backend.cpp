@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <map>
 
 #include <nlohmann/json.hpp>
 
@@ -39,15 +40,32 @@ class Wpctl final : public VolumeBackend {
     bool setMuted(bool muted) override {
         return succeeded(run_("wpctl", {"set-mute", wpctlSink, muted ? "1" : "0"}));
     }
-    std::vector<AudioSink> sinks() override {
-        const std::optional<CommandOutput> out = run_("wpctl", {"status"});
-        return out && out->status == 0 ? parseWpctlSinks(out->output) : std::vector<AudioSink>{};
+    std::vector<AudioDevice> sinks() override {
+        return devices("Sinks");
     }
     bool setDefaultSink(const std::string& id) override {
         return succeeded(run_("wpctl", {"set-default", id}));
     }
+    std::vector<AudioDevice> sources() override {
+        return devices("Sources");
+    }
+    // A number names a device whichever it is.
+    bool setDefaultSource(const std::string& id) override {
+        return setDefaultSink(id);
+    }
+    bool setSinkPercent(const std::string& id, int percent) override {
+        return succeeded(run_("wpctl", {"set-volume", id, percentArgument(percent)}));
+    }
+    bool setSourcePercent(const std::string& id, int percent) override {
+        return setSinkPercent(id, percent);
+    }
 
   private:
+    std::vector<AudioDevice> devices(std::string_view block) {
+        const std::optional<CommandOutput> out = run_("wpctl", {"status"});
+        return out && out->status == 0 ? parseWpctlDevices(out->output, block)
+                                       : std::vector<AudioDevice>{};
+    }
     static bool succeeded(const std::optional<CommandOutput>& out) {
         return out && out->status == 0;
     }
@@ -75,9 +93,31 @@ class Pactl final : public VolumeBackend {
     bool setMuted(bool muted) override {
         return succeeded(run_("pactl", {"set-sink-mute", pactlSink, muted ? "1" : "0"}));
     }
-    std::vector<AudioSink> sinks() override {
-        const std::optional<CommandOutput> list = run_("pactl", {"--format=json", "list", "sinks"});
-        const std::optional<CommandOutput> current = run_("pactl", {"get-default-sink"});
+    std::vector<AudioDevice> sinks() override {
+        return devices("sink");
+    }
+    bool setDefaultSink(const std::string& id) override {
+        return succeeded(run_("pactl", {"set-default-sink", id}));
+    }
+    std::vector<AudioDevice> sources() override {
+        return devices("source");
+    }
+    bool setDefaultSource(const std::string& id) override {
+        return succeeded(run_("pactl", {"set-default-source", id}));
+    }
+    bool setSinkPercent(const std::string& id, int percent) override {
+        return succeeded(run_("pactl", {"set-sink-volume", id, percentArgument(percent)}));
+    }
+    bool setSourcePercent(const std::string& id, int percent) override {
+        return succeeded(run_("pactl", {"set-source-volume", id, percentArgument(percent)}));
+    }
+
+  private:
+    /// Every device of `kind`, "sink" or "source".
+    std::vector<AudioDevice> devices(const std::string& kind) {
+        const std::optional<CommandOutput> list =
+            run_("pactl", {"--format=json", "list", kind + "s"});
+        const std::optional<CommandOutput> current = run_("pactl", {"get-default-" + kind});
         if (!list || list->status != 0) {
             return {};
         }
@@ -85,13 +125,8 @@ class Pactl final : public VolumeBackend {
         while (!defaultName.empty() && (defaultName.back() == '\n' || defaultName.back() == ' ')) {
             defaultName.pop_back();
         }
-        return parsePactlSinks(list->output, defaultName);
+        return parsePactlDevices(list->output, defaultName);
     }
-    bool setDefaultSink(const std::string& id) override {
-        return succeeded(run_("pactl", {"set-default-sink", id}));
-    }
-
-  private:
     static bool succeeded(const std::optional<CommandOutput>& out) {
         return out && out->status == 0;
     }
@@ -127,31 +162,65 @@ class ReadOnly final : public VolumeBackend {
         held_ = VolumeState{now->percent, muted};
         return true;
     }
-    std::vector<AudioSink> sinks() override {
-        std::vector<AudioSink> all = inner_->sinks();
-        if (!chosen_) {
-            return all;
-        }
-        for (AudioSink& sink : all) {
-            sink.isDefault = sink.id == *chosen_;
-        }
-        return all;
+    std::vector<AudioDevice> sinks() override {
+        return outputs_.over(inner_->sinks());
     }
     bool setDefaultSink(const std::string& id) override {
-        const std::vector<AudioSink> all = inner_->sinks();
-        if (std::ranges::none_of(all, [&id](const AudioSink& sink) {
-                return sink.id == id;
-            })) {
-            return false;
-        }
-        chosen_ = id;
-        return true;
+        return outputs_.choose(inner_->sinks(), id);
+    }
+    std::vector<AudioDevice> sources() override {
+        return inputs_.over(inner_->sources());
+    }
+    bool setDefaultSource(const std::string& id) override {
+        return inputs_.choose(inner_->sources(), id);
+    }
+    bool setSinkPercent(const std::string& id, int percent) override {
+        return outputs_.set(inner_->sinks(), id, percent);
+    }
+    bool setSourcePercent(const std::string& id, int percent) override {
+        return inputs_.set(inner_->sources(), id, percent);
     }
 
   private:
+    /// The default picked and the volumes set among the mixer's devices of one kind.
+    class HeldDevices {
+      public:
+        [[nodiscard]] std::vector<AudioDevice> over(std::vector<AudioDevice> all) const {
+            for (AudioDevice& device : all) {
+                device.isDefault = chosen_ ? device.id == *chosen_ : device.isDefault;
+                if (const auto held = percents_.find(device.id); held != percents_.end()) {
+                    device.level.percent = held->second;
+                }
+            }
+            return all;
+        }
+        bool choose(const std::vector<AudioDevice>& all, const std::string& id) {
+            if (!holds(all, id)) {
+                return false;
+            }
+            chosen_ = id;
+            return true;
+        }
+        bool set(const std::vector<AudioDevice>& all, const std::string& id, int percent) {
+            if (!holds(all, id)) {
+                return false;
+            }
+            percents_[id] = clampPercent(percent);
+            return true;
+        }
+
+      private:
+        static bool holds(const std::vector<AudioDevice>& all, const std::string& id) {
+            return std::ranges::find(all, id, &AudioDevice::id) != all.end();
+        }
+        std::optional<std::string> chosen_;
+        std::map<std::string, int> percents_;
+    };
+
     std::unique_ptr<VolumeBackend> inner_;
     std::optional<VolumeState> held_;
-    std::optional<std::string> chosen_;
+    HeldDevices outputs_;
+    HeldDevices inputs_;
 };
 
 /// The number that follows `marker` in `text`, or nothing.
@@ -208,10 +277,10 @@ std::optional<VolumeState> parsePactl(std::string_view volume, std::string_view 
                        mute.substr(verdict).find("yes") != std::string_view::npos};
 }
 
-std::vector<AudioSink> parseWpctlSinks(std::string_view status) {
-    std::vector<AudioSink> sinks;
+std::vector<AudioDevice> parseWpctlDevices(std::string_view status, std::string_view block) {
+    std::vector<AudioDevice> devices;
     bool inAudio = false;
-    bool inSinks = false;
+    bool inBlock = false;
     std::size_t at = 0;
     while (at < status.size()) {
         std::size_t end = status.find('\n', at);
@@ -223,7 +292,7 @@ std::vector<AudioSink> parseWpctlSinks(std::string_view status) {
         // Top-level headings start in column 0 ("Audio", "Video", "Settings").
         if (!line.empty() && line.front() != ' ') {
             inAudio = line == "Audio";
-            inSinks = false;
+            inBlock = false;
             continue;
         }
         if (!inAudio) {
@@ -232,10 +301,10 @@ std::vector<AudioSink> parseWpctlSinks(std::string_view status) {
         // Section headings are drawn after tree glyphs: "├─ Sinks:".
         if (const std::size_t colon = line.find(':');
             colon != std::string_view::npos && line.find("─ ") != std::string_view::npos) {
-            inSinks = line.substr(0, colon).ends_with("Sinks");
+            inBlock = line.substr(0, colon).ends_with(block);
             continue;
         }
-        if (!inSinks) {
+        if (!inBlock) {
             continue;
         }
         const std::size_t dot = line.find(". ");
@@ -249,39 +318,55 @@ std::vector<AudioSink> parseWpctlSinks(std::string_view status) {
         if (start == dot) {
             continue;
         }
-        AudioSink sink;
-        sink.id = std::string{line.substr(start, dot - start)};
-        sink.isDefault = line.substr(0, start).find('*') != std::string_view::npos;
+        AudioDevice device;
+        device.id = std::string{line.substr(start, dot - start)};
+        device.isDefault = line.substr(0, start).find('*') != std::string_view::npos;
         std::string_view name = line.substr(dot + 2);
         if (const std::size_t volume = name.rfind("[vol:"); volume != std::string_view::npos) {
+            const std::string_view level = name.substr(volume);
+            device.level = {clampPercent(static_cast<int>(
+                                std::lround(numberAfter(level, "[vol:").value_or(1.0) * 100.0))),
+                            level.find("MUTED") != std::string_view::npos};
             name = name.substr(0, volume);
         }
         while (!name.empty() && name.back() == ' ') {
             name.remove_suffix(1);
         }
-        sink.name = std::string{name};
-        sinks.push_back(std::move(sink));
+        device.name = std::string{name};
+        devices.push_back(std::move(device));
     }
-    return sinks;
+    return devices;
 }
 
-std::vector<AudioSink> parsePactlSinks(std::string_view json, std::string_view defaultName) {
+std::vector<AudioDevice> parsePactlDevices(std::string_view json, std::string_view defaultName) {
     const nlohmann::json parsed = nlohmann::json::parse(json, nullptr, false);
-    std::vector<AudioSink> sinks;
+    std::vector<AudioDevice> devices;
     if (!parsed.is_array()) {
-        return sinks;
+        return devices;
     }
     for (const nlohmann::json& entry : parsed) {
         if (!entry.is_object() || !entry.contains("name") || !entry["name"].is_string()) {
             continue;
         }
-        AudioSink sink;
-        sink.id = entry["name"].get<std::string>();
-        sink.name = entry.value("description", sink.id);
-        sink.isDefault = sink.id == defaultName;
-        sinks.push_back(std::move(sink));
+        AudioDevice device;
+        device.id = entry["name"].get<std::string>();
+        if (device.id.ends_with(".monitor")) {
+            continue;
+        }
+        device.name = entry.value("description", device.id);
+        device.isDefault = device.id == defaultName;
+        if (const auto channels = entry.find("volume");
+            channels != entry.end() && channels->is_object() && !channels->empty()) {
+            // The first channel's, as `read` takes it.
+            const std::string percent = channels->front().value("value_percent", std::string{});
+            const auto end = std::from_chars(percent.data(), percent.data() + percent.size(),
+                                             device.level.percent);
+            device.level.percent = end.ec == std::errc{} ? clampPercent(device.level.percent) : 100;
+        }
+        device.level.muted = entry.value("mute", false);
+        devices.push_back(std::move(device));
     }
-    return sinks;
+    return devices;
 }
 
 std::unique_ptr<VolumeBackend> makeWpctl(Runner run) {
