@@ -130,10 +130,17 @@ void launchFile() {
                               Sampling::SharpBilinear,
                               Filter::LcdGrid,
                               "/data/shaders/slang/crt/crt-royale.slangp",
+                              {},
                               ShaderResolution::Full};
     std::string error;
     expect(parseVideoJson(videoJson(video), error) == video, "the launch file round trips");
     expect(parseVideoJson("{}", error) == VideoSettings{}, "a key it lacks keeps its default");
+    VideoSettings shaded;
+    shaded.shaderPreset = "crt.slangp";
+    shaded.shaderParameters = {{"GAMMA", 2.35F}, {"WARP", -0.5F}};
+    expect(parseVideoJson(videoJson(shaded), error) == shaded, "and shader parameters");
+    expect(!parseVideoJson(R"({"video.shader.parameters": {"GAMMA": "high"}})", error),
+           "a parameter that is no number is refused");
     const std::optional<VideoSettings> sized = parseVideoJson(R"({"touch.size": 150})", error);
     expect(sized && sized->touchSize == 150, "the touch size");
     expect(!parseVideoJson(R"({"touch.size": 400})", error), "a size out of the range is refused");

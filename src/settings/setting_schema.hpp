@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -103,8 +104,10 @@ struct Setting {
     SettingType type{SettingType::Choice};
     /// A choice's, a preset's or a toggle's values in order.
     std::vector<SettingChoice> choices;
-    /// A slider's.
+    /// A slider's, in levels.
     Range range;
+    /// How many of a level's digits stand after the point: 2 keeps level 125 as "1.25".
+    int decimals{0};
     /// What follows a slider's number ("%").
     std::string unit;
     /// The built-in default as kept.
@@ -118,6 +121,9 @@ struct Setting {
 
     /// `value` as the player reads it: its choice's label, a slider's number and unit, else itself.
     [[nodiscard]] std::string labelOf(std::string_view value) const;
+    /// The slider level `value` stands for, and the value a level is kept as.
+    [[nodiscard]] std::optional<int> levelIn(std::string_view value) const;
+    [[nodiscard]] std::string valueAt(int level) const;
     /// Whether `value` may be kept: one of its choices, a number in its range, any path.
     [[nodiscard]] bool accepts(std::string_view value) const;
 };

@@ -3,7 +3,7 @@ id: 23
 title: Shaders, filters, overlays and per-console/core/game settings for opensu-retro
 status: open
 created: 2026-10-21
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Shaders, filters, overlays and per-console/core/game settings for opensu-retro
@@ -392,8 +392,8 @@ All of these use the existing `settings_page` row types (choice, toggle, slider,
    quick menu and on the details page, applied live through `POST /video`.
 6. Done: core options per layer as `core.<option>` at the core's and the game's layers, `--option`
    at launch, `POST /option` live; options a core hides (`SET_CORE_OPTIONS_DISPLAY`) still listed.
-7. Done except parameters: librashader from a pinned fork, the `shaders_slang.zip` download and
-   the preset picker. Preset parameters as sliders not built.
+7. Done: librashader from a pinned fork, the `shaders_slang.zip` download and
+   the preset picker. Preset parameters: below.
 8. Partly done: the visual presets (`library/visual_presets`, `retro/frame_art`) download pinned
    common-overlays frames and place the game in the catalog's picture rect. Not built: a bezel
    picker over the whole common-overlays set, folder import for Bezel Project packs, the game rect
@@ -411,3 +411,15 @@ All of these use the existing `settings_page` row types (choice, toggle, slider,
   (`COPYING`, `borders/gb.cfg`), libretro/overlay-borders, thebezelproject/bezelproject-SNES,
   libretro/RetroArch `gfx/video_filters`
 - `/usr/include/SDL3/SDL_gpu.h` (SDL 3.4.18)
+
+## Preset parameters (2026-12-23)
+
+A game's Video settings have a Shader parameters page when a slang preset is in force: a slider for
+each `#pragma parameter` of the preset's shaders, starting at the preset's own value
+(`settings/shader_parameters` reads them, `settings/shader_parameter_settings` keeps them as
+`shader.<NAME>` in any layer). They reach a running game as `video.shader.parameters` and are set on
+librashader's chain without building it again. Item 7 of the build order is complete with this.
+
+Left: the sliders seen changing a game's picture with a downloaded preset; and of item 8 the bezel
+picker over the whole overlay set, Bezel Project folders and the picture's place from an overlay's
+own file.

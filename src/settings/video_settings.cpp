@@ -9,6 +9,7 @@
 namespace opensu::settings {
 namespace {
 
+constexpr std::string_view shaderParametersKey = "video.shader.parameters";
 constexpr std::string_view landscapeArtKey = "video.art.landscape";
 constexpr std::string_view portraitArtKey = "video.art.portrait";
 
@@ -372,6 +373,7 @@ std::string videoJson(const VideoSettings& video) {
         {std::string{samplingKey().key}, spelling(samplingKey(), video.sampling)},
         {std::string{filterKey().key}, spelling(filterKey(), video.filter)},
         {std::string{shaderKey}, video.shaderPreset.string()},
+        {std::string{shaderParametersKey}, video.shaderParameters},
         {std::string{shaderResolutionKey().key},
          spelling(shaderResolutionKey(), video.shaderResolution)},
         {std::string{touchShowKey().key}, spelling(touchShowKey(), video.touchShow)},
@@ -414,6 +416,17 @@ std::optional<VideoSettings> parseVideoJson(std::string_view text, std::string& 
             return std::nullopt;
         }
         shader = found->get<std::string>();
+    }
+    std::map<std::string, float> parameters;
+    if (const auto found = document.find(std::string{shaderParametersKey});
+        found != document.end()) {
+        if (!found->is_object() || !std::ranges::all_of(*found, [](const auto& each) {
+                return each.is_number();
+            })) {
+            error = found->dump() + " is not a " + std::string{shaderParametersKey} + " object";
+            return std::nullopt;
+        }
+        parameters = found->get<std::map<std::string, float>>();
     }
     int touchSize = touchSizeDefault;
     if (const auto found = document.find(std::string{touchSizeKey}); found != document.end()) {
@@ -458,6 +471,7 @@ std::optional<VideoSettings> parseVideoJson(std::string_view text, std::string& 
         .sampling = static_cast<Sampling>(chosen[2]),
         .filter = static_cast<Filter>(chosen[3]),
         .shaderPreset = std::move(shader),
+        .shaderParameters = std::move(parameters),
         .shaderResolution = static_cast<ShaderResolution>(chosen[4]),
         .touchShow = static_cast<TouchShow>(chosen[6]),
         .touchSize = touchSize,

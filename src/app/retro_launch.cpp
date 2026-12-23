@@ -11,6 +11,7 @@
 #include "retro/embedded.hpp"
 #include "retro/save_paths.hpp"
 #include "settings/core_option_settings.hpp"
+#include "settings/shader_parameter_settings.hpp"
 #include "settings/video_settings.hpp"
 
 namespace opensu::app {
@@ -27,6 +28,21 @@ const library::roms::EmulatorEntry* builtInOf(const library::Game& game,
     return entry != nullptr && entry->builtIn() ? entry : nullptr;
 }
 
+RetroVideo layeredVideo(const settings::SettingLayers& layers, const settings::LayerKeys& keys,
+                        const std::filesystem::path& shaders,
+                        const library::roms::VisualPresets& looks) {
+    RetroVideo found{.video = settings::resolveVideo(layers, keys, shaders)};
+    const std::string choice = settings::resolvePreset(layers, keys);
+    if (const library::roms::VisualPreset* preset = looks.chosen(choice, keys.system)) {
+        found.artMissing = !looks.apply(*preset, found.video, shaders);
+    }
+    if (!found.video.shaderPreset.empty()) {
+        found.video.shaderParameters = settings::resolveShaderParameters(
+            layers, keys, settings::shaderParameters(found.video.shaderPreset));
+    }
+    return found;
+}
+
 std::optional<RetroVideo> retroVideoOf(const library::Game& game,
                                        const settings::SettingLayers& layers,
                                        const library::roms::EmulatorCatalog& catalog,
@@ -36,12 +52,7 @@ std::optional<RetroVideo> retroVideoOf(const library::Game& game,
     if (builtInOf(game, catalog) == nullptr) {
         return std::nullopt;
     }
-    const settings::LayerKeys keys = library::layerKeysOf(game);
-    RetroVideo found{.video = settings::resolveVideo(layers, keys, shaders)};
-    const std::string choice = settings::resolvePreset(layers, keys);
-    if (const library::roms::VisualPreset* preset = looks.chosen(choice, keys.system)) {
-        found.artMissing = !looks.apply(*preset, found.video, shaders);
-    }
+    RetroVideo found = layeredVideo(layers, library::layerKeysOf(game), shaders, looks);
     if (found.video.frameGen &&
         found.video.frameGen->generator == settings::FrameGenGenerator::Lossless && !losslessDll) {
         found.video.frameGen.reset();

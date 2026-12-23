@@ -10,6 +10,7 @@
 #include "settings/framegen_settings.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
+#include "settings/shader_parameter_settings.hpp"
 #include "settings/sound_settings.hpp"
 #include "settings/video_settings.hpp"
 #include "stream/game_streams.hpp"
@@ -180,6 +181,12 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
                                                        builtIn(catalog, context.keys.emulator));
     if (video) {
         settings::declareVideo(schema);
+        const std::filesystem::path shader =
+            layeredVideo(gameSettings_.layers(), context.keys, shaders_.root(), presets_)
+                .video.shaderPreset;
+        if (!shader.empty()) {
+            settings::declareShaderParameters(schema, settings::shaderParameters(shader));
+        }
     }
     // A game on another openSU rumbles the pads there.
     if (!game || game->hostId.empty()) {

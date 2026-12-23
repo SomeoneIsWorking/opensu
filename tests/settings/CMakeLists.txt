@@ -37,3 +37,9 @@ target_link_libraries(keyboard_setting_test PRIVATE opensu::keyboard_setting ope
 target_compile_definitions(keyboard_setting_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 opensu_warnings(keyboard_setting_test)
 add_test(NAME keyboard_setting COMMAND keyboard_setting_test)
+
+add_executable(shader_parameters_test shader_parameters_test.cpp)
+target_link_libraries(shader_parameters_test PRIVATE opensu::settings lucent::lucent)
+target_compile_definitions(shader_parameters_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(shader_parameters_test)
+add_test(NAME shader_parameters COMMAND shader_parameters_test)

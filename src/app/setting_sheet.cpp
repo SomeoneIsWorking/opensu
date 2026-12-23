@@ -1,7 +1,6 @@
 #include "setting_sheet.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <utility>
 
 #include "gpu2d/fingerprint.hpp"
@@ -30,13 +29,9 @@ std::string addId(const Layer& level) {
     return "add/" + std::to_string(static_cast<int>(level.kind));
 }
 
-int levelOf(const std::string& value, const Setting::Range& range) {
-    int level = range.low;
-    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), level);
-    if (error != std::errc{} || end != value.data() + value.size()) {
-        return range.low;
-    }
-    return std::clamp(level, range.low, range.high);
+int levelOf(const std::string& value, const Setting& setting) {
+    return std::clamp(setting.levelIn(value).value_or(setting.range.low), setting.range.low,
+                      setting.range.high);
 }
 
 } // namespace
@@ -184,10 +179,12 @@ void SettingSheet::addLevel(tk::Column& rows, const settings::ScopedValue& value
     case SettingType::Slider: {
         auto& slider = line->add<tk::Slider>(
             id, text, tk::Slider::Range{setting.range.low, setting.range.high, setting.range.step},
-            levelOf(value.value, setting.range), [this, kind](int picked) {
-                settings_.set(context_, layerOf(kind), key_, std::to_string(picked));
+            levelOf(value.value, setting), [this, kind, &setting](int picked) {
+                settings_.set(context_, layerOf(kind), key_, setting.valueAt(picked));
             });
-        slider.unit(setting.unit);
+        slider.written([&setting](int level) {
+            return setting.labelOf(setting.valueAt(level));
+        });
         item = &slider;
         break;
     }

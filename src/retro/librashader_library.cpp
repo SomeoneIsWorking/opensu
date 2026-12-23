@@ -40,6 +40,10 @@ Librashader::Librashader(const std::filesystem::path& file) : file_{file} {
         reinterpret_cast<PFN_libra_vk_filter_chain_frame>(symbol("libra_vk_filter_chain_frame"));
     chainFree_ =
         reinterpret_cast<PFN_libra_vk_filter_chain_free>(symbol("libra_vk_filter_chain_free"));
+    chainGet_ = reinterpret_cast<PFN_libra_vk_filter_chain_get_param>(
+        symbol("libra_vk_filter_chain_get_param"));
+    chainSet_ = reinterpret_cast<PFN_libra_vk_filter_chain_set_param>(
+        symbol("libra_vk_filter_chain_set_param"));
     lucent::info("retro", "librashader ABI {} API {} loaded from {}", LIBRASHADER_CURRENT_ABI,
                  LIBRASHADER_CURRENT_VERSION, file.string());
 }
@@ -96,6 +100,17 @@ void Librashader::freeChain(libra_vk_filter_chain_t& chain) const {
     if (chain != nullptr) {
         static_cast<void>(chainFree_(&chain));
     }
+}
+
+float Librashader::parameter(const libra_vk_filter_chain_t& chain, const std::string& name) const {
+    float value{};
+    check(chainGet_(&chain, name.c_str(), &value), "the shader has no parameter " + name);
+    return value;
+}
+
+void Librashader::setParameter(libra_vk_filter_chain_t& chain, const std::string& name,
+                               float value) const {
+    check(chainSet_(&chain, name.c_str(), value), "the shader has no parameter " + name);
 }
 
 void Librashader::frame(libra_vk_filter_chain_t& chain, VkCommandBuffer commands, std::size_t count,

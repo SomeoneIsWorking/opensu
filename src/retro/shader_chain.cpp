@@ -39,6 +39,24 @@ ShaderChain::~ShaderChain() {
     library_.freeChain(chain_);
 }
 
+void ShaderChain::setParameters(const std::map<std::string, float>& wanted) {
+    for (const auto& [name, value] : own_) {
+        if (!wanted.contains(name)) {
+            library_.setParameter(chain_, name, value);
+        }
+    }
+    for (const auto& [name, value] : wanted) {
+        try {
+            if (!own_.contains(name)) {
+                own_.emplace(name, library_.parameter(chain_, name));
+            }
+            library_.setParameter(chain_, name, value);
+        } catch (const ShaderError& error) {
+            lucent::warn("retro", "{}", error.what());
+        }
+    }
+}
+
 void ShaderChain::record(VkCommandBuffer commands, const ChainImage& input,
                          const ChainImage& output, VkRect2D rect, float aspect) {
     const libra_image_vk_t source{input.image, input.format, input.extent.width,

@@ -44,6 +44,11 @@ class Librashader {
                                                     const filter_chain_vk_opt_t& options) const;
     void freeChain(libra_vk_filter_chain_t& chain) const;
 
+    /// The chain's parameter `name`, and setting it; throws ShaderError for one it lacks.
+    [[nodiscard]] float parameter(const libra_vk_filter_chain_t& chain,
+                                  const std::string& name) const;
+    void setParameter(libra_vk_filter_chain_t& chain, const std::string& name, float value) const;
+
     /// Records the chain's passes for one frame; throws ShaderError.
     void frame(libra_vk_filter_chain_t& chain, VkCommandBuffer commands, std::size_t count,
                const libra_image_vk_t& input, const libra_image_vk_t& output,
@@ -65,6 +70,8 @@ class Librashader {
     PFN_libra_vk_filter_chain_create chainCreate_{nullptr};
     PFN_libra_vk_filter_chain_frame chainFrame_{nullptr};
     PFN_libra_vk_filter_chain_free chainFree_{nullptr};
+    PFN_libra_vk_filter_chain_get_param chainGet_{nullptr};
+    PFN_libra_vk_filter_chain_set_param chainSet_{nullptr};
 };
 
 } // namespace opensu::retro

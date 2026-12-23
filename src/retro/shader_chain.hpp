@@ -7,6 +7,8 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <map>
+#include <string>
 
 #include <vulkan/vulkan.h>
 
@@ -33,6 +35,10 @@ class ShaderChain {
     ShaderChain& operator=(ShaderChain&&) = delete;
     ~ShaderChain();
 
+    /// Gives the preset's parameters the values in `wanted` and the rest their own values back. One
+    /// the preset lacks is logged and passed over.
+    void setParameters(const std::map<std::string, float>& wanted);
+
     /// Records the passes from `input` (shader-read layout) into `rect` of `output`
     /// (colour-attachment layout, left so); `aspect` is the frame's shape, 0 for its pixels'.
     /// Throws ShaderError.
@@ -42,6 +48,8 @@ class ShaderChain {
   private:
     Librashader library_;
     libra_vk_filter_chain_t chain_{nullptr};
+    /// The preset's own value of each parameter set since it was built.
+    std::map<std::string, float> own_;
     /// Frames drawn, the preset's FrameCount.
     std::size_t frames_{0};
 };

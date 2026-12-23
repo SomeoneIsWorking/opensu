@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdlib>
 #include <optional>
 
 #include "lucent/log.h"
@@ -49,6 +50,35 @@ std::string Setting::labelOf(std::string_view value) const {
     return std::string{value};
 }
 
+std::optional<int> Setting::levelIn(std::string_view value) const {
+    const std::size_t point = value.find('.');
+    std::string digits{value.substr(0, point)};
+    if (digits.empty()) {
+        return std::nullopt;
+    }
+    const std::string_view after =
+        point == std::string_view::npos ? std::string_view{} : value.substr(point + 1);
+    const auto places = static_cast<std::size_t>(decimals);
+    if (after.size() > places) {
+        return std::nullopt;
+    }
+    digits += after;
+    digits.append(places - after.size(), '0');
+    return numberIn(digits);
+}
+
+std::string Setting::valueAt(int level) const {
+    std::string digits = std::to_string(std::abs(level));
+    if (decimals > 0) {
+        const auto places = static_cast<std::size_t>(decimals);
+        if (digits.size() <= places) {
+            digits.insert(0, places + 1 - digits.size(), '0');
+        }
+        digits.insert(digits.size() - places, 1, '.');
+    }
+    return (level < 0 ? "-" : "") + digits;
+}
+
 bool Setting::accepts(std::string_view value) const {
     switch (type) {
     case SettingType::Choice:
@@ -56,9 +86,14 @@ bool Setting::accepts(std::string_view value) const {
     case SettingType::Preset:
         return std::ranges::find(choices, value, &SettingChoice::key) != choices.end();
     case SettingType::Slider: {
-        const std::optional<int> number = numberIn(value);
-        return number && *number >= range.low && *number <= range.high &&
-               (*number - range.low) % std::max(range.step, 1) == 0;
+        const std::optional<int> level = levelIn(value);
+        if (!level || *level < range.low || *level > range.high) {
+            return false;
+        }
+        // Steps go from the default too, which a shader's author may set between them.
+        const int step = std::max(range.step, 1);
+        return *level == range.high || (*level - range.low) % step == 0 ||
+               (*level - levelIn(fallback).value_or(range.low)) % step == 0;
     }
     case SettingType::Path:
         return true;

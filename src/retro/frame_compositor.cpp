@@ -145,6 +145,7 @@ FrameCompositor::FrameCompositor(VkInstance instance, VulkanDevice& device, VkFo
         if (!video_.shaderPreset.empty()) {
             chain_ =
                 std::make_unique<ShaderChain>(librashader, video_.shaderPreset, instance, device_);
+            chain_->setParameters(video_.shaderParameters);
             noteUntimed();
         }
     } catch (...) {
@@ -190,6 +191,9 @@ void FrameCompositor::change(const settings::VideoSettings& video, VkInstance in
     uploadedArt_ = nullptr;
     if (!samePreset) {
         chain_ = std::move(chain);
+    }
+    if (chain_) {
+        chain_->setParameters(video_.shaderParameters);
     }
     if (rescale) {
         scale_.reset(video_.shaderResolution);

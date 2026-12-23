@@ -32,6 +32,13 @@ struct RetroVideo {
     bool artMissing{false};
 };
 
+/// The video settings the layers of `keys` give: a shader preset as its path under `shaders`, with
+/// the parameters they keep for it, and the visual preset they pick from `looks` applied.
+[[nodiscard]] RetroVideo layeredVideo(const settings::SettingLayers& layers,
+                                      const settings::LayerKeys& keys,
+                                      const std::filesystem::path& shaders,
+                                      const library::roms::VisualPresets& looks);
+
 /// `game`'s video settings from the layers when it runs on a built-in core (a shader preset as its
 /// path under `shaders`, the shader pack), with the visual preset they pick from `looks` applied,
 /// Lossless Scaling's frame generation left out without the `losslessDll` the runner runs it with

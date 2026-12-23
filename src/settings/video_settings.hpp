@@ -12,6 +12,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -118,6 +119,8 @@ struct VideoSettings {
     Filter filter{Filter::None};
     /// A slang preset (`.slangp`) run in place of the sampling and filter; empty for none.
     std::filesystem::path shaderPreset;
+    /// The preset's parameters the player set, by name; the others keep the preset's own values.
+    std::map<std::string, float> shaderParameters{};
     ShaderResolution shaderResolution{ShaderResolution::Auto};
     TouchShow touchShow{TouchShow::Dynamic};
     /// The touch controls' size, a percentage of their own.
