@@ -28,4 +28,4 @@ within 158 rounds in three runs of three before, and in none of three after (216
 
 ## Left
 
-- openSU pins the fork's commit; then a quit on the Ally.
+- A quit on the Ally with the new build.
