@@ -908,9 +908,9 @@ Painters and composition (`opensu_ui`):
 | `src/ui/folder_chooser.*` | The folder chooser's model and `typedPath`, what typed or pasted text names (quotes and space gone, either slash): the folder shown, its folders and the files an `Accept` filter takes, up and into, the reason one cannot be read |
 | `src/ui/entry_screen.*` | A card asking for one line of text (a key, a password) in a `TextField`, masked for a secret; no hint row while the field is edited, when the docked keyboard's row names the buttons |
 | `src/ui/authentication_screen.*` | A card for an authentication under way, read on every build so it changes in place: a title, a note, a sweeping bar and Cancel while it waits, a `TextField` (masked for a secret) only while an answer is asked for; the entry card's width (`entryCardDp`) |
+| `src/ui/panel_inks.*` | The colours of the panels drawn outside the toolkit (mapping card, chord list, volume overlay), made from the theme's palette (`panelInksOf`) |
 | `src/ui/volume_osd.*`, `volume_osd_painter.*` | The volume overlay: model (hold, fade) and painter |
 | `src/ui/stream_meter_painter.*` | The remote stream's meter over its picture, top right: a dot in its grade and one line written when the reading changes (`streamMeterLine`) |
-| `src/ui/panel_inks.*` | The colours of the panels drawn outside the toolkit (mapping card, chord list, volume overlay), made from the theme's palette (`panelInksOf`) |
 | `src/ui/chord_hint.*`, `chord_hint_painter.*` | The held modifier's chord list from the `ChordSet` (partner glyph and action, or what a game chord sends, per chord, `chordHintRows`), shown while it is long held and faded out after; its centred panel painter |
 | `src/ui/status_pill.*`, `glass.*` | The one status pill painter: clock (unless the theme moves it to its clock bar), battery and the launchers inline, on a glass body |
 | `src/ui/launcher_badges.*` | Launcher logos and the Downloads badge with status dots, the starting spinner, the download ring and the count bubble (downloads under way and updates waiting), drawn by the status pill painter; the hover light |
