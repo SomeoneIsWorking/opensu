@@ -466,8 +466,8 @@ class ControlTarget {
 /// Owns the listener. Loopback only.
 class ControlChannel {
   public:
-    /// `token` is what every request but `GET /state` and a store's sign-in code has to carry
-    /// (`controlTokenHeader`); empty where the channel asks for none.
+    /// `token` is what every request but `GET /state` has to carry (`controlTokenHeader`), and a
+    /// store's code unless `signIn` awaits one; empty where the channel asks for none.
     ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port,
                    std::string token = {});
     ~ControlChannel();
@@ -492,7 +492,7 @@ class ControlChannel {
     [[nodiscard]] lucent::http::Response signIn(const lucent::http::Request& request);
 
     /// Whether anyone may ask `request`, token or not.
-    [[nodiscard]] static bool open(const lucent::http::Request& request);
+    [[nodiscard]] bool open(const lucent::http::Request& request) const;
 
     ControlTarget& target_;
     SignInService& signIn_;

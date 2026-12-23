@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -128,11 +129,15 @@ class FakeShell final : public ControlTarget {
 
 class FakeSignIn final : public SignInService {
   public:
+    [[nodiscard]] bool awaitsCode(Store store) const override {
+        return awaited == store;
+    }
     [[nodiscard]] SignInResult complete(Store store, std::string_view code) override {
         completed.emplace_back(store, std::string{code});
         return {completeOk, completeOk ? "signed in" : "refused"};
     }
 
+    std::optional<Store> awaited;
     bool completeOk{true};
     std::vector<std::pair<Store, std::string>> completed;
 };
@@ -162,8 +167,13 @@ void testToken() {
     expect(channel.handle(settings).status == 403, "the settings are not");
     expect(channel.handle(post("/signin/gog/start")).status == 403,
            "nor is opening a sign-in page");
-    expect(channel.handle(post("/signin/gog", std::string(200, 'a'))).status != 403,
-           "the browser extension hands over its code without one");
+    expect(channel.handle(post("/signin/gog", "code")).status == 403 && signIn.completed.empty(),
+           "nor is signing in with a code nobody waits for");
+    signIn.awaited = Store::Gog;
+    expect(channel.handle(post("/signin/epic", "code")).status == 403, "nor with another store's");
+    expect(channel.handle(post("/signin/gog", "code")).status == 200 &&
+               signIn.completed.size() == 1,
+           "the browser extension hands over the code openSU waits for");
 }
 
 void testTokenFile() {

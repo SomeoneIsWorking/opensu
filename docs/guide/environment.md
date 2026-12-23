@@ -91,9 +91,10 @@ that service in front of the card. It cannot answer polkit, so polkit then refus
 
 openSU listens on loopback only (port 7311, or the free port a hidden run logs). It is how the
 sign-in extension hands over codes and how maintainer tools drive the shell. The machine's other
-accounts reach that port too, so every request but `GET /state` and the extension's code needs the
+accounts reach that port too, so every request but `GET /state` needs the
 header `X-OpenSU-Token` with the word in `$XDG_RUNTIME_DIR/opensu/control-7311.token`, new at each
-start and readable by the player's account alone; without it the answer is 403. A hidden run asks
+start and readable by the player's account alone; without it the answer is 403. The extension hands over
+its code without one for 15 minutes after openSU opened the store's page in your browser. A hidden run asks
 for none, and neither does openSU on Android.
 
 ```sh

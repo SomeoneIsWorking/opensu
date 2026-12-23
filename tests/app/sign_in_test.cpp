@@ -141,7 +141,11 @@ int main() try {
     options.legendary = legendary.string();
     StoreSignIn signIn{options};
 
+    expect(!signIn.awaitsCode(Store::Gog), "no code is waited for before a page opened");
     const SignInResult gogPage = signIn.open(Store::Gog);
+    expect(signIn.awaitsCode(Store::Gog) && !signIn.awaitsCode(Store::Epic) &&
+               !signIn.awaitsCodeAt(Store::Gog, StoreSignIn::Clock::now() + StoreSignIn::codeWait),
+           "an open page's code is waited for, for a while");
     expect(gogPage.ok && read(dir / "browser.args") ==
                              gog.base() + "/auth?client_id=46899977096215655&redirect_uri=https%3A"
                                           "%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient"
@@ -170,7 +174,7 @@ int main() try {
            "Epic's code is read from its page");
 
     const SignInResult gogDone = signIn.complete(Store::Gog, "GOOD-CODE");
-    expect(gogDone.ok, "GOG's code is exchanged");
+    expect(gogDone.ok && !signIn.awaitsCode(Store::Gog), "GOG's code is exchanged, once");
     expect(contains(read(dir / "data" / "gog-token.json"), "\"access_token\":\"A\""),
            "GOG's token is kept in the data directory");
     const SignInResult gogRefused = signIn.complete(Store::Gog, "BAD-CODE");
@@ -186,7 +190,8 @@ int main() try {
     options.browser = (dir / "no-such-browser").string();
     StoreSignIn failing{options};
     expect(!failing.complete(Store::Epic, "EPIC-CODE").ok, "a failing legendary is reported");
-    expect(!failing.open(Store::Gog).ok, "a missing browser opener is reported");
+    expect(!failing.open(Store::Gog).ok && !failing.awaitsCode(Store::Gog),
+           "a missing browser opener is reported");
 
     signInsAreCopied(dir);
 

@@ -50,7 +50,8 @@ itself when the store's page ends on its code. It keeps its cookies in openSU's 
 
 Elsewhere the page opens in your own browser with `xdg-open` (`open` on macOS), and a small browser
 extension hands the code the page ends on to openSU's control
-channel and closes the tab. The build packs it as `~/.local/share/opensu/opensu-signin.xpi` (for
+channel and closes the tab. openSU takes the code for 15 minutes after it opened the page, so start the
+sign-in there. The build packs it as `~/.local/share/opensu/opensu-signin.xpi` (for
 the `$HOME/.local` prefix); a release carries it beside the AppImage.
 
 Zen does not require signed extensions, so it can be installed for good: close Zen, copy the `.xpi`

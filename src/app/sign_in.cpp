@@ -78,11 +78,18 @@ SignInPage StoreSignIn::page(Store store) const {
     return {.url = std::string{epicLoginUrl}, .end = std::string{epicEnd}, .codeInText = true};
 }
 
+bool StoreSignIn::awaitsCodeAt(Store store, Clock::time_point now) const {
+    return now < awaitedUntil_.at(static_cast<std::size_t>(store)).load();
+}
+
 SignInResult StoreSignIn::open(Store store) {
     const std::string url = page(store).url;
+    std::atomic<Clock::time_point>& awaited = awaitedUntil_.at(static_cast<std::size_t>(store));
+    awaited = Clock::now() + codeWait;
     const std::optional<int> status =
         launch::runCommand(options_.browser, {url}, options_.commandTimeout);
     if (!status || *status != 0) {
+        awaited = Clock::time_point{};
         lucent::warn("signin", "{}: the browser did not open", name(store));
         return {false, "cannot open a browser with " + options_.browser};
     }
@@ -91,10 +98,12 @@ SignInResult StoreSignIn::open(Store store) {
 }
 
 SignInResult StoreSignIn::complete(Store store, std::string_view code) {
+    std::atomic<Clock::time_point>& awaited = awaitedUntil_.at(static_cast<std::size_t>(store));
     if (store == Store::Gog) {
         try {
             // The player's own call, answered on the control channel's thread, which has no stop.
             gog_.signIn(std::stop_token{}, code);
+            awaited = Clock::time_point{};
         } catch (const std::exception& error) {
             lucent::warn("signin", "GOG: {}", error.what());
             return {false, error.what()};
@@ -109,6 +118,7 @@ SignInResult StoreSignIn::complete(Store store, std::string_view code) {
         lucent::warn("signin", "Epic: legendary auth failed");
         return {false, "legendary could not sign in"};
     }
+    awaited = Clock::time_point{};
     lucent::info("signin", "Epic: legendary auth finished");
     return {true, "Epic code given to legendary"};
 }

@@ -18,7 +18,10 @@ Cause: `ControlChannel` listens on a loopback TCP port, which every account of t
 `ControlChannel::handle` asked nothing of the caller. A web page in the player's browser could post to it as well.
 
 Fix: each start makes a token (`src/app/control_token.*`) that only the player's account can read, and every request but
-`GET /state` and the browser extension's sign-in code has to carry it. `--play` handing a game to a running openSU
+`GET /state` has to carry it. The browser extension has no file to read, so a store's code is taken without the token
+only for 15 minutes after openSU opened that store's page in the player's browser (`StoreSignIn::awaitsCode`): at any
+other time a code from somebody else would sign the player in to an account that is not theirs. On openSU's own stage
+the sign-in runs in its own browser, so there the channel takes no code without the token at all. `--play` handing a game to a running openSU
 and `tools/deploy/restart_if_idle.sh` read it from its file. Hidden runs ask for none: they are the caller's own.
 
 Left open: openSU on Android, whose other apps reach the port too (`docs/caveats.md`).

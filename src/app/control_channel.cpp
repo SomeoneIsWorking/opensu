@@ -405,10 +405,12 @@ std::uint16_t ControlChannel::port() const noexcept {
     return server_.port();
 }
 
-bool ControlChannel::open(const lucent::http::Request& request) {
+bool ControlChannel::open(const lucent::http::Request& request) const {
     const std::string_view path = request.path();
-    // The browser extension hands over a code the store gave it, and has no file to read.
-    return path == "/state" || path == "/signin/gog" || path == "/signin/epic";
+    // The browser extension has no file to read: it is let in while openSU waits for its code, so
+    // nobody else can sign the player in to an account of theirs.
+    return path == "/state" || (path == "/signin/gog" && signIn_.awaitsCode(Store::Gog)) ||
+           (path == "/signin/epic" && signIn_.awaitsCode(Store::Epic));
 }
 
 lucent::http::Response ControlChannel::handle(const lucent::http::Request& request) {

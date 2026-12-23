@@ -8,6 +8,8 @@
 // machine or from a paired openSU.
 #pragma once
 
+#include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -57,6 +59,8 @@ class SignInService {
   public:
     virtual ~SignInService() = default;
 
+    /// Whether openSU waits for `store`'s code from the player's own browser. Any thread.
+    [[nodiscard]] virtual bool awaitsCode(Store store) const = 0;
     /// Finishes a sign-in with the authorization code the sign-in page ended on.
     [[nodiscard]] virtual SignInResult complete(Store store, std::string_view code) = 0;
 };
@@ -79,12 +83,21 @@ class StoreSignIn final : public SignInService {
         std::chrono::milliseconds commandTimeout{std::chrono::seconds{60}};
     };
 
+    using Clock = std::chrono::steady_clock;
+    /// How long a sign-in page opened in the player's browser may take.
+    static constexpr std::chrono::minutes codeWait{15};
+
     explicit StoreSignIn(Options options);
 
     /// The store's sign-in page.
     [[nodiscard]] SignInPage page(Store store) const;
-    /// Opens it in the player's own browser.
+    /// Opens it in the player's own browser, whose extension then has `codeWait` to hand over the
+    /// code.
     [[nodiscard]] SignInResult open(Store store);
+    [[nodiscard]] bool awaitsCode(Store store) const override {
+        return awaitsCodeAt(store, Clock::now());
+    }
+    [[nodiscard]] bool awaitsCodeAt(Store store, Clock::time_point now) const;
     [[nodiscard]] SignInResult complete(Store store, std::string_view code) override;
 
     /// Whether a sign-in to `store` is kept here; the store may still refuse it.
@@ -109,6 +122,8 @@ class StoreSignIn final : public SignInService {
     net::WebClient web_;
     library::gog::Auth gog_;
     HeroicLogins heroic_;
+    /// Until when each store's code is waited for; its control-channel thread ends the wait.
+    std::array<std::atomic<Clock::time_point>, 2> awaitedUntil_{};
 };
 
 } // namespace opensu::app
