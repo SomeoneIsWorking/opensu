@@ -11,7 +11,14 @@ Asked for by the user on 2026-12-23, during the work on I Am Fish (499): measuri
 relied on. Until then each result came from frame rates of separate runs, which heat, the power limit, boost after a
 change and other jobs moved by more than the change did.
 
+The user added the same day that it has to find hot spots as well as compare versions, as one reliable tool made with care,
+and that it comes before the work that depends on it.
+
 ## What it answers
+
+"Where does the time go": first what limits the frame (the graphics chip, the processor, or waiting for a power limit, a
+frame cap or a stream), then the costs ranked by their share of the frame, passes and shaders on the graphics side,
+threads and functions on the processor's, and how much of the frame the list explains.
 
 "Change B against A: this much less graphics work a frame, in these passes, this sure", or "no difference that can be
 told apart from chance". It never gives one frame rate as proof.
@@ -33,10 +40,31 @@ told apart from chance". It never gives one frame rate as proof.
 - **A picture of A and of B** from the same moment, with their difference, so that a saving that costs looks is seen.
 - One command, usable by every agent that works on a game's speed.
 
+- **The processor's side** is perf-units' `perf_run.py` and `perf_compare.py`, extended there, not written again. For a
+  game under Wine, functions are named as far as symbols allow and the unnamed share is stated.
+- **The measured spot is proven** before and after: the level by its draws and memory, nothing lying over the game. Draws
+  and triangles move with the scene's clouds, leaves and people, so they have a spread too.
+- **Pairs are compared at a like clock.** Memory does not follow the chip's clock, so a pass's cycles are not free of it;
+  both clocks are logged and a pair that differs too much is refused.
+- **The tool's own cost** is measured by leaving the passes untimed in every other batch.
+- **A run always cleans up**, a failed one too: files by hash, saves compared, power profile, sound. It says beforehand how
+  many starts of the game a question takes.
+- Changes that could cost looks are seen at more than one spot and in a short moving stretch.
+
 ## Steps
 
 1. The layer and its report as a tracked tool, from `scratch/passtime`, with tests of the report on recorded tables.
-2. Compare two runs with the spread; check that A against A says "no difference" and that a known extra cost is found.
+2. Compare two runs with the spread; check that A against A says "no difference" and that a known extra cost is found. A
+   slowdown put in on purpose comes out at the top, blamed on the right pass or function, once on each side.
 3. Switching inside one run.
 4. The run on the Ally as one step: reserve, start muted, reach the spot, measure, put everything back.
 5. I Am Fish's fog with 48 slices against 113 is its first real question (499).
+6. The lighter models of the same level, with their triangle count.
+7. Once proven it moves to re-harness for every game project and `perf-units` names it. Whether the layer loads on Android
+   is noted; it does not hold up the first version.
+
+## Progress
+
+- 2026-12-23: steps 1 to 3 are done for the graphics side and for finding the limiting thread
+  (`tools/frame_cost`, `docs/design/frame-cost.md` with the proof on a test game).
+- Open: functions on the processor's side, the Unity names, pictures of A and B, steps 4 to 7.

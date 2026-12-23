@@ -13,7 +13,11 @@
 // A line every 5 s, then one JSON summary (p50/p90/p99 in ms of each, mean fps) on stdout and,
 // with --out, in that file. Ends after --seconds or on Escape / window close.
 //
+// `--compute N` dispatches a compute shader of N iterations first, so a frame has two kinds of work,
+// and `--spin MS` keeps the main thread busy that long each frame (what tools/frame_cost is proven on).
+//
 // Usage: stage_bench [--seconds 30] [--warmup 3] [--load 64] [--present fifo|mailbox|immediate]
+//                    [--compute N] [--spin MS]
 //                    [--tag NAME] [--out FILE] [--windowed WxH]
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -38,6 +42,9 @@ const uint32_t kVertSpv[] = {
 const uint32_t kFragSpv[] = {
 #include "load.frag.inc"
 };
+const uint32_t kCompSpv[] = {
+#include "load.comp.inc"
+};
 
 constexpr uint32_t kFramesInFlight = 2;
 
@@ -56,6 +63,8 @@ struct Options {
 	double      seconds = 30.0;
 	double      warmup  = 3.0;
 	uint32_t    load    = 64;
+	uint32_t    compute = 0;
+	double      spin_ms = 0.0;
 	std::string present = "fifo";
 	std::string tag     = "run";
 	std::string out;
@@ -79,6 +88,10 @@ Options parse(int argc, char** argv) {
 			options.warmup = std::stod(next());
 		} else if (arg == "--load") {
 			options.load = static_cast<uint32_t>(std::stoul(next()));
+		} else if (arg == "--compute") {
+			options.compute = static_cast<uint32_t>(std::stoul(next()));
+		} else if (arg == "--spin") {
+			options.spin_ms = std::stod(next());
 		} else if (arg == "--present") {
 			options.present = next();
 		} else if (arg == "--tag") {
@@ -140,6 +153,9 @@ struct Bench {
 	VkRenderPass               render_pass = VK_NULL_HANDLE;
 	VkPipelineLayout           layout      = VK_NULL_HANDLE;
 	VkPipeline                 pipeline    = VK_NULL_HANDLE;
+	VkPipelineLayout compute_layout   = VK_NULL_HANDLE;
+	VkPipeline       compute_pipeline = VK_NULL_HANDLE;
+	VkDescriptorSet  compute_set      = VK_NULL_HANDLE;
 
 	VkCommandPool   pool = VK_NULL_HANDLE;
 	VkCommandBuffer commands[kFramesInFlight] {};
@@ -430,6 +446,67 @@ struct Bench {
 		vkDestroyShaderModule(device, frag, nullptr);
 	}
 
+	void createCompute() {
+		VkBuffer           buffer = VK_NULL_HANDLE;
+		VkBufferCreateInfo buffer_info {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+		buffer_info.size  = 256;
+		buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+		check(vkCreateBuffer(device, &buffer_info, nullptr, &buffer), "vkCreateBuffer");
+		VkMemoryRequirements needs {};
+		vkGetBufferMemoryRequirements(device, buffer, &needs);
+		uint32_t type = 0;
+		while ((needs.memoryTypeBits >> type & 1) == 0) {
+			type++;
+		}
+		VkMemoryAllocateInfo memory_info {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+		memory_info.allocationSize  = needs.size;
+		memory_info.memoryTypeIndex = type;
+		VkDeviceMemory memory       = VK_NULL_HANDLE;
+		check(vkAllocateMemory(device, &memory_info, nullptr, &memory), "vkAllocateMemory");
+		check(vkBindBufferMemory(device, buffer, memory, 0), "vkBindBufferMemory");
+		const VkDescriptorSetLayoutBinding binding {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT,
+		                                            nullptr};
+		VkDescriptorSetLayoutCreateInfo set_info {VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+		set_info.bindingCount            = 1;
+		set_info.pBindings               = &binding;
+		VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
+		check(vkCreateDescriptorSetLayout(device, &set_info, nullptr, &set_layout), "vkCreateDescriptorSetLayout");
+		const VkDescriptorPoolSize size {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1};
+		VkDescriptorPoolCreateInfo set_pool_info {VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
+		set_pool_info.maxSets       = 1;
+		set_pool_info.poolSizeCount = 1;
+		set_pool_info.pPoolSizes    = &size;
+		VkDescriptorPool set_pool   = VK_NULL_HANDLE;
+		check(vkCreateDescriptorPool(device, &set_pool_info, nullptr, &set_pool), "vkCreateDescriptorPool");
+		VkDescriptorSetAllocateInfo set_alloc {VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+		set_alloc.descriptorPool     = set_pool;
+		set_alloc.descriptorSetCount = 1;
+		set_alloc.pSetLayouts        = &set_layout;
+		check(vkAllocateDescriptorSets(device, &set_alloc, &compute_set), "vkAllocateDescriptorSets");
+		const VkDescriptorBufferInfo whole {buffer, 0, VK_WHOLE_SIZE};
+		VkWriteDescriptorSet write {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+		write.dstSet          = compute_set;
+		write.descriptorCount = 1;
+		write.descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		write.pBufferInfo     = &whole;
+		vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+		VkPushConstantRange push {VK_SHADER_STAGE_COMPUTE_BIT, 0, 4};
+		VkPipelineLayoutCreateInfo layout_info {VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+		layout_info.pushConstantRangeCount = 1;
+		layout_info.pPushConstantRanges    = &push;
+		layout_info.setLayoutCount         = 1;
+		layout_info.pSetLayouts            = &set_layout;
+		check(vkCreatePipelineLayout(device, &layout_info, nullptr, &compute_layout), "vkCreatePipelineLayout");
+		VkComputePipelineCreateInfo info {VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
+		info.stage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+		info.stage.stage  = VK_SHADER_STAGE_COMPUTE_BIT;
+		info.stage.module = module(kCompSpv, sizeof(kCompSpv));
+		info.stage.pName  = "main";
+		info.layout       = compute_layout;
+		check(vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, &compute_pipeline),
+		      "vkCreateComputePipelines");
+	}
+
 	void destroyPipeline() {
 		if (pipeline != VK_NULL_HANDLE) {
 			vkDestroyPipeline(device, pipeline, nullptr);
@@ -472,6 +549,15 @@ struct Bench {
 		check(vkBeginCommandBuffer(cb, &begin), "vkBeginCommandBuffer");
 		vkCmdResetQueryPool(cb, queries, slot * 2, 2);
 		vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queries, slot * 2);
+		if (options.compute > 0) {
+			vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, compute_pipeline);
+			vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, compute_layout, 0, 1, &compute_set, 0, nullptr);
+			vkCmdPushConstants(cb, compute_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 4, &options.compute);
+			vkCmdDispatch(cb, 240, 135, 1);
+			VkMemoryBarrier barrier {VK_STRUCTURE_TYPE_MEMORY_BARRIER};
+			vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, 0, 1,
+			                     &barrier, 0, nullptr, 0, nullptr);
+		}
 		VkRenderPassBeginInfo pass {VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
 		pass.renderPass  = render_pass;
 		pass.framebuffer = framebuffers[image];
@@ -525,6 +611,9 @@ struct Bench {
 		pickDevice();
 		createSwapchain();
 		createFrames();
+		if (options.compute > 0) {
+			createCompute();
+		}
 		std::fprintf(stderr, "stage_bench %s: %s, %ux%u, present %s, load %u, video driver %s\n",
 		             options.tag.c_str(), gpu_name.c_str(), extent.width, extent.height,
 		             present_mode == VK_PRESENT_MODE_MAILBOX_KHR     ? "mailbox"
@@ -551,6 +640,8 @@ struct Bench {
 			const double elapsed     = (frame_start - start) / 1000.0;
 			if (elapsed >= options.seconds) {
 				break;
+			}
+			while (nowMs() - frame_start < options.spin_ms) {
 			}
 			const bool     measuring = elapsed >= options.warmup;
 			const uint32_t slot      = static_cast<uint32_t>(frame % kFramesInFlight);

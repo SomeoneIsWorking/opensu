@@ -14,7 +14,7 @@ find_package(Vulkan REQUIRED)
 find_program(GLSLC glslc REQUIRED)
 
 set(shader_includes)
-foreach(shader fullscreen.vert load.frag)
+foreach(shader fullscreen.vert load.frag load.comp)
   set(out "${CMAKE_CURRENT_BINARY_DIR}/${shader}.inc")
   add_custom_command(
     OUTPUT "${out}"
