@@ -1,0 +1,19 @@
+---
+id: 498
+title: A Steam game installed twice is started through fumarole or Steam as the player picks
+status: planned
+created: 2026-12-23
+---
+
+# A Steam game installed twice is started through fumarole or Steam as the player picks
+
+The user wants Hello Neighbor on the Ally to run through fumarole while the Ally's Steam stays on for the other games
+(2026-12-23). `steam::Provider::list` takes Steam's install whenever Steam has one, so fumarole's copy beside it is
+never used.
+
+- A game with an install of its own in both shows Runs through (Steam, fumarole) on its page's settings; the pick is
+  kept per game. Steam stays the default: the other games' saves are in Steam's prefixes.
+- Launch, close, the Wine rows, Workshop, updates, saves and uninstall follow the pick, as they do for a game only one of
+  them has.
+- Picking the other one says that the two keep saves of their own; copying them across is the player's choice there.
+- Shown on the Ally with Hello Neighbor: picked fumarole, started from Play with the mod and the progress.
