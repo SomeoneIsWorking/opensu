@@ -82,4 +82,10 @@ told apart from chance". It never gives one frame rate as proof.
   0.8 for the uncertainty, as those two originals lay close together.
 - 2026-12-24: step 6 is done: half the detail distance draws 4 % fewer triangles; its single start lies within the spread of
   the originals, so any gain is small and undecided (499).
-- Open: pictures of A and B from one moment, step 7.
+- 2026-12-24: step 7 is done: the layer, the hot spots, the comparison and Unity's names are re-harness' `frame_cost.py`
+  (its `docs/frame-cost.md`), and `perf-units` says when to use it. `tools/frame_cost` here keeps the run on an openSU
+  device. On the kept runs of step 5 the moved tool prints the same as before.
+- 2026-12-24: Android, from its documentation only: a layer loads there when it is enabled by name in a debuggable app or
+  one that allows injected layers; there are no implicit layers. This layer would need an Android build with other exports
+  and another way to its settings (re-harness `docs/frame-cost.md`, Android).
+- Open: pictures of A and B from one moment.

@@ -14,7 +14,7 @@
 // with --out, in that file. Ends after --seconds or on Escape / window close.
 //
 // `--compute N` dispatches a compute shader of N iterations first, so a frame has two kinds of work,
-// and `--spin MS` keeps the main thread busy that long each frame (what tools/frame_cost is proven on).
+// and `--spin MS` keeps the main thread busy that long each frame (what re-harness' frame_cost.py is proven on).
 //
 // Usage: stage_bench [--seconds 30] [--warmup 3] [--load 64] [--present fifo|mailbox|immediate]
 //                    [--compute N] [--spin MS]

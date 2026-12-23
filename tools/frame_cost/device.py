@@ -1,22 +1,47 @@
-"""Measures a game at a known spot on an openSU device: the caller's half of `on_device.py`."""
+"""Measures a game's frames at a known spot on an openSU device.
+
+`uv run --frozen python -m tools.frame_cost` with:
+
+  SPOT --host H --out DIR            one start of the game (`spots/<name>.json`), into DIR/a1
+  SPOT --host H --out DIR --b FILES  starts in the order A B B A, B with those files in the game
+
+`on_device.py` is the half that runs there. The Vulkan layer and the reports are re-harness'
+`frame_cost.py`: `frame_cost.py hotspots DIR/a1`, `frame_cost.py compare --a RUN.. --b RUN..`. Exit
+status 2: the run was refused or gave way.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import shlex
 import shutil
 import subprocess
+import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
-
-from tools.frame_cost.compare import Refused
 
 HERE = Path(__file__).resolve().parent
 JOB = ".cache/frame-cost-job"
 WORK = ".cache/frame-cost"
 RESERVED = "agents/opensu/frame-cost"
 START_MINUTES = 14
+
+
+class Refused(Exception):
+    """The device cannot be measured now; the text says why."""
+
+
+def layer() -> Path:
+    """The folder of the shared tool's layer, built if need be."""
+    tool = shutil.which("frame_cost.py")
+    if tool is None:
+        raise Refused("frame_cost.py is not on PATH: re-harness' tools/install_skills.py links it")
+    built = subprocess.run([tool, "build"], stdout=subprocess.PIPE, text=True)
+    if built.returncode != 0:
+        raise Refused("the layer was not built")
+    return Path(built.stdout.strip())
 
 
 def ssh(host: str, command: str) -> str:
@@ -91,8 +116,9 @@ def start(host: str, spot: dict, build: Path, files: Path | None, lines: list[st
     (out / "measured.jsonl").rename(out / "batches.jsonl")
 
 
-def measure(args, build: Path) -> None:
+def measure(args: argparse.Namespace) -> None:
     spot = json.loads((HERE / "spots" / f"{args.spot}.json").read_text())
+    build = layer()
     lines = [f"batch={spot['batch']}", *args.set]
     order = ["A"]
     if args.b:
@@ -103,3 +129,23 @@ def measure(args, build: Path) -> None:
         # Every start cools and settles by itself, so other jobs may run between two.
         with reserved(args.queue):
             start(args.host, spot, build, files, lines, args.out / f"{variant.lower()}{number}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.frame_cost",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("spot")
+    parser.add_argument("--host", required=True, help="the player's account there, for ssh")
+    parser.add_argument("--queue", help="the agents' account there, whose queue is reserved")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--b", type=Path, help="a folder of the game's files as B has them")
+    parser.add_argument("--pairs", type=int, default=2, help="starts of each variant")
+    parser.add_argument("--set", action="append", default=[], help="a line of the layer's settings")
+    try:
+        measure(parser.parse_args())
+    except Refused as refused:
+        print(f"refused: {refused}", file=sys.stderr)
+        raise SystemExit(2) from None
