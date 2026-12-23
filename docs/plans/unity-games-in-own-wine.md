@@ -46,3 +46,23 @@ cheaper shader (step 4) promises little. Draws are not timed: RenderDoc inflates
 | Depth prepass | 328 | 0.5 |
 | Second depth and motion pass | 66 | 0.3 |
 | Water and other transparent surfaces | 53 | 0.2 |
+
+### What each part costs
+
+Timed with a Vulkan layer on the normally running frame (2026-12-23, this PC's RX 6700 XT, proportions only, about 9.3 ms of
+work a frame; the Ally still has to be timed). The compute shaders are named from the game's own files.
+
+| Part | ms |
+| --- | --- |
+| Solid objects | 1.67 |
+| Volumetric fog: lighting 1.20, voxels 0.16, filter 0.17 | 1.53 |
+| Transparent surfaces and other passes on one colour target | 1.28 |
+| Sun shadows | 0.87 |
+| Second depth and motion pass | 0.83 |
+| Lighting of the solid objects (three kinds of tile) | 0.73 |
+| Depth prepass | 0.48 |
+
+- 0.74 of the 2.9 million triangles of solid objects survive culling, and 3 million pixels are shaded, so there is little
+  overdraw.
+- The fog's lighting is the dearest single shader. Lighting its volume every second frame, or half of it in turn, is the
+  first candidate for a cheaper pass that looks the same.
