@@ -3,7 +3,7 @@ id: 378
 title: Launching a host's game through the Ally's control channel starts it without a stream
 status: open
 created: 2026-12-20
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Launching a host's game through the Ally's control channel starts it without a stream
@@ -37,3 +37,6 @@ the log did not say which. `PanelFlow::leave` now logs "the player cancelled the
 Left to show: `POST /game/launch lan:<host>:<id>` on the Ally with nobody touching it, then `/state`
 each second (`remotePlay`, `screen`, `inGame`) until the picture comes, about 12 s for a Wine game.
 If it ends early again, the new line, or its absence, says whether the card's Cancel did it.
+
+Shown 2026-12-23 between two hidden openSUs on Fedora: `/game/launch lan:<host>:<id>` reached the
+picture with nobody touching it. The Ally itself, with a Wine game, is still to be shown.

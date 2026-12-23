@@ -1,9 +1,9 @@
 ---
 id: 139
 title: A remote game is shown inside a black border
-status: open
+status: resolved
 created: 2026-12-01
-updated: 2026-12-02
+updated: 2026-12-23
 ---
 
 # A remote game is shown inside a black border
@@ -39,3 +39,8 @@ stream's frame but leaves the nested size at the host's screen (1920x1080), and
 
 Fix: while painting the stream, the nested size is the frame's too, so the window is fitted to the
 frame. The fork's picture pointer reads the same fit, so pointing follows it.
+
+Shown 2026-12-23 between two hidden openSUs with the fork's fix in the pin: the game reaches the top
+and bottom of the guest's screen, with bars only where its shape is narrower than the screen's
+([streamed-game-window-keeps-screen-size](streamed-game-window-keeps-screen-size.md) was a second
+cause of a border, for games below the screen's size).
