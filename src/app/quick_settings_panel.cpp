@@ -116,6 +116,7 @@ void QuickSettingsPanel::open(std::size_t tab, bool customize) {
     // input-sound.md 3.4 OpenContextMenu: a menu becomes visible (r90.java).
     sounds_.play(audio::Effect::OpenContextMenu);
     system_.read();
+    // The themes and iiSU's file on disk, which rows here list, have no owner to follow.
     settings_.refresh();
     machine_.read();
     navigator_.push(std::make_unique<QuickSettingsScreen>(*this, tab, customize));
@@ -234,7 +235,6 @@ void QuickSettingsPanel::chooseIcon(std::size_t tab) {
 
 void QuickSettingsPanel::addSetting(std::size_t tab, std::size_t category) {
     sounds_.play(audio::Effect::Open);
-    settings_.refresh();
     navigator_.push(std::make_unique<QuickSettingPicker>(*this, tab, category));
 }
 
@@ -265,12 +265,10 @@ std::string QuickSettingsPanel::status() const {
 
 void QuickSettingsPanel::run(const std::string& id, int step) {
     settings_.run(id, step);
-    settings_.refresh();
 }
 
 void QuickSettingsPanel::setLevel(const std::string& id, int level) {
     settings_.setLevel(id, level);
-    settings_.refresh();
 }
 
 std::size_t QuickSettingsScreen::tabCount() const {

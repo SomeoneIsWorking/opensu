@@ -148,6 +148,7 @@ void UpdatesController::checkAll() {
 
 void UpdatesController::refresh() {
     stale_ = true;
+    summed_.set(summary());
 }
 
 std::string UpdatesController::tab() const {

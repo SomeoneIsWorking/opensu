@@ -121,6 +121,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(brightness_.observed());
     settingsScreen_.follow(systemControls_.powerProfile());
     settingsScreen_.follow(systemControls_.reading());
+    settingsScreen_.follow(updatesScreen_.summed());
     // The same for the values a game's details page reads; of those that change often or are
     // mostly other games', only what its own game shows.
     details_.follow(shell_.shelf().replaced());

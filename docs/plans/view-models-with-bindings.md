@@ -47,8 +47,6 @@ the user takes that for a case this structure prevents.
    The emulators found on disk (`library::roms::Emulators`) cannot be compared, so no observable
    holds them: what is installed changes with a download's end
    (`EmulatorDownloads::Standing::finished`) or a Settings row's own action.
-   Quick settings' panel (`QuickSettingsPanel`) still has Settings read its rows again as it opens
-   and after its own rows act.
 3. Game details, then Devices. `ShellApp` calls `details_.refresh()`, `installGames_.refresh()` and
    `devicesScreen_.refresh()` nowhere now; done 2026-12-23, with tests, not yet seen in the product: an open page following an
    install's percent, a cover picked for it, a save read and a profile switched.
@@ -85,4 +83,10 @@ the user takes that for a case this structure prevents.
    Done 2026-12-23, with tests, not yet seen in the product: a charger plugged in with Quick
    settings open, a game ending on Home, a store's games arriving with a tile focused, each
    interface style picked while games show.
-5. No `refresh()` is left for `ShellApp` to call.
+5. No `refresh()` is left for `ShellApp` to call: what it calls so (`catalogLoader_`) reads the
+   stores again. Quick settings has Settings read its rows again only as it opens, for the interface
+   themes, the console art themes and iiSU's file on disk, which no owner watches; its own rows'
+   changes come through what Settings follows. About's Updates line is followed too
+   (`UpdatesController::summed`), which nothing told of before.
+   Done 2026-12-23, with tests, not yet seen in the product: a row changed in Quick settings, an
+   update found with About open.

@@ -21,6 +21,7 @@
 #include "gpu2d/ui/navigator.hpp"
 
 #include "flatpak_updates.hpp"
+#include "observe/observable.hpp"
 #include "os_image.hpp"
 #include "self_update.hpp"
 #include "ui/row_widgets.hpp"
@@ -112,6 +113,10 @@ class UpdatesController final : public ui::RowActions {
     [[nodiscard]] std::size_t pendingIn(std::string_view tab) const;
     /// The About row's value: the newer openSU there is, else how many updates wait.
     [[nodiscard]] std::string summary() const;
+    /// `summary`, to watch: said again as anything a tab lists changes.
+    [[nodiscard]] const observe::Observable<std::string>& summed() const noexcept {
+        return summed_;
+    }
     /// What the tabs update, as a sentence: "Games, emulators and openSU".
     [[nodiscard]] std::string covers() const;
 
@@ -138,6 +143,7 @@ class UpdatesController final : public ui::RowActions {
     std::string chosen_{"games"};
     std::optional<std::vector<ui::SettingsCategory>> tabs_;
     bool stale_{false};
+    observe::Observable<std::string> summed_;
     /// The game and emulator updates as last shown, so a change in their progress redraws them.
     std::vector<GameUpdate> gamesSeen_;
     std::vector<EmulatorUpdate> emulatorsSeen_;

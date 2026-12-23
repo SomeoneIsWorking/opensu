@@ -613,6 +613,7 @@ void updateButtonFollowsItsDownload(const fs::path& root) {
     rig.updates.open("games", row);
     rig.ui.frame(1.0);
     rig.updates.service();
+    expect(rig.updates.summed().get() == "1 update waits", "About's line follows the updates");
     expect(buttonOf(rig.updates, "games", row) == "Update",
            "a game with nothing under way reads Update");
 
