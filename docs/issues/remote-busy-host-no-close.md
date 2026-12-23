@@ -1,9 +1,9 @@
 ---
 id: 160
 title: A paired device sees the host's game but cannot close it or start another
-status: open
+status: resolved
 created: 2026-12-02
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A paired device sees the host's game but cannot close it or start another
@@ -37,3 +37,10 @@ there. Whether linking and saves should be one thing with pairing was left to a 
 
 2026-12-02 (ROG Ally): a device that can start a game remotely should also be able to
 close the running game, perhaps through paired device permissions.
+
+## Shown with profiles that are not linked (2026-12-23)
+
+Two paired hidden openSUs whose profiles are not linked: with a game running on the first, starting
+another of its games from the second asks "optest-a is playing Test game 901" with Continue it here,
+Close it and play Test game 902, and Cancel. The profiles can be linked as well now (plan
+[164](../plans/paired-device-permissions.md)).

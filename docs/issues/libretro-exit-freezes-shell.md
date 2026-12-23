@@ -1,9 +1,9 @@
 ---
 id: 15
 title: Closing a libretro game freezes the shell
-status: investigating
+status: resolved
 created: 2026-10-20
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Closing a libretro game freezes the shell
@@ -119,3 +119,8 @@ only while the shell is being torn down. In this journal `ShellApp` is alive: th
 notice was posted (`is over … closed`), the Steam watcher thread still logs 40 s later, and only
 the main loop stopped. A use after free would have crashed the process, not stalled one thread,
 so that fix does not explain this freeze.
+
+## Closed (2026-12-23)
+
+Not seen again since the two causes were removed. In a hidden run with a libretro game on a stage,
+closing it from the Guide's channel took 0.15 to 0.55 s and the shell drew throughout.

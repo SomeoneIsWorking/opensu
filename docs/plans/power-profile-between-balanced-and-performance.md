@@ -67,3 +67,11 @@ charger going in or out.
 
 Left: seen on the Ally with the charger pulled, with the frame times and temperatures above. The
 adaptive mode and a ceiling in watts are not built.
+
+## On the Ally (2026-12-23)
+
+A hidden run there offers Balanced+, and Settings › Performance has On battery beside it with the
+limits it works out to (22, 32 and 39 W on Balanced+).
+
+Left: the charger pulled with a battery profile chosen, with the frame times and temperatures above.
+The adaptive mode and a ceiling in watts are not built.

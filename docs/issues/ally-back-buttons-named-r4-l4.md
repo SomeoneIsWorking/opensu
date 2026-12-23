@@ -3,7 +3,7 @@ id: 280
 title: The Ally's M1 and M2 show as R4 and L4
 status: investigating
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-23
 ---
 
 # The Ally's M1 and M2 show as R4 and L4
@@ -29,3 +29,9 @@ The mapping editor's board, chord rows, Hold row and Hold picker, the picker's h
 `mapping_editor_test` (`anAllyNamesItsTwoBackButtons`) maps M1 + A and holds Guide chords on M1
 with the Ally's names. Not yet seen on the Ally (offline when this landed): Settings › Controls ›
 Guide chords, Hold on M1, should read M1 everywhere.
+
+## Seen on the Ally (2026-12-23)
+
+The Global chords card in a hidden run on the Ally names the two M1 and M2.
+
+Left: M1 pressed on the Ally with Devices › Controllers open; its line should say M1.

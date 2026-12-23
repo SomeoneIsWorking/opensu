@@ -1,7 +1,7 @@
 ---
 id: 5
 title: Holding a chord button shows that button's chords
-status: open
+status: resolved
 created: 2026-10-14
 updated: 2026-12-23
 ---
@@ -91,3 +91,9 @@ physical Control Center button sent nothing; a warm reboot did not bring it back
 power-off. Once it is back: record the button's events to see whether the firmware sends Guide as a
 short momentary tap (InputPlumber maps short to Guide and long to Keyboard), in which case a hold
 can never reach openSU and the chord list needs another way in.
+
+## Closed (2026-12-23)
+
+The list shows over a running game and over the menus, and since plan 342 the button it is held on
+is the player's own choice: none on the Ally until one is picked, whose firmware sends its own
+button as a short tap that cannot be held.

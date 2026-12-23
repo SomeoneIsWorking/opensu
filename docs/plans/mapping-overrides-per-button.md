@@ -1,7 +1,7 @@
 ---
 id: 179
 title: Button mapping overrides from the button, on a pad that looks like the pad
-status: in-progress
+status: done
 created: 2026-12-03
 updated: 2026-12-23
 ---
@@ -72,4 +72,8 @@ stick over the d-pad, the right one under the face buttons, M2 and M1 at the gri
 (`handheld.svg`, `ui::MappingPad`). The chips stand where those buttons are, so moving between them
 follows the pad in hand. `mapping_page` covers both boards.
 
-Left: the Ally's board seen on the Ally.
+## The Ally's board on the Ally (2026-12-23)
+
+A hidden run on the Ally draws the handheld: the screen between the grips, the left stick over the
+d-pad, the right one under the face buttons, M2 and M1 at the grips' feet and named so. It is light
+in a light theme.

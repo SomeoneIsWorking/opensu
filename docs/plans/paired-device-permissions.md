@@ -1,7 +1,7 @@
 ---
 id: 164
 title: Paired devices: permissions for play and control, linked profiles for saves
-status: in-progress
+status: done
 created: 2026-12-02
 updated: 2026-12-23
 ---
@@ -58,4 +58,8 @@ name and picture stay, and the two are linked and synced. Saves of a game on bot
 the player answers. It is offered only while the profile here has no link, and refused while a game
 runs.
 
-Left: done once between two openSUs.
+## Done between two openSUs (2026-12-23)
+
+Two hidden openSUs on Fedora, paired by the code, each with a Player 1 of its own and a save on the
+first: "Player 1 there is Player 1 here", Link, Allow there. Both files then hold one profile id,
+each linked with the other, the save lies under the new id and the page reads Linked.
