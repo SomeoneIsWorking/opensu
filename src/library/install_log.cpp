@@ -90,7 +90,8 @@ std::optional<InstallProgress> Meter::read(std::string_view line) {
     if (const std::optional<double> share = progress(line)) {
         progress_.fraction = *share;
         measured_ = true;
-        transfer.secondsLeft = clockSeconds(after(line, etaMarker));
+        // Before anything is done both tools log an ETA of 00:00:00.
+        transfer.secondsLeft = *share > 0.0 ? clockSeconds(after(line, etaMarker)) : std::nullopt;
         // gogdl's share is of bytes ("12.34 505/4096"), legendary's of chunks ("12.34%
         // (505/4096)").
         std::string_view bytes = after(after(line, progressMarker), " ");

@@ -764,12 +764,19 @@ void Provider::markUpdates(std::vector<Game>& games, const std::string& listing)
         }
     }
     for (Game& game : games) {
-        game.updateAvailable =
-            updates_ && game.installed &&
-            std::ranges::any_of(*updates_, [&game](const fumarole::InstallUpdate& update) {
-                return update.behind && update.appId == game.sourceId &&
-                       sameFolder(update.folder, game.installFolder);
-            });
+        game.updateAvailable = false;
+        if (!updates_ || !game.installed) {
+            continue;
+        }
+        for (const fumarole::InstallUpdate& update : *updates_) {
+            if (update.appId != game.sourceId || !sameFolder(update.folder, game.installFolder)) {
+                continue;
+            }
+            game.updateAvailable = game.updateAvailable || update.behind;
+            if (game.fromFumarole) {
+                game.routes = update.routes;
+            }
+        }
     }
 }
 

@@ -510,6 +510,18 @@ void fumaroleOwnedBesideSteam(const Fixture& fixture, const Library& library) {
                R"([{"app_id":7,"path":"/g","update":true},{"app_id":8},"x"])")
                    .size() == 1,
            "an update check entry without its app, folder and verdict is skipped");
+    const std::vector<opensu::library::fumarole::InstallUpdate> started =
+        opensu::library::fumarole::parseUpdates(
+            R"([{"app_id":7,"path":"/g","update":false,"launch":[{"key":"0","description":""},)"
+            R"({"key":"2","description":"Open Settings"}]},{"app_id":8,"path":"/h","update":false,)"
+            R"("launch":[{"key":"0","description":""}]}])");
+    expect(started.size() == 2 &&
+               started[0].routes ==
+                   std::vector<opensu::library::StartRoute>{
+                       {.label = "Play", .pick = {"--option", "0"}},
+                       {.label = "Open Settings", .pick = {"--option", "2"}}} &&
+               started[1].routes.empty(),
+           "a game's launch options are its ways to start, a single one is none to pick");
 }
 
 int main() try {

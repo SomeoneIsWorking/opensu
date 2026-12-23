@@ -73,4 +73,12 @@ void addLaunchOptions(const LaunchOptions& options, Game& game) {
     launch.args.insert(launch.args.end(), options.arguments.begin(), options.arguments.end());
 }
 
+void startBy(const StartRoute& route, Game& game) {
+    std::vector<std::string>& args = game.launch.args;
+    const auto flags = std::ranges::find_if(args, [](const std::string& word) {
+        return word.starts_with("--");
+    });
+    args.insert(flags, route.pick.begin(), route.pick.end());
+}
+
 } // namespace opensu::library

@@ -3,7 +3,7 @@ id: 7
 title: Game updates per store
 status: open
 created: 2026-10-14
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Game updates per store
@@ -152,3 +152,8 @@ Requested: "game updating".
   signed-in store with an outdated game on this machine or the VM (`docs/vm-harness.md`).
 - No "Updates available" list or "Update all" on the Downloads page.
 - GOG DLC and branches: the update follows the public build only, as an install does.
+
+2026-12-23: Epic shown for real in a hidden run on Fedora: Faster Than Light, installed into a throwaway
+folder and its record set to an older version, read "Installed, update available"; Update fetched it with
+amounts, speed and time left, and it read "Faster Than Light is up to date now." Left: the same for a GOG game
+and for a Steam game through fumarole, once either store has a newer build of an installed game.

@@ -51,6 +51,10 @@ void testMeter() {
     Meter legendary;
     expect(!legendary.read("[cli] INFO: Download size: 100.00 MiB (Compression savings: 50.0%)"),
            "a size alone is no progress yet");
+    const std::optional<InstallProgress> begun =
+        legendary.read("[DLManager] INFO: = Progress: 0.00% (0/20), Running for 00:00:00, "
+                       "ETA: 00:00:00");
+    expect(begun && !begun->transfer.secondsLeft, "nothing done yet, no time left is known");
     const std::optional<InstallProgress> first =
         legendary.read("[DLManager] INFO: = Progress: 25.00% (5/20), Running for 00:00:10, "
                        "ETA: 01:01:11");

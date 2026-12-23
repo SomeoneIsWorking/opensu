@@ -48,6 +48,21 @@ void theyReachEveryStart() {
            "fumarole takes them after --");
 }
 
+void aGameStartsTheWayPicked() {
+    Game fumarole;
+    fumarole.launch.args = {"launch", "70", "--os", "windows", "--", "-w"};
+    startBy({.label = "Settings", .pick = {"--option", "1"}}, fumarole);
+    expect(fumarole.launch.args ==
+               Words{"launch", "70", "--option", "1", "--os", "windows", "--", "-w"},
+           "the pick stands before the tool's own flags and the game's arguments");
+    Game gog;
+    gog.launch.args = {"launch", "/g", "7", "--platform", "windows"};
+    startBy({.label = "Settings", .pick = {"--prefer-task", "2"}}, gog);
+    expect(gog.launch.args ==
+               Words{"launch", "/g", "7", "--prefer-task", "2", "--platform", "windows"},
+           "and after what gogdl takes by place");
+}
+
 void aCopyKeepsItsOwn() {
     Game game;
     game.id = "epic:hades";
@@ -66,6 +81,7 @@ void aCopyKeepsItsOwn() {
 int main() try {
     optionsAreReadAsSteamsAre();
     theyReachEveryStart();
+    aGameStartsTheWayPicked();
     aCopyKeepsItsOwn();
     std::printf("launch_options: all checks passed\n");
     return 0;

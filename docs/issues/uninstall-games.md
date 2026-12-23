@@ -3,7 +3,7 @@ id: 10
 title: Uninstall games
 status: open
 created: 2026-10-14
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Uninstall games
@@ -107,3 +107,7 @@ Requested: a way to uninstall games.
   signed-in store on this machine or the VM (`docs/vm-harness.md`).
 - Epic's `--keep-files` is not offered.
 - ROMs are never deletable from openSU.
+
+2026-12-23: Epic shown for real in the same way: Uninstall under More asked, legendary removed the game and
+its record, the folder was empty, and it read "Faster Than Light is uninstalled." Left: a GOG game the player
+no longer wants, uninstalled from its page.

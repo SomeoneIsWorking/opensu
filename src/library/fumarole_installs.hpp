@@ -25,6 +25,8 @@ struct InstallUpdate {
     std::string appId;
     std::filesystem::path folder;
     bool behind = false;
+    /// The launch options Steam lets the player pick between; empty for fewer than two.
+    std::vector<StartRoute> routes;
 };
 
 /// The installs in `fumarole updates --json`'s array; throws std::runtime_error when `text` is not

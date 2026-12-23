@@ -161,6 +161,15 @@ struct EmulatorOption {
     bool links{false};
 };
 
+/// One of the ways a store's game starts, as its store names it: the game, its settings program.
+struct StartRoute {
+    std::string label{};
+    /// What picks it on the store's launch command.
+    std::vector<std::string> pick{};
+
+    bool operator==(const StartRoute&) const = default;
+};
+
 /// One launchable entry.
 struct Game {
     /// Source-qualified, so two stores holding the same title never collide.
@@ -302,6 +311,8 @@ struct Game {
     std::vector<Source> ownedIn;
 
     LaunchSpec launch;
+    /// The ways it starts where the store offers more than one, the usual one first; else empty.
+    std::vector<StartRoute> routes;
     /// A ROM's emulators for its system and the name of the one `launch` runs; empty for a game of
     /// a store, and `emulator` empty when none is installed.
     std::vector<EmulatorOption> emulatorOptions;

@@ -39,4 +39,7 @@ struct LaunchOptions {
 /// Adds `options` to `game`'s command and environment.
 void addLaunchOptions(const LaunchOptions& options, Game& game);
 
+/// Makes `game`'s command, a store tool's `launch <what> ...`, start it by `route`.
+void startBy(const StartRoute& route, Game& game);
+
 } // namespace opensu::library

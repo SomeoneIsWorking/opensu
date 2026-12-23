@@ -64,6 +64,26 @@ void writeFile(const fs::path& file, const std::string& body) {
     std::ofstream{file, std::ios::binary} << body;
 }
 
+void testStartRoutes(const fs::path& dir) {
+    using opensu::library::StartRoute;
+    using opensu::library::gog::startRoutes;
+    const Installed windows{.path = dir / "Routes", .platform = "windows"};
+    expect(startRoutes(windows, "7").empty(), "a folder without goggame files offers no choice");
+    writeFile(windows.path / "goggame-7.info",
+              R"({"playTasks":[{"type":"URLTask","link":"https://x","name":"Site"},)"
+              R"({"type":"FileTask","category":"launcher","path":"set.exe","name":"Settings"},)"
+              R"({"type":"FileTask","category":"document","path":"m.pdf","name":"Manual"},)"
+              R"({"type":"FileTask","category":"game","path":"g.exe","name":"Seven",)"
+              R"("isPrimary":true}]})");
+    expect(startRoutes(windows, "7") ==
+               std::vector<StartRoute>{{.label = "Seven", .pick = {"--prefer-task", "3"}},
+                                       {.label = "Settings", .pick = {"--prefer-task", "1"}}},
+           "the programs, the main one first, by gogdl's index; no link and no manual");
+    writeFile(windows.path / "goggame-8.info",
+              R"({"playTasks":[{"type":"FileTask","path":"g.exe","isPrimary":true}]})");
+    expect(startRoutes(windows, "8").empty(), "one way to start is no choice");
+}
+
 /// The build gogdl's `import` would report, from the files a gogdl install leaves.
 void testInstalledBuild(const fs::path& dir) {
     const Installed windows{.path = dir / "Win", .platform = "windows"};
@@ -169,6 +189,7 @@ int main() try {
     testRecords(dir / "records");
     testRemove(dir / "remove");
     testGameRoot();
+    testStartRoutes(dir / "start-routes");
     testInstalledBuild(dir / "build");
     testOwnedFolder(dir / "owned");
     testAuthFile(dir / "auth");

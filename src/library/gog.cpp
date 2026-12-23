@@ -85,6 +85,7 @@ void Provider::applyInstall(Game& game,
                                       "--platform", install->second.platform}};
     game.windowsInstall = !windowsBuildsNative && install->second.platform == "windows";
     game.installFolder = install->second.path;
+    game.routes = startRoutes(install->second, game.sourceId);
     // The install folder name identifies the running game.
     game.processHint = install->second.path.filename().string();
 }

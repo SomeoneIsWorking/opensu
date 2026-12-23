@@ -62,6 +62,20 @@ std::optional<launch::Captured> loggedOn(const Installs& installs,
     return result;
 }
 
+/// The launch options `updates --json` gives an install: `[{"key": "0", "description": ""}]`.
+std::vector<StartRoute> routesIn(const nlohmann::json& options) {
+    std::vector<StartRoute> routes;
+    if (!options.is_array() || options.size() < 2) {
+        return routes;
+    }
+    for (const nlohmann::json& option : options) {
+        const std::string label = option.value("description", "");
+        routes.push_back({.label = label.empty() ? "Play" : label,
+                          .pick = {"--option", option.value("key", "")}});
+    }
+    return routes;
+}
+
 } // namespace
 
 Installs Installs::find(const std::vector<fs::path>& executablePath, const fs::path& dataDir) {
@@ -124,7 +138,8 @@ std::vector<InstallUpdate> parseUpdates(std::string_view text) {
         }
         updates.push_back({.appId = std::to_string(app->get<std::uint64_t>()),
                            .folder = path->get<std::string>(),
-                           .behind = behind->get<bool>()});
+                           .behind = behind->get<bool>(),
+                           .routes = routesIn(install.value("launch", nlohmann::json{}))});
     }
     return updates;
 }

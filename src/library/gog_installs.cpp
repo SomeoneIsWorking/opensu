@@ -58,6 +58,33 @@ std::string installedBuild(const Installed& installed, std::string_view id) {
     return buildIdIn(installed.path / (stem + ".info"));
 }
 
+std::vector<StartRoute> startRoutes(const Installed& installed, std::string_view id) {
+    if (installed.platform == "linux") {
+        return {};
+    }
+    std::ifstream in{installed.path / ("goggame-" + std::string{id} + ".info")};
+    const json document = in ? json::parse(in, nullptr, false) : json{};
+    if (!document.is_object() || !document.contains("playTasks") ||
+        !document["playTasks"].is_array()) {
+        return {};
+    }
+    std::vector<StartRoute> routes;
+    std::size_t place = 0;
+    for (const json& task : document["playTasks"]) {
+        const std::string index = std::to_string(place++);
+        // A link or a manual is no way to start the game, and gogdl starts neither.
+        if (!task.is_object() || !task.contains("path") || task.value("type", "") != "FileTask" ||
+            task.value("category", "") == "document" || task.value("isHidden", false)) {
+            continue;
+        }
+        const std::string name = task.value("name", "");
+        const bool primary = task.value("isPrimary", false);
+        routes.insert(primary ? routes.begin() : routes.end(),
+                      {.label = name.empty() ? "Play" : name, .pick = {"--prefer-task", index}});
+    }
+    return routes.size() < 2 ? std::vector<StartRoute>{} : routes;
+}
+
 Paths Paths::under(const fs::path& dataDir) {
     return Paths{.records = dataDir / "gog-installs.json",
                  .games = dataDir / "gog-games",

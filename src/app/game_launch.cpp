@@ -1,12 +1,15 @@
 #include "game_launch.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cstddef>
 #include <functional>
 #include <iterator>
 #include <optional>
 #include <utility>
 
 #include "game_end.hpp"
+#include "library/launch_options.hpp"
 #include "lucent/log.h"
 #include "retro_launch.hpp"
 
@@ -181,6 +184,36 @@ GameLaunch::ask(Slot& slot, const launch::SteamLaunchQuestion& question) {
     return answer;
 }
 
+bool GameLaunch::pickRoute(Slot& slot, library::Game& game) {
+    if (game.routes.empty()) {
+        return true;
+    }
+    launch::SteamLaunchQuestion question{.request = "route",
+                                         .text = "How should " + game.title + " start?"};
+    for (std::size_t route = 0; route < game.routes.size(); ++route) {
+        question.answers.push_back(
+            {.label = game.routes[route].label, .value = std::to_string(route)});
+    }
+    std::optional<launch::SteamLaunchReply> reply;
+    while (!reply && !slot.run.closing()) {
+        reply = ask(slot, question);
+        if (!reply) {
+            slot.run.pause(std::chrono::milliseconds{50});
+        }
+    }
+    mailbox_.withdrawQuestion(slot.game.id);
+    if (!reply || !reply->value) {
+        return false;
+    }
+    for (std::size_t route = 0; route < game.routes.size(); ++route) {
+        if (*reply->value == std::to_string(route)) {
+            lucent::info("launch", "{} starts by {}", game.title, game.routes[route].label);
+            library::startBy(game.routes[route], game);
+        }
+    }
+    return true;
+}
+
 void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                      const Convert& convert, const std::optional<library::LaunchSetup>& setup) {
     library::Game copy = slot.game;
@@ -220,8 +253,9 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                            [this] {
                                                return embed_.sawWindow();
                                            }};
-    bool ready = true;
-    if (copy.launch.conversion) {
+    const bool picked = pickRoute(slot, copy);
+    bool ready = picked;
+    if (ready && copy.launch.conversion) {
         const library::RomConversion conversion = *copy.launch.conversion;
         copy.launch.conversion.reset();
         const std::optional<std::filesystem::path> zip =
@@ -243,7 +277,7 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
     {
         const std::lock_guard lock{mutex_};
         slot.running = false;
-        cancelled = slot.cancelled;
+        cancelled = slot.cancelled || !picked;
         ended_.push_back(slot.game);
     }
     const EndNotice notice = noticeOf(GameEnd{.title = copy.title,

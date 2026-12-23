@@ -1,7 +1,7 @@
 ---
 id: 202
 title: Launch options for a game
-status: in-progress
+status: done
 created: 2026-12-03
 updated: 2026-12-23
 ---
@@ -23,7 +23,10 @@ Asked 2026-12-03 (Fedora desktop): no support for games with several start route
 
 2026-12-23: launch options are built (`library/launch_options.*`, a row under Compatibility), with Steam's
 %command% form. Shown in a hidden run on Fedora: an added game set to `OPT_X=7 %command% -windowed "two
-words"` got both arguments and the variable. Left: a game's several start routes (Play Game, Open Settings).
-Epic and own games start one program and have none; Steam's come with its own launch question; fumarole must
-list a game's launch entries and take the picked one, and GOG's play tasks must be read from
-`goggame-<id>.info`.
+words"` got both arguments and the variable.
+
+The several ways to start (`Game::routes`): openSU asks at each start, the usual one first
+(`app/game_launch.cpp:pickRoute`), as Steam does. Steam's come from fumarole, which lists what Steam asks for
+and starts the one picked (its plan 29); GOG's are the play tasks of `goggame-<id>.info` that start a program.
+Steam's own client asks itself, brought to openSU's screen (issue 385). Epic and added games name one program
+and have none.

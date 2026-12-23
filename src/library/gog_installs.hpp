@@ -13,6 +13,9 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
+
+#include "game.hpp"
 
 namespace opensu::library::gog {
 
@@ -46,6 +49,11 @@ struct Installed {
 /// (`gogdl/imports.py:get_info`): for Windows the content system's build id, from
 /// `goggame-<id>.id`, else `goggame-<id>.info`; for Linux the installer's version, the second line
 /// of `gameinfo`. Empty when the files do not say.
+/// The play tasks GOG gives installed game `id` that start a program, the main one first, as gogdl
+/// picks them by their place in `goggame-<id>.info`; empty for fewer than two, and for a Linux
+/// build, which starts by its `start.sh`.
+[[nodiscard]] std::vector<StartRoute> startRoutes(const Installed& installed, std::string_view id);
+
 [[nodiscard]] std::string installedBuild(const Installed& installed, std::string_view id);
 
 class InstallRecords {

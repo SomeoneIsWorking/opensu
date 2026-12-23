@@ -48,6 +48,12 @@ class Handoff {
         /// whole process tree SIGKILLed, the client left running), waits for it to go, calls
         /// `show` and returns.
         void forceClose();
+        /// Whether it was asked to end. Any thread.
+        [[nodiscard]] bool closing() const noexcept {
+            return forced_.load();
+        }
+        /// Sleeps one poll interval, or less when forceClose() wakes it.
+        void pause(std::chrono::milliseconds interval);
         /// The game's processes: its launch group's, whatever the started program exec'd into,
         /// and every tree its hint names. Any thread.
         [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
@@ -61,9 +67,6 @@ class Handoff {
 
       private:
         friend class Handoff;
-        /// Sleeps one poll interval, or less when forceClose() wakes it.
-        void pause(std::chrono::milliseconds interval);
-
         ProcessLauncher instance_;
         std::atomic<bool> forced_{false};
         std::mutex wakeMutex_;
