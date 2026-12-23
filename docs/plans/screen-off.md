@@ -35,4 +35,4 @@ d-pad, a stick and a finger, each from a device made through uinput, bring both 
 second did. `/input` leaves it dark. The brightness is the player's own 61 %: the 13107 first noted was openSU's dimmed
 level.
 
-Not shown: the machine waking from sleep with the screen off, which only the tests cover.
+Not shown: the machine waking from sleep with the screen off, which only the tests cover (issue 436).
