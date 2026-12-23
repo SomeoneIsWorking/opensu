@@ -17,8 +17,10 @@ gamepad::PadSourceOptions PadOwner::padsFor(const std::filesystem::path& dataDir
                 .padServiceDir = std::string{gamepad::padServiceDir},
                 .television = television};
     }
+    // A test's pad carries the virtual pads' mark, so only the run it was linked into reads it.
     return {.hiddenInputs = dataDir / "hidden-pads",
-            .barSlots = device::HidPlaces::of(dataDir, hidden)};
+            .barSlots = device::HidPlaces::of(dataDir, hidden),
+            .own = gamepad::OwnVirtualPads::Read};
 }
 
 FocusHolder PadOwner::inFront(const Situation& situation) {

@@ -6,7 +6,7 @@ symptom: Press Enter to continue, and neither a pad nor a keyboard gets past it
 state_items: []
 tags: [input, steam]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Hello Neighbor ignores every button while four controllers are connected
@@ -27,12 +27,10 @@ Each measured on the Ally: the presses reached `/dev/input/event17` and Wine hel
 X window, which had the focus; Steam Input off for the game, and Proton 10 instead of Experimental 11, changed
 nothing; frame generation was not running (Lossless.dll refused).
 
-## In place on the Ally now
+## The workaround before the fix
 
-The game's Steam launch options hide the other three, by this boot's numbers:
-`bwrap --dev-bind / / --dev-bind /dev/null /dev/input/event18 ... event20 -- %command%`. The player confirmed it
-works. Left from the search, not needed: Steam Input off and Proton 10 for this game. Its saves were copied first to
-`~/hello-neighbor-saves-2026-12-22`.
+The game's Steam launch options hid the other three pads by the boot's numbers; the player confirmed it worked. Its
+saves were copied first to `~/hello-neighbor-saves-2026-12-22`.
 
 ## Fix
 
@@ -46,6 +44,10 @@ Hello Neighbor under Proton 10 in its container finds the pads through the links
 input with one linked, then a second joining. Then the launch options, Steam Input and Proton on the Ally go back
 to what they were.
 
-On hold since 2026-12-22 at the user's word: no more test runs of the game. Not shown: its title screen stuck
-with four controllers and passing with one. The Ally still has the settings made for the test: launch options
-that hide three controllers, Proton 10, Steam Input off, and vgnUltimateMod disabled.
+2026-12-23: the launch options left on the Ally kept the game from starting at all once openSU had the fix: they bind over
+`/dev/input/event18` to `event20`, which the sandbox's folder no longer holds, and bwrap ends with "Can't create file
+/dev/input/event18: Read-only file system" (shown on Fedora in the same shape). They were taken out through the
+client; Steam reads them as empty. Proton 10 and Steam Input off stay, as the child plays with them. The sandbox on
+the Ally shows one linked pad, `event17`, with Steam running.
+
+Not shown: the game's title screen taking the pad on the Ally since then, and a second controller joining.
