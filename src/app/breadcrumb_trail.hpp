@@ -31,6 +31,8 @@ struct TrailState {
     /// That game's Workshop is open, and the title of the item open over it (empty for none).
     bool workshop{false};
     std::string workshopItem;
+    /// That game's achievements are open.
+    bool achievements{false};
     /// The category on show while the Settings screen is open, then each page open over it,
     /// joined by " › "; empty when it is not.
     std::string settings;

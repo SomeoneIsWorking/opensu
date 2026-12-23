@@ -74,9 +74,20 @@ void downloadsReplacesEveryTrail() {
            "Now playing alone too");
 }
 
+void achievementsAreALevelOverTheirGame() {
+    app::TrailState state;
+    state.tab = {library::Section::Library};
+    state.game = "Celeste";
+    state.achievements = true;
+    const ui::Trail trail = app::trailOf(state);
+    expect(trail.size() == 3 && trail[2].label == "Achievements" && !ui::isPlace(trail[2]),
+           "Library > Celeste > Achievements");
+}
+
 } // namespace
 
 int main() try {
+    achievementsAreALevelOverTheirGame();
     devicesReplacesTheSectionTrail();
     downloadsReplacesEveryTrail();
     settingsReplacesTheSectionTrail();

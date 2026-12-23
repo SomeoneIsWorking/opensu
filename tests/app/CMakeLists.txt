@@ -96,6 +96,12 @@ target_link_libraries(audio_devices_test PRIVATE opensu::app)
 opensu_warnings(audio_devices_test)
 add_test(NAME audio_devices COMMAND audio_devices_test)
 
+add_executable(achievement_watch_test achievement_watch_test.cpp)
+target_link_libraries(achievement_watch_test PRIVATE opensu::app)
+target_compile_definitions(achievement_watch_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(achievement_watch_test)
+add_test(NAME achievement_watch COMMAND achievement_watch_test)
+
 add_executable(brightness_control_test brightness_control_test.cpp)
 target_link_libraries(brightness_control_test PRIVATE opensu::app)
 opensu_warnings(brightness_control_test)

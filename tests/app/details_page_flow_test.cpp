@@ -85,6 +85,8 @@ struct Rig {
     std::vector<ui::ElsewhereInstall> elsewhere;
     /// How the game's entry in Applications starts it.
     bool workshop{false};
+    /// How many of the game's achievements are unlocked.
+    std::optional<std::string> achievements;
     std::optional<std::string> appEntry;
     /// The store copies with rows of their own.
     std::vector<library::Game> copies;
@@ -295,6 +297,12 @@ struct Rig {
                          },
                          [this](const library::Game& opened) {
                              calls.push_back("workshop " + opened.id);
+                         },
+                         [this](const library::Game&) {
+                             return achievements;
+                         },
+                         [this](const library::Game& opened) {
+                             calls.push_back("achievements " + opened.id);
                          }}} {
         controller.follow(library);
         controller.follow(preferences.observed());
@@ -752,6 +760,19 @@ void workshopRowOpensIt(const fs::path& dir) {
     expect(rig.calls == std::vector<std::string>{"workshop " + rig.game.id}, "which opens it");
 }
 
+void achievementsRowOpensThem(const fs::path& dir) {
+    Rig rig{dir};
+    rig.open();
+    expect(ui::actionOf(*rig.controller.details(), ui::detailsAchievementsId) == nullptr,
+           "no Achievements row for a game without any");
+    rig.achievements = "12 of 40 unlocked";
+    rig.changed();
+    const ui::SettingsRow* row = ui::actionOf(*rig.controller.details(), ui::detailsAchievementsId);
+    expect(row != nullptr && row->value == "12 of 40 unlocked", "the row says how many are");
+    rig.controller.openPage(row->id);
+    expect(rig.calls == std::vector<std::string>{"achievements " + rig.game.id}, "and opens them");
+}
+
 void winePrefixIsChosenPerGame(const fs::path& dir) {
     Rig rig{dir};
     rig.game = fortnite();
@@ -924,6 +945,7 @@ int main() try {
     verifyFilesStartsWithOnePress(dir);
     applicationsRowFollowsTheEntry(dir / "applications");
     workshopRowOpensIt(dir / "wine");
+    achievementsRowOpensThem(dir / "wine");
     winePrefixIsChosenPerGame(dir / "wine");
     trail();
     filters();

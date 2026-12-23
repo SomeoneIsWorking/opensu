@@ -40,7 +40,7 @@ opensu_shell_part()
 add_library(opensu_hud_model STATIC top_bar_metrics.cpp top_bar_layout.cpp corner_hints.cpp clock_text.cpp battery_icon.cpp
     section_view.cpp dock_metrics.cpp dock_motion.cpp
     breadcrumbs.cpp game_details.cpp
-    setting_row.cpp size_text.cpp moment_text.cpp message_text.cpp folder_chooser.cpp volume_osd.cpp chord_hint.cpp
+    setting_row.cpp size_text.cpp moment_text.cpp message_text.cpp folder_chooser.cpp volume_osd.cpp unlock_notice.cpp chord_hint.cpp
     mapping_board_layout.cpp mapping_page.cpp icon_catalogue.cpp runner_mark.cpp)
 add_library(opensu::hud_model ALIAS opensu_hud_model)
 target_include_directories(opensu_hud_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -52,7 +52,7 @@ opensu_warnings(opensu_hud_model)
 add_library(opensu_ui STATIC
     shell.cpp home_style.cpp home_grid.cpp showcase.cpp showcase_words.cpp split.cpp split_words.cpp game_page_facts.cpp empty_shelf.cpp wall.cpp wall_sidebar.cpp home_places.cpp scene_art.cpp logo_light.cpp cover_painter.cpp night_colours.cpp status_line.cpp control_mark.cpp place_mark.cpp shelf_tiles.cpp tile_content.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp edge_guide_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp panel_inks.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp status_pill.cpp battery_painter.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
     tile_artwork.cpp dock_painter.cpp rail_painter.cpp
-    volume_osd_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
+    volume_osd_painter.cpp unlock_notice_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
     mapping_page_painter.cpp
     code_block.cpp interface_input.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp style_picker.cpp icon_widgets.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp picture_header.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
     platform.cpp)

@@ -55,6 +55,8 @@
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
+#include "unlock_notice.hpp"
+#include "unlock_notice_painter.hpp"
 #include "vector_icon.hpp"
 #include "volume_osd.hpp"
 #include "volume_osd_painter.hpp"
@@ -145,6 +147,14 @@ class Shell {
     /// Shows the volume display with `level`.
     void showVolume(const VolumeLevel& level) {
         volumeOsd_.show(level, now_);
+    }
+    /// Shows an unlocked achievement after those already up.
+    void showUnlock(Unlock unlock) {
+        unlocks_.add(std::move(unlock));
+    }
+    /// Whether an unlocked achievement is drawn or waits to be.
+    [[nodiscard]] bool unlockVisible() const noexcept {
+        return unlocks_.visible(now_);
     }
     [[nodiscard]] const VolumeOsd& volumeOsd() const noexcept {
         return volumeOsd_;
@@ -427,6 +437,8 @@ class Shell {
     void frameGrid();
     /// The volume display, while shown or fading out, over the shell or a game.
     void drawVolume(Canvas& canvas, Point size);
+    /// The unlocked achievement.
+    void drawUnlock(Canvas& canvas, Point size);
     /// The held modifier's chords, while shown or fading out.
     void drawChordHint(Canvas& canvas, Point size);
     /// A remote game's picture over black, whole and centred, and the pad's pointer over it.
@@ -457,10 +469,13 @@ class Shell {
     float displayDp_{1.0f};
     gpu2d::ui::Insets safe_;
     VolumeOsd volumeOsd_;
+    UnlockNotice unlocks_;
     ChordHint chordHint_;
     /// Before the screens, whose prompts give way to it.
     OnScreenKeyboard keyboard_;
     ScreenStack screens_{prompts_, text_, keyboard_, images_, icons_};
+    /// The unlock notice's picture, which outlives the screens' over a game.
+    ScreenImages unlockImages_{images_, icons_};
     MappingPage mapping_;
     Hud hud_{prompts_, text_, icons_};
     ConsoleArt consoleArt_{icons_, images_};
@@ -485,6 +500,7 @@ class Shell {
 
     VolumeOsdPainter volumeOsdPainter_{text_};
     ChordHintPainter chordHintPainter_{prompts_, text_};
+    UnlockNoticePainter unlockPainter_{unlockImages_, text_};
     StreamMeterPainter streamMeterPainter_{text_};
     std::optional<StreamMeterLine> streamMeter_;
     /// The frame up to the dock, which the dock's glass blurs.

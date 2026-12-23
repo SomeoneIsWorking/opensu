@@ -139,6 +139,10 @@ class DetailsController final : public ui::RowActions {
         /// Whether openSU shows `game`'s Steam Workshop, and opens it over the page.
         std::function<bool(const library::Game& game)> hasWorkshop;
         std::function<void(const library::Game& game)> openWorkshop;
+        /// How many of `game`'s achievements are unlocked, in words, nothing for no row; and opens
+        /// them over the page.
+        std::function<std::optional<std::string>(const library::Game& game)> achievements;
+        std::function<void(const library::Game& game)> openAchievements;
     };
 
     /// What the rows act on.

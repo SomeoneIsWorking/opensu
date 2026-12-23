@@ -285,6 +285,12 @@ target_compile_definitions(steam_facts_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE
 opensu_warnings(steam_facts_test)
 add_test(NAME steam_facts COMMAND steam_facts_test)
 
+add_executable(steam_achievements_test steam_achievements_test.cpp)
+target_link_libraries(steam_achievements_test PRIVATE opensu::library)
+target_compile_definitions(steam_achievements_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(steam_achievements_test)
+add_test(NAME steam_achievements COMMAND steam_achievements_test)
+
 add_executable(player_folders_test player_folders_test.cpp)
 target_link_libraries(player_folders_test PRIVATE opensu::library)
 target_include_directories(player_folders_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/..")

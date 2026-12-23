@@ -33,6 +33,7 @@ inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
 inline constexpr std::string_view detailsBuildId = "details.build";
 inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
 inline constexpr std::string_view detailsWorkshopId = "details.workshop";
+inline constexpr std::string_view detailsAchievementsId = "details.achievements";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
 inline constexpr std::string_view detailsUninstallId = "details.uninstall";
@@ -180,6 +181,8 @@ struct GameSettingsView {
     std::optional<std::string> appEntry{};
     /// openSU shows its Steam Workshop: the Workshop row.
     bool workshop{false};
+    /// How many of its achievements are unlocked, in words; nothing, and no row, when it has none.
+    std::optional<std::string> achievements{};
 };
 
 /// One store copy of a title two stores own, with what its rows show.

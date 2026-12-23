@@ -579,6 +579,12 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         withIcon(action(detailsHiddenId, marks.hidden ? "Show game" : "Hide game"), Icon::Eye));
     std::ranges::move(settingsRows(page), std::back_inserter(actions));
     for (const PageCopy& copy : page) {
+        if (const std::optional<std::string>& unlocked = copy.settings.achievements) {
+            SettingsRow row = withIcon(
+                makePage(std::string{detailsAchievementsId}, "Achievements", {}, *unlocked),
+                Icon::FolderTrophy);
+            actions.push_back(&copy == &top ? std::move(row) : copy.asNamed(std::move(row)));
+        }
         if (copy.settings.workshop) {
             SettingsRow row = withIcon(makePage(std::string{detailsWorkshopId}, "Workshop", {}, {}),
                                        Icon::Puzzle);

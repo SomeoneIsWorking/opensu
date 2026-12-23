@@ -18,6 +18,9 @@
 #include <variant>
 #include <vector>
 
+#include "achievement_book.hpp"
+#include "achievement_watch.hpp"
+#include "achievements_controller.hpp"
 #include "app_entry_controller.hpp"
 #include "artwork/web_pictures.hpp"
 #include "artwork_delivery.hpp"
@@ -584,6 +587,8 @@ class ShellApp final {
     /// The game whose window is in front: the running game, unless Gamescope's focus is on
     /// another window; null when none.
     [[nodiscard]] const library::Game* gameInFront() const;
+    /// Where the achievement files are: each Steam install's, then fumarole's.
+    [[nodiscard]] std::vector<std::filesystem::path> achievementFolders() const;
     /// The pads play with the mapping of the game in front, once it changes while games run.
     void padsFollowFront();
     /// The game the player plays while one runs: the remote one while streaming, else the one
@@ -1384,6 +1389,12 @@ class ShellApp final {
             },
             [this](const library::Game& game) {
                 workshop_.open(game);
+            },
+            [this](const library::Game& game) {
+                return achievements_.summary(game);
+            },
+            [this](const library::Game& game) {
+                achievements_.open(game);
             }}};
     /// The volume shortcuts and the display that follows every change of the volume.
     VolumeControl volume_{
@@ -2906,6 +2917,32 @@ class ShellApp final {
                 emulatorDownloads_.cancel(id);
             },
     }};
+    /// The achievements of the Steam games, from the files Steam and fumarole keep: a game's page
+    /// of them, and those the game in front unlocks shown over it. Main loop only.
+    AchievementBook achievementBook_{achievementFolders()};
+    artwork::WebPictures achievementPictures_{environment_.cacheDir / "artwork" / "achievements"};
+    AchievementsController achievements_{
+        AchievementsController::Parts{.navigator = shell_.screens().navigator(),
+                                      .chrome = shell_.screens().chrome(),
+                                      .images = shell_.screens().images(),
+                                      .sounds = sounds_,
+                                      .book = achievementBook_,
+                                      .pictures = achievementPictures_}};
+    AchievementWatch achievementWatch_{
+        achievementBook_,
+        AchievementWatch::Hooks{.show =
+                                    [this](ui::Unlock unlock) {
+                                        lucent::info("achievements", "unlocked: {}", unlock.title);
+                                        shell_.showUnlock(std::move(unlock));
+                                    },
+                                .picture =
+                                    [this](const std::string& url) {
+                                        return achievementPictures_.want(url);
+                                    },
+                                .loading =
+                                    [this](const std::string& url) {
+                                        return achievementPictures_.loading(url);
+                                    }}};
     /// The Steam Workshop of the games fumarole starts: its one session, a game's Workshop pages,
     /// and the wait of a launch for the game's items. Main loop only.
     WorkshopService workshopService_{

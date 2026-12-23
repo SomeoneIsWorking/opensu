@@ -1836,6 +1836,16 @@ std::chrono::nanoseconds ShellApp::presentInterval() const {
     return std::chrono::nanoseconds{std::chrono::seconds{1}} / hz;
 }
 
+std::vector<std::filesystem::path> ShellApp::achievementFolders() const {
+    std::vector<std::filesystem::path> folders;
+    for (const std::filesystem::path& root :
+         library::steam::Library::discover(resolved_.home, resolved_.steamRoots).roots()) {
+        folders.push_back(library::statsFolder(root));
+    }
+    folders.push_back(environment_.fumaroleDataDir / "stats");
+    return folders;
+}
+
 const library::Game* ShellApp::gameInFront() const {
     if (!shell_.inGame() || remotePlay_.streaming()) {
         return nullptr;
@@ -2150,7 +2160,8 @@ void ShellApp::syncOverlay() {
     const bool interactive = shell_.libraryOverGame() || shell_.screens().navigator().active() ||
                              (shell_.keyboard().isOpen() && !typing) ||
                              shell_.mappingPage().isOpen();
-    const bool passive = shell_.chordHintVisible() || shell_.edgeGuide().visible() ||
+    const bool passive = shell_.chordHintVisible() || shell_.unlockVisible() ||
+                         shell_.edgeGuide().visible() ||
                          shell_.volumeOsd().visible(std::chrono::steady_clock::now());
     const OverlayMode over = interactive ? OverlayMode::Interactive
                              : typing    ? OverlayMode::Typing
@@ -2370,6 +2381,7 @@ ui::Trail ShellApp::currentTrail() const {
     }
     if (const ui::GameDetails* details = details_.details()) {
         state.game = details->title;
+        state.achievements = achievements_.isOpen();
         state.workshop = workshop_.isOpen();
         state.workshopItem = workshop_.openItem();
     }
@@ -3107,6 +3119,11 @@ void ShellApp::serviceRequests() {
     playWait_.service();
     workshopService_.service();
     workshopLaunch_.service();
+    achievementWatch_.service(launches_.running() ? library::steamAppOf(launches_.front())
+                                                  : std::nullopt,
+                              std::chrono::duration_cast<std::chrono::seconds>(
+                                  std::chrono::system_clock::now().time_since_epoch())
+                                  .count());
     // Here, not in the wait's hook: a guest's launch starts the wait under the host's lock.
     if (std::optional<std::string> line = playWait_.newLine()) {
         remotePlay_.hostStage(std::move(*line));
@@ -3352,6 +3369,7 @@ int ShellApp::run() {
         // After every owner whose values its page shows.
         details_.service();
         giveaways_.service();
+        achievements_.service();
         workshop_.service();
         ownGames_.service();
         gameMatch_.service();

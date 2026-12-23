@@ -71,6 +71,9 @@ ui::Trail trailOf(const TrailState& state) {
     }
     if (!state.game.empty()) {
         trail.push_back(ui::Crumb{state.game, ui::CrumbKind::Game});
+        if (state.achievements) {
+            trail.push_back(ui::Crumb{"Achievements", ui::CrumbKind::Page});
+        }
         if (state.workshop) {
             trail.push_back(ui::Crumb{"Workshop", ui::CrumbKind::Page});
         }

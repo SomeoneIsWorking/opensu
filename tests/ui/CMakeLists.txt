@@ -14,7 +14,7 @@ foreach(name on_screen_keyboard keyboard_buttons)
 endforeach()
 
 foreach(name top_bar_metrics top_bar_layout corner_hints clock_text battery_icon dock_metrics dock_motion
-             section_view panel_fade breadcrumbs game_details volume_osd chord_hint mapping_page)
+             section_view panel_fade breadcrumbs game_details volume_osd unlock_notice chord_hint mapping_page)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE opensu::hud_model)
     opensu_warnings(${name}_test)

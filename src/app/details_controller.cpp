@@ -85,6 +85,7 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     view.verifying = hooks_.verifying(game);
     view.appEntry = hooks_.appEntry(game);
     view.workshop = hooks_.hasWorkshop(game);
+    view.achievements = hooks_.achievements(game);
     view.windowsBuild = preferences_.values().windowsBuilds.contains(game.id);
     const settings::SettingLayers& layers = gameSettings_.layers();
     view.launchOptions = library::launchOptionsOf(layers, game);
@@ -406,6 +407,8 @@ void DetailsController::openPage(const std::string& rowId) {
         hooks_.copySaves(*game);
     } else if (id == ui::detailsWorkshopId) {
         hooks_.openWorkshop(*game);
+    } else if (id == ui::detailsAchievementsId) {
+        hooks_.openAchievements(*game);
     }
 }
 

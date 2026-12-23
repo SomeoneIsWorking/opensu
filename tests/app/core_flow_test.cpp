@@ -276,6 +276,11 @@ struct Rig {
                 return false;
             },
             [](const library::Game&) {
+            },
+            [](const library::Game&) {
+                return std::optional<std::string>{};
+            },
+            [](const library::Game&) {
             }}};
 
     /// Each action as a press, the stack settled after it.
