@@ -64,6 +64,9 @@ the user takes that for a case this structure prevents.
    screen's sound, the LAN's paired devices and, on the Controllers tab, the buttons held. It reads
    on its own what no owner watches: the batteries, Wii Remotes and Xbox adapters every 2 s while
    the Controllers tab shows, the adapters after its own rows act on one, and the screens as Display
-   is reached or one is picked. Not yet seen in the product.
+   is reached or one is picked.
+   Done 2026-12-23. Seen on the desktop: an open game's page followed its settings changed from
+   outside, and Devices' tabs show as before. Not seen moving yet: an install's percent, a picked
+   cover, a save read, a profile switch, a controller or Bluetooth device coming and going.
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
 5. No `refresh()` is left for `ShellApp` to call.
