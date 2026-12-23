@@ -22,6 +22,31 @@ function(opensu_meson meson dir)
     endif()
 endfunction()
 
+# Copies into <entry> each subproject another entry of <pattern> holds for the same wrap, one that
+# names a commit and patches nothing, so a new commit downloads only what it changed.
+function(opensu_take_subprojects entry pattern)
+    file(GLOB wraps "${entry}/subprojects/*.wrap")
+    foreach(wrap IN LISTS wraps)
+        get_filename_component(name "${wrap}" NAME_WE)
+        file(READ "${wrap}" text)
+        if(EXISTS "${entry}/subprojects/${name}" OR text MATCHES "\npatch_"
+           OR NOT text MATCHES "\nrevision *= *[0-9a-f]+\n")
+            continue()
+        endif()
+        file(GLOB others "${pattern}/subprojects/${name}.wrap")
+        foreach(other IN LISTS others)
+            get_filename_component(held "${other}" DIRECTORY)
+            file(READ "${other}" same)
+            # Meson leaves the hash file once a download is whole.
+            if(same STREQUAL text AND EXISTS "${held}/${name}/.meson-subproject-wrap-hash.txt")
+                file(COPY "${held}/${name}/" DESTINATION "${entry}/subprojects/${name}.partial")
+                file(RENAME "${entry}/subprojects/${name}.partial" "${entry}/subprojects/${name}")
+                break()
+            endif()
+        endforeach()
+    endforeach()
+endfunction()
+
 # opensu_pinned_source(<dir> REPOSITORY <url> COMMIT <sha> [SUBMODULES <path>... | RECURSE]
 #                           [MESON <meson> [SKIP_WRAPS <name>...]])
 # leaves the pinned tree at <dir>: RECURSE takes every submodule, recursively; SUBMODULES the named
@@ -63,6 +88,7 @@ function(opensu_pinned_source dir)
                 opensu_meson("${arg_MESON}" "${entry}" wrap promote "${wrap}")
             endif()
         endforeach()
+        opensu_take_subprojects("${entry}" "${OPENSU_SOURCE_CACHE}/${name}-*")
         opensu_meson("${arg_MESON}" "${entry}" subprojects download)
     endif()
     file(REMOVE_RECURSE "${dir}")

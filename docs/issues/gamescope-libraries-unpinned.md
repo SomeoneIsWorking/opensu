@@ -1,12 +1,12 @@
 ---
 id: 407
 title: Gamescope's own libraries are not pinned and are downloaded again for every Gamescope commit
-status: open
+status: resolved
 symptom: a build after a Gamescope pin bump fails with "subprojects download failed" while gitlab.freedesktop.org is down
 state_items: []
 tags: [build, gamescope, dependencies]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Gamescope's own libraries are not pinned
@@ -24,3 +24,12 @@ commit in each wrap of the fork, and have `opensu_pinned_source` take a subproje
 same from another entry of the cache before it downloads.
 
 The Ally's cache was filled with the two sources from its previous Gamescope entry by hand.
+
+2026-12-23: the fork names a commit in a wrap of its own for each library wlroots wraps (3b25cea4), at the
+versions the last build used, and clones each at depth 1: 28 MB where the clones took about 800.
+`opensu_pinned_source` takes a subproject another commit's entry holds for the same pinned wrap
+(`opensu_take_subprojects`). Pinned at 852d21e2, the fork's `opensu`.
+
+Shown 2026-12-23 (Fedora): the first build in the shared build image cloned the pinned commits, the next, of a new
+Gamescope commit, found every wrapped library already there, and that Gamescope runs. The submodules (openvr,
+150 MB) still come down again for every commit.

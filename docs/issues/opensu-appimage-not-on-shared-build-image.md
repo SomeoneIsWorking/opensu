@@ -16,3 +16,6 @@ The Gamescope fork and wlroots 0.20 already build wayland, wayland-protocols, xk
 libdrm from source on 24.04. On 22.04 meson (0.61 there), libinput, PipeWire, libdisplay-info and
 libliftoff would join them, libei/libeis and nanosvg have no packages, and Rust 1.90 and clang-22 must
 be added to the shared image.
+
+2026-12-23: Gamescope's libdrm, libxkbcommon, pixman, seatd, wayland and wayland-protocols are now built from pinned
+sources on every host ([407](gamescope-libraries-unpinned.md)), so 22.04 no longer adds those. The rest stands.

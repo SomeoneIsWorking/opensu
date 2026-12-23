@@ -1,9 +1,9 @@
 ---
 id: 150
 title: Gamescope aborts when a remote player's capture ends, taking openSU's Steam with it
-status: open
+status: resolved
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-23
 ---
 
 # Gamescope aborts when a remote player's capture ends, taking openSU's Steam with it
@@ -40,3 +40,9 @@ harness on the old Gamescope (1056d46e prefix) didn't crash it either. After the
 Mac guest ended 10 Roboquest sessions on the installed host (unit `opensu-1796199586`) with
 Steam up for each next start. At about 1 crash in 28 ends before, 10 clean ends don't prove it;
 a crash of this kind after a6bb62f4 reopens this.
+
+Resolved 2026-12-23 on Fedora's own record since the fix. The user journal from 2026-12-03 on has 130 captures that
+took frames and ended, and neither `destroy_buffer` nor "the isolated Steam client is gone"; at the old rate, about 1 in
+28, a run that long without a crash has a chance of 1 %. The core dumps of that time have no Gamescope abort of this
+kind. One, 2026-12-16, is a Gamescope of the hidden test harness that was already exiting: PipeWire's thread made a
+capture buffer's texture while `main` was ending the children. It took no game or Steam with it.
