@@ -1,7 +1,7 @@
 ---
 id: 408
 title: Entirely different interfaces to choose from, with more room for games
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -272,3 +272,7 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
 - 2026-12-23: Split's names are as large as Settings' rows, with tests. Looked at on the desktop's library at 1280 x 800 and
   1920 x 1080: names and heading read well, long names end in three dots, and "Installed" on a
   version shows whole.
+- 2026-12-23: Wall, Split and Showcase were looked at in a phone-sized window (411 x 914 dp, the desktop's library, a
+  finger): Wall's four columns, its button that opens the places over the covers, Split's page over its list and
+  Showcase's rows all read well and nothing is cut. Every style asked for is shown, so this is done; how hard
+  Showcase's buttons are to reach is 478.
