@@ -98,7 +98,8 @@ class StageCapture {
                                                             StageLink::Hand hand)>;
 
     /// Takes each frame, on the link's thread: the frame left in Gamescope's DMA-BUF, given back
-    /// once its `owner` is let go, from any thread.
+    /// once its `owner` is let go, from any thread. Its descriptors stay open for the call only;
+    /// one kept longer goes through `keepStagePicture`.
     using Take = std::function<void(gpu2d::ImportedYcbcr picture, std::uint64_t capturedUs)>;
     /// A subscriber; one of the two is set. `picture` subscribers (the shell's picture) are handed
     /// each frame first, so one that codes it (remote play) does not hold up the shell's picture.

@@ -46,3 +46,5 @@ the stage's picture for good.
   frame of the stage's picture: cannot wrap a DMA-BUF plane: Could not duplicate the DMA-BUF's
   file descriptor: Bad file descriptor", then 0.5 s later "the stage's frames show again after 4
   that could not". A tap afterwards opened cover3.jpg on the stage, as it does without the shim.
+
+The closed descriptor's cause was found on 2026-12-23: the stream had renegotiated while the frame waited (515).

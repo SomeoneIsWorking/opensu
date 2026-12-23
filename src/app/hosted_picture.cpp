@@ -10,20 +10,28 @@
 namespace opensu::app {
 
 HostedPicture::HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage)
-    : picture_{device}, capture_{stage.subscribe(stream::StageCapture::Subscriber{
-                            .coded = {},
-                            .picture =
-                                [this](gpu2d::ImportedYcbcr frame, std::uint64_t capturedUs) {
-                                    const std::scoped_lock lock{mutex_};
-                                    pending_.push_back({std::move(frame), capturedUs});
-                                    ++arrived_;
-                                    // One the draws fell behind on goes back to Gamescope.
-                                    if (pending_.size() > waiting + 1) {
-                                        pending_.pop_front();
-                                        ++skipped_;
-                                    }
-                                },
-                        })} {
+    : picture_{device},
+      capture_{stage.subscribe(stream::StageCapture::Subscriber{
+          .coded = {},
+          .picture =
+              [this](const gpu2d::ImportedYcbcr& frame, std::uint64_t capturedUs) {
+                  // A renegotiation closes Gamescope's descriptors, held or
+                  // not, and the next buffer may get their numbers.
+                  std::optional<gpu2d::ImportedYcbcr> kept = stream::keepStagePicture(frame, true);
+                  const std::scoped_lock lock{mutex_};
+                  ++arrived_;
+                  if (!kept) {
+                      ++skipped_;
+                      return;
+                  }
+                  pending_.push_back({std::move(*kept), capturedUs});
+                  // One the draws fell behind on goes back to Gamescope.
+                  if (pending_.size() > waiting + 1) {
+                      pending_.pop_front();
+                      ++skipped_;
+                  }
+              },
+      })} {
 }
 
 HostedPicture::~HostedPicture() {
