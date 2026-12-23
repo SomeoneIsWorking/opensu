@@ -118,7 +118,7 @@ def components(toolchain: Toolchain) -> list[Component]:
     ]
 
 
-def _pin_lines(pins: Sequence[str]) -> list[str]:
+def pin_lines(pins: Sequence[str]) -> list[str]:
     """The lines of cmake/ThirdParty.cmake that set `pins`; a pin it lacks is refused."""
     text = PINS.read_text()
     lines = []
@@ -141,7 +141,7 @@ def identity(component: Component, toolchain: Toolchain, env: Mapping[str, str])
     ]
     if toolchain.image:
         lines.append(f"image {toolchain.image}")
-    lines += (f"pin {line}" for line in _pin_lines(component.pins))
+    lines += (f"pin {line}" for line in pin_lines(component.pins))
     own = [
         SOURCE / f"{component.name}.cmake",
         SOURCE / "CMakeLists.txt",

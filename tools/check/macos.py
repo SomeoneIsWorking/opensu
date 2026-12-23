@@ -5,10 +5,10 @@ has std::jthread) and Ninja, as the `macos-26` runner image has them. Xcode ship
 only `lint` needs one: Homebrew's `llvm@22`, the Linux gate's LLVM, when it is installed, else the
 one on PATH, else lint is refused with the install command. vcpkg is checked out at the manifest's
 own baseline commit and builds every port as a dylib through openSU's arm64 triplet (macOS 14
-and newer); libcurl is the system's, which trusts the Keychain. SDL_shadercross, which gpu2d needs
-for its Metal shaders, is built by gpu2d's own script against vcpkg's SDL3. The runner's Vulkan
-driver is MoltenVK from its pinned, checksummed release; the tests draw through it on the Mac's
-Metal device.
+and newer), SDL3 from openSU's fork (packaging/macos/ports) in place of its own; libcurl is the
+system's, which trusts the Keychain. SDL_shadercross, which gpu2d needs for its Metal shaders, is
+built by gpu2d's own script against vcpkg's SDL3. The runner's Vulkan driver is MoltenVK from its
+pinned, checksummed release; the tests draw through it on the Mac's Metal device.
 """
 
 import json
@@ -20,12 +20,13 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from tools import download
-from tools.check import process
+from tools.check import process, thirdparty
 from tools.checkout import REPO
 
 TRIPLET = "arm64-osx-opensu"
 HOST_TRIPLET = "arm64-osx"
 TRIPLETS = REPO / "packaging" / "macos" / "triplets"
+PORTS = REPO / "packaging" / "macos" / "ports"
 DEPLOYMENT_TARGET = "14.0"
 # The LLVM major of the Linux gate (Fedora 44): lint's clang-tidy, the same checks on both trees.
 LLVM_FORMULA = "llvm@22"
@@ -121,11 +122,26 @@ def installed(build_dir: Path) -> Path:
     return build_dir / "vcpkg_installed"
 
 
+def ports(build_dir: Path) -> Path:
+    """Where `write_ports` puts openSU's own ports for vcpkg."""
+    return build_dir / "vcpkg-ports"
+
+
+def write_ports(build_dir: Path) -> Path:
+    """packaging/macos/ports with the SDL fork's pin beside its port: vcpkg's hash of a port takes
+    in every file beside it, so a new pin builds it again."""
+    written = ports(build_dir)
+    shutil.copytree(PORTS, written, dirs_exist_ok=True)
+    (written / "sdl3" / "pin.cmake").write_text("\n".join(thirdparty.pin_lines(["SDL"])) + "\n")
+    return written
+
+
 def install_ports(vcpkg: Path, build_dir: Path, env: Mapping[str, str]) -> None:
     """The manifest's ports, before configuring, since SDL_shadercross is built against SDL3."""
     process.run(
         [vcpkg / "vcpkg", "install", f"--triplet={TRIPLET}", f"--host-triplet={HOST_TRIPLET}",
-         f"--overlay-triplets={TRIPLETS}", f"--x-manifest-root={REPO}",
+         f"--overlay-triplets={TRIPLETS}", f"--overlay-ports={write_ports(build_dir)}",
+         f"--x-manifest-root={REPO}",
          f"--x-install-root={installed(build_dir)}"],
         env,
     )  # fmt: skip
@@ -160,6 +176,7 @@ def configure_defines(vcpkg: Path, build_dir: Path, env: Mapping[str, str]) -> l
         f"-DVCPKG_TARGET_TRIPLET={TRIPLET}",
         f"-DVCPKG_HOST_TRIPLET={HOST_TRIPLET}",
         f"-DVCPKG_OVERLAY_TRIPLETS={TRIPLETS}",
+        f"-DVCPKG_OVERLAY_PORTS={ports(build_dir)}",
         f"-DVCPKG_INSTALLED_DIR={installed(build_dir)}",
         *compiler_defines(env),
         # The SDL3, Vulkan, Vorbis and SQLite modules are found through their .pc files.

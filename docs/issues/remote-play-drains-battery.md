@@ -28,9 +28,26 @@ Told by the user on 2026-12-23, seen on their MacBook. Which build and stream se
 - PyroWave, where a Mac build has it, needs a much higher bit rate, so the Wi-Fi radio works harder. Whether the
   user's sessions ran on it is not known.
 
-## Fix to make
+- openSU draws more often than pictures come. While a stream's picture is up `ui::Shell::framePrint` takes in the
+  clock, so no frame counts as a repeat and `ShellApp`'s loop presents at every refresh: twice per picture of a
+  60-a-second stream on a 120 Hz screen, four times for a 30-a-second one. The user's Mac was a 60 Hz MacBook Air in
+  November (docs/design/lan.md), where a 60-a-second stream is drawn once a picture. Not changed.
+- The Mac app was built with vcpkg's own SDL, not openSU's fork, so it could import no picture whatever the decoder
+  gave.
 
-- The decoder keeps its picture in the memory it was decoded into (an IOSurface) in the decoder's own NV12, and the SDL
-  fork wraps that as a Metal texture, as it does a DMA-BUF; no copy on the processor.
-- Then measured on a MacBook on battery, before and after, with the same game, size and rate; what is left decides the
+## Change made, not seen on a Mac yet
+
+- `hardware_codec_videotoolbox.cpp` decodes to NV12 in an IOSurface, in the range the stream says, and hands its two
+  planes on; `gpu2d::ImportedPicture` samples them where they lie, as it does a DMA-BUF's. Read back only where the
+  window imports no picture.
+- The SDL fork wraps an IOSurface plane as a Metal texture (125e54710), and the Mac build takes the fork
+  (`packaging/macos/ports/sdl3`).
+- Checked on Linux: the shared path with VA-API (`decoded_picture_test`), and the Mac source's syntax against
+  hand-written declarations of Apple's functions. Neither compiled nor run with Apple's SDK.
+
+## Next
+
+- `decoded_picture_test` on a Mac, then a stream there: the log says `pictures imported`, no `remote` warning, colours
+  as on the host.
+- Measured on a MacBook on battery, before and after, with the same game, size and rate; what is left decides the
   next step (drawing rate against stream rate, codec, bit rate).

@@ -1,7 +1,8 @@
 # SDL3 for the shell and the runner: on Linux the pinned fork from the shared third-party prefix
 # (cmake/thirdparty/SDL.cmake, built by `tools.check deps`), whose GPU API wraps a DMA-BUF plane as
-# a texture, so remote play's guest draws the hardware decoder's picture where it lies; elsewhere,
-# or with OPENSU_BUILD_SDL_FORK=OFF, the system's, and the guest reads each picture back. The fork
+# a texture, so remote play's guest draws the hardware decoder's picture where it lies; on macOS the
+# same fork through vcpkg (packaging/macos/ports), which wraps an IOSurface plane; elsewhere, or
+# with OPENSU_BUILD_SDL_FORK=OFF, the system's, and the guest reads each picture back. The fork
 # and the SDL_ttf and SDL_image built against it are put first on pkg-config's path, so gpu2d's
 # and openSU's lookups find them. The libraries are installed in openSU's own library directory,
 # which the executables' install RPATH names; a build-tree executable loads them from the prefix.

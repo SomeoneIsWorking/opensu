@@ -249,6 +249,11 @@ executable loads it from the prefix. `-DOPENSU_BUILD_SDL_FORK=OFF` builds agains
 SDL3; the guest then reads each picture back, and games cannot show inside the shell's window. The
 AppImage bundles the fork.
 
+On macOS vcpkg builds the same commit, from `packaging/macos/ports/sdl3` in place of its own port:
+there the fork wraps an IOSurface plane as a Metal texture, so the guest draws VideoToolbox's picture
+without a copy. `tools/check/macos.py` puts the pin of `cmake/ThirdParty.cmake` beside the port, so a
+new pin builds it again.
+
 ## Installing from source
 
 `uv run --frozen python -m tools.check install --build-dir build/player` installs a built tree
