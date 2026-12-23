@@ -98,6 +98,7 @@ constexpr const char* grantedKey = "granted";
 constexpr const char* wineRunnerKey = "wineRunner";
 constexpr const char* ownWinePrefixKey = "ownWinePrefix";
 constexpr const char* windowsBuildKey = "windowsBuild";
+constexpr const char* throughFumaroleKey = "throughFumarole";
 constexpr const char* wineRunnerPinsKey = "wineRunnerPins";
 constexpr const char* screenSinksKey = "screenSinks";
 constexpr const char* keepGeProtonKey = "keepGeProtonCurrent";
@@ -737,6 +738,9 @@ Settings readDocument(const json& document, const std::string& file) {
     std::vector<std::string> windowsBuilds;
     read.texts(windowsBuildKey, windowsBuilds, "every game installs this system's own build");
     settings.windowsBuilds = {windowsBuilds.begin(), windowsBuilds.end()};
+    std::vector<std::string> throughFumarole;
+    read.texts(throughFumaroleKey, throughFumarole, "every game Steam installed runs through it");
+    settings.throughFumarole = {throughFumarole.begin(), throughFumarole.end()};
     read.shortcuts(shortcutsKey, settings.shortcuts);
     read.plugins(pluginsKey, settings.plugins);
     read.integrations(integrationsKey, settings.integrations);
@@ -970,6 +974,7 @@ json documentOf(const Settings& settings) {
                   {wineRunnerKey, settings.wineRunner.string()},
                   {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
                   {windowsBuildKey, settings.windowsBuilds},
+                  {throughFumaroleKey, settings.throughFumarole},
                   {wineRunnerPinsKey, pins},
                   {screenSinksKey, settings.screenSinks},
                   {keepGeProtonKey, settings.keepGeProtonCurrent},

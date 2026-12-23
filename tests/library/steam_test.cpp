@@ -209,6 +209,24 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     const Game* portal = find(games, "steam:440");
     expect(portal != nullptr && portal->launch.program == "steam" && !portal->fromFumarole,
            "a game Steam has installed stays Steam's");
+    expect(portal != nullptr && portal->steamAndFumarole, "and says fumarole has a copy too");
+    expect(snakebird != nullptr && !snakebird->steamAndFumarole, "one only fumarole has does not");
+    opensu::library::steam::CopyPicks picks{{"steam:440"}};
+    opensu::library::steam::Provider picking{
+        library, opensu::library::fumarole::Installs{.program = program, .dataDir = data},
+        true,    false,
+        {},      &picks};
+    const std::vector<Game> picked = picking.list(std::stop_token{});
+    const Game* moved = find(picked, "steam:440");
+    expect(moved != nullptr && portal != nullptr && moved->steamAndFumarole &&
+               moved->fromFumarole && moved->launch.program == program.string() &&
+               moved->installFolder == apps / "Snakebird" && moved->title == portal->title &&
+               moved->playtimeMinutes == portal->playtimeMinutes,
+           "picked, fumarole's copy is the one played, with what Steam knows of the game");
+    picks.set({});
+    const std::vector<Game> back = picking.list(std::stop_token{});
+    expect(find(back, "steam:440") != nullptr && !find(back, "steam:440")->fromFumarole,
+           "and Steam's again once the pick is taken back");
     // Steam runs 440 under Proton, so its Windows build is the one installed; 777 is native.
     const fs::path config = fixture.root / "config" / "config.vdf";
     write(config, R"("InstallConfigStore" { "Software" { "Valve" { "Steam" { "CompatToolMapping" {

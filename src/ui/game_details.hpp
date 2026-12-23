@@ -31,6 +31,7 @@ inline constexpr std::string_view detailsEmulatorId = "details.emulator";
 inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
 /// Which build an install takes, this OS's own or the Windows one.
 inline constexpr std::string_view detailsBuildId = "details.build";
+inline constexpr std::string_view detailsRunsThroughId = "details.runsThrough";
 inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
 inline constexpr std::string_view detailsWorkshopId = "details.workshop";
 inline constexpr std::string_view detailsAchievementsId = "details.achievements";

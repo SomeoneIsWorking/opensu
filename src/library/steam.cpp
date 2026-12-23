@@ -640,9 +640,9 @@ std::vector<Game> Library::list() const {
 }
 
 Provider::Provider(Library library, fumarole::Installs fumarole, bool steamClient,
-                   bool throughFumarole, std::filesystem::path ownedKept)
+                   bool throughFumarole, std::filesystem::path ownedKept, const CopyPicks* picks)
     : library_{std::move(library)}, fumarole_{std::move(fumarole)}, steamClient_{steamClient},
-      throughFumarole_{throughFumarole}, ownedKept_{std::move(ownedKept)} {
+      throughFumarole_{throughFumarole}, ownedKept_{std::move(ownedKept)}, picks_{picks} {
 }
 
 bool Provider::refusing() const {
@@ -784,6 +784,21 @@ void Provider::markUpdates(std::vector<Game>& games, const std::string& listing)
     }
 }
 
+namespace {
+
+/// `game` is played from `copy`, fumarole's install of it; what Steam knows of the game stays.
+void runFumaroles(Game& game, Game copy) {
+    game.installed = true;
+    game.updateAvailable = false;
+    game.installFolder = std::move(copy.installFolder);
+    game.windowsInstall = copy.windowsInstall;
+    game.fromFumarole = true;
+    game.launch = std::move(copy.launch);
+    game.processHint = std::move(copy.processHint);
+}
+
+} // namespace
+
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     std::string listing;
     std::vector<Game> fumarole = fumarole_.games(&listing);
@@ -823,12 +838,12 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         } else if (known == games.end()) {
             games.push_back(std::move(installed));
         } else if (!known->installed) {
-            known->installed = true;
-            known->updateAvailable = false;
-            known->windowsInstall = installed.windowsInstall;
-            known->fromFumarole = true;
-            known->launch = std::move(installed.launch);
-            known->processHint = std::move(installed.processHint);
+            runFumaroles(*known, std::move(installed));
+        } else {
+            known->steamAndFumarole = true;
+            if (picks_ != nullptr && picks_->fumarole(known->id)) {
+                runFumaroles(*known, std::move(installed));
+            }
         }
     }
     if (!steamClient_ && !fumarole_.program.empty()) {

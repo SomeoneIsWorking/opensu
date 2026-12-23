@@ -1,7 +1,7 @@
 ---
 id: 498
 title: A Steam game installed twice is started through fumarole or Steam as the player picks
-status: planned
+status: in-progress
 created: 2026-12-23
 ---
 
@@ -17,3 +17,9 @@ never used.
   them has.
 - Picking the other one says that the two keep saves of their own; copying them across is the player's choice there.
 - Shown on the Ally with Hello Neighbor: picked fumarole, started from Play with the mod and the progress.
+
+## Progress
+
+2026-12-23: built. `Game::steamAndFumarole` marks such a game, `steam::CopyPicks` holds the picks, and
+`steam::Provider::list` plays the picked copy, so everything that asks `Game::fromFumarole` follows. Not shown on the
+Ally yet, and copying the saves across is not offered there.

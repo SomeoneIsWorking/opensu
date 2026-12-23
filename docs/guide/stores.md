@@ -119,6 +119,10 @@ Proton) plays through fumarole: fumarole finds the install in Steam's libraries 
 runs its own, so the Steam client need not be running. A native Linux install, which fumarole
 cannot run, still starts through Steam. The same holds while openSU does not start Steam.
 
+A game both the Steam client and fumarole installed, each in a folder of its own, plays through Steam.
+**Runs through** on its page's settings picks fumarole's copy for that game, with its updates, Workshop and
+uninstall. Each copy has saves of its own.
+
 Adding Steam through fumarole (Library › Add › Steam) signs it in: a QR code for the Steam mobile
 app, this PC's Steam login, or **Copy from <name>**, the sign-in of another openSU paired with this
 one on your network, which that openSU's player allows first ([lan.md](lan.md#copying-a-stores-sign-in)).

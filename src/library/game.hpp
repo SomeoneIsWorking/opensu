@@ -277,6 +277,8 @@ struct Game {
     bool fromLutris{false};
     /// A Steam game fumarole installed, started by `fumarole launch` under the player's Wine.
     bool fromFumarole{false};
+    /// A Steam game installed twice, by Steam and by fumarole, each in a folder of its own.
+    bool steamAndFumarole{false};
     /// One of the player's own games that is an AppImage.
     bool appImage{false};
 

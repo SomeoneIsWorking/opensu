@@ -342,6 +342,8 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         toggleOwnPrefix(*game);
     } else if (id == ui::detailsBuildId) {
         toggleWindowsBuild(*game);
+    } else if (id == ui::detailsRunsThroughId) {
+        toggleRunsThrough(*game);
     } else if (id == ui::detailsHomeId) {
         // Off Home, the page closes with the tile it was opened over (`service`).
         hooks_.setOnHome(*game, !hooks_.onHome(*game));
@@ -453,6 +455,21 @@ void DetailsController::toggleWindowsBuild(const library::Game& game) {
     hooks_.say(game.installed ? game.title + " installs its " + build +
                                     " build next time. Uninstall it to switch now."
                               : game.title + " installs its " + build + " build.",
+               false);
+}
+
+void DetailsController::toggleRunsThrough(const library::Game& game) {
+    std::set<std::string>& picked = preferences_.values().throughFumarole;
+    const bool fumarole = !game.fromFumarole;
+    if (fumarole) {
+        picked.insert(game.id);
+    } else {
+        picked.erase(game.id);
+    }
+    preferences_.save();
+    hooks_.steamCopiesPicked();
+    hooks_.say(game.title + " runs through " + (fumarole ? "fumarole" : "Steam") +
+                   " now, with the saves of that copy.",
                false);
 }
 

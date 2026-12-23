@@ -21,7 +21,7 @@ std::vector<std::filesystem::path> romRootsOf(const config::Config& config) {
 
 Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
                     const std::filesystem::path& ownGames, roms::RomsetLists& romsets,
-                    const CatalogStores& stores) {
+                    const steam::CopyPicks& steamCopies, const CatalogStores& stores) {
     Catalog catalog;
     fumarole::Installs fumaroleInstalls =
         stores.steam ? fumarole::Installs::find(config.executablePath, config.fumaroleDataDir)
@@ -30,7 +30,7 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
         catalog.add(std::make_unique<steam::Provider>(
             steam::Library::discover(config.home, config.steamRoots), std::move(fumaroleInstalls),
             steamClient && !stores.fumarole, stores.fumarole,
-            config.cacheDir / "fumarole-owned.json"));
+            config.cacheDir / "fumarole-owned.json", &steamCopies));
     }
     if (stores.epic) {
         catalog.add(std::make_unique<epic::Provider>());

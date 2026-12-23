@@ -38,11 +38,12 @@ struct CatalogStores {
 /// Builds the catalog's providers of `stores` from the configuration; a store left out is not
 /// read at all. A `hidden` shell's ROMs start silent, no sound device and no pads, and
 /// outside a Gamescope also hidden (`roms::RunnerMode`). Arcade romsets are matched with the
-/// listings `romsets` keeps, which outlives the catalog. The player's own games are read from
+/// listings `romsets` keeps and a Steam game installed twice follows `steamCopies`, which both
+/// outlive the catalog. The player's own games are read from
 /// `ownGames`. Without `steamClient` (a run that starts and attaches to no Steam), the games Steam
 /// installed launch through fumarole.
 [[nodiscard]] Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
                                   const std::filesystem::path& ownGames, roms::RomsetLists& romsets,
-                                  const CatalogStores& stores);
+                                  const steam::CopyPicks& steamCopies, const CatalogStores& stores);
 
 } // namespace opensu::library

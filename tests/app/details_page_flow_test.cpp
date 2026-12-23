@@ -313,6 +313,9 @@ struct Rig {
                          },
                          [this](const library::Game& opened) {
                              calls.push_back("achievements " + opened.id);
+                         },
+                         [this] {
+                             calls.push_back("steam copies");
                          }}} {
         controller.follow(library);
         controller.follow(preferences.observed());
@@ -818,6 +821,24 @@ void winePrefixIsChosenPerGame(const fs::path& dir) {
            "again shares the prefix again");
 }
 
+void aGameInstalledTwicePicksItsCopy(const fs::path& dir) {
+    Rig rig{dir};
+    rig.game.id = "steam:521890";
+    rig.game.source = library::Source::Steam;
+    rig.game.steamAndFumarole = true;
+    rig.open();
+    expect(rig.row(ui::detailsRunsThroughId).value == "Steam", "Steam's copy is the first pick");
+    rig.run(ui::copyRowId(rig.game.id, ui::detailsRunsThroughId), 1);
+    expect(rig.preferences.values().throughFumarole.contains(rig.game.id) &&
+               std::ranges::find(rig.calls, "steam copies") != rig.calls.end(),
+           "fumarole's is kept for the game and Steam's games are listed again");
+    rig.game.fromFumarole = true;
+    rig.changed();
+    expect(rig.row(ui::detailsRunsThroughId).value == "fumarole", "the page says so");
+    rig.run(ui::copyRowId(rig.game.id, ui::detailsRunsThroughId), 1);
+    expect(rig.preferences.values().throughFumarole.empty(), "and Steam's is picked back");
+}
+
 void refreshFollowsTheGame(const fs::path& dir) {
     Rig rig{dir};
     rig.open();
@@ -957,6 +978,7 @@ int main() try {
     installOnAnotherDevice(dir);
     backClosesWithoutActing(dir);
     panelRowsActWithoutATile(dir / "panel");
+    aGameInstalledTwicePicksItsCopy(dir);
     refreshFollowsTheGame(dir);
     onlyWhatThePageReadsBuildsIt(dir / "reads");
     coverSpinnerFollowsTheGame(dir);

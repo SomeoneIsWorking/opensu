@@ -219,6 +219,8 @@ struct Settings {
     /// The games whose next install takes their Windows build over this OS's own
     /// (`library::gogInstallPlatform`), by game id.
     std::set<std::string> windowsBuilds;
+    /// The games installed by Steam and by fumarole that run from fumarole's copy, by game id.
+    std::set<std::string> throughFumarole;
 
     /// How large the interface is drawn, in percent (`minUiScale` to `maxUiScale`).
     int uiScale{defaultUiScale};

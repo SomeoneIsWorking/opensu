@@ -148,6 +148,8 @@ class DetailsController final : public ui::RowActions {
         /// them over the page.
         std::function<std::optional<std::string>(const library::Game& game)> achievements;
         std::function<void(const library::Game& game)> openAchievements;
+        /// `Settings::throughFumarole` changed: Steam's games are listed again.
+        std::function<void()> steamCopiesPicked;
     };
 
     /// What the rows act on.
@@ -263,6 +265,8 @@ class DetailsController final : public ui::RowActions {
     void toggleOwnPrefix(const library::Game& game);
     /// Switches which build `game`'s next install takes, this OS's own or the Windows one.
     void toggleWindowsBuild(const library::Game& game);
+    /// Plays `game` from the other of Steam's and fumarole's copies.
+    void toggleRunsThrough(const library::Game& game);
     /// Asks before uninstalling `game`, saying what goes, or says why it cannot be.
     void uninstall(const library::Game& game);
 

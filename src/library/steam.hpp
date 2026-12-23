@@ -15,6 +15,7 @@
 
 #include "fumarole_installs.hpp"
 #include "game.hpp"
+#include "steam_copy_picks.hpp"
 
 namespace opensu::library::steam {
 
@@ -91,8 +92,11 @@ class Provider final : public library::Provider {
     /// installed launch through fumarole when it is here. `throughFumarole`: Steam is added
     /// through fumarole, so its owned games are listed beside Steam's. `ownedKept`: where the
     /// last good list of the owned games is kept, for a listing that fails; empty keeps none.
+    /// `picks`: the games whose fumarole copy is taken where Steam has its own too; it outlives
+    /// the provider, and without it Steam's is.
     Provider(Library library, fumarole::Installs fumarole, bool steamClient,
-             bool throughFumarole = false, std::filesystem::path ownedKept = {});
+             bool throughFumarole = false, std::filesystem::path ownedKept = {},
+             const CopyPicks* picks = nullptr);
 
     [[nodiscard]] Source source() const override {
         return Source::Steam;
@@ -114,6 +118,7 @@ class Provider final : public library::Provider {
     bool steamClient_;
     bool throughFumarole_;
     std::filesystem::path ownedKept_;
+    const CopyPicks* picks_;
     /// fumarole's owned games, asked on the first listing that lists them, again while the last
     /// ask failed (`ownedStale_`) and when the player refreshes the library (`ownedAnew_`).
     std::optional<std::vector<Game>> owned_;

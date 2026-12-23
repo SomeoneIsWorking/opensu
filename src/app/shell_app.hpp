@@ -120,6 +120,7 @@
 #include "library/lossless_scaling.hpp"
 #include "library/romset_convert.hpp"
 #include "library/shelf.hpp"
+#include "library/steam_copy_picks.hpp"
 #include "library/steam_facts.hpp"
 #include "library_additions.hpp"
 #include "listed_library.hpp"
@@ -703,6 +704,8 @@ class ShellApp final {
     /// The arcade cores' romset lists, fetched off the library scan; before the catalog that
     /// matches with them.
     library::roms::RomsetLists romsetLists_{resolved_.cacheDir};
+    /// The Steam games played from fumarole's copy; before the catalog that reads them.
+    library::steam::CopyPicks steamCopies_{preferences_.values().throughFumarole};
     /// Frame generation for the game in front and the running game's resolution and upscaling:
     /// Gamescope's atoms, set from their layers.
     GamePresentation presentation_{
@@ -1422,6 +1425,10 @@ class ShellApp final {
             },
             [this](const library::Game& game) {
                 achievements_.open(game);
+            },
+            [this] {
+                steamCopies_.set(preferences_.values().throughFumarole);
+                catalogLoader_.refresh(library::Source::Steam);
             }}};
     /// The volume shortcuts and the display that follows every change of the volume.
     VolumeControl volume_{

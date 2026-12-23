@@ -577,7 +577,7 @@ void ShellApp::libraryFoldersChanged() {
 library::Catalog ShellApp::catalogOf(const library::CatalogStores& stores) {
     library::Catalog catalog =
         library::makeCatalog(resolved_, settings_.hidden, settings_.startSteam,
-                             files_.ownGamesFile(), romsetLists_, stores);
+                             files_.ownGamesFile(), romsetLists_, steamCopies_, stores);
     if (stores.lan && stream::playingMissing().empty()) {
         catalog.add(lan::remoteProvider(remoteGames_));
     }

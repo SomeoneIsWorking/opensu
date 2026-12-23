@@ -279,9 +279,10 @@ void wineChoices(const fs::path& root) {
     Settings saved;
     saved.wineRunner = "/opt/proton/files/bin/wine";
     saved.ownWinePrefixes.set("gog:1", true);
+    saved.throughFumarole.insert("steam:521890");
     std::string error;
     expect(store.save(saved, error), "the Wine choices are saved");
-    expect(store.load() == saved, "the runner and the games with their own prefix read back");
+    expect(store.load() == saved, "the runner, the prefixes and the copies read back");
     write(store.file(), R"({"wineRunner": 3, "ownWinePrefix": "gog:1"})");
     expect(store.load().wineRunner.empty() && store.load().ownWinePrefixes.ids().empty(),
            "damaged Wine choices take the defaults");
