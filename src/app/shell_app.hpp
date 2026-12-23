@@ -22,6 +22,7 @@
 #include "achievement_settings.hpp"
 #include "achievement_watch.hpp"
 #include "achievements_controller.hpp"
+#include "agent_access.hpp"
 #include "app_entry_controller.hpp"
 #include "artwork/web_pictures.hpp"
 #include "artwork_delivery.hpp"
@@ -2225,6 +2226,7 @@ class ShellApp final {
                                      shelfOptions_,
                                      wiiRemoteSettings_,
                                      systemControls_,
+                                     settings_.controlChannel ? &agentAccess_ : nullptr,
                                      quickLayout_,
                                      integrations_,
                                      shell_.screens().images()},
@@ -2437,6 +2439,21 @@ class ShellApp final {
                         rootHelperInstall_->begin();
                     }
                 }}};
+    /// Whether agents may use this device.
+    AgentAccess agentAccess_{
+        preferences_, host_.rootHelper.get(),
+        AgentAccess::Hooks{.refused =
+                               [this](const std::string& why) {
+                                   shell_.setToast("Couldn't change logins from elsewhere. " +
+                                                       ui::sentence(why),
+                                                   true);
+                               },
+                           .installHelper =
+                               [this] {
+                                   if (rootHelperInstall_) {
+                                       rootHelperInstall_->begin();
+                                   }
+                               }}};
     /// The screen and the stick lights off, picked or untouched for long.
     ScreenOff screenOff_{openScreenPower(settings_.loginSession && !settings_.hidden,
                                          environment_.insideGamescope,

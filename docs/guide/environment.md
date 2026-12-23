@@ -100,6 +100,9 @@ start and readable by the player's account alone; without it the answer is 403. 
 its code without one for 15 minutes after openSU opened the store's page in your browser. A hidden run asks
 for none, and neither does openSU on Android.
 
+While Agent access is off in Settings, every request gets 403, `GET /state` and those with the word included, except
+what the player's own shortcuts and browser make: `/game/play`, `/game/add` and a store's code openSU waits for.
+
 ```sh
 curl -H "X-OpenSU-Token: $(cat "$XDG_RUNTIME_DIR/opensu/control-7311.token")" -d Hades http://127.0.0.1:7311/game/launch
 ```

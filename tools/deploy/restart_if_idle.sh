@@ -5,6 +5,11 @@
 # Run it on the machine itself, or over ssh: ssh <host> 'bash -s' < tools/deploy/restart_if_idle.sh
 set -euo pipefail
 
+# 403: the player's "Agent access" switch is off.
+if [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:7311/state || true)" == 403 ]]; then
+    echo "not restarting openSU on $(hostname): the player does not allow agents there now" >&2
+    exit 3
+fi
 state=$(curl -sf --max-time 3 http://127.0.0.1:7311/state || true)
 if [[ -z "$state" ]]; then
     echo "openSU's control channel did not answer: not restarting, since it cannot be seen idle" >&2

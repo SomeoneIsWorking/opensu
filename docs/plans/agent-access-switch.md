@@ -32,3 +32,12 @@ came while test runs from other machines were starting games on the Ally that th
 2. Remote logins through the root helper.
 3. The quick menu's row.
 4. `tools/deploy/restart_if_idle.sh` and the other tools say "agents are not allowed here" and stop.
+
+## State
+
+- 2026-12-23: all four phases are built: Settings › Agent access and its row in Quick settings, the control channel's
+  refusal, the root helper's `remote-logins`, and the idle-restart tool's own words for it. Shown in a hidden run: the
+  row in both places, and with it off `/state` and `/input` both answered 403 with the reason. The remote logins are
+  proven by a run of the helper script against stand-ins for systemd's tools only.
+- Left: turning it off and on by hand on the Ally, once its openSU and root helper are of this version (Stop logins
+  from elsewhere too, one password).

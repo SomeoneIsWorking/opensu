@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -473,9 +474,11 @@ class ControlTarget {
 class ControlChannel {
   public:
     /// `token` is what every request but `GET /state` has to carry (`controlTokenHeader`), and a
-    /// store's code unless `signIn` awaits one; empty where the channel asks for none.
+    /// store's code unless `signIn` awaits one; empty where the channel asks for none. While
+    /// `agentsAllowed`, asked on the listener's thread, says no, only the player's own ways in are
+    /// answered (`playersOwn`).
     ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port,
-                   std::string token = {});
+                   std::string token = {}, std::function<bool()> agentsAllowed = {});
     ~ControlChannel();
 
     ControlChannel(const ControlChannel&) = delete;
@@ -497,12 +500,18 @@ class ControlChannel {
     /// opens the store's sign-in page.
     [[nodiscard]] lucent::http::Response signIn(const lucent::http::Request& request);
 
+    /// Whether `path` brings a store's code that openSU waits for.
+    [[nodiscard]] bool awaited(std::string_view path) const;
     /// Whether anyone may ask `request`, token or not.
     [[nodiscard]] bool open(const lucent::http::Request& request) const;
+    /// Whether `request` is one the player's own shortcuts and browser extension make: a game
+    /// played or added from outside openSU, or a store's code it waits for.
+    [[nodiscard]] bool playersOwn(const lucent::http::Request& request) const;
 
     ControlTarget& target_;
     SignInService& signIn_;
     std::string token_;
+    std::function<bool()> agentsAllowed_;
     lucent::http::Server server_;
 };
 

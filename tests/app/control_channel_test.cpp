@@ -645,7 +645,40 @@ void testPointer() {
            "the state reports the toolkit's top screen and its focus");
 }
 
+void testAgentsNotAllowed() {
+    FakeShell shell;
+    FakeSignIn signIn;
+    bool allowed = false;
+    ControlChannel channel{shell, signIn, 0, "word", [&allowed] {
+                               return allowed;
+                           }};
+    const auto withWord = [](Request request) {
+        request.headers.push_back({opensu::app::controlTokenHeader, "word"});
+        return request;
+    };
+    Request state = post("/state");
+    state.method = "GET";
+    const Response refused = channel.handle(state);
+    expect(refused.status == 403 && contains(refused.body, "does not allow agents"),
+           "with agents not allowed not even the state is answered");
+    expect(channel.handle(withWord(post("/game/launch", "Hades"))).status == 403 &&
+               channel.handle(withWord(post("/input", "a"))).status == 403 &&
+               channel.handle(withWord(post("/settings", "{\"agentAccess\":true}"))).status ==
+                   403 &&
+               shell.commands.empty() && shell.pressed.empty(),
+           "the token opens nothing, the switch itself included");
+    expect(channel.handle(withWord(post("/game/play", "steam:1"))).status == 200 &&
+               channel.handle(post("/game/play", "steam:1")).status == 403,
+           "the player's own shortcut still plays, with the token");
+    signIn.awaited = Store::Gog;
+    expect(channel.handle(post("/signin/gog", "code")).status == 200,
+           "the store's code openSU waits for still arrives");
+    allowed = true;
+    expect(channel.handle(state).status == 200, "allowed again, the state is answered");
+}
+
 void run() {
+    testAgentsNotAllowed();
     testPointer();
     testKeysAndVolumeState();
     testState();

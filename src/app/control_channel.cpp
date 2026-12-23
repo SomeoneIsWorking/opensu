@@ -372,8 +372,9 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
 } // namespace
 
 ControlChannel::ControlChannel(ControlTarget& target, SignInService& signIn, std::uint16_t port,
-                               std::string token)
+                               std::string token, std::function<bool()> agentsAllowed)
     : target_{target}, signIn_{signIn}, token_{std::move(token)},
+      agentsAllowed_{std::move(agentsAllowed)},
       server_{lucent::http::ServerOptions{.port = port,
                                           .listen_scope = lucent::http::ListenScope::Loopback},
               [this](const lucent::http::Request& request) {
@@ -407,16 +408,29 @@ std::uint16_t ControlChannel::port() const noexcept {
     return server_.port();
 }
 
+bool ControlChannel::awaited(std::string_view path) const {
+    return (path == "/signin/gog" && signIn_.awaitsCode(Store::Gog)) ||
+           (path == "/signin/epic" && signIn_.awaitsCode(Store::Epic));
+}
+
 bool ControlChannel::open(const lucent::http::Request& request) const {
-    const std::string_view path = request.path();
     // The browser extension has no file to read: it is let in while openSU waits for its code, so
     // nobody else can sign the player in to an account of theirs.
-    return path == "/state" || (path == "/signin/gog" && signIn_.awaitsCode(Store::Gog)) ||
-           (path == "/signin/epic" && signIn_.awaitsCode(Store::Epic));
+    return request.path() == "/state" || awaited(request.path());
+}
+
+bool ControlChannel::playersOwn(const lucent::http::Request& request) const {
+    const std::string_view path = request.path();
+    return path == "/game/play" || path == "/game/add" || awaited(path);
 }
 
 lucent::http::Response ControlChannel::handle(const lucent::http::Request& request) {
     const std::string_view path = request.path();
+    if (agentsAllowed_ && !agentsAllowed_() && !playersOwn(request)) {
+        return lucent::http::Response::text(403, "Forbidden",
+                                            "the player does not allow agents on this device now; "
+                                            "only they can, in " OPENSU_DISPLAY_NAME "'s Settings");
+    }
     if (!token_.empty() && !open(request) && request.header(controlTokenHeader) != token_) {
         return lucent::http::Response::text(403, "Forbidden",
                                             "the " + std::string{controlTokenHeader} +

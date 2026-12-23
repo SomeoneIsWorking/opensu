@@ -173,7 +173,7 @@ them. Each tab holds categories, each a heading over its settings, and each sett
 row that works as it does in Settings. Until you change it there are four tabs:
 
 - **System** (sliders): Sound (Volume, Mute), Screen (Brightness, Night light, Interface size,
-  Screen), Performance (Power profile, Keep awake: the machine does not sleep by itself), Wi-Fi (its switch and Wi-Fi networks, where NetworkManager
+  Screen), Performance (Power profile, Keep awake: the machine does not sleep by itself), Agents (Agent access), Wi-Fi (its switch and Wi-Fi networks, where NetworkManager
   runs the Wi-Fi), Bluetooth (its switch, where the machine has Bluetooth), Player (Playing as).
 - **Game** (play): the running game's settings, a row per category (Emulator, Video, Controls,
   ...), each opening that category's page beside the panel as Game settings does on its details

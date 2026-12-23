@@ -47,6 +47,7 @@ constexpr const char* steamRootsKey = "steamRoots";
 constexpr const char* uiScaleKey = "uiScale";
 constexpr const char* portraitKey = "portrait";
 constexpr const char* keepAwakeKey = "keepAwake";
+constexpr const char* agentAccessKey = "agentAccess";
 constexpr const char* powerProfileKey = "powerProfile";
 constexpr const char* powerProfileOnBatteryKey = "powerProfileOnBattery";
 constexpr const char* powerWattsKey = "powerCeilingWatts";
@@ -715,6 +716,7 @@ Settings readDocument(const json& document, const std::string& file) {
     read.integer(powerCelsiusOnBatteryKey, 0, mostCeilingCelsius,
                  settings.powerCeilingOnBattery.celsius, "with no temperature limit");
     read.boolean(keepAwakeKey, settings.keepAwake, "the machine may sleep by itself");
+    read.boolean(agentAccessKey, settings.agentAccess, "agents are allowed");
     read.integer(screenOffAfterKey, 0, longestScreenOffAfter, settings.screenOffAfter,
                  "using the default");
     read.boolean(realWiiRemotesKey, settings.realWiiRemotes, "Wii games play real remotes");
@@ -946,6 +948,7 @@ json documentOf(const Settings& settings) {
                   {uiScaleKey, settings.uiScale},
                   {portraitKey, settings.portrait},
                   {keepAwakeKey, settings.keepAwake},
+                  {agentAccessKey, settings.agentAccess},
                   {powerProfileKey, settings.powerProfile},
                   {powerProfileOnBatteryKey, settings.powerProfileOnBattery},
                   {powerWattsKey, settings.powerCeiling.watts},

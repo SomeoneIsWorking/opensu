@@ -1,5 +1,6 @@
 #!/bin/sh
-# opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS
+# opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS |
+#     remote-logins off | remote-logins on
 #
 # Installed root-owned as /usr/local/libexec/opensu-root-helper and run by the user through one
 # sudoers rule (see install-root-helper.sh). Each command takes only strict arguments and writes
@@ -21,7 +22,11 @@
 # power: the platform profile (one of platform_profile_choices) and the ASUS armoury power limits:
 # the sustained limit (ppt_pl1_spl) WATTS, the slow and fast limits (ppt_pl2_sppt, ppt_pl3_fppt) in
 # the firmware defaults' proportion to it, each kept within its own minimum and maximum.
-# OPENSU_SELECT_ROOT prefixes /sys and /dev, but only for a non-root caller (tests): sudo drops it.
+# remote-logins: off stops the SSH server, keeps it from starting with the machine, and ends every
+# login from elsewhere with all it runs, and all that an account nobody is signed in to at the
+# machine runs. on gives back the units off took, named in /var/lib/opensu/remote-logins; a server
+# that was off before stays off.
+# OPENSU_SELECT_ROOT prefixes /sys, /dev, /var/lib and the commands remote-logins runs, but only for a non-root caller (tests): sudo drops it.
 
 set -eu
 umask 022
@@ -166,12 +171,64 @@ power() {
     done
 }
 
-usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS"
+ssh_units="sshd.service sshd.socket ssh.service ssh.socket"
+
+# session ID PROPERTY: one property of a login session.
+session() {
+    "$loginctl" show-session "$1" --property="$2" --value 2>/dev/null || true
+}
+
+remote_logins() {
+    [ "$#" -eq 1 ] || fail "$usage"
+    systemctl=${root:+$root/bin/}systemctl
+    loginctl=${root:+$root/bin/}loginctl
+    taken=$root/var/lib/opensu/remote-logins
+    case $1 in
+    off)
+        mkdir -p "${taken%/*}"
+        for unit in $ssh_units; do
+            "$systemctl" is-enabled --quiet "$unit" 2>/dev/null ||
+                "$systemctl" is-active --quiet "$unit" 2>/dev/null || continue
+            grep -qx "$unit" "$taken" 2>/dev/null || echo "$unit" >>"$taken"
+            "$systemctl" disable --quiet --now "$unit"
+        done
+        # Nobody openSU itself runs for, nor anyone signed in at the machine.
+        here=" ${SUDO_UID:-none} "
+        for id in $("$loginctl" list-sessions --no-legend | awk '{print $1}'); do
+            if [ "$(session "$id" Remote)" = yes ]; then
+                # It may have ended by itself meanwhile.
+                "$loginctl" terminate-session "$id" || :
+            elif [ -n "$(session "$id" Seat)" ]; then
+                here="$here$(session "$id" User) "
+            fi
+        done
+        for id in $("$loginctl" list-users --no-legend | awk '$1 >= 1000 && $1 < 60000 {print $1}'); do
+            case $here in
+            *" $id "*) ;;
+            *) "$loginctl" terminate-user "$id" || : ;;
+            esac
+        done
+        ;;
+    on)
+        [ -f "$taken" ] || return 0
+        while read -r unit; do
+            case " $ssh_units " in
+            *" $unit "*) "$systemctl" enable --quiet --now "$unit" ;;
+            esac
+        done <"$taken"
+        rm -f "$taken"
+        ;;
+    *) fail "$usage" ;;
+    esac
+}
+
+usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS | remote-logins on|off"
 [ "$#" -ge 1 ] || fail "$usage"
 command=$1
 shift
 case $command in
 ring-lights) ring_lights "$@" ;;
 power) power "$@" ;;
+remote-logins) remote_logins "$@" ;;
 *) fail "$usage" ;;
 esac

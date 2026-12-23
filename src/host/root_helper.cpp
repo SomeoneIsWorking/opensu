@@ -54,6 +54,10 @@ class SudoRootHelper final : public RootHelper {
     std::string power(const std::string& profile, int watts) override {
         return helper({"power", profile, std::to_string(watts)}, "set the power limits");
     }
+    std::string remoteLogins(bool allowed) override {
+        return helper({"remote-logins", allowed ? "on" : "off"},
+                      allowed ? "allow remote logins" : "stop remote logins");
+    }
 
   private:
     std::string helper(std::vector<std::string> args, const std::string& what) {
@@ -96,6 +100,9 @@ class ReadOnlyRootHelper final : public RootHelper {
         return reason_;
     }
     std::string rainbow(int /*level*/) override {
+        return reason_;
+    }
+    std::string remoteLogins(bool /*allowed*/) override {
         return reason_;
     }
 

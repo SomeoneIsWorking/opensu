@@ -124,6 +124,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
         settingsScreen_.follow(wifi_->observed());
     }
     settingsScreen_.follow(ringLights_.helper());
+    settingsScreen_.follow(agentAccess_.changes());
     settingsScreen_.follow(volume_.system().observed());
     settingsScreen_.follow(brightness_.observed());
     settingsScreen_.follow(systemControls_.powerProfile());
@@ -3260,7 +3261,10 @@ int ShellApp::run() {
     // automated run drives the shell without a controller.
     if (settings_.controlChannel) {
         const std::string token = settings_.guardsControl ? makeControlToken() : std::string{};
-        control_ = std::make_unique<ControlChannel>(bridge_, signIn_, settings_.controlPort, token);
+        control_ = std::make_unique<ControlChannel>(bridge_, signIn_, settings_.controlPort, token,
+                                                    [this] {
+                                                        return agentAccess_.allowed();
+                                                    });
         if (control_->start() && settings_.guardsControl) {
             publishControlToken(controlTokenFile(environment_.runtimeDir, control_->port()), token);
         }
@@ -3396,11 +3400,13 @@ int ShellApp::run() {
         serveGuests();
         serviceDevices(std::chrono::steady_clock::now());
         serviceUpdates(std::chrono::steady_clock::now());
+        agentAccess_.service();
         if (sessionInstall_) {
             static_cast<void>(sessionInstall_->service());
         }
         if (rootHelperInstall_ && rootHelperInstall_->service()) {
             ringLights_.applySaved();
+            agentAccess_.applySaved();
             systemControls_.read();
         }
         if (polkitPrompt_) {

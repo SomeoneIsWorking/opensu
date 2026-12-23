@@ -23,6 +23,7 @@
 #include "gpu2d/ui/screen.hpp"
 
 #include "achievement_settings.hpp"
+#include "agent_access.hpp"
 #include "artwork_settings.hpp"
 #include "audio/sdl_sound_player.hpp"
 #include "browser_shortcuts.hpp"
@@ -147,6 +148,8 @@ class SettingsController final : public ui::RowActions {
         /// Volume, brightness, the power profile, the interface size, the night light, the
         /// screen's turn and the stick lights.
         SystemControls& system;
+        /// Whether agents may use this device; null where none could (no control channel).
+        AgentAccess* agents;
         /// What Quick settings holds, which View on a row adds to or takes from.
         QuickLayoutEditor& quick;
         /// Which pages and rows show: those of the integrations in force.
@@ -171,8 +174,8 @@ class SettingsController final : public ui::RowActions {
           lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
           lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
           shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, system_{services.system},
-          quick_{services.quick}, inForce_{services.inForce}, images_{services.images},
-          sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
+          agents_{services.agents}, quick_{services.quick}, inForce_{services.inForce},
+          images_{services.images}, sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
           hooks_{std::move(hooks)} {
     }
 
@@ -324,6 +327,7 @@ class SettingsController final : public ui::RowActions {
     ShelfOptions& shelf_;
     WiiRemoteSettings& wiiRemotes_;
     SystemControls& system_;
+    AgentAccess* agents_;
     QuickLayoutEditor& quick_;
     const IntegrationsInForce& inForce_;
     ui::ScreenImages& images_;

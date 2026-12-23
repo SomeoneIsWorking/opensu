@@ -248,6 +248,10 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     if (emulators_.playsCores()) {
         pages.push_back(ui::withIcon(achievements_.page(), ui::Icon::FolderTrophy));
     }
+    if (agents_ != nullptr) {
+        pages.push_back(
+            {std::string{AgentAccess::pageId}, "Agent access", agents_->rows(), ui::Icon::Chip});
+    }
     pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
     pages.push_back(ui::withIcon(saves_.page(), ui::Icon::Floppy));
     pages.push_back(ui::withIcon(aboutPage(), ui::Icon::Info));
@@ -784,6 +788,11 @@ void SettingsController::run(const std::string& id, int step) {
     }
     if (SystemControls::owns(id)) {
         system_.run(id, step);
+        refresh();
+        return;
+    }
+    if (agents_ != nullptr && AgentAccess::owns(id)) {
+        agents_->run(id);
         refresh();
         return;
     }

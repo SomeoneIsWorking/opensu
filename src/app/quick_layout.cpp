@@ -103,6 +103,7 @@ QuickLayout QuickLayoutEditor::defaults() {
              QuickCategory{"Performance",
                            {{"power", "system.powerProfile", "Power profile"},
                             {"power", "system.keepAwake", "Keep awake"}}},
+             QuickCategory{"Agents", {{"agents", "agents.access", "Agent access"}}},
              QuickCategory{"Wi-Fi", {wifiPin()}}, QuickCategory{"Bluetooth", {bluetoothPin()}},
              QuickCategory{"Player", {{"profiles", "profiles.playing", "Playing as"}}}}),
         QuickTab{std::string{key(QuickIcon::Play)}, {}, true},

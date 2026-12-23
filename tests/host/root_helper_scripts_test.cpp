@@ -2,7 +2,7 @@
 // only for a non-root caller): the installer staged as openSU stages it, its helper and
 // sudoers rule checked by the real visudo; the lights' strict colour and the five reports written
 // to the Ally's configuration interface and nowhere else; the power profile and the armoury limits
-// it writes.
+// it writes; remote logins stopped and given back through systemctl and loginctl stand-ins.
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -97,7 +97,9 @@ void theInstallerPlacesTheHelperAndAValidSudoersRule() {
            "the helper built into " OPENSU_DISPLAY_NAME " is installed");
     const fs::path rule = root / "etc/sudoers.d/zz-opensu-root-helper";
     expect(slurp(rule) == "# Installed by " OPENSU_DISPLAY_NAME ": " + user +
-                              " may set the stick lights and the power limits.\n" + user +
+                              " may set the stick lights and the power limits, and stop remote "
+                              "logins.\n" +
+                              user +
                               " ALL=(root) NOPASSWD: /usr/local/libexec/opensu-root-helper\n",
            "the rule lets pkexec's user run the helper and nothing else");
     const auto checked = launch::runCaptured("/usr/sbin/visudo", {"-cf", rule.string()},
@@ -212,6 +214,55 @@ void powerSetsTheProfileAndTheArmouryLimits() {
            "an unknown command or none is refused");
 }
 
+/// A systemctl and loginctl that note what they are told in `calls`: sshd is on, ssh.socket is
+/// not; the player is at the machine as 1000 and logged in from elsewhere too, 1001 only runs
+/// things, and root is logged in from elsewhere.
+void serviceStandIns(const fs::path& root) {
+    const std::string note = "echo \"${0##*/} $*\" >>\"" + (root / "calls").string() + "\"\n";
+    write(root / "bin/systemctl", "#!/bin/sh\ncase $1 in\nis-enabled | is-active)\n"
+                                  "    [ \"$3\" = sshd.service ] && [ ! -e \"" +
+                                      (root / "stopped").string() + "\" ] ;;\n*)\n    " + note +
+                                      "    ;;\nesac\n");
+    write(root / "bin/loginctl",
+          "#!/bin/sh\ncase $1 in\n"
+          "list-sessions) printf '2 1000 player seat0\\n7 1000 player -\\n9 0 root -\\n' ;;\n"
+          "list-users) printf '0 root\\n970 greeter\\n1000 player\\n1001 agent\\n' ;;\n"
+          "show-session)\n    case $2$3 in\n"
+          "    2--property=Seat) echo seat0 ;;\n    2--property=User) echo 1000 ;;\n"
+          "    2--property=Remote) echo no ;;\n    *Remote) echo yes ;;\n    esac ;;\n"
+          "*)\n    " +
+              note + "    ;;\nesac\n");
+    for (const char* name : {"systemctl", "loginctl"}) {
+        fs::permissions(root / "bin" / name, fs::perms::owner_exec, fs::perm_options::add);
+    }
+}
+
+void remoteLoginsStopAndComeBack() {
+    const fs::path root = freshRoot("remote-logins");
+    serviceStandIns(root);
+    const std::string script = (fs::path{OPENSU_PACKAGING_DIR} / "opensu-root-helper.sh").string();
+    expect(runSh({script, "remote-logins", "off"}).status == 0, "remote logins are stopped");
+    expect(slurp(root / "calls") == "systemctl disable --quiet --now sshd.service\n"
+                                    "loginctl terminate-session 7\n"
+                                    "loginctl terminate-session 9\n"
+                                    "loginctl terminate-user 1001\n",
+           "the server that was on stops, every login from elsewhere ends, and the account nobody "
+           "is at the machine with; the player's own session stays");
+    // Off again, as at each start.
+    write(root / "stopped", "");
+    expect(runSh({script, "remote-logins", "off"}).status == 0, "stopped twice");
+    fs::remove(root / "calls");
+    expect(runSh({script, "remote-logins", "on"}).status == 0 &&
+               slurp(root / "calls") == "systemctl enable --quiet --now sshd.service\n",
+           "only the server that was on comes back");
+    fs::remove(root / "calls");
+    expect(runSh({script, "remote-logins", "on"}).status == 0 && !fs::exists(root / "calls"),
+           "on with nothing taken changes nothing");
+    expect(runSh({script, "remote-logins"}).status == 1 &&
+               runSh({script, "remote-logins", "maybe"}).status == 1,
+           "anything but on or off is refused");
+}
+
 } // namespace
 
 int main() try {
@@ -222,6 +273,7 @@ int main() try {
     theInstallerPlacesTheHelperAndAValidSudoersRule();
     theHelperWritesFiveReportsToTheConfigurationInterface();
     powerSetsTheProfileAndTheArmouryLimits();
+    remoteLoginsStopAndComeBack();
     return 0;
 } catch (...) {
     return opensu::test::escaped();

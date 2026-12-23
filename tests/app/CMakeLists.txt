@@ -140,6 +140,12 @@ opensu_warnings(devices_controller_test)
 target_compile_definitions(devices_controller_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME devices_controller COMMAND devices_controller_test)
 
+add_executable(agent_access_test agent_access_test.cpp)
+target_link_libraries(agent_access_test PRIVATE opensu::app)
+opensu_warnings(agent_access_test)
+target_compile_definitions(agent_access_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME agent_access COMMAND agent_access_test)
+
 add_executable(ring_light_settings_test ring_light_settings_test.cpp)
 target_link_libraries(ring_light_settings_test PRIVATE opensu::app)
 opensu_warnings(ring_light_settings_test)

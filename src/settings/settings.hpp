@@ -236,6 +236,9 @@ struct Settings {
     bool portrait{false};
     /// The machine does not sleep by itself; the screen still dims.
     bool keepAwake{false};
+    /// Agents may drive openSU through its control channel and log in to this device from elsewhere
+    /// (`app::AgentAccess`).
+    bool agentAccess{true};
     /// The power profile last picked here, kept over a start and a change of charger; empty until
     /// one is.
     std::string powerProfile;

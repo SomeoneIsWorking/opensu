@@ -199,6 +199,7 @@ struct Rig {
                                                        shelf,
                                                        wiiRemotes,
                                                        quick,
+                                                       &agentAccess,
                                                        quickLayout,
                                                        inForce,
                                                        images},
@@ -776,6 +777,7 @@ struct Rig {
                  said.push_back({text, true});
              },
          .allowRootHelper = {}}};
+    app::AgentAccess agentAccess{preferences, nullptr, {}};
     app::QuickLayoutEditor quickLayout{preferences};
     app::SettingsController controller;
     bool steamReady{false};
@@ -808,10 +810,10 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    std::vector<std::string> expected{"Appearance", "Library",     "Game settings",   "Emulators",
-                                      "Audio",      "Controls",    "Install folders", "Artwork",
-                                      "Wi-Fi",      "Play online", "Achievements",    "Profiles",
-                                      "Saves",      "About"};
+    std::vector<std::string> expected{
+        "Appearance",   "Library",         "Game settings", "Emulators", "Audio",
+        "Controls",     "Install folders", "Artwork",       "Wi-Fi",     "Play online",
+        "Achievements", "Agent access",    "Profiles",      "Saves",     "About"};
     if (app::hasWebBrowser()) {
         expected.insert(std::ranges::find(expected, "Play online"), "Browser");
     }
@@ -972,8 +974,9 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     rig.act(Button::A);
     expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Showcase && rig.applied == 1,
            "A chooses it, kept and applied");
-    expect(!listed("layout") && !listed("homeLayout") && !listed("iconSize") && !listed("pinDock"),
-           "the rows of iiSU's style go with it");
+    expect(!listed("layout") && !listed("homeLayout") && !listed("pinDock") &&
+               rig.rowOf("iconSize").label == "Cover size",
+           "the rows of iiSU's style go with it, the size staying for its covers");
     expect(rig.focused() == "interfaceStyle", "the focus stays on the styles");
     rig.act(Button::Right);
     rig.act(Button::A);
@@ -1012,10 +1015,10 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    std::vector<std::string> expected{"Appearance",   "Library",  "Game settings",   "Emulators",
-                                      "Audio",        "Controls", "Install folders", "Artwork",
-                                      "Wine",         "Plugins",  "Wi-Fi",           "Play online",
-                                      "Achievements", "Profiles", "Saves",           "About"};
+    std::vector<std::string> expected{
+        "Appearance",      "Library",      "Game settings", "Emulators", "Audio", "Controls",
+        "Install folders", "Artwork",      "Wine",          "Plugins",   "Wi-Fi", "Play online",
+        "Achievements",    "Agent access", "Profiles",      "Saves",     "About"};
     if (app::hasWebBrowser()) {
         expected.insert(std::ranges::find(expected, "Play online"), "Browser");
     }
