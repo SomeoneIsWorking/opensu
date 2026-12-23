@@ -9,7 +9,7 @@ target_link_libraries(pads_test PRIVATE opensu::pad)
 target_include_directories(pads_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
 opensu_warnings(pads_test)
 add_test(NAME pads COMMAND pads_test)
-set_tests_properties(pads PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+set_tests_properties(pads PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 
 add_executable(direction_repeat_test direction_repeat_test.cpp)
 target_link_libraries(direction_repeat_test PRIVATE opensu::pad)

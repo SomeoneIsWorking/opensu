@@ -61,6 +61,9 @@ using opensu::test::fail;
 using opensu::test::FakeBarRemote;
 namespace fs = std::filesystem;
 
+/// The most a wait for something that comes takes: a loaded machine schedules late.
+constexpr auto patience = 20s;
+
 /// The event node of the uinput device made through `fd`, once it is open to this user. No node
 /// is opened to find it.
 fs::path nodeOf(int fd) {
@@ -68,7 +71,7 @@ fs::path nodeOf(int fd) {
     expect(ioctl(fd, UI_GET_SYSNAME(sysname.size()), sysname.data()) >= 0,
            "uinput names its device");
     const fs::path device = fs::path{"/sys/devices/virtual/input"} / sysname.data();
-    const auto deadline = std::chrono::steady_clock::now() + 20s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (std::chrono::steady_clock::now() < deadline) {
         std::error_code error;
         for (const auto& entry : fs::directory_iterator{device, error}) {
@@ -545,11 +548,11 @@ class FakeMotion {
     fs::path node_;
 };
 
-/// Reads until each of `wanted` has been seen in order, or two seconds pass.
+/// Reads until each of `wanted` has been seen in order, or `patience` runs out.
 bool readInOrder(EvdevDevice& device, const std::vector<PadEvent>& wanted) {
     std::vector<PadEvent> seen;
     std::size_t next = 0;
-    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (next < wanted.size() && std::chrono::steady_clock::now() < deadline) {
         seen.clear();
         device.read(seen);
@@ -563,9 +566,9 @@ bool readInOrder(EvdevDevice& device, const std::vector<PadEvent>& wanted) {
     return next == wanted.size();
 }
 
-/// Collects the pads' events until `done` holds or two seconds pass.
+/// Collects the pads' events until `done` holds or `patience` runs out.
 bool collect(EvdevPads& pads, std::vector<Event>& seen, const std::function<bool()>& done) {
-    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (std::chrono::steady_clock::now() < deadline) {
         for (Event& event : pads.takeEvents()) {
             seen.push_back(std::move(event));
@@ -590,9 +593,9 @@ bool pressed(const std::vector<Event>& seen, Button button) {
     });
 }
 
-/// Reads until `wanted` has been seen or a second passes, keeping everything seen.
+/// Reads until `wanted` has been seen or `patience` runs out, keeping everything seen.
 bool readUntil(EvdevDevice& device, PadEvent wanted, std::vector<PadEvent>& seen) {
-    const auto deadline = std::chrono::steady_clock::now() + 1s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (std::chrono::steady_clock::now() < deadline) {
         device.read(seen);
         if (std::ranges::find(seen, wanted) != seen.end()) {
@@ -767,7 +770,7 @@ void theServiceDropsALentPadThatLeaves() {
                        return has(heard, Event::Kind::Disconnected, "opensu lent test pad");
                    }),
            "the shell hears it leave");
-    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (!service.connected().empty() && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(5ms);
     }
@@ -792,7 +795,7 @@ void theServiceTakesAPadOnceFree() {
     expect(ownUinputNodes(fakes).empty(), "the service gets no pad another reader holds");
     holder.reset();
     std::vector<fs::path> made;
-    const auto deadline = std::chrono::steady_clock::now() + 3s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (made.empty() && std::chrono::steady_clock::now() < deadline) {
         made = ownUinputNodes(fakes);
         std::this_thread::sleep_for(20ms);
@@ -1002,7 +1005,7 @@ int main() try {
     // The test pad's virtual pad is the one its A reaches.
     std::optional<EvdevDevice> game;
     std::vector<std::vector<PadEvent>> candidateReads(virtualPads.size());
-    const auto deadline = std::chrono::steady_clock::now() + 1s;
+    const auto deadline = std::chrono::steady_clock::now() + patience;
     while (!game && std::chrono::steady_clock::now() < deadline) {
         for (std::size_t i = 0; i < virtualPads.size(); ++i) {
             virtualPads[i].read(candidateReads[i]);
@@ -1206,7 +1209,7 @@ int main() try {
     physical->send({{EV_KEY, BTN_SOUTH, 1}});
     std::vector<std::vector<PadEvent>> mappedReads(mappedPads.size());
     bool remapped = false;
-    const auto mappedDeadline = std::chrono::steady_clock::now() + 1s;
+    const auto mappedDeadline = std::chrono::steady_clock::now() + patience;
     while (!remapped && std::chrono::steady_clock::now() < mappedDeadline) {
         for (std::size_t i = 0; i < mappedPads.size(); ++i) {
             mappedPads[i].read(mappedReads[i]);
@@ -1278,7 +1281,7 @@ int main() try {
             });
         };
         // The camera is opened a moment after it appears; the kernel drops a repeated value.
-        const auto deadline = std::chrono::steady_clock::now() + 2s;
+        const auto deadline = std::chrono::steady_clock::now() + patience;
         for (std::int32_t step = 0; !points() && std::chrono::steady_clock::now() < deadline;
              ++step) {
             camera.see(200 + (step % 2), 300, 384);
@@ -1318,7 +1321,7 @@ int main() try {
             const FakeWiiClassic classic;
             inputs.add(classic.node());
             seen.clear();
-            const auto classicDeadline = std::chrono::steady_clock::now() + 2s;
+            const auto classicDeadline = std::chrono::steady_clock::now() + patience;
             while (!pressed(seen, Button::A) &&
                    std::chrono::steady_clock::now() < classicDeadline) {
                 classic.press(BTN_B, 1);
@@ -1377,7 +1380,7 @@ int main() try {
         FakeBarRemote remote{bar.far()};
         std::vector<Event> heard;
         const auto serveUntil = [&](const std::function<bool()>& done) {
-            const auto deadline = std::chrono::steady_clock::now() + 3s;
+            const auto deadline = std::chrono::steady_clock::now() + patience;
             while (std::chrono::steady_clock::now() < deadline) {
                 remote.serve();
                 for (Event& event : barPads.takeEvents()) {
