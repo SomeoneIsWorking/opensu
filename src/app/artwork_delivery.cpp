@@ -37,6 +37,9 @@ void ArtworkDelivery::service() {
     // The queue goes to the games on screen first.
     std::vector<std::string> onScreen = shell_.downloadingOnScreen();
     std::vector<std::string> wide = shell_.wideArtWanted();
+    if (std::string page = hooks_.widePage(); !page.empty()) {
+        wide.insert(wide.begin(), std::move(page));
+    }
     if (onScreen != prioritised_ || wide != widePrioritised_) {
         fetcher_.prioritize(onScreen, wide);
         prioritised_ = std::move(onScreen);

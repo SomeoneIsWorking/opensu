@@ -517,6 +517,8 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     details.badge = badgeOf(game);
     details.art = game.artwork.empty() ? game.artworkWide : game.artwork;
     details.hero = game.artwork.empty() ? std::filesystem::path{} : game.artworkWide;
+    details.wide = game.artworkWide;
+    details.logo = game.logo;
     const PageCopy& top = page.front();
     const std::span<const PageCopy> others = std::span{page}.subspan(1);
     details.launch = launchOf(top);

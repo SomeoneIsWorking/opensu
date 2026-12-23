@@ -36,6 +36,11 @@ class ImageView final : public gpu2d::ui::Widget {
         downloading_ = std::move(downloading);
         return *this;
     }
+    /// Shows nothing while there is no picture, for one that stands on another picture.
+    ImageView& bare() noexcept {
+        bare_ = true;
+        return *this;
+    }
     /// Shows `icon` on a tinted box while there is no picture and none is on its way.
     ImageView& standIn(Icon icon) noexcept {
         standIn_ = icon;
@@ -59,6 +64,7 @@ class ImageView final : public gpu2d::ui::Widget {
     std::optional<gpu2d::ui::Align> whole_;
     std::function<bool()> downloading_;
     std::optional<Icon> standIn_;
+    bool bare_{false};
 };
 
 /// The theme's ground with `file` cropped to fill it, faded nearly away, under the children; the
@@ -66,6 +72,26 @@ class ImageView final : public gpu2d::ui::Widget {
 class PictureBackdrop final : public gpu2d::ui::Backdrop {
   public:
     PictureBackdrop(ScreenImages& images, std::filesystem::path file)
+        : images_{images}, file_{std::move(file)} {
+        images_.want(file_);
+    }
+
+    void paint(gpu2d::ui::Painter& painter) const override;
+    void print(gpu2d::ui::PrintContext& context) const override;
+
+  private:
+    ScreenImages& images_;
+    std::filesystem::path file_;
+};
+
+/// The theme's ground with `file` across its top, cropped to fill that and shaded into the ground
+/// at the left and below, under the children; the bare ground while it loads.
+class PictureHeader final : public gpu2d::ui::Backdrop {
+  public:
+    /// How much of the frame's height the picture takes.
+    static constexpr float share = 0.68f;
+
+    PictureHeader(ScreenImages& images, std::filesystem::path file)
         : images_{images}, file_{std::move(file)} {
         images_.want(file_);
     }

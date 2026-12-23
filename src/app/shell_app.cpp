@@ -417,11 +417,14 @@ void ShellApp::applyLayout() {
     }
     sounds_.setMuted(!chosen.uiSounds);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
+    const bool pagesChanged = std::exchange(heroPages_, chosen.heroPages) != chosen.heroPages;
     if (shell_.setStyle(chosen.interfaceStyle) && !library_.sources().empty()) {
         covers_.catalogChanged(library_.games());
         // This style has not seen the tiles, and its places among them are asked for before the
         // turn is over.
         homeShelf_.catchUp();
+        requestArtwork();
+    } else if (pagesChanged && !library_.sources().empty()) {
         requestArtwork();
     }
 }
@@ -681,7 +684,11 @@ void ShellApp::requestArtwork() {
     shell_.useConsoleArt(consoleTheme_, systems);
     // The iiSU file placed serves the sounds too.
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
-    artworkFetcher_.request(library_.games(), shell_.home().wideArt());
+    artwork::WideArt wide = shell_.home().wideArt();
+    if (wide == artwork::WideArt::None && preferences_.values().heroPages) {
+        wide = artwork::WideArt::Standard;
+    }
+    artworkFetcher_.request(library_.games(), wide);
     steamFacts_.want(library_.games());
     delivery_.restart();
 }

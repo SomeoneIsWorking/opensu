@@ -85,6 +85,10 @@ struct GameDetails {
     std::filesystem::path art;
     /// The wide picture faded behind the page when the cover is a portrait; empty for none.
     std::filesystem::path hero;
+    /// The wide picture whatever the cover is, and the logo, which a page headed by the picture
+    /// shows; empty for none.
+    std::filesystem::path wide;
+    std::filesystem::path logo;
     /// The first row, focused: Play of the top copy, or Install with nothing installed.
     LaunchButton launch;
     /// What is known about the game, as facts.

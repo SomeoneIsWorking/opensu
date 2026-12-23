@@ -32,6 +32,15 @@ class DetailsScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string initialFocus() const override;
 
   private:
+    /// The game's cover, title and facts beside the actions.
+    void addCovered(const gpu2d::ui::Theme& theme, gpu2d::ui::Row& body,
+                    const ui::GameDetails& details);
+    /// Its logo, or its title, over the foot of the wide picture, and the facts under it.
+    void addHeaded(const gpu2d::ui::Theme& theme, gpu2d::ui::Row& body,
+                   const ui::GameDetails& details);
+    void addFacts(const gpu2d::ui::Theme& theme, gpu2d::ui::Column& about,
+                  const ui::GameDetails& details) const;
+
     DetailsController& controller_;
     const ui::Chrome& chrome_;
     ui::ScreenImages& images_;

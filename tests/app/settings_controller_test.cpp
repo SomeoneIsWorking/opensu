@@ -923,6 +923,8 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Wall &&
                rig.rowOf("iconSize").label == "Cover size" && !listed("homeLayout"),
            "Wall takes the icon size alone, for its covers");
+    rig.controller.run("heroPages", 0);
+    expect(rig.onDisk().heroPages, "a game's page can be headed by its wide picture");
     expect(rig.rowOf("coverBehind").label == "Behind covers that do not fit" &&
                rig.onDisk().coverBehind == config::CoverBehind::Plain,
            "and what stands behind covers of another shape");

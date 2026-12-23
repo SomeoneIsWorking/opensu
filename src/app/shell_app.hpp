@@ -840,6 +840,8 @@ class ShellApp final {
                                  [this](RemoteCoverOffers::Work work) {
                                      return lan_.askCovers(std::move(work));
                                  }}};
+    /// Whether the games' pages show wide art, as last applied.
+    bool heroPages_{false};
     ArtworkDelivery delivery_{
         shell_, artworkFetcher_,
         ArtworkDelivery::Hooks{[this] {
@@ -854,6 +856,12 @@ class ShellApp final {
                                },
                                [this](const std::string& id) {
                                    covers_.coverMissing(id);
+                               },
+                               [this] {
+                                   const ui::GameDetails* page = details_.details();
+                                   return page != nullptr && preferences_.values().heroPages
+                                              ? page->gameId
+                                              : std::string{};
                                }}};
     /// After the preferences they keep and the shelf they re-show.
     ShelfOptions shelfOptions_{

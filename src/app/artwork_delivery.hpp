@@ -26,6 +26,8 @@ class ArtworkDelivery {
             wideArrived;
         /// Game `id`'s download ended without a cover: its source has none, or the round ended.
         std::function<void(const std::string& id)> coverMissing;
+        /// The game whose page shows wide art, whose art comes first; empty for none.
+        std::function<std::string()> widePage;
     };
 
     ArtworkDelivery(ui::Shell& shell, artwork::ArtworkFetcher& fetcher, Hooks hooks)

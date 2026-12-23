@@ -204,6 +204,10 @@ void storeGame() {
     wide.artworkWide = "/covers/hades-wide.jpg";
     expect(detailsOf(wide, GameMarks{.hidden = false}, now).hero == "/covers/hades-wide.jpg",
            "beside a cover the wide picture is the backdrop");
+    wide.logo = "/covers/hades-logo.png";
+    expect(detailsOf(wide, GameMarks{.hidden = false}, now).wide == wide.artworkWide &&
+               detailsOf(wide, GameMarks{.hidden = false}, now).logo == wide.logo,
+           "a page headed by it has the picture and the logo");
     expect(details.hero.empty(), "no wide picture, no backdrop");
     wide.artwork.clear();
     expect(detailsOf(wide, GameMarks{.hidden = false}, now).art == "/covers/hades-wide.jpg" &&

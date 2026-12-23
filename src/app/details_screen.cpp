@@ -25,6 +25,9 @@ constexpr float coverAspect = 2.0f / 3.0f;
 constexpr float coverShare = 0.6f;
 /// The action pane's width, in dp.
 constexpr float actionsDp = 360.0f;
+/// A logo's height on a page headed by the wide picture, in dp, and its shape while it loads.
+constexpr float logoDp = 112.0f;
+constexpr float logoAspect = 2.6f;
 /// The narrowest the cover and facts take beside the action pane, in dp; under it (a portrait
 /// screen) they stand above. A handheld's 853 dp across keeps them beside it.
 constexpr float besideDp = actionsDp + 340.0f;
@@ -55,39 +58,24 @@ std::optional<std::uint64_t> DetailsScreen::revision() const {
 
 std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
     const ui::GameDetails* details = controller_.details();
-    ui::PageFrame<tk::Row> frame = ui::pageFrame<tk::Row>(
-        theme, chrome_,
-        std::make_unique<ui::PictureBackdrop>(images_, details == nullptr ? std::filesystem::path{}
-                                                                          : details->hero));
+    const bool headed = controller_.headed();
+    std::unique_ptr<tk::Backdrop> root;
+    if (headed) {
+        root = std::make_unique<ui::PictureHeader>(images_, details->wide);
+    } else {
+        root = std::make_unique<ui::PictureBackdrop>(
+            images_, details == nullptr ? std::filesystem::path{} : details->hero);
+    }
+    ui::PageFrame<tk::Row> frame = ui::pageFrame<tk::Row>(theme, chrome_, std::move(root));
     if (details == nullptr) {
         close();
         return std::move(frame.root);
     }
     frame.body->stackBelow(besideDp);
-    tk::Row& top = frame.body->add<tk::Row>();
-    top.align(tk::Align::Stretch).space(theme.spacing.pad);
-    // Stacked, the cover and facts take two parts of the height and the actions three.
-    top.grow(2.0f);
-    tk::Column& art = top.add<tk::Column>();
-    art.grow(coverShare);
-    art.add<ui::ImageView>(images_, details->art, coverAspect)
-        .whole(tk::Align::Start)
-        .loading([this] {
-            return controller_.artDownloading();
-        })
-        .grow();
-
-    tk::Column& about = top.add<tk::Column>();
-    about.grow();
-    about.space(theme.spacing.gap);
-    about.add<tk::Label>(details->title, tk::TextRole::Title, true);
-    about.add<tk::Label>(details->badge, tk::TextRole::Caption).colour(theme.colours.inkMuted);
-    tk::ScrollView& scroll = about.add<tk::ScrollView>("details/facts");
-    scroll.grow();
-    tk::Column& facts = scroll.content<tk::Column>();
-    facts.pad(tk::Insets{0.0f, theme.spacing.pad, 0.0f, 0.0f}).space(theme.spacing.pad * 0.75f);
-    for (const ui::SettingsRow& fact : details->facts) {
-        addFact(facts, theme, fact);
+    if (headed) {
+        addHeaded(theme, *frame.body, *details);
+    } else {
+        addCovered(theme, *frame.body, *details);
     }
 
     tk::List& list = frame.body->add<tk::List>("details/actions", theme.spacing.gap * 2.0f);
@@ -103,6 +91,61 @@ std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
         ui::addRow(list.rows(), row, controller_, images_);
     }
     return std::move(frame.root);
+}
+
+void DetailsScreen::addFacts(const tk::Theme& theme, tk::Column& about,
+                             const ui::GameDetails& details) const {
+    about.add<tk::Label>(details.badge, tk::TextRole::Caption).colour(theme.colours.inkMuted);
+    tk::ScrollView& scroll = about.add<tk::ScrollView>("details/facts");
+    scroll.grow();
+    tk::Column& facts = scroll.content<tk::Column>();
+    facts.pad(tk::Insets{0.0f, theme.spacing.pad, 0.0f, 0.0f}).space(theme.spacing.pad * 0.75f);
+    for (const ui::SettingsRow& fact : details.facts) {
+        addFact(facts, theme, fact);
+    }
+}
+
+void DetailsScreen::addCovered(const tk::Theme& theme, tk::Row& body,
+                               const ui::GameDetails& details) {
+    tk::Row& top = body.add<tk::Row>();
+    top.align(tk::Align::Stretch).space(theme.spacing.pad);
+    // Stacked, the cover and facts take two parts of the height and the actions three.
+    top.grow(2.0f);
+    tk::Column& art = top.add<tk::Column>();
+    art.grow(coverShare);
+    art.add<ui::ImageView>(images_, details.art, coverAspect)
+        .whole(tk::Align::Start)
+        .loading([this] {
+            return controller_.artDownloading();
+        })
+        .grow();
+
+    tk::Column& about = top.add<tk::Column>();
+    about.grow();
+    about.space(theme.spacing.gap);
+    about.add<tk::Label>(details.title, tk::TextRole::Title, true);
+    addFacts(theme, about, details);
+}
+
+void DetailsScreen::addHeaded(const tk::Theme& theme, tk::Row& body,
+                              const ui::GameDetails& details) {
+    tk::Column& about = body.add<tk::Column>();
+    // Stacked, the picture shows above the actions, which take most of the height.
+    about.grow(2.0f);
+    about.space(theme.spacing.gap);
+    about.add<tk::Spacer>(1.0f);
+    if (details.logo.empty()) {
+        about.add<tk::Label>(details.title, tk::TextRole::Title, true);
+    } else {
+        about.add<ui::ImageView>(images_, details.logo, logoAspect)
+            .whole(tk::Align::Start)
+            .bare()
+            .fixHeight(logoDp);
+    }
+    tk::Column& below = about.add<tk::Column>();
+    below.grow(1.2f);
+    below.space(theme.spacing.gap);
+    addFacts(theme, below, details);
 }
 
 tk::Screen::BackReply DetailsScreen::back(tk::ActContext& /*context*/) {

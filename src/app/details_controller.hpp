@@ -209,6 +209,8 @@ class DetailsController final : public ui::RowActions {
     }
     /// Whether the page's cover is on its way, which its spinner shows.
     [[nodiscard]] bool artDownloading() const;
+    /// Whether the page is headed by the wide picture: the player's choice, and the game has one.
+    [[nodiscard]] bool headed() const;
 
     // What the page asks.
     /// The launch button of game `id`, the page's or a copy of it: Play, or offer to install.

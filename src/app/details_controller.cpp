@@ -203,6 +203,11 @@ bool DetailsController::artDownloading() const {
     return shown != nullptr && hooks_.artDownloading(shown->gameId);
 }
 
+bool DetailsController::headed() const {
+    const ui::GameDetails* shown = details();
+    return shown != nullptr && !shown->wide.empty() && preferences_.values().heroPages;
+}
+
 const ui::GameDetails& DetailsController::show(const library::Game& game) {
     shown_ = shownOf(game);
     ui::GameDetails next = detailsOf(shown_);

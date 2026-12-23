@@ -19,6 +19,12 @@ constexpr float standInBox = 0.10f;
 constexpr float standInIcon = 0.45f;
 constexpr float standInShare = 0.35f;
 
+/// A header picture is shaded over this much of its width from the left, that strongly at the
+/// edge, and fades into the ground from this far down.
+constexpr float headerLeft = 0.6f;
+constexpr float headerLeftShade = 0.7f;
+constexpr float headerFadesAt = 0.45f;
+
 gpu2d::Colour thinned(gpu2d::Colour colour, float share) noexcept {
     colour.a = static_cast<std::uint8_t>(static_cast<float>(colour.a) * share);
     return colour;
@@ -66,6 +72,9 @@ void ImageView::paint(gpu2d::ui::Painter& painter) const {
         drawTextureRound(painter.canvas, RoundRect{target, radius}, texture->view(),
                          coverSource(width, height, target),
                          painter.fade(Colour{255, 255, 255, 255}));
+        return;
+    }
+    if (bare_) {
         return;
     }
     const gpu2d::Rect placeholder = box(aspect_, 1.0f);
@@ -125,6 +134,40 @@ void PictureBackdrop::paint(gpu2d::ui::Painter& painter) const {
                              coverSource(static_cast<float>(texture->width()),
                                          static_cast<float>(texture->height()), target),
                              whole, painter.fade(withAlpha(white, backdropOpacity)));
+    }
+    paintChildren(painter);
+}
+
+void PictureHeader::print(gpu2d::ui::PrintContext& context) const {
+    context.out.add(std::string_view{file_.native()});
+    context.out.add(images_.find(file_));
+    Backdrop::print(context);
+}
+
+void PictureHeader::paint(gpu2d::ui::Painter& painter) const {
+    const gpu2d::Rect whole = painter.bled(frame_);
+    const auto ground = gpu2d::ui::Ground::of(painter.theme.colours);
+    gpu2d::ui::paintGround(painter.canvas, whole, ground, painter.alpha);
+    if (const gpu2d::Texture* texture = images_.find(file_)) {
+        const gpu2d::Rect head{whole.x, whole.y, whole.width, std::round(whole.height * share)};
+        const Rect target{head.x, head.y, head.width, head.height};
+        painter.canvas.image(texture->view(),
+                             coverSource(static_cast<float>(texture->width()),
+                                         static_cast<float>(texture->height()), target),
+                             head, painter.fade(white));
+        const auto shade = [&](float strength) {
+            return painter.fade(thinned(ground.at(0.5f, share), strength));
+        };
+        const gpu2d::Rect left{head.x, head.y, std::round(head.width * headerLeft), head.height};
+        painter.canvas.fillRoundRect(
+            left, 0.0f, gpu2d::Gradient::across(left, shade(headerLeftShade), shade(0.0f)));
+        const float from = std::round(head.y + head.height * headerFadesAt);
+        // A pixel past the picture, so no edge of it shows.
+        const gpu2d::Rect below{head.x, from, head.width, head.bottom() + 1.0f - from};
+        painter.canvas.fillRoundRect(below, 0.0f,
+                                     gpu2d::Gradient{shade(0.0f), shade(1.0f),
+                                                     gpu2d::Point{0.0f, below.y},
+                                                     gpu2d::Point{0.0f, below.bottom()}});
     }
     paintChildren(painter);
 }
