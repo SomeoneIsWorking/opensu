@@ -168,10 +168,13 @@ int PowerControl::wattsOf(const std::string& profile) const {
     if (profile == adaptiveProfile && governed_ != 0) {
         return governed_;
     }
-    const host::PowerRange range = allowed();
-    return holdsWatts(profile) ? range.highest
-                               : host::profileWatts(profile, state_.get()->range->lowest,
-                                                    state_.get()->range->highest);
+    if (holdsWatts(profile)) {
+        return allowed().highest;
+    }
+    const std::optional<host::PowerProfileState>& state = state_.get();
+    return state && state->range
+               ? host::profileWatts(profile, state->range->lowest, state->range->highest)
+               : 0;
 }
 
 void PowerControl::cool(std::chrono::steady_clock::time_point now) {
