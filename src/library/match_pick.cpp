@@ -59,7 +59,8 @@ std::string matchedText(const Game& game) {
         if (slash == std::string::npos) {
             return game.boxArt + " box art";
         }
-        return game.boxArt.substr(slash + 1) + " · " + game.boxArt.substr(0, slash) + " box art";
+        return game.boxArt.substr(slash + 1) + " · " +
+               roms::systemLabel(game.boxArt.substr(0, slash)) + " box art";
     }
     switch (matchKindOf(game)) {
     case MatchKind::None:

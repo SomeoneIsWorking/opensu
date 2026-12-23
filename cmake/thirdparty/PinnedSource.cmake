@@ -47,15 +47,17 @@ function(opensu_take_subprojects entry pattern)
     endforeach()
 endfunction()
 
-# opensu_pinned_source(<dir> REPOSITORY <url> COMMIT <sha> [SUBMODULES <path>... | RECURSE]
+# opensu_pinned_source(<dir> REPOSITORY <url> COMMIT <sha>
+#                           [SUBMODULES <path>... [NESTED <path>...] | RECURSE]
 #                           [MESON <meson> [SKIP_WRAPS <name>...]])
 # leaves the pinned tree at <dir>: RECURSE takes every submodule, recursively; SUBMODULES the named
-# ones; neither, none. MESON downloads every wrapped subproject the tree reaches, nested ones
-# included, with that meson, except the nested ones SKIP_WRAPS names: those only a subproject's own
-# tests ask for, as optional, so a host that is down never stops the build.
+# ones, and NESTED ones with their own submodules; neither, none. MESON downloads every wrapped
+# subproject the tree reaches, nested ones included, with that meson, except the nested ones
+# SKIP_WRAPS names: those only a subproject's own tests ask for, as optional, so a host that is
+# down never stops the build.
 function(opensu_pinned_source dir)
     cmake_parse_arguments(PARSE_ARGV 1 arg "RECURSE" "REPOSITORY;COMMIT;MESON"
-                          "SUBMODULES;SKIP_WRAPS")
+                          "SUBMODULES;NESTED;SKIP_WRAPS")
     get_filename_component(name "${arg_REPOSITORY}" NAME_WE)
     set(entry "${OPENSU_SOURCE_CACHE}/${name}-${arg_COMMIT}")
     file(MAKE_DIRECTORY "${OPENSU_SOURCE_CACHE}")
@@ -73,6 +75,9 @@ function(opensu_pinned_source dir)
         opensu_git(-C "${entry}" submodule update -q --init --recursive --depth 1)
     elseif(arg_SUBMODULES)
         opensu_git(-C "${entry}" submodule update -q --init --depth 1 -- ${arg_SUBMODULES})
+    endif()
+    if(arg_NESTED)
+        opensu_git(-C "${entry}" submodule update -q --init --recursive --depth 1 -- ${arg_NESTED})
     endif()
     if(arg_MESON)
         # A wrap a subproject brings is looked up in the top project's subprojects/.

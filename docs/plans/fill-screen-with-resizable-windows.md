@@ -35,6 +35,7 @@ a fixed size and is resizable (`view.cpp`, `ViewOptions::resizable`), so it is a
 ## Done when
 LF2's setup screen is sharp and readable in openSU on Fedora, and a fixed-size window still shows as before.
 
-2026-12-23: built. The Gamescope fork gives a resizable window smaller than the game's screen that screen's
-size, once (4d7e538); `scaling.window` turns it off per game. Left: seen on LF2's setup screen on Fedora,
-sharp and readable, and a fixed-size window unchanged.
+2026-12-23: the first build reached Wayland windows only; X11 ones, a Wine game's and SDL's among them, are
+now resized too (Gamescope fork 08effd41), also when SDL marks them transient for the root. In a hidden run a
+resizable 640x360 X11 window became 1280x800 and a fixed one stayed 640x360. Left is one look: LF2's setup
+screen in openSU on Fedora, sharp and readable from the couch.

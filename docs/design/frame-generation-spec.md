@@ -1,7 +1,7 @@
 # Frame generation behaviour specification (LSFG 3 shaders from the player's Lossless.dll)
 
 Status: implemented by the Gamescope fork's `CLosslessSynthesizer` (`src/FrameGen/`), which runs
-the SPIR-V modules of the player's DLL on Gamescope's device; proof in
+the SPIR-V modules of the player's DLL, or its DXBC shaders translated, on Gamescope's device; proof in
 `docs/issues/adaptive-lsfg-vk.md`, "Lossless generator". It describes what Lossless
 Scaling 3.2.2 (Steam build 19655272) does with the frame-generation shaders in its `Lossless.dll`,
 so that our MIT generator behind the Gamescope fork's `IFrameSynthesizer::Generate(previous,
@@ -162,6 +162,13 @@ does not match the RGBA8 or RGBA16F image Lossless Scaling writes it to on D3D11
 embedded SPIR-V the copy target must be `R32G32B32A32_SFLOAT`, and our generator makes it so (it
 needs linear filtering of that format, which LumaPyramid and Compose sample). Compose samples the
 copies through a sampler, so their format is otherwise free.
+
+A DLL without the SPIR-V modules (3.2.1.0 and 3.3.0.0 have only 101..302 and 401..432) gives the DXBC
+shaders 254..302, which `framegen/src/DxbcTranslation.*` translates with dxbc-spirv
+(https://github.com/doitsujin/dxbc-spirv, MIT) to SPIR-V 1.6 at the same bindings. Their storage images
+declare no format and the module uses the Vulkan memory model, physical storage buffer addressing and
+`LocalSizeId`, so the device needs Vulkan 1.3 with `vulkanMemoryModel`, `bufferDeviceAddress` and
+`maintenance4` enabled; without it the DLL is refused with that reason.
 
 Capabilities: the FP16 set (306..351) declares `Float16` (needs `shaderFloat16`, Vulkan 1.2 or
 `VK_KHR_shader_float16_int8`; no 16-bit integers or 16-bit storage); 303..305 and the FP32 set do

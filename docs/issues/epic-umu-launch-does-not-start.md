@@ -18,3 +18,6 @@ offline with no Epic sign-in): title, menu and character screen, and Quit from i
 gone and it was not seen again, so its cause stays unknown; a launcher that ends that early now says with what
 status. On a machine this busy (load 35) the prefix's session took 91 s, near the 3 minutes an older openSU allowed
 ([451](half-made-wine-prefix.md) made it ten).
+
+Also shown 2026-12-23 under openSU's own Wine build, in a new prefix: legendary started it, its window came up and it
+ran until closed from openSU.

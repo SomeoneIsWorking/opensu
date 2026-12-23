@@ -1,6 +1,6 @@
 # framegen (MIT), the frame pacer and Lossless generator, from the Gamescope fork's `framegen/` at the
 # commit openSU pins for Gamescope, so the guest and the host's Gamescope run one revision of it.
-# Only the SPIR-V headers submodule is fetched; a static library with its headers, built with this
+# Only the SPIR-V headers and dxbc-spirv submodules are fetched; a static library with its headers, built with this
 # prefix's compilers or the NDK's ABI, API level and C++ runtime.
 
 set(root "${CMAKE_BINARY_DIR}/framegen")
@@ -17,7 +17,8 @@ endforeach()
 opensu_pinned_source("${root}/source"
     REPOSITORY "${OPENSU_GAMESCOPE_REPOSITORY}"
     COMMIT "${OPENSU_GAMESCOPE_COMMIT}"
-    SUBMODULES thirdparty/SPIRV-Headers)
+    SUBMODULES thirdparty/SPIRV-Headers
+    NESTED subprojects/dxbc-spirv)
 ExternalProject_Add(opensu_framegen
     SOURCE_DIR "${root}/source"
     SOURCE_SUBDIR framegen

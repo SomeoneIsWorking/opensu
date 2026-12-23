@@ -18,8 +18,8 @@ inline constexpr std::string_view losslessDllInLibrary =
 /// `Lossless.dll` in the first of `steam`'s library folders that holds it, or nothing.
 [[nodiscard]] std::optional<std::filesystem::path> findLosslessDll(const steam::Library& steam);
 
-/// Whether `dll` is a version without the SPIR-V shaders the generator reads: 3.2.2 has them, 3.2.1
-/// and 3.3.0 carry only Direct3D's.
+/// Whether `dll` is a version without the shaders the generator reads: 3.2.2's SPIR-V ones, or the
+/// Direct3D ones 3.2.1 and 3.3.0 carry alone.
 [[nodiscard]] bool lacksReadableShaders(const std::filesystem::path& dll);
 
 } // namespace opensu::library

@@ -103,6 +103,7 @@ class GeneratorDevice final : public framegen::IQueue {
     bool float16_{false};
     /// Vulkan 1.2 or later; before it timeline semaphores and FP16 are extensions.
     bool core12_{false};
+    bool core13_{false};
     bool dmabuf_{false};
     PFN_vkGetMemoryFdPropertiesKHR memoryFdProperties_{nullptr};
     PFN_vkGetMemoryFdKHR memoryFd_{nullptr};

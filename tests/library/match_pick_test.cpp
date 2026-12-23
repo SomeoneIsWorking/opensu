@@ -116,7 +116,8 @@ void theMatchNowReadsAsWords() {
     layers.set(Layer{Layer::Kind::Game, games[3].id}, matchKey, "Super Mario World (USA)");
     applyMatchPicks(layers, games);
     expect(matchedText(games[0]) == "Hades · Steam app 1145360", "the title picked with its app");
-    expect(matchedText(games[2]) == "Dino Crisis 2 (USA) · psx box art", "an added game's box art");
+    expect(matchedText(games[2]) == "Dino Crisis 2 (USA) · PlayStation box art",
+           "an added game's box art");
     expect(matchedText(games[3]) == "Super Mario World (USA) · box art",
            "a ROM's box art title is its own name");
 }

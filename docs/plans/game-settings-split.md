@@ -1,8 +1,9 @@
 ---
 id: 163
 title: Split Game settings: the game's own things from how it runs
-status: in-progress
+status: done
 created: 2026-12-02
+updated: 2026-12-23
 ---
 
 # Split Game settings: the game's own things from how it runs
@@ -62,3 +63,8 @@ Settings › Emulators is the only place a value for many games is edited direct
 - Build order: game_details (split rows), mapping_editor (rows for the game's mapping),
   layered_editor (categories for extra rows, Defaults, Reset), game-scope editing, the changed
   summary in details_controller, the Guide's panel, probes, docs.
+
+2026-12-23: shown in hidden runs on Fedora: the game's settings page with its categories and level chips, a
+value picked and taken back with X, Defaults for other games, the same editor as a panel over a running game
+from the Guide with Launch options under "Applies next launch", and the same categories on Quick settings'
+Game tab.

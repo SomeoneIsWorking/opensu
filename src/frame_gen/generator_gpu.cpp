@@ -24,7 +24,7 @@ GeneratorDevice::GeneratorDevice() {
                                         .applicationVersion = 1,
                                         .pEngineName = OPENSU_DISPLAY_NAME,
                                         .engineVersion = 1,
-                                        .apiVersion = VK_API_VERSION_1_2};
+                                        .apiVersion = VK_API_VERSION_1_3};
     const VkInstanceCreateInfo instanceInfo{.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
                                             .pNext = nullptr,
                                             .flags = 0,
@@ -55,6 +55,7 @@ framegen::DeviceDesc_t GeneratorDevice::desc() {
                                   .bFloat16 = float16_,
                                   .bStorageWriteWithoutFormat = true,
                                   .bStorageExtendedFormats = true,
+                                  .bTranslatedShaders = core13_,
                                   .pQueue = this,
                                   .log = [](framegen::LogLevel level, const std::string& line) {
                                       switch (level) {
@@ -323,6 +324,7 @@ std::string GeneratorDevice::lacks(VkPhysicalDevice candidate,
         return "Vulkan 1.1";
     }
     core12_ = properties.apiVersion >= VK_API_VERSION_1_2;
+    core13_ = properties.apiVersion >= VK_API_VERSION_1_3;
     std::uint32_t extensionCount = 0;
     vkEnumerateDeviceExtensionProperties(candidate, nullptr, &extensionCount, nullptr);
     std::vector<VkExtensionProperties> extensions(extensionCount);
@@ -411,8 +413,27 @@ void GeneratorDevice::makeDevice() {
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES,
         .pNext = float16_ ? &float16 : nullptr,
         .timelineSemaphore = VK_TRUE};
-    VkPhysicalDeviceFeatures2 features{
-        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &timeline, .features = {}};
+    // What framegen's translation of Direct3D shaders uses, all there on every Vulkan 1.3 device.
+    VkPhysicalDeviceVulkanMemoryModelFeatures memoryModel{
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_MEMORY_MODEL_FEATURES,
+        .pNext = &timeline,
+        .vulkanMemoryModel = VK_TRUE,
+        .vulkanMemoryModelDeviceScope = VK_FALSE,
+        .vulkanMemoryModelAvailabilityVisibilityChains = VK_FALSE};
+    VkPhysicalDeviceBufferDeviceAddressFeatures bufferAddress{
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES,
+        .pNext = &memoryModel,
+        .bufferDeviceAddress = VK_TRUE,
+        .bufferDeviceAddressCaptureReplay = VK_FALSE,
+        .bufferDeviceAddressMultiDevice = VK_FALSE};
+    VkPhysicalDeviceMaintenance4Features maintenance4{
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_FEATURES,
+        .pNext = &bufferAddress,
+        .maintenance4 = VK_TRUE};
+    VkPhysicalDeviceFeatures2 features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+                                       .pNext = core13_ ? static_cast<void*>(&maintenance4)
+                                                        : static_cast<void*>(&timeline),
+                                       .features = {}};
     features.features.shaderStorageImageWriteWithoutFormat = VK_TRUE;
     features.features.shaderStorageImageExtendedFormats = VK_TRUE;
     features.features.shaderInt16 = float16_ ? VK_TRUE : VK_FALSE;

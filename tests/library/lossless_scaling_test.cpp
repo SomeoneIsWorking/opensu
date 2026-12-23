@@ -34,9 +34,11 @@ int main() try {
     expect(!lacksReadableShaders(write(root / "both.dll", peProgram({{dataType, 101, {1, 2, 3}},
                                                                      {dataType, 303, {4, 5, 6}}}))),
            "a version with SPIR-V beside Direct3D's shaders works");
-    expect(
-        lacksReadableShaders(write(root / "direct3d.dll", peProgram({{dataType, 101, {1, 2, 3}}}))),
-        "one with Direct3D's alone does not");
+    expect(!lacksReadableShaders(
+               write(root / "direct3d.dll", peProgram({{dataType, 254, {1, 2, 3}}}))),
+           "one with the generator's Direct3D shaders alone works");
+    expect(lacksReadableShaders(write(root / "older.dll", peProgram({{dataType, 101, {1, 2, 3}}}))),
+           "one with neither does not");
     std::puts("lossless_scaling: ok");
     return 0;
 } catch (...) {

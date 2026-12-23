@@ -1,7 +1,7 @@
 ---
 id: 401
 title: Matching a game to one Steam does not sell searches for its first word only
-status: open
+status: resolved
 symptom: Schmidt could not be matched to Super Metroid, since the search turned into "Super"
 created: 2026-12-22
 updated: 2026-12-23
@@ -29,3 +29,8 @@ for "Super" and offered other games.
 2026-12-23: a third cause: the libretro index page is no longer served for every console, so the names of box
 art could not be read. They now come from the thumbnails repository's own tree when the listing is not there
 (`src/artwork/libretro_index.*`).
+
+2026-12-23: proven in a hidden run on Fedora: an added game called Schmidt, Match a different game, Search
+another name with Super Metroid lists its SNES and Wii covers, and picking one gives the game that box art on
+its page. A listing is asked of GitHub once per console and kept 30 days, since GitHub answers sixty requests
+an hour.

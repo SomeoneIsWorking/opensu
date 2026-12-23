@@ -39,3 +39,6 @@ but `umu.exe` or `steam.exe` is left of them, the game has ended and openSU ends
 Shown 2026-12-23 (Fedora, a hidden openSU on a copy, GE-Proton11-19 through umu): Quit in Nuclear Throne's own menu
 ended `nuclearthrone.exe` while `umu.exe` waited on; within seconds openSU logged "has ended; Proton still waits for
 its prefix", ended the group and the session, and the game was over with no `/game/close`.
+
+Under openSU's own Wine build there is no `umu.exe`: a Windows game that closed itself there on 2026-12-23 turned
+`/state`'s `inGame` false within seconds.
