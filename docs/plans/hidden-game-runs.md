@@ -27,3 +27,7 @@ in `scratch/game-run/steam-3330.png` is the game's own window, the game was clos
 2026-12-22: `--copy` runs on a copy of the prefixes and config, so a run changes nothing of the player's. Its
 sound was meant for a sink nobody hears but played on the TV: `src/app/shell_app.cpp:ShellApp::launch` gave every
 game the shown screen's sound over what the run asked for. A hidden run no longer does.
+
+2026-12-23: a `--copy` run has an empty home of its own inside the copy. Until then a prefix Wine made in the run
+could link to the player's own Documents and Downloads. Shown with Flashback: every process of the run had that home, and
+no link in its prefix left the copy.

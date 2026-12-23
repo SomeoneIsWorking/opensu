@@ -52,6 +52,8 @@ class CopiedHome:
     def environment(self) -> dict[str, str]:
         env = dict(os.environ)
         env.update(
+            # Wine links a new prefix's Documents, Downloads and the like to this home's folders.
+            HOME=str(self.root / "home"),
             XDG_CONFIG_HOME=str(self.root / "config"),
             XDG_DATA_HOME=str(self.root / "data"),
             OPENSU_SECRET_STORE="file",
@@ -73,6 +75,7 @@ class CopiedHome:
         shutil.copytree(
             config, self.root / "config/opensu", ignore=shutil.ignore_patterns(*LEFT_OUT)
         )
+        (self.root / "home").mkdir()
         copy = self.root / "data/opensu"
         for name in (*COPIED, UMU):
             _copy(data / name, copy / name)
