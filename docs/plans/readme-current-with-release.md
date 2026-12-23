@@ -16,3 +16,5 @@ Asked for by the user on 2026-12-23 for every GitHub README, openSU's among them
 - openSU OS's README gets the same check.
 - The trailer is made anew as well (asked for by the user on 2026-12-23), from the same invented library, with the
   present interface.
+- The first new trailer was turned down (2026-12-23, seen on another device): the big features get too little weight, a
+  library of free games makes Showcase look poor, and the music does not please.
