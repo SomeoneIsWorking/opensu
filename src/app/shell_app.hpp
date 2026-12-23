@@ -1046,13 +1046,9 @@ class ShellApp final {
         device::rogAlly() ? std::span<const gamepad::BackButton>{gamepad::allyBackButtons}
                           : std::span<const gamepad::BackButton>{gamepad::namedBackButtons};
     /// Changes the shell's keys and Guide chords; the pads keep the chords from the game.
-    ShortcutEditor shortcutEditor_{shell_.shortcuts(),
-                                   preferences_,
+    ShortcutEditor shortcutEditor_{shell_.shortcuts(), preferences_,
                                    [this](const std::string& text, bool isError) {
                                        shell_.setToast(text, isError);
-                                   },
-                                   [this] {
-                                       settingsScreen_.refresh();
                                    },
                                    [this] {
                                        padOwner_.syncChords();
@@ -1762,9 +1758,7 @@ class ShellApp final {
                                                       .navigator = shell_.screens().navigator(),
                                                       .keyboard = keyboardPad_,
                                                       .sounds = sounds_},
-                               files_.secrets(environment_.keyring), [this] {
-                                   settingsScreen_.refresh();
-                               }};
+                               files_.secrets(environment_.keyring)};
     /// Settings › Profiles.
     ProfileSettings profileSettings_{
         profiles_.book(), shell_.screens().navigator(), keyboardPad_, sounds_,
@@ -2052,13 +2046,11 @@ class ShellApp final {
         preferences_, environment_.assetsDir / "interface-themes",
         environment_.dataDir / "interface-themes", [this] {
             applyLayout();
-            settingsScreen_.refresh();
         }};
     /// Settings › Audio › Interface sounds and Menu music.
     InterfaceSoundSettings interfaceSoundSettings_{preferences_, consoleThemes_.iisu(),
                                                    interfaceThemeSettings_, [this] {
                                                        applyLayout();
-                                                       settingsScreen_.refresh();
                                                    }};
     /// The Settings screen, reached from the options panel.
     SettingsController settingsScreen_{
@@ -2258,9 +2250,7 @@ class ShellApp final {
     device::HidPlaces hidPlaces_{device::HidPlaces::of(environment_.dataDir, settings_.hidden)};
     device::UsbPlaces usbPlaces_{device::UsbPlaces::of(environment_.dataDir, settings_.hidden)};
     /// Settings › Controls › Wii Remotes, which sets the remotes' pointer range on the pads.
-    WiiRemoteSettings wiiRemoteSettings_{preferences_, *pads_, [this] {
-                                             settingsScreen_.refresh();
-                                         }};
+    WiiRemoteSettings wiiRemoteSettings_{preferences_, *pads_};
     /// A Wii Remote pointing at the screen as the shell's pointer.
     PointingPads pointingPads_{
         PointingPads::Hooks{[this](float x, float y) {

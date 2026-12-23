@@ -125,12 +125,10 @@ struct Rig {
                                  config.home / "interface-themes",
                                  [this] {
                                      ++themeChanges;
-                                     controller.refresh();
                                  }},
           interfaceSoundSettings{preferences, themes.iisu(), interfaceThemeSettings,
                                  [this] {
                                      ++soundChanges;
-                                     controller.refresh();
                                  }},
           volume{mixer ? std::unique_ptr<audio::VolumeBackend>{std::make_unique<FakeMixer>(
                              &mixerState, &mixerLog)}
@@ -144,9 +142,6 @@ struct Rig {
           shortcutEditor{shortcuts, preferences,
                          [this](const std::string& text, bool error) {
                              said.push_back({text, error});
-                         },
-                         [this] {
-                             controller.refresh();
                          },
                          [this] {
                              ++chordChanges;
@@ -249,6 +244,10 @@ struct Rig {
                           [] {
                               return std::optional<std::string>{"Connected to Home"};
                           }}} {
+        controller.follow(preferences.observed());
+        controller.follow(shortcutEditor.target());
+        controller.follow(wiiRemotes.corner());
+        controller.follow(saveSettings.entered());
         controller.follow(volume.system().observed());
         screens.navigator.setKeyboard([this] {
             pad.open();
@@ -616,8 +615,7 @@ struct Rig {
                                                                .navigator = screens.navigator,
                                                                .keyboard = pad,
                                                                .sounds = sounds},
-                                   secrets::SecretStore{config.configDir / "secrets", false}, [] {
-                                   }};
+                                   secrets::SecretStore{config.configDir / "secrets", false}};
     app::ProfileSettings profileSettings{
         profiles, screens.navigator, pad, sounds,
         app::ProfileSettings::Hooks{
@@ -707,9 +705,7 @@ struct Rig {
     /// A hidden run's pads: none linked, no bar.
     std::unique_ptr<gamepad::PadSource> pads{
         gamepad::openPadSource(app::PadOwner::padsFor(OPENSU_TEST_SCRATCH, true))};
-    app::WiiRemoteSettings wiiRemotes{preferences, *pads, [this] {
-                                          controller.refresh();
-                                      }};
+    app::WiiRemoteSettings wiiRemotes{preferences, *pads};
     app::BrightnessControl brightness{nullptr};
     app::RingLightSettings lights{preferences, std::nullopt, nullptr, {}};
     app::SystemControls quick{
@@ -1833,6 +1829,36 @@ void pluginsAskBeforeTheyRun(const fs::path& root) {
            "a plugin whose permissions grew is off until they are accepted again");
 }
 
+/// What is saved outside Settings' own rows reaches them, and so does what the entry cards and the
+/// Wii Remotes' fitting do.
+void theRowsFollowWhatIsSaved(const fs::path& root) {
+    Rig rig{root / "follows-saved"};
+    rig.controller.openCategory("audio");
+    rig.frame();
+    expect(rig.rowOf("uiSounds").on, "UI sounds are on");
+    rig.preferences.values().uiSounds = false;
+    rig.preferences.save();
+    expect(!rig.rowOf("uiSounds").on, "a change saved elsewhere shows");
+
+    rig.controller.openCategory("controls");
+    rig.frame();
+    expect(rig.rowOf("wii.pointer").value == "Not fitted", "no pointer fitted");
+    rig.wiiRemotes.run("wii.pointer", 0);
+    expect(rig.rowOf("wii.pointer").value == "Top-left corner", "the corner asked for shows");
+    rig.wiiRemotes.run("wii.pointer", 0);
+    expect(rig.rowOf("wii.pointer").value == "Not fitted", "and goes when it stops");
+
+    rig.preferences.values().saveShare = settings::SaveShareKind::Folder;
+    rig.preferences.save();
+    rig.controller.openCategory("saves");
+    rig.frame();
+    expect(rig.rowOf("saves.passphrase").value == "Set", "no passphrase yet");
+    rig.saveSettings.run("saves.passphrase", 0);
+    rig.frame();
+    rig.typeAndSubmit("correct horse");
+    expect(rig.rowOf("saves.passphrase").value == "Change", "the one typed is kept");
+}
+
 /// The volume keys act outside Settings: the Audio page's slider follows the volume itself.
 void theVolumeRowFollowsTheVolumeKeys(const fs::path& root) {
     Rig rig{root / "volume-keys"};
@@ -2352,6 +2378,7 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "settings_controller"};
     const fs::path& root = scratch.path();
     categoriesFollowTheSavedSettings(root);
+    theRowsFollowWhatIsSaved(root);
     theVolumeRowFollowsTheVolumeKeys(root);
     theInterfaceStyleIsPickedFromItsPictures(root);
     findNamesCategoriesAndRows(root);

@@ -256,12 +256,9 @@ struct Rig {
     const library::Game* playing{nullptr};
     int chordChanges{0};
     app::Preferences preferences;
-    app::ShortcutEditor shellChords{shortcuts,
-                                    preferences,
+    app::ShortcutEditor shellChords{shortcuts, preferences,
                                     [this](const std::string& text, bool error) {
                                         said.push_back({text, error});
-                                    },
-                                    [] {
                                     },
                                     [this] {
                                         ++chordChanges;

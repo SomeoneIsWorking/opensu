@@ -9,6 +9,8 @@ namespace opensu::app {
 
 void Preferences::save() {
     adoptKeyboard();
+    // The shell runs on what was chosen, written or not.
+    observed_.set(values_);
     std::string error;
     if (!store_.save(values_, error)) {
         lucent::error("settings", "{}", error);
@@ -28,6 +30,7 @@ bool Preferences::adoptKeyboard() {
     }
     values_.keyboard = *saved;
     keptKeyboard_ = *saved;
+    observed_.set(values_);
     return true;
 }
 

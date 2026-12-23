@@ -88,9 +88,14 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
                containment_,
                gameDisplay_.environment()},
       signIn_{signInPlaces()} {
-    settingsScreen_.follow(volume_.system().observed());
     shell_.split().follow(gamePage_.facts());
     gamePage_.follow(shell_.split().asks());
+    // Every owner whose values Settings' rows read; it is never told by hand.
+    settingsScreen_.follow(preferences_.observed());
+    settingsScreen_.follow(shortcutEditor_.target());
+    settingsScreen_.follow(wiiRemoteSettings_.corner());
+    settingsScreen_.follow(saveSettings_.entered());
+    settingsScreen_.follow(volume_.system().observed());
     settingsScreen_.follow(brightness_.observed());
     settingsScreen_.follow(systemControls_.powerProfile());
     settingsScreen_.follow(systemControls_.reading());
@@ -260,7 +265,6 @@ void ShellApp::buildHome() {
     keyboardPad_.onChosen([this](const input::KeyboardChoice& choice) {
         preferences_.values().keyboard = choice;
         preferences_.save();
-        settingsScreen_.refresh();
     });
 }
 

@@ -22,9 +22,8 @@ std::string placeOf(gamepad::SensorBarPlace place) {
 
 } // namespace
 
-WiiRemoteSettings::WiiRemoteSettings(Preferences& preferences, gamepad::PadSource& pads,
-                                     std::function<void()> changed)
-    : preferences_{preferences}, pads_{pads}, changed_{std::move(changed)} {
+WiiRemoteSettings::WiiRemoteSettings(Preferences& preferences, gamepad::PadSource& pads)
+    : preferences_{preferences}, pads_{pads} {
     pads_.setWiiPointerRange(saved());
 }
 
@@ -47,10 +46,10 @@ std::vector<ui::SettingsRow> WiiRemoteSettings::rows() const {
         ui::Options{.labels = {"Real when here", "Emulated always"}, .chosen = real ? 0U : 1U}));
     std::string note = "Point a remote at two corners of the screen to fit the pointer to it";
     std::string value = "Not fitted";
-    if (corner_ == Corner::TopLeft) {
+    if (corner_.get() == Corner::TopLeft) {
         note = "Point at the screen's top-left corner and press A. A here again stops";
         value = "Top-left corner";
-    } else if (corner_ == Corner::BottomRight) {
+    } else if (corner_.get() == Corner::BottomRight) {
         note = "Point at the screen's bottom-right corner and press A";
         value = "Bottom-right corner";
     } else if (const std::optional<gamepad::WiiPointerRange>& range =
@@ -73,17 +72,16 @@ void WiiRemoteSettings::run(const std::string& id, int /*step*/) {
     } else if (fitting()) {
         stop();
     } else {
-        corner_ = Corner::TopLeft;
+        corner_.set(Corner::TopLeft);
         aims_.clear();
         // The camera's whole view, so the aims read are the camera's own.
         pads_.setWiiPointerRange(gamepad::WiiPointerRange{});
         lucent::info("gamepad", "fitting the Wii Remote pointer: point at the top-left corner");
     }
-    changed_();
 }
 
 void WiiRemoteSettings::stop() {
-    corner_ = Corner::None;
+    corner_.set(Corner::None);
     aims_.clear();
     pads_.setWiiPointerRange(saved());
 }
@@ -107,12 +105,11 @@ bool WiiRemoteSettings::take(const gamepad::Event& event) {
     if (!event.pressed || aim == aims_.end()) {
         return true;
     }
-    if (corner_ == Corner::TopLeft) {
+    if (corner_.get() == Corner::TopLeft) {
         topLeft_ = aim->second;
-        corner_ = Corner::BottomRight;
+        corner_.set(Corner::BottomRight);
         lucent::info("gamepad", "Wii Remote pointer: top-left corner at {:.3f}, {:.3f}",
                      topLeft_.first, topLeft_.second);
-        changed_();
         return true;
     }
     const std::optional<gamepad::WiiPointerRange> range = gamepad::WiiPointerRange::fromCorners(
@@ -128,7 +125,6 @@ bool WiiRemoteSettings::take(const gamepad::Event& event) {
                  "Wii Remote pointer fitted: across {:.3f} to {:.3f}, down {:.3f} to {:.3f}, {}",
                  range->left, range->right, range->top, range->bottom, placeOf(range->barPlace()));
     stop();
-    changed_();
     return true;
 }
 

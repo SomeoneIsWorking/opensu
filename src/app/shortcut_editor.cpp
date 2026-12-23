@@ -3,17 +3,13 @@
 namespace opensu::app {
 
 void ShortcutEditor::begin(input::Action action) {
-    target_ = action;
+    target_.set(action);
     capture_.begin();
 }
 
 void ShortcutEditor::cancel() {
-    const bool was = target_.has_value();
-    target_.reset();
     capture_.begin();
-    if (was) {
-        stopped_();
-    }
+    target_.set(std::nullopt);
 }
 
 void ShortcutEditor::keep(input::Action action, const std::string& refused,
@@ -32,15 +28,14 @@ void ShortcutEditor::done(const std::string& what) {
 }
 
 void ShortcutEditor::captureKey(const input::Combo& combo) {
-    if (!target_) {
-        return;
+    if (const std::optional<input::Action> action = target_.get()) {
+        keep(*action, shortcuts_.addKey(*action, combo), input::describe(combo));
     }
-    keep(*target_, shortcuts_.addKey(*target_, combo), input::describe(combo));
 }
 
 void ShortcutEditor::capturePad(const std::vector<gamepad::Event>& events) {
     for (const gamepad::Event& event : events) {
-        if (!target_ || event.kind != gamepad::Event::Kind::Button) {
+        if (!capturing() || event.kind != gamepad::Event::Kind::Button) {
             continue;
         }
         // A key is wanted; B on the pad, pressed with nothing held, cancels.

@@ -13,6 +13,7 @@
 #include "chord_capture.hpp"
 #include "gamepad/event.hpp"
 #include "input/shortcuts.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 
 namespace opensu::app {
@@ -22,22 +23,21 @@ class ShortcutEditor {
     /// Tells the player something; `error` marks a refusal.
     using Say = std::function<void(const std::string& text, bool error)>;
 
-    /// `stopped` is told when it stops listening, whether it took a combination or not;
-    /// `changed` after the table changed and was saved.
+    /// `changed` is told after the table changed and was saved.
     /// `back` names the back buttons in what it says.
     ShortcutEditor(input::Shortcuts& shortcuts, Preferences& preferences, Say say,
-                   std::function<void()> stopped, std::function<void()> changed,
-                   input::BackNames back = gamepad::namedBackButtons)
+                   std::function<void()> changed, input::BackNames back = gamepad::namedBackButtons)
         : shortcuts_{shortcuts}, preferences_{preferences}, say_{std::move(say)},
-          stopped_{std::move(stopped)}, changed_{std::move(changed)}, back_{back} {
+          changed_{std::move(changed)}, back_{back} {
     }
 
     /// Listens for a key to add to `action`'s.
     void begin(input::Action action);
     [[nodiscard]] bool capturing() const noexcept {
-        return target_.has_value();
+        return target_.get().has_value();
     }
-    [[nodiscard]] std::optional<input::Action> target() const noexcept {
+    /// The action it listens for a key of, nothing while it does not, to watch.
+    [[nodiscard]] const observe::Observable<std::optional<input::Action>>& target() const noexcept {
         return target_;
     }
     /// Stops listening without a change.
@@ -72,10 +72,9 @@ class ShortcutEditor {
     input::Shortcuts& shortcuts_;
     Preferences& preferences_;
     Say say_;
-    std::function<void()> stopped_;
     std::function<void()> changed_;
     input::BackNames back_;
-    std::optional<input::Action> target_;
+    observe::Observable<std::optional<input::Action>> target_;
     ChordCapture capture_;
 };
 

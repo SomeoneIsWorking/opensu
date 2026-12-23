@@ -4,7 +4,6 @@
 // to the secret store, never the settings file; each change is handed to `SaveSharing::share`.
 #pragma once
 
-#include <functional>
 #include <string>
 #include <string_view>
 
@@ -12,6 +11,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "keyboard_pad.hpp"
+#include "observe/observable.hpp"
 #include "path_editor.hpp"
 #include "preferences.hpp"
 #include "save_sharing.hpp"
@@ -22,9 +22,6 @@ namespace opensu::app {
 
 class SaveSettings {
   public:
-    /// After a change: the screen shows it.
-    using Changed = std::function<void()>;
-
     struct Services {
         SaveSharing& sharing;
         Preferences& preferences;
@@ -34,13 +31,25 @@ class SaveSettings {
         audio::SdlSoundPlayer& sounds;
     };
 
-    SaveSettings(Services services, secrets::SecretStore secrets, Changed changed);
+    /// Which of a share's secrets are kept.
+    struct Secrets {
+        bool password{false};
+        bool passphrase{false};
+
+        bool operator==(const Secrets&) const = default;
+    };
+
+    SaveSettings(Services services, secrets::SecretStore secrets);
 
     static constexpr std::string_view categoryId = "saves";
 
     [[nodiscard]] ui::SettingsCategory page() const;
     [[nodiscard]] static bool owns(const std::string& id);
     void run(const std::string& id, int step);
+    /// The secrets as of the last one entered, to watch; the other rows are the preferences'.
+    [[nodiscard]] const observe::Observable<Secrets>& entered() const noexcept {
+        return entered_;
+    }
 
   private:
     /// One field's entry card: `secretName` keeps a secret, else `field` is the setting.
@@ -60,7 +69,7 @@ class SaveSettings {
 
     Services services_;
     secrets::SecretStore secrets_;
-    Changed changed_;
+    observe::Observable<Secrets> entered_;
     std::string draft_;
 };
 

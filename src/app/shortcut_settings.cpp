@@ -120,7 +120,7 @@ ui::SettingsCategory ShortcutSettings::keyPage(input::Action action) const {
     if (combos.empty()) {
         page.rows.push_back(ui::makeRow({}, RowKind::Info, "No keys", "", ""));
     }
-    const bool listening = editor_.target() == action;
+    const bool listening = editor_.target().get() == action;
     page.rows.push_back(ui::makeRow(rowId(keyPrefix, action, "add"), RowKind::Action, "Add a key",
                                     listening ? "Esc or B cancels"
                                               : "Press it with Ctrl or Shift for a combination",

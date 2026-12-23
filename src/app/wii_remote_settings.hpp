@@ -9,7 +9,6 @@
 #pragma once
 
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -18,6 +17,7 @@
 
 #include "gamepad/event.hpp"
 #include "gamepad/pad_source.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
@@ -25,9 +25,15 @@ namespace opensu::app {
 
 class WiiRemoteSettings {
   public:
-    /// Sets the saved range on `pads`; `changed` runs when the rows read differently.
-    WiiRemoteSettings(Preferences& preferences, gamepad::PadSource& pads,
-                      std::function<void()> changed);
+    /// The corner of the screen a remote is to point at, while fitting.
+    enum class Corner : std::uint8_t {
+        None,
+        TopLeft,
+        BottomRight,
+    };
+
+    /// Sets the saved range on `pads`.
+    WiiRemoteSettings(Preferences& preferences, gamepad::PadSource& pads);
 
     /// The Controls page's rows: a heading, the remotes' use in Wii games and the pointer.
     [[nodiscard]] std::vector<ui::SettingsRow> rows() const;
@@ -39,27 +45,24 @@ class WiiRemoteSettings {
     /// not fitting.
     [[nodiscard]] bool take(const gamepad::Event& event);
     [[nodiscard]] bool fitting() const noexcept {
-        return corner_ != Corner::None;
+        return corner_.get() != Corner::None;
+    }
+    /// The corner asked for now, to watch; what is saved is the preferences'.
+    [[nodiscard]] const observe::Observable<Corner>& corner() const noexcept {
+        return corner_;
     }
 
     /// Whether a Wii game plays the real remotes when they are here.
     [[nodiscard]] bool realRemotes() const;
 
   private:
-    enum class Corner : std::uint8_t {
-        None,
-        TopLeft,
-        BottomRight,
-    };
-
     /// Stops fitting; the pads read the saved range again.
     void stop();
     [[nodiscard]] gamepad::WiiPointerRange saved() const;
 
     Preferences& preferences_;
     gamepad::PadSource& pads_;
-    std::function<void()> changed_;
-    Corner corner_{Corner::None};
+    observe::Observable<Corner> corner_{Corner::None};
     /// Where each remote aims in its camera's view now, by `Event::source`.
     std::map<std::string, std::pair<float, float>> aims_;
     std::pair<float, float> topLeft_{};

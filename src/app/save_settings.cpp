@@ -27,8 +27,8 @@ constexpr std::size_t longestField = 1024;
 
 } // namespace
 
-SaveSettings::SaveSettings(Services services, secrets::SecretStore secrets, Changed changed)
-    : services_{services}, secrets_{std::move(secrets)}, changed_{std::move(changed)} {
+SaveSettings::SaveSettings(Services services, secrets::SecretStore secrets)
+    : services_{services}, secrets_{std::move(secrets)} {
 }
 
 bool SaveSettings::hasSecret(std::string_view name) const {
@@ -86,7 +86,6 @@ bool SaveSettings::owns(const std::string& id) {
 void SaveSettings::apply() {
     services_.preferences.save();
     services_.sharing.share(services_.preferences.values());
-    changed_();
 }
 
 void SaveSettings::run(const std::string& id, int step) {
@@ -176,6 +175,9 @@ void SaveSettings::ask(Field field) {
                 } else if (std::string error;
                            !secrets_.save(shared->secretName, shared->title, draft_, error)) {
                     lucent::warn("saves", "{} cannot be kept: {}", shared->title, error);
+                } else {
+                    entered_.set({.password = hasSecret(webDavPasswordSecret),
+                                  .passphrase = hasSecret(sharePassphraseSecret)});
                 }
                 secrets::wipe(draft_);
                 draft_.clear();
