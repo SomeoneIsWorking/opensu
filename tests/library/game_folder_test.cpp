@@ -272,6 +272,24 @@ void linuxFolder(const fs::path& root) {
            "a Steam entry is its app");
 }
 
+void anExecLineIsReadAsADesktopReadsIt(const fs::path& root) {
+    const auto commandOf = [&root](const std::string& exec) {
+        const fs::path file = root / "exec lines" / "Port.desktop";
+        write(file, "[Desktop Entry]\nType=Application\nName=Port\nExec=" + exec + "\n");
+        const std::optional<own::Entry> entry = folder::shortcutEntry(file);
+        return entry ? entry->command : std::vector<std::string>{};
+    };
+    const std::string here = (root / "exec lines" / "Port.desktop").string();
+    expect(commandOf(R"x(sh -c 'cd "$(dirname "%k")" && exec ./wind-waker-hd')x") ==
+               std::vector<std::string>{
+                   "sh", "-c", "cd \"$(dirname \"" + here + "\")\" && exec ./wind-waker-hd"},
+           "single quotes hold a shell line together, %k the entry's own path");
+    expect(commandOf(R"x(run "a \\"b\\"" 100%% %c %F)x") ==
+               std::vector<std::string>{"run", "a \"b\"", "100%", "Port"},
+           "escaped quotes, %% and %c, and no word for the files");
+    expect(commandOf("run 'open").empty(), "a line with an open quote starts nothing");
+}
+
 void anEntryIsTheProgramItRuns(const fs::path& root) {
     if (folder::thisHost() != Host::Linux) {
         return;
@@ -420,6 +438,7 @@ int main() try {
     aShortcutBesideItsFolderIsOneGame(root);
 #ifndef _WIN32
     linuxFolder(root);
+    anExecLineIsReadAsADesktopReadsIt(root);
     anEntryIsTheProgramItRuns(root);
     macFolder(root);
 #endif

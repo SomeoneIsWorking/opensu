@@ -19,6 +19,7 @@
 #include "mac_bundle.hpp"
 #include "net/web_client.hpp"
 #include "shell_link.hpp"
+#include "shell_word.hpp"
 #include "titles.hpp"
 
 namespace opensu::library::folder {
@@ -66,8 +67,6 @@ constexpr std::array<std::string_view, 22> storeClients{"steam",
                                                         "prismlauncher"};
 /// URL schemes that open a page rather than start a game.
 constexpr std::array<std::string_view, 5> pageSchemes{"http", "https", "ftp", "mailto", "about"};
-/// A Linux entry's `Exec=` placeholders that have no file to stand for here.
-constexpr std::string_view fieldCode = "%";
 
 template <std::size_t N>
 bool among(const std::array<std::string_view, N>& names, std::string_view name) {
@@ -256,6 +255,71 @@ std::optional<Entry> linkEntry(const fs::path& file) {
                  .iconIndex = link->iconIndex};
 }
 
+/// `value` with the escapes a desktop entry's strings are written in read.
+std::string desktopString(std::string_view value) {
+    std::string text;
+    for (std::size_t at = 0; at < value.size(); ++at) {
+        if (value[at] != '\\' || at + 1 == value.size()) {
+            text += value[at];
+            continue;
+        }
+        switch (const char escaped = value[++at]) {
+        case 's':
+            text += ' ';
+            break;
+        case 'n':
+            text += '\n';
+            break;
+        case 't':
+            text += '\t';
+            break;
+        case 'r':
+            text += '\r';
+            break;
+        case '\\':
+            text += '\\';
+            break;
+        default:
+            text += '\\';
+            text += escaped;
+        }
+    }
+    return text;
+}
+
+/// The command of `file`'s `Exec` line: its field codes filled in where they stand for the entry,
+/// left out where they stand for files to open.
+std::vector<std::string> execCommand(const fs::path& file, std::string_view exec,
+                                     std::string_view name) {
+    std::vector<std::string> command;
+    for (const std::string& word : shellWords(desktopString(exec))) {
+        std::string filled;
+        for (std::size_t at = 0; at < word.size(); ++at) {
+            if (word[at] != '%' || at + 1 == word.size()) {
+                filled += word[at];
+                continue;
+            }
+            switch (word[++at]) {
+            case '%':
+                filled += '%';
+                break;
+            case 'k':
+                filled += file.string();
+                break;
+            case 'c':
+                filled += name;
+                break;
+            default:
+                break;
+            }
+        }
+        if (!filled.empty() || word.empty()) {
+            command.push_back(std::move(filled));
+        }
+    }
+    return command;
+}
+
 std::optional<Entry> desktopEntry(const fs::path& file) {
     const auto value = [&file](std::string_view key) {
         return iniValue(file, "Desktop Entry", key).value_or("");
@@ -264,10 +328,7 @@ std::optional<Entry> desktopEntry(const fs::path& file) {
         value("Hidden") == "true") {
         return std::nullopt;
     }
-    std::vector<std::string> command = splitCommand(value("Exec"));
-    std::erase_if(command, [](const std::string& word) {
-        return word.size() == 2 && word.starts_with(fieldCode);
-    });
+    std::vector<std::string> command = execCommand(file, value("Exec"), value("Name"));
     if (command.empty()) {
         return std::nullopt;
     }
