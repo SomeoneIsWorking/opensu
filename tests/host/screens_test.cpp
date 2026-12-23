@@ -100,7 +100,13 @@ void sessionShowsOneScreen(const fs::path& drm) {
            "and the TV is picked back");
     expect(screens->use("DP-1") == "DP-1 is not connected" && forced.size() == 2,
            "a screen not there moves nothing");
+    expect(opensu::host::useNextScreen(screens.get()).empty() && forced.back() &&
+               opensu::host::useNextScreen(screens.get()).empty() && !forced.back(),
+           "the next screen is the other of two, and then the first again");
     connect("card1-DP-2", "disconnected", "");
+    expect(opensu::host::useNextScreen(screens.get()) == "No other screen is connected." &&
+               !opensu::host::useNextScreen(nullptr).empty(),
+           "with one screen it says so");
     expect(screens->read().value()[0].inUse, "the built-in one alone is the one shown");
 }
 

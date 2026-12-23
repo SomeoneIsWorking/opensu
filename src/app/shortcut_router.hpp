@@ -39,6 +39,8 @@ class ShortcutRouter {
         /// Opens the running game's settings over it.
         std::function<void()> openGameSettings;
         std::function<void()> takeScreenshot;
+        /// Moves the picture to the next screen; empty, else why not.
+        std::function<std::string()> swapScreens;
         /// Disconnects the pad `source` (`DevicesController::disconnectPad`); empty, else why not.
         std::function<std::string(const std::string& source)> disconnectPad;
         /// Tells the player something; `error` marks a refusal.

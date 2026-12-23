@@ -1540,6 +1540,10 @@ class ShellApp final {
                                   [this] {
                                       screenshots_.take(std::chrono::steady_clock::now());
                                   },
+                              .swapScreens =
+                                  [this] {
+                                      return host::useNextScreen(host_.screens.get());
+                                  },
                               .disconnectPad =
                                   [this](const std::string& source) {
                                       return devicesScreen_.disconnectPad(source);

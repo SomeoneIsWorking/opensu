@@ -46,6 +46,7 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
 | Guide + Y | | A Guide press for the game in front, whose own menu opens on Guide (a psxport port's RmlUi menu) |
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M, or the device's own volume and mute keys | Volume up / down / mute |
+| Guide + Right | | Swap screens: the picture and the game to the other connected screen, such as from the TV to the handheld, and back. On a ROG Ally: hold Start and Select, then press Right |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
 
 On Android TV the remote's arrows are the D-pad, its Select button is A and Back is B: on Home it
@@ -279,7 +280,7 @@ until one is picked, and Guide is a plain tap. Each chip on the controller is th
 that one, with what the chord does beside it ("Nothing" when unbound);
 A on it puts up the picker on System functions: Quick settings, the volume, the brightness, Screen
 off, Close game, Save state, Load state, Reset game, Game settings, Now playing, Screenshot (saved
-in Pictures/openSU), Devices, Home, Downloads, Keyboard and Guide to the game, with Remove when the
+in Pictures/openSU), Swap screens, Devices, Home, Downloads, Keyboard and Guide to the game, with Remove when the
 chord is set. A single button of a game's mapping can do any of these too; the game then does not
 get that button. Hold, on the strip under the controller, picks another button to
 hold, and the chips then show the chords on that one; chords held on other buttons are on the

@@ -58,6 +58,7 @@ constexpr std::array<ActionInfo, allActions.size()> infos{{
     {Action::NowPlaying, "nowPlaying", "Now playing", Button::None, true, true},
     {Action::GameSettings, "gameSettings", "Game settings", Button::None, true, true},
     {Action::Screenshot, "screenshot", "Screenshot", Button::None, true, true},
+    {Action::SwapScreens, "swapScreens", "Swap screens", Button::None, true, true},
 }};
 
 static_assert(std::ranges::all_of(allActions,
@@ -106,9 +107,12 @@ constexpr std::array<KeyBinding, 27> defaultBindings{{
 struct DefaultPad {
     Action action;
     PadChord chord;
+    /// Kept on Guide on a machine whose own Guide starts no chords: Start and Select held together
+    /// are a Guide there too (`gamepad::GuideStandIn`).
+    bool onStandIn{false};
 };
 
-constexpr std::array<DefaultPad, 6> defaultPads{{
+constexpr std::array<DefaultPad, 7> defaultPads{{
     {Action::QuickMenu, {Button::Guide, Button::A}},
     // Steam's own keyboard chord.
     {Action::Keyboard, {Button::Guide, Button::X}},
@@ -116,6 +120,7 @@ constexpr std::array<DefaultPad, 6> defaultPads{{
     {Action::VolumeDown, {Button::Guide, Button::Down}},
     {Action::VolumeMute, {Button::Guide, Button::Left}},
     {Action::GuideToGame, {Button::Guide, Button::Y}},
+    {Action::SwapScreens, {Button::Guide, Button::Right}, true},
 }};
 
 /// `button`'s name in `back`, or empty when it is not a back button there.
@@ -241,9 +246,12 @@ void Shortcuts::build() {
             continue;
         }
         const Button modifier = chordButton();
+        const bool standIn = modifier == Button::None && !overrides_.chordButton;
         for (const DefaultPad& pad : defaultPads) {
             if (pad.action == action && modifier != Button::None) {
                 pads_.push_back(ChordBinding{action, PadChord{modifier, pad.chord.trigger}});
+            } else if (pad.action == action && standIn && pad.onStandIn) {
+                pads_.push_back(ChordBinding{action, pad.chord});
             }
         }
     }

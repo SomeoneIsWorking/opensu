@@ -1,7 +1,7 @@
 ---
 id: 502
 title: A chord moves the picture between the handheld and the TV
-status: planned
+status: in-progress
 created: 2026-12-23
 ---
 
@@ -16,10 +16,12 @@ and any button brings back a screen that is off.
 
 ## Design
 
-- One controller chord, and a keyboard one, moves openSU and its game between the built-in screen and the TV, and the same
+- One controller chord, Guide + Right, moves openSU and its game between the built-in screen and the TV, and the same
   chord moves it back. It works over a game and in openSU, in openSU's own session.
 - It is an ordinary shortcut (`Action`), so it can be changed in Settings like the others, and it is listed there and in
   `docs/guide/controls.md`.
+- The ROG Ally's Guide starts no chords (plan 342), so there it is Start and Select held, which stand in for Guide, and
+  Right.
 - With no second screen connected it says so.
 - Any button lights a screen that is off (`ScreenOff`), as it does already.
 - Gamescope drives one screen at a time; its `GAMESCOPE_DISPLAY_FORCE_INTERNAL` atom moves the picture while it runs.

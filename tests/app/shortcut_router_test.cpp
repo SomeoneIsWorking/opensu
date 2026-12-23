@@ -79,6 +79,11 @@ struct Rig {
                                                 [this] {
                                                     ++screenshots;
                                                 },
+                                            .swapScreens =
+                                                [this] {
+                                                    ++swaps;
+                                                    return std::string{"no other screen"};
+                                                },
                                             .disconnectPad =
                                                 [this](const std::string& source) {
                                                     disconnected.push_back(source);
@@ -109,6 +114,7 @@ struct Rig {
     int nowPlayings{0};
     int gameSettings{0};
     int screenshots{0};
+    int swaps{0};
     std::vector<std::pair<std::string, bool>> said;
 };
 
@@ -201,6 +207,15 @@ void gameActionsTakeChords() {
            "it disconnects the pad the chord was played on");
 }
 
+void guideAndRightSwapTheScreens() {
+    Rig rig;
+    rig.gameRunning = true;
+    chord(rig, Button::Guide, Button::Right);
+    expect(rig.swaps == 1 &&
+               rig.said.back() == std::pair<std::string, bool>{"no other screen", true},
+           "Guide + Right swaps the screens over a game, and says why when it cannot");
+}
+
 void menuActionsPlay() {
     using input::Action;
     Rig rig;
@@ -223,6 +238,7 @@ int main() try {
     guidePlusAOpensTheQuickMenu();
     aLoneGuideTapIsGuide();
     gameActionsTakeChords();
+    guideAndRightSwapTheScreens();
     menuActionsPlay();
     std::printf("shortcut_router: all checks passed\n");
     return 0;

@@ -47,6 +47,10 @@ class Screens {
     virtual std::string use(const std::string& id) = 0;
 };
 
+/// Shows openSU on the connected screen after the one it is on, so with two it goes back and forth;
+/// empty when done, else why not. `screens` may be null.
+[[nodiscard]] std::string useNextScreen(Screens* screens);
+
 /// The screens through `kscreen-doctor` on the desktop's Wayland socket `desktopWayland`; none
 /// when it is empty.
 [[nodiscard]] std::unique_ptr<Screens> makeKScreenScreens(Runner run, std::string desktopWayland);

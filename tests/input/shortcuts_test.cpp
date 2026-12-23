@@ -158,7 +158,8 @@ void everyActionHasAHandlerNameAndKey() {
                                 action == Action::NowPlaying || action == Action::GameSettings ||
                                 action == Action::Screenshot;
         const bool padOnly = action == Action::Keyboard || action == Action::GuideToGame ||
-                             action == Action::DisconnectController;
+                             action == Action::DisconnectController ||
+                             action == Action::SwapScreens;
         expect(s.primary(action).has_value() != (gameAction || padOnly),
                "an action has a key, but the game actions, the keyboard and Guide to the game ship "
                "without one");
@@ -276,6 +277,13 @@ void theChordButtonMovesTheGlobalChords() {
     const Shortcuts ally{{}, Button::None};
     expect(ally.chordButton() == Button::None && ally.chordsOf(Action::QuickMenu).empty(),
            "a machine whose Guide reports no hold ships none");
+    expect(ally.chordsOf(Action::SwapScreens) ==
+               std::vector<PadChord>{{Button::Guide, Button::Right}},
+           "but Swap screens, for Start and Select held as a Guide");
+    ShortcutOverrides off;
+    off.chordButton = Button::None;
+    expect(Shortcuts{off, Button::None}.chordsOf(Action::SwapScreens).empty(),
+           "a player who picks none has none");
     ShortcutOverrides picked;
     picked.chordButton = Button::Select;
     expect(Shortcuts{picked, Button::None}.chordsOf(Action::Keyboard) ==
@@ -438,7 +446,8 @@ void chordsOnAModifier() {
                                          {Action::VolumeDown, {Button::Guide, Button::Down}},
                                          {Action::VolumeMute, {Button::Guide, Button::Left}},
                                          {Action::Keyboard, {Button::Guide, Button::X}},
-                                         {Action::GuideToGame, {Button::Guide, Button::Y}}},
+                                         {Action::GuideToGame, {Button::Guide, Button::Y}},
+                                         {Action::SwapScreens, {Button::Guide, Button::Right}}},
            "Guide holds the shipped chords, in action order");
     s.removeChord(Action::VolumeMute, PadChord{Button::Guide, Button::Left});
     expect(s.addChord(Action::CloseGame, PadChord{Button::L2, Button::X}).empty() &&
@@ -448,7 +457,7 @@ void chordsOnAModifier() {
                std::vector<ChordBinding>{{Action::VolumeMute, {Button::L2, Button::Left}},
                                          {Action::CloseGame, {Button::L2, Button::X}}},
            "L2 lists exactly its own");
-    expect(s.chordsOn(Button::Guide).size() == 5, "and Guide no longer the moved one");
+    expect(s.chordsOn(Button::Guide).size() == 6, "and Guide no longer the moved one");
     expect(s.chordsOn(Button::A).empty(), "a button no chord starts with holds none");
 }
 

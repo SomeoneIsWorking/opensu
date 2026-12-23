@@ -23,7 +23,23 @@ vkd3d games are Vulkan games. Plan: `docs/plans/frame-cost-tool.md` (509).
 | `untimed=1` | B's passes are not timed: the difference is the tool's own cost |
 | `counts=1` | Vertices, triangles and shaded pixels of each pass are counted too |
 
+A file `picture` holding a name makes the layer save the game's next frame as `NAME.ppm`, whatever covers it.
+
 Then `hotspots RUN`, `switched RUN`, or `compare --a RUN.. --b RUN..`.
+
+`names RUN --data DIR` names a Unity game's compute shaders from its data folder.
+
+## On an openSU device
+
+`device SPOT --host H --queue Q --out DIR` starts the game at a known spot there and measures it; with `--b FILES`, once
+with the game's own files and once with those, in the order A B B A. A spot (`tools/frame_cost/spots/`) names the game,
+its saves and the steps to the place: `draws LOW HIGH` waits until three batches draw that much, `settle` until clock and
+power hold still, and `key`, `click`, `wait`, `picture` and `measure` do what they say.
+
+`on_device.py` does the run there and refuses while the screen is lit, a game runs, somebody streams or agents are switched
+off. It gives way when somebody turns the screen on, and stops a chip that stays above 88 °C. Every end, a failed one too,
+closes the game and puts back the sound, the game's files (by hash) and the layer's manifest, then says whether a save
+changed. `--queue` keeps the device's other agents' jobs out meanwhile.
 
 ## How it works
 
