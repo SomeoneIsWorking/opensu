@@ -17,7 +17,7 @@ target_compile_definitions(frame_record_test PRIVATE OPENSU_TEST_SCRATCH="${CMAK
 add_test(NAME frame_record COMMAND frame_record_test)
 
 add_executable(folder_size_test folder_size_test.cpp)
-target_link_libraries(folder_size_test PRIVATE opensu::fileio)
+target_link_libraries(folder_size_test PRIVATE opensu::fileio opensu::command)
 opensu_warnings(folder_size_test)
 target_compile_definitions(folder_size_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME folder_size COMMAND folder_size_test)

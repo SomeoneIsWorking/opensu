@@ -179,9 +179,9 @@ class Split final : public HomeStyle {
     bool moveOnPage(gpu2d::ui::Direction direction);
     /// Every control on the screen, in the order `at` counts them.
     [[nodiscard]] std::vector<Control> controls() const;
-    /// Whether the press under way is the pointer's, on a name.
-    [[nodiscard]] bool pointing() const noexcept {
-        return pointed_ && pointedAt_ == now_;
+    /// The name the pointer's press under way is on; nothing for a button's.
+    [[nodiscard]] std::optional<std::size_t> pressedName() const noexcept {
+        return pointedAt_ == now_ ? pointed_ : std::nullopt;
     }
 
     [[nodiscard]] double seconds() const noexcept;

@@ -196,9 +196,10 @@ void GamePage::work(const std::stop_token& stop) {
         std::stop_token measuring;
         {
             std::unique_lock lock{mutex_};
-            if (!wake_.wait(lock, stop, [this] {
-                    return job_.has_value();
-                })) {
+            wake_.wait(lock, stop, [this] {
+                return job_.has_value();
+            });
+            if (!job_) {
                 return;
             }
             job = std::move(*job_);

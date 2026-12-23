@@ -866,7 +866,7 @@ Painters and composition (`opensu_ui`):
 | `src/ui/night_colours.*` | `nightColours`, the ground and accents of a home style that is dark in every theme |
 | `src/ui/status_line.*` | `StatusLine`, the battery and the clock in plain words on a home style's own top line |
 | `src/ui/place_mark.*` | The mark beside a place in a home style's own list: its icon, its console's glyph, or three lines |
-| `src/ui/control_mark.*` | The icon or a menu's three lines on a control a home style draws itself |
+| `src/ui/control_mark.*` | The icon, a menu's three lines or an angle to the left on a control a home style draws itself |
 | `src/ui/showcase_words.*` | What Showcase says and offers: its sections, a tile's buttons, a tile's facts; pure |
 | `src/ui/style_picker.*` | `StylePicker`, the interface styles side by side as small pictures drawn from the player's covers, a card on Settings › Appearance; `previewArtOf`, which covers those are |
 | `src/ui/tile_content.*` | What a tile shows as a `TileVisual`'s content, for every style that paints with `TilePainter` (`kindOf`, `showTile`) |

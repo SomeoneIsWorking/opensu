@@ -13,6 +13,14 @@ void paintIconMark(Canvas& canvas, IconAtlas& icons, Icon icon, Point centre, fl
     }
 }
 
+void paintLeftAngle(Canvas& canvas, Point centre, float size, Colour ink) {
+    const float half = size * 0.36f;
+    const float stroke = std::max(size * 0.13f, 1.0f);
+    const Point tip{centre.x - half * 0.5f, centre.y};
+    canvas.line(Point{centre.x + half * 0.5f, centre.y - half}, tip, stroke, ink);
+    canvas.line(tip, Point{centre.x + half * 0.5f, centre.y + half}, stroke, ink);
+}
+
 void paintMenuLines(Canvas& canvas, Point centre, float size, Colour ink) {
     const float width = size * 0.8f;
     const float stroke = std::max(size * 0.09f, 1.0f);

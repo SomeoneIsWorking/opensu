@@ -492,6 +492,9 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         // As the Settings screen applies a change.
         preferences_.save();
         applyLayout();
+        if (values.view != before.view || values.listSort != before.listSort) {
+            refreshShelf();
+        }
         integrations_.choose(values.integrations);
         applyIntegrations();
         ringLights_.applySaved();

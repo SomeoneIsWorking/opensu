@@ -25,6 +25,7 @@ constexpr float headerSize = 20.0f;
 constexpr float countSize = 14.0f;
 constexpr float headerMark = 22.0f;
 constexpr float headerGap = 10.0f;
+constexpr float headerAngle = 18.0f;
 constexpr float headerReach = 9.0f;
 constexpr float headerPill = 34.0f;
 constexpr float rowRadius = 9.0f;
@@ -91,10 +92,14 @@ constexpr float pointedFill = 0.10f;
 /// The focused name while the focus is on its page.
 constexpr float leftShare = 0.40f;
 constexpr float shadowShare = 0.65f;
+/// The shade the clock and the battery are read on over a bright picture.
+constexpr float statusShade = 0.55f;
+constexpr float statusShadeDrop = 42.0f;
+constexpr const char* placesName = "Places";
 
 constexpr std::size_t titleLines = 2;
 /// How many names a notch of the wheel passes.
-constexpr int wheelRows = 3;
+constexpr std::ptrdiff_t wheelRows = 3;
 
 std::filesystem::path thumbOf(const Tile& tile) {
     if (const auto* game = std::get_if<library::Game>(&tile.item)) {
@@ -603,17 +608,17 @@ bool Split::focus(std::size_t index) {
 
 bool Split::step(int steps) {
     pointed_.reset();
-    const int by = steps > 0 ? 1 : -1;
+    const bool on = steps > 0;
     if (zone_ == Zone::Places) {
-        return moveInPlaces(by > 0 ? Direction::Down : Direction::Up);
+        return moveInPlaces(on ? Direction::Down : Direction::Up);
     }
     if (tiles().empty()) {
         return false;
     }
     enter(Zone::List);
     const auto last = static_cast<std::ptrdiff_t>(tiles().size()) - 1;
-    const auto to = static_cast<std::size_t>(
-        std::clamp<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(focus_) + by * wheelRows, 0, last));
+    const auto to = static_cast<std::size_t>(std::clamp<std::ptrdiff_t>(
+        static_cast<std::ptrdiff_t>(focus_) + (on ? wheelRows : -wheelRows), 0, last));
     const bool moved = to != focus_;
     focusOn(to);
     return moved;
@@ -621,10 +626,9 @@ bool Split::step(int steps) {
 
 HomeStyle::Press Split::pressed() const {
     const std::vector<ShowcaseControl> buttons = splitButtons(focusedTile(), facts_);
-    if (pointing()) {
+    if (const std::optional<std::size_t> name = pressedName()) {
         // A press on another name shows it, the next one there plays it.
-        return *pointed_ == focus_ && !buttons.empty() ? buttons.front().press
-                                                       : Press{Kind::Nothing};
+        return *name == focus_ && !buttons.empty() ? buttons.front().press : Press{Kind::Nothing};
     }
     switch (zone_) {
     case Zone::List:
@@ -660,10 +664,9 @@ HomeStyle::Press Split::pressed() const {
 }
 
 void Split::pressFocused() {
-    if (pointing()) {
-        const std::size_t to = *pointed_;
+    if (const std::optional<std::size_t> name = pressedName()) {
         enter(Zone::List);
-        focusOn(to);
+        focusOn(*name);
     } else if (zone_ == Zone::Places) {
         enter(Zone::List);
     } else if (zone_ == Zone::Header && headerControls()[header_] == HeaderControl::Place) {
@@ -972,12 +975,18 @@ void Split::paintHeader(Canvas& canvas, float alpha) const {
                           ink);
             continue;
         }
-        // Three lines say to a finger that the name opens the places.
-        const float mark = touch_.touching ? (headerSize + headerGap) * unit : 0.0f;
-        const std::string name = gpu2d::ui::fitted(text_, title_.place, rect.width - mark, size);
+        // The name opens the places: Left's angle says so, or three lines to a finger.
+        const bool open = zone_ == Zone::Places;
+        const float mark = (touch_.touching ? headerSize + headerGap
+                            : open          ? 0.0f
+                                            : headerAngle) *
+                           unit;
+        const std::string name =
+            gpu2d::ui::fitted(text_, open ? placesName : title_.place, rect.width - mark, size);
         const float nameWidth = text_.measure(name, size);
         const std::string more =
-            count_ + (count_.empty() || title_.filter.empty() ? "" : " · ") + title_.filter;
+            open ? std::string{}
+                 : count_ + (count_.empty() || title_.filter.empty() ? "" : " · ") + title_.filter;
         const float moreX = mark + nameWidth + headerGap * unit;
         const std::string shown = rect.width - moreX > small
                                       ? gpu2d::ui::fitted(text_, more, rect.width - moreX, small)
@@ -985,6 +994,9 @@ void Split::paintHeader(Canvas& canvas, float alpha) const {
         pill(shown.empty() ? mark + nameWidth : moreX + text_.measure(shown, small));
         if (touch_.touching) {
             paintMenuLines(canvas, Point{rect.x + size * 0.5f, rect.centreY()}, size, ink);
+        } else if (!open) {
+            paintLeftAngle(canvas, Point{rect.x + headerAngle * 0.25f * unit, rect.centreY()}, size,
+                           ink);
         }
         wordsAt(canvas, text_, name, Point{rect.x + mark, rect.centreY()}, size, ink);
         wordsAt(canvas, text_, shown, Point{rect.x + moreX, rect.centreY()}, small,
@@ -1104,6 +1116,8 @@ void Split::paintPage(Canvas& canvas, float alpha) {
     fillSoft(canvas, shadow, shadowBlur * unit, [alpha](Point, float) {
         return withAlpha(black, alpha * shadowShare);
     });
+    // A card for a game with no cover lets what is under it through.
+    canvas.fillRoundRect(onCanvas(cover.rect), cover.radius, withAlpha(colours_.ground, alpha));
     covers_.paint(
         canvas, *tile,
         {.shape = cover, .alpha = alpha, .ground = colours_.ground, .seconds = seconds()});
@@ -1228,7 +1242,8 @@ void Split::paintVersions(Canvas& canvas, float alpha) const {
         }
         ++index;
         const float x = body.rect.x + chipPad * unit;
-        const float end = body.rect.right() - chipPad * unit;
+        // A pixel more, so a chip as wide as its words never cuts them by a rounding.
+        const float end = body.rect.right() - chipPad * unit + 1.0f;
         const std::string name = gpu2d::ui::fitted(text_, each.name, end - x, size);
         wordsAt(canvas, text_, name, Point{x, body.rect.centreY()}, size, withAlpha(white, alpha));
         const float noteX = x + text_.measure(name, size) + chipGap * unit;
@@ -1242,6 +1257,15 @@ void Split::paintVersions(Canvas& canvas, float alpha) const {
 }
 
 void Split::paintStatus(Canvas& canvas, float alpha) const {
+    if (const Tile* tile = focusedTile(); tile != nullptr && !thumbOf(*tile).empty()) {
+        const Rect& art = layout_.art();
+        const gpu2d::Rect shade = onCanvas(
+            Rect{art.x, 0.0f, art.width, layout_.statusY() + statusShadeDrop * layout_.unit()});
+        canvas.fillRoundRect(shade, 0.0f,
+                             gpu2d::Gradient{withAlpha(black, alpha * statusShade),
+                                             withAlpha(black, 0.0f), gpu2d::Point{shade.x, shade.y},
+                                             gpu2d::Point{shade.x, shade.bottom()}});
+    }
     const StatusLine line = statusLine();
     const float x = layout_.statusRight() - line.width(text_, status_);
     const float drop = wordShadow * layout_.unit();

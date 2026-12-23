@@ -179,9 +179,10 @@ std::vector<Rect> SplitLayout::stats(std::size_t count) const {
                         static_cast<float>(columns);
     out.reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t line = i / columns;
         out.push_back(Rect{cover_.x + static_cast<float>(i % columns) * (width + between),
-                           statsTop_ + static_cast<float>(i / columns) * (statHeight + gap) * unit_,
-                           width, statHeight * unit_});
+                           statsTop_ + static_cast<float>(line) * (statHeight + gap) * unit_, width,
+                           statHeight * unit_});
     }
     return out;
 }

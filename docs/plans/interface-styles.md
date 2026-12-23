@@ -210,7 +210,8 @@ The drawing's parts, all of them, and where real content made it differ:
   their letters; those not installed are fainter. In another order there are no letters, and L2 and R2 move
   a screenful. Home keeps its own order and has no letters.
 - The places (Home, Library, folders, consoles, stores, Settings) take the list's stead, by Left or A on
-  the place's name, which the drawing does not say.
+  the place's name, which the drawing does not say. An angle to the left before that name shows it.
+- Over a game's picture the clock and battery stand on a little shade, since bright art hid them.
 - A tall window has the page over the list. A finger gets rows 50 apart in place of 35, three lines before
   the place's name, Back and the sort.
 
@@ -260,5 +261,8 @@ Home layout, Pin navigation bar) show with it alone, and Icon size with it and, 
   with) and Epic's metadata names the maker. A GOG game and a ROM not matched to a Steam app show
   neither.
 - 2026-12-23: Split is written: the style, its page's facts (`GamePage`), its own sort, its picture in the
-  picker, and focused tests. Not built or looked at in the product yet: the list, the page and the places at
-  1280 x 800, 1920 x 1080 and 800 x 1280, with buttons, a pointer and a finger.
+  picker, and focused tests.
+- 2026-12-23: Split was looked at on the Ally's library at 1280 x 800, 1920 x 1080 and 800 x 1280, with
+  buttons, a pointer and a finger, the volume display and the Guide menu over it. Put right there: nothing
+  showed how the places are reached; the clock was lost on bright art; a card without a cover showed its
+  shadow through; the first version's note was cut by a rounding. That last one is not looked at again yet.
