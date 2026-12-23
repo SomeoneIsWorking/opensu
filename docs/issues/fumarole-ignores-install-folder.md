@@ -20,3 +20,8 @@ clears it for fumarole (`fumarole_.setFolder(std::nullopt)`), while Settings sho
 To do, with fumarole's `--library`: the Steam folder is a Steam library, passed to fumarole's install; Settings offers
 the machine's libraries; a game installed there shows once, whichever of the two installed it. Fedora's Steam folder is
 set to `/mnt/Boy/SteamLibrary` and everything else to `/mnt/Boy/Games`.
+
+Built 2026-12-24: the install passes the folder as fumarole's `--into`, which shares a Steam library with Steam and keeps
+games in any other folder; with none set, Settings shows Steam's own library. One install both have is one tile, and its
+Game settings offer "Runs through" as for two copies. The folder stays a free pick, not a list of the libraries. Left: seen
+in the running product.

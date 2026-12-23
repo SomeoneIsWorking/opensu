@@ -331,7 +331,7 @@ std::vector<SettingsRow> runRows(const PageCopy& copy) {
     if (game.steamAndFumarole) {
         rows.push_back(
             makeChoice(std::string{detailsRunsThroughId}, "Runs through",
-                       "Both have a copy of this game installed, each with saves of its own.",
+                       "Both have this game installed, each with saves of its own.",
                        Options{{"Steam", "fumarole"}, game.fromFumarole ? 1U : 0U}));
     }
     if (library::choosesBuild(game)) {

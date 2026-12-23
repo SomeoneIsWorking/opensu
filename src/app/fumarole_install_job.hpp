@@ -21,10 +21,18 @@ class FumaroleInstallJob final : public CliInstallJob {
     explicit FumaroleInstallJob(std::string program);
     ~FumaroleInstallJob();
 
-    /// The folder the next install goes in (`--path`), where any chunk already on disk is kept;
-    /// none leaves fumarole's own. Call before start(), while idle.
+    /// The game's own folder for the next run (`--path`), where any chunk already on disk is kept;
+    /// none leaves it to `setInto`. Call before start(), while idle.
     void setFolder(std::optional<std::filesystem::path> folder) {
         folder_ = std::move(folder);
+        into_.reset();
+    }
+
+    /// The folder the next install gets a folder in (`--into`): a Steam library, shared with the
+    /// Steam client, or any other; none leaves fumarole's choice. Call before start(), while idle.
+    void setInto(std::optional<std::filesystem::path> folder) {
+        into_ = std::move(folder);
+        folder_.reset();
     }
 
     /// The next install's game builds, and whether the player picked its Windows one. Call before
@@ -52,6 +60,7 @@ class FumaroleInstallJob final : public CliInstallJob {
     void discard(const std::string& appId) override;
 
     std::optional<std::filesystem::path> folder_;
+    std::optional<std::filesystem::path> into_;
     library::Game::Builds builds_;
     bool windowsPicked_{false};
     /// For an update, the build installed: Windows or this OS's own.

@@ -450,16 +450,16 @@ ui::SettingsRow SettingsController::storeFolderRow(library::Source store) const 
         note = std::string{library::label(store)} + "'s own default";
         break;
     }
+    std::string value = destination.folder.string();
     const bool fumarole =
         store == library::Source::Steam && inForce_.current().steam == settings::SteamUse::Fumarole;
     if (fumarole && destination.origin == settings::FolderOrigin::StoreOwn) {
-        note = "fumarole's own default";
+        note = value.empty() ? "fumarole's own default" : "Steam's own library";
     } else if (store == library::Source::Steam && !fumarole) {
         note += ", added to Steam as a library";
     }
-    std::string value = destination.folder.string();
     if (value.empty() && fumarole) {
-        // fumarole installs into its own folder when it is given none.
+        // fumarole installs into its own folder when it is given none and Steam has no library.
         value = config::shownPath(defaults_.fumaroleDataDir / "apps", defaults_.home);
     } else if (value.empty()) {
         value = "Steam's default library (shown while Steam runs)";

@@ -496,6 +496,13 @@ exit 0
     expect(firstLine(args) == "install 357300 --os windows --json",
            "a game with only a Windows build installs that");
 
+    job.setInto(dir / "SteamLibrary");
+    expect(job.start("357300", "Snakebird"), "an install into a chosen folder starts");
+    expect(drain(job).back().failure.empty(), "it finishes installed");
+    expect(firstLine(args) ==
+               "install 357300 --os windows --json --into " + (dir / "SteamLibrary").string(),
+           "the folder chosen for Steam's games holds the game's own");
+
     // A Steam install fumarole runs, with no Steam client here, updates through fumarole in its
     // own folder and build.
     opensu::steam::Client steam{
@@ -508,8 +515,8 @@ exit 0
                       std::string{},
                       GogInstallJob::Options{.dataDir = dir / "data"},
                       stub.string(),
-                      [](Source) {
-                          return std::optional<fs::path>{};
+                      [&dir](Source) {
+                          return std::optional<fs::path>{dir};
                       },
                       [](const opensu::library::Game&) {
                           return false;
@@ -520,6 +527,19 @@ exit 0
                       [](const opensu::library::Game&) {
                           return false;
                       }};
+    opensu::library::Game fresh;
+    fresh.source = Source::Steam;
+    fresh.sourceId = "357300";
+    fresh.title = "Snakebird";
+    fresh.fromFumarole = true;
+    fresh.builds = {.windows = true};
+    expect(installs.start(fresh).empty(), "a game installs through fumarole");
+    for (int waited = 0; installs.running() && waited < 2500; ++waited) {
+        (void)installs.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    expect(firstLine(args) == "install 357300 --os windows --json --into " + dir.string(),
+           "into the folder Settings names for Steam");
     opensu::library::Game behind;
     behind.source = Source::Steam;
     behind.sourceId = "357300";

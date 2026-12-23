@@ -83,7 +83,7 @@ std::string Installs::runInstall(const library::Game& game, bool discard) {
         !refused.empty()) {
         return refused;
     }
-    fumarole_.setFolder(std::nullopt);
+    fumarole_.setInto(folder);
     epic_.setImport(std::nullopt);
     if (game.source == library::Source::Steam && game.fromFumarole) {
         fumarole_.setBuilds(game.builds, windowsBuild_(game));

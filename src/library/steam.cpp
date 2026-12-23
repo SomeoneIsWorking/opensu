@@ -830,9 +830,16 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     for (Game& installed : fumarole) {
         const auto known = std::ranges::find(games, installed.id, &Game::id);
         if (known != games.end() && known->installed &&
-            known->installFolder == installed.installFolder) {
-            // fumarole updated Steam's install in place; Steam's manifest still says it is behind.
+            sameFolder(known->installFolder, installed.installFolder)) {
+            // One install both have; where fumarole updated it, Steam's manifest may still say it
+            // is behind.
             known->updateAvailable = false;
+            if (installed.fromFumarole && steamClient_) {
+                known->steamAndFumarole = true;
+                if (picks_ != nullptr && picks_->fumarole(known->id)) {
+                    runFumaroles(*known, std::move(installed));
+                }
+            }
         } else if (!installed.fromFumarole) {
             // A build fumarole cannot run here is a game only through Steam's own record.
         } else if (known == games.end()) {

@@ -76,6 +76,9 @@ class SteamLibrarySettings {
 
     /// Steam's default library as the running client last said; nothing when it was not asked.
     [[nodiscard]] std::optional<std::filesystem::path> defaultLibrary() const;
+    /// Steam's own library, where fumarole installs unless told; nothing without one. Main loop
+    /// only.
+    [[nodiscard]] std::optional<std::filesystem::path> ownLibrary() const;
 
   private:
     using Action = std::function<std::string(steam::Libraries&)>;

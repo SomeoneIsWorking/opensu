@@ -106,7 +106,9 @@ installed copy keeps its build until it is uninstalled. Games land in
 On a machine with no Steam client and [fumarole](https://github.com/SomeoneIsWorking/fumarole) on
 `PATH`, signed in (`fumarole auth`), every Steam game you own that has a Windows build is listed,
 not installed; on macOS, so is one with a macOS build. Install downloads it with `fumarole install`,
-into fumarole's own data folder, and Play starts it with `fumarole launch`: a Windows build under
+into the folder Settings › Install folders names for Steam (a Steam library is shared with the Steam
+client, any other folder keeps the games), else Steam's own library, else fumarole's own data folder.
+Play starts it with `fumarole launch`: a Windows build under
 Wine ([wine.md](wine.md)), a macOS build as it is. On macOS a game with both takes its macOS build
 and shows the Build row described for GOG above; installing the other build replaces the install,
 and its saves stay. The owned list is read once per start of openSU.
@@ -119,7 +121,7 @@ Proton) plays through fumarole: fumarole finds the install in Steam's libraries 
 runs its own, so the Steam client need not be running. A native Linux install, which fumarole
 cannot run, still starts through Steam. The same holds while openSU does not start Steam.
 
-A game both the Steam client and fumarole installed, each in a folder of its own, plays through Steam.
+A game both the Steam client and fumarole have installed, in one shared folder or each in its own, plays through Steam.
 **Runs through** on its page's settings picks fumarole's copy for that game, with its updates, Workshop and
 uninstall. Each copy has saves of its own.
 

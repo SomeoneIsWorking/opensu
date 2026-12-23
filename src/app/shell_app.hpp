@@ -2310,7 +2310,11 @@ class ShellApp final {
                                   },
                                   [this] {
                                       return Installs::ownFolders(
-                                          resolved_, steamLibrarySettings_.defaultLibrary(),
+                                          resolved_,
+                                          integrations_.current().steam ==
+                                                  settings::SteamUse::Fumarole
+                                              ? steamLibrarySettings_.ownLibrary()
+                                              : steamLibrarySettings_.defaultLibrary(),
                                           integrations_.current());
                                   },
                                   [this](const std::string& text, bool isError) {

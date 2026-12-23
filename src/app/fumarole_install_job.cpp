@@ -24,6 +24,8 @@ std::vector<std::string> FumaroleInstallJob::arguments(const std::stop_token& /*
     std::vector<std::string> arguments{"install", appId, "--os", os(), "--json"};
     if (folder_) {
         arguments.insert(arguments.end(), {"--path", folder_->string()});
+    } else if (into_) {
+        arguments.insert(arguments.end(), {"--into", into_->string()});
     }
     return arguments;
 }

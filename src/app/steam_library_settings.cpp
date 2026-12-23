@@ -144,6 +144,10 @@ std::optional<std::filesystem::path> SteamLibrarySettings::defaultLibrary() cons
     return std::nullopt;
 }
 
+std::optional<std::filesystem::path> SteamLibrarySettings::ownLibrary() const {
+    return recorded_.empty() ? std::nullopt : std::optional{recorded_.front().path};
+}
+
 const steam::SteamLibrary* SteamLibrarySettings::find(int index) const {
     if (!live_) {
         return nullptr;

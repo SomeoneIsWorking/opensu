@@ -253,6 +253,20 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     expect(deep != nullptr && deep->installed && !deep->updateAvailable &&
                deep->launch.program == "steam" && !deep->fromFumarole,
            "a Steam install fumarole updated in its folder has no update left, and stays Steam's");
+    if (deep != nullptr) {
+        opensu::library::steam::CopyPicks shared{{"steam:999"}};
+        opensu::library::steam::Provider sharing{
+            library, opensu::library::fumarole::Installs{.program = program, .dataDir = data},
+            true,    false,
+            {},      &shared};
+        const std::vector<Game> either = sharing.list(std::stop_token{});
+        const Game* through = find(either, "steam:999");
+        expect(deep->steamAndFumarole && through != nullptr && through->fromFumarole &&
+                   through->launch.program == program.string() &&
+                   through->installFolder == deep->installFolder &&
+                   std::ranges::count(either, "steam:999", &Game::id) == 1,
+               "one install both have is one game, run through whichever is picked");
+    }
     const Game* linuxOwn = find(games, "steam:357301");
     expect((linuxOwn != nullptr) == (opensu::library::fumaroleHostOs == "linux") &&
                (linuxOwn == nullptr ||
