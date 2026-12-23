@@ -109,12 +109,66 @@ void clockWithoutPresents() {
     expect(clock.vblankOf(2, start + 2'000'000'000) == start + 2'000'000'000, "nor any lately");
 }
 
+/// Pictures due once each two refreshes, `jitterNs` about a point of the refresh: how many steps
+/// between the vblanks they make were not two.
+int unevenSteps(std::uint64_t phaseNs, std::uint64_t jitterNs) {
+    VblankClock clock;
+    const std::chrono::nanoseconds every{refresh};
+    std::int64_t last = -1;
+    int uneven = 0;
+    for (std::uint64_t picture = 0; picture < 200; ++picture) {
+        const std::uint64_t vblank = start + (2 * picture * refresh);
+        clock.shown(1 + (2 * picture), at(vblank), every);
+        const std::uint64_t due =
+            vblank + phaseNs + (picture * 611'953 % (2 * jitterNs)) - jitterNs;
+        const auto drawn =
+            static_cast<std::uint64_t>(clock.drawAt(at(due), every).time_since_epoch().count());
+        expect(drawn >= due && drawn < due + refresh, "drawn when due or at the next vblank");
+        // A draw 3 ms before a vblank makes it.
+        const auto shows =
+            static_cast<std::int64_t>((drawn + 3'000'000 - start + refresh - 1) / refresh);
+        uneven += last >= 0 && shows - last != 2 ? 1 : 0;
+        last = shows;
+    }
+    return uneven;
+}
+
+void picturesKeepClearOfTheirVblank() {
+    for (std::uint64_t phase = 1; phase < 17; ++phase) {
+        expect(unevenSteps(phase * 1'000'000, 900'000) <= 2,
+               "pictures near a vblank do not take turns making it");
+    }
+    VblankClock unseen;
+    expect(unseen.drawAt(at(start), std::chrono::nanoseconds{refresh}) == at(start),
+           "no present seen: when due");
+}
+
+/// Each picture planned two refreshes after the vblank the one before was given, the estimate of
+/// the vblanks 1.5 ms late once.
+void plansComeBackToTheVblanks() {
+    VblankClock clock;
+    const std::chrono::nanoseconds every{refresh};
+    expect(clock.nearest(at(start), every) == at(start), "no present seen: as planned");
+    clock.shown(1, at(start), every);
+    std::uint64_t given = start + (2 * refresh) + 1'500'000;
+    for (std::uint64_t picture = 1; picture < 10; ++picture) {
+        const VblankClock::Time planned = clock.nearest(at(given), every);
+        given = static_cast<std::uint64_t>(planned.time_since_epoch().count());
+        expect(offGrid(given) < 0.01, "a plan's error is not carried into the next");
+        expect((given - start + refresh / 2) / refresh == 2 * picture, "and it skips no vblank");
+        clock.shown(1 + picture, planned, every);
+        given += 2 * refresh;
+    }
+}
+
 } // namespace
 
 int main() try {
     lateLoopMovesNothing();
     missedVblankIsSkipped();
     clockWithoutPresents();
+    picturesKeepClearOfTheirVblank();
+    plansComeBackToTheVblanks();
     std::printf("vblank_clock: all checks passed\n");
     return 0;
 } catch (...) {

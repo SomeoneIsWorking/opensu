@@ -159,17 +159,36 @@ bool ShellWindow::displayPaces() const {
            interval_ <= std::chrono::nanoseconds{std::chrono::seconds{1}} / shown->refreshHz;
 }
 
-std::chrono::steady_clock::time_point ShellWindow::nextVblank(std::chrono::nanoseconds refresh) {
-    const auto now = std::chrono::steady_clock::now();
+bool ShellWindow::followVblanks(std::chrono::nanoseconds refresh) {
     if (hidden_ || !displayPaces()) {
         leaveVblanks();
-        return now;
+        return false;
     }
     window_.watchPresents(true);
     if (const std::optional<gpu2d::ShownPresent> shown = window_.lastShown()) {
         vblanks_.shown(shown->number, shown->at, refresh);
     }
-    return vblanks_.vblankOf(window_.nextPresent(), now, refresh);
+    return true;
+}
+
+std::chrono::steady_clock::time_point ShellWindow::nextVblank(std::chrono::nanoseconds refresh) {
+    const auto now = std::chrono::steady_clock::now();
+    return followVblanks(refresh) ? vblanks_.vblankOf(window_.nextPresent(), now, refresh) : now;
+}
+
+std::chrono::steady_clock::time_point ShellWindow::drawAt(std::chrono::steady_clock::time_point due,
+                                                          std::chrono::nanoseconds refresh) {
+    return followVblanks(refresh) ? vblanks_.drawAt(due, refresh) : due;
+}
+
+std::chrono::steady_clock::time_point
+ShellWindow::vblankNear(std::chrono::steady_clock::time_point planned,
+                        std::chrono::nanoseconds refresh) {
+    return followVblanks(refresh) ? vblanks_.nearest(planned, refresh) : planned;
+}
+
+bool ShellWindow::seesVblanks() const {
+    return !hidden_ && displayPaces() && window_.lastShown().has_value();
 }
 
 void ShellWindow::leaveVblanks() {

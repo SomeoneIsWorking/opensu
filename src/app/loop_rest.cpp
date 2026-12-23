@@ -21,28 +21,44 @@ bool LoopRest::follow(bool away, bool busy, std::uint64_t inputs, Clock::time_po
     return resting_;
 }
 
-bool LoopRest::draws(std::int64_t minute, std::uint64_t print) {
+bool LoopRest::draws(std::int64_t minute, std::uint64_t print, bool due) {
     if (resting_ && drawnMinute_ == minute) {
         return false;
     }
     drawnMinute_ = minute;
-    return resting_ || drawnPrint_ != print;
+    return resting_ || due || drawnPrint_ != print;
 }
 
 void LoopRest::sleep(const std::function<bool()>& pending) {
-    sleep(pending, restingPass, eventPoll);
-}
-
-void LoopRest::sleep(const std::function<bool()>& pending, Clock::duration longest,
-                     Clock::duration poll) {
-    const Clock::time_point until = Clock::now() + longest;
+    const Clock::time_point until = Clock::now() + restingPass;
     std::unique_lock lock{wakeMutex_};
     while (!woken_ && !pending()) {
         const Clock::time_point now = Clock::now();
         if (now >= until) {
             break;
         }
-        woke_.wait_for(lock, std::min<Clock::duration>(until - now, poll));
+        woke_.wait_for(lock, std::min<Clock::duration>(until - now, eventPoll));
+    }
+    woken_ = false;
+}
+
+void LoopRest::sleep(const std::function<bool()>& pending, Clock::time_point until,
+                     const std::function<std::optional<Clock::time_point>()>& due) {
+    std::unique_lock lock{wakeMutex_};
+    while (!woken_) {
+        pictureCame_ = false;
+        // Asked unlocked: the picture's maker must never wait for either to answer.
+        lock.unlock();
+        const Clock::time_point end =
+            pending() ? Clock::time_point{} : std::min(until, due().value_or(until));
+        const bool over = Clock::now() >= end;
+        lock.lock();
+        if (over) {
+            break;
+        }
+        woke_.wait_until(lock, end, [this] {
+            return woken_ || pictureCame_;
+        });
     }
     woken_ = false;
 }
@@ -50,6 +66,12 @@ void LoopRest::sleep(const std::function<bool()>& pending, Clock::duration longe
 void LoopRest::wake() {
     const std::lock_guard lock{wakeMutex_};
     woken_ = true;
+    woke_.notify_one();
+}
+
+void LoopRest::pictureCame() {
+    const std::lock_guard lock{wakeMutex_};
+    pictureCame_ = true;
     woke_.notify_one();
 }
 

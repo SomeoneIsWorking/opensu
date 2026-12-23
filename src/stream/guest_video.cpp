@@ -29,8 +29,8 @@ constexpr auto silenceCheckedEvery = std::chrono::seconds{1};
 
 } // namespace
 
-GuestVideo::GuestVideo(PictureMemory memory)
-    : memory_{memory}, lastPictureAt_{std::chrono::steady_clock::now()},
+GuestVideo::GuestVideo(PictureMemory memory, std::function<void()> came)
+    : memory_{memory}, came_{std::move(came)}, lastPictureAt_{std::chrono::steady_clock::now()},
       decoding_{[this](const std::stop_token& stop) {
           decodeLoop(stop);
       }} {
@@ -150,9 +150,12 @@ void GuestVideo::decode(const Queued& queued) {
         if (building_ && packet.frame < building_->number) {
             return;
         }
-        if (building_) {
+        {
             const std::lock_guard lock{mutex_};
-            ++dropped_;
+            dropped_ += building_ ? 1 : 0;
+            firstNumber_ = numbersSeen_ > 0 ? firstNumber_ : packet.frame;
+            newestNumber_ = packet.frame;
+            ++numbersSeen_;
         }
         keysSincePicture_ += packet.key ? 1 : 0;
         building_ = Times{.number = packet.frame,
@@ -280,6 +283,14 @@ void GuestVideo::finish(VideoCodec codec, Picture picture, std::uint32_t number)
             codec_ = nameOf(codec);
         }
         last_ = frame;
+        overdue_ += frame.decodedUs > frame.sentUs + playout_.delayUs() ? 1 : 0;
+        if (lastSentUs_ > 0) {
+            apart_.push_back((times.sentUs - lastSentUs_) / microsPerMilli);
+            if (apart_.size() > framesKept) {
+                apart_.pop_front();
+            }
+        }
+        lastSentUs_ = times.sentUs;
         playout_.decoded(frame.sentUs, frame.decodedUs);
         fresh_.push_back(std::move(frame));
         while (fresh_.size() > framesHeldMost) {
@@ -291,6 +302,19 @@ void GuestVideo::finish(VideoCodec codec, Picture picture, std::uint32_t number)
         }
     }
     decodedOne_.notify_all();
+    if (came_) {
+        came_();
+    }
+}
+
+std::optional<std::uint64_t> GuestVideo::dueUs(std::uint64_t nowUs, std::uint64_t refreshUs) {
+    const std::lock_guard lock{mutex_};
+    const std::uint64_t delayUs = playout_.refresh(nowUs, refreshUs);
+    if (fresh_.empty()) {
+        return std::nullopt;
+    }
+    // A delay longer than the frames held would let every frame go unshown.
+    return fresh_.size() >= framesHeldMost ? nowUs : fresh_.front().sentUs + delayUs;
 }
 
 std::optional<GuestVideo::Frame> GuestVideo::takeFrame(std::uint64_t nowUs) {
@@ -299,12 +323,12 @@ std::optional<GuestVideo::Frame> GuestVideo::takeFrame(std::uint64_t nowUs) {
         repeats_ += decoded_ > 0 ? 1 : 0;
         return std::nullopt;
     }
-    const std::uint64_t delayUs = playout_.refresh(nowUs);
+    const std::uint64_t delayUs = playout_.delayUs();
     const auto due = std::ranges::find_if(fresh_, [nowUs, delayUs](const Frame& frame) {
         return frame.sentUs + delayUs > nowUs;
     });
     if (due == fresh_.begin()) {
-        // A delay longer than the frames held would let every frame go unshown.
+        // As in `dueUs`.
         if (fresh_.size() >= framesHeldMost) {
             return handOver(0, static_cast<double>(nowUs));
         }
@@ -332,6 +356,7 @@ void GuestVideo::letGo(double atUs) {
     lucent::debug("videotrace", "frame {} decoded {} let go untaken at {:.0f}", frame.number,
                   frame.decodedUs, atUs);
     fresh_.pop_front();
+    ++overtaken_;
 }
 
 void GuestVideo::passed(std::uint64_t beganUs, std::uint64_t acquiredUs,
@@ -402,16 +427,26 @@ std::string GuestVideo::summary() const {
                     "presents={} repeats={} scale={:.2f} fps={}",
                     codec_, switches_, decoded_, dropped_, late_, presented_, drawn_, passes_,
                     repeats_, scaleFit_.load(), framesPerSecondFit_.load());
-    const auto stage = [this, &out](const char* name, double Stages::* field) {
+    const std::size_t numbered =
+        numbersSeen_ > 0 ? newestNumber_ - firstNumber_ + std::size_t{1} : 0;
+    out += std::format(" missing={} overtaken={} overdue={}", numbered - numbersSeen_, overtaken_,
+                       overdue_);
+    const auto percentiles = [&out](const char* name, std::vector<double> values) {
+        std::ranges::sort(values);
+        out += std::format(" {}={:.2f}/{:.2f}", name, clock::percentile(values, 0.5),
+                           clock::percentile(values, 0.95));
+    };
+    const auto stage = [this, &percentiles](const char* name, double Stages::* field) {
         std::vector<double> values;
         values.reserve(shown_.size());
         for (const Stages& stages : shown_) {
             values.push_back(stages.*field);
         }
-        std::ranges::sort(values);
-        out += std::format(" {}={:.2f}/{:.2f}", name, clock::percentile(values, 0.5),
-                           clock::percentile(values, 0.95));
+        percentiles(name, std::move(values));
     };
+    if (!apart_.empty()) {
+        percentiles("apart", {apart_.begin(), apart_.end()});
+    }
     if (!shown_.empty()) {
         stage("encode", &Stages::encode);
         stage("send", &Stages::send);

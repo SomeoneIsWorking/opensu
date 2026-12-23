@@ -35,6 +35,10 @@ class RemotePicture {
 
     /// The picture for the shell to draw; nothing before the first or after `clear`.
     [[nodiscard]] std::optional<gpu2d::TextureView> view() const;
+    /// Counts the pictures shown, so a frame drawn from another one differs.
+    [[nodiscard]] std::uint64_t revision() const noexcept {
+        return revision_;
+    }
     /// Enlarges the picture as `settings` say, a guest's; `runnerNearest`, the host's word on a
     /// game its built-in runner plays, keeps that runner's own filter.
     void scaleAs(const settings::ScalingSettings& settings, std::optional<bool> runnerNearest);
@@ -65,6 +69,7 @@ class RemotePicture {
     int width_{0};
     int height_{0};
     std::uint32_t number_{0};
+    std::uint64_t revision_{0};
     bool fresh_{false};
 };
 

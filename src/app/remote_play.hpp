@@ -148,6 +148,9 @@ class RemotePlay {
         std::function<bool(std::shared_ptr<gamepad::VirtualPad>)> takeSeat;
         /// The game `id` runs here with `profiles` in its seats; an empty id, none runs.
         std::function<void(std::string id, std::vector<std::string> profiles)> seats;
+        /// A picture of the host's game came or was planned, for the loop to ask `pictureDue`
+        /// again; any thread.
+        std::function<void()> pictureCame;
         /// The frame generation and the stream rate (0 for the game's own) set for a remote game.
         std::function<settings::FrameGenSettings(const library::Game&)> frameGen;
         std::function<std::uint8_t(const library::Game&)> streamRate;
@@ -328,6 +331,10 @@ class RemotePlay {
     /// A test run's slow link: takes at most `bitsPerSecond` from the host from now on, 0 for
     /// all. Main loop only.
     void capLink(std::uint64_t bitsPerSecond);
+    /// When `takePicture` has a new picture, on a display refreshing every `refreshNs`: `nowUs` or
+    /// earlier for now, nothing until `Hooks::pictureCame`. Asked each pass. Main loop only.
+    [[nodiscard]] std::optional<std::uint64_t> pictureDue(std::uint64_t nowUs,
+                                                          std::uint64_t refreshNs);
     /// The picture the present at `nowUs` shows, on a display refreshing every `refreshNs`: the
     /// newest from the host not taken yet, or with frame generation the one its pacer picks;
     /// nothing keeps the one shown. While `generating`, `nowUs` is the present's vblank
@@ -339,6 +346,9 @@ class RemotePlay {
     [[nodiscard]] bool generating() const noexcept {
         return frameGen_ != nullptr;
     }
+    /// Whether the host's pictures come about as often as a display refreshing every `refresh`
+    /// shows them. Main loop only.
+    [[nodiscard]] bool fillsRefresh(std::chrono::nanoseconds refresh) const;
     /// The loop submitted the frame showing the host's frame `number` at `submittedUs`; `drawn`
     /// says whether the window had a surface for it. Main loop only.
     void presented(std::uint32_t number, std::uint64_t submittedUs, bool drawn);

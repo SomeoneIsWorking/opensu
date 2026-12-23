@@ -17,6 +17,8 @@ namespace {
 constexpr std::uint32_t bytesPerPixel = 4;
 /// The images an exported output may have at once: one being written, the rest still read.
 constexpr std::size_t imagesPerOutput = 3;
+/// A target past this share of the display's rate has a picture for about every refresh.
+constexpr double everyRefreshShare = 0.9;
 
 /// The pacer's settings for a game's frame generation.
 framegen::PacingSettings_t pacingOf(const settings::FrameGenSettings& settings) {
@@ -226,6 +228,7 @@ std::uint64_t PacedFrames::pace(std::uint64_t index, std::chrono::steady_clock::
         slot.busy = added->ulSeqNo;
         lastAdded_ = index;
     }
+    targetFps_ = plan.flTargetFps;
     if (!state_ || *state_ != plan.eState) {
         lucent::info("framegen", "pacing {} at real frame {}: base {:.2f} fps, target {:.2f} fps",
                      framegen::PacingStateName(plan.eState), realIn_, plan.flBaseFps,
@@ -283,6 +286,19 @@ std::string PacedFrames::summary() const {
     return std::format("framegen real={} shown={} generated={} dropped={} state={} ready-need={}us",
                        realIn_, shown_, shownGenerated_, dropped(),
                        state_ ? framegen::PacingStateName(*state_) : "none", needNs_ / 1000);
+}
+
+std::optional<std::uint64_t> PacedFrames::dueNs(std::uint64_t refreshNs) const {
+    if (width_ == 0) {
+        return std::nullopt;
+    }
+    const framegen::PacedOutput_t* next = pacer_.PeekNext();
+    if (state_ != framegen::PacingState::Generating) {
+        return next != nullptr ? std::optional{next->ulDesiredPresentNs} : std::nullopt;
+    }
+    constexpr double second = 1e9;
+    const bool gaps = targetFps_ * static_cast<double>(refreshNs) < everyRefreshShare * second;
+    return gaps && next != nullptr ? next->ulDesiredPresentNs : 0;
 }
 
 std::optional<Shown> PacedFrames::vblank(std::uint64_t nowNs, std::uint64_t refreshNs) {

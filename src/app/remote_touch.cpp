@@ -110,6 +110,7 @@ std::optional<gpu2d::TextureView> RemoteTouch::view() {
     if (image.changed || !texture_) {
         texture_.emplace(*device_, image.rgba, static_cast<int>(image.width),
                          static_cast<int>(image.height), gpu2d::Filter::Nearest);
+        ++revision_;
     }
     return texture_->view();
 }

@@ -11,7 +11,7 @@ void PlayoutDelay::decoded(std::uint64_t sentUs, std::uint64_t decodedUs) {
         Sample{.decodedUs = decodedUs, .lateUs = decodedUs - std::min(sentUs, decodedUs)});
 }
 
-std::uint64_t PlayoutDelay::refresh(std::uint64_t nowUs) {
+std::uint64_t PlayoutDelay::refresh(std::uint64_t nowUs, std::uint64_t refreshUs) {
     while (!samples_.empty() && samples_.front().decodedUs + playoutWindowUs < nowUs) {
         samples_.pop_front();
     }
@@ -27,9 +27,10 @@ std::uint64_t PlayoutDelay::refresh(std::uint64_t nowUs) {
         std::ranges::nth_element(late, late.begin() + static_cast<std::ptrdiff_t>(at));
         wanted = std::min(late[at], playoutMostUs);
     }
-    delayUs_ = wanted >= delayUs_
-                   ? wanted
-                   : std::max(wanted, delayUs_ - std::min(delayUs_, playoutShrinkUs));
+    const std::uint64_t since = std::min(nowUs - std::min(movedUs_, nowUs), refreshUs);
+    const std::uint64_t step = refreshUs > 0 ? playoutShrinkUs * since / refreshUs : 0;
+    movedUs_ = nowUs;
+    delayUs_ = wanted >= delayUs_ ? wanted : std::max(wanted, delayUs_ - std::min(delayUs_, step));
     return delayUs_;
 }
 

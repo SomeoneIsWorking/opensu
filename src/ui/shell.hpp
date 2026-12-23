@@ -143,7 +143,10 @@ class Shell {
     }
     /// What the next `draw` would draw, as of the last `tick`: two frames that print alike draw
     /// alike, so the frame loop leaves a frame that prints as the last one undrawn.
-    [[nodiscard]] std::uint64_t framePrint() const;
+    [[nodiscard]] std::uint64_t framePrint(std::uint64_t chrome) const;
+    /// The part of `framePrint` that is not the game's picture and what lies over it, so that a new
+    /// picture alone prints the rest no second time.
+    [[nodiscard]] std::uint64_t chromePrint() const;
     /// Shows the volume display with `level`.
     void showVolume(const VolumeLevel& level) {
         volumeOsd_.show(level, now_);
@@ -331,10 +334,11 @@ class Shell {
         pictureInFront_ = inFront;
     }
     /// The picture of a game another openSU runs, shown whole under the in-game overlay in
-    /// place of the ground; nothing for none. Its owner keeps it alive until the frame is
-    /// submitted.
-    void setPicture(std::optional<gpu2d::TextureView> picture) noexcept {
+    /// place of the ground; nothing for none. `revision` is another number whenever the texture's
+    /// contents are. Its owner keeps it alive until the frame is submitted.
+    void setPicture(std::optional<gpu2d::TextureView> picture, std::uint64_t revision) noexcept {
         picture_ = picture;
+        pictureRevision_ = revision;
     }
 
     /// The picture's shape, width over height, 0 for its own, and how it is enlarged.
@@ -347,10 +351,12 @@ class Shell {
         pictureBand_ = band;
     }
 
-    /// An on-screen pad the size of the target, over the picture; nothing for none. Its owner keeps
-    /// it alive until the frame is submitted.
-    void setPictureControls(std::optional<gpu2d::TextureView> controls) noexcept {
+    /// An on-screen pad the size of the target, over the picture; nothing for none. `revision` as
+    /// `setPicture`'s. Its owner keeps it alive until the frame is submitted.
+    void setPictureControls(std::optional<gpu2d::TextureView> controls,
+                            std::uint64_t revision) noexcept {
         pictureControls_ = controls;
+        controlsRevision_ = revision;
     }
 
     /// Where the pad points over the picture, across and down it from 0 to 1, drawn as an arrow
@@ -502,6 +508,9 @@ class Shell {
     ChordHintPainter chordHintPainter_{prompts_, text_};
     UnlockNoticePainter unlockPainter_{unlockImages_, text_};
     StreamMeterPainter streamMeterPainter_{text_};
+    /// What the game's picture and what lies over it are drawn from.
+    void printPicture(gpu2d::Fingerprint& out) const;
+
     std::optional<StreamMeterLine> streamMeter_;
     /// The frame up to the dock, which the dock's glass blurs.
     std::optional<gpu2d::RenderTarget> scene_;
@@ -515,10 +524,12 @@ class Shell {
     bool gameBelow_{true};
     bool pictureInFront_{false};
     std::optional<gpu2d::TextureView> picture_;
+    std::uint64_t pictureRevision_{0};
     int pictureBand_{0};
     float pictureShape_{0.0F};
     PictureScaling pictureScaling_;
     std::optional<gpu2d::TextureView> pictureControls_;
+    std::uint64_t controlsRevision_{0};
     std::optional<Point> picturePointer_;
 };
 

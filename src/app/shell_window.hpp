@@ -277,6 +277,16 @@ class ShellWindow {
     /// says so; now elsewhere. The presents are watched from the first call on.
     [[nodiscard]] std::chrono::steady_clock::time_point
     nextVblank(std::chrono::nanoseconds refresh);
+    /// When to draw a picture due at `due` (`display::VblankClock::drawAt`), watching the presents
+    /// as `nextVblank` does; `due` itself where no vblanks are seen.
+    [[nodiscard]] std::chrono::steady_clock::time_point
+    drawAt(std::chrono::steady_clock::time_point due, std::chrono::nanoseconds refresh);
+    /// The vblank a generated picture planned for `planned` shows from
+    /// (`display::VblankClock::nearest`); `planned` itself where no vblanks are seen.
+    [[nodiscard]] std::chrono::steady_clock::time_point
+    vblankNear(std::chrono::steady_clock::time_point planned, std::chrono::nanoseconds refresh);
+    /// Whether `nextVblank` goes by vblanks the display showed, not by the clock.
+    [[nodiscard]] bool seesVblanks() const;
     /// Stops watching the presents.
     void leaveVblanks();
     /// Draws one frame the window's size into an offscreen target and reads it back
@@ -291,6 +301,8 @@ class ShellWindow {
         std::string text;
     };
 
+    /// Has the presents watched and the vblanks follow them; false where the display does not pace.
+    bool followVblanks(std::chrono::nanoseconds refresh);
     /// Posts the next step of the oldest stroke: its keys down and its text, or its keys up.
     void postStroke();
     void postKey(SDL_Scancode key, bool down);

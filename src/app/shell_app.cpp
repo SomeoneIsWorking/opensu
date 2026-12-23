@@ -3067,14 +3067,14 @@ void ShellApp::followPadMouse() {
     padMouse_.follow(controls, pads, picture, std::chrono::steady_clock::now());
 }
 
-std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
+bool ShellApp::followStagePicture() {
     if (!stageInFront()) {
         hostedPicture_.reset();
         stagePictureRefused_ = false;
-        return std::nullopt;
+        return false;
     }
     if (stagePictureRefused_) {
-        return std::nullopt;
+        return false;
     }
     try {
         if (!hostedPicture_) {
@@ -3084,14 +3084,17 @@ std::optional<gpu2d::TextureView> ShellApp::stagePicture() {
             if (!stageCapture_) {
                 throw std::runtime_error{"the shell runs outside Gamescope"};
             }
-            hostedPicture_ = std::make_unique<HostedPicture>(window_->device(), *stageCapture_);
+            hostedPicture_ =
+                std::make_unique<HostedPicture>(window_->device(), *stageCapture_, [this] {
+                    rest_.pictureCame();
+                });
         }
-        return hostedPicture_->view();
+        return true;
     } catch (const std::runtime_error& refused) {
         lucent::error("stage", "cannot show the stage's picture: {}", refused.what());
         hostedPicture_.reset();
         stagePictureRefused_ = true;
-        return std::nullopt;
+        return false;
     }
 }
 
@@ -3103,52 +3106,47 @@ display::Placed ShellApp::remotePlacement() const {
 }
 
 std::chrono::steady_clock::time_point ShellApp::pictureVblank(std::chrono::nanoseconds refresh) {
-    if (remotePlay_.generating()) {
-        return window_->nextVblank(refresh);
+    if (!remotePlay_.generating()) {
+        return std::chrono::steady_clock::now();
     }
-    window_->leaveVblanks();
-    return std::chrono::steady_clock::now();
+    const std::chrono::steady_clock::time_point next = window_->nextVblank(refresh);
+    // The pass woke for this vblank; the clock's own guess may still be the one before. The plan's
+    // time is moved onto the vblanks as seen now, or the next plan would keep its error.
+    if (!pictureDue_ || !pictureIsDue()) {
+        return next;
+    }
+    return std::max(next, window_->vblankNear(*pictureDue_, refresh));
 }
 
-void ShellApp::showGamePicture() {
+void ShellApp::followGamePicture() {
     const std::chrono::nanoseconds refresh = presentInterval();
     window_->presentEvery(refresh);
     if (!remotePlay_.streaming()) {
-        window_->leaveVblanks();
         remotePicture_->clear();
         remoteScaled_ = false;
         // The library covers the game, so its frames are not imported while it is up.
         if (shell_.libraryOverGame()) {
+            window_->leaveVblanks();
             return;
         }
-        if (const std::optional<gpu2d::TextureView> stage = stagePicture()) {
-            shell_.setPicture(stage);
-            shell_.setPictureBand(0);
-            shell_.setPictureControls(std::nullopt);
-            shell_.setStreamMeter(std::nullopt);
+        shell_.setPictureBand(0);
+        shell_.setPictureControls(std::nullopt, 0);
+        shell_.setStreamMeter(std::nullopt);
+        if (followStagePicture()) {
+            shell_.setPicture(hostedPicture_->view(), hostedPicture_->revision());
             return;
         }
+        window_->leaveVblanks();
         const GameOverlay* overlay = gameScreen_.overlay();
         gameBackdrop_->follow(overlay != nullptr && !overlay->seesGame() &&
                                   gameScreen_.mode() == display::OverlayMode::Interactive,
                               retro_);
-        shell_.setPicture(gameBackdrop_->view());
-        shell_.setPictureBand(0);
-        shell_.setPictureControls(std::nullopt);
-        shell_.setStreamMeter(std::nullopt);
+        shell_.setPicture(gameBackdrop_->view(), 0);
         return;
     }
     const gpu2d::PixelSize window = window_->size();
     remotePlay_.showsIn(window.width, window.height);
-    const std::chrono::steady_clock::time_point vblank = pictureVblank(refresh);
-    if (std::optional<stream::GuestVideo::Frame> frame = remotePlay_.takePicture(
-            stream::wire::microsOf(vblank), static_cast<std::uint64_t>(refresh.count()))) {
-        if (!remotePicture_->show(*frame)) {
-            remotePlay_.readPicturesBack();
-        }
-    }
     remotePicture_->shapeAs(remotePlay_.shape());
-    shell_.setPicture(remotePicture_->view());
     if (!remoteScaled_) {
         remotePicture_->scaleAs(settings::resolveScaling(gameSettings_.layers(),
                                                          library::layerKeysOf(remotePlay_.game()),
@@ -3156,12 +3154,69 @@ void ShellApp::showGamePicture() {
                                 remotePlay_.nearest());
         remoteScaled_ = true;
     }
+    shell_.setPicture(remotePicture_->view(), remotePicture_->revision());
     shell_.setPictureShape(remotePlay_.shape(), remotePicture_->scaling());
     shell_.setPictureBand(remoteTouch_->band());
-    shell_.setPictureControls(remoteTouch_->view());
+    const std::optional<gpu2d::TextureView> controls = remoteTouch_->view();
+    shell_.setPictureControls(controls, remoteTouch_->revision());
     shell_.setStreamMeter(preferences_.values().streamMeter
                               ? remotePlay_.reading()
                               : std::optional<stream::StreamReading>{});
+}
+
+void ShellApp::followPictureDue() {
+    const std::chrono::nanoseconds refresh = presentInterval();
+    pictureDue_.reset();
+    if (!remotePlay_.streaming()) {
+        if (hostedPicture_ && !shell_.libraryOverGame()) {
+            if (const std::optional<std::chrono::steady_clock::time_point> came =
+                    hostedPicture_->cameAt()) {
+                pictureDue_ = window_->drawAt(*came, refresh);
+            }
+        }
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (const std::optional<std::uint64_t> due = remotePlay_.pictureDue(
+            stream::wire::microsOf(now), static_cast<std::uint64_t>(refresh.count()))) {
+        const std::chrono::steady_clock::time_point at{std::chrono::microseconds{*due}};
+        pictureDue_ = remotePlay_.generating() ? at : window_->drawAt(at, refresh);
+    }
+    // Without the display's vblanks a generated frame's time is only near one, and a stream at the
+    // display's own rate would beat against it, so each pass draws.
+    if (!window_->seesVblanks() &&
+        (remotePlay_.generating() || remotePlay_.fillsRefresh(refresh))) {
+        pictureDue_ = now;
+    }
+}
+
+bool ShellApp::pictureIsDue() const {
+    return pictureDue_ && *pictureDue_ <= std::chrono::steady_clock::now();
+}
+
+bool ShellApp::takeGamePicture() {
+    if (!remotePlay_.streaming()) {
+        if (!hostedPicture_ || shell_.libraryOverGame()) {
+            return false;
+        }
+        const std::uint64_t before = hostedPicture_->revision();
+        hostedPicture_->take();
+        shell_.setPicture(hostedPicture_->view(), hostedPicture_->revision());
+        return hostedPicture_->revision() != before;
+    }
+    const std::chrono::nanoseconds refresh = presentInterval();
+    const std::optional<stream::GuestVideo::Frame> frame =
+        remotePlay_.takePicture(stream::wire::microsOf(pictureVblank(refresh)),
+                                static_cast<std::uint64_t>(refresh.count()));
+    if (!frame) {
+        return false;
+    }
+    const bool shows = remotePicture_->show(*frame);
+    if (!shows) {
+        remotePlay_.readPicturesBack();
+    }
+    shell_.setPicture(remotePicture_->view(), remotePicture_->revision());
+    return shows;
 }
 
 /// Applies what the launch thread and the control channel asked for. Everything
@@ -3490,14 +3545,18 @@ int ShellApp::run() {
         publishSnapshot();
         // An unmapped window draws nothing, and its artwork still streams in.
         shell_.loadArtwork();
-        const std::uint64_t print = shell_.framePrint();
+        followGamePicture();
+        followPictureDue();
+        const std::uint64_t chrome = shell_.chromePrint();
+        std::uint64_t print = shell_.framePrint(chrome);
+        const bool shellChanged = rest_.changed(print);
         // Gamescope shows nothing while the screen is off, and a window waiting for it would not
         // hear the touch that wakes it.
         const bool draws = !screenOff_.off() &&
                            (rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
                                             std::chrono::system_clock::now().time_since_epoch())
                                             .count(),
-                                        print) ||
+                                        print, pictureIsDue()) ||
                             openingSplash_ || bridge_.frameWanted() || bridge_.recordWanted());
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
@@ -3507,12 +3566,14 @@ int ShellApp::run() {
         }
         const auto undrawn = std::chrono::steady_clock::now();
         const ShellWindow::Presented presented =
-            draws ? window_->present(
-                        [this, &pictured](ui::Canvas& canvas, const gpu2d::Surface& target) {
-                            showGamePicture();
-                            pictured = true;
-                            drawShell(canvas, target);
-                        })
+            draws ? window_->present([this, &pictured, &print,
+                                      chrome](ui::Canvas& canvas, const gpu2d::Surface& target) {
+                if (takeGamePicture()) {
+                    print = shell_.framePrint(chrome);
+                }
+                pictured = true;
+                drawShell(canvas, target);
+            })
                   : ShellWindow::Presented{
                         .began = undrawn, .acquired = undrawn, .submitted = undrawn};
         if (loopCost_) {
@@ -3537,8 +3598,9 @@ int ShellApp::run() {
         }
         // Nothing was drawn: the picture is taken for the next pass, which reports it. A stage's
         // frames nobody can see go back to Gamescope instead.
-        if (!pictured && (!screenOff_.off() || remotePlay_.streaming())) {
-            showGamePicture();
+        if (!pictured && pictureIsDue() &&
+            (draws || (screenOff_.off() && remotePlay_.streaming()))) {
+            takeGamePicture();
         }
         machine_.service(std::chrono::steady_clock::now());
         if (loopCost_) {
@@ -3546,10 +3608,14 @@ int ShellApp::run() {
         }
         if (resting) {
             rest_.sleep(&ShellWindow::pending);
-        } else if (!presented.drawn) {
-            // No present waited for the display, so the pass waits itself.
-            const std::chrono::nanoseconds frame = window_->frameInterval();
-            rest_.sleep(&ShellWindow::pending, frame, frame);
+        } else if (!presented.drawn || (pictured && !shellChanged)) {
+            // One due that could not be drawn is no reason to hurry.
+            const bool hurries = presented.drawn || (!draws && !screenOff_.off());
+            rest_.sleep(&ShellWindow::pending, presented.began + window_->frameInterval(),
+                        [this, hurries] {
+                            followPictureDue();
+                            return hurries ? pictureDue_ : std::nullopt;
+                        });
         }
     }
 

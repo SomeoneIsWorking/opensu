@@ -28,10 +28,10 @@ Told by the user on 2026-12-23, seen on their MacBook. Which build and stream se
 - PyroWave, where a Mac build has it, needs a much higher bit rate, so the Wi-Fi radio works harder. Whether the
   user's sessions ran on it is not known.
 
-- openSU draws more often than pictures come. While a stream's picture is up `ui::Shell::framePrint` takes in the
-  clock, so no frame counts as a repeat and `ShellApp`'s loop presents at every refresh: twice per picture of a
-  60-a-second stream on a 120 Hz screen, four times for a 30-a-second one. The user's Mac was a 60 Hz MacBook Air in
-  November (docs/design/lan.md), where a 60-a-second stream is drawn once a picture. Not changed.
+- openSU drew more often than pictures came: `ui::Shell::framePrint` took in the clock while a stream's picture was up,
+  so `ShellApp`'s loop presented at every refresh, twice per picture of a 60-a-second stream on a 120 Hz screen and
+  four times for a 30-a-second one. Changed, below. The user's Mac was a 60 Hz MacBook Air in November
+  (docs/design/lan.md), where a 60-a-second stream is drawn once a picture either way.
 - The Mac app was built with vcpkg's own SDL, not openSU's fork, so it could import no picture whatever the decoder
   gave.
 
@@ -44,6 +44,68 @@ Told by the user on 2026-12-23, seen on their MacBook. Which build and stream se
   (`packaging/macos/ports/sdl3`).
 - Checked on Linux: the shared path with VA-API (`decoded_picture_test`), and the Mac source's syntax against
   hand-written declarations of Apple's functions. Neither compiled nor run with Apple's SDK.
+
+## A picture is drawn once, when it is due (2026-12-23)
+
+- `ShellApp` draws when the shell itself changed or a picture is due (`followPictureDue`, `LoopRest::draws`), and sleeps
+  until the next is or a refresh has passed; the thread that decoded, generated or captured one tells it
+  (`LoopRest::pictureCame`). The print takes in the picture's and the touch controls' revisions, not the clock.
+- A picture due less than 4 ms before a vblank (at most 0.4 of a refresh) is drawn at that vblank for the next
+  (`display::VblankClock::drawAt`), so pictures near the edge do not take turns making it and missing it.
+- Drawn at every refresh as before: generated frames near the display's rate, any generated frames where the driver
+  tells no vblanks, and there a stream at 0.9 of the display's rate or more.
+- The picture of a game on openSU's own stage goes the same way.
+
+Measured on Fedora, the guest shown in a headless Gamescope at 120 Hz, the hidden host on the same PC, vkcube as
+1280x720 HEVC, a minute each; other work on the PC moved every figure from run to run:
+
+| Stream | Build | Draws a second | Pictures a second | Decoded to on screen, p50 | Steps off the even one |
+| --- | --- | --- | --- | --- | --- |
+| 60 | before, 3 whole runs | 119 to 120 | 59 to 60 | 19 to 25 ms | 5, 14 and 38% |
+| 60 | after, 3 runs | 59 to 60 | 59 to 60 | 9 to 14 ms | 1, 8 and 26% |
+| 30 | before, 3 runs | 120 | 30 | 20 to 25 ms | 3, 11 and 23% |
+| 30 | after, 4 runs | 29 to 31 | 28 to 30 | 11 to 13 ms | 4, 9, 12 and 17% |
+
+The pictures short of 30 were lost while the trace these runs write waited for the busy disk. At 60 Hz a 60-a-second
+stream stays at 60 draws and as even as before. What goes is the graphics work of every second or fourth draw; the loop
+still passes once a refresh for the pads.
+
+Generated frames, 2026-12-24: old and new guests in turn on one host build, a minute each, nothing else heavy on the PC,
+the host's sends within 4 ms of even, but for 7% of them in the last old run of the second table:
+
+| 30 to 60 on 120 Hz | Draws a second | Shown a second | In-betweens within 0.02 of t 0.5 | Steps off the even one | Decoded to on screen, p50 |
+| --- | --- | --- | --- | --- | --- |
+| pair 1, old / new | 120 / 61 | 60 / 60 | 99 / 97% | 0.3 / 0.4% | 43 / 34 ms |
+| pair 2, old / new | 120 / 61 | 60 / 60 | 96 / 96% | 0.8 / 0.8% | 42 / 34 ms |
+| pair 3, old / new | 120 / 61 | 60 / 60 | 95 / 97% | 0.9 / 0.7% | 38 / 30 ms |
+| pair 4, old / new | 120 / 61 | 60 / 60 | 90 / 96% | 1.3 / 0.9% | 46 / 31 ms |
+
+| 60 to 120 on 120 Hz | Draws a second | Shown a second | In-betweens within 0.02 of t 0.5 | Steps off the even one | Decoded to on screen, p50 |
+| --- | --- | --- | --- | --- | --- |
+| pair 1, old / new | 120 / 120 | 120 / 120 | 100 / 100% | 0.2 / 0.0% | 41 / 35 ms |
+| pair 2, old / new | 118 / 120 | 114 / 120 | 76 / 100% | 3.6 / 0.0% | 37 / 34 ms |
+
+The share near t 0.5 follows the host's sends, not the build: in runs on the loaded PC it was 45% (old) and 7% (new)
+where 26 and 41% of the sends were over 4 ms off, and 88 to 91% on both where under 5% were. A send that far off moves
+the pacer's in-betweens to a quarter and three quarters until the next one.
+One defect did come with the change and is fixed: `ShellApp::takeGamePicture` gave the pacer the planned time where that
+was later than the display's vblank, so a plan's error was kept (0.7 and 2.2 ms for seconds on end); the plan is now
+moved onto the vblanks as last seen (`display::VblankClock::nearest`).
+The loop's own instructions, user code only: the same a pass at 120 Hz within 1%, and 13% more a pass at 60 Hz (1.11
+against 0.98 million). A new picture alone no longer prints the rest of the shell again (`ui::Shell::chromePrint`),
+which saved about 1%; the other 0.13 million a pass, 8 million a second, are outside the draw and not traced.
+Not measured: watts, a Mac, a phone or tablet, a real display.
+
+## Fewer pictures on the Mac with the shared picture (open)
+
+A Mac measured on 2026-12-23 (hidden window, 1920x1200 HEVC from Fedora, four runs) drew about 10% fewer pictures with
+the shared picture than with the copy: decoded 1420 and 1418 against 1367 and 1330, drawn 1370 and 1291 against 1244 and
+1150. By reading, nothing in the new path holds a picture back. The loop made as many passes in all four (drawn and
+repeats add up to 1455 to 1476), so nothing slowed it. The decoded count follows the host's captures, with nothing
+dropped. The rest, decoded and not drawn, is let go in `GuestVideo::takeFrame`: a pass that finds two pictures due
+shows the newer. A hidden window passes on a timer of its own (`ShellWindow::pace`), so uneven sends, or a stream in step
+with the edge of a pass, make a repeat and an overtaken picture by turns. Which it was needs a run: the stream's line in
+`/state` now counts `missing`, `overtaken`, `overdue` and `apart` (docs/design/lan.md).
 
 ## Next
 

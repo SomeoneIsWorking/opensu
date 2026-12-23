@@ -5,6 +5,7 @@
 // the controls are a texture the shell draws over the picture, uploaded when they change.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -62,6 +63,10 @@ class RemoteTouch {
     /// The controls to draw; nothing while they are not shown. Throws gpu2d::GpuError when it
     /// cannot reach the device.
     [[nodiscard]] std::optional<gpu2d::TextureView> view();
+    /// Counts the changes of what `view` gives.
+    [[nodiscard]] std::uint64_t revision() const noexcept {
+        return revision_;
+    }
 
   private:
     /// The events taking the held buttons from `held_` to what the layer holds now, which for the
@@ -82,6 +87,7 @@ class RemoteTouch {
     int percent_{settings::touchSizeDefault};
     std::vector<gamepad::Button> held_;
     std::optional<gpu2d::Texture> texture_;
+    std::uint64_t revision_{0};
     bool shown_{false};
 };
 

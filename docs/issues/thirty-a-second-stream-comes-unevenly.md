@@ -15,3 +15,6 @@ and 50 ms apart by turns, and the in-betweens were spread over t 0.1 to 0.9 to m
 projects in both.
 
 Not traced: whether the host's choice of every second capture, the capture's own times or the busy PC makes it.
+
+Seen again 2026-12-23 in a minute at 30 a second (issue 500's runs): the sends came 16, 33 and 50 ms apart in spells
+while other work loaded the PC, and 32 to 34 ms apart otherwise. Whether the load is the cause is not traced.

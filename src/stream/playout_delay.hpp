@@ -24,8 +24,9 @@ class PlayoutDelay {
   public:
     /// A frame sent at `sentUs` was decoded at `decodedUs`.
     void decoded(std::uint64_t sentUs, std::uint64_t decodedUs);
-    /// The delay for this refresh at `nowUs`, which moves it toward what the window wants.
-    [[nodiscard]] std::uint64_t refresh(std::uint64_t nowUs);
+    /// The delay at `nowUs`, which moves it toward what the window wants, by at most a step for
+    /// each `refreshUs` (a display's refresh) since the last call and one step a call.
+    std::uint64_t refresh(std::uint64_t nowUs, std::uint64_t refreshUs);
     /// The delay the last refresh gave.
     [[nodiscard]] std::uint64_t delayUs() const noexcept {
         return delayUs_;
@@ -38,6 +39,7 @@ class PlayoutDelay {
     };
     std::deque<Sample> samples_;
     std::uint64_t delayUs_{0};
+    std::uint64_t movedUs_{0};
 };
 
 } // namespace opensu::stream

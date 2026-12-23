@@ -498,11 +498,18 @@ class ShellApp final {
     /// here, else now.
     [[nodiscard]] std::chrono::steady_clock::time_point
     pictureVblank(std::chrono::nanoseconds refresh);
-    /// Shows the newest picture of a remote game and hands it to the shell to draw.
-    void showGamePicture();
-    /// The stage's picture while it has the screen (`stageInFront`); nothing without a stage,
+    /// Hands the shell the game's picture as it stands, a remote game's or the stage's, with all
+    /// that lies over it.
+    void followGamePicture();
+    /// Notes when the game's next picture is due (`pictureDue_`), after `followGamePicture`.
+    void followPictureDue();
+    /// Whether `pictureDue_` has come.
+    [[nodiscard]] bool pictureIsDue() const;
+    /// Shows the game's next picture, where one is due by now; whether one was.
+    bool takeGamePicture();
+    /// Opens the stage's picture while it has the screen (`stageInFront`); false without a stage,
     /// outside it, or where it cannot be shown (logged once a game).
-    [[nodiscard]] std::optional<gpu2d::TextureView> stagePicture();
+    bool followStagePicture();
     /// Whether the stage has the screen: a game runs there or Steam has the pads.
     [[nodiscard]] bool stageInFront() const;
     /// Whether the stage has the keyboard and mouse: its picture shows and no menu is up over a
@@ -1722,6 +1729,10 @@ class ShellApp final {
                     closeAsks_.playing(id, launches_.running() ? launches_.front().title : "");
                     lan_.playing(std::move(id), std::move(profiles));
                 },
+            .pictureCame =
+                [this] {
+                    rest_.pictureCame();
+                },
             .frameGen =
                 [this](const library::Game& game) {
                     return settings::resolveFrameGen(gameSettings_.layers(),
@@ -2930,6 +2941,8 @@ class ShellApp final {
                 }}};
     /// Whether the remote picture took the remote game's scaling, taken again after a change.
     bool remoteScaled_{false};
+    /// When the game's next picture can be taken; nothing until its maker wakes the loop.
+    std::optional<std::chrono::steady_clock::time_point> pictureDue_;
     /// The stage's picture could not be set up in this game.
     bool stagePictureRefused_{false};
     /// The keyboard and mouse could not reach the stage in this game.

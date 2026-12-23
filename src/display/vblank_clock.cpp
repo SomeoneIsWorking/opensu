@@ -18,6 +18,12 @@ constexpr double staleNs = 0.5e9;
 /// How far from the time asked, in refreshes, the vblank given may be before the lead changes.
 constexpr double mostAhead = 0.25;
 constexpr double mostBehind = 1.75;
+/// What a draw and the compositor need before a vblank, and how much more a picture must have once
+/// one was too near: in nanoseconds, and at most this share of a refresh.
+constexpr double drawNeedNs = 4e6;
+constexpr double drawNeedShare = 0.4;
+constexpr double nearBandNs = 2e6;
+constexpr double nearBandShare = 0.2;
 
 double nanosecondsOf(VblankClock::Time time) {
     return static_cast<double>(
@@ -93,6 +99,28 @@ VblankClock::Time VblankClock::vblankOf(std::uint64_t number, Time now, Nanoseco
     }
     given_ = std::max(given_, timeOf(due - (lead_ * refreshNs)));
     return given_;
+}
+
+VblankClock::Time VblankClock::drawAt(Time due, Nanoseconds refresh) {
+    const double dueNs = nanosecondsOf(due);
+    const auto refreshNs = static_cast<double>(refresh.count());
+    if (!seen_ || dueNs - seen_->atNs > staleNs) {
+        near_ = false;
+        return due;
+    }
+    const double vblank = seen_->atNs + (std::ceil((dueNs - seen_->atNs) / refreshNs) * refreshNs);
+    const double need = std::min(drawNeedNs, drawNeedShare * refreshNs) +
+                        (near_ ? std::min(nearBandNs, nearBandShare * refreshNs) : 0);
+    near_ = vblank - dueNs < need;
+    return near_ ? timeOf(vblank) : due;
+}
+
+VblankClock::Time VblankClock::nearest(Time planned, Nanoseconds refresh) const {
+    const double plannedNs = nanosecondsOf(planned);
+    if (!seen_ || plannedNs - seen_->atNs > staleNs) {
+        return planned;
+    }
+    return timeOf(plannedNs - offset(plannedNs, seen_->atNs, static_cast<double>(refresh.count())));
 }
 
 } // namespace opensu::display

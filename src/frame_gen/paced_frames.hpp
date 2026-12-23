@@ -74,6 +74,10 @@ class PacedFrames {
     /// The same for a picture in DMA-BUFs, read on the GPU; needs `GeneratorDevice::importsDmabuf`.
     std::uint64_t add(const Nv12Picture& picture, std::uint64_t readyNs, std::uint64_t arrivalNs,
                       std::uint64_t refreshNs);
+    /// When the pacer plans the next picture of a rate that leaves the display refreshes without
+    /// one; 0 where every refresh may have one or the plan is still to come. Nothing before the
+    /// next real frame while real ones show as they come.
+    [[nodiscard]] std::optional<std::uint64_t> dueNs(std::uint64_t refreshNs) const;
     /// What the present at `nowNs` shows; nothing keeps the one shown but an exported one's lease.
     [[nodiscard]] std::optional<Shown> vblank(std::uint64_t nowNs, std::uint64_t refreshNs);
 
@@ -158,6 +162,8 @@ class PacedFrames {
     std::uint64_t frames_{0};
     std::optional<std::uint64_t> lastAdded_;
     std::optional<framegen::PacingState> state_;
+    /// The rate the last plan aimed for; 0 while unknown.
+    double targetFps_{0.0};
     ReadyNeed need_;
     std::uint64_t needNs_{0};
     ReadyWatch watch_;

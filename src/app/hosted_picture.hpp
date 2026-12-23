@@ -7,9 +7,11 @@
 // drawn, from PipeWire handing it over to the draw.
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <mutex>
 #include <optional>
 
@@ -24,10 +26,11 @@ namespace opensu::app {
 
 class HostedPicture {
   public:
-    /// Draws `stage`'s frames, which outlives this, onto `device`, which samples DMA-BUFs. Throws
+    /// Draws `stage`'s frames, which outlives this, onto `device`, which samples DMA-BUFs; `came`
+    /// is called on the stage's thread as each frame comes. Throws
     /// std::runtime_error when the stage cannot be captured, gpu2d::GpuError when the device cannot
     /// draw it.
-    HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage);
+    HostedPicture(SDL_GPUDevice& device, stream::StageCapture& stage, std::function<void()> came);
     HostedPicture(const HostedPicture&) = delete;
     HostedPicture& operator=(const HostedPicture&) = delete;
     HostedPicture(HostedPicture&&) = delete;
@@ -35,10 +38,18 @@ class HostedPicture {
     /// Logs the run-end lines.
     ~HostedPicture();
 
-    /// Draws the newest frame when one came since, on the render thread; the picture to show,
-    /// nothing before the first. A frame the device cannot sample is that frame's failure: the
-    /// last picture stays and the next frame is tried, said once a run of them starts and ends.
-    [[nodiscard]] std::optional<gpu2d::TextureView> view();
+    /// When the oldest frame waiting for `take` came, if one does. Any thread.
+    [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> cameAt() const;
+    /// Draws the oldest frame waiting, if any, on the render thread. A frame the device cannot
+    /// sample is that frame's failure: the last picture stays and the next frame is tried, said
+    /// once a run of them starts and ends.
+    void take();
+    /// The picture to show, nothing before the first.
+    [[nodiscard]] std::optional<gpu2d::TextureView> view() const;
+    /// Counts the pictures shown.
+    [[nodiscard]] std::uint64_t revision() const noexcept {
+        return revision_;
+    }
 
     /// Frames held for the next presents beyond the one drawn: one covers two arriving between
     /// presents, and with the one drawn leaves Gamescope two of its four buffers.
@@ -49,16 +60,18 @@ class HostedPicture {
         gpu2d::ImportedYcbcr frame;
         /// When PipeWire handed it over.
         std::uint64_t capturedUs;
+        std::chrono::steady_clock::time_point cameAt;
     };
 
     gpu2d::ImportedPicture picture_;
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     /// Oldest first.
     std::deque<Pending> pending_;
     /// Frames come and frames given back undrawn since the last draw.
     std::uint64_t arrived_{0};
     std::uint64_t skipped_{0};
-    bool drawn_{false};
+    std::uint64_t revision_{0};
+    std::function<void()> came_;
     /// Frames in a row the device could not sample, the run under way.
     std::uint64_t failed_{0};
     lucent::perf::CountHistogram arrivals_;

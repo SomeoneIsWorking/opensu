@@ -93,8 +93,9 @@ device samples through gpu2d's DMA-BUF import (the SDL fork's), an RGBA single-p
 - The library's `CFramePacer` paces, unchanged. A real frame's ready time is its host capture time
   on the guest's clock (`GuestStream::timing`'s offset), so network jitter does not read as a rate
   change; its arrival time is when its decode finished, which places it on the output timeline.
-- The vblank grid is the shell window's presents: each loop pass asks the pacer for the output of
-  the present it is about to make. A hidden run's 60 Hz tick stands in for the vblank.
+- The vblank grid is the shell window's presents: each loop pass that draws asks the pacer for the
+  output of the present it is about to make. With the display's vblanks known and a target under 0.9
+  of its rate, a pass draws only when the pacer's next output is due (`PacedFrames::dueNs`). A hidden run's 60 Hz tick stands in for the vblank.
 - `ShellWindow` presents at the display's refresh, so a 90 or 120 Hz screen gets its rate.
 - Added latency, by the pacer's design: one real interval held back (33.3 ms at 30 fps, 16.7 ms at
   60), the largest recent arrival lag, the generator's ready need and up to a refresh, and the

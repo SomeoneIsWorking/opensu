@@ -1,6 +1,7 @@
 // vblank_clock — the vblank each of a window's presents is for, from when the display was seen
 // showing earlier ones: a pass of the loop that runs late, or a present still in the queue, then
-// moves no time. Frame generation paces its pictures by it (`frame_gen::PacedFrames::vblank`).
+// moves no time. Frame generation paces its pictures by it (`frame_gen::PacedFrames::vblank`), and
+// a stream's pictures are drawn clear of it (`drawAt`).
 #pragma once
 
 #include <chrono>
@@ -26,6 +27,15 @@ class VblankClock {
     /// lately.
     [[nodiscard]] Time vblankOf(std::uint64_t number, Time now, Nanoseconds refresh);
 
+    /// When to draw a picture due at `due`: then, or at the vblank after it when too little time
+    /// is left to draw for that one, so that pictures due near the edge do not take turns making
+    /// it and missing it. `due` itself while no present was seen lately.
+    [[nodiscard]] Time drawAt(Time due, Nanoseconds refresh);
+
+    /// The seen vblanks' nearest to `planned`, one worked out from an earlier estimate of them;
+    /// `planned` itself while no present was seen lately.
+    [[nodiscard]] Time nearest(Time planned, Nanoseconds refresh) const;
+
   private:
     struct Seen {
         std::uint64_t number{0};
@@ -43,6 +53,8 @@ class VblankClock {
     std::vector<Missed> missed_;
     /// Refreshes from the vblank given out to the one that shows the present.
     double lead_{1};
+    /// The last picture `drawAt` was asked for was too near its vblank.
+    bool near_{false};
     Time given_;
 };
 

@@ -54,6 +54,7 @@ bool RemotePicture::show(const stream::GuestVideo::Frame& frame) {
     height_ = picture.height;
     number_ = frame.number;
     fresh_ = true;
+    ++revision_;
     return true;
 }
 

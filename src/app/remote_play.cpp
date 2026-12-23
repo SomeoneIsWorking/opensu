@@ -21,6 +21,10 @@
 namespace opensu::app {
 namespace {
 
+constexpr std::uint64_t nanosPerMicro = 1000;
+/// Pictures a refresh from which every refresh shows one.
+constexpr double nearRefresh = 0.9;
+
 using Clock = std::chrono::steady_clock;
 
 /// How long an answer waits for the guest to ask how its ask stands.
@@ -1078,7 +1082,7 @@ void RemotePlay::serviceGuest() {
         shortfall_ = {};
         try {
             link_ = std::make_unique<stream::LinkHold>();
-            video_ = std::make_unique<stream::GuestVideo>(pictures_);
+            video_ = std::make_unique<stream::GuestVideo>(pictures_, hooks_.pictureCame);
             speaker_ = hooks_.speaker ? hooks_.speaker() : nullptr;
             audio_ = std::make_unique<stream::GuestAudio>(
                 [speaker = speaker_.get()](std::span<const float> samples) {
@@ -1251,7 +1255,7 @@ void RemotePlay::fillSlowed() {
 void RemotePlay::startFrameGen(std::optional<std::string> packed, std::string why,
                                const std::string& by) {
     if (packed) {
-        frameGen_ = RemoteFrameGen::open(generation_, *packed, *video_, why);
+        frameGen_ = RemoteFrameGen::open(generation_, *packed, *video_, hooks_.pictureCame, why);
     }
     if (!frameGen_) {
         frameGenOff_ = why;
@@ -1416,8 +1420,7 @@ void RemotePlay::readPicturesBack() {
     }
 }
 
-std::optional<stream::GuestVideo::Frame> RemotePlay::takePicture(std::uint64_t nowUs,
-                                                                 std::uint64_t refreshNs) {
+std::optional<std::uint64_t> RemotePlay::pictureDue(std::uint64_t nowUs, std::uint64_t refreshNs) {
     if (!video_) {
         return std::nullopt;
     }
@@ -1427,6 +1430,20 @@ std::optional<stream::GuestVideo::Frame> RemotePlay::takePicture(std::uint64_t n
         filling_ = false;
         frameGenOff_ = "it failed, and the log says why";
         hooks_.say("Frame generation stopped", true);
+    }
+    return frameGen_ ? frameGen_->dueUs(refreshNs)
+                     : video_->dueUs(nowUs, refreshNs / nanosPerMicro);
+}
+
+bool RemotePlay::fillsRefresh(std::chrono::nanoseconds refresh) const {
+    return video_ &&
+           video_->framesPerSecond() * std::chrono::duration<double>{refresh}.count() > nearRefresh;
+}
+
+std::optional<stream::GuestVideo::Frame> RemotePlay::takePicture(std::uint64_t nowUs,
+                                                                 std::uint64_t refreshNs) {
+    if (!video_) {
+        return std::nullopt;
     }
     // The generator takes the frames itself as they are decoded.
     std::optional<stream::GuestVideo::Frame> frame =

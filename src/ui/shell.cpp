@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -393,7 +394,53 @@ void Shell::setStreamMeter(const std::optional<stream::StreamReading>& reading) 
     }
 }
 
-std::uint64_t Shell::framePrint() const {
+void Shell::printPicture(gpu2d::Fingerprint& out) const {
+    const auto texture = [&out](const std::optional<gpu2d::TextureView>& view,
+                                std::uint64_t revision) {
+        out.add(view.has_value());
+        if (view) {
+            out.add(view->texture);
+            out.add(view->width);
+            out.add(view->height);
+            out.add(view->filter);
+            out.add(revision);
+        }
+    };
+    texture(picture_, pictureRevision_);
+    if (!picture_) {
+        return;
+    }
+    out.add(pictureShape_);
+    out.add(pictureBand_);
+    out.add(pictureScaling_.filter);
+    out.add(pictureScaling_.sharpenStops);
+    out.add(pictureScaling_.wholeSteps);
+    out.add(dp());
+    out.add(safe_.left);
+    out.add(safe_.top);
+    out.add(safe_.right);
+    out.add(safe_.bottom);
+    texture(pictureControls_, controlsRevision_);
+    out.add(picturePointer_.has_value());
+    if (picturePointer_) {
+        out.add(picturePointer_->x);
+        out.add(picturePointer_->y);
+    }
+    out.add(streamMeter_.has_value());
+    if (streamMeter_) {
+        out.add(std::string_view{streamMeter_->text});
+        out.add(streamMeter_->reading.quality);
+    }
+}
+
+std::uint64_t Shell::framePrint(std::uint64_t chrome) const {
+    gpu2d::Fingerprint out;
+    out.add(chrome);
+    printPicture(out);
+    return out.value();
+}
+
+std::uint64_t Shell::chromePrint() const {
     gpu2d::Fingerprint out;
     out.add(width_);
     out.add(height_);
@@ -402,11 +449,6 @@ std::uint64_t Shell::framePrint() const {
     out.add(standsIn_);
     out.add(gameBelow_);
     out.add(pictureInFront_);
-    // A picture, its controls and its meter change under the same texture with every frame of
-    // the game it shows.
-    if (picture_) {
-        out.add(now_);
-    }
     out.add(volumeOsd_.visible(now_));
     out.add(chordHint_.visible(now_));
     out.add(unlocks_.visible(now_));

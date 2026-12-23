@@ -149,10 +149,10 @@ class VulkanFrameGen final : public RemoteFrameGen {
     // The stream does not say how its picture was scaled yet.
     VulkanFrameGen(const settings::FrameGenSettings& settings,
                    std::shared_ptr<const framegen::LosslessModules_t> modules,
-                   stream::GuestVideo& video)
+                   stream::GuestVideo& video, std::function<void()> planned)
         : frames_{gpu_, generatorOf(gpu_, settings, std::move(modules)), settings,
                   frame_gen::SourcePixel{}, frame_gen::GeneratedOut::Dmabuf},
-          video_{video} {
+          video_{video}, planned_{std::move(planned)} {
         lucent::info("framegen", "generating with {} on {}, up to {} per real frame",
                      settings.generator == settings::FrameGenGenerator::OpenSU
                          ? std::string{OPENSU_DISPLAY_NAME "'s generator"}
@@ -169,9 +169,15 @@ class VulkanFrameGen final : public RemoteFrameGen {
     VulkanFrameGen(VulkanFrameGen&&) = delete;
     VulkanFrameGen& operator=(VulkanFrameGen&&) = delete;
 
+    std::optional<std::uint64_t> dueUs(std::uint64_t refreshNs) override {
+        refreshNs_ = refreshNs;
+        const std::scoped_lock lock{mutex_};
+        const std::optional<std::uint64_t> due = frames_.dueNs(refreshNs);
+        return due ? std::optional{*due / nanosPerMicro} : std::nullopt;
+    }
+
     std::optional<stream::GuestVideo::Frame> present(std::uint64_t nowUs,
                                                      std::uint64_t refreshNs) override {
-        refreshNs_ = refreshNs;
         const std::scoped_lock lock{mutex_};
         const std::optional<frame_gen::Shown> shown =
             frames_.vblank(nowUs * nanosPerMicro, refreshNs);
@@ -236,14 +242,16 @@ class VulkanFrameGen final : public RemoteFrameGen {
     void feed(const std::stop_token& stop) {
         while (std::optional<stream::GuestVideo::Frame> frame = video_.waitFrame(stop)) {
             const std::uint64_t refreshNs = refreshNs_;
-            // The display's refresh comes with the first present.
+            // The display's refresh comes with the loop's first `dueUs`.
             if (refreshNs == 0) {
                 continue;
             }
             if (!real(std::move(*frame), refreshNs)) {
                 failed_ = true;
+                planned_();
                 return;
             }
+            planned_();
         }
     }
 
@@ -286,6 +294,7 @@ class VulkanFrameGen final : public RemoteFrameGen {
     /// The real frames the kept intervals show, by their index.
     std::array<stream::GuestVideo::Frame, frame_gen::bufferedFrames> reals_{};
     stream::GuestVideo& video_;
+    std::function<void()> planned_;
     std::atomic<std::uint64_t> refreshNs_{0};
     std::atomic<bool> failed_{false};
     /// Last, so it stops before what it uses goes.
@@ -320,7 +329,9 @@ std::optional<std::string> RemoteFrameGen::pack(const std::filesystem::path& dll
 
 std::unique_ptr<RemoteFrameGen> RemoteFrameGen::open(const settings::FrameGenSettings& settings,
                                                      std::string_view packed,
-                                                     stream::GuestVideo& video, std::string& why) {
+                                                     stream::GuestVideo& video,
+                                                     const std::function<void()>& planned,
+                                                     std::string& why) {
     std::shared_ptr<const framegen::LosslessModules_t> shared;
     if (settings.generator != settings::FrameGenGenerator::OpenSU) {
         std::optional<framegen::LosslessModules_t> modules = unpack(packed);
@@ -331,7 +342,7 @@ std::unique_ptr<RemoteFrameGen> RemoteFrameGen::open(const settings::FrameGenSet
         shared = std::make_shared<const framegen::LosslessModules_t>(std::move(*modules));
     }
     try {
-        return std::make_unique<VulkanFrameGen>(settings, std::move(shared), video);
+        return std::make_unique<VulkanFrameGen>(settings, std::move(shared), video, planned);
     } catch (const std::runtime_error& failure) {
         why = failure.what();
         return nullptr;

@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -41,9 +42,9 @@ inline constexpr std::size_t framesHeldMost = 12;
 
 class GuestVideo {
   public:
-    /// Starts the decoding thread, its pictures left in `memory`. A codec's decoder opens with its
-    /// first packet.
-    explicit GuestVideo(PictureMemory memory);
+    /// Starts the decoding thread, its pictures left in `memory`; `came` is called on it after
+    /// each decoded frame. A codec's decoder opens with its first packet.
+    GuestVideo(PictureMemory memory, std::function<void()> came);
     ~GuestVideo() = default;
     GuestVideo(const GuestVideo&) = delete;
     GuestVideo& operator=(const GuestVideo&) = delete;
@@ -64,6 +65,9 @@ class GuestVideo {
         std::uint64_t sentUs{0};
         std::uint64_t decodedUs{0};
     };
+    /// When `takeFrame` has a frame, on a display refreshing every `refreshUs`: `nowUs` or
+    /// earlier for now, nothing until another is decoded. Any thread.
+    [[nodiscard]] std::optional<std::uint64_t> dueUs(std::uint64_t nowUs, std::uint64_t refreshUs);
     /// The frame to show at `nowUs`: the newest sent at least the playout delay ago
     /// (`PlayoutDelay`), so a burst after a link's stall plays out a frame a refresh; frames before
     /// it are let go; with `framesHeldMost` held and none due, the oldest. Any thread.
@@ -168,6 +172,7 @@ class GuestVideo {
     /// The decoder last given a packet waits for a key frame.
     std::atomic<bool> keyWanted_{false};
     std::atomic<PictureMemory> memory_;
+    std::function<void()> came_;
     /// When the last picture came out, or the stream began; packets since; on the decoding thread.
     std::chrono::steady_clock::time_point lastPictureAt_;
     std::size_t packetsSincePicture_{0};
@@ -213,8 +218,18 @@ class GuestVideo {
     std::size_t drawn_{0};
     /// The loop's presents into the window while streaming.
     std::size_t passes_{0};
-    /// Takes after the first frame that had no new frame to show, so the screen showed one again.
+    /// Takes after the first frame that had no new frame to show: the loop drew for another reason.
     std::size_t repeats_{0};
+    /// Frames any packet of came, and the numbers of the first and the newest: the rest never came.
+    std::size_t numbersSeen_{0};
+    std::uint32_t firstNumber_{0};
+    std::uint32_t newestNumber_{0};
+    /// Decoded frames let go for a newer one, and frames decoded later than they were due.
+    std::size_t overtaken_{0};
+    std::size_t overdue_{0};
+    /// How far apart the host sent the latest decoded frames, in milliseconds.
+    std::deque<double> apart_;
+    double lastSentUs_{0};
     std::string codec_{"none"};
     std::size_t switches_{0};
     /// Last, so it stops before what it uses goes.

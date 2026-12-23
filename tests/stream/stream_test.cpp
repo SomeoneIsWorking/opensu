@@ -1059,31 +1059,32 @@ void thePlayoutDelayRidesOutStalls() {
     constexpr std::uint64_t refresh = 16'667;
     stream::PlayoutDelay delay;
     std::uint64_t now = 1'000'000;
-    expect(delay.refresh(now) == 0, "no frames, no delay");
+    expect(delay.refresh(now, refresh) == 0, "no frames, no delay");
     // A steady link: every frame decoded 10 ms after its send.
     for (int frame = 0; frame < 180; ++frame) {
         now += refresh;
         delay.decoded(now - 10'000, now);
     }
-    expect(delay.refresh(now) == 10'000, "a steady link waits as long as its frames take");
+    expect(delay.refresh(now, refresh) == 10'000, "a steady link waits as long as its frames take");
     // Stalls: one frame in eight comes 60 ms late, more than a tenth of the window.
     for (int frame = 0; frame < 180; ++frame) {
         now += refresh;
         delay.decoded(now - (frame % 8 == 0 || frame % 8 == 1 ? 60'000 : 10'000), now);
     }
-    expect(delay.refresh(now) == 60'000, "frequent stalls raise the delay to their length at once");
+    expect(delay.refresh(now, refresh) == 60'000,
+           "frequent stalls raise the delay to their length at once");
     // The stalls end: once they leave the window the delay shrinks a millisecond a refresh.
     for (int frame = 0; frame < 190; ++frame) {
         now += refresh;
         delay.decoded(now - 10'000, now);
     }
-    expect(delay.refresh(now) == 60'000 - stream::playoutShrinkUs,
+    expect(delay.refresh(now, refresh) == 60'000 - stream::playoutShrinkUs,
            "when no stall is left in the window the delay shrinks by one step");
     std::uint64_t shrunk = 0;
     for (int frame = 0; frame < 20; ++frame) {
         now += refresh;
         delay.decoded(now - 10'000, now);
-        shrunk = delay.refresh(now);
+        shrunk = delay.refresh(now, refresh);
     }
     expect(shrunk == 60'000 - 21 * stream::playoutShrinkUs, "a step each refresh after");
     stream::PlayoutDelay loaded;
@@ -1091,14 +1092,27 @@ void thePlayoutDelayRidesOutStalls() {
         now += refresh;
         loaded.decoded(now - 700'000, now);
     }
-    expect(loaded.refresh(now) == stream::playoutMostUs,
+    expect(loaded.refresh(now, refresh) == stream::playoutMostUs,
            "a delay past what a guest holds stops at it, to come back sooner");
     for (int frame = 0; frame < 120; ++frame) {
         now += refresh;
         delay.decoded(now - 10'000, now);
-        shrunk = delay.refresh(now);
+        shrunk = delay.refresh(now, refresh);
     }
     expect(shrunk == 10'000, "down to what the link needs, and no further");
+    // A loop woken between refreshes asks more often, which shrinks the delay no faster.
+    stream::PlayoutDelay often;
+    often.decoded(now - 60'000, now);
+    often.refresh(now, refresh);
+    now += stream::playoutWindowUs + 1;
+    const std::uint64_t before = often.refresh(now, refresh);
+    for (int quarter = 0; quarter < 4; ++quarter) {
+        now += refresh / 4;
+        often.refresh(now, refresh);
+    }
+    expect(before - often.delayUs() <= stream::playoutShrinkUs &&
+               before - often.delayUs() > stream::playoutShrinkUs * 9 / 10,
+           "four asks within a refresh shrink it by one step together");
 }
 
 void aHostSendsTheRateAGuestAskedFor() {

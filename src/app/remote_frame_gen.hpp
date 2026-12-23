@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,11 +28,11 @@ class RemoteFrameGen {
     [[nodiscard]] static std::optional<std::string> pack(const std::filesystem::path& dll,
                                                          std::string& why);
     /// A generator for `settings` taking `video`'s frames, which must outlive it: openSU's,
-    /// or Lossless's from the modules `packed`; nothing with why when this build, the GPU or the
-    /// modules cannot generate.
+    /// or Lossless's from the modules `packed`, `planned` called on its thread after each real
+    /// frame; nothing with why when this build, the GPU or the modules cannot generate.
     [[nodiscard]] static std::unique_ptr<RemoteFrameGen>
     open(const settings::FrameGenSettings& settings, std::string_view packed,
-         stream::GuestVideo& video, std::string& why);
+         stream::GuestVideo& video, const std::function<void()>& planned, std::string& why);
 
     /// Whether this build generates frames at all.
     [[nodiscard]] static bool built() noexcept;
@@ -43,6 +44,9 @@ class RemoteFrameGen {
     RemoteFrameGen(RemoteFrameGen&&) = delete;
     RemoteFrameGen& operator=(RemoteFrameGen&&) = delete;
 
+    /// When `present` has a picture (`frame_gen::PacedFrames::dueNs`), on the vblanks' clock and a
+    /// display refreshing every `refreshNs`; nothing until another real frame comes.
+    [[nodiscard]] virtual std::optional<std::uint64_t> dueUs(std::uint64_t refreshNs) = 0;
     /// The picture the present for the vblank at `nowUs` shows, on a display refreshing every
     /// `refreshNs`: a real frame, or one generated between two, which carries the number of the
     /// later; nothing keeps the one shown. Real frames have their rate measured by

@@ -5,8 +5,10 @@
 // minute turns, so a dimmed screen keeps the right time, and sleeps between passes until an event,
 // a wake from another thread or `restingPass`. It looks for events itself each `eventPoll`: SDL's
 // own wait polls every millisecond while a pad is open. An awake loop draws a frame only when it
-// would differ from the last one drawn (`ui::Shell::framePrint`) and waits out a frame's time after
-// a pass that drew none; a screen is laid out again only when what it builds from changed
+// would differ from the last one drawn (`ui::Shell::framePrint`) or a game's next picture is due,
+// and after a pass that drew none, or nothing but a picture, waits out a frame's time or until the
+// next picture is due, told of it by the thread that makes it (`pictureCame`); a screen is laid out
+// again only when what it builds from changed
 // (`Screen::revision`).
 #pragma once
 
@@ -38,19 +40,27 @@ class LoopRest {
         return resting_;
     }
     /// Whether this pass draws the frame that prints `print`: while awake when it differs from
-    /// the last one `drew` was told of; at rest when `minute` (minutes since the epoch) is not the
-    /// one drawn last.
-    bool draws(std::int64_t minute, std::uint64_t print);
+    /// the last one `drew` was told of or a new picture of the game's is `due`; at rest when
+    /// `minute` (minutes since the epoch) is not the one drawn last.
+    bool draws(std::int64_t minute, std::uint64_t print, bool due);
+    /// Whether the shell itself changed since the last frame drawn.
+    [[nodiscard]] bool changed(std::uint64_t print) const noexcept {
+        return drawnPrint_ != print;
+    }
     /// The frame that printed `print` was presented.
     void drew(std::uint64_t print) noexcept {
         drawnPrint_ = print;
     }
     /// Sleeps until `pending` says an event waits, `wake` is called or `restingPass` passed.
     void sleep(const std::function<bool()>& pending);
-    /// Sleeps as `sleep` does, but no longer than `longest`, looking for an event each `poll`.
-    void sleep(const std::function<bool()>& pending, Clock::duration longest, Clock::duration poll);
+    /// Sleeps until `pending` says an event waits, `wake` is called, `until`, or the picture `due`
+    /// tells of is; `due` is asked again each time `pictureCame` is called.
+    void sleep(const std::function<bool()>& pending, Clock::time_point until,
+               const std::function<std::optional<Clock::time_point>()>& due);
     /// Ends a `sleep` under way, or the next one at once; callable from any thread.
     void wake();
+    /// Has a `sleep` under way look at when the next picture is due; callable from any thread.
+    void pictureCame();
 
   private:
     bool resting_{false};
@@ -61,6 +71,7 @@ class LoopRest {
     std::mutex wakeMutex_;
     std::condition_variable woke_;
     bool woken_{false};
+    bool pictureCame_{false};
 };
 
 } // namespace opensu::app
