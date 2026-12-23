@@ -1,7 +1,7 @@
 ---
 id: 210
 title: A started openSU sometimes never finds a paired one Avahi lists
-status: investigating
+status: resolved
 created: 2026-12-03
 updated: 2026-12-23
 ---
@@ -34,3 +34,7 @@ stayed unknown until its announcement changed.
 
 Fixed: a service that did not resolve is kept and asked again after 5 seconds, then twice as long
 each time up to 5 minutes, until it resolves or Avahi says it is gone.
+
+Resolved 2026-12-23, shown with a stand-in Avahi on a private bus that times out twice and then
+answers: this build asked again after 5 and then 10 seconds and found the peer. The build before the
+fix, given the same bus, asked once and had not found it 29 seconds later.

@@ -420,6 +420,9 @@ each `#pragma parameter` of the preset's shaders, starting at the preset's own v
 `shader.<NAME>` in any layer). They reach a running game as `video.shader.parameters` and are set on
 librashader's chain without building it again. Item 7 of the build order is complete with this.
 
-Left: the sliders seen changing a game's picture with a downloaded preset; and of item 8 the bezel
-picker over the whole overlay set, Bezel Project folders and the picture's place from an overlay's
-own file.
+The sliders seen (2026-12-23): over Kirby with crt-geom from the downloaded pack, Curvature Toggle at 0
+straightened the picture's edges and Scanline Weight at 0.5 thinned its lines while it ran; the page
+marks both "This game".
+
+Left, of item 8: the bezel picker over the whole overlay set, Bezel Project folders and the picture's
+place from an overlay's own file.

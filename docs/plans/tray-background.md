@@ -1,7 +1,7 @@
 ---
 id: 129
 title: openSU in the system tray
-status: in-progress
+status: done
 created: 2026-12-01
 updated: 2026-12-23
 ---
@@ -45,3 +45,6 @@ Asked 2026-12-01 (device not stated): with this remote used most of the time, a 
 
 Closing the window keeps openSU in the tray only while it hosts games for other devices; otherwise
 it ends openSU ([game-server-toggle](game-server-toggle.md)).
+
+Done 2026-12-23 for Linux, shown above. The stray SIGTERM has not come back since 2026-12-01. On
+Windows the tray is SDL's own and has not been looked at.

@@ -1,14 +1,12 @@
 ---
 id: 78
 title: Touch controls over remote play ignore the player's controls
-status: open
+status: resolved
 created: 2026-11-17
-updated: 2026-11-17
+updated: 2026-12-23
 ---
 
 # Touch controls over remote play ignore the player's controls
-
-Status: fixed 2026-11-17; checked on Linux by the focused tests, not yet on the Mac or a tablet.
 
 Reported 2026-11-17 by the player, relayed by the macOS session: on a remote play guest the touch
 controls appear even with a controller connected, or with Touch controls set to Never. On the Mac
@@ -33,3 +31,6 @@ they appear over every remote game.
 - Only a direct touch device (a touchscreen) counts in `hasTouchscreen`.
 - A pointer over a remote game is noted (`LastDevice::notePointer`), so a touch brings Dynamic's
   controls back.
+
+Resolved 2026-12-23: `arcade_panel` covers Never, Always and Dynamic of `touchWanted`, the one rule
+the runner and remote play share. The Mac build is abandoned (2026-12-10).

@@ -3,7 +3,7 @@ id: 288
 title: Hosting from the Ally on opensu-os aborts openSU when the GPU's video encoder hangs
 status: open
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 # Hosting from the Ally on opensu-os aborts openSU when the GPU's video encoder hangs
@@ -37,3 +37,7 @@ Image side (opensu-os, 2026-12-15):
   neither the driver nor the codec hangs the encoder alone on a fresh boot. What is left to tell
   apart: the s2idle cycle before the hang, and openSU's own encode (its settings, frames from the
   stage, decode running alongside). The script is opensu-os `scratch/vcn-encode-test.sh`.
+
+Left: the encode test again on the Ally right after an s2idle suspend and resume. A hang there says
+the driver's resume, none says openSU's own encode. The Ally does not host (decided 2026-12-16), so
+nothing the player uses meets it.
