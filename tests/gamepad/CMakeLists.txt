@@ -97,6 +97,18 @@ opensu_warnings(stick_reach_test)
 add_test(NAME stick_reach COMMAND stick_reach_test)
 
 
+add_executable(pad_order_test pad_order_test.cpp)
+target_link_libraries(pad_order_test PRIVATE opensu::pad)
+target_include_directories(pad_order_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(pad_order_test)
+add_test(NAME pad_order COMMAND pad_order_test)
+
+add_executable(gyro_rest_test gyro_rest_test.cpp)
+target_link_libraries(gyro_rest_test PRIVATE opensu::pad)
+target_include_directories(gyro_rest_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(gyro_rest_test)
+add_test(NAME gyro_rest COMMAND gyro_rest_test)
+
 add_executable(motion_turn_test motion_turn_test.cpp)
 target_link_libraries(motion_turn_test PRIVATE opensu::pad)
 target_include_directories(motion_turn_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

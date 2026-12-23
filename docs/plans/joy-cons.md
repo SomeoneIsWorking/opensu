@@ -4,6 +4,7 @@ title: Joy-Cons as one pad in a pair, or each half held sideways
 status: in-progress
 state_items: S003
 created: 2026-12-18
+updated: 2026-12-23
 ---
 
 # Joy-Cons as one pad in a pair, or each half held sideways
@@ -43,3 +44,11 @@ small pad of its own, held sideways.
 - Covered by `pads_test` ("joined with a left half, the d-pad and the face buttons are upright").
 
 Not built yet: splitting and joining from the pads (SL + SR, L + R) and from a control in openSU.
+
+## Splitting and joining (2026-12-23)
+
+Built: SL and SR held together split a pair into two sideways pads, L and R held together join two
+halves, and Devices › Controllers has a row for each (`joycons.split:`, `joycons.join:`). A split
+stays until the halves are joined again. `joycon_layout` and `devices_controller` cover both.
+
+Left: once with the player's own Joy-Cons, by the buttons and by the row.

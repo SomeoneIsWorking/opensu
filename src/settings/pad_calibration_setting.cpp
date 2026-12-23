@@ -17,6 +17,7 @@ namespace {
 using json = nlohmann::json;
 
 constexpr const char* triggerPullKey = "triggerPull";
+constexpr const char* gyroRestKey = "gyroRest";
 /// Each stick's reach, left then right (`gamepad::PadCalibration::gates`).
 constexpr std::array<const char*, 2> gateKeys{"leftGate", "rightGate"};
 
@@ -47,12 +48,19 @@ gamepad::PadCalibration calibrationIn(const json& axes,
             }
             continue;
         }
-        const bool valid = ends.is_array() && ends.size() == 3 &&
-                           std::ranges::all_of(ends,
-                                               [](const json& end) {
-                                                   return end.is_number_integer();
-                                               }) &&
-                           code.size() == 1 && code[0] >= '0' && code[0] <= '5';
+        const bool three =
+            ends.is_array() && ends.size() == 3 && std::ranges::all_of(ends, [](const json& end) {
+                return end.is_number_integer();
+            });
+        if (code == gyroRestKey) {
+            if (three) {
+                calibration.gyroRest = ends.get<gamepad::GyroRest>();
+            } else {
+                rejected(ends);
+            }
+            continue;
+        }
+        const bool valid = three && code.size() == 1 && code[0] >= '0' && code[0] <= '5';
         if (!valid) {
             rejected(ends);
             continue;
@@ -91,6 +99,9 @@ json padCalibrationsJson(const gamepad::PadCalibrations& calibrations) {
         }
         if (calibration.triggerPullX) {
             axes[triggerPullKey] = *calibration.triggerPullX;
+        }
+        if (calibration.gyroRest) {
+            axes[gyroRestKey] = *calibration.gyroRest;
         }
         for (std::size_t stick = 0; stick < gateKeys.size(); ++stick) {
             if (!calibration.gates[stick].empty()) {

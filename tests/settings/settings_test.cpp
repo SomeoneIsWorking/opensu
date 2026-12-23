@@ -323,15 +323,19 @@ void padCalibrations(const fs::path& root) {
     const Store store{root / "calibrations" / "settings.json"};
     expect(store.load().padCalibrations.empty(), "no pad is calibrated by default");
     Settings saved;
+    saved.padOrder = {{.key = "Pro Controller 98:b6", .id = "/dev/input/event9"},
+                      {.key = "Microsoft X-Box 360 pad", .id = "/dev/input/event4"}};
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[3] = {-25220, 2700, 31862};
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[5] = {0, 0, 221};
     saved.padCalibrations["Microsoft X-Box 360 pad"].triggerPullX = -0.28f;
     saved.padCalibrations["Microsoft X-Box 360 pad"].gates[1] =
         opensu::gamepad::StickGate(opensu::gamepad::gateDirections, 0.93f);
     saved.padCalibrations["Microsoft X-Box 360 pad"].gates[1][16] = 0.81f;
+    saved.padCalibrations["Microsoft X-Box 360 pad"].gyroRest = {512, -30, 0};
     std::string error;
     expect(store.save(saved, error), "the calibrations are saved");
     expect(store.load().padCalibrations == saved.padCalibrations, "and read back");
+    expect(store.load().padOrder == saved.padOrder, "the pads' order is kept too");
     write(
         store.file(),
         R"({"padCalibrations": {"pad": {"3": [1, 2], "9": [0, 0, 1], "5": [0, 0, 200], "triggerPull": 4, "leftGate": [1, 2]}}})");

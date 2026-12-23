@@ -1,0 +1,86 @@
+// The pads' player numbers: the player's order, then connection order, a handheld's own last.
+#include "pad_order.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "check.hpp"
+#include "pad_source.hpp"
+#include "support/test_main.hpp"
+
+using namespace opensu::gamepad;
+using opensu::test::expect;
+
+namespace {
+
+PadInfo pad(const std::string& key, const std::string& id, bool own = false) {
+    PadInfo info;
+    info.calibration = key;
+    info.id = id;
+    info.ownControls = own;
+    return info;
+}
+
+/// The ids of `pads` as they stand in `order`.
+std::vector<std::string> ids(const PadOrder& order, std::vector<PadInfo> pads) {
+    std::ranges::stable_sort(pads, {}, [&order](const PadInfo& each) {
+        return standing(order, each);
+    });
+    std::vector<std::string> out;
+    out.reserve(pads.size());
+    for (const PadInfo& each : pads) {
+        out.push_back(each.id);
+    }
+    return out;
+}
+
+using Ids = std::vector<std::string>;
+
+void aHandheldsOwnComeLast() {
+    expect(ids({}, {pad("Ally", "own", true), pad("Clutch", "1"), pad("Sense", "2")}) ==
+               Ids{"1", "2", "own"},
+           "the others stand as they connected, the handheld's own after them");
+}
+
+void aMoveIsKept() {
+    const std::vector<PadInfo> shown{pad("Clutch", "1"), pad("Sense", "2"),
+                                     pad("Ally", "own", true)};
+    const PadOrder order = movedUp({}, shown, "own");
+    expect(ids(order, shown) == Ids{"1", "own", "2"}, "a pad moves one place");
+    expect(ids(order, {pad("Ally", "own", true), pad("Sense", "7"), pad("New", "8"),
+                       pad("Clutch", "9")}) == Ids{"9", "own", "7", "8"},
+           "it holds once they connect again elsewhere, a new pad after them");
+    expect(movedUp(order, shown, "1") == order, "player 1 has nowhere to go");
+}
+
+void twoOfAMakeMove() {
+    const std::vector<PadInfo> shown{pad("Xbox", "3"), pad("Xbox", "5")};
+    expect(ids(movedUp({}, shown, "5"), shown) == Ids{"5", "3"},
+           "two alike are told by their node");
+}
+
+void anAbsentPadKeepsItsPlace() {
+    const PadOrder order{
+        {.key = "Clutch", .id = "1"}, {.key = "Sense", .id = "2"}, {.key = "Edge", .id = "3"}};
+    const PadOrder moved = movedUp(order, std::vector{pad("Sense", "2"), pad("Edge", "3")}, "3");
+    expect(moved == PadOrder{{.key = "Clutch", .id = "1"},
+                             {.key = "Edge", .id = "3"},
+                             {.key = "Sense", .id = "2"}},
+           "the one away is still player 1 when it returns");
+}
+
+} // namespace
+
+int main() try {
+    aHandheldsOwnComeLast();
+    aMoveIsKept();
+    twoOfAMakeMove();
+    anAbsentPadKeepsItsPlace();
+    std::printf("pad_order: all checks passed\n");
+    return 0;
+} catch (const std::exception& error) {
+    std::fprintf(stderr, "pad_order: %s\n", error.what());
+    return 1;
+}

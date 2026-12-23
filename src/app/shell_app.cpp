@@ -227,6 +227,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     buildHome();
     padOwner_.syncChords();
     applyRumble(nullptr);
+    pads_->setOrder(preferences_.values().padOrder);
     machine_.service(std::chrono::steady_clock::now());
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
@@ -1742,6 +1743,31 @@ void ShellApp::openGameSettings(const library::Game& game, EditorRows more, Edit
     navigator.push(std::make_unique<LayeredEditor>(
         layered_, navigator, shell_.screens().chrome(), openSearch(), layered_.forGame(game), look,
         look == EditorLook::Panel ? std::string{"Game settings"} : game.title, std::move(more)));
+}
+
+void ShellApp::openPlayingSettings() {
+    library::Game game = gamePlaying();
+    openGameSettings(game,
+                     EditorRows{[this, game] {
+                                    return details_.settingsRowsOf(game);
+                                },
+                                &details_},
+                     EditorLook::Panel);
+}
+
+void ShellApp::movePadUp(const std::string& id) {
+    gamepad::PadOrder& order = preferences_.values().padOrder;
+    order = gamepad::movedUp(order, pads_->connected(), id);
+    preferences_.save();
+    pads_->setOrder(order);
+}
+
+void ShellApp::turnScreenOff() {
+    if (!screenOff_.offered()) {
+        shell_.setToast("openSU can turn the screen off only in its own session.", false);
+    } else if (!screenOff_.turnOff(std::chrono::steady_clock::now())) {
+        shell_.setToast("The screen couldn't be turned off.", true);
+    }
 }
 
 std::optional<std::filesystem::path> ShellApp::losslessDll() const {

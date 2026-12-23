@@ -1,9 +1,9 @@
 ---
 id: 267
 title: A calibrated stick stops short on a diagonal and overshoots the circle near an axis
-status: investigating
+status: resolved
 created: 2026-12-08
-updated: 2026-12-10
+updated: 2026-12-23
 ---
 
 # A calibrated stick stops short on a diagonal and overshoots the circle near an axis
@@ -109,3 +109,10 @@ played in each of the gate's 32 directions (`gamepad::StickReach`), and the card
 weakest direction and its percentage once the stick has been round three quarters of them. The
 trace starts fresh at each step and when Done saves, so the check right after calibrating shows what
 the new calibration gives. Not yet seen on the Ally: it needs a stick turned there.
+
+## Shown on the Ally (2026-12-20)
+
+The player calibrated the Ally's own pad with this rule. In the readings the check screen kept
+(`calibration/ASUS-ROG-Ally-Gamepad-20261220-140415.csv`), both sticks reach 1.00 of the circle in
+all 32 directions once calibrated and never pass it; the calibrations of 2026-12-12 and the check of
+2026-12-17 read the same.

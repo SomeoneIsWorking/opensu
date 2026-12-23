@@ -44,6 +44,7 @@ using opensu::gamepad::EvdevPads;
 using opensu::gamepad::Event;
 using opensu::gamepad::ForwardMap;
 using opensu::gamepad::HeldPads;
+using opensu::gamepad::JoyCons;
 using opensu::gamepad::KeptPads;
 using opensu::gamepad::OwnVirtualPads;
 using opensu::gamepad::PadAxes;
@@ -823,10 +824,19 @@ void joyConsJoinOrPlaySideways(EvdevPads& pads, const InputDir& inputs, std::vec
     right.press(BTN_SOUTH, 1);
     expect(pressedBy(Button::X), "held sideways, its B is the west button");
     right.press(BTN_SOUTH, 0);
+    const auto cons = [&pads](JoyCons state) {
+        const std::vector<PadInfo> all = pads.connected();
+        return std::ranges::count(all, state, &PadInfo::joyCons);
+    };
+    const auto becomes = [&](JoyCons state, std::ptrdiff_t count) {
+        return collect(pads, seen, [&] {
+            return cons(state) == count;
+        });
+    };
     {
         const FakeJoyCon left{true};
         inputs.add(left.node());
-        std::this_thread::sleep_for(300ms);
+        expect(becomes(JoyCons::Joined, 1), "a left half joins it");
         seen.clear();
         left.press(BTN_DPAD_DOWN, 1);
         right.press(BTN_EAST, 1);
@@ -838,6 +848,41 @@ void joyConsJoinOrPlaySideways(EvdevPads& pads, const InputDir& inputs, std::vec
         right.press(BTN_NORTH, 1);
         expect(pressedBy(Button::Y), "joined, its X, the top button, is the pad's north button");
         right.press(BTN_NORTH, 0);
+    }
+    {
+        const FakeJoyCon left{true};
+        inputs.add(left.node());
+        expect(becomes(JoyCons::Joined, 1), "the pair joins again");
+        left.press(BTN_TR, 1);
+        left.press(BTN_TR2, 1);
+        expect(becomes(JoyCons::Half, 2), "SL and SR together split the pair");
+        left.press(BTN_TR, 0);
+        left.press(BTN_TR2, 0);
+        seen.clear();
+        right.press(BTN_EAST, 1);
+        expect(pressedBy(Button::A), "each half is a sideways pad then");
+        right.press(BTN_EAST, 0);
+        left.press(BTN_TL, 1);
+        right.press(BTN_TR, 1);
+        expect(becomes(JoyCons::Joined, 1) && cons(JoyCons::Half) == 0,
+               "L and R together join the halves into one pad");
+        left.press(BTN_TL, 0);
+        right.press(BTN_TR, 0);
+        for (const PadInfo& pad : pads.connected()) {
+            pads.joinJoyCons(pad.id, false);
+        }
+        expect(becomes(JoyCons::Half, 2), "openSU splits the pair as well");
+        const std::vector<PadInfo> stood = pads.connected();
+        pads.setOrder(movedUp({}, stood, stood.back().id));
+        expect(pads.connected().front().id == stood.back().id, "the player's order is theirs");
+        seen.clear();
+        right.press(BTN_EAST, 1);
+        expect(pressedBy(Button::A), "and the pads still play once moved");
+        right.press(BTN_EAST, 0);
+        for (const PadInfo& pad : pads.connected()) {
+            pads.joinJoyCons(pad.id, true);
+        }
+        expect(becomes(JoyCons::Joined, 1), "and joins it");
     }
     std::this_thread::sleep_for(300ms);
     seen.clear();

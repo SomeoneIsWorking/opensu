@@ -21,12 +21,16 @@
 #include "kept_pad_folder.hpp"
 #include "motion.hpp"
 #include "motion_turn.hpp"
+#include "pad_order.hpp"
 #include "pad_translator.hpp"
 #include "wii_pointer_range.hpp"
 
 #include "rumble.hpp"
 
 namespace opensu::gamepad {
+
+/// Whether a pad is a Joy-Con half on its own, two joined into one pad, or neither.
+enum class JoyCons : std::uint8_t { None, Half, Joined };
 
 /// A connected controller.
 struct PadInfo {
@@ -39,6 +43,9 @@ struct PadInfo {
     std::string uniq;
     /// Its saved calibration's key (`calibrationKey`), from the device's own name.
     std::string calibration;
+    JoyCons joyCons{JoyCons::None};
+    /// A handheld's own controls.
+    bool ownControls{false};
 
     bool operator==(const PadInfo&) const = default;
 };
@@ -108,7 +115,7 @@ class PadSource {
 
     /// Control presses and releases, and pads connecting and leaving, since the last call.
     [[nodiscard]] virtual std::vector<Event> takeEvents() = 0;
-    /// The pads connected now, in the order they connected. Any thread.
+    /// The pads connected now, player 1 first (`setOrder`). Any thread.
     [[nodiscard]] virtual std::vector<PadInfo> connected() const = 0;
     /// Where each connected pad's sticks and triggers stand now, by `PadInfo::id`. Any thread.
     [[nodiscard]] virtual std::map<std::string, PadAxes> axes() const = 0;
@@ -158,6 +165,14 @@ class PadSource {
     /// How strongly every pad rumbles, in percent of its full strength, now and as each connects.
     /// Any thread.
     virtual void setRumbleStrength(int percent) = 0;
+    /// Puts the pads in the player's `order` (`standing`), now and as each connects; a game reads
+    /// them so from its next start.
+    virtual void setOrder(const PadOrder& /*order*/) {
+    }
+    /// Joins the Joy-Con half `id` with a lone other half, or splits the pair `id`; nothing for a
+    /// pad that is neither, or when no other half is there.
+    virtual void joinJoyCons(const std::string& /*id*/, bool /*joined*/) {
+    }
     /// Plays a game's rumble from another openSU on every connected pad, at the strength set.
     /// Main loop only.
     virtual void rumble(const Rumble& rumble) = 0;

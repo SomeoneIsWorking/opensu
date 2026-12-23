@@ -117,6 +117,20 @@ std::optional<JoyConSide> joyConSideOf(std::uint16_t vendor, std::uint16_t produ
     return std::nullopt;
 }
 
+void JoyConHold::take(JoyConSide side, const PadEvent& in) {
+    if (in.type != EV_KEY) {
+        return;
+    }
+    const bool left = side == JoyConSide::Left;
+    if (in.code == (left ? BTN_TR : BTN_TL)) {
+        sl_ = in.value != 0;
+    } else if (in.code == (left ? BTN_TR2 : BTN_TL2)) {
+        sr_ = in.value != 0;
+    } else if (in.code == (left ? BTN_TL : BTN_TR)) {
+        shoulder_ = in.value != 0;
+    }
+}
+
 JoyConLayout JoyConLayout::joined() {
     return JoyConLayout{std::nullopt};
 }

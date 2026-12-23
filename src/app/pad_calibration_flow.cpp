@@ -83,7 +83,9 @@ void PadCalibrationFlow::applySaved(const gamepad::PadCalibration* measuring) {
 }
 
 std::vector<ui::SettingsRow> PadCalibrationFlow::rows(const ControllerStatus& pad) const {
-    const bool calibrated = preferences_.values().padCalibrations.contains(pad.calibration);
+    const gamepad::PadCalibrations& saved = preferences_.values().padCalibrations;
+    const auto found = saved.find(pad.calibration);
+    const bool calibrated = found != saved.end() && !found->second.axes.empty();
     ui::SettingsRow row = ui::makeRow(
         std::string{rowPrefix} + pad.id, ui::RowKind::Action, "Calibrate " + pad.name,
         calibrated ? "Its sticks and triggers as games get them, as measured. Calibrate again there"
@@ -227,8 +229,15 @@ PadCheckCard PadCalibrationFlow::card() {
 
 void PadCalibrationFlow::reset(const std::string& id, const std::vector<ControllerStatus>& pads) {
     const ControllerStatus* pad = padOf(id, pads);
-    if (pad == nullptr || preferences_.values().padCalibrations.erase(pad->calibration) == 0) {
+    gamepad::PadCalibrations& saved = preferences_.values().padCalibrations;
+    const auto found = pad == nullptr ? saved.end() : saved.find(pad->calibration);
+    if (found == saved.end()) {
         return;
+    }
+    found->second = gamepad::PadCalibration{
+        .axes = {}, .gates = {}, .triggerPullX = std::nullopt, .gyroRest = found->second.gyroRest};
+    if (!found->second.gyroRest) {
+        saved.erase(found);
     }
     preferences_.save();
     applySaved();
@@ -328,7 +337,7 @@ void PadCalibrationFlow::next() {
 
 void PadCalibrationFlow::finish() {
     Shown& now = shown_.value();
-    const gamepad::PadCalibration result = now.capture.result();
+    gamepad::PadCalibration result = now.capture.result();
     const std::vector<std::string> missed = now.capture.missed();
     if (result.axes.empty()) {
         close("Nothing was measured: turn both sticks round their edges and pull both triggers all "
@@ -340,6 +349,7 @@ void PadCalibrationFlow::finish() {
     std::optional<gamepad::PadCalibration> before;
     if (const auto was = saved.find(now.pad.key); was != saved.end()) {
         before = was->second;
+        result.gyroRest = was->second.gyroRest;
     }
     saved[now.pad.key] = result;
     preferences_.save();

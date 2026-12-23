@@ -31,6 +31,7 @@
 #include "device/wii_remotes.hpp"
 #include "device/xbox_dongles.hpp"
 #include "gamepad/forward_map.hpp"
+#include "gyro_calibration.hpp"
 #include "host/screens.hpp"
 #include "keyboard_pad.hpp"
 #include "observe/follows.hpp"
@@ -84,6 +85,10 @@ class DevicesController final : public ui::RowActions {
         std::function<std::vector<PairedDevice>()> pairedDevices{};
         /// Opens the Install games page of the paired device `id`.
         std::function<void(const std::string& id)> openInstallGames{};
+        /// Splits the Joy-Con pair `id`, or joins the half `id` with the other one.
+        std::function<void(const std::string& id, bool joined)> joinJoyCons{};
+        /// Makes the pad `id` one player number earlier; none where openSU does not order them.
+        std::function<void(const std::string& id)> movePadUp{};
     };
 
     /// What the rows act on.
@@ -98,6 +103,7 @@ class DevicesController final : public ui::RowActions {
         RingLightSettings& lights;
         /// Each pad's Calibrate row.
         PadCalibrationFlow& calibration;
+        GyroCalibration& gyro;
         /// The screens Display offers; null for none.
         host::Screens* screens;
         /// The pads' back buttons by the names their maker gives them.
@@ -114,7 +120,7 @@ class DevicesController final : public ui::RowActions {
         : navigator_{navigator}, chrome_{chrome}, bluetooth_{services.bluetooth},
           controllers_{services.controllers}, outputs_{services.outputs},
           screenSound_{services.screenSound}, lights_{services.lights},
-          calibration_{services.calibration}, screens_{services.screens},
+          calibration_{services.calibration}, gyro_{services.gyro}, screens_{services.screens},
           backButtons_{services.backButtons}, wifi_{services.wifi}, keyboard_{services.keyboard},
           sounds_{sounds}, hooks_{std::move(hooks)} {
     }
@@ -228,6 +234,7 @@ class DevicesController final : public ui::RowActions {
     ScreenSound& screenSound_;
     RingLightSettings& lights_;
     PadCalibrationFlow& calibration_;
+    GyroCalibration& gyro_;
     host::Screens* screens_;
     std::span<const gamepad::BackButton> backButtons_;
     WifiSession* wifi_;

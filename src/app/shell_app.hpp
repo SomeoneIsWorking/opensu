@@ -556,6 +556,12 @@ class ShellApp final {
     /// Opens `game`'s settings in the layered editor, as a page or a panel beside the game, with
     /// the details page's `more` rows.
     void openGameSettings(const library::Game& game, EditorRows more, EditorLook look);
+    /// Opens the settings of the game the player plays, as a panel over it.
+    void openPlayingSettings();
+    /// Makes the pad `id` one player number earlier, and keeps it.
+    void movePadUp(const std::string& id);
+    /// Turns the screen off until the next touch, or says why it can't.
+    void turnScreenOff();
     /// The game whose window is in front: the running game, unless Gamescope's focus is on
     /// another window; null when none.
     [[nodiscard]] const library::Game* gameInFront() const;
@@ -2284,6 +2290,10 @@ class ShellApp final {
                                        [this](const std::string& text, bool isError) {
                                            shell_.setToast(text, isError);
                                        }};
+    GyroCalibration gyroCalibration_{preferences_, *pads_,
+                                     [this](const std::string& text, bool isError) {
+                                         shell_.setToast(text, isError);
+                                     }};
     /// The installer for openSU's own package; null where openSU cannot update itself.
     std::unique_ptr<update::PackageInstaller> packageInstaller_{
         update::systemPackageInstaller(environment_.executable, environment_.program)};
@@ -2373,34 +2383,42 @@ class ShellApp final {
     DevicesController devicesScreen_{
         shell_.screens().navigator(), shell_.screens().chrome(),
         DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_, ringLights_,
-                                    padCalibration_, host_.screens.get(), backButtons_, wifi_.get(),
-                                    &keyboardPad_},
+                                    padCalibration_, gyroCalibration_, host_.screens.get(),
+                                    backButtons_, wifi_.get(), &keyboardPad_},
         sounds_,
-        DevicesController::Hooks{[this](const std::string& text, bool isError) {
-                                     shell_.setToast(text, isError);
-                                 },
-                                 [this] {
-                                     devicesScreen_.close();
-                                     settingsScreen_.openCategory("controls");
-                                 },
-                                 [this] {
-                                     return outputLine();
-                                 },
-                                 [this] {
-                                     return device::findWiiRemotes(hidPlaces_);
-                                 },
-                                 [this] {
-                                     return device::findXboxDongles(usbPlaces_);
-                                 },
-                                 [this] {
-                                     openWifi();
-                                 },
-                                 [this] {
-                                     return pairedDevices();
-                                 },
-                                 [this](const std::string& id) {
-                                     static_cast<void>(installGames_.open(id));
-                                 }}};
+        DevicesController::Hooks{
+            [this](const std::string& text, bool isError) {
+                shell_.setToast(text, isError);
+            },
+            [this] {
+                devicesScreen_.close();
+                settingsScreen_.openCategory("controls");
+            },
+            [this] {
+                return outputLine();
+            },
+            [this] {
+                return device::findWiiRemotes(hidPlaces_);
+            },
+            [this] {
+                return device::findXboxDongles(usbPlaces_);
+            },
+            [this] {
+                openWifi();
+            },
+            [this] {
+                return pairedDevices();
+            },
+            [this](const std::string& id) {
+                static_cast<void>(installGames_.open(id));
+            },
+            [this](const std::string& id, bool joined) {
+                pads_->joinJoyCons(id, joined);
+            },
+            pads_->grabs() ? std::function<void(const std::string&)>{[this](const std::string& id) {
+                movePadUp(id);
+            }}
+                           : nullptr}};
     /// Installing session mode: its question and the root step through polkit. Null where there
     /// is no session mode.
     std::unique_ptr<RootInstallController> sessionInstall_{

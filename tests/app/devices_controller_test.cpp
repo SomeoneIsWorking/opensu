@@ -61,8 +61,8 @@ struct Rig {
           controller{ui.navigator,
                      chrome,
                      {withBluetooth ? &bluetooth : nullptr, roster, outputs, screenSound, lights,
-                      calibration, &screens, gamepad::allyBackButtons, withWifi ? &wifi : nullptr,
-                      &keyboardPad},
+                      calibration, gyro, &screens, gamepad::allyBackButtons,
+                      withWifi ? &wifi : nullptr, &keyboardPad},
                      sounds,
                      {[this](const std::string& text, bool) {
                           said.push_back(text);
@@ -87,6 +87,10 @@ struct Rig {
                       },
                       [this](const std::string& id) {
                           calls.push_back("install games on " + id);
+                      },
+                      {},
+                      [this](const std::string& id) {
+                          movedUp.push_back(id);
                       }}} {
         std::filesystem::remove_all(usb.devices);
         std::filesystem::create_directories(usb.devices);
@@ -188,6 +192,7 @@ struct Rig {
     audio::SdlSoundPlayer sounds;
     std::vector<std::string> calls;
     std::vector<app::DevicesController::PairedDevice> paired;
+    std::vector<std::string> movedUp;
     std::vector<std::string> said;
     app::Preferences preferences;
     app::RingLightSettings lights{preferences,
@@ -211,6 +216,9 @@ struct Rig {
                                         [this](const std::string& text, bool) {
                                             said.push_back(text);
                                         }};
+    app::GyroCalibration gyro{preferences, *padSource, [this](const std::string& text, bool) {
+                                  said.push_back(text);
+                              }};
     FakeScreens screens;
     /// The screen openSU shows on; none until a check sets one.
     std::optional<display::DrmScreen> shownScreen;
@@ -241,6 +249,50 @@ void openWifi(Rig& rig) {
     rig.controller.openAt("wifi", {});
     rig.ui.frame(1.0);
     rig.settle();
+}
+
+void opensAtARowOfAnotherTab() {
+    Rig rig{true, true};
+    openWifi(rig);
+    rig.controller.openAt("controllers", {});
+    rig.ui.frame(1.0);
+    rig.controller.openAt("audio", "audio.volume");
+    rig.ui.frame(1.1);
+    expect(rig.controller.chosen() == "audio" && rig.ui.navigator.focused() == "tabs/audio",
+           "a row that takes no focus leaves it on the tab shown");
+    rig.controller.openAt("wifi", "wifi.power");
+    rig.ui.frame(1.2);
+    expect(rig.controller.chosen() == "wifi" && rig.ui.navigator.focused() == "wifi.power",
+           "a row of another tab has the focus at once");
+}
+
+void joyConsSplitAndJoin() {
+    Rig rig{true, true};
+    const auto rowIds = [&rig] {
+        rig.controller.openAt("controllers", {});
+        rig.later();
+        std::vector<std::string> ids;
+        for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
+            for (const ui::SettingsRow& row : tab.rows) {
+                if (row.id.starts_with("joycons.")) {
+                    ids.push_back(row.id);
+                }
+            }
+        }
+        return ids;
+    };
+    using gamepad::JoyCons;
+    rig.pads = {gamepad::PadInfo{
+        .id = "l", .name = "Left", .uniq = {}, .calibration = {}, .joyCons = JoyCons::Half}};
+    expect(rowIds().empty(), "a half alone has nothing to join");
+    rig.pads.push_back(gamepad::PadInfo{
+        .id = "r", .name = "Right", .uniq = {}, .calibration = {}, .joyCons = JoyCons::Half});
+    expect(rowIds() == std::vector<std::string>{"joycons.join:l"}, "two halves can be joined");
+    rig.controller.run("pads.up:r", 0);
+    expect(rig.movedUp == std::vector<std::string>{"r"}, "the second pad can be made player 1");
+    rig.pads = {gamepad::PadInfo{
+        .id = "l", .name = "Left", .uniq = {}, .calibration = {}, .joyCons = JoyCons::Joined}};
+    expect(rowIds() == std::vector<std::string>{"joycons.split:l"}, "a pair can be split");
 }
 
 void wifiListsTheNetworksConnectedFirst() {
@@ -827,6 +879,8 @@ int main() try {
     wifiSwitchAndQuickSettingsRows();
     aCheckLogsEveryReading();
     hasFourTabs();
+    opensAtARowOfAnotherTab();
+    joyConsSplitAndJoin();
     withoutBluetoothItsTabIsLeftOut();
     bluetoothActionsGoThroughTheSession();
     bluetoothScansWhileItsTabShows();

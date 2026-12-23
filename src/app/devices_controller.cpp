@@ -36,6 +36,9 @@ constexpr const char* screenSinkPrefix = "screenSink:";
 constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* remapId = "pads.remap";
+constexpr const char* joyConSplitPrefix = "joycons.split:";
+constexpr const char* joyConJoinPrefix = "joycons.join:";
+constexpr const char* padUpPrefix = "pads.up:";
 constexpr const char* disconnectId = "pads.disconnect";
 constexpr const char* noPadId = "pads.none";
 constexpr const char* pairPrefix = "xbox.pair:";
@@ -228,6 +231,34 @@ SettingsRow padRow(const ControllerStatus& pad, std::span<const gamepad::BackBut
     }
     return ui::makeRow(padPrefix + pad.id, RowKind::Info, pad.name, joined(parts, " · "),
                        heldText(pad.held, back));
+}
+
+/// The row under a Joy-Con pair that splits it, or under the first of two halves that joins them.
+std::optional<SettingsRow> joyConRow(const ControllerStatus& pad,
+                                     std::span<const ControllerStatus> pads) {
+    if (pad.joyCons == gamepad::JoyCons::Joined) {
+        return ui::makeRow(joyConSplitPrefix + pad.id, RowKind::Action, "Use as two controllers",
+                           "Each Joy-Con is held sideways. SL and SR together do it too", "Split");
+    }
+    const auto half = std::ranges::find(pads, gamepad::JoyCons::Half, &ControllerStatus::joyCons);
+    const bool two =
+        std::ranges::count(pads, gamepad::JoyCons::Half, &ControllerStatus::joyCons) > 1;
+    if (!two || half->id != pad.id) {
+        return std::nullopt;
+    }
+    return ui::makeRow(joyConJoinPrefix + pad.id, RowKind::Action, "Use as one controller",
+                       "A left and a right Joy-Con together. L and R together do it too", "Join");
+}
+
+/// The row under every pad but the first that puts it one player number earlier.
+std::optional<SettingsRow> padUpRow(const ControllerStatus& pad) {
+    if (pad.player == 1) {
+        return std::nullopt;
+    }
+    const std::string earlier = "player " + std::to_string(pad.player - 1);
+    return ui::makeRow(padUpPrefix + pad.id, RowKind::Action, "Make it " + earlier,
+                       "Kept for the next time it connects. A game sees it from its next start",
+                       "Move up");
 }
 
 } // namespace
@@ -455,7 +486,16 @@ ui::SettingsCategory DevicesController::controllersTab() const {
     }
     for (const ControllerStatus& pad : pads) {
         tab.rows.push_back(padRow(pad, backButtons_));
+        if (std::optional<SettingsRow> joyCons = joyConRow(pad, pads)) {
+            tab.rows.push_back(std::move(*joyCons));
+        }
+        if (std::optional<SettingsRow> up = padUpRow(pad); up && hooks_.movePadUp) {
+            tab.rows.push_back(std::move(*up));
+        }
         std::ranges::move(calibration_.rows(pad), std::back_inserter(tab.rows));
+        if (std::optional<SettingsRow> gyro = gyro_.row(pad)) {
+            tab.rows.push_back(std::move(*gyro));
+        }
     }
     std::ranges::move(lights_.rows(), std::back_inserter(tab.rows));
     addWiiRemoteRows(tab.rows, hooks_.wiiRemotes());
@@ -575,7 +615,10 @@ void DevicesController::open() {
 void DevicesController::openAt(const std::string& tab, const std::string& row) {
     open();
     choose(tab);
-    static_cast<void>(navigator_.focus(row.empty() ? "tabs/" + tab : row));
+    // A row that only informs takes no focus; the tab shown has it then.
+    if (row.empty() || !navigator_.focus(row)) {
+        static_cast<void>(navigator_.focus("tabs/" + tab));
+    }
 }
 
 void DevicesController::close() {
@@ -702,6 +745,14 @@ void DevicesController::run(const std::string& id, int step) {
         lights_.run(id, step);
     } else if (PadCalibrationFlow::owns(id)) {
         calibration_.run(id, controllers_.controllers(Clock::now()));
+    } else if (GyroCalibration::owns(id)) {
+        gyro_.run(id, controllers_.controllers(Clock::now()), Clock::now());
+    } else if (id.starts_with(joyConSplitPrefix)) {
+        hooks_.joinJoyCons(id.substr(std::string_view{joyConSplitPrefix}.size()), false);
+    } else if (id.starts_with(joyConJoinPrefix)) {
+        hooks_.joinJoyCons(id.substr(std::string_view{joyConJoinPrefix}.size()), true);
+    } else if (id.starts_with(padUpPrefix)) {
+        hooks_.movePadUp(id.substr(std::string_view{padUpPrefix}.size()));
     } else if (id == remapId) {
         hooks_.openShortcuts();
     } else if (id == disconnectId) {
@@ -871,6 +922,10 @@ void DevicesController::runXbox(const std::string& id) {
 void DevicesController::secondary(const std::string& id) {
     if (PadCalibrationFlow::owns(id)) {
         calibration_.reset(id, controllers_.controllers(Clock::now()));
+        return;
+    }
+    if (GyroCalibration::owns(id)) {
+        gyro_.reset(id, controllers_.controllers(Clock::now()));
         return;
     }
     if (const host::WifiNetwork* network = networkOf(id); network != nullptr) {

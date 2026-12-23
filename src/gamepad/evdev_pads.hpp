@@ -101,7 +101,7 @@ class EvdevPads final : public PadSource {
     /// Control presses and releases, and pads connecting and leaving, since the last call.
     [[nodiscard]] std::vector<Event> takeEvents() override;
 
-    /// The pads connected now, in the order they connected. Any thread.
+    /// The pads connected now, player 1 first. Any thread.
     [[nodiscard]] std::vector<PadInfo> connected() const override;
 
     /// Where each connected pad's sticks stand now, by `PadInfo::id`. Any thread.
@@ -146,6 +146,8 @@ class EvdevPads final : public PadSource {
     /// Under the service: only `user`, the seat's, may borrow the controllers. Any thread.
     void setSessionUser(uid_t user) noexcept;
     void rumble(const Rumble& rumble) override;
+    void setOrder(const PadOrder& order) override;
+    void joinJoyCons(const std::string& id, bool joined) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count,
                                                        const KeptPadPlaces& places) override;
 
@@ -166,6 +168,8 @@ class EvdevPads final : public PadSource {
                      const PadCalibrations& calibrations);
         /// Its measured axes among `calibrations`, or none.
         [[nodiscard]] PadCalibration calibrationIn(const PadCalibrations& calibrations) const;
+        /// Reads its axes and its gyroscope by its calibration among `calibrations` from now on.
+        void calibrate(const PadCalibrations& calibrations);
         /// The events `read` from `part` as the translator reads them.
         [[nodiscard]] std::vector<PadEvent> translatable(const std::vector<PadEvent>& read,
                                                          WiiRemotePart part) const;
@@ -183,6 +187,8 @@ class EvdevPads final : public PadSource {
         /// The virtual pad made for this pad when no kept one was free.
         std::shared_ptr<VirtualPad> made;
         Motion moved;
+        /// What its gyroscope reads at rest.
+        GyroRest gyroRest{};
         /// Its motors, opened when a game first rumbles its virtual pad; closed with the virtual
         /// pad, which ends what they play.
         std::optional<PadMotors> motors;
@@ -200,6 +206,9 @@ class EvdevPads final : public PadSource {
         struct JoyCon {
             JoyConSide side;
             JoyConLayout layout;
+            /// What is held on this half and on the partner.
+            JoyConHold held{};
+            JoyConHold partnerHeld{};
         };
         /// Nothing for another pad.
         std::optional<JoyCon> joycon;
@@ -231,6 +240,13 @@ class EvdevPads final : public PadSource {
     /// `mutex_`.
     std::vector<Rumble> remoteRumble_;
 
+    /// Pairs to split and halves to join, by pad id, for the reading thread; under `mutex_`.
+    struct JoyConAsk {
+        std::string id;
+        bool joined;
+    };
+    std::vector<JoyConAsk> joyConAsks_;
+
     /// What the main thread asked for; applied by the reading thread.
     struct Wanted {
         Claim claim{Claim::Free};
@@ -238,6 +254,7 @@ class EvdevPads final : public PadSource {
         ChordTriggers chords;
         ForwardMap map;
         PadCalibrations calibrations;
+        PadOrder order;
         WiiRemoteHold remotes{WiiRemoteHold::AsPads};
         WiiPointerRange pointer;
         /// The kind of the virtual Xbox pads made for the game held.
@@ -263,7 +280,13 @@ class EvdevPads final : public PadSource {
     /// Sets the claim and waits until it applies.
     void request(std::unique_lock<std::mutex>& lock, Claim claim);
     void scan();
-    void add(const std::filesystem::path& node);
+    void add(const std::filesystem::path& node, bool joins = true);
+    /// Puts the pads, and the list of them, in `applied_.order`; whether any moved.
+    bool arrange();
+    /// Splits the pairs and joins the halves asked for, by the buttons held on them or from openSU.
+    void changeJoyCons(std::vector<Event>& events);
+    void splitJoyCons(Pad& pad);
+    void joinJoyCons(Pad& half, std::vector<Event>& events);
     /// Makes `pad` a pad: claimed as the others are, listed and announced.
     void connect(std::unique_ptr<Pad> pad);
     /// Reads `part` (an extension or a camera) as part of the Wii Remote pad that shares its

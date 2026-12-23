@@ -23,6 +23,26 @@ enum class JoyConSide : std::uint8_t { Left, Right };
     return side == JoyConSide::Left ? JoyConSide::Right : JoyConSide::Left;
 }
 
+/// What is held on one half of what splits a pair or joins two halves on a Switch, from the half's
+/// own codes: SL and SR on its rail, and its L or R.
+class JoyConHold {
+  public:
+    void take(JoyConSide side, const PadEvent& in);
+    /// SL and SR together, which splits a joined pair.
+    [[nodiscard]] bool rail() const noexcept {
+        return sl_ && sr_;
+    }
+    /// L on a left half, R on a right one; both together join them.
+    [[nodiscard]] bool shoulder() const noexcept {
+        return shoulder_;
+    }
+
+  private:
+    bool sl_{false};
+    bool sr_{false};
+    bool shoulder_{false};
+};
+
 class JoyConLayout {
   public:
     /// A left and a right half read as one pad.

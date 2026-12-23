@@ -14,6 +14,7 @@
 #include "config/cover_behind.hpp"
 #include "config/interface_style.hpp"
 #include "gamepad/pad_calibration.hpp"
+#include "gamepad/pad_order.hpp"
 #include "gamepad/wii_pointer_range.hpp"
 #include "input/keyboard_style.hpp"
 #include "input/shortcuts.hpp"
@@ -139,6 +140,9 @@ struct Settings {
     /// `singleScreenHomeDashboardMode`).
     std::optional<config::HomeMode> homeMode;
 
+    /// Whether prompts draw A, B, X and Y by where they sit on the pad instead of their letters.
+    bool facePositions{false};
+
     /// Whether the UI sounds play.
     bool uiSounds{true};
 
@@ -180,6 +184,8 @@ struct Settings {
     std::optional<gamepad::WiiPointerRange> wiiPointer;
     /// Each calibrated pad's measured axes, by `gamepad::calibrationKey`.
     gamepad::PadCalibrations padCalibrations;
+    /// The pads the player put in order, player 1 first.
+    gamepad::PadOrder padOrder;
     /// The games pinned to a runner of their own, by game id: its Wine binary.
     std::map<std::string, std::filesystem::path> wineRunnerPins;
     /// The sink chosen for a screen, by `display::DrmScreen::identity`; a screen without one plays
@@ -236,6 +242,9 @@ struct Settings {
     /// How Split's list orders Library and the folders; its letters are by name.
     library::SortKey listSort{library::SortKey::Name};
     config::CoverBehind coverBehind{config::CoverBehind::Plain};
+    /// A game's page is headed by its wide picture and logo, where it has the picture, in place of
+    /// its cover.
+    bool heroPages{false};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;
     /// The Nostr relays public games are listed on, `wss://` URLs comma-separated; empty for

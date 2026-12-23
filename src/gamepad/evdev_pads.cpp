@@ -143,10 +143,16 @@ PadCalibration EvdevPads::Pad::calibrationIn(const PadCalibrations& calibrations
     return found != calibrations.end() ? found->second : PadCalibration{};
 }
 
+void EvdevPads::Pad::calibrate(const PadCalibrations& calibrations) {
+    PadCalibration calibration = calibrationIn(calibrations);
+    gyroRest = calibration.gyroRest.value_or(GyroRest{});
+    translator.setCalibration(std::move(calibration));
+}
+
 void EvdevPads::Pad::restart(const ChordTriggers& chords, const ForwardMap& map,
                              const PadCalibrations& calibrations) {
     translator = PadTranslator{capabilities(), forwarding};
-    translator.setCalibration(calibrationIn(calibrations));
+    calibrate(calibrations);
     translator.setChords(chords);
     translator.setForwardMap(map);
     std::vector<PadEvent> ignored;
@@ -358,6 +364,27 @@ void EvdevPads::setCalibrations(PadCalibrations calibrations) {
     std::unique_lock lock{mutex_};
     wanted_.calibrations = std::move(calibrations);
     awaitApplied(lock, ++wanted_.serial);
+}
+
+void EvdevPads::setOrder(const PadOrder& order) {
+    std::unique_lock lock{mutex_};
+    wanted_.order = order;
+    awaitApplied(lock, ++wanted_.serial);
+}
+
+bool EvdevPads::arrange() {
+    const std::lock_guard lock{mutex_};
+    const auto before = [this](const PadInfo& a, const PadInfo& b) {
+        return standing(applied_.order, a) < standing(applied_.order, b);
+    };
+    if (std::ranges::is_sorted(connected_, before)) {
+        return false;
+    }
+    std::ranges::stable_sort(connected_, before);
+    std::ranges::stable_sort(pads_, {}, [this](const auto& pad) {
+        return std::ranges::find(connected_, pad->id(), &PadInfo::id) - connected_.begin();
+    });
+    return true;
 }
 
 void EvdevPads::setRumbleStrength(int percent) {
@@ -618,7 +645,7 @@ void EvdevPads::scan() {
     }
 }
 
-void EvdevPads::add(const std::filesystem::path& node) {
+void EvdevPads::add(const std::filesystem::path& node, bool joins) {
     if (!node.filename().string().starts_with("event")) {
         return;
     }
@@ -679,7 +706,7 @@ void EvdevPads::add(const std::filesystem::path& node) {
         // A service pad: the shell drives it through the pad it stands for, which it borrows.
         return;
     }
-    if (const std::optional<JoyConSide> side = device->joyConSide()) {
+    if (const std::optional<JoyConSide> side = device->joyConSide(); side && joins) {
         // Joined by default: a half finds a lone other half.
         for (const auto& pad : pads_) {
             if (pad->joycon && !pad->partner && pad->joycon->side != *side) {
@@ -703,7 +730,7 @@ bool EvdevPads::served() const {
 void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     pad->translator.setChords(applied_.chords);
     pad->translator.setForwardMap(applied_.map);
-    pad->translator.setCalibration(pad->calibrationIn(applied_.calibrations));
+    pad->calibrate(applied_.calibrations);
     pad->pointer.setRange(applied_.pointer);
     setRumble(*pad, applied_.rumble);
     lucent::info("gamepad", "controller connected: {} ({})", pad->name(), pad->id());
@@ -725,10 +752,14 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     });
     const std::string name = pad->device ? pad->device->name() : pad->name();
     const std::string uniq = pad->device ? pad->device->uniq() : std::string{};
+    const JoyCons halves = pad->joycon ? JoyCons::Half : JoyCons::None;
     const PadInfo info{.id = pad->id(),
                        .name = pad->device ? pad->device->shownName() : pad->name(),
                        .uniq = uniq,
-                       .calibration = calibrationKey(name, uniq)};
+                       .calibration = calibrationKey(name, uniq),
+                       .joyCons = halves,
+                       .ownControls = pad->device && (pad->device->wholeHandheld() ||
+                                                      pad->device->shownName() != name)};
     events.push_back(Event{.kind = Event::Kind::Connected, .device = info.name, .source = info.id});
     const PadAxes stand = axesOf(*pad);
     {
@@ -807,8 +838,10 @@ void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
         if (event.type == EV_ABS && event.code <= ABS_RZ) {
             const bool gyro = event.code >= ABS_RX;
             const auto axis = static_cast<std::size_t>(event.code - (gyro ? ABS_RX : ABS_X));
-            (gyro ? pad.moved.gyro : pad.moved.accel).at(axis) = rescaled(
-                event.value, sensors.resolution(event.code), gyro ? gyroPerDegree : accelPerG);
+            (gyro ? pad.moved.gyro : pad.moved.accel).at(axis) =
+                rescaled(event.value, sensors.resolution(event.code),
+                         gyro ? gyroPerDegree : accelPerG) -
+                (gyro ? pad.gyroRest.at(axis) : 0);
         } else if (event.type == EV_MSC && event.code == MSC_TIMESTAMP) {
             pad.moved.timestampUs = static_cast<std::uint32_t>(event.value);
             pad.stamped = true;
@@ -943,6 +976,7 @@ void EvdevPads::setPartner(Pad& pad, std::optional<EvdevDevice> partner) {
         write(pad, pad.translator.rest());
     }
     pad.partner = std::move(partner);
+    pad.joycon->partnerHeld = {};
     if (pad.partner && pad.grabbed) {
         static_cast<void>(pad.partner->grab());
     }
@@ -954,8 +988,86 @@ void EvdevPads::setPartner(Pad& pad, std::optional<EvdevDevice> partner) {
     }
     lucent::info("gamepad", "{} ({}) {}", pad.name(), pad.id(),
                  pad.partner ? "joined with " + pad.partner->name() : std::string{"held sideways"});
+    const std::string id = pad.id();
+    const PadAxes stand = axesOf(pad);
     const std::lock_guard lock{mutex_};
-    axes_[pad.id()] = axesOf(pad);
+    axes_[id] = stand;
+    if (const auto info = std::ranges::find(connected_, id, &PadInfo::id);
+        info != connected_.end()) {
+        info->joyCons = pad.partner ? JoyCons::Joined : JoyCons::Half;
+    }
+}
+
+void EvdevPads::joinJoyCons(const std::string& id, bool joined) {
+    {
+        const std::lock_guard lock{mutex_};
+        joyConAsks_.push_back(JoyConAsk{.id = id, .joined = joined});
+    }
+    wake();
+}
+
+void EvdevPads::splitJoyCons(Pad& pad) {
+    if (!pad.partner || !pad.joycon) {
+        return;
+    }
+    const std::filesystem::path other = pad.partner->node();
+    pad.joycon->held = {};
+    setPartner(pad, std::nullopt);
+    add(other, false);
+}
+
+void EvdevPads::joinJoyCons(Pad& half, std::vector<Event>& events) {
+    if (!half.joycon) {
+        return;
+    }
+    const auto other = std::ranges::find_if(pads_, [side = half.joycon->side](const auto& pad) {
+        return pad->joycon && !pad->partner && pad->joycon->side != side;
+    });
+    if (other == pads_.end() || !(*other)->device) {
+        return;
+    }
+    half.joycon->held = {};
+    const std::filesystem::path node = (*other)->device->node();
+    drop(static_cast<std::size_t>(other - pads_.begin()), events);
+    std::optional<EvdevDevice> device = EvdevDevice::openPad(node, own_);
+    if (device) {
+        setPartner(half, std::move(device));
+    }
+}
+
+void EvdevPads::changeJoyCons(std::vector<Event>& events) {
+    std::vector<JoyConAsk> asks;
+    {
+        const std::lock_guard lock{mutex_};
+        asks.swap(joyConAsks_);
+    }
+    std::array<bool, 2> shoulders{};
+    for (const auto& pad : pads_) {
+        if (!pad->joycon) {
+            continue;
+        }
+        if (pad->partner && (pad->joycon->held.rail() || pad->joycon->partnerHeld.rail())) {
+            asks.push_back(JoyConAsk{.id = pad->id(), .joined = false});
+        } else if (!pad->partner && pad->joycon->held.shoulder()) {
+            shoulders.at(static_cast<std::size_t>(pad->joycon->side)) = true;
+            if (shoulders[0] && shoulders[1]) {
+                asks.push_back(JoyConAsk{.id = pad->id(), .joined = true});
+            }
+        }
+    }
+    for (const JoyConAsk& ask : asks) {
+        const auto found = std::ranges::find_if(pads_, [&ask](const auto& pad) {
+            return pad->joycon && pad->id() == ask.id;
+        });
+        if (found == pads_.end() || ask.joined == (*found)->partner.has_value()) {
+            continue;
+        }
+        if (ask.joined) {
+            joinJoyCons(**found, events);
+        } else {
+            splitJoyCons(**found);
+        }
+    }
 }
 
 void EvdevPads::relayout(Pad& pad) {
@@ -1467,6 +1579,7 @@ void EvdevPads::publish(std::vector<Event>& events) {
 
 void EvdevPads::run(const std::stop_token& stop) {
     while (!stop.stop_requested()) {
+        arrange();
         std::vector<pollfd> fds;
         fds.push_back(pollfd{wake_, POLLIN, 0});
         fds.push_back(pollfd{watch_, POLLIN, 0});
@@ -1601,6 +1714,13 @@ void EvdevPads::run(const std::stop_token& stop) {
         for (const Rumble& played : remoteRumble) {
             playRemoteRumble(played);
         }
+        if (wanted.order != applied_.order) {
+            applied_.order = wanted.order;
+            if (arrange()) {
+                // They index the pads as they stood.
+                polled.clear();
+            }
+        }
         const bool remotesChanged = wanted.remotes != applied_.remotes;
         if (remotesChanged && wanted.remotes == WiiRemoteHold::ToGame) {
             // Before the claim, so no remote is grabbed or given a virtual pad for the game.
@@ -1633,7 +1753,7 @@ void EvdevPads::run(const std::stop_token& stop) {
         }
         if (wanted.calibrations != applied_.calibrations) {
             for (const auto& pad : pads_) {
-                pad->translator.setCalibration(pad->calibrationIn(wanted.calibrations));
+                pad->calibrate(wanted.calibrations);
             }
         }
         if (wanted.pointer != applied_.pointer) {
@@ -1807,6 +1927,12 @@ void EvdevPads::run(const std::stop_token& stop) {
                     return pointer;
                 });
             }
+            if (pad.joycon) {
+                JoyConHold& held = fromPartner ? pad.joycon->partnerHeld : pad.joycon->held;
+                for (const PadEvent& event : read) {
+                    held.take(fromPartner ? otherHalf(pad.joycon->side) : pad.joycon->side, event);
+                }
+            }
             std::vector<PadEvent> forward;
             const std::size_t before = events.size();
             const WiiRemotePart part =
@@ -1879,6 +2005,7 @@ void EvdevPads::run(const std::stop_token& stop) {
             // The half left behind plays on alone.
             add(half);
         }
+        changeJoyCons(events);
         for (const std::size_t i : std::views::reverse(slotsGone)) {
             const WiiSlot* slot = slots_[i].get();
             const auto pad = std::ranges::find(pads_, slot, &Pad::slot);

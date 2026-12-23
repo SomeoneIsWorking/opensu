@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "gyro_rest.hpp"
+
 namespace opensu::gamepad {
 
 /// An absolute axis' range as the device reports it.
@@ -49,6 +51,8 @@ struct PadCalibration {
     /// How far a fully pressed left trigger moves the left stick's x, as a fraction of its half
     /// travel (`HallTerms::triggerPullX`); nothing when not measured.
     std::optional<float> triggerPullX;
+    /// How the gyroscope reads at rest, taken off every reading; nothing when not measured.
+    std::optional<GyroRest> gyroRest;
 
     friend bool operator==(const PadCalibration&, const PadCalibration&) = default;
 };
