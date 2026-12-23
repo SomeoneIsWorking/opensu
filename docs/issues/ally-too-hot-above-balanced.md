@@ -18,7 +18,7 @@ I Am Fish, Level 3, on the charger, each step measured for about ten seconds wit
 
 | Step | Draw | Rate | Temperature |
 | --- | --- | --- | --- |
-| Balanced, 15 W sustained, after minutes | 15 W | 28 fps | 67 °C |
+| Balanced, 15 W sustained, after minutes | 15 W | 28 fps, 20 fps in every later run at the same spot | 67 °C |
 | Balanced+, 22 W sustained | 32 W | 38 fps | 90 °C |
 | Performance, 30 W sustained | 35 W | 39 fps | 94 °C |
 
@@ -42,6 +42,11 @@ The user then asked for hard limits: the Ally at times gets too hot to touch.
   4 °C under (`host::cooledWatts`). A start from cold can pass the limit for some seconds.
 - The limit is the chip's own temperature. The Ally has no sensor for its case, so how warm the case gets is only
   known by touch.
+
+The first build with it on the Ally (0.7.2-729, 2026-12-23) never lowered anything: it asked for 13 W and was refused.
+`host::ArmouryPowerProfiles` took the root helper only when it was byte for byte the one that openSU carries, and the
+agent switch had just added a command to it. The power command had not changed, so any version of the helper sets the
+power now; a new command is what an older one refuses.
 
 ## Left
 

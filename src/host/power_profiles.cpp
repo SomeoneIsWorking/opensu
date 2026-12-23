@@ -189,7 +189,7 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     }
 
     std::optional<PowerProfileState> read() override {
-        if (!helper_.installed() && fallback_) {
+        if (!helper_.runs() && fallback_) {
             std::optional<PowerProfileState> state = fallback_->read();
             if (state) {
                 state->helper = PowerProfileState::Helper::Wanted;
@@ -199,8 +199,8 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         }
         PowerProfileState state;
         state.profile = firstLineOf(acpi_ / "platform_profile");
-        state.helper = helper_.installed() ? PowerProfileState::Helper::Installed
-                                           : PowerProfileState::Helper::Wanted;
+        state.helper = helper_.runs() ? PowerProfileState::Helper::Installed
+                                      : PowerProfileState::Helper::Wanted;
         std::istringstream choices{firstLineOf(acpi_ / "platform_profile_choices")};
         for (std::string choice; choices >> choice;) {
             if (std::ranges::find(helperProfiles, choice) != helperProfiles.end()) {
@@ -218,7 +218,7 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     }
 
     std::string set(const std::string& profile) override {
-        if (!helper_.installed()) {
+        if (!helper_.runs()) {
             return fallback_ ? fallback_->set(profile)
                              : "Allow " OPENSU_DISPLAY_NAME
                                "'s root helper to set the power profile";
@@ -238,7 +238,7 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         const std::optional<int> low = watts(spl / "min_value");
         const std::optional<int> high = watts(spl / "max_value");
         const std::optional<int> now = watts(spl / "current_value");
-        if (!helper_.installed() || !low || !high || !now || *low > *high) {
+        if (!helper_.runs() || !low || !high || !now || *low > *high) {
             return {};
         }
         const bool dropped = now == watts(spl / "default_value");
@@ -261,7 +261,7 @@ class ArmouryPowerProfiles final : public PowerProfiles {
 
   private:
     std::string holdOn(const std::string& platform, int limit) {
-        if (!helper_.installed()) {
+        if (!helper_.runs()) {
             return fallback_ ? fallback_->hold(limit)
                              : "Allow " OPENSU_DISPLAY_NAME "'s root helper to set the power limit";
         }

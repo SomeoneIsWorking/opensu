@@ -98,7 +98,7 @@ class FakeHelper final : public opensu::host::RootHelper {
         return isInstalled;
     }
     bool runs() const override {
-        return isInstalled;
+        return isInstalled || isOlder;
     }
     std::string installBlocker() const override {
         return {};
@@ -125,6 +125,8 @@ class FakeHelper final : public opensu::host::RootHelper {
     }
 
     bool isInstalled{false};
+    /// One an openSU before this one installed is in place.
+    bool isOlder{false};
     std::vector<std::string> powers;
 };
 
@@ -161,6 +163,11 @@ void armouryLimitsGoThroughTheHelper() {
            "until the helper is installed it is wanted, the firmware's limits shown");
     expect(profiles->set("quiet").empty() && helper.powers.empty() && !station.sets.empty(),
            "and PowerStation sets the profile");
+    helper.isOlder = true;
+    expect(profiles->read()->helper == PowerProfileState::Helper::Installed &&
+               profiles->limit("balanced", 12).empty() && helper.powers.size() == 1,
+           "a helper from before this openSU sets the limits too");
+    helper.powers.clear();
     helper.isInstalled = true;
     station.sets.clear();
     state = profiles->read();

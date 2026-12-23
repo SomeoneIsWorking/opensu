@@ -38,10 +38,14 @@ picked. `power_profiles_test` and `system_controls_test` cover it.
 ## The other set shown is not in force
 
 Seen on 2026-12-23: Balanced set 12 W on the battery at 17:12, the charger went in, and the attributes read 15/22/27, the
-charger's set from earlier. The chip still drew a steady 12 W until the profile was picked again at 17:51, which took I
-Am Fish from about 20 to 28 fps. The driver switches which set it shows without writing it to the firmware, and `keep`
+charger's set from earlier. The chip still drew a steady 12 W until the profile was picked again at 17:51, and 15 W
+after. What that is worth in frames is not known: I Am Fish went from about 20 to 28 fps then, but gave 20 fps at 15 W in
+every later run. The driver switches which set it shows without writing it to the firmware, and `keep`
 and `hold` took the shown 15 W for the limit in force. Both now set the limits after every change of the power source
 and once when openSU starts, whatever is shown.
+
+0.7.2-729 could not show it: that build refused the Ally's older root helper
+([497](ally-too-hot-above-balanced.md)).
 
 ## Left
 

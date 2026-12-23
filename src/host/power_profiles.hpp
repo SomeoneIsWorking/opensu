@@ -38,7 +38,7 @@ struct PowerProfileState {
     std::string profile;
     std::vector<std::string> profiles;
     /// Whether the root helper sets them: not on this machine, wanted and not installed, or
-    /// installed.
+    /// installed, in any version: each one sets the power.
     enum class Helper : std::uint8_t { Unused, Wanted, Installed } helper{Helper::Unused};
     /// The limits in force, whoever set them; one the machine does not have is left out.
     std::vector<PowerLimit> limits;
