@@ -77,7 +77,8 @@ namesMatching(std::string_view term, std::span<const std::string> index, std::si
 [[nodiscard]] std::vector<std::string> parseMirrorTree(std::string_view json);
 
 /// `system`'s box art names: the listing `store` keeps while it is fresh, else the one under
-/// `base` downloaded on `stop`, else the one in `mirror`, kept in `store`.
+/// `base` downloaded on `stop`, else the one in `mirror`, kept in `store`; an older kept one when
+/// neither can be read.
 [[nodiscard]] net::Result<std::vector<std::string>>
 boxArtNames(const std::stop_token& stop, const net::WebClient& web, const ArtworkStore& store,
             const library::roms::RomSystem& system, std::string_view base,

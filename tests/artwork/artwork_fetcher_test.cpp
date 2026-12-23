@@ -213,13 +213,7 @@ class FakeSources {
         // libretro-thumbnails' GitHub mirror: SNES box art only there, a symlink to its sibling.
         const std::string snes =
             "/gh-api/Nintendo_-_Super_Nintendo_Entertainment_System/git/trees/";
-        if (path == snes + "master") {
-            return lucent::http::Response::json(
-                200, "OK",
-                R"({"tree":[{"path":"Named_Snaps","type":"tree","sha":"snaps"},)"
-                R"({"path":"Named_Boxarts","type":"tree","sha":"boxes"}]})");
-        }
-        if (path == snes + "boxes") {
+        if (path == snes + "master:Named_Boxarts") {
             return lucent::http::Response::json(
                 200, "OK",
                 R"({"tree":[{"path":"Super Metroid (Japan, USA) (En,Ja).png","type":"blob"},)"
@@ -235,11 +229,7 @@ class FakeSources {
         if (path == snesRaw + "Super%20Metroid%20(Japan,%20USA)%20(En,Ja).png") {
             return lucent::http::Response::binary(200, "OK", "image/png", "\x89PNG metroid box");
         }
-        if (path.starts_with("/gh-api/") && path.ends_with("/git/trees/master")) {
-            return lucent::http::Response::json(
-                200, "OK", R"({"tree":[{"path":"Named_Boxarts","type":"tree","sha":"none"}]})");
-        }
-        if (path.starts_with("/gh-api/") && path.ends_with("/git/trees/none")) {
+        if (path.starts_with("/gh-api/") && path.ends_with("/git/trees/master:Named_Boxarts")) {
             return lucent::http::Response::json(200, "OK", R"({"tree":[]})");
         }
         return lucent::http::Response::text(404, "Not Found", "");
@@ -310,6 +300,15 @@ void testFetches(const fs::path& root) {
            "neither a kept image nor a recent miss is asked for again");
     expect(store.index("gc", now).has_value(), "the listing is kept for the next run");
     expect(store.index("snes", now).has_value(), "a listing from GitHub is kept too");
+
+    fs::last_write_time(root / "libretro" / "snes.txt",
+                        fs::file_time_type::clock::now() - std::chrono::days{60});
+    const std::string nowhere = sources.base() + "/nowhere";
+    const auto old = opensu::artwork::boxArtNames(
+        std::stop_token{}, opensu::net::WebClient{}, store,
+        *opensu::library::roms::systemByKey("snes"), nowhere, {.api = nowhere, .raw = nowhere});
+    expect(!store.index("snes", now) && old && old->size() == 2,
+           "an old listing serves while neither place can be read");
 }
 
 void testArcadeNames(const fs::path& root) {

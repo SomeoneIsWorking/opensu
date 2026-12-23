@@ -4,7 +4,7 @@ title: Matching a game to one Steam does not sell searches for its first word on
 status: open
 symptom: Schmidt could not be matched to Super Metroid, since the search turned into "Super"
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Matching a game to one Steam does not sell searches for its first word only
@@ -25,3 +25,7 @@ for "Super" and offered other games.
 `GameMatchController::find` asks every source for the whole name before any is asked for it without its last word
 (`library::matches::shorterNames`), and an added game is also offered box art of `artwork::olderBoxArtSystems`
 (NES to DS), only where the player picks. Open until Schmidt has been matched to Super Metroid in the running openSU.
+
+2026-12-23: a third cause: the libretro index page is no longer served for every console, so the names of box
+art could not be read. They now come from the thumbnails repository's own tree when the listing is not there
+(`src/artwork/libretro_index.*`).

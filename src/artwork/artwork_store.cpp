@@ -244,11 +244,21 @@ void ArtworkStore::recordMiss(const library::Game& game) const {
 
 std::optional<std::vector<std::string>> ArtworkStore::index(std::string_view system,
                                                             Clock::time_point now) const {
-    const fs::path file = root_ / "libretro" / (std::string{system} + ".txt");
-    if (!fresh(file, now, indexLifetime)) {
+    if (!fresh(indexFile(system), now, indexLifetime)) {
         return std::nullopt;
     }
-    std::ifstream in{file};
+    return keptIndex(system);
+}
+
+fs::path ArtworkStore::indexFile(std::string_view system) const {
+    return root_ / "libretro" / (std::string{system} + ".txt");
+}
+
+std::optional<std::vector<std::string>> ArtworkStore::keptIndex(std::string_view system) const {
+    std::ifstream in{indexFile(system)};
+    if (!in) {
+        return std::nullopt;
+    }
     std::vector<std::string> names;
     for (std::string line; std::getline(in, line);) {
         if (!line.empty()) {
@@ -265,7 +275,7 @@ void ArtworkStore::saveIndex(std::string_view system, const std::vector<std::str
         text += '\n';
     }
     std::string error;
-    if (!fileio::writeWhole(root_ / "libretro" / (std::string{system} + ".txt"), text, error)) {
+    if (!fileio::writeWhole(indexFile(system), text, error)) {
         lucent::warn("artwork", "{}", error);
     }
 }

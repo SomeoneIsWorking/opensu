@@ -297,32 +297,17 @@ std::vector<std::string> parseMirrorTree(std::string_view json) {
 
 namespace {
 
-/// The names in `mirror`'s Named_Boxarts folder of `system`: the repository's root tree names the
-/// folder's tree, which lists its files.
+/// The names in `mirror`'s Named_Boxarts folder of `system`, in one request: GitHub answers sixty
+/// an hour without an account.
 net::Result<std::vector<std::string>> mirrorNames(const std::stop_token& stop,
                                                   const net::WebClient& web,
                                                   const LibretroMirror& mirror,
                                                   const library::roms::RomSystem& system) {
-    const std::string trees = mirror.api + "/" + mirrorRepository(system) + "/git/trees/";
-    const net::Result<std::string> root = web.get(stop, trees + "master");
-    if (!root) {
-        return root.as<std::vector<std::string>>(trees + "master: ");
-    }
-    const nlohmann::json document = nlohmann::json::parse(*root, nullptr, false);
-    std::string folder;
-    if (document.is_object() && document.contains("tree") && document["tree"].is_array()) {
-        for (const nlohmann::json& entry : document["tree"]) {
-            if (entry.value("path", "") == "Named_Boxarts" && entry.value("type", "") == "tree") {
-                folder = entry.value("sha", "");
-            }
-        }
-    }
-    if (folder.empty()) {
-        return net::Failure{trees + "master: no Named_Boxarts folder"};
-    }
-    const net::Result<std::string> listing = web.get(stop, trees + folder);
+    const std::string folder =
+        mirror.api + "/" + mirrorRepository(system) + "/git/trees/master:Named_Boxarts";
+    const net::Result<std::string> listing = web.get(stop, folder);
     if (!listing) {
-        return listing.as<std::vector<std::string>>(trees + folder + ": ");
+        return listing.as<std::vector<std::string>>(folder + ": ");
     }
     return parseMirrorTree(*listing);
 }
@@ -352,6 +337,13 @@ boxArtNames(const std::stop_token& stop, const net::WebClient& web, const Artwor
     if (names.empty()) {
         net::Result<std::vector<std::string>> mirrored = mirrorNames(stop, web, mirror, system);
         if (!mirrored) {
+            if (std::optional<std::vector<std::string>> old = store.keptIndex(system.key);
+                old && !mirrored.stopped()) {
+                lucent::warn("artwork",
+                             "{}'s box art cannot be listed ({}); the older listing serves",
+                             system.libretroName, mirrored.error());
+                return std::move(*old);
+            }
             return mirrored.as<std::vector<std::string>>(
                 url + ": " + (html ? std::string{"no box art listed"} : html.error()) + "; ");
         }

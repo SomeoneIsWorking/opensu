@@ -79,12 +79,15 @@ class ArtworkStore {
     /// Notes that the source has nothing for the game.
     void recordMiss(const library::Game& game) const;
 
+    /// A system's libretro listing however old, or nothing.
+    [[nodiscard]] std::optional<std::vector<std::string>> keptIndex(std::string_view system) const;
     /// A system's libretro listing read within `indexLifetime` of `now`, or nothing.
     [[nodiscard]] std::optional<std::vector<std::string>> index(std::string_view system,
                                                                 Clock::time_point now) const;
     void saveIndex(std::string_view system, const std::vector<std::string>& names) const;
 
   private:
+    [[nodiscard]] std::filesystem::path indexFile(std::string_view system) const;
     /// Gives a game its downloaded files in place of what it has none of.
     void giveStored(library::Game& game) const;
 

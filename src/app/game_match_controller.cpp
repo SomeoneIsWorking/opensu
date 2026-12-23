@@ -247,6 +247,7 @@ void GameMatchController::findOwnBoxArt(const std::stop_token& stop, const std::
                                         Found& found) const {
     const net::WebClient web;
     std::size_t offered = 0;
+    bool unlisted = false;
     const auto offer = [&](std::string_view key) {
         const library::roms::RomSystem* system = library::roms::systemByKey(key);
         if (system == nullptr || offered == mostCandidates || stop.stop_requested()) {
@@ -260,6 +261,7 @@ void GameMatchController::findOwnBoxArt(const std::stop_token& stop, const std::
         }
         if (!names) {
             lucent::warn("match", "libretro-thumbnails listing: {}", names.error());
+            unlisted = true;
             return;
         }
         for (const std::string& title :
@@ -275,6 +277,10 @@ void GameMatchController::findOwnBoxArt(const std::stop_token& stop, const std::
     };
     std::ranges::for_each(artwork::boxArtSystems, offer);
     std::ranges::for_each(artwork::olderBoxArtSystems, offer);
+    // Said rather than searched again by a shorter name, which would find other games.
+    if (unlisted && found.candidates.empty()) {
+        found.error = "Steam has none, and libretro-thumbnails cannot be reached";
+    }
 }
 
 fs::path GameMatchController::steamCover(const std::stop_token& stop,
