@@ -14,6 +14,8 @@ class ActivityTaskSession final : public ShellSession {
     }
     void hideSteamWindows(bool /*hides*/) override {
     }
+    void service() override {
+    }
     [[nodiscard]] std::unique_ptr<display::FocusSource> focusSource() override {
         return nullptr;
     }

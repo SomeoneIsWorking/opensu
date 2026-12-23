@@ -83,6 +83,8 @@ class GameStage {
     std::condition_variable_any wake_;
     std::condition_variable reported_;
     std::optional<GameDisplay> display_;
+    /// How often a stage came up; the keeper's thread only.
+    unsigned runs_{0};
     /// Last, so it stops the stage and everything in it before the rest goes.
     std::jthread keeper_;
 };

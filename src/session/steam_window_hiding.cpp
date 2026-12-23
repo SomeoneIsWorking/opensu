@@ -18,4 +18,8 @@ void SteamWindowHiding::hide(bool hides) {
                  value, hides ? "hidden" : "shown");
 }
 
+void SteamWindowHiding::service() {
+    root_.flush();
+}
+
 } // namespace opensu::session

@@ -66,6 +66,8 @@ class PresentationOutput {
     virtual void upscale(const Upscale& upscale) = 0;
     /// Whether resizable windows keep the size they open at, not given the screen's.
     virtual void keepWindowSizes(bool keep) = 0;
+    /// Gives a compositor that started again what it was last given; each turn of the loop.
+    virtual void service() = 0;
 };
 
 /// Whether this OS has an output at all, inside Gamescope or not.
@@ -124,7 +126,8 @@ class GamePresentation {
     }
 
     /// The game in front (frame generation) and the game launching or running (resolution and
-    /// upscaling), each null when there is none. Applies only what changed.
+    /// upscaling), each null when there is none. Applies only what changed, and all of it again
+    /// to a stage that came back. Each turn of the loop.
     void follow(const library::Game* inFront, const library::Game* running);
     /// A value of the layers changed: frame generation reaches the game in front, the filter and
     /// sharpness the running game.

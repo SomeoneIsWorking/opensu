@@ -19,6 +19,13 @@
 namespace opensu::test {
 namespace {
 
+/// gamescope_root_properties' requests, in the protocol's order.
+struct RootRequests {
+    void (*destroy)(wl_client*, wl_resource*);
+    void (*setCardinals)(wl_client*, wl_resource*, const char*, wl_array*);
+    void (*setText)(wl_client*, wl_resource*, const char*, const char*);
+};
+
 /// gamescope_windows' version and its events, in the protocol's order.
 constexpr int windowsVersion = 2;
 enum WindowsEvent : std::uint8_t { Focusable, Focused, FocusedSize, CursorEmpty };
@@ -27,7 +34,7 @@ std::filesystem::path runtimeFile(const char* stem, unsigned number) {
     return std::filesystem::path{std::getenv("XDG_RUNTIME_DIR")} / (stem + std::to_string(number));
 }
 
-void destroyWindows(wl_client* /*client*/, wl_resource* resource) {
+void destroyResource(wl_client* /*client*/, wl_resource* resource) {
     wl_resource_destroy(resource);
 }
 
@@ -43,6 +50,7 @@ class FakeGamescope {
             throw std::runtime_error{"no input emulation socket"};
         }
         wl_global_create(wayland_, &gamescope_windows_interface, windowsVersion, this, &bind);
+        wl_global_create(wayland_, &gamescope_root_properties_interface, 1, this, &bindRoot);
     }
 
     int run(std::span<char* const> child) {
@@ -79,7 +87,8 @@ class FakeGamescope {
     }
 
     static void bind(wl_client* client, void* data, std::uint32_t version, std::uint32_t id) {
-        static constexpr std::array<void (*)(wl_client*, wl_resource*), 1> requests{destroyWindows};
+        static constexpr std::array<void (*)(wl_client*, wl_resource*), 1> requests{
+            destroyResource};
         const unsigned number = static_cast<FakeGamescope*>(data)->number_;
         std::ofstream{fakeClients(number), std::ios::app} << "client\n";
         wl_resource* resource =
@@ -93,6 +102,36 @@ class FakeGamescope {
         wl_resource_post_event(resource, Focused, window);
         wl_resource_post_event(resource, FocusedSize, 640U, 480U);
         wl_resource_post_event(resource, CursorEmpty, 0U);
+    }
+
+    static void bindRoot(wl_client* client, void* data, std::uint32_t version, std::uint32_t id) {
+        static constexpr RootRequests requests{
+            .destroy = destroyResource, .setCardinals = setCardinals, .setText = setText};
+        wl_resource* resource = wl_resource_create(client, &gamescope_root_properties_interface,
+                                                   static_cast<int>(version), id);
+        wl_resource_set_implementation(resource, &requests, data, nullptr);
+    }
+
+    static std::ofstream properties(wl_resource* resource) {
+        const auto* self = static_cast<FakeGamescope*>(wl_resource_get_user_data(resource));
+        return std::ofstream{fakeProperties(self->number_), std::ios::app};
+    }
+
+    static void setCardinals(wl_client* /*client*/, wl_resource* resource, const char* name,
+                             wl_array* values) {
+        std::ofstream out = properties(resource);
+        out << name << '=';
+        const std::span<const std::uint32_t> list{static_cast<const std::uint32_t*>(values->data),
+                                                  values->size / sizeof(std::uint32_t)};
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            out << (i > 0 ? " " : "") << list[i];
+        }
+        out << '\n';
+    }
+
+    static void setText(wl_client* /*client*/, wl_resource* resource, const char* name,
+                        const char* value) {
+        properties(resource) << name << '=' << value << '\n';
     }
 
     void takeInput() {
@@ -152,6 +191,10 @@ std::filesystem::path fakeClients(unsigned number) {
 
 std::filesystem::path fakeKeys(unsigned number) {
     return runtimeFile("keys-", number);
+}
+
+std::filesystem::path fakeProperties(unsigned number) {
+    return runtimeFile("properties-", number);
 }
 
 int runFakeGamescope(std::span<char* const> child) {

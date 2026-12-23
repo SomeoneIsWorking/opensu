@@ -58,6 +58,8 @@ class RecordingOutput final : public app::PresentationOutput {
     void keepWindowSizes(bool keep) override {
         writes_.emplace_back(keep ? "windows keep their size" : "windows fill");
     }
+    void service() override {
+    }
 
   private:
     std::vector<std::string>& writes_;

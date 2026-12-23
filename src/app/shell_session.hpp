@@ -36,6 +36,8 @@ class ShellSession {
     [[nodiscard]] virtual launch::GameWindows* gameWindows() noexcept = 0;
     /// Keeps openSU's own Steam's windows out of sight, or lets them show again.
     virtual void hideSteamWindows(bool hides) = 0;
+    /// Gives a stage that came back what the last one was told; each turn of the loop.
+    virtual void service() = 0;
     /// A reader of the window in focus where games show, the stage's when there is one, for
     /// `FocusFollow`; null where there is none.
     [[nodiscard]] virtual std::unique_ptr<display::FocusSource> focusSource() = 0;

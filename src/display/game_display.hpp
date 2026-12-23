@@ -23,6 +23,8 @@ struct GameDisplay {
     std::string waylandDisplay;
     /// Its libei socket (LIBEI_SOCKET).
     std::string eiSocket;
+    /// Which start of its Gamescope this is: window ids and what it was told end with one.
+    unsigned run{0};
 
     bool operator==(const GameDisplay&) const = default;
 

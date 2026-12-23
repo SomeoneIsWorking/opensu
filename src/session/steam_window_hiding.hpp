@@ -15,6 +15,8 @@ class SteamWindowHiding {
     explicit SteamWindowHiding(const display::GameDisplaySource& display);
 
     void hide(bool hides);
+    /// Tells a stage that came back; each turn of the loop.
+    void service();
 
   private:
     RootProperties root_;

@@ -7,6 +7,7 @@
 // subscription that asks one wants, in place, and for the screen's own size when none does.
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -92,8 +93,9 @@ class StageLink {
 
 class StageCapture {
   public:
-    /// Opens the link when the first subscription comes.
-    using Opener = std::function<std::unique_ptr<StageLink>(StageLink::Hand)>;
+    /// Opens a link to the stage of these names; throws `std::runtime_error` when it cannot.
+    using Opener = std::function<std::unique_ptr<StageLink>(const display::GameDisplay& stage,
+                                                            StageLink::Hand hand)>;
 
     /// Takes each frame, on the link's thread: the frame left in Gamescope's DMA-BUF, given back
     /// once its `owner` is let go, from any thread.
@@ -130,8 +132,8 @@ class StageCapture {
 
     /// The stage `display`, whose Wayland socket is in `runtimeDir`.
     StageCapture(std::filesystem::path runtimeDir, display::GameDisplaySource display);
-    /// A stage linked through `open`.
-    explicit StageCapture(Opener open);
+    /// The stage `display`, linked through `open`.
+    StageCapture(Opener open, display::GameDisplaySource display);
     ~StageCapture() = default;
     StageCapture(const StageCapture&) = delete;
     StageCapture& operator=(const StageCapture&) = delete;
@@ -142,12 +144,22 @@ class StageCapture {
     /// `std::runtime_error` when the stage cannot be captured. Outlived by this.
     [[nodiscard]] Subscription subscribe(Subscriber subscriber);
 
+    /// Lets go of the link to a stage that ended and, once it is back, opens one for those still
+    /// subscribed, at the size they ask. Each turn of the loop.
+    void service();
+
   private:
+    using Clock = std::chrono::steady_clock;
+
     struct Entry {
         std::uint64_t id;
         Subscriber subscriber;
     };
 
+    /// Opens the link at the size asked; throws `std::runtime_error`. Under `mutex_`.
+    void link();
+    /// Closes a link to a stage that ended.
+    void dropEnded();
     void leave(std::uint64_t id) noexcept;
     void fit(std::uint64_t id, PictureSize size);
     /// The size the newest subscription that asks one asks; 0 by 0 for none. Under `mutex_`.
@@ -156,9 +168,15 @@ class StageCapture {
     void hand(const StageFrame& frame);
 
     Opener open_;
+    display::GameDisplaySource display_;
     /// The link and the asks, from any thread; never taken on the link's thread.
     std::mutex mutex_;
     std::unique_ptr<StageLink> link_;
+    /// The run of the stage `link_` is to.
+    unsigned run_{0};
+    /// When a link that could not be opened again is tried next, and whether that was said.
+    Clock::time_point nextTry_{};
+    bool refused_{false};
     std::map<std::uint64_t, PictureSize> asks_;
     PictureSize asked_;
     std::uint64_t nextId_{0};

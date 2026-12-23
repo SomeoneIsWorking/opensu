@@ -56,7 +56,7 @@ if(NOT WAYLAND_SERVER_FOUND OR NOT LIBEIS_FOUND)
         FEDORA wayland-devel libei-devel DEBIAN libwayland-dev libeis-dev)
 endif()
 add_executable(stage_return_test stage_return_test.cpp fake_gamescope.cpp)
-target_link_libraries(stage_return_test PRIVATE opensu::session opensu::launch opensu_gamescope_protocols
+target_link_libraries(stage_return_test PRIVATE opensu::app opensu::session opensu::launch opensu_gamescope_protocols
     PkgConfig::WAYLAND_SERVER PkgConfig::LIBEIS lucent::lucent Threads::Threads)
 add_test(NAME stage_return COMMAND stage_return_test)
 set_tests_properties(stage_return PROPERTIES TIMEOUT 120)

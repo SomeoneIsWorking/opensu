@@ -64,6 +64,9 @@ class GamescopeShellSession final : public ShellSession {
     void hideSteamWindows(bool hides) override {
         steamWindowHiding_.hide(hides);
     }
+    void service() override {
+        steamWindowHiding_.service();
+    }
     std::unique_ptr<display::FocusSource> focusSource() override {
         return std::make_unique<session::GamescopeWindows>(stage_->source());
     }

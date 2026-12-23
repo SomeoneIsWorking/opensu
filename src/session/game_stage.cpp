@@ -201,6 +201,7 @@ bool GameStage::runOnce(const std::stop_token& stop) {
         if (!reported) {
             if (std::optional<GameDisplay> display = readStageReport(report_)) {
                 reported = true;
+                display->run = ++runs_;
                 lucent::info("stage",
                              "the stage is up: DISPLAY={} WAYLAND_DISPLAY={} LIBEI_SOCKET={}",
                              display->x11Display, display->waylandDisplay, display->eiSocket);

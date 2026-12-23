@@ -83,6 +83,10 @@ class GamescopePresentation final : public PresentationOutput {
         root_.flush();
     }
 
+    void service() override {
+        root_.flush();
+    }
+
   private:
     session::RootProperties root_;
 };

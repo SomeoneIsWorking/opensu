@@ -1,8 +1,10 @@
 // A stage that ends and comes back under other names, another program's Gamescope holding the old
-// ones: the window list, the input and a launch follow the stage, and nothing of openSU's connects
-// to the other. This program is the stage's Gamescope, its keeper and the other Gamescope too.
+// ones: the window list, the input and a launch follow the stage, what openSU set on it is set
+// again, and nothing of openSU's connects to the other. This program is the stage's Gamescope, its
+// keeper and the other Gamescope too.
 #include "session/game_stage.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
@@ -10,8 +12,10 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -21,10 +25,13 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "app/game_presentation.hpp"
+#include "app/stage_front.hpp"
 #include "fake_gamescope.hpp"
 #include "launch/handoff.hpp"
 #include "session/ei_input.hpp"
 #include "session/gamescope_windows.hpp"
+#include "session/steam_window_hiding.hpp"
 #include "support/fake_steam_gate.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
@@ -38,6 +45,7 @@ using opensu::test::fakeWindow;
 
 constexpr const char* otherRole = "--other-gamescope";
 constexpr auto patience = 15s;
+constexpr std::string_view frontProperty = "GAMESCOPECTRL_BASELAYER_WINDOW=";
 
 fs::path runtimeDir() {
     return std::getenv("XDG_RUNTIME_DIR");
@@ -141,6 +149,66 @@ bool keyReaches(opensu::session::EiInput& input, unsigned number) {
     });
 }
 
+/// What openSU sets on the stage, as the shell's loop keeps it.
+class StageSettings {
+  public:
+    explicit StageSettings(const opensu::display::GameDisplaySource& stage)
+        : steam_{stage}, presentation_{opensu::app::openPresentationOutput(true, stage)},
+          front_{opensu::app::openStageFront(stage, [] {
+              return std::vector<opensu::launch::ProcessId>{};
+          })} {
+        steam_.hide(true);
+        presentation_->resize({.width = 320, .height = 200});
+        presentation_->upscale({.filter = opensu::settings::ScalingFilter::Fsr, .sharpness = 7});
+        presentation_->keepWindowSizes(true);
+        presentation_->generate({.settings = {}, .dll = "/lossless.dll"});
+    }
+
+    /// The browser runs as `pid`.
+    void browse(pid_t pid) {
+        front_->wantBrowser({pid});
+    }
+
+    void turn() {
+        steam_.service();
+        presentation_->service();
+        front_->service();
+    }
+
+    /// Takes turns until `gamescope-<number>` was told `property`.
+    bool reaches(unsigned number, const std::string& property) {
+        return waitUntil(
+            [&] {
+                turn();
+                return ("\n" + slurp(opensu::test::fakeProperties(number)))
+                           .find("\n" + property + "\n") != std::string::npos;
+            },
+            5s);
+    }
+
+  private:
+    opensu::session::SteamWindowHiding steam_;
+    std::unique_ptr<opensu::app::PresentationOutput> presentation_;
+    std::unique_ptr<opensu::app::StageFront> front_;
+};
+
+/// The lines of `text` but those of the window in front.
+std::vector<std::string> lastingSettings(const std::string& text) {
+    std::vector<std::string> lines;
+    std::istringstream in{text};
+    for (std::string line; std::getline(in, line);) {
+        if (!line.starts_with(frontProperty)) {
+            lines.push_back(line);
+        }
+    }
+    std::ranges::sort(lines);
+    return lines;
+}
+
+std::string inFront(unsigned number) {
+    return std::string{frontProperty} + std::to_string(fakeWindow(number));
+}
+
 int followsTheStage(const std::string& self) {
     const fs::path runtime = fs::path{OPENSU_TEST_SCRATCH} / "stage-return";
     fs::remove_all(runtime);
@@ -173,6 +241,12 @@ int followsTheStage(const std::string& self) {
     expect(launch(handoff).display == ":90 gamescope-0 gamescope-0-ei\n",
            "a game is launched on the stage");
 
+    StageSettings settings{stage.source()};
+    settings.browse(upPid(0));
+    expect(settings.reaches(0, inFront(0)), "the browser's window is held in front");
+    expect(settings.reaches(0, "GAMESCOPE_FRAMEGEN=1"), "the stage generates frames");
+    const std::vector<std::string> told = lastingSettings(slurp(opensu::test::fakeProperties(0)));
+
     expect(kill(upPid(0), SIGKILL) == 0, "the stage is ended");
     expect(waitUntil([&] {
                return !stage.display();
@@ -180,6 +254,7 @@ int followsTheStage(const std::string& self) {
            "an ended stage has no names");
     fs::remove(opensu::test::fakeClients(0));
     fs::remove(opensu::test::fakeKeys(0));
+    fs::remove(opensu::test::fakeProperties(0));
     const OtherGamescope other{self};
     expect(waitUntil([&] {
                return upPid(0) == other.pid();
@@ -190,6 +265,7 @@ int followsTheStage(const std::string& self) {
     static_cast<void>(waitUntil(
         [&] {
             static_cast<void>(windows.focused());
+            settings.turn();
             input.key(KEY_A, true);
             input.flush();
             return false;
@@ -208,8 +284,20 @@ int followsTheStage(const std::string& self) {
     expect(keyReaches(input, 1), "a key reaches the returned stage");
     expect(launch(handoff).display == ":91 gamescope-1 gamescope-1-ei\n",
            "a game is launched on the returned stage");
-    expect(!fs::exists(opensu::test::fakeClients(0)) && !fs::exists(opensu::test::fakeKeys(0)),
-           "nothing was asked of the other Gamescope or typed into it");
+    expect(settings.reaches(1, "GAMESCOPE_HIDE_STEAM_CLIENT=1"),
+           "Steam's windows are hidden on the returned stage");
+    expect(settings.reaches(1, "GAMESCOPE_FRAMEGEN=1"), "the returned stage generates frames");
+    settings.browse(upPid(1));
+    expect(settings.reaches(1, inFront(1)), "the browser's window is held in front there");
+    const std::string toldAgain = slurp(opensu::test::fakeProperties(1));
+    expect(lastingSettings(toldAgain) == told, "the returned stage is told all of it, once");
+    expect(toldAgain.find("GAMESCOPE_FRAMEGEN=1") > toldAgain.find("GAMESCOPE_FRAMEGEN_DLL="),
+           "what starts the generator comes last");
+    expect(toldAgain.find(inFront(0)) == std::string::npos,
+           "no window of the ended stage is held in front");
+    expect(!fs::exists(opensu::test::fakeClients(0)) && !fs::exists(opensu::test::fakeKeys(0)) &&
+               !fs::exists(opensu::test::fakeProperties(0)),
+           "nothing was asked of the other Gamescope, typed into it or set on it");
     return 0;
 }
 

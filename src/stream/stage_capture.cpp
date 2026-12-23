@@ -7,6 +7,12 @@
 #include "lucent/log.h"
 
 namespace opensu::stream {
+namespace {
+
+/// How often a link to a stage that came back is tried until it opens.
+constexpr auto retryEvery = std::chrono::seconds{1};
+
+} // namespace
 
 StageCapture::Subscription::~Subscription() {
     stage_.leave(id_);
@@ -17,16 +23,19 @@ void StageCapture::Subscription::fit(PictureSize size) {
 }
 
 StageCapture::StageCapture(std::filesystem::path runtimeDir, display::GameDisplaySource display)
-    : StageCapture{[runtimeDir = std::move(runtimeDir),
-                    display = std::move(display)](StageLink::Hand hand) {
-          return StageLink::open(runtimeDir / display.require().waylandDisplay, std::move(hand));
-      }} {
+    : StageCapture{[runtimeDir = std::move(runtimeDir)](const display::GameDisplay& stage,
+                                                        StageLink::Hand hand) {
+                       return StageLink::open(runtimeDir / stage.waylandDisplay, std::move(hand));
+                   },
+                   std::move(display)} {
 }
 
-StageCapture::StageCapture(Opener open) : open_{std::move(open)} {
+StageCapture::StageCapture(Opener open, display::GameDisplaySource display)
+    : open_{std::move(open)}, display_{std::move(display)} {
 }
 
 StageCapture::Subscription StageCapture::subscribe(Subscriber subscriber) {
+    dropEnded();
     const std::scoped_lock lock{mutex_};
     const std::uint64_t id = ++nextId_;
     {
@@ -35,9 +44,7 @@ StageCapture::Subscription StageCapture::subscribe(Subscriber subscriber) {
     }
     if (!link_) {
         try {
-            link_ = open_([this](const StageFrame& frame) {
-                hand(frame);
-            });
+            link();
         } catch (...) {
             const std::scoped_lock subscribers{subscribersMutex_};
             std::erase_if(subscribers_, [id](const Entry& entry) {
@@ -45,10 +52,62 @@ StageCapture::Subscription StageCapture::subscribe(Subscriber subscriber) {
             });
             throw;
         }
-        asked_ = PictureSize{};
-        lucent::info("capture", "the stage's link opens");
     }
     return Subscription{*this, id};
+}
+
+void StageCapture::link() {
+    const display::GameDisplay stage = display_.require();
+    std::unique_ptr<StageLink> opened = open_(stage, [this](const StageFrame& frame) {
+        hand(frame);
+    });
+    const PictureSize size = wanted();
+    if (size != PictureSize{}) {
+        opened->ask(size);
+    }
+    link_ = std::move(opened);
+    run_ = stage.run;
+    asked_ = size;
+    refused_ = false;
+    lucent::info("capture", "the stage's link opens");
+}
+
+void StageCapture::dropEnded() {
+    const std::optional<display::GameDisplay> stage = display_.now();
+    std::unique_ptr<StageLink> ended;
+    {
+        const std::scoped_lock lock{mutex_};
+        if (!link_ || (stage && stage->run == run_)) {
+            return;
+        }
+        ended = std::move(link_);
+    }
+    // Outside the lock: closing waits for a frame being handed over.
+    ended.reset();
+    lucent::info("capture", "the stage ended; its link closes");
+}
+
+void StageCapture::service() {
+    dropEnded();
+    const std::scoped_lock lock{mutex_};
+    const Clock::time_point now = Clock::now();
+    if (link_ || now < nextTry_ || !display_.now()) {
+        return;
+    }
+    {
+        const std::scoped_lock subscribers{subscribersMutex_};
+        if (subscribers_.empty()) {
+            return;
+        }
+    }
+    try {
+        link();
+    } catch (const std::runtime_error& failure) {
+        nextTry_ = now + retryEvery;
+        if (!std::exchange(refused_, true)) {
+            lucent::warn("capture", "the stage is back, its picture not yet: {}", failure.what());
+        }
+    }
 }
 
 void StageCapture::leave(std::uint64_t id) noexcept {
@@ -66,7 +125,7 @@ void StageCapture::leave(std::uint64_t id) noexcept {
         asks_.erase(id);
         if (empty) {
             closed = std::move(link_);
-        } else if (const PictureSize size = wanted(); size != asked_) {
+        } else if (const PictureSize size = wanted(); link_ && size != asked_) {
             try {
                 link_->ask(size);
                 asked_ = size;
@@ -86,7 +145,7 @@ void StageCapture::fit(std::uint64_t id, PictureSize size) {
     const std::scoped_lock lock{mutex_};
     asks_[id] = size;
     const PictureSize wantedSize = wanted();
-    if (wantedSize == asked_) {
+    if (!link_ || wantedSize == asked_) {
         return;
     }
     link_->ask(wantedSize);

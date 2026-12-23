@@ -106,6 +106,14 @@ class GamescopeStageFront final : public StageFront {
         if (!stage || stage->waylandDisplay.empty()) {
             return false;
         }
+        if (stage->run != run_) {
+            // The windows, and the one held in front, ended with the stage they were on.
+            run_ = stage->run;
+            windows_.reset();
+            root_.reset();
+            picks_ = {};
+            front_.reset();
+        }
         if (windows_ && root_) {
             return true;
         }
@@ -153,6 +161,8 @@ class GamescopeStageFront final : public StageFront {
     std::string game_;
     bool amongOthers_{false};
     std::vector<launch::ProcessId> browser_;
+    /// The run of the stage that what follows is of.
+    unsigned run_{0};
     session::WindowPicks picks_;
     std::unique_ptr<session::GamescopeWindows> windows_;
     std::unique_ptr<session::RootProperties> root_;

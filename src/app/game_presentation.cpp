@@ -74,6 +74,7 @@ void GamePresentation::follow(const library::Game* inFront, const library::Game*
     if (!output_) {
         return;
     }
+    output_->service();
     if (front_.take(inFront)) {
         if (inFront != nullptr) {
             findLossless();

@@ -1,7 +1,7 @@
 // reconnecting — an owner's connection to where games show (its X, Wayland or libei socket), opened
-// again once it is lost or the display goes by another name, as when the stage's Gamescope
-// restarts. `Connection` is built from the socket's name and a purpose, sets itself up, throws
-// std::runtime_error when it cannot, and says when it was `lost()`.
+// again once it is lost or the display is on another run (`GameDisplay::run`), as when the stage's
+// Gamescope restarts, by whatever name. `Connection` is built from the socket's name and a purpose,
+// sets itself up, throws std::runtime_error when it cannot, and says when it was `lost()`.
 #pragma once
 
 #include <chrono>
@@ -24,32 +24,33 @@ template <typename Connection> class Reconnecting {
     /// Connects to `display`'s `name`. Throws std::runtime_error when the first connection cannot
     /// be made.
     Reconnecting(display::GameDisplaySource display, Name name, std::string purpose)
-        : display_{std::move(display)}, name_{name}, purpose_{std::move(purpose)},
-          opened_{display_.require().*name_},
-          current_{std::make_unique<Connection>(opened_, purpose_)} {
+        : display_{std::move(display)}, name_{name}, purpose_{std::move(purpose)} {
+        const display::GameDisplay first = display_.require();
+        current_ = std::make_unique<Connection>(first.*name_, purpose_);
+        opened_ = first.run;
     }
 
-    /// The connection; a lost one, or one to a name the display no longer has, is opened again
-    /// first, at most once a second for a name. It stays as it is while that fails, and nothing is
-    /// tried while the display is away.
+    /// The connection; a lost one, or one to an earlier run of the display, is opened again first,
+    /// at once for a new run and then at most once a second. It stays as it is while that fails,
+    /// and nothing is tried while the display is away.
     [[nodiscard]] Connection& get() {
         const std::optional<display::GameDisplay> display = display_.now();
         if (!display) {
             return *current_;
         }
-        const std::string& name = (*display).*name_;
-        if (name == opened_ && !current_->lost()) {
+        if (display->run == opened_ && !current_->lost()) {
             return *current_;
         }
         const auto now = std::chrono::steady_clock::now();
-        if (name == tried_ && now < nextTry_) {
+        if (display->run == tried_ && now < nextTry_) {
             return *current_;
         }
-        tried_ = name;
+        tried_ = display->run;
         nextTry_ = now + retryEvery;
+        const std::string& name = (*display).*name_;
         try {
             current_ = std::make_unique<Connection>(name, purpose_);
-            opened_ = name;
+            opened_ = display->run;
             lucent::info("session", "the display {} {} is back", name, purpose_);
         } catch (const std::runtime_error& error) {
             lucent::info("session", "the display {} is not back yet: {}", name, error.what());
@@ -67,11 +68,11 @@ template <typename Connection> class Reconnecting {
     display::GameDisplaySource display_;
     Name name_;
     std::string purpose_;
-    /// The name `current_` was opened under.
-    std::string opened_;
+    /// The run `current_` was opened to.
+    unsigned opened_{0};
     std::unique_ptr<Connection> current_;
-    /// The name last tried, and when it may be again.
-    std::string tried_;
+    /// The run last tried, and when it may be again.
+    std::optional<unsigned> tried_;
     std::chrono::steady_clock::time_point nextTry_{};
 };
 

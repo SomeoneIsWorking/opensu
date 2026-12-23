@@ -3325,6 +3325,12 @@ int ShellApp::run() {
         }
 
         integrationSwitch_.service();
+        if (session_) {
+            session_->service();
+        }
+        if (stageCapture_) {
+            stageCapture_->service();
+        }
         padOwner_.lendToSteam(steamGridDbAccount_.signingIn() || offerClaim_.inSteam());
         focusFollow_.service(padOwner_.held() || padOwner_.lent());
         // Between a game's windows Gamescope focuses the shell's window, which then draws its own.

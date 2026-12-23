@@ -1533,6 +1533,15 @@ class FakeStageLink final : public stream::StageLink {
     Record& record_;
 };
 
+/// Opens fake links that write to `record`.
+stream::StageCapture::Opener opensInto(FakeStageLink::Record& record) {
+    return [&record](const display::GameDisplay& /*stage*/, stream::StageLink::Hand hand) {
+        ++record.opened;
+        record.hand = std::move(hand);
+        return std::make_unique<FakeStageLink>(record);
+    };
+}
+
 /// A 4x2 frame whose buffer sets `returned` once let go.
 stream::StageFrame stageFrame(bool& returned) {
     return stream::StageFrame{
@@ -1549,11 +1558,7 @@ stream::StageFrame stageFrame(bool& returned) {
 
 void theStageHasOneLinkForEveryone() {
     FakeStageLink::Record record;
-    stream::StageCapture stage{[&record](stream::StageLink::Hand hand) {
-        ++record.opened;
-        record.hand = std::move(hand);
-        return std::make_unique<FakeStageLink>(record);
-    }};
+    stream::StageCapture stage{opensInto(record), display::GameDisplaySource{}};
     std::vector<std::string> order;
     std::vector<std::shared_ptr<const void>> held;
     {
@@ -1600,6 +1605,52 @@ void theStageHasOneLinkForEveryone() {
     }
 }
 
+void aStageThatCameBackIsLinkedAgain() {
+    FakeStageLink::Record record;
+    std::optional<display::GameDisplay> up{std::in_place};
+    up->run = 1;
+    stream::StageCapture stage{opensInto(record), display::GameDisplaySource{[&up] {
+                                   return up;
+                               }}};
+    int frames = 0;
+    {
+        const stream::StageCapture::Subscription picture = stage.subscribe(
+            {.coded = {},
+             .picture = [&](const gpu2d::ImportedYcbcr& /*frame*/, std::uint64_t /*capturedUs*/) {
+                 ++frames;
+             }});
+        stream::StageCapture::Subscription sized = stage.subscribe(
+            {.coded =
+                 [](const gpu2d::ImportedYcbcr& /*frame*/, std::uint64_t /*capturedUs*/) {
+                 },
+             .picture = {}});
+        sized.fit({.width = 1280, .height = 800});
+        stage.service();
+        expect(record.opened == 1 && record.closed == 0, "a stage that stays up keeps its link");
+
+        up.reset();
+        stage.service();
+        stage.service();
+        expect(record.opened == 1 && record.closed == 1,
+               "the link to a stage that ended closes, and none is tried while it is away");
+        sized.fit({.width = 1920, .height = 1200});
+
+        up.emplace();
+        up->run = 2;
+        stage.service();
+        stage.service();
+        expect(record.opened == 2 && record.closed == 1, "a stage that came back is linked once");
+        expect(record.asks.back() == stream::PictureSize{.width = 1920, .height = 1200},
+               "at the size asked meanwhile");
+        bool returned = false;
+        record.hand(stageFrame(returned));
+        expect(frames == 1, "its frames reach who was subscribed before");
+    }
+    expect(record.closed == 2, "the last subscriber leaving closes the link");
+    stage.service();
+    expect(record.opened == 2, "nobody subscribed, nothing is opened");
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -1607,6 +1658,8 @@ int main(int argc, char** argv) try {
         writeCodedPicture(argv[2], argv[3]);
         return 0;
     }
+    theStageHasOneLinkForEveryone();
+    aStageThatCameBackIsLinkedAgain();
     datagramsOpenOnce();
     payloadsReadAsWritten();
     rumbleSurvivesLostDatagrams();
@@ -1648,7 +1701,6 @@ int main(int argc, char** argv) try {
     thisSystemReachesWhatItBuilds();
     soundSurvivesTheCodec();
     theMeterReadsEachSecond();
-    theStageHasOneLinkForEveryone();
     std::printf("stream: all checks passed\n");
     return 0;
 } catch (...) {
