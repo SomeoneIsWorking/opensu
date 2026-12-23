@@ -20,7 +20,7 @@ and any button brings back a screen that is off.
   chord moves it back. It works over a game and in openSU, in openSU's own session.
 - It is an ordinary shortcut (`Action`), so it can be changed in Settings like the others, and it is listed there and in
   `docs/guide/controls.md`.
-- Its easier way in on the Ally is a held quick settings button ([plan 514](guide-and-quick-settings-gestures.md)).
+- Its easier ways in on the Ally are a held Guide, or quick settings + Right ([plan 514](guide-and-quick-settings-gestures.md)).
 - The ROG Ally's Guide starts no chords (plan 342), so there it is Start and Select held, which stand in for Guide, and
   Right.
 - With no second screen connected it says so.
