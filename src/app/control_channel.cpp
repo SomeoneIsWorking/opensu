@@ -266,7 +266,6 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     text("section", snapshot.section);
     text("tabs", snapshot.tabs);
     text("interfaceStyle", snapshot.interfaceStyle);
-    text("libraryMode", snapshot.libraryMode);
     flag("searchOpen", snapshot.searchOpen);
     text("searchText", snapshot.searchText);
     flag("contextMenuOpen", snapshot.contextMenuOpen);

@@ -409,9 +409,6 @@ void ShellApp::removeLibrary(const library::Launcher& launcher) {
 void ShellApp::applyLayout() {
     const settings::Settings& chosen = preferences_.values();
     ui::HomeGrid& grid = shell_.grid();
-    if (grid.libraryMode() != chosen.libraryMode) {
-        grid.setLibraryMode(chosen.libraryMode);
-    }
     shell_.dock().setPinLibrary(chosen.pinLibraryDock);
     shell_.setIconSize(chosen.iconSize);
     shell_.setTheme(interfaceThemeSettings_.current());
@@ -1452,9 +1449,7 @@ void ShellApp::cycleSection(int delta) {
     shell_.setSection(browser_.tab(), true);
     homeShelf_.show(focus);
     // input-sound.md 3.3 (`dg3.a`): the cue is sized by how many tiles the section shows at once.
-    const std::size_t visible = ui::visibleTiles(
-        browser_.section(), preferences_.values().libraryMode,
-        interfaceThemeSettings_.homeMode(settings_.homeMode), shell_.shelf().tiles().size());
+    const std::size_t visible = ui::visibleTiles(shell_.shelf().tiles().size());
     if (const std::optional<audio::Effect> cue = audio::dominoFor(visible)) {
         sounds_.play(*cue);
     }
@@ -2577,7 +2572,6 @@ void ShellApp::publishSnapshot() {
         next.tabs += (next.tabs.empty() ? "" : ",") + library::key(tab);
     }
     next.interfaceStyle = std::string{config::key(preferences_.values().interfaceStyle)};
-    next.libraryMode = std::string{library::key(preferences_.values().libraryMode)};
     next.searchOpen = search_.isOpen();
     next.searchText = preferences_.values().view.search;
     next.contextMenuOpen = contextMenu_.isOpen();

@@ -974,7 +974,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     rig.act(Button::A);
     expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Showcase && rig.applied == 1,
            "A chooses it, kept and applied");
-    expect(!listed("layout") && !listed("homeLayout") && !listed("pinDock") &&
+    expect(!listed("homeLayout") && !listed("pinDock") &&
                rig.rowOf("iconSize").label == "Cover size",
            "the rows of iiSU's style go with it, the size staying for its covers");
     expect(rig.focused() == "interfaceStyle", "the focus stays on the styles");
@@ -1097,21 +1097,21 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
                "without a night light to switch there is no row for it");
     }
 
-    rig.focus("layout");
-    const library::LibraryMode mode = rig.preferences.values().libraryMode;
-    const ui::SettingsRow layout = rig.rowOf("layout");
+    rig.focus("homeLayout");
+    const std::optional<config::HomeMode> mode = rig.preferences.values().homeMode;
+    const ui::SettingsRow layout = rig.rowOf("homeLayout");
     rig.act(Button::A);
     expect(rig.top() == "choice" && rig.focused() == "choice/" + std::to_string(layout.chosen),
            "A on a choice lists its options, on the one chosen");
     rig.act(Button::B);
-    expect(rig.top() == "settings" && rig.preferences.values().libraryMode == mode,
+    expect(rig.top() == "settings" && rig.preferences.values().homeMode == mode,
            "Back closes the list and keeps the choice");
     rig.act(Button::A);
     const std::size_t other = (layout.chosen + 1) % layout.choices.size();
     rig.focus("choice/" + std::to_string(other));
     rig.act(Button::A);
-    expect(rig.top() == "settings" && rig.rowOf("layout").chosen == other &&
-               rig.onDisk().libraryMode != mode,
+    expect(rig.top() == "settings" && rig.rowOf("homeLayout").chosen == other &&
+               rig.onDisk().homeMode != mode,
            "an option picked on the list is chosen and kept");
 
     rig.act(Button::B);

@@ -349,18 +349,15 @@ void testState() {
     const Request get{.method = "GET", .target = "/state", .headers = {}, .body = {}};
 
     Response fresh = channel.handle(get);
-    expect(fresh.status == 200 && contains(fresh.body, "\"section\":\"home\"") &&
-               contains(fresh.body, "\"libraryMode\":\"standard\""),
-           "the state names the section and Library's mode");
+    expect(fresh.status == 200 && contains(fresh.body, "\"section\":\"home\""),
+           "the state names the section");
 
     shell.state.section = "library";
-    shell.state.libraryMode = "carousel";
     shell.state.interfaceStyle = "showcase";
     shell.state.shelf = "ps2";
     shell.state.shelfFlat = true;
     Response library = channel.handle(get);
     expect(contains(library.body, "\"section\":\"library\"") &&
-               contains(library.body, "\"libraryMode\":\"carousel\"") &&
                contains(library.body, "\"interfaceStyle\":\"showcase\"") &&
                contains(library.body, "\"shelf\":\"ps2\"") &&
                contains(library.body, "\"shelfFlat\":true"),

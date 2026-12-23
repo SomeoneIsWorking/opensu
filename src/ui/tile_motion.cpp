@@ -74,7 +74,7 @@ float smoothstep(float t) noexcept {
     return (3.0f - 2.0f * c) * c * c;
 }
 
-float railEntranceAlpha(const RailEntrance& at) noexcept {
+float listEntranceAlpha(const ListEntrance& at) noexcept {
     const float sinceMs = at.sinceMs;
     const int distance = at.distance;
     constexpr float focusedFadeMs = 130.0f;

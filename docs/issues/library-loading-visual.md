@@ -44,7 +44,7 @@ not needed), "Nothing here yet" once every store has listed. While loading and t
 `HomeGrid::drawLibraryLoading` draws the cover spinner (`drawCoverLoading`: the Material
 indeterminate arc in the focus ring's cyan, turned by the grid's frame clock) alone in the middle
 of the space between the bars, with no tile around it. It is a third of a tile's size (the grid's
-cell, or the rail's one tile in the XMB and Carousel), so it scales with Interface size. Until the
+cell, or a row's art in Home's list), so it scales with Interface size. Until the
 player's 2026-12-08 note it was drawn inside a placeholder tile in the first slot. It
 goes when the first tiles arrive or every store has listed. The shell already draws every frame,
 so the spinner adds one ring's draws and no frames. `/state` reports `libraryLoading` while it shows.

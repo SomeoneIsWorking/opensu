@@ -5,7 +5,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <vector>
 
 #include "gpu2d/image_loader.hpp"
@@ -34,16 +33,15 @@ class TileArtwork {
     }
 
     /// A new shelf replaces the old: every tile's art goes.
-    void beginShelf(std::vector<Tile>& tiles, std::optional<Tile>& header);
+    void beginShelf(std::vector<Tile>& tiles);
     /// Lets a tile's art go; it is asked for again when the tile is next near the canvas.
     static void unload(Tile& tile);
 
-    /// Asks for the art of the window's tiles and the header, cancels what tiles that left the
+    /// Asks for the art of the window's tiles, cancels what tiles that left the
     /// window are still waiting for, and lets the oldest go beyond the limit.
-    void request(std::vector<Tile>& tiles, std::optional<Tile>& header, const TileWindow& window);
-    /// The window's tiles and the header still awaiting art: downloading, or not yet landed.
+    void request(std::vector<Tile>& tiles, const TileWindow& window);
+    /// The window's tiles still awaiting art: downloading, or not yet landed.
     [[nodiscard]] static std::size_t pending(const std::vector<Tile>& tiles,
-                                             const std::optional<Tile>& header,
                                              const TileWindow& window);
 
   private:

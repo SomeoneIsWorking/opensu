@@ -1,5 +1,5 @@
-// icon_size — iiSU's icon size level, 1 to 20 (`xmbIconSizeLevel`, default 9), as the scale every
-// Library layout sizes its tiles by (navigation.md §2.2, `w70.I`).
+// icon_size — iiSU's icon size level, 1 to 20 (`xmbIconSizeLevel`, default 9), as the scale the
+// grid and Home's list size their tiles by (navigation.md §2.2, `w70.I`).
 #pragma once
 
 namespace opensu::ui {
@@ -15,8 +15,7 @@ inline constexpr int defaultIconLevel = 9;
 [[nodiscard]] float iconScale(int level) noexcept;
 
 /// How much larger than at the default level a tile is at `level`: `iconScale(level)` over
-/// `iconScale(defaultIconLevel)`. The grid sizes its cells by it, the Carousel by `iconScale`
-/// against level 10 (iiSU `lz3`).
+/// `iconScale(defaultIconLevel)`.
 [[nodiscard]] float relativeIconScale(int level) noexcept;
 
 } // namespace opensu::ui

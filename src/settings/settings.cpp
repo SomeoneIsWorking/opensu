@@ -21,7 +21,6 @@ namespace {
 
 using json = nlohmann::json;
 
-constexpr const char* libraryModeKey = "libraryMode";
 constexpr const char* pinLibraryDockKey = "pinLibraryDock";
 constexpr const char* embeddedRunnerKey = "embeddedRunner";
 constexpr const char* iconSizeKey = "iconSize";
@@ -847,18 +846,6 @@ Settings readDocument(const json& document, const std::string& file) {
                          homeSpelling);
         }
     }
-    const auto mode = document.find(libraryModeKey);
-    if (mode == document.end()) {
-        return settings;
-    }
-    const std::optional<library::LibraryMode> chosen =
-        mode->is_string() ? library::libraryModeOf(mode->get<std::string>()) : std::nullopt;
-    if (chosen) {
-        settings.libraryMode = *chosen;
-    } else {
-        lucent::warn("settings", "{}: {} is not a Library mode; using Standard", file,
-                     mode->dump());
-    }
     return settings;
 }
 
@@ -921,8 +908,7 @@ json documentOf(const Settings& settings) {
     for (const auto& [game, runner] : settings.wineRunnerPins) {
         pins[game] = runner.string();
     }
-    json document{{libraryModeKey, std::string{library::key(settings.libraryMode)}},
-                  {pinLibraryDockKey, settings.pinLibraryDock},
+    json document{{pinLibraryDockKey, settings.pinLibraryDock},
                   {embeddedRunnerKey, settings.embeddedRunner},
                   {iconSizeKey, settings.iconSize},
                   {sortKey, std::string{library::key(settings.view.sort)}},

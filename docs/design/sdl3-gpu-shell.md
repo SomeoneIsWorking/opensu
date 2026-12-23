@@ -43,7 +43,7 @@ Non-goals: new visuals, a Windows build (SDL3 GPU keeps that possible), sharing 
 | Input | keys pressed, released and repeated, typed text, mouse position, buttons, wheel | `input/keyboard_bindings`, `input/key_names`, `app/shell_window` (`PointerFrame`) |
 | Sound | the audio device, WAV and OGG UI sounds | `audio/sound_player` |
 
-The layout model (`ui/home_layout`, `rail_layout`, `dock_metrics`, ...) used its own `Rect` and
+The layout model (`ui/home_layout`, `list_layout`, `dock_metrics`, ...) used its own `Rect` and
 did not change.
 
 ## 3. Shape after the port

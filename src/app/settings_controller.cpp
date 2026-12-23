@@ -273,9 +273,6 @@ ui::SettingsCategory SettingsController::appearancePage() const {
                                        "The game's wide picture and logo across the top, where "
                                        "it has them, in place of its cover",
                                        v.heroPages));
-    if (shelf_.tiled()) {
-        page.rows.push_back(shelf_.layout("How Library lays out its tiles"));
-    }
     if (shelf_.sized()) {
         page.rows.push_back(shelf_.iconSize("How large the shelf's tiles are"));
     }

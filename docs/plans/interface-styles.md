@@ -44,7 +44,7 @@ Who draws the home screen today, all composed by `ui::Shell`:
 
 | Part | Owner | What ties it to today's look |
 | --- | --- | --- |
-| Tiles, focus, scroll, page pill and arrows | `HomeGrid` (a `CellGrid::Cells` in the navigator's root screen), laid out by `HomeLayout` or `RailLayout` as `section_view`'s `presentationOf` says | One flat list of `ShelfItem`s; the shell's `frameGrid` gives it the insets the HUD keeps |
+| Tiles, focus, scroll, page pill and arrows | `HomeGrid` (a `CellGrid::Cells` in the navigator's root screen), laid out by `HomeLayout` or `ListLayout` as `section_view`'s `presentationOf` says | One flat list of `ShelfItem`s; the shell's `frameGrid` gives it the insets the HUD keeps |
 | Sections | `HomeDock`, a chrome screen; `Shell::draw` paints it after the scene its glass blurs | Always at the bottom; LB and RB reach it as a `TabDock` |
 | Top bar and corner prompts | `Hud`, through `TopBarChrome` and `CornerHintsChrome` | Fixed places; `Hud::topInset` and `bottomInset` are the grid's margins |
 | Ground, clock bar, toast | `Hud` | The toast stands above the dock |
@@ -75,7 +75,7 @@ Showcase, the second, added:
   Settings), as sections and buttons are the style's own spots.
 - **Wide art:** `wideArt()` says whether and how large, `wideArtWanted()` which games first.
 
-The check is a frame of Home, Library, a folder, XMB, List and a set page before and after, the same to
+The check is a frame of Home, Library, a folder, List and a set page before and after, the same to
 the pixel, and the focused tests of the grid, dock and HUD.
 
 ## Showcase's art
@@ -223,8 +223,8 @@ The drawing's parts, all of them, and where real content made it differ:
 
 Settings › Appearance starts with a card of the styles as small pictures, drawn as it runs from the
 covers of the games played last and one wide picture, the chosen one outlined. Left and Right look, A
-chooses. The Layout panel has the same choice as a plain row. The rows of iiSU's style (Library layout,
-Home layout, Pin navigation bar) show with it alone, and Icon size with it and, as Cover size,
+chooses. The Layout panel has the same choice as a plain row. The rows of iiSU's style (Home
+layout, Pin navigation bar) show with it alone, and Icon size with it and, as Cover size,
 with Wall and Showcase.
 
 ## Phases

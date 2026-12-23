@@ -20,7 +20,7 @@ and the layouts of [home-layouts](home-layouts.md); one owner for those rows, sh
 - **The rows' one owner is `ShelfOptions`** (`src/app/shelf_options.*`): the layout, icon size,
   pin, sort, source, installed and hidden rows, and `rowsFor(section)`, the ones that do something
   on the page showing (Home shows its Home layout row, from
-  [home-layouts](home-layouts.md), in place of Library's layout, and no pin). Settings shows the same rows, and
+  [home-layouts](home-layouts.md), and no pin). Settings shows the same rows, and
   Quick settings' View tab pins them by the ids `ShelfOptions` defines (`optionSortId` and the
   rest), so each row is built and acted on in one place.
 - **The button**: X on Home and Library, F on a keyboard, or the Layout prompt in the bottom-right

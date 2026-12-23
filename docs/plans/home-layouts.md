@@ -37,8 +37,8 @@ the dock and the corner prompts.
   folder's count); the focused row is banded and held two fifths of the way down. Right of the
   column the focused tile's art stands large with its name and lines: the store, the last time
   played, installed or not. Up and Down move a row, L1 and R1 a row too, and a drag
-  scrolls. A rail of the grid (`ListLayout` beside Library's XMB and Carousel), so focus, art
-  loading and presses are the rails' own.
+  scrolls. Laid out by `ListLayout` and drawn by `HomeGrid`, so focus, art loading and
+  presses are the grid's own.
 - **Covers** (third). Dense with tiles of a box's cover, 2:3, a little taller than Dense's: a game's
   cover fills its tile, and art that is square or wide is cropped to it as the grid crops covers
   today.

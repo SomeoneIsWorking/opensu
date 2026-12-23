@@ -25,7 +25,8 @@ struct TileGeometry {
 [[nodiscard]] TileGeometry tileGeometry(const Rect& rect, float cell) noexcept;
 
 /// The rectangle to give `tileGeometry` so that its content, where the platform frame's edge shows,
-/// is `content`. A rail lays tiles out by the slot their frame fills, not by the chrome around it.
+/// is `content`. The list lays tiles out by the slot their frame fills, not by the chrome around
+/// it.
 [[nodiscard]] Rect outerForContent(const Rect& content) noexcept;
 
 /// Where art `aspect` wide over its height stands in `content`: all of it, or, when a crop would

@@ -93,8 +93,6 @@ struct ShellSnapshot {
     std::string tabs{"home,library"};
     /// The interface style: "iisu", "showcase", "wall" or "split".
     std::string interfaceStyle{"iisu"};
-    /// How Library lays out its tiles: "standard", "xmb" or "carousel".
-    std::string libraryMode{"standard"};
     /// The text in the search panel, or the search still applied.
     std::string searchText;
     /// Whether the search panel is up.

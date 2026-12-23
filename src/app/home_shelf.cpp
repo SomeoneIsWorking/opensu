@@ -111,7 +111,6 @@ void HomeShelf::finish() {
     if (shell.dock().section() != browser.tab()) {
         shell.setSection(browser.tab(), false);
     }
-    shell.shelf().setHeader(folderCard());
     shell.shelf().setLibraryLoading(library::anyLoading(parts_.library.sources()));
     shell.setStatus(std::to_string(parts_.library.games().size()) + " games · " +
                     std::to_string(parts_.library.installed()) + " installed" +
@@ -135,20 +134,6 @@ ui::HomeStyle::Places HomeShelf::placesListed() const {
         }
     }
     return places;
-}
-
-std::optional<library::ShelfItem> HomeShelf::folderCard() const {
-    const std::optional<library::Folder> folder = parts_.browser.folder();
-    if (!folder || hooks_.searching()) {
-        return std::nullopt;
-    }
-    std::vector<library::ShelfItem> card{std::visit(
-        [](const auto& opened) {
-            return library::ShelfItem{opened};
-        },
-        *folder)};
-    hooks_.dress(card);
-    return std::move(card.front());
 }
 
 } // namespace opensu::app

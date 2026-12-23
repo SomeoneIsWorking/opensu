@@ -36,37 +36,6 @@ std::string key(const Tab& tab) {
     return out;
 }
 
-std::string_view key(LibraryMode mode) noexcept {
-    switch (mode) {
-    case LibraryMode::Standard:
-        return "standard";
-    case LibraryMode::Xmb:
-        return "xmb";
-    case LibraryMode::Carousel:
-        return "carousel";
-    }
-    return {};
-}
-
-std::optional<LibraryMode> libraryModeOf(std::string_view spelling) noexcept {
-    const auto found = std::ranges::find_if(allLibraryModes, [spelling](LibraryMode mode) {
-        return key(mode) == spelling;
-    });
-    return found == allLibraryModes.end() ? std::nullopt : std::optional{*found};
-}
-
-std::string_view label(LibraryMode mode) noexcept {
-    switch (mode) {
-    case LibraryMode::Standard:
-        return "Standard";
-    case LibraryMode::Xmb:
-        return "XMB";
-    case LibraryMode::Carousel:
-        return "Carousel";
-    }
-    return {};
-}
-
 bool Sections::setFolders(const std::vector<std::string>& folders) {
     const Tab was = active();
     tabs_.resize(2);

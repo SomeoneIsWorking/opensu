@@ -79,14 +79,6 @@ ui::SettingsRow ShelfOptions::coverBehind(std::string note) const {
                                         }));
 }
 
-ui::SettingsRow ShelfOptions::layout(std::string note) const {
-    return ui::makeChoice(std::string{optionLayoutId}, "Library layout", std::move(note),
-                          ui::optionsOf(library::allLibraryModes, preferences_.values().libraryMode,
-                                        [](library::LibraryMode mode) {
-                                            return std::string{library::label(mode)};
-                                        }));
-}
-
 ui::SettingsRow ShelfOptions::homeLayout(std::string note) const {
     return ui::makeChoice(
         std::string{optionHomeLayoutId}, "Home layout", std::move(note),
@@ -147,8 +139,8 @@ ui::SettingsRow ShelfOptions::hiddenOnly(std::string note) const {
 std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) const {
     std::vector<ui::SettingsRow> rows;
     rows.push_back(style());
-    if (tiled()) {
-        rows.push_back(section == library::Section::Home ? homeLayout() : layout());
+    if (tiled() && section == library::Section::Home) {
+        rows.push_back(homeLayout());
     }
     if (sized()) {
         rows.push_back(iconSize());
@@ -176,10 +168,6 @@ bool ShelfOptions::run(const std::string& id, int step) {
         lookChanged();
     } else if (id == optionCoverBehindId) {
         values.coverBehind = ui::stepped(listOf(config::allCoverBehinds), values.coverBehind, step);
-        lookChanged();
-    } else if (id == optionLayoutId) {
-        values.libraryMode =
-            ui::stepped(listOf(library::allLibraryModes), values.libraryMode, step);
         lookChanged();
     } else if (id == optionHomeLayoutId) {
         values.homeMode = ui::stepped(listOf(config::allHomeModes), hooks_.homeMode(), step);

@@ -176,7 +176,7 @@ Each step deletes the code it replaces before the next starts.
    and the dead `row_controls` are deleted, and with them the corner hints' letter spacing.
    Done: Home. `app::HomeScreen` is the navigator's root (`Navigator::setRoot`: never popped, Back
    on it backs out of the search or the folder): one gpu2d `CellGrid` over `ui::HomeGrid`, which
-   owns the tiles, the grid's paging and scrolling and the XMB and Carousel rails, their easing
+   owns the tiles, the grid's paging and scrolling and Home's list with details, their easing
    and painters. The top bar (`ui::TopBarChrome`: breadcrumb levels and launcher badges as parts),
    the dock (`ui::HomeDock`, a gpu2d `TabDock` that LB and RB step from Home), the docked keyboard
    (`ui::KeyboardChrome`: keys as parts) and the mapping editor (`ui::MappingChrome`, which takes

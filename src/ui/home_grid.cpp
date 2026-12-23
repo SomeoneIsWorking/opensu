@@ -15,9 +15,6 @@
 namespace opensu::ui {
 namespace {
 
-// navigation.md §5.3: a console's card sits 2 dp inside its slot in an XMB and a Carousel.
-constexpr float railCardInsetDp = 2.0f;
-
 // The touch rules of iiSU pb0.onTouchEvent, with Android's least fling speed (ViewConfiguration:
 // 50 dp a second).
 constexpr float minFlingDp = 50.0f;
@@ -55,7 +52,7 @@ bool intersectsCanvas(const Rect& rect, int width, int height) noexcept {
 HomeGrid::HomeGrid(config::HomeMode mode, const ShelfTiles& shelf, InterfaceText& text,
                    IconAtlas& icons, ConsoleArt& consoleArt)
     : HomeStyle{shelf}, layout_{HomeLayoutInput{}}, tilePainter_{icons, consoleArt, text},
-      railPainter_{text, icons}, mode_{mode} {
+      listPainter_{text}, mode_{mode} {
 }
 
 void HomeGrid::setFrame(const Frame& frame) {
@@ -137,7 +134,7 @@ void HomeGrid::restFocus(std::size_t index) {
     focus_.reset(index, layout_.cellOf(index));
     page_ = layout_.mode() == ScrollMode::Paged ? layout_.pageOf(index) : 0;
     scroller_.snap(layout_.scrollTarget({index, 0.0f, 0}));
-    railFocus_.snap(static_cast<float>(index));
+    listFocus_.snap(static_cast<float>(index));
     focusAt_ = now_;
 }
 
@@ -147,8 +144,8 @@ TileWindow HomeGrid::artWindow() const {
         window = layout_.visibleSlots(scroll(), static_cast<float>(frame_.width),
                                       layout_.viewportWidth() * 0.5f);
     } else {
-        const PlacedRail placed = placeRail(railInput());
-        window = SlotRange{placed.first, placed.first + placed.rects.size()};
+        const ListLayout list = listLayout();
+        window = SlotRange{list.first(), list.first() + list.rects().size()};
     }
     window.last = std::min(window.last, tiles().size());
     window.first = std::min(window.first, window.last);
@@ -157,13 +154,6 @@ TileWindow HomeGrid::artWindow() const {
 
 void HomeGrid::setSection(const library::Tab& tab) {
     section_ = tab.section;
-    relayout();
-}
-
-void HomeGrid::setLibraryMode(library::LibraryMode mode) {
-    libraryMode_ = mode;
-    entrancePending_ = true;
-    railFocus_.snap(static_cast<float>(focus_.index()));
     relayout();
 }
 
@@ -208,7 +198,7 @@ void HomeGrid::focusOn(std::size_t index, int dx) {
 }
 
 void HomeGrid::startEntrance() {
-    // The rails fade in rather than rise (navigation.md §5.3).
+    // The list fades in rather than rises.
     if (presentation() != Presentation::Grid) {
         entranceAt_ = now_;
         entranceFirstStep_ = 0;
@@ -242,15 +232,9 @@ void HomeGrid::startEntrance() {
                   motion::dominoDurationMs(entranceSpread_));
 }
 
-bool HomeGrid::moveRail(gpu2d::ui::Direction direction) {
+bool HomeGrid::moveList(gpu2d::ui::Direction direction) {
     using gpu2d::ui::Direction;
-    const bool column = railRunsDown();
-    int step = 0;
-    if (column) {
-        step = direction == Direction::Down ? 1 : (direction == Direction::Up ? -1 : 0);
-    } else {
-        step = direction == Direction::Right ? 1 : (direction == Direction::Left ? -1 : 0);
-    }
+    const int step = direction == Direction::Down ? 1 : (direction == Direction::Up ? -1 : 0);
     const auto last = static_cast<int>(tiles().size()) - 1;
     const int next = std::clamp(static_cast<int>(focus_.index()) + step, 0, std::max(last, 0));
     if (step == 0 || next == static_cast<int>(focus_.index())) {
@@ -258,7 +242,7 @@ bool HomeGrid::moveRail(gpu2d::ui::Direction direction) {
     }
     const auto index = static_cast<std::size_t>(next);
     focus_.reset(index, layout_.cellOf(index));
-    railFocus_.retarget(static_cast<float>(index));
+    listFocus_.retarget(static_cast<float>(index));
     focusAt_ = now_;
     return true;
 }
@@ -266,7 +250,7 @@ bool HomeGrid::moveRail(gpu2d::ui::Direction direction) {
 bool HomeGrid::move(gpu2d::ui::Direction direction) {
     using gpu2d::ui::Direction;
     if (presentation() != Presentation::Grid) {
-        return moveRail(direction);
+        return moveList(direction);
     }
     const int dx = direction == Direction::Right ? 1 : (direction == Direction::Left ? -1 : 0);
     if (!focus_.move(direction, FocusGrid::of(layout_))) {
@@ -290,42 +274,31 @@ bool HomeGrid::step(int steps) {
     if (layout_.mode() == ScrollMode::Paged && presentation() == Presentation::Grid) {
         return focusPage(page_ + steps);
     }
-    // An XMB and a list run down the screen; the grid and the Carousel run across it.
-    if (railRunsDown()) {
+    // The list runs down the screen, the grid across it.
+    if (presentation() == Presentation::List) {
         return move(steps > 0 ? Direction::Down : Direction::Up);
     }
     return move(steps > 0 ? Direction::Right : Direction::Left);
 }
 
 bool HomeGrid::takesDrag(Point by) const {
-    // An XMB and a list run down the screen; the grid and the Carousel run across it.
+    // The list runs down the screen, the grid across it.
     const bool down = std::abs(by.y) > std::abs(by.x);
-    return railRunsDown() ? down : !down;
-}
-
-float HomeGrid::railPitch() const {
-    const std::vector<Rect> rects = placeRail(railInput()).rects;
-    if (rects.size() < 2) {
-        return 0.0f;
-    }
-    return railRunsDown() ? std::abs(rects[1].y - rects[0].y) : std::abs(rects[1].x - rects[0].x);
+    return presentation() == Presentation::List ? down : !down;
 }
 
 bool HomeGrid::drag(Point by) {
     using gpu2d::ui::Direction;
     if (presentation() != Presentation::Grid) {
-        const bool xmb = railRunsDown();
-        railDrag_ += xmb ? by.y : by.x;
-        // A rail too short to measure steps a tile every few slops.
-        const float pitch = std::max(railPitch(), 4.0f * frame_.slop);
+        listDrag_ += by.y;
+        // Rows of a few slops at least, however small they are drawn.
+        const float pitch = std::max(listLayout().pitch(), 4.0f * frame_.slop);
         bool moved = false;
-        // Dragging the rail one way brings the tiles from the other side to the focus.
-        while (std::abs(railDrag_) >= pitch) {
-            const bool forward = railDrag_ < 0.0f;
-            railDrag_ += forward ? pitch : -pitch;
-            const Direction along = xmb ? (forward ? Direction::Down : Direction::Up)
-                                        : (forward ? Direction::Right : Direction::Left);
-            moved = move(along) || moved;
+        // Dragging the list one way brings the rows from the other side to the focus.
+        while (std::abs(listDrag_) >= pitch) {
+            const bool forward = listDrag_ < 0.0f;
+            listDrag_ += forward ? pitch : -pitch;
+            moved = move(forward ? Direction::Down : Direction::Up) || moved;
         }
         return moved;
     }
@@ -339,7 +312,7 @@ bool HomeGrid::drag(Point by) {
 }
 
 bool HomeGrid::release(Point velocity) {
-    railDrag_ = 0.0f;
+    listDrag_ = 0.0f;
     if (presentation() != Presentation::Grid) {
         return false;
     }
@@ -367,13 +340,7 @@ bool HomeGrid::release(Point velocity) {
 std::optional<gpu2d::ui::CellGrid::Spot> HomeGrid::at(Point at) const {
     using Spot = gpu2d::ui::CellGrid::Spot;
     if (presentation() != Presentation::Grid) {
-        const PlacedRail placed = placeRail(railInput());
-        const std::size_t first = placed.first;
-        // A list's row is pressed anywhere along it; a rail's tile only on its frame.
-        const std::vector<Rect> slots =
-            presentation() == Presentation::List ? placed.rects : railSlots(placed.rects, first);
-        if (const std::optional<std::size_t> tile =
-                railTileAt(slots, first, railFocus_.value(), at.x, at.y)) {
+        if (const std::optional<std::size_t> tile = listLayout().rowAt(at.x, at.y)) {
             return Spot{Spot::Kind::Cell, *tile};
         }
         return std::nullopt;
@@ -388,15 +355,15 @@ std::optional<gpu2d::ui::CellGrid::Spot> HomeGrid::at(Point at) const {
 }
 
 bool HomeGrid::focusTile(std::size_t index) {
-    const bool rail = presentation() != Presentation::Grid;
-    if (index == focus_.index() || index >= (rail ? tiles().size() : layout_.slotCount())) {
+    const bool list = presentation() == Presentation::List;
+    if (index == focus_.index() || index >= (list ? tiles().size() : layout_.slotCount())) {
         return false;
     }
     const GridCell from = layout_.cellOf(focus_.index());
     const GridCell to = layout_.cellOf(index);
     focus_.reset(index, to);
-    if (rail) {
-        railFocus_.retarget(static_cast<float>(index));
+    if (list) {
+        listFocus_.retarget(static_cast<float>(index));
         focusAt_ = now_;
     } else {
         focusOn(index, to.left > from.left ? 1 : (to.left < from.left ? -1 : 0));
@@ -432,7 +399,7 @@ void HomeGrid::tick(Clock::time_point now) {
         entrancePending_ = false;
         startEntrance();
     }
-    railFocus_.step(dt);
+    listFocus_.step(dt);
     if (layout_.mode() == ScrollMode::Flow) {
         scroller_.step(dt, layout_.cellWidth() + layout_.gap(), layout_.viewportWidth(),
                        ScrollMode::Flow);
@@ -444,7 +411,7 @@ void HomeGrid::settle() {
     if (entranceAt_) {
         const float length = presentation() == Presentation::Grid
                                  ? motion::dominoDurationMs(entranceSpread_)
-                                 : motion::railEntranceMs;
+                                 : motion::listEntranceMs;
         remaining = std::max(remaining, length - sinceMs(*entranceAt_));
     }
     if (pressAt_) {
@@ -457,7 +424,7 @@ void HomeGrid::settle() {
         std::chrono::duration<float, std::milli>{remaining});
     lastTick_ = now_;
     scroller_.snap(scroller_.target());
-    railFocus_.snap(static_cast<float>(focus_.index()));
+    listFocus_.snap(static_cast<float>(focus_.index()));
 }
 
 std::string HomeGrid::pillTitle() const {
@@ -474,7 +441,7 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
     visual.dark = chromeDark(tokens_.palette);
     // An empty grid's one slot is a placeholder tile and takes focus.
     visual.focused = slot == focus_.index();
-    // iiSU w70: the focus scale is the grid's; an XMB holds its focused tile at 1.
+    // iiSU w70: the focus scale is the grid's; the list holds its tiles at 1.
     if (visual.focused && grid) {
         visual.scale = tokens_.tiles.grow > 1.0f
                            ? motion::growScale(sinceMs(focusAt_), tokens_.tiles.grow)
@@ -489,8 +456,8 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
         visual.scale *= entrance.scale;
         visual.alpha = entrance.alpha;
     } else if (entranceAt_) {
-        const float distance = std::round(std::abs(static_cast<float>(slot) - railFocus_.value()));
-        visual.alpha = railAlpha(static_cast<int>(distance));
+        const float distance = std::round(std::abs(static_cast<float>(slot) - listFocus_.value()));
+        visual.alpha = listAlpha(static_cast<int>(distance));
     }
     visual.selectionRing = grid;
     // Clocks only where they are drawn, so a still tile's visual stays the same.
@@ -567,28 +534,17 @@ void HomeGrid::drawGrid(Canvas& canvas, Colour ring) {
     focusedPrint_ = bodyPrint;
 }
 
-float HomeGrid::aspectOf(const Tile& tile) const noexcept {
-    const gpu2d::Texture* art = tile.art();
-    return art != nullptr && art->height() > 0
-               ? static_cast<float>(art->width()) / static_cast<float>(art->height())
-               : 1.0f;
-}
-
-RailInput HomeGrid::railInput() const {
-    return RailInput{.width = static_cast<float>(frame_.width),
-                     .height = static_cast<float>(frame_.height),
-                     .count = tiles().size(),
-                     .aspect =
-                         [this](std::size_t index) {
-                             return aspectOf(tiles()[index]);
-                         },
-                     .focus = railFocus_.value(),
-                     .iconLevel = iconSize_,
-                     .dp = frame_.dp,
-                     .topInset = frame_.topInset,
-                     .bottomInset = frame_.bottomInset,
-                     .leftInset = frame_.leftInset,
-                     .rightInset = frame_.rightInset};
+ListLayout HomeGrid::listLayout() const {
+    return ListLayout{ListInput{.width = static_cast<float>(frame_.width),
+                                .height = static_cast<float>(frame_.height),
+                                .count = tiles().size(),
+                                .focus = listFocus_.value(),
+                                .iconLevel = iconSize_,
+                                .dp = frame_.dp,
+                                .topInset = frame_.topInset,
+                                .bottomInset = frame_.bottomInset,
+                                .leftInset = frame_.leftInset,
+                                .rightInset = frame_.rightInset}};
 }
 
 std::string HomeGrid::titleOf(const Tile& tile) {
@@ -623,31 +579,14 @@ std::vector<std::string> HomeGrid::detailsOf(const Tile& tile) {
     return lines;
 }
 
-bool HomeGrid::railRunsDown() const noexcept {
-    return presentation() == Presentation::Xmb || presentation() == Presentation::List;
-}
-
-HomeGrid::PlacedRail HomeGrid::placeRail(const RailInput& input) const {
-    switch (presentation()) {
-    case Presentation::Xmb: {
-        const XmbLayout column{input};
-        return PlacedRail{column.first(), column.rects(), column.scrollTrack()};
-    }
-    case Presentation::List: {
-        const ListLayout list{input};
-        return PlacedRail{list.first(), list.rects(), list.scrollTrack()};
-    }
-    case Presentation::Grid:
-    case Presentation::Carousel:
-        break;
-    }
-    const CarouselLayout row{input};
-    return PlacedRail{row.first(), row.rects(), row.scrollTrack()};
-}
-
 void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
     Canvas& canvas = painter.canvas;
-    const ListLayout list{railInput()};
+    const ListLayout list = listLayout();
+    if (shelf().showsLibraryLoading()) {
+        const Rect tile = outerForContent(Rect{0.0f, 0.0f, list.rowHeight(), list.rowHeight()});
+        drawLibraryLoading(canvas, tile.height);
+        return;
+    }
     const bool dark = chromeDark(tokens_.palette);
     const std::vector<Rect>& rows = list.rects();
     // A row's focus band and art reach a little past it, so the cut leaves them room.
@@ -663,14 +602,14 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
         const Tile& tile = tiles()[slot];
         TileVisual visual = visualFor(slot, outerForContent(ListLayout::artOf(rows[i])));
         visual.focused = false;
-        const RailStyle style{dark, visual.alpha};
-        railPainter_.paintListRow(canvas,
-                                  ListRow{.row = rows[i],
-                                          .title = titleOf(tile),
-                                          .note = noteOf(tile),
-                                          .focused = slot == focus_.index(),
-                                          .dp = list.dp()},
-                                  style);
+        const ListStyle style{dark, visual.alpha};
+        listPainter_.paintRow(canvas,
+                              ListRow{.row = rows[i],
+                                      .title = titleOf(tile),
+                                      .note = noteOf(tile),
+                                      .focused = slot == focus_.index(),
+                                      .dp = list.dp()},
+                              style);
         tilePainter_.paint(canvas, visual);
     }
     canvas.popClip();
@@ -679,7 +618,7 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
     }
     const auto last = static_cast<float>(tiles().size() - 1);
     gpu2d::ui::paintScrollBar(painter, onCanvas(list.scrollTrack()),
-                              gpu2d::ui::ScrollSpan{1.0f, railFocus_.value(), last});
+                              gpu2d::ui::ScrollSpan{1.0f, listFocus_.value(), last});
     const std::size_t focused = std::min(focus_.index(), tiles().size() - 1);
     const Tile& tile = tiles()[focused];
     const Rect& pane = list.details();
@@ -688,37 +627,19 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
     art.selectionRing = false;
     art.scale = 1.0f;
     tilePainter_.paint(canvas, art);
-    railPainter_.paintDetails(canvas,
+    listPainter_.paintDetails(canvas,
                               ListDetails{.pane = pane,
                                           .top = pane.y + side + (16.0f * list.dp()),
                                           .title = titleOf(tile),
                                           .lines = detailsOf(tile),
                                           .dp = list.dp()},
-                              RailStyle{dark, railAlpha(0)});
+                              ListStyle{dark, listAlpha(0)});
 }
 
-Rect HomeGrid::railSlot(const Tile& tile, const Rect& rect) const noexcept {
-    // The frame's edge is what fills a slot, not the chrome around it.
-    const float inset =
-        std::holds_alternative<library::Game>(tile.item) ? 0.0f : railCardInsetDp * frame_.dp;
-    return outerForContent(Rect{rect.x + inset, rect.y + inset,
-                                std::max(rect.width - 2.0f * inset, 0.0f),
-                                std::max(rect.height - 2.0f * inset, 0.0f)});
-}
-
-float HomeGrid::railAlpha(int distance) const noexcept {
+float HomeGrid::listAlpha(int distance) const noexcept {
     return entranceAt_
-               ? motion::railEntranceAlpha(motion::RailEntrance{sinceMs(*entranceAt_), distance})
+               ? motion::listEntranceAlpha(motion::ListEntrance{sinceMs(*entranceAt_), distance})
                : 1.0f;
-}
-
-std::vector<Rect> HomeGrid::railSlots(const std::vector<Rect>& rects, std::size_t first) const {
-    std::vector<Rect> slots;
-    slots.reserve(rects.size());
-    for (std::size_t i = 0; i < rects.size(); ++i) {
-        slots.push_back(railSlot(tiles()[first + i], rects[i]));
-    }
-    return slots;
 }
 
 void HomeGrid::drawLibraryLoading(Canvas& canvas, float cell) const {
@@ -730,98 +651,14 @@ void HomeGrid::drawLibraryLoading(Canvas& canvas, float cell) const {
     drawCoverLoading(canvas, box, 1.0f, nowMs() / 1000.0);
 }
 
-Rect HomeGrid::railLoadingSlot() const {
-    RailInput input = railInput();
-    input.count = 1;
-    input.aspect = [](std::size_t) {
-        return 1.0f;
-    };
-    input.focus = 0.0f;
-    const std::vector<Rect> rects = placeRail(input).rects;
-    if (rects.empty()) {
-        return Rect{};
-    }
-    return outerForContent(presentation() == Presentation::List ? ListLayout::artOf(rects.front())
-                                                                : rects.front());
-}
-
-void HomeGrid::drawRail(gpu2d::ui::Painter& painter) {
-    Canvas& canvas = painter.canvas;
-    if (shelf().showsLibraryLoading()) {
-        const Rect slot = railLoadingSlot();
-        drawLibraryLoading(canvas, std::min(slot.width, slot.height));
-        return;
-    }
-    if (presentation() == Presentation::List) {
-        drawList(painter);
-        return;
-    }
-    const bool xmb = presentation() == Presentation::Xmb;
-    const RailInput input = railInput();
-    const XmbLayout column{input};
-    const CarouselLayout row{input};
-    const std::size_t first = xmb ? column.first() : row.first();
-    const std::vector<Rect> rects = railSlots(xmb ? column.rects() : row.rects(), first);
-    // The tiles nearest the focus are drawn last, the focused one over its neighbours.
-    std::vector<std::size_t> order(rects.size());
-    for (std::size_t i = 0; i < order.size(); ++i) {
-        order[i] = i;
-    }
-    const float focus = railFocus_.value() - static_cast<float>(first);
-    std::ranges::sort(order, [focus](std::size_t a, std::size_t b) {
-        return std::abs(static_cast<float>(a) - focus) > std::abs(static_cast<float>(b) - focus);
-    });
-    for (const std::size_t slot : order) {
-        if (intersectsCanvas(rects[slot], frame_.width, frame_.height)) {
-            tilePainter_.paint(canvas, visualFor(first + slot, rects[slot]));
-        }
-    }
-    if (tiles().empty()) {
-        return;
-    }
-    const auto last = static_cast<float>(tiles().size() - 1);
-    gpu2d::ui::paintScrollBar(painter, onCanvas(xmb ? column.scrollTrack() : row.scrollTrack()),
-                              gpu2d::ui::ScrollSpan{1.0f, railFocus_.value(), last});
-    const std::size_t focused = std::min(focus_.index(), tiles().size() - 1);
-    const std::string title = focusedHeading();
-    const RailStyle style{chromeDark(tokens_.palette), railAlpha(1)};
-    if (!xmb) {
-        railPainter_.paintTitle(canvas, row, title, style);
-        if (shelf().header()) {
-            railPainter_.paintRowMarker(canvas, row, style);
-        }
-        return;
-    }
-    railPainter_.paintTitle(canvas, column, title, style);
-    const RailStyle columnStyle{style.dark, railAlpha(0)};
-    if (shelf().header()) {
-        TileVisual card;
-        card.rect = outerForContent(column.headerCard());
-        card.cell = column.headerCard().width;
-        card.dark = style.dark;
-        card.selectionRing = false;
-        card.alpha = columnStyle.alpha;
-        showTile(card, *shelf().header());
-        tilePainter_.paint(canvas, card);
-        railPainter_.paintColumnMarker(canvas, column, columnStyle);
-        return;
-    }
-    Focused source;
-    source.platform = tiles()[focused].platform;
-    if (const auto* console = std::get_if<library::Console>(&tiles()[focused].item)) {
-        source.key = console->system;
-    }
-    railPainter_.paintColumn(canvas, column, source, columnStyle);
-}
-
 void HomeGrid::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(context.now);
 }
 
 void HomeGrid::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
-    if (presentation() != Presentation::Grid) {
-        drawRail(painter);
+    if (presentation() == Presentation::List) {
+        drawList(painter);
         return;
     }
     drawGrid(canvas, painter.theme.colours.focusRing);

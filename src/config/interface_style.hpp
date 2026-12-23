@@ -10,7 +10,7 @@
 namespace opensu::config {
 
 enum class InterfaceStyle : std::uint8_t {
-    /// iiSU's: tiles in a grid or a rail, a dock below, a bar above.
+    /// iiSU's: tiles in a grid or a list, a dock below, a bar above.
     Iisu,
     /// The focused game's wide art over the screen, the games in rows under it.
     Showcase,

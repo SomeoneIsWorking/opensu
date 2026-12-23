@@ -84,20 +84,20 @@ void scroll() {
     near(easer.offset(), 100.0f + 276.32f, "a long jump moves at most its step limit", 1e-2);
 }
 
-void railEntrance() {
-    near(motion::railEntranceAlpha(motion::RailEntrance{0.0f, 0}), 0.0f,
+void listEntrance() {
+    near(motion::listEntranceAlpha(motion::ListEntrance{0.0f, 0}), 0.0f,
          "the focused tile starts clear");
-    near(motion::railEntranceAlpha(motion::RailEntrance{65.0f, 0}), 0.5f, "half in at 65 ms");
-    near(motion::railEntranceAlpha(motion::RailEntrance{130.0f, 0}), 1.0f, "in at 130 ms");
-    near(motion::railEntranceAlpha(motion::RailEntrance{169.0f, 1}), 0.0f,
+    near(motion::listEntranceAlpha(motion::ListEntrance{65.0f, 0}), 0.5f, "half in at 65 ms");
+    near(motion::listEntranceAlpha(motion::ListEntrance{130.0f, 0}), 1.0f, "in at 130 ms");
+    near(motion::listEntranceAlpha(motion::ListEntrance{169.0f, 1}), 0.0f,
          "its neighbours wait until 170 ms");
-    near(motion::railEntranceAlpha(motion::RailEntrance{220.0f, 1}), 0.5f,
+    near(motion::listEntranceAlpha(motion::ListEntrance{220.0f, 1}), 0.5f,
          "and are half in 50 ms later");
-    near(motion::railEntranceAlpha(motion::RailEntrance{270.0f, 1}), 1.0f, "in at 270 ms");
-    near(motion::railEntranceAlpha(motion::RailEntrance{270.0f, 2}), 0.0f,
+    near(motion::listEntranceAlpha(motion::ListEntrance{270.0f, 1}), 1.0f, "in at 270 ms");
+    near(motion::listEntranceAlpha(motion::ListEntrance{270.0f, 2}), 0.0f,
          "the next ones start at 270 ms");
-    near(motion::railEntranceAlpha(motion::RailEntrance{370.0f, 2}), 1.0f, "and are in at 370 ms");
-    near(motion::railEntranceAlpha(motion::RailEntrance{270.0f, 5}), 0.0f, "as are the rest");
+    near(motion::listEntranceAlpha(motion::ListEntrance{370.0f, 2}), 1.0f, "and are in at 370 ms");
+    near(motion::listEntranceAlpha(motion::ListEntrance{270.0f, 5}), 0.0f, "as are the rest");
 }
 
 void visualIndex() {
@@ -134,7 +134,7 @@ int main() try {
     pulse();
     ring();
     scroll();
-    railEntrance();
+    listEntrance();
     visualIndex();
     std::printf("tile_motion: all checks passed\n");
     return 0;

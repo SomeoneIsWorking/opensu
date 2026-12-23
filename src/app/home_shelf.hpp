@@ -72,13 +72,11 @@ class HomeShelf {
     [[nodiscard]] bool listSorted() const;
     /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
     [[nodiscard]] library::RowedShelf shelf() const;
-    /// The chrome the shelf's cards, title and status show.
+    /// The chrome the shelf's title and status show.
     void finish();
     /// Library's folders as the filters leave them, and which are open, for a style that lists
     /// them.
     [[nodiscard]] ui::HomeStyle::Places placesListed() const;
-    /// The folder open now as the tile that stands for it, or nothing in a section.
-    [[nodiscard]] std::optional<library::ShelfItem> folderCard() const;
 
     Parts parts_;
     Hooks hooks_;

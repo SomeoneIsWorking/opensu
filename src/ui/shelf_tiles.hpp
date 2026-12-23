@@ -38,12 +38,6 @@ class ShelfTiles {
     /// `focus` is now, or its slot when it went.
     [[nodiscard]] std::size_t update(library::RowedShelf shelf, std::size_t focus);
 
-    /// Sets the card the XMB's left column shows inside a folder, standing for the folder, or
-    /// clears it (navigation.md §5.4).
-    void setHeader(std::optional<library::ShelfItem> header);
-    [[nodiscard]] const std::optional<Tile>& header() const noexcept {
-        return header_;
-    }
     /// Whether a store's first listing is still on its way.
     void setLibraryLoading(bool loading) noexcept {
         libraryLoading_ = loading;
@@ -122,8 +116,6 @@ class ShelfTiles {
     /// The id the next tile takes.
     std::uint64_t nextTileId_{1};
     TileArtwork artwork_;
-    /// What stands for the folder in the XMB's left column.
-    std::optional<Tile> header_;
     bool libraryLoading_{false};
     std::map<std::string, int> installing_;
     Platforms platforms_;

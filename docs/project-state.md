@@ -27,9 +27,8 @@ Visible deltas from the baseline:
   same grid as Steam; emulator ROMs sit behind one tile per console in the Library section, and
   each store behind a tile of its own there; Library holds no game tiles, and ends in one Add
   tile listing the integrations not added and what adds games.
-- A dock (Home, Library) switches sections with L1/R1; Library has Standard, XMB and Carousel
-  layouts, chosen with START and kept in the config dir.
-- The dock's Home and Library icons (and the XMB's section icon) are openSU's own
+- A dock (Home, Library) switches sections with L1/R1; Library is one grid.
+- The dock's Home and Library icons are openSU's own
   drawings, a house and a controller, shipped as SVG, not iiSU's nav drawables.
 - Each launcher's state is a small logo with a status dot, inline in the top-right status pill
   with the clock and battery (a divider between them), where iiSU has its notification bell (openSU
@@ -97,7 +96,7 @@ Visible deltas from the baseline:
   iiSU names no place.
 - The dock stays shown on Library by default: iiSU hides it there 1.2 s after L1/R1
   (`persistentNavBarOnPlatforms` false), which left a mouse or keyboard player no visible way back
-  to Home. The Library layout picker has iiSU's "Pin navigation bar" option (here "on Library"),
+  to Home. Settings and the Layout panel have iiSU's "Pin navigation bar" option (here "on Library"),
   default on, kept in `settings.json` as `pinLibraryDock`; off gives iiSU's behaviour.
 - Library tools, openSU's own (iiSU has none of the filters or the sort). Global Search is iiSU's
   panel (S, Ctrl+F, `/`, the bottom-left corner's Search prompt, or Search in the Guide menu off a game): case- and accent-insensitive substring on the
@@ -353,20 +352,14 @@ are D-pad only. The slide follows the dock capture (navigation.md 5.1): straight
 behind it with a real 8 dp Gaussian (`BackdropBlur`). Gap: the inner rim highlight is not drawn
 (its clip is unrecovered).
 
-Library's modes (`ui::section_view`, `rail_layout`, `rail_painter`; navigation.md 5): Standard is
-3 rows x 4 columns, column-major, paged horizontally ("Horizontal Mode"); the earlier single-row
-render came from stale persisted settings in the capture driver, not the layout. XMB: slots start at
-340.5 px of 1920, focused 434 px, others 217, gap 17; the left column shows the section icon
-(openSU's `library.svg`, its gradient and edge swapped for the focused console's platform gradient) and a marker, and inside a console a 72 dp card
-for the console; the focused title sits right of the card (cap 25.8 dp, #4D4655 light, soft shadow).
-Carousel: focused item at 0.5 W (also the first), shared bottom edge at 918/1080, title centred at
-cap top 364/1080 (cap 12.9 dp), a marker under the focused game; the entrance fades the focused
-tile in 130 ms and its neighbours 170 ms later. Console cards sit 2 dp inside their slot, game cards
-fill it; only Standard draws the cyan-violet focus ring. START opens the Guide menu, which holds the page's rows (`app::ShelfOptions`);
-the choice is saved by `settings::Store`. Home is always the grid. iiSU's placeholders (empty glass cells, four pages minimum, `ou4.q`) are
+Library's grid (`ui::section_view`; navigation.md 5) is 3 rows x 4 columns, column-major, paged
+horizontally ("Horizontal Mode"); the earlier single-row render came from stale persisted settings
+in the capture driver, not the layout. iiSU's XMB and Carousel were built and removed on the
+player's word (2026-12-23, `docs/plans/remove-xmb-and-carousel.md`). START opens the Guide menu, which holds the page's rows (`app::ShelfOptions`);
+a change is saved by `settings::Store`. iiSU's placeholders (empty glass cells, four pages minimum, `ou4.q`) are
 left out everywhere (see the delta above). The ROMs category level's left inset equals Home's (8 dp
 edge inset, measured the same in both captures). Page dots and the right arrow draw in WiiSu (Paged) mode
-as in `home_dock_light.png`, which is a WiiSu capture; Standard mode has none, as in
+as in `home_dock_light.png`, which is a WiiSu capture; Library's grid has none, as in
 `home_standard_light_initial.png`. Deviation: openSU opens the
 cards page directly from START; iiSU goes START, "Customize Platforms", header arrow, cards. The
 chooser lacks iiSU's options list below the cards. The title shadow numbers are a `// guess:`.
@@ -416,7 +409,7 @@ image at full size, all of a shelf's tiles in one frame):
   in a hidden run on Fedora 2026-12-08 (`docs/issues/library-loading-visual.md`).
 - Covers decode on a worker (`ui::ImageDecoder`), scaled to at most 768 px on the long side,
   and the frame uploads at most `Shell::uploadsPerFrame` (4) textures. Only tiles the layout
-  owner places near the canvas (`HomeLayout::visibleSlots`, the XMB's and Carousel's window)
+  owner places near the canvas (`HomeLayout::visibleSlots`, `ListLayout`'s rows)
   are decoded; textures are released oldest first outside that window once `Shell::residentLimit`
   (120) are held, and re-decoded from the file when the tile comes back. Layout, hit-testing,
   painting and artwork requests cost the same for 50 tiles and 5000 (unit-tested). Per-event
@@ -731,19 +724,18 @@ that store's tile in Library (or the Downloads page while it shows a download), 
 level going back to it; toolkit screens take clicks on their widgets. Right click is never Back: on
 a tile it focuses it and asks for its menu (Options, as Select does), on a toolkit screen it is the
 focused widget's second action, and outside an open menu it closes it. The wheel scrolls a toolkit
-screen's list and on Home steps the way the pad does: a page in WiiSu, a column in Flow, down the
-XMB, along the Carousel. Hit tests are the widgets' frames and `HomeGrid`'s cells
-(`HomeLayout::slotAt/pageAt`, `railTileAt`). Tested: `home_screen_flow` (Home through the
+screen's list and on Home steps the way the pad does: a page in WiiSu, a column in Flow, a row
+down Home's list. Hit tests are the widgets' frames and `HomeGrid`'s cells
+(`HomeLayout::slotAt/pageAt`, `ListLayout::rowAt`). Tested: `home_screen_flow` (Home through the
 navigator: focus, paging, LB/RB, A and Y, clicks on tiles and a breadcrumb), `home_layout`,
-`rail_layout`, gpu2d `navigator`, `cell_grid` and `tab_dock`, plus `last_device`,
+`list_layout`, gpu2d `navigator`, `cell_grid` and `tab_dock`, plus `last_device`,
 `keyboard_bindings`, `dock_metrics`, `sections`, `control_channel`.
 Checked on the real setup (`scratch/ui-toolkit/real/frames/`, against `before/`) at 1280x800 and
-1920x1080: the Home grid, XMB, Carousel, details with its hero, search with results and the Guide
+1920x1080: the Home grid, details with its hero, search with results and the Guide
 over a stand-in game look as before; a moved pointer focuses a tile, a click opens its details and
 a click on the Home crumb closes them.
-Not clickable: the rest of the top bar, the corner hints, the toast, the XMB's header
-card (B goes back). The sign-in prompt is the Library launcher tile, so it takes the
-tile click. `opensu --render FILE --keyboard` draws the keyboard's prompts; `POST /input` takes `a keyboard`
+Not clickable: the rest of the top bar, the corner hints, the toast. The sign-in
+prompt is the Library launcher tile, so it takes the tile click. `opensu --render FILE --keyboard` draws the keyboard's prompts; `POST /input` takes `a keyboard`
 and `/state` reports `inputDevice`.
 
 Gap: not yet confirmed on the real Xbox controller, or the mouse behaviour above with a real
@@ -1366,7 +1358,7 @@ Reset game over one; then Devices, Downloads, Settings and Power. Beside them st
 made in place, each of which exists only here: Volume, Mute, Brightness (where a backlight exists)
 and Interface size; straight over Home or Library, then the rows that do something on that page
 (`ShelfOptions::rowsFor`: Icon size, Sort by, Show, Installed and Hidden games only, in Library
-Library layout and the pin too), each kept at once and shown on the page behind. Start opens and
+the pin too), each kept at once and shown on the page behind. Start opens and
 closes the menu on Home and Library. Right from a place reaches Volume, where Left goes back to the places until A
 holds the slider (then Left and Right change it, A keeps it, B puts it back); Guide + A (Ctrl+Tab on
 a keyboard) opens the same menu with Volume focused. Close game, Load state, Reset game, Restart, Shut down and Switch to
@@ -2440,7 +2432,7 @@ prompts (Select opening a console, Menu the Guide menu, Options a tile's menu, B
 hint bar's buttons, a slider dragged, a choice's arrow and a toggle tapped, a list dragged,
 a breadcrumb tapped, a long press opening a game's menu, Details from it, a scrim tap closing a
 dialog, the folder picker through Android's own, the dock tapped and a hidden dock shown by a
-tap, a Carousel swiped, Downloads, and Search typed into through the key grid.
+tap, Downloads, and Search typed into through the key grid.
 
 Shown on a Huawei BKY-W09 tablet (2800x1840, 360 dpi, release APK) the same way: the Guide's
 Volume label whole, the dock's LB/RB badges gone while touch leads, Settings' Category and the

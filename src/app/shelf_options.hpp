@@ -1,5 +1,5 @@
 // shelf_options — what shapes the shelf: the interface style, what stands behind covers that do
-// not fit, Home's and Library's layouts, the icon size, the pin, the sort, the source and the
+// not fit, Home's layout, the icon size, the pin, the sort, the source and the
 // installed and hidden filters. Settings and the Guide show these rows; a change is kept at once
 // and reaches the shelf behind.
 #pragma once
@@ -20,7 +20,6 @@ namespace opensu::app {
 
 inline constexpr std::string_view optionStyleId = "interfaceStyle";
 inline constexpr std::string_view optionCoverBehindId = "coverBehind";
-inline constexpr std::string_view optionLayoutId = "layout";
 inline constexpr std::string_view optionHomeLayoutId = "homeLayout";
 inline constexpr std::string_view optionIconSizeId = "iconSize";
 inline constexpr std::string_view optionPinId = "pinDock";
@@ -49,7 +48,7 @@ class ShelfOptions {
         : preferences_{preferences}, hooks_{std::move(hooks)} {
     }
 
-    /// Whether the interface style takes the layouts and the pin: iiSU's.
+    /// Whether the interface style takes Home's layout and the pin: iiSU's.
     [[nodiscard]] bool tiled() const;
     /// Whether it takes the icon size: iiSU's tiles, Showcase's and Wall's covers.
     [[nodiscard]] bool sized() const;
@@ -61,7 +60,6 @@ class ShelfOptions {
     /// The same with the pictures the styles are shown with.
     [[nodiscard]] ui::SettingsRow picturedStyle() const;
     [[nodiscard]] ui::SettingsRow coverBehind(std::string note = {}) const;
-    [[nodiscard]] ui::SettingsRow layout(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow homeLayout(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow iconSize(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow pin(std::string note = {}) const;
@@ -73,8 +71,8 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow installedOnly(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow hiddenOnly(std::string note = {}) const;
 
-    /// The rows that do something on `section`: with iiSU's style Home's layout there, Library's
-    /// and its pin elsewhere; the icon size where the style takes it; Split's own sort off Home.
+    /// The rows that do something on `section`: with iiSU's style Home's layout there and
+    /// Library's pin elsewhere; the icon size where the style takes it; Split's own sort off Home.
     [[nodiscard]] std::vector<ui::SettingsRow> rowsFor(library::Section section) const;
 
     /// Acts on row `id`, `step` places on; false when it is not one of these rows.

@@ -100,10 +100,11 @@ void testDockIcons(const std::filesystem::path& assets) {
 void testSwaps(const std::filesystem::path& assets) {
     constexpr int side = 64;
     const std::filesystem::path svg = assets / opensu::ui::iconFile(Icon::Library);
+    // The body gradient's top and bottom in `library.svg`, and its edge.
     const opensu::svg::ColourSwap toRed[] = {
-        {opensu::ui::libraryTop, {255, 0, 0, 255}},
-        {opensu::ui::libraryBottom, {255, 0, 0, 255}},
-        {opensu::ui::libraryEdge, {255, 0, 0, 255}},
+        {{0x48, 0xE0, 0xFF, 255}, {255, 0, 0, 255}},
+        {{0x5B, 0x4B, 0xF0, 255}, {255, 0, 0, 255}},
+        {{0x3A, 0x2F, 0xB0, 255}, {255, 0, 0, 255}},
     };
     const auto own = opensu::svg::rasterise(svg, side, side);
     const auto red = opensu::svg::rasterise(svg, side, side, toRed);

@@ -113,7 +113,6 @@ QuickLayout QuickLayoutEditor::defaults() {
                             {"library", std::string{optionSourceId}, "Show"},
                             {"library", std::string{optionInstalledId}, "Installed games only"},
                             {"library", std::string{optionHiddenId}, "Hidden games only"},
-                            {"appearance", std::string{optionLayoutId}, "Library layout"},
                             {"appearance", std::string{optionIconSizeId}, "Icon size"}}}}),
         tab(QuickIcon::Gamepad,
             {QuickCategory{"Controllers", {padsPin(), mouseModePin()}},

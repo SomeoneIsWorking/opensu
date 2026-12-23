@@ -11,13 +11,10 @@ bool within(const TileWindow& window, std::size_t index) noexcept {
     });
 }
 
-void TileArtwork::beginShelf(std::vector<Tile>& tiles, std::optional<Tile>& header) {
+void TileArtwork::beginShelf(std::vector<Tile>& tiles) {
     resident_.clear();
     for (Tile& tile : tiles) {
         unload(tile);
-    }
-    if (header) {
-        unload(*header);
     }
 }
 
@@ -65,8 +62,7 @@ void TileArtwork::askInstead(Tile& tile) {
     }
 }
 
-void TileArtwork::request(std::vector<Tile>& tiles, std::optional<Tile>& header,
-                          const TileWindow& window) {
+void TileArtwork::request(std::vector<Tile>& tiles, const TileWindow& window) {
     for (const SlotRange& run : window) {
         for (std::size_t index = run.first; index < run.last && index < tiles.size(); ++index) {
             if (ask(tiles[index])) {
@@ -74,9 +70,6 @@ void TileArtwork::request(std::vector<Tile>& tiles, std::optional<Tile>& header,
             }
             askInstead(tiles[index]);
         }
-    }
-    if (header) {
-        static_cast<void>(ask(*header));
     }
     trim(tiles, window);
 }
@@ -109,9 +102,8 @@ void TileArtwork::trim(std::vector<Tile>& tiles, const TileWindow& window) {
     }
 }
 
-std::size_t TileArtwork::pending(const std::vector<Tile>& tiles, const std::optional<Tile>& header,
-                                 const TileWindow& window) {
-    std::size_t count = header && header->awaitingArt() ? 1 : 0;
+std::size_t TileArtwork::pending(const std::vector<Tile>& tiles, const TileWindow& window) {
+    std::size_t count = 0;
     for (const SlotRange& run : window) {
         for (std::size_t index = run.first; index < run.last && index < tiles.size(); ++index) {
             count += tiles[index].awaitingArt() ? 1 : 0;

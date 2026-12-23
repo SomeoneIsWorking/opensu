@@ -1,5 +1,4 @@
-// The dock's tabs cycling with wrap, folder tabs coming and going, and the spellings of sections
-// and Library modes.
+// The dock's tabs cycling with wrap, folder tabs coming and going, and the spellings of sections.
 #include "library/sections.hpp"
 
 #include <cstdio>
@@ -9,7 +8,6 @@
 
 namespace {
 
-using opensu::library::LibraryMode;
 using opensu::library::Section;
 using opensu::library::Sections;
 using opensu::library::Tab;
@@ -71,16 +69,6 @@ void spellings() {
                opensu::library::key(Section::Library) == "library" &&
                opensu::library::key(favouritesTab()) == "folder:favourites",
            "sections have control channel names");
-    for (const LibraryMode mode : opensu::library::allLibraryModes) {
-        expect(opensu::library::libraryModeOf(opensu::library::key(mode)) == mode,
-               "a mode's key names it back");
-    }
-    expect(!opensu::library::libraryModeOf("list") && !opensu::library::libraryModeOf(""),
-           "iiSU's List layout has no picker, so it is no mode here");
-    expect(opensu::library::label(LibraryMode::Xmb) == "XMB" &&
-               opensu::library::label(LibraryMode::Carousel) == "Carousel" &&
-               opensu::library::label(LibraryMode::Standard) == "Standard",
-           "the card names are iiSU's");
 }
 
 } // namespace

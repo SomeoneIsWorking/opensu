@@ -179,8 +179,8 @@ row that works as it does in Settings. Until you change it there are four tabs:
   ...), each opening that category's page beside the panel as Game settings does on its details
   page; changes reach the game at once. Game settings in the Guide menu opens the same categories
   as a panel of its own.
-- **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only, Library
-  layout and Icon size, the last two with the iiSU interface style.
+- **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only and Icon
+  size, the last with every interface style but Split.
 - **Device** (pad): each connected controller with its player and battery, the mouse mode of the
   game being played, then the stick lights.
 

@@ -128,14 +128,11 @@ struct PowerCeiling {
 };
 
 struct Settings {
-    /// How Library lays out its folders (iiSU `romCategoryLayoutMode`).
-    library::LibraryMode libraryMode{library::LibraryMode::Standard};
-
     /// Whether the dock stays up on Library (iiSU `persistentNavBarOnPlatforms`, which iiSU
     /// defaults to off; openSU defaults to on so the way back to Home stays visible).
     bool pinLibraryDock{true};
 
-    /// How large Library's tiles are, 1 to 20 (iiSU `xmbIconSizeLevel`).
+    /// How large the shelf's tiles are, 1 to 20 (iiSU `xmbIconSizeLevel`).
     int iconSize{defaultIconSize};
 
     /// The sort, installed-only and source filters, and the pages shown flat. The search text and

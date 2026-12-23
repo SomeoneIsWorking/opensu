@@ -4,28 +4,12 @@
 
 namespace opensu::ui {
 
-Presentation presentationOf(library::Section section, library::LibraryMode library,
-                            config::HomeMode home) noexcept {
-    if (section == library::Section::Home) {
-        return home == config::HomeMode::List ? Presentation::List : Presentation::Grid;
-    }
-    switch (library) {
-    case library::LibraryMode::Standard:
-        return Presentation::Grid;
-    case library::LibraryMode::Xmb:
-        return Presentation::Xmb;
-    case library::LibraryMode::Carousel:
-        return Presentation::Carousel;
-    }
-    return Presentation::Grid;
+Presentation presentationOf(library::Section section, config::HomeMode home) noexcept {
+    return section == library::Section::Home && home == config::HomeMode::List ? Presentation::List
+                                                                               : Presentation::Grid;
 }
 
-std::size_t visibleTiles(library::Section section, library::LibraryMode library,
-                         config::HomeMode home, std::size_t items) noexcept {
-    const Presentation shown = presentationOf(section, library, home);
-    if (shown == Presentation::Xmb || shown == Presentation::Carousel) {
-        return std::min(items, 2 * railNeighbours + 1);
-    }
+std::size_t visibleTiles(std::size_t items) noexcept {
     return std::min(items, static_cast<std::size_t>(gridViewport.rows * gridViewport.columns));
 }
 

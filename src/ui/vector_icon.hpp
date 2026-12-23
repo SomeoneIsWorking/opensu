@@ -9,7 +9,6 @@
 #include <deque>
 #include <filesystem>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -23,12 +22,6 @@
 #include "svg/svg_raster.hpp"
 
 namespace opensu::ui {
-
-/// The colours `library.svg` is drawn in, for swapping: its body gradient's top and bottom, and
-/// its extruded edge.
-inline constexpr gpu2d::Colour libraryTop{0x48, 0xE0, 0xFF, 255};
-inline constexpr gpu2d::Colour libraryBottom{0x5B, 0x4B, 0xF0, 255};
-inline constexpr gpu2d::Colour libraryEdge{0x3A, 0x2F, 0xB0, 255};
 
 /// The colours a folder's tab icon is drawn in as a sticker (`svg::rasteriseSticker`): Home's
 /// (`home.svg`), and the chosen tab's (`home_selected.svg`).
@@ -56,10 +49,9 @@ class IconAtlas {
     /// lands or when it cannot be read.
     [[nodiscard]] const gpu2d::Texture* mask(std::string_view file, int pixels);
 
-    /// The icon in its colours, with `swaps` applied, fitted and centred in `width` x `height`;
-    /// null until it lands or when it cannot be read.
-    [[nodiscard]] const gpu2d::Texture* image(Icon icon, int width, int height,
-                                              std::span<const svg::ColourSwap> swaps = {});
+    /// The icon in its colours, fitted and centred in `width` x `height`; null until it lands or
+    /// when it cannot be read.
+    [[nodiscard]] const gpu2d::Texture* image(Icon icon, int width, int height);
 
     /// The line icon as a sticker in `colours` (`svg::rasteriseSticker`), fitted and centred in
     /// `width` x `height`; null until it lands or when it cannot be read.
@@ -80,16 +72,13 @@ class IconAtlas {
         int width{};
         int height{};
         Kind kind{};
-        /// `Colours`' swaps.
-        std::vector<svg::ColourSwap> swaps;
         /// `Sticker`'s colours.
         svg::StickerColours sticker{};
         gpu2d::ImageHandle image;
     };
-    /// The texture of `file` drawn as `kind` at `width` x `height`, with `swaps` (`Colours`) or
-    /// `sticker` (`Sticker`); asked for when it is new.
+    /// The texture of `file` drawn as `kind` at `width` x `height`, with `sticker` for a
+    /// `Sticker`; asked for when it is new.
     const gpu2d::Texture* find(std::string_view file, int width, int height, Kind kind,
-                               std::span<const svg::ColourSwap> swaps,
                                const svg::StickerColours& sticker);
 
     std::filesystem::path assetsDir_;

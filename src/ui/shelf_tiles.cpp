@@ -112,16 +112,6 @@ void ShelfTiles::fillTile(Tile& tile, library::ShelfItem item) const {
     }
 }
 
-void ShelfTiles::setHeader(std::optional<library::ShelfItem> header) {
-    if (header_) {
-        TileArtwork::unload(*header_);
-    }
-    header_.reset();
-    if (header) {
-        header_ = makeTile(std::move(*header));
-    }
-}
-
 void ShelfTiles::indexGames() {
     gameTiles_.clear();
     for (std::size_t i = 0; i < tiles_.size(); ++i) {
@@ -133,7 +123,7 @@ void ShelfTiles::indexGames() {
 }
 
 void ShelfTiles::set(library::RowedShelf shelf) {
-    artwork_.beginShelf(tiles_, header_);
+    artwork_.beginShelf(tiles_);
     tiles_.clear();
     folderArt_ = std::move(shelf.folderArt);
     tiles_.reserve(shelf.items.size());
@@ -197,11 +187,11 @@ std::size_t ShelfTiles::update(library::RowedShelf shelf, std::size_t focus) {
 }
 
 void ShelfTiles::requestArtwork(const TileWindow& window) {
-    artwork_.request(tiles_, header_, window);
+    artwork_.request(tiles_, window);
 }
 
 std::size_t ShelfTiles::artworkPending(const TileWindow& window) const {
-    return TileArtwork::pending(tiles_, header_, window);
+    return TileArtwork::pending(tiles_, window);
 }
 
 std::size_t ShelfTiles::loadedArtwork() const noexcept {

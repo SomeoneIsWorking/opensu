@@ -30,16 +30,15 @@ struct CubicBezier {
 /// iiSU nx2.P: (3 - 2t) t^2.
 [[nodiscard]] float smoothstep(float t) noexcept;
 
-/// Section entry of an XMB or a Carousel (navigation.md §5.3,
-/// `rec_roms_carousel_light_section_entry`): the focused tile fades in over 130 ms, its neighbours
-/// from 170 ms to 270 ms, the next ones from 270 ms to 370 ms. `distance` is the tile's whole-tile
-/// distance from the focus.
-inline constexpr float railEntranceMs = 370.0f;
-struct RailEntrance {
+/// Section entry of Home's list, iiSU's for its one-row layouts (navigation.md §5.3): the focused
+/// tile fades in over 130 ms, its neighbours from 170 ms to 270 ms, the next ones from 270 ms to
+/// 370 ms. `distance` is the tile's whole-tile distance from the focus.
+inline constexpr float listEntranceMs = 370.0f;
+struct ListEntrance {
     float sinceMs;
     int distance;
 };
-[[nodiscard]] float railEntranceAlpha(const RailEntrance& at) noexcept;
+[[nodiscard]] float listEntranceAlpha(const ListEntrance& at) noexcept;
 
 /// The focused tile's scale `sinceFocusMs` after focus arrived on it.
 [[nodiscard]] float focusScale(float sinceFocusMs) noexcept;
@@ -72,7 +71,7 @@ inline constexpr float pulseMs = 260.0f;
 /// The focus ring's sweep rotation in degrees at an uptime.
 [[nodiscard]] float ringAngleDegrees(double uptimeMs) noexcept;
 
-/// The focus position of an XMB or Carousel, following the focused index with a lag (iiSU
+/// A list's focus or scroll position, following the focused index with a lag (iiSU
 /// `w70.S`: each frame covers `1 - (1 - min(dt, 20 ms) / 245) ^ 4` of what is left).
 class VisualIndexEaser {
   public:
