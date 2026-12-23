@@ -50,3 +50,20 @@ Settled the same day by the user: since the quick settings button reports its re
 
 On the Ally, with events sent through the pad's own codes: the chord list and a chord on quick settings, and each gesture
 once, over a game and on Home; a single tap still opens its panel at once. Then the player's own buttons.
+
+## Progress
+
+Built 2026-12-24, shown by unit tests only (`pads` and `game_keys` skip on the build machine); nothing here has been seen on the Ally yet.
+
+- `Button::QuickMenu` is the Ally's `machineChordButton`. Its hold delay is 40 ms (`quickMenuHoldDelay`), so a tap, down
+  and up at once, opens the panel and a hold lists its chords. It is offered on Global chords only on an Ally.
+- Guide + Right stays a shipped chord on the Ally beside quick settings + Right, so Start and Select held still swap.
+- `KEY_PROG2` is `Event::Kind::GuideHold`: an event and no button, so no chord gate or virtual pad sees it.
+- `input::PadGestures` tells the gestures, `Shortcuts` holds their actions, `ShortcutRouter::takesGesture` plays them. The
+  rule `ShellApp::toggleGuide` had for a double press is gone; a double tap of the on-screen Guide goes the same way.
+- Guide to the game on a gesture presses it on the virtual pad for 100 ms (`PadSource::tapGuide`).
+- Swap screens works from the dark (`ShortcutRouter::fromDark`) and lights the screens however it is asked for: seen on
+  0.7.2-766 the same day, `/input guide+right` with the screen off moved openSU and left it dark.
+- The gestures are chips on Global chords' strip; Restore defaults puts them back with the chords.
+
+Left: the proof above. A double tap of Guide with no game running says that no game is running, as the chord does.

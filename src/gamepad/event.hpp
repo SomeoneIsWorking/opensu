@@ -41,7 +41,7 @@ enum class Button : std::uint8_t {
     /// The runner's Rotate screen touch button; it is no pad's and reaches no game.
     Rotate,
     /// A handheld's quick settings button (the ROG Ally's right button beside the screen,
-    /// `KEY_PROG1`); it opens the quick settings and reaches no game.
+    /// `KEY_PROG1`); it opens the quick settings, starts that machine's chords and reaches no game.
     QuickMenu,
 };
 
@@ -77,6 +77,8 @@ struct Event {
         Pointer,
         /// That pad's pointer button (the remote's A) went down (`pressed`) or up.
         PointerButton,
+        /// Guide was held on a pad that says so in one signal, with no release (`pressed` always).
+        GuideHold,
     };
 
     Kind kind{Kind::Button};

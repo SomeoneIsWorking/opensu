@@ -107,8 +107,8 @@ constexpr std::array<KeyBinding, 27> defaultBindings{{
 struct DefaultPad {
     Action action;
     PadChord chord;
-    /// Kept on Guide on a machine whose own Guide starts no chords: Start and Select held together
-    /// are a Guide there too (`gamepad::GuideStandIn`).
+    /// On Guide too on a machine whose chords start elsewhere: Start and Select held together are a
+    /// Guide there (`gamepad::GuideStandIn`).
     bool onStandIn{false};
 };
 
@@ -122,6 +122,31 @@ constexpr std::array<DefaultPad, 7> defaultPads{{
     {Action::GuideToGame, {Button::Guide, Button::Y}},
     {Action::SwapScreens, {Button::Guide, Button::Right}, true},
 }};
+
+struct GestureInfo {
+    Gesture gesture;
+    const char* spelling;
+    const char* label;
+    Action shipped;
+};
+
+constexpr std::array<GestureInfo, allGestures.size()> gestureInfos{{
+    {Gesture::HoldGuide, "holdGuide", "Hold Guide", Action::SwapScreens},
+    {Gesture::DoubleTapGuide, "doubleTapGuide", "Double tap Guide", Action::NowPlaying},
+    {Gesture::DoubleTapQuickMenu, "doubleTapQuickMenu", "Double tap Quick settings",
+     Action::ScreenOff},
+}};
+
+static_assert(std::ranges::all_of(
+                  allGestures,
+                  [](Gesture gesture) {
+                      return gestureInfos[static_cast<std::size_t>(gesture)].gesture == gesture;
+                  }),
+              "gestureInfos is in the order of Gesture");
+
+const GestureInfo& infoOf(Gesture gesture) noexcept {
+    return gestureInfos[static_cast<std::size_t>(gesture)];
+}
 
 /// `button`'s name in `back`, or empty when it is not a back button there.
 std::string_view backName(Button button, BackNames back) {
@@ -169,7 +194,23 @@ bool takesPadChord(Action action) noexcept {
     return infoOf(action).padChord;
 }
 
+std::string_view label(Gesture gesture) noexcept {
+    return infoOf(gesture).label;
+}
+
+std::string_view spelling(Gesture gesture) noexcept {
+    return infoOf(gesture).spelling;
+}
+
+std::optional<Gesture> gestureSpelled(std::string_view text) noexcept {
+    const auto found = std::ranges::find(gestureInfos, text, &GestureInfo::spelling);
+    return found == gestureInfos.end() ? std::nullopt : std::optional{found->gesture};
+}
+
 std::string buttonLabel(Button button, BackNames back) {
+    if (button == Button::QuickMenu) {
+        return "Quick settings";
+    }
     const std::string_view named = backName(button, back);
     return named.empty() ? capitalised(gamepad::name(button)) : std::string{named};
 }
@@ -245,16 +286,27 @@ void Shortcuts::build() {
             }
             continue;
         }
-        const Button modifier = chordButton();
-        const bool standIn = modifier == Button::None && !overrides_.chordButton;
-        for (const DefaultPad& pad : defaultPads) {
-            if (pad.action == action && modifier != Button::None) {
-                pads_.push_back(ChordBinding{action, PadChord{modifier, pad.chord.trigger}});
-            } else if (pad.action == action && standIn && pad.onStandIn) {
-                pads_.push_back(ChordBinding{action, pad.chord});
-            }
+        for (const PadChord& chord : shippedChords(action)) {
+            pads_.push_back(ChordBinding{action, chord});
         }
     }
+}
+
+std::vector<PadChord> Shortcuts::shippedChords(Action action) const {
+    const Button modifier = chordButton();
+    std::vector<PadChord> chords;
+    for (const DefaultPad& pad : defaultPads) {
+        if (pad.action != action) {
+            continue;
+        }
+        if (modifier != Button::None) {
+            chords.push_back(PadChord{modifier, pad.chord.trigger});
+        }
+        if (pad.onStandIn && !overrides_.chordButton && modifier != Button::Guide) {
+            chords.push_back(pad.chord);
+        }
+    }
+    return chords;
 }
 
 std::optional<Combo> Shortcuts::primary(Action action) const {
@@ -308,6 +360,11 @@ std::optional<Action> Shortcuts::actionFor(const PadChord& chord) const {
         }
     }
     return std::nullopt;
+}
+
+std::optional<Action> Shortcuts::actionFor(Gesture gesture) const {
+    const auto own = overrides_.gestures.find(gesture);
+    return own == overrides_.gestures.end() ? infoOf(gesture).shipped : own->second;
 }
 
 std::vector<ActionEdge> Shortcuts::keyEdges(const KeySource& keys, HeldKeys& held) const {
@@ -371,13 +428,7 @@ void Shortcuts::setKeys(Action action, std::vector<Combo> combos) {
 }
 
 void Shortcuts::setChords(Action action, std::vector<PadChord> chords) {
-    std::vector<PadChord> shipped;
-    for (const DefaultPad& pad : defaultPads) {
-        if (pad.action == action) {
-            shipped.push_back(pad.chord);
-        }
-    }
-    if (chords == shipped) {
+    if (chords == shippedChords(action)) {
         overrides_.pads.erase(action);
     } else {
         overrides_.pads[action] = std::move(chords);
@@ -429,6 +480,18 @@ void Shortcuts::removeChord(Action action, const PadChord& chord) {
     setChords(action, std::move(chords));
 }
 
+std::string Shortcuts::setGesture(Gesture gesture, std::optional<Action> action) {
+    if (action && !takesPadChord(*action)) {
+        return std::string{label(*action)} + " has no pad gesture";
+    }
+    if (action == infoOf(gesture).shipped) {
+        overrides_.gestures.erase(gesture);
+    } else {
+        overrides_.gestures[gesture] = action;
+    }
+    return {};
+}
+
 void Shortcuts::resetKeys(Action action) {
     overrides_.keys.erase(action);
     build();
@@ -446,6 +509,7 @@ void Shortcuts::resetKeys() {
 
 void Shortcuts::resetChords() {
     overrides_.pads.clear();
+    overrides_.gestures.clear();
     build();
 }
 

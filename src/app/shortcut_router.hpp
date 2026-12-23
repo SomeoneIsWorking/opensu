@@ -1,7 +1,8 @@
 // shortcut_router — sends what the keyboard, the pad chords and the game-time key watcher say to
 // the shell. Button actions come out as the pad events they stand for, so there is one set of
 // handlers; every other action (the volume, the Guide menu on Volume, and the game actions a
-// chord performs over a running game) is done here. The table they all read is `Shortcuts`.
+// chord performs over a running game) is done here, as are the pads' gestures (`PadGestures`). The
+// table they all read is `Shortcuts`. From a dark screen only Swap screens is played (`fromDark`).
 #pragma once
 
 #include <functional>
@@ -13,6 +14,7 @@
 #include "gamepad/event.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "input/pad_chords.hpp"
+#include "input/pad_gestures.hpp"
 #include "input/shortcuts.hpp"
 #include "retro_session.hpp"
 #include "volume_control.hpp"
@@ -35,6 +37,8 @@ class ShortcutRouter {
         /// Moves the brightness one step up (+1) or down (-1); empty, else why not.
         std::function<std::string(int steps)> stepBrightness;
         std::function<void()> screenOff;
+        /// Turns the screen on if it is off.
+        std::function<void()> lightScreen;
         std::function<void()> openNowPlaying;
         /// Opens the running game's settings over it.
         std::function<void()> openGameSettings;
@@ -43,6 +47,10 @@ class ShortcutRouter {
         std::function<std::string()> swapScreens;
         /// Disconnects the pad `source` (`DevicesController::disconnectPad`); empty, else why not.
         std::function<std::string(const std::string& source)> disconnectPad;
+        /// Closes what the first tap of a double tap opened, if it is open.
+        std::function<void(input::Gesture doubleTap)> closeTapped;
+        /// Presses Guide in the running game, on pad `source`.
+        std::function<void(const std::string& source)> guideToGame;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
     };
@@ -50,7 +58,7 @@ class ShortcutRouter {
     /// `chords` are the chords in force: the table's and the running game's.
     ShortcutRouter(input::Shortcuts& shortcuts, const input::ChordSet& chords,
                    VolumeControl& volume, RetroSession& retro, Hooks hooks)
-        : shortcuts_{shortcuts}, volume_{volume}, retro_{retro}, chords_{chords},
+        : shortcuts_{shortcuts}, volume_{volume}, retro_{retro}, inForce_{chords}, chords_{chords},
           hooks_{std::move(hooks)} {
     }
 
@@ -75,6 +83,15 @@ class ShortcutRouter {
     [[nodiscard]] std::vector<gamepad::Event>
     fromPad(const std::vector<gamepad::Event>& events,
             input::PadChords::Clock::time_point at = input::PadChords::Clock::now());
+    /// Plays the gesture `event` completes, one of `fromPad`'s in its turn; false when it is none
+    /// or one that does nothing, and the event is the caller's.
+    [[nodiscard]] bool
+    takesGesture(const gamepad::Event& event,
+                 input::PadChords::Clock::time_point at = input::PadChords::Clock::now());
+    /// Hears a pass's `events`, whose presses reach nobody while `dark`, and plays Swap screens
+    /// alone from them.
+    void fromDark(const std::vector<gamepad::Event>& events, bool dark,
+                  input::PadChords::Clock::time_point at);
     /// The pad modifier held alone for the hold delay as of `at`, whose chords the shell lists.
     [[nodiscard]] std::optional<gamepad::Button> longHeld(input::PadChords::Clock::time_point at) {
         return chords_.longHeld(at);
@@ -98,7 +115,11 @@ class ShortcutRouter {
     input::Shortcuts& shortcuts_;
     VolumeControl& volume_;
     RetroSession& retro_;
+    const input::ChordSet& inForce_;
     input::PadChords chords_;
+    /// The chords begun in the dark, until the hand that lit the screen lets go.
+    std::optional<input::PadChords> darkChords_;
+    input::PadGestures gestures_;
     input::HeldKeys heldKeys_;
     Hooks hooks_;
 };

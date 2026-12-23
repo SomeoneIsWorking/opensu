@@ -199,7 +199,7 @@ class MappingEditor {
     [[nodiscard]] bool steamInputHasIt() const;
     void show();
     /// The Guide chords' items: a chip per button held with the one chosen, the chords on other
-    /// buttons, Add chord, the held button and Restore.
+    /// buttons, Add chord, the held button, the gestures this machine's pad has and Restore.
     [[nodiscard]] std::vector<ui::MappingItem> guideChordItems() const;
     /// Acts on the focused item.
     void runItem(const ui::MappingItem& item);
@@ -207,6 +207,8 @@ class MappingEditor {
     /// a partner to make a chord with the button.
     void runPanelRow();
     void runGuideChordItem(const ui::MappingItem& item);
+    /// Puts up what `gesture` can do.
+    void pickGesture(input::Gesture gesture);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
     /// Puts up the gyro mouse's speeds.
@@ -254,10 +256,10 @@ class MappingEditor {
     /// What the page edits while it is open.
     Target target_;
     ChordCapture capture_;
-    /// What the picker up picks for: a button, a stick, a chord, the Guide chords' held button, or
-    /// the game's Steam Input.
+    /// What the picker up picks for: a button, a stick, a chord, the Guide chords' held button, a
+    /// gesture, or the game's Steam Input.
     std::variant<std::monostate, gamepad::Button, gamepad::Stick, input::PadChord, Held,
-                 ChordButtonPick, Speed>
+                 ChordButtonPick, Speed, input::Gesture>
         picking_;
     bool pickingSteam_{false};
     MappingOffer offer_;

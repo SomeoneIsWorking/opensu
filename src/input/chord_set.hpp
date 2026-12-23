@@ -19,6 +19,10 @@ namespace opensu::input {
 /// does nothing.
 inline constexpr std::chrono::milliseconds holdDelay{500};
 
+/// Quick settings' own: the pad reports it down only once it is held, and a tap as down and up at
+/// once.
+inline constexpr std::chrono::milliseconds quickMenuHoldDelay{40};
+
 /// One chord on a modifier, as the chord list shows it.
 struct ChordListing {
     PadChord chord;
@@ -47,7 +51,7 @@ class ChordSet {
         return game_;
     }
 
-    /// Every chord in force, with the hold delay: what a gate needs.
+    /// Every chord in force, with the hold delays: what a gate needs.
     [[nodiscard]] gamepad::ChordTriggers triggers() const;
     /// The action `chord` performs: the shell's, else the game chord's. Nothing for a game chord
     /// that sends pad buttons, which the pads play, or for no chord.

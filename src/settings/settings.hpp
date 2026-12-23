@@ -335,13 +335,16 @@ struct Settings {
 [[nodiscard]] std::string toText(const Settings& settings);
 
 /// Sets the keys of the JSON object `changes` (a key set to null takes its default) as the file
-/// would read them. False with `error`, and `settings` untouched, when it is not an object or a
-/// value is refused.
-[[nodiscard]] bool patch(Settings& settings, std::string_view changes, std::string& error);
+/// would read them, with the shipped chords from `machineChordButton`. False with `error`, and
+/// `settings` untouched, when it is not an object or a value is refused.
+[[nodiscard]] bool patch(Settings& settings, std::string_view changes, std::string& error,
+                         gamepad::Button machineChordButton = gamepad::Button::Guide);
 
 class Store {
   public:
-    explicit Store(std::filesystem::path file);
+    /// `machineChordButton` is where this machine's shipped chords start (`input::Shortcuts`).
+    explicit Store(std::filesystem::path file,
+                   gamepad::Button machineChordButton = gamepad::Button::Guide);
 
     /// The saved settings. A file that is missing gives the defaults; one that cannot be read or
     /// parsed, or a value that is not one of the choices, is reported and takes the default.
@@ -356,6 +359,7 @@ class Store {
 
   private:
     std::filesystem::path file_;
+    gamepad::Button machineChordButton_;
 };
 
 } // namespace opensu::settings

@@ -511,7 +511,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         settings::Settings& values = preferences_.values();
         const settings::Settings before = values;
         std::string error;
-        if (!settings::patch(values, argument, error)) {
+        if (!settings::patch(values, argument, error, machineChordButton_)) {
             return refused(400, error);
         }
         // As the Settings screen applies a change.

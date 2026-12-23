@@ -132,6 +132,7 @@ class EvdevPads final : public PadSource {
     /// The chords whose buttons never reach the game (`ChordGate`); returns once applied.
     void setForwardMap(ForwardMap map) override;
     void setChords(ChordTriggers chords) override;
+    void tapGuide(const std::string& source) override;
     void setWiiPointerRange(const WiiPointerRange& range) override;
 
     /// Keeps `count` virtual pads, making or ending them, and returns their nodes once applied;
@@ -239,6 +240,9 @@ class EvdevPads final : public PadSource {
     /// Rumble from a game on another openSU, oldest first, for the reading thread to play; under
     /// `mutex_`.
     std::vector<Rumble> remoteRumble_;
+
+    /// The pads whose Guide the game is to get a tap of, for the reading thread; under `mutex_`.
+    std::vector<std::string> guideTaps_;
 
     /// Pairs to split and halves to join, by pad id, for the reading thread; under `mutex_`.
     struct JoyConAsk {

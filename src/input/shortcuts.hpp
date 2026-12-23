@@ -1,4 +1,5 @@
-// shortcuts — the one table from key combinations and pad chords to the actions they perform.
+// shortcuts — the one table from key combinations, pad chords and pad gestures to the actions they
+// perform.
 // The shell reads its keys from it, the game-time key watcher asks it, the prompts name their caps
 // from it, and the Settings screen remaps it. `Shortcuts` holds the defaults with the player's
 // overrides on top; the overrides are what the settings file keeps.
@@ -121,6 +122,23 @@ struct ChordBinding {
     bool operator==(const ChordBinding&) const = default;
 };
 
+/// A hold or a double tap of a button beside a handheld's screen (`PadGestures` tells them).
+enum class Gesture : std::uint8_t {
+    /// Guide held, on a pad that reports it as one signal; elsewhere holding it starts chords.
+    HoldGuide,
+    DoubleTapGuide,
+    DoubleTapQuickMenu,
+};
+
+inline constexpr std::array allGestures{Gesture::HoldGuide, Gesture::DoubleTapGuide,
+                                        Gesture::DoubleTapQuickMenu};
+
+/// The gesture's name in the Settings screen.
+[[nodiscard]] std::string_view label(Gesture gesture) noexcept;
+/// The gesture's spelling in the settings file.
+[[nodiscard]] std::string_view spelling(Gesture gesture) noexcept;
+[[nodiscard]] std::optional<Gesture> gestureSpelled(std::string_view spelling) noexcept;
+
 /// One key binding.
 struct KeyBinding {
     Action action;
@@ -128,18 +146,21 @@ struct KeyBinding {
 };
 
 /// The buttons the global chords may start from; `None` (no global chords) is offered beside them.
-inline constexpr std::array chordButtonChoices{
-    gamepad::Button::Guide, gamepad::Button::Select, gamepad::Button::Start,
-    gamepad::Button::L3,    gamepad::Button::R3,     gamepad::Button::L4,
-    gamepad::Button::R4,    gamepad::Button::L5,     gamepad::Button::R5};
+inline constexpr std::array chordButtonChoices{gamepad::Button::Guide,  gamepad::Button::QuickMenu,
+                                               gamepad::Button::Select, gamepad::Button::Start,
+                                               gamepad::Button::L3,     gamepad::Button::R3,
+                                               gamepad::Button::L4,     gamepad::Button::R4,
+                                               gamepad::Button::L5,     gamepad::Button::R5};
 
 /// The player's changes to the defaults: an action's whole list of keys, and of pad chords, in
 /// place of the shipped one; an empty list leaves it none. `chordButton` is the button the global
-/// chords start from in place of the machine's, `None` for none.
+/// chords start from in place of the machine's, `None` for none. `gestures` are the actions in
+/// place of the shipped ones, nothing for a gesture that does nothing.
 struct ShortcutOverrides {
     std::map<Action, std::vector<Combo>> keys;
     std::map<Action, std::vector<PadChord>> pads;
     std::optional<gamepad::Button> chordButton;
+    std::map<Gesture, std::optional<Action>> gestures{};
 
     bool operator==(const ShortcutOverrides&) const = default;
 };
@@ -156,7 +177,7 @@ using HeldKeys = std::map<int, Action>;
 class Shortcuts {
   public:
     /// `machineChordButton` is where the shipped chords start unless the player picks another:
-    /// Guide, or `None` on a machine whose Guide reports no hold.
+    /// Guide, or `QuickMenu` on a machine whose Guide reports no hold.
     explicit Shortcuts(ShortcutOverrides overrides = {},
                        gamepad::Button machineChordButton = gamepad::Button::Guide);
 
@@ -181,12 +202,17 @@ class Shortcuts {
     [[nodiscard]] gamepad::Button chordButton() const noexcept {
         return overrides_.chordButton.value_or(machineChordButton_);
     }
+    /// The chord button this machine ships with.
+    [[nodiscard]] gamepad::Button machineChordButton() const noexcept {
+        return machineChordButton_;
+    }
     /// Every chord held on `modifier`, in action order.
     [[nodiscard]] std::vector<ChordBinding> chordsOn(gamepad::Button modifier) const;
 
     /// The action a combination performs, or nothing.
     [[nodiscard]] std::optional<Action> actionFor(const Combo& combo) const;
     [[nodiscard]] std::optional<Action> actionFor(const PadChord& chord) const;
+    [[nodiscard]] std::optional<Action> actionFor(Gesture gesture) const;
 
     /// The key edges the keys in `keys` made this frame. A key reports its edges like a pad's
     /// button, so a held arrow repeats on the pad's schedule. The modifiers down pick a key's
@@ -210,17 +236,21 @@ class Shortcuts {
     /// move to it (`None` drops them). Empty when done, else why it is refused: not a
     /// `chordButtonChoices` button, or a moved chord would clash.
     [[nodiscard]] std::string setChordButton(gamepad::Button button);
+    /// Makes `gesture` perform `action`, or nothing. Empty when done, else why it is refused.
+    [[nodiscard]] std::string setGesture(Gesture gesture, std::optional<Action> action);
     /// Puts the action's keys back to the shipped ones.
     void resetKeys(Action action);
     /// Puts the action's pad chords back to the shipped ones.
     void resetChords(Action action);
     /// Puts every key back to the defaults, pad chords as they are.
     void resetKeys();
-    /// Puts every pad chord back to the defaults, keys as they are.
+    /// Puts every pad chord and gesture back to the defaults, keys as they are.
     void resetChords();
 
   private:
     void build();
+    /// The action's pad chords while the player has not changed them.
+    [[nodiscard]] std::vector<PadChord> shippedChords(Action action) const;
     void setKeys(Action action, std::vector<Combo> combos);
     void setChords(Action action, std::vector<PadChord> chords);
 

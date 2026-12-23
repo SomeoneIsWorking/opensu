@@ -33,6 +33,8 @@ constexpr std::string_view mouseModeSetting = "mapping.mouseMode";
 constexpr std::string_view guideChordsSetting = "mapping.guideChords";
 constexpr std::string_view heldRow = "hold";
 constexpr std::string_view chordButtonRow = "chordButton";
+/// A gesture's row id: `gesture.<spelling>`.
+constexpr std::string_view gestureRow = "gesture.";
 constexpr std::string_view gyroRow = "gyro";
 constexpr std::string_view mousePresetRow = "mousePreset";
 constexpr std::string_view listeningPrompt = "Hold a button, then press another";
@@ -327,6 +329,19 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
     held.label = "Hold";
     held.value = input::buttonLabel(held_, back_);
     items.push_back(std::move(held));
+    for (const input::Gesture gesture : input::allGestures) {
+        if (gesture != input::Gesture::DoubleTapGuide &&
+            shell_.machineChordButton() != Button::QuickMenu) {
+            // Only a pad with a quick settings button makes the other two.
+            continue;
+        }
+        const std::optional<input::Action> does = shell_.actionFor(gesture);
+        ui::MappingItem row;
+        row.id = std::string{gestureRow} + std::string{input::spelling(gesture)};
+        row.label = std::string{input::label(gesture)};
+        row.value = does ? std::string{input::label(*does)} : "Nothing";
+        items.push_back(std::move(row));
+    }
     std::vector<Button> buttons;
     buttons.reserve(gamepad::padButtons.size() + back_.size());
     buttons.insert(buttons.end(), gamepad::padButtons.begin(), gamepad::padButtons.end());
@@ -379,11 +394,11 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
     add.id = addRow;
     add.label = "+ Add chord";
     items.push_back(std::move(add));
-    if (!shell_.overrides().pads.empty()) {
+    if (!shell_.overrides().pads.empty() || !shell_.overrides().gestures.empty()) {
         ui::MappingItem reset;
         reset.id = resetRow;
         reset.trailing = true;
-        reset.label = "Restore default chords";
+        reset.label = "Restore defaults";
         items.push_back(std::move(reset));
     }
     return items;
@@ -684,7 +699,7 @@ std::string MappingEditor::mouseCaveat() const {
 void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
     if (item.id == chordButtonRow) {
         picking_ = ChordButtonPick{};
-        MappingOffer offer = MappingOffer::forChordButton(back_);
+        MappingOffer offer = MappingOffer::forChordButton(back_, shell_.machineChordButton());
         const Button button = shell_.chordButton();
         ui::MappingPick offered =
             offer.pick({}, "Chord button",
@@ -692,9 +707,14 @@ void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
         pick(std::move(offer), std::move(offered));
     } else if (item.id == heldRow) {
         picking_ = Held{};
-        MappingOffer offer = MappingOffer::forHeld(back_);
+        MappingOffer offer = MappingOffer::forHeld(back_, shell_.machineChordButton());
         ui::MappingPick offered = offer.pick({}, "Hold", input::PadOutput{held_});
         pick(std::move(offer), std::move(offered));
+    } else if (item.id.starts_with(gestureRow)) {
+        if (const std::optional<input::Gesture> gesture =
+                input::gestureSpelled(std::string_view{item.id}.substr(gestureRow.size()))) {
+            pickGesture(*gesture);
+        }
     } else if (item.id == resetRow) {
         shellChords_.resetChords();
         hooks_.changed();
@@ -715,6 +735,16 @@ void MappingEditor::runGuideChordItem(const ui::MappingItem& item) {
     } else if (const std::optional<input::PadChord> chord = chordOfId(item.id)) {
         pickShellChord(*chord);
     }
+}
+
+void MappingEditor::pickGesture(input::Gesture gesture) {
+    picking_ = gesture;
+    const std::optional<input::Action> does = shell_.actionFor(gesture);
+    MappingOffer offer = MappingOffer::forGesture();
+    ui::MappingPick offered =
+        offer.pick({}, std::string{input::label(gesture)},
+                   does ? MappingChoiceValue{*does} : MappingChoiceValue{input::PadOutput{}});
+    pick(std::move(offer), std::move(offered));
 }
 
 void MappingEditor::pickButton(Button button) {
@@ -821,6 +851,11 @@ void MappingEditor::choose() {
             held_ = shell_.chordButton() == Button::None ? held_ : shell_.chordButton();
             hooks_.changed();
         }
+    } else if (const auto* gesture = std::get_if<input::Gesture>(&picking_);
+               choice && gesture != nullptr) {
+        const auto* action = std::get_if<input::Action>(&*choice);
+        shellChords_.setGesture(*gesture,
+                                action != nullptr ? std::optional{*action} : std::nullopt);
     } else if (const auto* button = std::get_if<Button>(&picking_); choice && button != nullptr) {
         edit([&](input::ButtonMap& map) -> std::string {
             if (std::holds_alternative<RemoveChoice>(*choice)) {

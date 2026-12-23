@@ -156,6 +156,26 @@ void aQuickChordIsNoLongHold() {
     expect(g.tick(start + 1s).empty(), "a chord under the hold delay shows nothing");
 }
 
+void aModifierMayHaveADelayOfItsOwn() {
+    ChordGate g;
+    g.setTriggers(
+        ChordTriggers{{Chord{Button::Guide, Button::A}, Chord{Button::QuickMenu, Button::Right}},
+                      500ms,
+                      {{Button::QuickMenu, 40ms}}});
+    static_cast<void>(g.feed(Button::QuickMenu, true, start));
+    expect(g.feed(Button::QuickMenu, false, start) ==
+               Steps{edge(Button::QuickMenu, true), edge(Button::QuickMenu, false)},
+           "down and up at the same instant is a tap");
+    static_cast<void>(g.feed(Button::QuickMenu, true, start + 1s));
+    expect(g.tick(start + 1s + 40ms) == Steps{longHold(Button::QuickMenu)},
+           "still down after its own delay it is a long hold");
+    expect(g.feed(Button::QuickMenu, false, start + 1s + 100ms) ==
+               Steps{longHoldEnded(Button::QuickMenu)},
+           "and its release is no tap, well under the others' delay");
+    static_cast<void>(g.feed(Button::Guide, true, start + 2s));
+    expect(g.tick(start + 2s + 100ms).empty(), "Guide keeps the common delay");
+}
+
 } // namespace
 
 int main() try {
@@ -169,6 +189,7 @@ int main() try {
     aChordEndsTheLongHold();
     aLetOutEndsTheLongHold();
     aQuickChordIsNoLongHold();
+    aModifierMayHaveADelayOfItsOwn();
     std::printf("chord_gate: all checks passed\n");
     return 0;
 } catch (...) {

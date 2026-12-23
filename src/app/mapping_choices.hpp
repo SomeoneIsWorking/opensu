@@ -90,12 +90,16 @@ class MappingOffer {
     [[nodiscard]] static MappingOffer forChord(bool removable, bool offable);
     /// What a global chord can do, the same as a game's; Remove when it does something.
     [[nodiscard]] static MappingOffer forShellChord(bool removable);
-    /// The button a Guide chord is held on: Guide, the pad buttons, then the back buttons `back`
-    /// names.
-    [[nodiscard]] static MappingOffer forHeld(input::BackNames back);
+    /// The button a global chord is held on: Guide, the machine's own chord button, the pad
+    /// buttons, then the back buttons `back` names.
+    [[nodiscard]] static MappingOffer forHeld(input::BackNames back, gamepad::Button machine);
     /// The button the global chords start from: none, then `input::chordButtonChoices` (the back
-    /// buttons among them only as `back` names them).
-    [[nodiscard]] static MappingOffer forChordButton(input::BackNames back);
+    /// buttons among them only as `back` names them, quick settings only on a machine whose own
+    /// chord button it is).
+    [[nodiscard]] static MappingOffer forChordButton(input::BackNames back,
+                                                     gamepad::Button machine);
+    /// What a pad gesture can do: nothing, or an action.
+    [[nodiscard]] static MappingOffer forGesture();
     /// What a stick can do; Remove override when the level edited sets it.
     [[nodiscard]] static MappingOffer forStick(bool removable);
     /// The gyro mouse's speeds (`input::mouseSpeeds`).

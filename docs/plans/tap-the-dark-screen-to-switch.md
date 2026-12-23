@@ -21,8 +21,9 @@ and any button brings back a screen that is off.
 - It is an ordinary shortcut (`Action`), so it can be changed in Settings like the others, and it is listed there and in
   `docs/guide/controls.md`.
 - Its easier ways in on the Ally are a held Guide, or quick settings + Right ([plan 514](guide-and-quick-settings-gestures.md)).
-- The ROG Ally's Guide starts no chords (plan 342), so there it is Start and Select held, which stand in for Guide, and
-  Right.
+- The ROG Ally's Guide starts no chords (plan 342); Start and Select held, which stand in for Guide, and Right swap the
+  screens there too.
+- A swap lights the screen it moves to when the screens are off.
 - With no second screen connected it says so.
 - Any button lights a screen that is off (`ScreenOff`), as it does already.
 - Gamescope drives one screen at a time; its `GAMESCOPE_DISPLAY_FORCE_INTERNAL` atom moves the picture while it runs.

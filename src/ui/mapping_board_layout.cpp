@@ -111,6 +111,9 @@ constexpr std::span<const Place> placesOn(MappingPad pad) noexcept {
 constexpr float chipGapDp = 8.0f;
 constexpr float chordChipDp = 208.0f;
 constexpr float trailingChipDp = 220.0f;
+/// A chip whose words are longer than this many letters is wider.
+constexpr std::size_t longStripWords = 24;
+constexpr float longChipDp = 340.0f;
 constexpr float trailingGapDp = 12.0f;
 
 // The picker.
@@ -178,8 +181,11 @@ bool scrolls(MappingPad pad, const MappingItem& item) noexcept {
 }
 
 float stripChipWidth(const MappingItem& item) noexcept {
-    if (item.trailing || item.glyphs.empty()) {
+    if (item.trailing) {
         return trailingChipDp;
+    }
+    if (item.glyphs.empty()) {
+        return item.label.size() + item.value.size() > longStripWords ? longChipDp : trailingChipDp;
     }
     return chordChipDp;
 }

@@ -7,8 +7,8 @@
 // are also L2 and R2 controls, with hysteresis. Start and Select held together stand in for Guide
 // in openSU's controls (`GuideStandIn`), in every claim. For a game openSU holds
 // (`Forwarding::Game`) Guide is never forwarded: it belongs to opensu. A handheld's Guide long
-// press (`KEY_PROG2`, the ROG Ally's, which reports no hold and no release) does nothing; its quick
-// settings button (`KEY_PROG1`) is the `QuickMenu` control. For every program
+// press (`KEY_PROG2`, the ROG Ally's, which reports no release) is the one event `GuideHold`; its
+// quick settings button (`KEY_PROG1`) is the `QuickMenu` control. For every program
 // (`Forwarding::Everything`, opensu-pads) Guide and the back buttons are forwarded as pressed and
 // nothing stands in. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
 // stay with opensu, while the controls carry every edge. The game's mapping (`ForwardMap`) applies
@@ -132,6 +132,8 @@ class PadTranslator {
     }
     /// Lets go of the tap held, as its time comes or another tap starts.
     void endTap(std::vector<PadEvent>& forward);
+    /// Presses Guide on the virtual pad at `at`, until `tapEnds`.
+    void tapGuide(ChordGate::Clock::time_point at, std::vector<PadEvent>& forward);
 
     /// Events that bring the virtual pad to rest: every held key released, every axis centred.
     [[nodiscard]] std::vector<PadEvent> rest() const;

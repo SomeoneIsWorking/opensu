@@ -1,5 +1,6 @@
 // The shortcut router: the quick menu action fires from Ctrl+Tab and from Guide + A, a lone Guide
 // tap still reaches the shell as Guide, and the chord does not leak its buttons.
+#include <chrono>
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -16,6 +17,10 @@ namespace {
 using namespace opensu;
 using gamepad::Button;
 using test::expect;
+using Clock = input::PadChords::Clock::time_point;
+using namespace std::chrono_literals;
+
+constexpr Clock start{};
 
 gamepad::Event pad(Button button, bool pressed) {
     gamepad::Event event;
@@ -26,9 +31,17 @@ gamepad::Event pad(Button button, bool pressed) {
     return event;
 }
 
+gamepad::Event guideHold() {
+    gamepad::Event event;
+    event.kind = gamepad::Event::Kind::GuideHold;
+    event.pressed = true;
+    event.source = "/dev/input/event7";
+    return event;
+}
+
 struct Rig {
-    Rig()
-        : volume{std::make_unique<test::FakeMixer>(), {}},
+    explicit Rig(Button machine = Button::Guide)
+        : shortcuts{{}, machine}, volume{std::make_unique<test::FakeMixer>(), {}},
           router{shortcuts, chords, volume, retro,
                  app::ShortcutRouter::Hooks{.quickMenu =
                                                 [this] {
@@ -67,6 +80,10 @@ struct Rig {
                                                 [this] {
                                                     ++screensOff;
                                                 },
+                                            .lightScreen =
+                                                [this] {
+                                                    ++lit;
+                                                },
                                             .openNowPlaying =
                                                 [this] {
                                                     ++nowPlayings;
@@ -89,13 +106,38 @@ struct Rig {
                                                     disconnected.push_back(source);
                                                     return std::string{};
                                                 },
+                                            .closeTapped =
+                                                [this](input::Gesture tapped) {
+                                                    closedTaps.push_back(tapped);
+                                                },
+                                            .guideToGame =
+                                                [this](const std::string& source) {
+                                                    guided.push_back(source);
+                                                },
                                             .say =
                                                 [this](const std::string& text, bool error) {
                                                     said.emplace_back(text, error);
                                                 }}} {
     }
 
+    /// The events `events` leave for the shell's own handlers, as `ShellApp::handleEvents` runs
+    /// them.
+    std::vector<gamepad::Event> heard(const std::vector<gamepad::Event>& events, Clock at) {
+        std::vector<gamepad::Event> left;
+        for (const gamepad::Event& event : router.fromPad(events, at)) {
+            if (!router.takesGesture(event, at)) {
+                left.push_back(event);
+            }
+        }
+        return left;
+    }
+    std::vector<gamepad::Event> tap(Button button, Clock at) {
+        return heard({pad(button, true), pad(button, false)}, at);
+    }
+
     std::vector<std::string> disconnected;
+    std::vector<input::Gesture> closedTaps;
+    std::vector<std::string> guided;
     input::Shortcuts shortcuts;
     input::ChordSet chords{shortcuts};
     app::VolumeControl volume;
@@ -115,6 +157,7 @@ struct Rig {
     int gameSettings{0};
     int screenshots{0};
     int swaps{0};
+    int lit{0};
     std::vector<std::pair<std::string, bool>> said;
 };
 
@@ -231,6 +274,68 @@ void menuActionsPlay() {
     expect(rig.nowPlayings == 1 && rig.gameSettings == 1, "with one they open");
 }
 
+void aSecondTapPlaysItsAction() {
+    Rig rig{Button::QuickMenu};
+    expect(rig.tap(Button::QuickMenu, start).size() == 2 && rig.screensOff == 0,
+           "the first tap is the shell's at once");
+    const std::vector<gamepad::Event> second = rig.tap(Button::QuickMenu, start + 200ms);
+    expect(rig.screensOff == 1 && second.size() == 1 && !second[0].pressed &&
+               rig.closedTaps == std::vector{input::Gesture::DoubleTapQuickMenu},
+           "the second closes what it opened, turns the screen off and is no press");
+    rig.gameRunning = true;
+    static_cast<void>(rig.heard({pad(Button::Guide, true), pad(Button::Guide, false),
+                                 pad(Button::Guide, true), pad(Button::Guide, false)},
+                                start + 1s));
+    expect(rig.nowPlayings == 1, "two taps in one pass are a double tap too");
+    expect(rig.shortcuts.setGesture(input::Gesture::DoubleTapGuide, std::nullopt).empty(), "none");
+    expect(rig.tap(Button::Guide, start + 2s).size() == 2 &&
+               rig.tap(Button::Guide, start + 2s + 100ms).size() == 2 && rig.nowPlayings == 1,
+           "set to nothing, they are two plain taps");
+}
+
+void guidesHoldPlaysItsAction() {
+    Rig rig{Button::QuickMenu};
+    expect(rig.heard({guideHold()}, start).empty() && rig.swaps == 1 && rig.closedTaps.empty(),
+           "Guide held swaps the screens");
+    expect(rig.shortcuts.setGesture(input::Gesture::HoldGuide, input::Action::GuideToGame).empty(),
+           "it takes any action a chord takes");
+    static_cast<void>(rig.heard({guideHold()}, start + 1s));
+    expect(rig.guided.empty() && !rig.said.empty(), "Guide to the game needs a game");
+    rig.gameRunning = true;
+    static_cast<void>(rig.heard({guideHold()}, start + 2s));
+    expect(rig.guided == std::vector<std::string>{guideHold().source},
+           "and presses it on the pad that was held");
+}
+
+void onlySwapScreensWorksFromTheDark() {
+    Rig rig{Button::QuickMenu};
+    rig.router.fromDark({pad(Button::QuickMenu, true), pad(Button::Up, true)}, true, start);
+    rig.router.fromDark({pad(Button::Up, false), pad(Button::Right, true)}, true, start + 1s);
+    expect(rig.swaps == 1 && rig.lit == 1, "quick settings + Right swaps and lights the screens");
+    rig.router.fromDark({pad(Button::Right, false), pad(Button::QuickMenu, false)}, false,
+                        start + 2s);
+    rig.router.fromDark({pad(Button::Right, true)}, true, start + 3s);
+    expect(rig.swaps == 1, "a hand that let go holds nothing for the next dark");
+    rig.router.fromDark({}, false, start + 4s);
+    rig.router.fromDark({guideHold()}, true, start + 5s);
+    expect(rig.swaps == 2, "Guide held does too");
+    rig.router.fromDark({}, false, start + 6s);
+
+    rig.router.fromDark({pad(Button::QuickMenu, true), pad(Button::QuickMenu, false)}, true,
+                        start + 7s);
+    rig.router.fromDark({}, false, start + 7s);
+    expect(rig.tap(Button::QuickMenu, start + 7s + 100ms).size() == 2 && rig.screensOff == 0 &&
+               rig.quickMenus == 0,
+           "a tap that lit the screen is no first tap of another action's");
+    expect(rig.shortcuts.setGesture(input::Gesture::DoubleTapGuide, input::Action::SwapScreens)
+               .empty(),
+           "a double tap may swap them");
+    rig.router.fromDark({pad(Button::Guide, true)}, true, start + 9s);
+    rig.router.fromDark({pad(Button::Guide, false)}, false, start + 9s + 50ms);
+    static_cast<void>(rig.tap(Button::Guide, start + 9s + 200ms));
+    expect(rig.swaps == 3, "then its first tap counts in the dark");
+}
+
 } // namespace
 
 int main() try {
@@ -240,6 +345,9 @@ int main() try {
     gameActionsTakeChords();
     guideAndRightSwapTheScreens();
     menuActionsPlay();
+    aSecondTapPlaysItsAction();
+    guidesHoldPlaysItsAction();
+    onlySwapScreensWorksFromTheDark();
     std::printf("shortcut_router: all checks passed\n");
     return 0;
 } catch (...) {

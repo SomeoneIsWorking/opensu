@@ -82,6 +82,15 @@ void ShortcutEditor::setChordButton(gamepad::Button button) {
              : "The global chords start from " + input::buttonLabel(button, back_));
 }
 
+void ShortcutEditor::setGesture(input::Gesture gesture, std::optional<input::Action> action) {
+    if (const std::string refused = shortcuts_.setGesture(gesture, action); !refused.empty()) {
+        say_(refused, true);
+        return;
+    }
+    done(std::string{input::label(gesture)} + ": " +
+         std::string{action ? input::label(*action) : "Nothing"});
+}
+
 void ShortcutEditor::resetKeys(std::optional<input::Action> action) {
     if (action) {
         shortcuts_.resetKeys(*action);

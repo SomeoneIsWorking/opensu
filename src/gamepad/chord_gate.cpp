@@ -18,6 +18,11 @@ bool ChordTriggers::isModifier(Button button) const {
     });
 }
 
+std::chrono::milliseconds ChordTriggers::delayOf(Button button) const {
+    const auto own = ownDelays.find(button);
+    return own == ownDelays.end() ? holdDelay : own->second;
+}
+
 void ChordGate::setTriggers(ChordTriggers triggers) {
     triggers_ = std::move(triggers);
 }
@@ -41,7 +46,7 @@ std::vector<ChordGate::Step> ChordGate::tick(Clock::time_point at) {
     std::vector<Step> steps;
     for (auto& [modifier, held] : modifiers_) {
         if (held.hold == Hold::Pending && !held.longHeld &&
-            at - held.since >= triggers_.holdDelay) {
+            at - held.since >= triggers_.delayOf(modifier)) {
             held.longHeld = true;
             steps.push_back(Step{Step::Kind::LongHold, modifier, true, Chord{}});
         }
@@ -100,7 +105,7 @@ std::vector<ChordGate::Step> ChordGate::release(Button button, Clock::time_point
     std::vector<Step> steps;
     switch (held.hold) {
     case Hold::Pending:
-        if (at - held.since < triggers_.holdDelay) {
+        if (at - held.since < triggers_.delayOf(button)) {
             return {edge(button, true), edge(button, false)};
         }
         endLongHold(button, held, steps);

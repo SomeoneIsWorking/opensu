@@ -360,6 +360,14 @@ void EvdevPads::setChords(ChordTriggers chords) {
     awaitApplied(lock, ++wanted_.serial);
 }
 
+void EvdevPads::tapGuide(const std::string& source) {
+    {
+        const std::lock_guard lock{mutex_};
+        guideTaps_.push_back(source);
+    }
+    wake();
+}
+
 void EvdevPads::setCalibrations(PadCalibrations calibrations) {
     std::unique_lock lock{mutex_};
     wanted_.calibrations = std::move(calibrations);
@@ -1710,10 +1718,12 @@ void EvdevPads::run(const std::stop_token& stop) {
 
         Wanted wanted;
         std::vector<Rumble> remoteRumble;
+        std::vector<std::string> guideTaps;
         {
             const std::lock_guard lock{mutex_};
             wanted = wanted_;
             remoteRumble.swap(remoteRumble_);
+            guideTaps.swap(guideTaps_);
         }
         for (const Rumble& played : remoteRumble) {
             playRemoteRumble(played);
@@ -1784,6 +1794,17 @@ void EvdevPads::run(const std::stop_token& stop) {
             }
         }
         applied_ = wanted;
+        // After the claim and the block, which the ask may have just lifted.
+        for (const std::string& source : guideTaps) {
+            const auto pad = std::ranges::find_if(pads_, [&source](const auto& each) {
+                return source.empty() || each->id() == source;
+            });
+            if (pad != pads_.end() && (*pad)->live) {
+                std::vector<PadEvent> forward;
+                (*pad)->translator.tapGuide(ChordGate::Clock::now(), forward);
+                write(**pad, forward);
+            }
+        }
         if (reader_ == PadReader::Service && std::chrono::steady_clock::now() >= regrabAt_) {
             regrab();
         }

@@ -33,8 +33,11 @@ struct Chord {
 struct ChordTriggers {
     std::set<Chord> chords;
     std::chrono::milliseconds holdDelay{0};
+    /// The modifiers with a delay of their own.
+    std::map<Button, std::chrono::milliseconds> ownDelays{};
 
     [[nodiscard]] bool isModifier(Button button) const;
+    [[nodiscard]] std::chrono::milliseconds delayOf(Button button) const;
 
     bool operator==(const ChordTriggers&) const = default;
 };

@@ -95,6 +95,9 @@ std::int32_t rescale(std::int32_t value, AxisRange from, AxisRange to) {
     return static_cast<std::int32_t>(std::lround(to.min + t * (to.max - to.min)));
 }
 
+/// How long `tapGuide` holds Guide: several frames of a game that reads the pad's state.
+constexpr std::chrono::milliseconds guideTapLasts{100};
+
 } // namespace
 
 bool PadCapabilities::isGamepad() const {
@@ -174,6 +177,11 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
         } else if (in.code == KEY_PROG1) {
             keys_[Button::QuickMenu] = pressed;
             control(Button::QuickMenu, pressed, edges);
+        } else if (in.code == KEY_PROG2) {
+            // Down and up at once: a signal, no button to hold or to keep from the game.
+            if (pressed) {
+                controls.push_back(Event{.kind = Event::Kind::GuideHold, .pressed = true});
+            }
         } else if (in.code >= BTN_DPAD_UP && in.code <= BTN_DPAD_RIGHT) {
             // A d-pad reported as buttons becomes the hat the virtual pad has.
             dpad_[in.code] = pressed;
@@ -401,6 +409,14 @@ void PadTranslator::endTap(std::vector<PadEvent>& forward) {
         // A report of its own: no pad report closes it.
         forward.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
     }
+}
+
+void PadTranslator::tapGuide(ChordGate::Clock::time_point at, std::vector<PadEvent>& forward) {
+    endTap(forward);
+    tapping_ = {Button::Guide};
+    syncOutputs(tapping_, forward);
+    forward.push_back(PadEvent{EV_SYN, SYN_REPORT, 0});
+    tapEnds_ = at + guideTapLasts;
 }
 
 void PadTranslator::holdChord(const Chord& chord, std::vector<PadEvent>& forward) {

@@ -143,13 +143,43 @@ void theAllysOwnButtons() {
                !reports(run, Button::A, true) && run.forward.empty(),
            "the quick settings button is its own control, with no A and nothing for the game");
 }
-void aGuideLongPressDoesNothing() {
+void aGuideLongPressIsOneSignal() {
     PadCapabilities ally = dualSense();
     ally.keys.insert(KEY_PROG2);
     PadTranslator pad{ally};
     const Run run = feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}}, start);
-    expect(run.controls.empty() && run.forward.empty(),
-           "a Guide long press, with no hold to follow, reports and sends nothing");
+    expect(run.controls.size() == 1 && run.controls[0].kind == Event::Kind::GuideHold &&
+               run.controls[0].pressed && run.forward.empty(),
+           "a Guide long press, down and up at once, is one signal and nothing for the game");
+}
+
+void quickSettingsChordsStayFromTheGame() {
+    PadCapabilities ally = dualSense();
+    ally.keys.insert({KEY_PROG1, KEY_PROG2});
+    PadTranslator pad{ally};
+    pad.setChords(ChordTriggers{
+        {Chord{Button::QuickMenu, Button::Right}}, 500ms, {{Button::QuickMenu, 40ms}}});
+    Run run = feed(pad, {{EV_KEY, KEY_PROG1, 1}, {EV_ABS, ABS_HAT0X, 1}});
+    expect(run.forward.empty() && reports(run, Button::QuickMenu, true) &&
+               reports(run, Button::Right, true),
+           "quick settings + Right stays with openSU, which hears both");
+    run = feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}});
+    expect(run.forward.empty(), "a Guide hold meanwhile lets nothing out");
+    run = feed(pad, {{EV_ABS, ABS_HAT0X, 0}, {EV_KEY, KEY_PROG1, 0}}, start + 1s);
+    expect(run.forward.empty(), "nor do the releases");
+}
+
+void aGuideTapForTheGame() {
+    PadTranslator pad{dualSense()};
+    Events forward;
+    pad.tapGuide(start, forward);
+    expect(forward == Events{{EV_KEY, BTN_MODE, 1}, {EV_SYN, SYN_REPORT, 0}} &&
+               pad.tapEnds() > start,
+           "Guide goes down on the virtual pad for a while");
+    forward.clear();
+    pad.endTap(forward);
+    expect(forward == Events{{EV_KEY, BTN_MODE, 0}, {EV_SYN, SYN_REPORT, 0}} && !pad.tapEnds(),
+           "and is let go");
 }
 void guideStaysWithOpenSU() {
     PadTranslator pad{dualSense()};
@@ -857,7 +887,9 @@ int main() try {
     aSonyPadsFacesAreByPosition();
     guideStaysWithOpenSU();
     theAllysOwnButtons();
-    aGuideLongPressDoesNothing();
+    aGuideLongPressIsOneSignal();
+    quickSettingsChordsStayFromTheGame();
+    aGuideTapForTheGame();
     axesRescale();
     hatIsTheDpad();
     dpadButtonsBecomeHat();

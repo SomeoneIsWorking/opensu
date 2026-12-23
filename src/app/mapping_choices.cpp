@@ -268,12 +268,23 @@ MappingOffer MappingOffer::forShellChord(bool removable) {
     return offer;
 }
 
-MappingOffer MappingOffer::forChordButton(input::BackNames back) {
+MappingOffer MappingOffer::forGesture() {
+    MappingOffer offer;
+    const std::size_t tab = offer.addTab(systemTab);
+    offer.addActions(tab);
+    offer.add(input::PadOutput{}, tab, 1);
+    return offer;
+}
+
+MappingOffer MappingOffer::forChordButton(input::BackNames back, Button machine) {
     MappingOffer offer;
     offer.back_ = back;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.add(input::PadOutput{}, pad, 0);
     for (const Button button : input::chordButtonChoices) {
+        if (button == Button::QuickMenu && machine != Button::QuickMenu) {
+            continue;
+        }
         const bool backButton = button == Button::L4 || button == Button::R4 ||
                                 button == Button::L5 || button == Button::R5;
         if (backButton &&
@@ -285,11 +296,14 @@ MappingOffer MappingOffer::forChordButton(input::BackNames back) {
     return offer;
 }
 
-MappingOffer MappingOffer::forHeld(input::BackNames back) {
+MappingOffer MappingOffer::forHeld(input::BackNames back, Button machine) {
     MappingOffer offer;
     offer.back_ = back;
     const std::size_t pad = offer.addTab(controllerTab);
     offer.add(input::PadOutput{Button::Guide}, pad, 0);
+    if (machine != Button::Guide) {
+        offer.add(input::PadOutput{machine}, pad, 0);
+    }
     std::vector<Button> buttons;
     buttons.reserve(gamepad::padButtons.size() + back.size());
     buttons.insert(buttons.end(), gamepad::padButtons.begin(), gamepad::padButtons.end());

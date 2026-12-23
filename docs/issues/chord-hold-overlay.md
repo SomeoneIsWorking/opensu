@@ -95,5 +95,5 @@ can never reach openSU and the chord list needs another way in.
 ## Closed (2026-12-23)
 
 The list shows over a running game and over the menus, and since plan 342 the button it is held on
-is the player's own choice: none on the Ally until one is picked, whose firmware sends its own
-button as a short tap that cannot be held.
+is the player's own choice. The Ally's Guide is sent as a short tap that cannot be held; its own chord
+button is quick settings ([plan 514](../plans/guide-and-quick-settings-gestures.md)).

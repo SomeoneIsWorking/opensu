@@ -137,8 +137,9 @@ library::Game steamGame() {
 }
 
 struct Rig {
-    explicit Rig(const fs::path& dir, input::BackNames back = gamepad::namedBackButtons)
-        : file{dir / "mappings.json"}, back{back},
+    explicit Rig(const fs::path& dir, input::BackNames back = gamepad::namedBackButtons,
+                 Button machine = Button::Guide)
+        : file{dir / "mappings.json"}, back{back}, shortcuts{{}, machine},
           preferences{settings::Store{dir / "settings.json"}, [](const std::string&) {
                       }} {
     }
@@ -918,7 +919,7 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
                                     [](const ui::MappingItem& item) {
                                         return item.id == "reset";
                                     }),
-           "Restore default chords puts the shipped ones back");
+           "Restore defaults puts the shipped ones back");
 
     rig.focus("chordButton");
     rig.editor.act(Button::A);
@@ -930,6 +931,51 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
                rig.row("button.a").value == "Quick settings" &&
                settings::Store{dir / "settings.json"}.load().shortcuts.chordButton == Button::Start,
            "picking Start moves the global chords there, kept in the settings file");
+    expect(std::ranges::none_of(rig.page.items(),
+                                [](const ui::MappingItem& item) {
+                                    return item.id == "gesture.holdGuide" ||
+                                           item.id == "gesture.doubleTapQuickMenu";
+                                }) &&
+               rig.row("gesture.doubleTapGuide").value == "Now playing",
+           "a pad with no quick settings button offers Guide's double tap alone");
+}
+
+void anAllysGesturesAreSetThere(const fs::path& dir) {
+    Rig rig{dir, gamepad::allyBackButtons, Button::QuickMenu};
+    rig.editor.runSetting("mapping.guideChords", 0);
+    expect(rig.row("chordButton").value == "Quick settings" &&
+               rig.row("hold").value == "Quick settings" &&
+               rig.row("button.right").value == "Swap screens" &&
+               rig.row("chord.guide.right").value == "Swap screens",
+           "an Ally's chords start from quick settings");
+    expect(rig.row("gesture.holdGuide").value == "Swap screens" &&
+               rig.row("gesture.doubleTapGuide").value == "Now playing" &&
+               rig.row("gesture.doubleTapQuickMenu").value == "Screen off",
+           "and its gestures are on the strip");
+    expect(reachable(rig.page) == rig.page.items().size(), "focus reaches every item");
+    rig.focus("gesture.holdGuide");
+    rig.editor.act(Button::A);
+    expect(rig.current() == "Swap screens" && rig.page.picker().inForce,
+           "A puts up the actions, on the one it has");
+    rig.choose("Screenshot");
+    rig.focus("gesture.doubleTapGuide");
+    rig.editor.act(Button::A);
+    rig.choose("Nothing");
+    const auto kept = settings::Store{dir / "settings.json", Button::QuickMenu}.load().shortcuts;
+    expect(rig.row("gesture.holdGuide").value == "Screenshot" &&
+               rig.row("gesture.doubleTapGuide").value == "Nothing" &&
+               kept.gestures == rig.shortcuts.overrides().gestures && kept.gestures.size() == 2,
+           "a pick is kept in the settings file, nothing among them");
+    rig.focus("reset");
+    rig.editor.act(Button::A);
+    expect(rig.shortcuts.overrides().gestures.empty(), "Restore defaults puts them back");
+    rig.focus("chordButton");
+    rig.editor.act(Button::A);
+    expect(rig.current() == "Quick settings", "the chord button's picker has quick settings");
+    rig.editor.act(Button::B);
+    rig.focus("hold");
+    rig.editor.act(Button::A);
+    expect(rig.current() == "Quick settings", "and so has Hold's");
 }
 
 void anAllyNamesItsTwoBackButtons(const fs::path& dir) {
@@ -1208,6 +1254,7 @@ int main() try {
         mouseModeIsForTheGamePlayed(scratch.path() / "mode");
         m1AimsWithTheGyro(scratch.path() / "gyro");
         guideChordsAreSetOnTheSameCard(scratch.path() / "guide");
+        anAllysGesturesAreSetThere(scratch.path() / "gestures");
         std::printf("mapping_editor: all checks passed\n");
         return 0;
     } catch (const std::exception& error) {

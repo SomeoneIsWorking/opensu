@@ -76,6 +76,8 @@ void ShortcutRouter::perform(input::Action action, const std::string& source) {
         hooks_.takeScreenshot();
         break;
     case Action::SwapScreens:
+        // Nobody could see where it went on a dark screen, nor why it was refused.
+        hooks_.lightScreen();
         if (const std::string refused = hooks_.swapScreens(); !refused.empty()) {
             hooks_.say(refused, true);
         }
@@ -87,7 +89,8 @@ void ShortcutRouter::perform(input::Action action, const std::string& source) {
             hooks_.say(refused, true);
         }
         break;
-    // The game's virtual pads send Guide to the game (`input::forwardMap`); the button actions come
+    // The game's virtual pads send Guide to the game (`input::forwardMap`, or `takesGesture` for a
+    // gesture); the button actions come
     // out as pad events in route.
     case Action::GuideToGame:
     case Action::Up:
@@ -143,6 +146,59 @@ std::vector<gamepad::Event> ShortcutRouter::fromPad(const std::vector<gamepad::E
         route(result.actions[played], true, none, result.sources[played]);
     }
     return std::move(result.events);
+}
+
+bool ShortcutRouter::takesGesture(const gamepad::Event& event,
+                                  input::PadChords::Clock::time_point at) {
+    const std::optional<input::Gesture> made = gestures_.feed(event, at);
+    const std::optional<input::Action> action = made ? shortcuts_.actionFor(*made) : std::nullopt;
+    if (!action) {
+        return false;
+    }
+    if (*made != input::Gesture::HoldGuide) {
+        hooks_.closeTapped(*made);
+    }
+    if (*action == input::Action::GuideToGame) {
+        // The pads play a chord's; they know no gestures.
+        onGame([this, &event] {
+            hooks_.guideToGame(event.source);
+        });
+    } else {
+        perform(*action, event.source);
+    }
+    return true;
+}
+
+void ShortcutRouter::fromDark(const std::vector<gamepad::Event>& events, bool dark,
+                              input::PadChords::Clock::time_point at) {
+    if (!dark && !darkChords_) {
+        return;
+    }
+    if (!darkChords_) {
+        darkChords_.emplace(inForce_);
+    }
+    std::vector<gamepad::Event> heard = events;
+    if (!dark) {
+        // The hand let go: its releases end what it began, and new presses are the shell's.
+        std::erase_if(heard, [](const gamepad::Event& event) {
+            return event.pressed;
+        });
+    }
+    const input::PadChords::Result result = darkChords_->feed(heard, at);
+    for (std::size_t played = 0; played < result.actions.size(); ++played) {
+        if (result.actions[played] == input::Action::SwapScreens) {
+            perform(input::Action::SwapScreens, result.sources[played]);
+        }
+    }
+    for (const gamepad::Event& event : result.events) {
+        const std::optional<input::Gesture> gesture = input::gestureOf(event);
+        if (gesture && shortcuts_.actionFor(*gesture) == input::Action::SwapScreens) {
+            static_cast<void>(takesGesture(event, at));
+        }
+    }
+    if (!dark) {
+        darkChords_.reset();
+    }
 }
 
 std::vector<gamepad::Event> ShortcutRouter::fromGame(GameOverlay& overlay, bool gameHasKeyboard,

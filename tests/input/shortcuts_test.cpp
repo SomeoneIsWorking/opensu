@@ -14,6 +14,7 @@
 #include "input/chord_set.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "input/pad_chords.hpp"
+#include "input/pad_gestures.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -274,19 +275,30 @@ void theChordButtonMovesTheGlobalChords() {
                s.chordsOf(Action::QuickMenu).empty() && s.chordsOf(Action::Devices).empty() &&
                s.chordsOf(Action::Home) == std::vector<PadChord>{{Button::L2, Button::B}},
            "none turns the global chords off and leaves chords on other buttons");
-    const Shortcuts ally{{}, Button::None};
-    expect(ally.chordButton() == Button::None && ally.chordsOf(Action::QuickMenu).empty(),
-           "a machine whose Guide reports no hold ships none");
-    expect(ally.chordsOf(Action::SwapScreens) ==
-               std::vector<PadChord>{{Button::Guide, Button::Right}},
-           "but Swap screens, for Start and Select held as a Guide");
+    Shortcuts ally{{}, Button::QuickMenu};
+    expect(ally.chordButton() == Button::QuickMenu &&
+               ally.chordsOf(Action::VolumeUp) ==
+                   std::vector<PadChord>{{Button::QuickMenu, Button::Up}},
+           "a ROG Ally's start from quick settings");
+    const std::vector<PadChord> swaps{{Button::QuickMenu, Button::Right},
+                                      {Button::Guide, Button::Right}};
+    expect(ally.chordsOf(Action::SwapScreens) == swaps,
+           "Swap screens stays on Guide too, for Start and Select held as one");
+    expect(describe(swaps.front()) == "Quick settings + Right", "named as the player knows it");
+    ally.removeChord(Action::SwapScreens, swaps.front());
+    expect(ally.chordsOf(Action::SwapScreens) == std::vector<PadChord>{swaps.back()},
+           "one of the two can go");
+    expect(ally.addChord(Action::VolumeUp, PadChord{Button::L4, Button::Up}).empty(), "one added");
+    ally.removeChord(Action::VolumeUp, PadChord{Button::L4, Button::Up});
+    expect(!ally.overrides().pads.contains(Action::VolumeUp),
+           "and gone again leaves the machine's shipped chords and no override");
     ShortcutOverrides off;
     off.chordButton = Button::None;
-    expect(Shortcuts{off, Button::None}.chordsOf(Action::SwapScreens).empty(),
+    expect(Shortcuts{off, Button::QuickMenu}.chordsOf(Action::SwapScreens).empty(),
            "a player who picks none has none");
     ShortcutOverrides picked;
     picked.chordButton = Button::Select;
-    expect(Shortcuts{picked, Button::None}.chordsOf(Action::Keyboard) ==
+    expect(Shortcuts{picked, Button::QuickMenu}.chordsOf(Action::Keyboard) ==
                std::vector<PadChord>{{Button::Select, Button::X}},
            "the player's pick wins over the machine's");
 }
@@ -460,6 +472,82 @@ void chordsOnAModifier() {
     expect(s.chordsOn(Button::A).empty(), "a button no chord starts with holds none");
 }
 
+void gesturesHaveActions() {
+    Shortcuts s;
+    expect(s.actionFor(Gesture::HoldGuide) == Action::SwapScreens &&
+               s.actionFor(Gesture::DoubleTapGuide) == Action::NowPlaying &&
+               s.actionFor(Gesture::DoubleTapQuickMenu) == Action::ScreenOff,
+           "the shipped actions");
+    expect(s.setGesture(Gesture::HoldGuide, Action::Screenshot).empty() &&
+               s.setGesture(Gesture::DoubleTapGuide, std::nullopt).empty() &&
+               s.actionFor(Gesture::HoldGuide) == Action::Screenshot &&
+               !s.actionFor(Gesture::DoubleTapGuide),
+           "each takes a chord's action or nothing");
+    expect(!s.setGesture(Gesture::HoldGuide, Action::Confirm).empty() &&
+               s.actionFor(Gesture::HoldGuide) == Action::Screenshot,
+           "and none a chord does not take");
+    expect(s.setChordButton(Button::L4).empty() && s.overrides().gestures.size() == 2,
+           "another chord button leaves them");
+    expect(s.setGesture(Gesture::HoldGuide, Action::SwapScreens).empty() &&
+               s.overrides().gestures.size() == 1,
+           "the shipped action is no override");
+    s.resetChords();
+    expect(s.actionFor(Gesture::DoubleTapGuide) == Action::NowPlaying, "reset puts them back");
+    for (const Gesture gesture : allGestures) {
+        expect(!label(gesture).empty() && gestureSpelled(spelling(gesture)) == gesture,
+               "a gesture has a label and a spelling that finds it");
+    }
+    expect(!gestureSpelled("nothing"), "an unknown spelling is none");
+}
+
+void aSecondTapIsTold() {
+    using namespace std::chrono_literals;
+    PadGestures gestures;
+    expect(!gestures.feed(press(Button::Guide), start) &&
+               !gestures.feed(press(Button::Guide, false), start),
+           "one tap is no gesture");
+    expect(gestures.feed(press(Button::Guide), start + 299ms) == Gesture::DoubleTapGuide,
+           "a second within the time is");
+    expect(!gestures.feed(press(Button::Guide), start + 400ms), "a third begins again");
+    expect(!gestures.feed(press(Button::Guide), start + 700ms), "one too late is a first");
+    expect(!gestures.feed(press(Button::QuickMenu), start + 750ms) &&
+               gestures.feed(press(Button::QuickMenu), start + 800ms) ==
+                   Gesture::DoubleTapQuickMenu,
+           "two buttons are no double tap, quick settings twice is its own");
+    expect(!gestures.feed(press(Button::Guide), start + 1s) &&
+               !gestures.feed(press(Button::A), start + 1s + 50ms) &&
+               !gestures.feed(press(Button::Guide), start + 1s + 100ms),
+           "a button between them parts them");
+    Event other = press(Button::Guide);
+    other.source = "/dev/input/event7";
+    expect(!gestures.feed(other, start + 1s + 150ms), "and so does another pad");
+    Event hold;
+    hold.kind = Event::Kind::GuideHold;
+    hold.pressed = true;
+    expect(gestures.feed(hold, start + 2s) == Gesture::HoldGuide, "Guide's hold is told at once");
+}
+
+void quickSettingsIsHeldOnceItIsDown() {
+    using namespace std::chrono_literals;
+    const Shortcuts s{{}, Button::QuickMenu};
+    const ChordSet set{s};
+    PadChords chords{set};
+    auto fed = chords.feed({press(Button::QuickMenu), press(Button::QuickMenu, false)}, start);
+    expect(fed.events.size() == 2 && !chords.longHeld(start), "down and up at once is a tap");
+    static_cast<void>(chords.feed({press(Button::QuickMenu)}, start + 1s));
+    expect(chords.longHeld(start + 1s + quickMenuHoldDelay) == Button::QuickMenu,
+           "still down, its chords are listed at once");
+    Event hold;
+    hold.kind = Event::Kind::GuideHold;
+    hold.pressed = true;
+    fed = chords.feed({hold}, start + 1s + 100ms);
+    expect(fed.events.size() == 1 && chords.longHeld(start + 1s + 100ms) == Button::QuickMenu,
+           "a Guide hold passes and lets no modifier out");
+    fed = chords.feed({press(Button::QuickMenu, false)}, start + 1s + 100ms);
+    expect(fed.events.empty() && !chords.longHeld(start + 1s + 100ms),
+           "let go, the list goes and nothing opens");
+}
+
 void aLongHoldIsReportedUntilItEnds() {
     const Shortcuts s;
     const ChordSet set{s};
@@ -559,6 +647,9 @@ int main() try {
     theChordButtonMovesTheGlobalChords();
     chordsOnAModifier();
     aLongHoldIsReportedUntilItEnds();
+    gesturesHaveActions();
+    aSecondTapIsTold();
+    quickSettingsIsHeldOnceItIsDown();
     gameChordsJoinTheShells();
     std::printf("shortcuts: all checks passed\n");
     return 0;

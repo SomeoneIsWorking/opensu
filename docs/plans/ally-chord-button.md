@@ -37,6 +37,8 @@ partner plays the chord; holding it shows its chord list.
 
 ## Status
 
+Since plan [514](guide-and-quick-settings-gestures.md) the Ally's own chord button is quick settings, not none.
+
 Built 2026-12-18. The Guide long press's latch is gone from `gamepad/pad_translator` (the Ally's
 long press does nothing). `input::Shortcuts` starts the shipped chords from the chord button
 (`chordButton`: the player's pick, else Guide, or none on a ROG Ally), and `setChordButton` moves

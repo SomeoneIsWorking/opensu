@@ -88,8 +88,9 @@ constexpr const char* shortcutsKey = "shortcuts";
 constexpr const char* shortcutKeysKey = "keys";
 constexpr const char* shortcutPadsKey = "pads";
 constexpr const char* shortcutChordButtonKey = "chordButton";
-/// The chord button's spelling when there is none.
-constexpr std::string_view noChordButton = "none";
+constexpr const char* shortcutGesturesKey = "gestures";
+/// The spelling of no chord button, and of a gesture that does nothing.
+constexpr std::string_view noShortcut = "none";
 constexpr const char* installFoldersKey = "installFolders";
 constexpr const char* defaultFolderKey = "default";
 constexpr const char* pluginsKey = "plugins";
@@ -384,9 +385,10 @@ class Reader {
         }
     }
 
-    /// The shortcut lists in `name`, each entry tried against the table so a clash or an unknown
-    /// key is reported and dropped.
-    void shortcuts(const char* name, input::ShortcutOverrides& out) const {
+    /// The shortcut lists in `name`, each entry tried against the table of a machine whose chords
+    /// start from `machineChordButton`, so a clash or an unknown key is reported and dropped.
+    void shortcuts(const char* name, input::ShortcutOverrides& out,
+                   gamepad::Button machineChordButton) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
             return;
@@ -402,15 +404,15 @@ class Reader {
             const std::string spelling =
                 chordButton->is_string() ? chordButton->get<std::string>() : std::string{};
             const gamepad::Button button = gamepad::buttonNamed(spelling);
-            if (spelling == noChordButton || std::ranges::find(input::chordButtonChoices, button) !=
-                                                 input::chordButtonChoices.end()) {
+            if (spelling == noShortcut || std::ranges::find(input::chordButtonChoices, button) !=
+                                              input::chordButtonChoices.end()) {
                 seed.chordButton = button;
             } else {
                 refusals.push_back(std::string{shortcutChordButtonKey} +
                                    ": not a button chords can start from");
             }
         }
-        input::Shortcuts table{seed};
+        input::Shortcuts table{seed, machineChordButton};
         const json keys = found->value(shortcutKeysKey, json::object());
         const json pads = found->value(shortcutPadsKey, json::object());
         const auto listed = [&refusals](const std::string& spelling, const json& entry) {
@@ -470,6 +472,23 @@ class Reader {
                 if (!refused.empty()) {
                     refusals.push_back(std::string{spelling}.append(": ").append(refused));
                 }
+            }
+        }
+        const json gestures = found->value(shortcutGesturesKey, json::object());
+        for (const auto& [spelling, entry] : gestures.items()) {
+            const std::optional<input::Gesture> gesture = input::gestureSpelled(spelling);
+            const std::string does = entry.is_string() ? entry.get<std::string>() : std::string{};
+            const std::optional<input::Action> action = input::actionOf(does);
+            std::string refused;
+            if (!gesture) {
+                refused = "no such gesture";
+            } else if (!action && does != noShortcut) {
+                refused = "no such action";
+            } else {
+                refused = table.setGesture(*gesture, action);
+            }
+            if (!refused.empty()) {
+                refusals.push_back(std::string{spelling}.append(": ").append(refused));
             }
         }
         for (const std::string& refusal : refusals) {
@@ -686,7 +705,8 @@ class Reader {
     std::string file_;
 };
 
-Settings readDocument(const json& document, const std::string& file) {
+Settings readDocument(const json& document, const std::string& file,
+                      gamepad::Button machineChordButton) {
     Settings settings;
     const Reader read{document, file};
     read.boolean(pinLibraryDockKey, settings.pinLibraryDock, "the dock stays pinned");
@@ -741,7 +761,7 @@ Settings readDocument(const json& document, const std::string& file) {
     std::vector<std::string> throughFumarole;
     read.texts(throughFumaroleKey, throughFumarole, "every game Steam installed runs through it");
     settings.throughFumarole = {throughFumarole.begin(), throughFumarole.end()};
-    read.shortcuts(shortcutsKey, settings.shortcuts);
+    read.shortcuts(shortcutsKey, settings.shortcuts, machineChordButton);
     read.plugins(pluginsKey, settings.plugins);
     read.integrations(integrationsKey, settings.integrations);
     read.boolean(installedFirstKey, settings.view.installedFirst, "installed games come first");
@@ -891,8 +911,16 @@ json documentOf(const Settings& settings) {
     json shortcuts = {{shortcutKeysKey, shortcutKeys}, {shortcutPadsKey, shortcutPads}};
     if (const std::optional<gamepad::Button> button = settings.shortcuts.chordButton) {
         shortcuts[shortcutChordButtonKey] = *button == gamepad::Button::None
-                                                ? std::string{noChordButton}
+                                                ? std::string{noShortcut}
                                                 : std::string{gamepad::name(*button)};
+    }
+    json gestures = json::object();
+    for (const auto& [gesture, action] : settings.shortcuts.gestures) {
+        gestures[std::string{input::spelling(gesture)}] =
+            std::string{action ? input::spelling(*action) : noShortcut};
+    }
+    if (!gestures.empty()) {
+        shortcuts[shortcutGesturesKey] = std::move(gestures);
     }
     json home = json::object();
     for (const auto& [item, choice] : settings.home.entries()) {
@@ -1054,7 +1082,8 @@ json documentOf(const Settings& settings) {
 
 } // namespace
 
-Store::Store(std::filesystem::path file) : file_{std::move(file)} {
+Store::Store(std::filesystem::path file, gamepad::Button machineChordButton)
+    : file_{std::move(file)}, machineChordButton_{machineChordButton} {
 }
 
 Settings Store::load() const {
@@ -1069,7 +1098,7 @@ Settings Store::load() const {
         lucent::warn("settings", "{} is not a settings file; using the defaults", file_.string());
         return settings;
     }
-    return readDocument(document, file_.string());
+    return readDocument(document, file_.string(), machineChordButton_);
 }
 
 bool Store::save(const Settings& settings, std::string& error) const {
@@ -1103,7 +1132,8 @@ bool readsBack(const json& wanted, const json& result, const std::string& key) {
 
 } // namespace
 
-bool patch(Settings& settings, std::string_view changes, std::string& error) {
+bool patch(Settings& settings, std::string_view changes, std::string& error,
+           gamepad::Button machineChordButton) {
     const json wanted = json::parse(changes, nullptr, false);
     if (!wanted.is_object()) {
         error = "the body is not a JSON object of settings";
@@ -1111,7 +1141,7 @@ bool patch(Settings& settings, std::string_view changes, std::string& error) {
     }
     json document = documentOf(settings);
     document.merge_patch(wanted);
-    Settings next = readDocument(document, "the patch");
+    Settings next = readDocument(document, "the patch", machineChordButton);
     // The reader takes the default for a value it refuses, so a key that does not read back as
     // given was refused, and nothing is set.
     const json result = documentOf(next);

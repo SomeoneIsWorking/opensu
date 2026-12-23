@@ -55,8 +55,6 @@ namespace {
 
 /// How often openSU looks for a newer release of itself while it idles.
 constexpr std::chrono::hours updateCheckEvery{24};
-/// How soon a second Guide press still belongs to the first.
-constexpr std::chrono::milliseconds guideTwiceWithin{350};
 
 /// A launch held for its saves, shared by the held call so copying it cannot throw.
 struct HeldLaunch {
@@ -217,10 +215,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
         machine_.battery().subscribe([this](const std::optional<device::BatteryStatus>& battery) {
             shell_.setBattery(battery);
         }));
-    // The ROG Ally's Guide reports no hold, so its chords start from no button unless picked.
-    shell_.shortcuts() =
-        input::Shortcuts{preferences_.values().shortcuts,
-                         device::rogAlly() ? gamepad::Button::None : gamepad::Button::Guide};
+    shell_.shortcuts() = input::Shortcuts{preferences_.values().shortcuts, machineChordButton_};
     saveSharing_.share(preferences_.values());
     // input-sound.md 3.4: Navigation for a focus move or a press, Close for a page dismissed.
     shell_.screens().navigator().setSounds(
@@ -356,14 +351,13 @@ void ShellApp::buildHome() {
         .button =
             [this](ui::TouchButton button) {
                 // Back and the menu as B and Guide.
-                actOn(button == ui::TouchButton::Back ? gamepad::Button::B
-                                                      : gamepad::Button::Guide);
+                button == ui::TouchButton::Back ? actOn(gamepad::Button::B) : touchGuide();
             }});
     shell_.cornerHints().onPress([this](gamepad::Button button) {
         actOn(button);
     });
     shell_.edgeGuide().onPress([this] {
-        actOn(gamepad::Button::Guide);
+        touchGuide();
     });
     shell_.dock().onChoose([this](const library::Tab& tab) {
         clickSection(tab);
@@ -908,10 +902,15 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
         mappings_.capturePad(incoming);
         return;
     }
-    const std::vector<gamepad::Event> events = router_.fromPad(incoming);
+    const auto at = std::chrono::steady_clock::now();
+    const std::vector<gamepad::Event> events = router_.fromPad(incoming, at);
     const bool remote = remoteHasControls();
     const bool playing = !gameActions_.empty() && gameHasControls();
     for (const gamepad::Event& event : events) {
+        // Guide's hold, or a second tap of a button beside the screen, in every screen and game.
+        if (router_.takesGesture(event, at)) {
+            continue;
+        }
         // A button the game's mapping gives an action of openSU's.
         if (playing && event.kind == gamepad::Event::Kind::Button && !event.stick) {
             if (const auto action = gameActions_.find(event.button); action != gameActions_.end()) {
@@ -958,6 +957,7 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
         switch (event.kind) {
         case gamepad::Event::Kind::Pointer:
         case gamepad::Event::Kind::PointerButton:
+        case gamepad::Event::Kind::GuideHold:
             break;
         case gamepad::Event::Kind::Connected:
             lucent::info("gamepad", "controller ready: {}", event.device);
@@ -1157,7 +1157,10 @@ void ShellApp::followScreenOff() {
                                        launches_.running(),
                                .wakes = host_.idleSleep ? host_.idleSleep->wakes() : 0,
                                .after = std::chrono::minutes{preferences_.values().screenOffAfter}};
-    if (!screenOff_.follow(pass, std::chrono::steady_clock::now())) {
+    const auto now = std::chrono::steady_clock::now();
+    const bool kept = !screenOff_.follow(pass, now);
+    router_.fromDark(padEvents_, kept, now);
+    if (kept) {
         std::erase_if(padEvents_, [](const gamepad::Event& event) {
             return event.pressed;
         });
@@ -2071,15 +2074,13 @@ void ShellApp::openNowPlaying() {
     nowPlaying_.open();
 }
 
-void ShellApp::toggleGuide() {
-    // A second press right after the first asks for the open games instead.
-    const auto now = std::chrono::steady_clock::now();
-    const bool twice = now - guidePressed_ < guideTwiceWithin;
-    guidePressed_ = twice ? std::chrono::steady_clock::time_point{} : now;
-    if (twice && launches_.running() && guideMenu_.inFront()) {
-        openNowPlaying();
-        return;
+void ShellApp::touchGuide() {
+    if (!router_.takesGesture(gamepad::Event{.button = gamepad::Button::Guide, .pressed = true})) {
+        actOn(gamepad::Button::Guide);
     }
+}
+
+void ShellApp::toggleGuide() {
     if (quickPanel_.isOpen()) {
         quickPanel_.close();
     }

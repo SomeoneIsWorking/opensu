@@ -5,7 +5,10 @@
 namespace opensu::input {
 
 gamepad::ChordTriggers ChordSet::triggers() const {
-    gamepad::ChordTriggers triggers{{}, holdDelay};
+    gamepad::ChordTriggers triggers{
+        .chords = {},
+        .holdDelay = holdDelay,
+        .ownDelays = {{gamepad::Button::QuickMenu, quickMenuHoldDelay}}};
     for (const ChordBinding& binding : shell_->chords()) {
         triggers.chords.insert(binding.chord);
     }

@@ -264,6 +264,24 @@ void scaleAndShortcuts(const fs::path& root) {
     expect(store.load().shortcuts.chordButton == Button::Select, "the chord button is read");
     write(file, R"({"shortcuts": {"chordButton": "none"}})");
     expect(store.load().shortcuts.chordButton == Button::None, "none is no chord button");
+    write(file, R"({"shortcuts": {"chordButton": "quickmenu"}})");
+    expect(store.load().shortcuts.chordButton == Button::QuickMenu, "quick settings may be it");
+    write(file, R"({"shortcuts": {"pads": {"devices": [["guide", "a"]]}}})");
+    expect(store.load().shortcuts.pads.empty(),
+           "Guide + A is Quick settings' where chords are on Guide");
+    const Store ally{file, Button::QuickMenu};
+    expect(ally.load().shortcuts.pads.at(Action::Devices) ==
+               std::vector<PadChord>{{Button::Guide, Button::A}},
+           "and free on a ROG Ally");
+    write(file, R"({"shortcuts": {"gestures": {"holdGuide": "none", "doubleTapGuide": "confirm",
+        "doubleTapQuickMenu": "home", "wave": "home"}}})");
+    expect(store.load().shortcuts.gestures ==
+               std::map<Gesture, std::optional<Action>>{
+                   {Gesture::HoldGuide, std::nullopt}, {Gesture::DoubleTapQuickMenu, Action::Home}},
+           "the gestures are read, one that cannot be left as shipped");
+    Settings gestured = store.load();
+    expect(store.save(gestured, error) && store.load().shortcuts == gestured.shortcuts,
+           "and saved");
     write(file, R"({"shortcuts": {"chordButton": "a"}})");
     expect(!store.load().shortcuts.chordButton, "a button chords cannot start from is dropped");
     Settings picked;

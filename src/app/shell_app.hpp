@@ -331,7 +331,7 @@ class ShellApp final {
     /// Keyboard shortcuts pressed while a game has the keyboard (Shift+Tab is Guide).
     void handleGameKeys();
     /// Takes the pass's pad events and lets the screen go off or come back: a touch that only
-    /// wakes it is dropped before anything acts on it.
+    /// wakes it is dropped before anything but Swap screens acts on it.
     void followScreenOff();
     /// Pad events, noting the pad as the device in use.
     void handlePads();
@@ -557,6 +557,8 @@ class ShellApp final {
     [[nodiscard]] display::Placed remotePlacement() const;
     /// Posts an injected pointer event to the window's queue, as the mouse would make it.
     void postPointer(const PointerInjection& injected);
+    /// Guide touched on the screen: a tap of it, or the second of a double tap.
+    void touchGuide();
     /// Guide: opens the Guide menu, Quick settings closed first, or closes it.
     void toggleGuide();
     /// Pauses and silences the games behind the one in front.
@@ -657,8 +659,12 @@ class ShellApp final {
     Settings settings_;
     /// Where the player's files are kept: in place, or a hidden run's copies.
     PlayerFiles files_{PlayerFiles::forRun(environment_, settings_.hidden)};
+    /// Where this machine's shipped chords start: the ROG Ally's Guide reports no hold, its quick
+    /// settings button does.
+    const gamepad::Button machineChordButton_{device::rogAlly() ? gamepad::Button::QuickMenu
+                                                                : gamepad::Button::Guide};
     /// What the player chose, read at start and saved when it changes.
-    Preferences preferences_{settings::Store{files_.settingsFile()},
+    Preferences preferences_{settings::Store{files_.settingsFile(), machineChordButton_},
                              [this](const std::string& why) {
                                  shell_.setToast(why, true);
                              }};
@@ -1526,6 +1532,10 @@ class ShellApp final {
                                   [this] {
                                       turnScreenOff();
                                   },
+                              .lightScreen =
+                                  [this] {
+                                      screenOff_.turnOn(std::chrono::steady_clock::now());
+                                  },
                               .openNowPlaying =
                                   [this] {
                                       openNowPlaying();
@@ -1548,6 +1558,20 @@ class ShellApp final {
                               .disconnectPad =
                                   [this](const std::string& source) {
                                       return devicesScreen_.disconnectPad(source);
+                                  },
+                              .closeTapped =
+                                  [this](input::Gesture doubleTap) {
+                                      if (doubleTap == input::Gesture::DoubleTapGuide) {
+                                          guideMenu_.close();
+                                      } else {
+                                          quickPanel_.close();
+                                      }
+                                  },
+                              .guideToGame =
+                                  [this](const std::string& source) {
+                                      // A menu just closed: the game has its pads back first.
+                                      syncOverlay();
+                                      pads_->tapGuide(source);
                                   },
                               .say =
                                   [this](const std::string& text, bool isError) {
@@ -2528,8 +2552,6 @@ class ShellApp final {
     std::unique_ptr<update::SelfUpdate> selfUpdate_{makeSelfUpdate()};
     /// When openSU next looks for a newer release of itself.
     std::chrono::steady_clock::time_point nextUpdateCheck_{};
-    /// When Guide was last pressed on its own.
-    std::chrono::steady_clock::time_point guidePressed_{};
     /// How the openSU OS image's updater is reached; null off the image.
     std::unique_ptr<update::OsImageTransport> osImageTransport_{update::systemOsImageTransport()};
     /// The OS image's update; null off the image.
