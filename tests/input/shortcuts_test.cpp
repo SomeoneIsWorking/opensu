@@ -373,11 +373,10 @@ void guideIsATapOrAModifier() {
            "Guide with A is the quick menu and no A press");
     fed = chords.feed({press(Button::A, false), press(Button::Guide, false)}, start + 2s);
     expect(fed.events.empty() && fed.actions.empty(), "its release is swallowed with the chord");
-    fed = chords.feed({press(Button::Guide), press(Button::Right), press(Button::Right, false)},
-                      start + 3s);
+    fed =
+        chords.feed({press(Button::Guide), press(Button::B), press(Button::B, false)}, start + 3s);
     expect(fed.events.size() == 3 && fed.events[0].button == Button::Guide &&
-               fed.events[0].pressed && fed.events[1].button == Button::Right &&
-               fed.actions.empty(),
+               fed.events[0].pressed && fed.events[1].button == Button::B && fed.actions.empty(),
            "Guide with a button that is no chord lets Guide out first, then the button");
     fed = chords.feed({press(Button::Guide, false)}, start + 3s);
     expect(fed.events.size() == 1 && fed.events[0].button == Button::Guide &&
@@ -497,7 +496,7 @@ void gameChordsJoinTheShells() {
                  ChordMapping{taken, PadOutput{Button::X}}});
     const opensu::gamepad::ChordTriggers triggers = set.triggers();
     expect(triggers.chords.contains(save) && triggers.chords.contains(hotkey) &&
-               triggers.chords.size() == 8,
+               triggers.chords.size() == 9,
            "the gates are given the game's chords beside the shell's");
     expect(set.actionFor(save) == Action::SaveState && !set.actionFor(hotkey) &&
                set.actionFor(taken) == Action::QuickMenu,
@@ -505,7 +504,7 @@ void gameChordsJoinTheShells() {
     expect(set.on(Button::Start) ==
                std::vector<ChordListing>{{hotkey, "Sends Select + Start", true}},
            "Start lists the game chord it holds");
-    expect(set.on(Button::Guide).size() == 6, "a game chord the shell has is not listed");
+    expect(set.on(Button::Guide).size() == 7, "a game chord the shell has is not listed");
 
     PadChords chords{set};
     auto fed = chords.feed({press(Button::Select), press(Button::R1)}, start);
@@ -537,7 +536,7 @@ void gameChordsJoinTheShells() {
     expect(fed.actions == std::vector{Action::SaveState}, "the d-pad's Up plays it");
 
     set.setGame({});
-    expect(set.triggers().chords.size() == 6 && set.on(Button::Start).empty(),
+    expect(set.triggers().chords.size() == 7 && set.on(Button::Start).empty(),
            "the game's chords go with it");
 }
 
