@@ -42,6 +42,9 @@ class LanService {
   public:
     struct Places {
         std::filesystem::path bookFile;
+        /// The book is a hidden run's copy: it joins only while it holds its peers' secrets too,
+        /// since an openSU answering under the player's name without them refuses those peers.
+        bool bookIsCopy{false};
         /// Held while the node runs, so one openSU per LAN identity joins (`LanNode::Setup`).
         std::filesystem::path lockFile;
         secrets::SecretStore secrets;

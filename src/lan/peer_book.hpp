@@ -66,6 +66,9 @@ class PeerBook {
     /// The secret of the paired peer `id`; nothing when it is not paired or its secret is gone.
     [[nodiscard]] std::optional<secrets::crypto::Bytes> secretOf(std::string_view id) const;
 
+    /// Whether every paired peer's secret can be read, so this openSU can prove itself to them.
+    [[nodiscard]] bool provesItself() const;
+
     /// Keeps `peer` as paired with `secret`, replacing an earlier pairing with it. False with
     /// `error` when the secret or the file could not be kept; the book is then as it was.
     [[nodiscard]] bool remember(const Peer& peer, const secrets::crypto::Bytes& secret,

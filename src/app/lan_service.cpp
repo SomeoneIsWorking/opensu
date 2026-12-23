@@ -76,6 +76,11 @@ void LanService::rename() {
 }
 
 void LanService::start() {
+    if (places_.bookIsCopy && !lan::PeerBook{places_.bookFile, places_.secrets}.provesItself()) {
+        lucent::info("lan", "this hidden run stays off the LAN: it has the player's paired openSUs "
+                            "but not their secrets");
+        return;
+    }
     lan::RomImport::Setup roms = places_.roms;
     roms.changed = [news = romsNews_] {
         news->store(true);

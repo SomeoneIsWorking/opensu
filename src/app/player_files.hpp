@@ -76,6 +76,10 @@ class PlayerFiles {
     [[nodiscard]] const std::filesystem::path& lanLockFile() const noexcept {
         return lanLock_;
     }
+    /// Whether these are a hidden run's copies.
+    [[nodiscard]] bool copied() const noexcept {
+        return !copiesDir_.empty();
+    }
     /// Where this run keeps what it makes of the player's saves: their backups before a copy over
     /// them, and the shared saves' staging; a hidden run's own folder.
     [[nodiscard]] const std::filesystem::path& stateDir() const noexcept {

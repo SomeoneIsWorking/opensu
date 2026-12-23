@@ -3,7 +3,7 @@ id: 133
 title: A paired openSU's library is refused as not paired
 status: open
 created: 2026-12-01
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # A paired openSU's library is refused as not paired
@@ -35,3 +35,13 @@ Since 2026-12-15 one openSU per profile joins the LAN
 ([second-opensu-takes-the-lan-name](second-opensu-takes-the-lan-name.md), 4f473f035), so a hidden run
 stays off it while the player's own openSU runs. With none running, as here, a hidden run on the
 player's home still joins under the player's name.
+
+## Hidden runs (2026-12-23)
+
+What was left is fixed: a hidden run works on copies of the player's files and never reads the
+keyring, so on the player's own home it had the paired openSUs without their secrets, announced
+itself under the player's name and refused them. `LanService::start` now keeps such a run off the
+LAN (`PeerBook::provesItself`); one that has the secrets, as the two-machine tests do, joins as
+before.
+
+Left: the log line of a hidden run on a home with pairings while the player's openSU is closed.

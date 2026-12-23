@@ -138,6 +138,16 @@ std::optional<secrets::crypto::Bytes> PeerBook::secretOf(std::string_view id) co
     return secret;
 }
 
+bool PeerBook::provesItself() const {
+    return std::ranges::all_of(paired(), [this](const Peer& peer) {
+        std::optional<secrets::crypto::Bytes> secret = secretOf(peer.id);
+        if (secret) {
+            secrets::wipeBytes(secret->data(), secret->size());
+        }
+        return secret.has_value();
+    });
+}
+
 bool PeerBook::remember(const Peer& peer, const secrets::crypto::Bytes& secret,
                         std::string& error) {
     const std::lock_guard lock{mutex_};

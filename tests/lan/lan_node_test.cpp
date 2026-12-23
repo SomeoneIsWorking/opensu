@@ -1660,13 +1660,18 @@ void aStuckSecretDoesNotKeepAPeer(const fs::path& root) {
     const fs::path kept = root / "stuck" / "secrets";
     lan::PeerBook book{root / "stuck" / "lan.json", secrets::SecretStore{kept, false}};
     std::string error;
-    expect(book.remember(lan::Peer{"p", "Peer"},
+    const std::string id(32, 'a');
+    expect(book.remember(lan::Peer{id, "Peer"},
                          secrets::crypto::randomBytes(secrets::crypto::keyBytes), error),
            "a peer is kept");
+    const lan::PeerBook copy{root / "stuck" / "lan.json",
+                             secrets::SecretStore{root / "stuck" / "elsewhere", false}};
+    expect(book.provesItself() && !copy.provesItself(),
+           "a copy of the book without its secrets cannot prove itself");
     fs::permissions(kept, fs::perms::owner_write, fs::perm_options::remove);
-    const bool forgotten = book.forget("p", error);
+    const bool forgotten = book.forget(id, error);
     fs::permissions(kept, fs::perms::owner_write, fs::perm_options::add);
-    expect(forgotten && !book.find("p") && !book.secretOf("p"),
+    expect(forgotten && !book.find(id) && !book.secretOf(id),
            "a peer whose secret cannot be cleared is still forgotten");
 }
 

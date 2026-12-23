@@ -1701,6 +1701,7 @@ class ShellApp final {
     /// This openSU on the LAN while LAN is on: pairing, and the paired openSUs' games.
     LanService lan_{
         LanService::Places{.bookFile = files_.lanBookFile(),
+                           .bookIsCopy = files_.copied(),
                            .lockFile = files_.lanLockFile(),
                            .secrets = files_.secrets(environment_.keyring),
                            .coverCache = resolved_.cacheDir / "lan",
