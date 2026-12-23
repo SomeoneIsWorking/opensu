@@ -42,6 +42,9 @@ class Showcase final : public HomeStyle {
     Showcase(Showcase&&) = delete;
     Showcase& operator=(Showcase&&) = delete;
 
+    /// How large the covers are, on iiSU's icon size scale.
+    void setIconSize(int level);
+
     // HomeStyle.
     void setFrame(const Frame& frame) override;
     void setTheme(const theme::InterfaceTheme& tokens) override;
@@ -179,6 +182,7 @@ class Showcase final : public HomeStyle {
     IconAtlas& icons_;
     CoverPainter covers_;
     SceneArt art_;
+    int iconLevel_{defaultIconLevel};
     ShowcaseLayout layout_{ShowcaseLayout::Input{}};
     std::vector<LineState> lines_;
 

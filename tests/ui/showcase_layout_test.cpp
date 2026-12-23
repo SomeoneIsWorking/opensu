@@ -1,6 +1,7 @@
 // Showcase's places, against the drawing at 1280 x 800, and on other windows.
 #include "showcase_layout.hpp"
 
+#include <array>
 #include <cstdio>
 #include <initializer_list>
 
@@ -104,6 +105,35 @@ void everyWindowShowsTheWordsAndARow() {
     }
 }
 
+void theIconSizeSizesTheCovers() {
+    const auto at = [](int level, float width, float height, float dp) {
+        return ShowcaseLayout{ShowcaseLayout::Input{.width = width,
+                                                    .height = height,
+                                                    .dp = dp,
+                                                    .iconLevel = level,
+                                                    .rows = {{.count = 12}, {.count = 3}}}};
+    };
+    const float drawn = at(9, 1280.0f, 800.0f, 1.5f).coverWidth();
+    near(drawn, 132.0, "the default level draws the drawing's covers");
+    expect(at(1, 1280.0f, 800.0f, 1.5f).coverWidth() < drawn * 0.6f, "the least about half");
+    expect(at(20, 1280.0f, 800.0f, 1.5f).coverWidth() > drawn * 1.6f, "the most far larger");
+    expect(at(10, 1280.0f, 800.0f, 1.5f).coversAcross() <
+               at(8, 1280.0f, 800.0f, 1.5f).coversAcross(),
+           "fewer larger ones fit across");
+    for (const int level : {1, 9, 14, 20}) {
+        for (const auto& [width, height, dp] :
+             {std::array{1920.0f, 1080.0f, 2.0f}, std::array{1280.0f, 720.0f, 1.5f},
+              std::array{2340.0f, 1080.0f, 2.8f}, std::array{1080.0f, 2340.0f, 2.8f},
+              std::array{640.0f, 480.0f, 1.0f}}) {
+            const ShowcaseLayout layout = at(level, width, height, dp);
+            const ShowcaseLayout::Place row = layout.place(0, 0.0f);
+            expect(row.top + row.coverHeight <= height, "a whole row fits at any size");
+            expect(layout.logo().y > layout.navY(), "under the name, which clears the sections");
+            expect(layout.coversAcross() >= 2.0f, "with at least two across");
+        }
+    }
+}
+
 void aCutoutIsKeptClearOf() {
     const ShowcaseLayout layout{ShowcaseLayout::Input{
         .width = 1280.0f, .height = 800.0f, .dp = 1.5f, .left = 40.0f, .top = 30.0f, .rows = {}}};
@@ -121,6 +151,7 @@ int main() try {
     aRowScrollsNoFurtherThanItTakes();
     aPageOfOneKindWraps();
     everyWindowShowsTheWordsAndARow();
+    theIconSizeSizesTheCovers();
     aCutoutIsKeptClearOf();
     std::printf("showcase layout: all checks passed\n");
     return 0;

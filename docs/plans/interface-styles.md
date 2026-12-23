@@ -224,7 +224,8 @@ The drawing's parts, all of them, and where real content made it differ:
 Settings › Appearance starts with a card of the styles as small pictures, drawn as it runs from the
 covers of the games played last and one wide picture, the chosen one outlined. Left and Right look, A
 chooses. The Layout panel has the same choice as a plain row. The rows of iiSU's style (Library layout,
-Home layout, Pin navigation bar) show with it alone, and Icon size with it and, as Cover size, with Wall.
+Home layout, Pin navigation bar) show with it alone, and Icon size with it and, as Cover size,
+with Wall and Showcase.
 
 ## Phases
 

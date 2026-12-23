@@ -128,6 +128,7 @@ void Shell::setIconSize(int level) {
         grid_.setIconSize(level);
     }
     wall_.setIconSize(level);
+    showcase_.setIconSize(level);
 }
 
 void Shell::recolour() {

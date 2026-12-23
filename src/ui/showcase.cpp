@@ -77,6 +77,14 @@ Showcase::Showcase(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtl
     : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images} {
 }
 
+void Showcase::setIconSize(int level) {
+    const int kept = clampIconLevel(level);
+    if (kept != iconLevel_) {
+        iconLevel_ = kept;
+        relayout();
+    }
+}
+
 void Showcase::setFrame(const Frame& frame) {
     frame_ = frame;
     relayout();
@@ -149,6 +157,7 @@ void Showcase::relayout() {
                                 .top = frame_.safeTop,
                                 .right = frame_.rightInset,
                                 .bottom = frame_.safeBottom,
+                                .iconLevel = iconLevel_,
                                 .rows = {}};
     const std::vector<library::ShelfRow>& rows = shelf().rows();
     for (const library::ShelfRow& row : rows) {
@@ -697,7 +706,7 @@ void Showcase::paintRows(Canvas& canvas, float alpha) {
     const float unit = layout_.unit();
     if (shelf().showsLibraryLoading()) {
         const Rect where = about(Point{static_cast<float>(frame_.width) * 0.5f,
-                                       layout_.rowsTop() + ShowcaseLayout::coverWidth * unit},
+                                       layout_.rowsTop() + layout_.coverWidth()},
                                  spinnerSize * unit, spinnerSize * unit);
         drawCoverLoading(canvas, where, alpha, seconds());
         return;

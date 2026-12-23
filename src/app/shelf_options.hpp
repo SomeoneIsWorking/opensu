@@ -51,7 +51,7 @@ class ShelfOptions {
 
     /// Whether the interface style takes the layouts and the pin: iiSU's.
     [[nodiscard]] bool tiled() const;
-    /// Whether it takes the icon size: iiSU's tiles, Wall's covers.
+    /// Whether it takes the icon size: iiSU's tiles, Showcase's and Wall's covers.
     [[nodiscard]] bool sized() const;
     /// Whether it orders Library and the folders by a sort of its own: Split's list.
     [[nodiscard]] bool listed() const;

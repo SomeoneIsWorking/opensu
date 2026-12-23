@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "home_layout.hpp"
+#include "icon_size.hpp"
 
 namespace opensu::ui {
 
@@ -38,12 +39,12 @@ class ShowcaseLayout {
         float top{};
         float right{};
         float bottom{};
+        /// iiSU's icon size level; the default one draws the drawing's covers.
+        int iconLevel{defaultIconLevel};
         std::vector<Row> rows;
     };
 
     /// Lengths in units (`unit`), as drawn at 1280 x 800.
-    static constexpr float coverWidth = 132.0f;
-    static constexpr float restWidth = 112.0f;
     static constexpr float coverGap = 14.0f;
     static constexpr float titleRise = 30.0f;
     /// How much larger the focused cover stands.
@@ -54,6 +55,10 @@ class ShowcaseLayout {
     /// Pixels per unit.
     [[nodiscard]] float unit() const noexcept {
         return unit_;
+    }
+    /// A cover's width on the line with the focus.
+    [[nodiscard]] float coverWidth() const noexcept {
+        return cover_ * unit_;
     }
     /// Where the words and the rows start, and what they keep clear of at the far edge.
     [[nodiscard]] float left() const noexcept {
@@ -110,6 +115,9 @@ class ShowcaseLayout {
     float width_{};
     float height_{};
     float unit_{1.0f};
+    /// A cover's width in units: on the line with the focus, and on one at rest.
+    float cover_{};
+    float rest_{};
     float left_{};
     float right_{};
     float top_{};

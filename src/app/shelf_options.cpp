@@ -46,7 +46,7 @@ bool ShelfOptions::tiled() const {
 }
 
 bool ShelfOptions::sized() const {
-    return tiled() || preferences_.values().interfaceStyle == config::InterfaceStyle::Wall;
+    return !listed();
 }
 
 bool ShelfOptions::listed() const {
