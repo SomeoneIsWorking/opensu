@@ -1,0 +1,28 @@
+{
+  "game": "steam:1472560",
+  "program": "IAmFish.exe",
+  "data": "~/.local/share/Steam/steamapps/common/IAmFish/IAmFish_Data",
+  "saves": "~/.local/share/Steam/steamapps/compatdata/1472560/pfx/drive_c/users/steamuser/AppData/LocalLow/Bossa Studios/IAmFish/**/*.sav",
+  "batch": 60,
+  "steps": [
+    "draws 200 400",
+    "wait 5",
+    "picture title",
+    "key enter",
+    "wait 6",
+    "picture menu",
+    "click 511 473",
+    "wait 6",
+    "picture levels",
+    "click 684 340",
+    "wait 4",
+    "picture level",
+    "key enter",
+    "draws 1500 9999",
+    "wait 10",
+    "settle",
+    "picture before",
+    "measure 40",
+    "picture after"
+  ]
+}

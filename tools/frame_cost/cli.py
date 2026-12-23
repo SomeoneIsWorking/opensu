@@ -3,7 +3,12 @@
   build                        builds the Vulkan layer into build/frame_cost
   hotspots RUN                 what limits the frame in RUN, and its costs by share
   compare --a RUN.. --b RUN..  whether B costs less than A, over two or more runs of each
+  device SPOT --host H         measures at SPOT (`spots/<name>.json`) on an openSU device:
+                               one start, or with --b FILES starts in the order A B B A
   switched RUN                 the same from one run that took turns between A and B
+
+  names RUN --data DIR         names a Unity game's compute shaders into RUN/names.json, from the
+                               game's data folder (`uv run --frozen --group unity`)
 
 RUN is the folder a run's layer wrote `batches.jsonl` into; `names.json` beside it, where there is
 one, gives works their readable names. Exit status 2: the runs cannot answer the question.
@@ -18,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tools.frame_cost import batches, compare, hotspots
+from tools.frame_cost import batches, compare, device, hotspots, unity_names
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE.parents[1] / "build" / "frame_cost"
@@ -54,6 +59,17 @@ def main() -> None:
     two.add_argument("--a", type=Path, nargs="+", required=True)
     two.add_argument("--b", type=Path, nargs="+", required=True)
     two.add_argument("--last", type=int, help="only the last N batches of each run")
+    named = steps.add_parser("names")
+    named.add_argument("run", type=Path)
+    named.add_argument("--data", type=Path, required=True)
+    there = steps.add_parser("device")
+    there.add_argument("spot")
+    there.add_argument("--host", required=True, help="the player's account there, for ssh")
+    there.add_argument("--queue", help="the agents' account there, whose queue is reserved")
+    there.add_argument("--out", type=Path, required=True)
+    there.add_argument("--b", type=Path, help="a folder of the game's files as B has them")
+    there.add_argument("--pairs", type=int, default=2, help="starts of each variant")
+    there.add_argument("--set", action="append", default=[], help="a line for the layer's settings")
     args = parser.parse_args()
 
     def read(folder: Path) -> batches.Run:
@@ -62,6 +78,12 @@ def main() -> None:
     try:
         if args.step == "build":
             build()
+        elif args.step == "device":
+            device.measure(args, BUILD)
+        elif args.step == "names":
+            found = unity_names.names(args.data, args.run / "shaders")
+            (args.run / "names.json").write_text(json.dumps(found, indent=1) + "\n")
+            print(f"{len(found)} shaders named")
         elif args.step == "hotspots":
             print(hotspots.text(read(args.run), names(args.run)))
         elif args.step == "switched":

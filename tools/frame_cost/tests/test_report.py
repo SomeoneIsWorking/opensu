@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from tools.frame_cost import compare, hotspots
+from tools.frame_cost import compare, hotspots, unity_names
 from tools.frame_cost.batches import Batch, Run, Thread
 
 
@@ -101,3 +101,10 @@ def test_costs_are_ranked_and_the_explained_share_is_stated():
     found = hotspots.find(Run("one", [batch()]))
     assert [spot.name for spot in found.spots] == ["trees", "fog"]
     assert found.explained(2) == pytest.approx(1.0)
+
+
+def test_a_unity_shader_is_named_by_its_checksum():
+    checksum = bytes(range(16))
+    raw = (3).to_bytes(4, "little") + b"Fog.." + b"_DensityBuffer\0" + b"DXBC" + checksum + b"code"
+    wanted = {checksum.hex(): "00ff"}
+    assert unity_names.in_asset(raw, wanted) == {"compute 00ff": "Fog (_DensityBuffer) 00ff"}

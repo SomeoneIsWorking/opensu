@@ -13,6 +13,6 @@ endif()
 
 find_package(VulkanHeaders REQUIRED CONFIG)
 
-add_library(frame_cost MODULE layer.cpp recorder.cpp settings.cpp sensors.cpp)
+add_library(frame_cost MODULE layer.cpp picture.cpp recorder.cpp settings.cpp sensors.cpp)
 target_compile_options(frame_cost PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_link_libraries(frame_cost PRIVATE Vulkan::Headers)

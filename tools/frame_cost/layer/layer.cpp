@@ -12,6 +12,7 @@
 #include <vulkan/vk_layer.h>
 #include <vulkan/vulkan.h>
 
+#include "picture.hpp"
 #include "recorder.hpp"
 
 // Every call the layer stands in for.
@@ -41,6 +42,9 @@
     X(CreateImageView)                                                                             \
     X(QueueSubmit)                                                                                 \
     X(QueueSubmit2)                                                                                \
+    X(GetDeviceQueue)                                                                              \
+    X(GetDeviceQueue2)                                                                             \
+    X(CreateSwapchainKHR)                                                                          \
     X(QueuePresentKHR)
 
 namespace frame_cost {
@@ -65,6 +69,7 @@ struct Device {
     Next next;
     Settings settings;
     std::unique_ptr<Recorder> recorder;
+    std::unique_ptr<Pictures> pictures;
 
     std::shared_mutex mutex;
     std::unordered_map<VkImageView, VkFormat> views;
@@ -450,7 +455,33 @@ VkResult VKAPI_CALL QueueSubmit2(VkQueue queue, std::uint32_t count, const VkSub
 VkResult VKAPI_CALL QueuePresentKHR(VkQueue queue, const VkPresentInfoKHR* info) {
     Device& device = deviceOf(queue);
     device.recorder->presented();
+    device.pictures->beforePresent(queue, *info);
     return device.next.QueuePresentKHR(queue, info);
+}
+
+void VKAPI_CALL GetDeviceQueue(VkDevice handle, std::uint32_t family, std::uint32_t index,
+                               VkQueue* got) {
+    Device& device = deviceOf(handle);
+    device.next.GetDeviceQueue(handle, family, index, got);
+    device.pictures->queue(*got, family);
+}
+
+void VKAPI_CALL GetDeviceQueue2(VkDevice handle, const VkDeviceQueueInfo2* info, VkQueue* got) {
+    Device& device = deviceOf(handle);
+    device.next.GetDeviceQueue2(handle, info, got);
+    device.pictures->queue(*got, info->queueFamilyIndex);
+}
+
+VkResult VKAPI_CALL CreateSwapchainKHR(VkDevice handle, const VkSwapchainCreateInfoKHR* info,
+                                       const VkAllocationCallbacks* allocator,
+                                       VkSwapchainKHR* made) {
+    Device& device = deviceOf(handle);
+    const VkSwapchainCreateInfoKHR asked = Pictures::readable(*info);
+    const VkResult result = device.next.CreateSwapchainKHR(handle, &asked, allocator, made);
+    if (result == VK_SUCCESS) {
+        device.pictures->swapchain(*made, asked);
+    }
+    return result;
 }
 // NOLINTEND(bugprone-easily-swappable-parameters)
 
@@ -584,6 +615,11 @@ VkResult VKAPI_CALL CreateDevice(VkPhysicalDevice physical, const VkDeviceCreate
         device->recorder = std::make_unique<Recorder>(
             device->settings, calls, *made, properties.properties.limits.timestampPeriod,
             Sensors{pci.pciDomain, pci.pciBus, pci.pciDevice, pci.pciFunction});
+        VkPhysicalDeviceMemoryProperties memory{};
+        instanceCall<PFN_vkGetPhysicalDeviceMemoryProperties>(
+            instanceProcAddr, "vkGetPhysicalDeviceMemoryProperties")(physical, &memory);
+        device->pictures =
+            std::make_unique<Pictures>(device->settings.folder, *made, deviceProcAddr, memory);
     }
     const std::unique_lock lock{layer.mutex};
     layer.devices[tableOf(*made)] = std::move(device);

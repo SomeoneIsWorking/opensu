@@ -67,4 +67,7 @@ told apart from chance". It never gives one frame rate as proof.
 
 - 2026-12-23: steps 1 to 3 are done for the graphics side and for finding the limiting thread
   (`tools/frame_cost`, `docs/design/frame-cost.md` with the proof on a test game).
-- Open: functions on the processor's side, the Unity names, pictures of A and B, steps 4 to 7.
+- 2026-12-24: step 4 is written and has run on the Ally as far as I Am Fish's menus, cleaning up after itself each time
+  (`tools/frame_cost/device.py`); the layer saves the game's own picture; Unity's shaders get their names; functions on
+  the processor's side come from `perf_run.py --functions` in re-harness.
+- Open: pictures of A and B from one moment, steps 5 to 7.

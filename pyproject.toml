@@ -15,6 +15,9 @@ framegen = ["numpy>=2", "pillow>=11", "flip-evaluator>=1.6"]
 # tools.package.android.art: draws the Android TV banner and Google Play's listing art.
 art = ["fonttools>=4.60", "pillow>=11", "resvg-py>=0.2"]
 
+# tools.frame_cost names: reads a Unity game's shader names.
+unity = ["unitypy>=1.20"]
+
 [tool.uv]
 package = false
 
