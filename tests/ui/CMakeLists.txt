@@ -78,6 +78,11 @@ target_link_libraries(split_test PRIVATE opensu::ui)
 opensu_warnings(split_test)
 add_test(NAME split COMMAND split_test)
 
+add_executable(logo_light_test logo_light_test.cpp)
+target_link_libraries(logo_light_test PRIVATE opensu::ui)
+opensu_warnings(logo_light_test)
+add_test(NAME logo_light COMMAND logo_light_test)
+
 add_executable(cover_formats_test cover_formats_test.cpp)
 target_link_libraries(cover_formats_test PRIVATE gpu2d::image)
 opensu_warnings(cover_formats_test)

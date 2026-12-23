@@ -1,7 +1,7 @@
 ---
 id: 426
 title: A dark logo is hard to read on Showcase
-status: investigating
+status: resolved
 symptom: Sky Force Reloaded's dark blue logo nearly disappears in the shade at the left of Showcase
 state_items: [S070]
 tags: [showcase, artwork]
@@ -16,9 +16,13 @@ Seen 2026-12-22 in a frame from the Ally's library.
 Cause: `src/ui/showcase.cpp` draws the game's logo as it is over the wide art and its shade. Logos are made for a
 light or a dark place, and nothing compares the two.
 
-Not small, so not done with 408: the contrast to measure is against the wide art's part behind the logo under
-the shade. The art and the logo are decoded apart (`SceneArt::sceneOf`), and gpu2d's `ImageLoader` keeps no
-pixels, only a swatch, after the upload.
+The art need not be measured: white words stand on its shade in every theme, so the ground is always dark and only
+the logo decides.
 
-Fix to build: `ImageLoader` keeps the light of an asked-for part of a picture with its swatch; when too few of
-the logo's pixels reach 3:1 against the art's part under the shade, the logo is drawn lighter, keeping its hue.
+Fix: `litForDark` (`src/ui/logo_light.cpp`) reads each logo as it is decoded. When under a tenth of its solid pixels
+reach 2:1 against a dark grey, its colours are brightened, with a little white where that is not enough (dark
+violet), and a black logo turns near white. Of the 350 logos kept on the desktop this changes 15, among them both Sky
+Force games, Half-Life 2, Mafia and Syberia; a red one that reads well (Postal 2) stays as it is.
+
+Shown 2026-12-23 with the store's own logo and art of Sky Force Reloaded: the navy logo is a bright blue that reads
+against the shade.

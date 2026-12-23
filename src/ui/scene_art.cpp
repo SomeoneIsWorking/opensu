@@ -11,6 +11,7 @@
 #include "gpu2d/image/decode.hpp"
 #include "gpu2d/image/resize.hpp"
 
+#include "logo_light.hpp"
 #include "platform.hpp"
 #include "round_shape.hpp"
 
@@ -231,7 +232,7 @@ SceneArt::Scene SceneArt::sceneOf(const Tile& tile, bool wide) const {
     }
     scene.logo = load(images_, paths.logo, "scene logo", places_.logo,
                       [place = places_.logo](const Bitmap& picture) {
-                          return within(trimmed(picture), place.width, place.height);
+                          return litForDark(within(trimmed(picture), place.width, place.height));
                       });
     if (paths.cover.empty() && !scene.wide && tile.platform != nullptr) {
         scene.wash = {unpack(tile.platform->strokeFrom), unpack(tile.platform->strokeTo)};
