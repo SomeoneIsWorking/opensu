@@ -49,8 +49,8 @@ std::string claimText(const giveaways::Offer& offer) {
 
 GiveawaysScreen::GiveawaysScreen(GiveawaysController& controller, const ui::Chrome& chrome,
                                  ui::ScreenImages& images)
-    : Screen{"giveaways", std::string{library::giveawaysName}}, controller_{controller},
-      chrome_{chrome}, images_{images} {
+    : Screen{"giveaways", std::string{library::Place{library::PlaceKind::Giveaways}.name()}},
+      controller_{controller}, chrome_{chrome}, images_{images} {
 }
 
 std::optional<std::uint64_t> GiveawaysScreen::revision() const {
@@ -67,7 +67,8 @@ std::optional<std::uint64_t> GiveawaysScreen::revision() const {
 std::unique_ptr<tk::Widget> GiveawaysScreen::build(const tk::Theme& theme) {
     ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);
     tk::Row& heading = frame.body->add<tk::Row>();
-    heading.add<tk::Label>(std::string{library::giveawaysName}, tk::TextRole::Title);
+    heading.add<tk::Label>(std::string{library::Place{library::PlaceKind::Giveaways}.name()},
+                           tk::TextRole::Title);
     heading.add<tk::Spacer>();
     heading.add<tk::Label>(controller_.status(), tk::TextRole::Caption)
         .colour(theme.colours.inkMuted);

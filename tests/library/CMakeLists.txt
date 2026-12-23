@@ -313,3 +313,8 @@ add_executable(fumarole_workshop_test fumarole_workshop_test.cpp)
 target_link_libraries(fumarole_workshop_test PRIVATE opensu::library)
 opensu_warnings(fumarole_workshop_test)
 add_test(NAME fumarole_workshop COMMAND fumarole_workshop_test)
+
+add_executable(fumarole_friends_test fumarole_friends_test.cpp)
+target_link_libraries(fumarole_friends_test PRIVATE opensu::library)
+opensu_warnings(fumarole_friends_test)
+add_test(NAME fumarole_friends COMMAND fumarole_friends_test)

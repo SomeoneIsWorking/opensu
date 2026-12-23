@@ -16,9 +16,9 @@
 #include <vector>
 
 #include "downloads_board.hpp"
+#include "fumarole_session.hpp"
 #include "library/fumarole_workshop.hpp"
 #include "observe/observable.hpp"
-#include "workshop_session.hpp"
 
 namespace opensu::app {
 
@@ -84,9 +84,9 @@ class WorkshopService {
 
     std::string program_;
     std::function<std::string(std::uint32_t)> titleOf_;
-    std::unique_ptr<WorkshopSession> session_;
+    std::unique_ptr<FumaroleSession> session_;
     /// Sessions asked to end, kept until they have.
-    std::vector<std::unique_ptr<WorkshopSession>> leaving_;
+    std::vector<std::unique_ptr<FumaroleSession>> leaving_;
     std::deque<Answered> waiting_;
     observe::Observable<Jobs> jobs_;
     bool kept_{false};

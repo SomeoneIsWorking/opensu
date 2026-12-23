@@ -562,13 +562,28 @@ std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
             return launcher != nullptr && launcher->source != Source::Own &&
                    launcher->source != Source::Remote;
         })) {
-        shelf.emplace_back(Giveaways{});
+        shelf.emplace_back(Place{PlaceKind::Giveaways});
+    }
+    if (std::ranges::any_of(sources, &SourceStatus::friends)) {
+        shelf.emplace_back(Place{PlaceKind::Friends});
     }
     for (Console& console : consoles(games)) {
         shelf.emplace_back(std::move(console));
     }
     shelf.insert(shelf.end(), adds.begin(), adds.end());
     return shelf;
+}
+
+std::string_view Place::name() const noexcept {
+    return kind == PlaceKind::Friends ? "Friends" : "Giveaways";
+}
+
+std::string_view Place::key() const noexcept {
+    return kind == PlaceKind::Friends ? "friends" : "giveaways";
+}
+
+std::string_view Place::caption() const noexcept {
+    return kind == PlaceKind::Friends ? "On Steam" : "Free to keep";
 }
 
 std::vector<ShelfItem> consoleShelf(const std::vector<Game>& games, const Console& console) {

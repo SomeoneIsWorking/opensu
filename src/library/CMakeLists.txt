@@ -4,7 +4,7 @@ add_library(opensu_library STATIC
     catalog.cpp
     catalog_loader.cpp
     steam.cpp
-    fumarole_installs.cpp fumarole_workshop.cpp
+    fumarole_installs.cpp fumarole_workshop.cpp fumarole_lines.cpp fumarole_friends.cpp
     lossless_scaling.cpp
     epic.cpp epic_achievements.cpp
     install_log.cpp

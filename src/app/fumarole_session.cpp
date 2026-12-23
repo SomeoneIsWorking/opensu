@@ -1,4 +1,4 @@
-#include "workshop_session.hpp"
+#include "fumarole_session.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -18,37 +18,37 @@ constexpr std::chrono::milliseconds leavesWithin{3000};
 
 } // namespace
 
-WorkshopSession::WorkshopSession(std::string program, std::vector<std::string> args)
+FumaroleSession::FumaroleSession(std::string program, std::vector<std::string> args)
     : worker_{[this, program = std::move(program),
                args = std::move(args)](const std::stop_token& stop) {
           run(stop, program, args);
       }} {
 }
 
-WorkshopSession::~WorkshopSession() {
+FumaroleSession::~FumaroleSession() {
     worker_.request_stop();
 }
 
-void WorkshopSession::say(std::string line) {
+void FumaroleSession::say(std::string line) {
     const std::lock_guard lock{mutex_};
     said_.push_back(std::move(line));
 }
 
-std::vector<std::string> WorkshopSession::heard() {
+std::vector<std::string> FumaroleSession::heard() {
     const std::lock_guard lock{mutex_};
     return std::exchange(heard_, {});
 }
 
-void WorkshopSession::leave() {
+void FumaroleSession::leave() {
     worker_.request_stop();
 }
 
-std::optional<int> WorkshopSession::ended() const {
+std::optional<int> FumaroleSession::ended() const {
     const std::lock_guard lock{mutex_};
     return heard_.empty() ? status_ : std::nullopt;
 }
 
-void WorkshopSession::run(const std::stop_token& stop, const std::string& program,
+void FumaroleSession::run(const std::stop_token& stop, const std::string& program,
                           const std::vector<std::string>& args) {
     std::optional<int> status;
     if (const std::unique_ptr<launch::Conversation> session =

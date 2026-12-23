@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "library/fumarole_installs.hpp"
+#include "library/fumarole_lines.hpp"
 #include "lucent/log.h"
 
 namespace opensu::app {
@@ -24,10 +25,10 @@ WorkshopService::WorkshopService(std::string program,
 
 void WorkshopService::ask(const std::vector<std::string>& words, Answered answered) {
     if (!session_) {
-        session_ = std::make_unique<WorkshopSession>(
+        session_ = std::make_unique<FumaroleSession>(
             program_, std::vector<std::string>{"workshop", "session"});
     }
-    session_->say(workshop::commandLine(words));
+    session_->say(library::fumarole::commandLine(words));
     waiting_.push_back(std::move(answered));
 }
 
@@ -48,7 +49,7 @@ void WorkshopService::sync(std::uint32_t app) {
 
 void WorkshopService::stop() {
     if (session_) {
-        session_->say(workshop::commandLine({"stop"}));
+        session_->say(library::fumarole::commandLine({"stop"}));
     }
     Jobs jobs = jobs_.get();
     for (auto& [app, job] : jobs) {
@@ -150,7 +151,7 @@ bool WorkshopService::busy() const {
 }
 
 void WorkshopService::service() {
-    std::erase_if(leaving_, [](const std::unique_ptr<WorkshopSession>& session) {
+    std::erase_if(leaving_, [](const std::unique_ptr<FumaroleSession>& session) {
         static_cast<void>(session->heard());
         return session->ended().has_value();
     });

@@ -157,7 +157,7 @@ Kind kindOf(const ShelfItem& item) {
     if (std::holds_alternative<FolderTile>(item)) {
         return Kind::Folders;
     }
-    if (std::holds_alternative<Launcher>(item) || std::holds_alternative<Giveaways>(item)) {
+    if (std::holds_alternative<Launcher>(item) || std::holds_alternative<Place>(item)) {
         return Kind::Stores;
     }
     if (std::holds_alternative<Console>(item)) {

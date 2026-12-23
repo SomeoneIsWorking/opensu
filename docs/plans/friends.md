@@ -49,7 +49,7 @@ friend's game; then chat.
   and the conversation.
 - **Join** shows only when Steam gives a way in and the game is installed. A game not installed says so and offers its
   page when it is in the library.
-- **Shown to friends as**: Online, Away or Invisible. The first is Invisible: opening a screen tells nobody anything
+- **Friends see you as**: Online, Away or Invisible. The first is Invisible: opening a screen tells nobody anything
   until the player chooses to. Steam sends friends' states and messages to an invisible account too.
 - Empty, loading, no connection, no sign-in and refused sign-ins each say so in a sentence, as on the Workshop page.
 
@@ -117,3 +117,18 @@ Proof runs use a stand-in fumarole with made-up friends, so no friend's name or 
 on the account reports counts only.
 
 Epic friends are not part of this design.
+
+## Built (2026-12-23)
+
+fumarole 5881d45 (`docs/friends.md` there) and openSU: the place, the list, a friend's page, Join, messages.
+
+- The place is `library::Place`, one tile kind for Giveaways and Friends, instead of a type for each.
+- Messages stand newest first, so the last one is read without scrolling.
+- The real session, one sign-in on this account: 13 friends listed after 1.4 s, 12 with a picture, two turning online
+  in a game by themselves.
+- With a stand-in and made-up friends, in a hidden run: the groups, a friend coming online into a game, a message's
+  notice and badge, a friend's page, a message written and sent, Join starting fumarole with the friend's words after
+  `--`, a failed request, refused sign-ins; at 1280x800 and, for the list and a friend's page, 800x1280.
+
+Not shown yet: a real message sent or received, a real Join, and how the account looks from another Steam client while
+openSU shows it as Invisible. A game that already runs does not hear a Join.

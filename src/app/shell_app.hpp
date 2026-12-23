@@ -55,6 +55,8 @@
 #include "fileio/frame_record.hpp"
 #include "focus_follow.hpp"
 #include "frame_timing.hpp"
+#include "friends_controller.hpp"
+#include "friends_service.hpp"
 #include "fumarole_sign_in.hpp"
 #include "game_backdrop.hpp"
 #include "game_launch.hpp"
@@ -2251,6 +2253,8 @@ class ShellApp final {
         IntegrationWizard::Hooks{
             .add =
                 [this](const settings::IntegrationChoices& choices) {
+                    // The friends listed may be another account's.
+                    friendsService_.drop();
                     // Unchanged choices mean a store in force just signed in, which is asked anew.
                     if (!integrations_.choose(choices)) {
                         catalogLoader_.refreshAnew();
@@ -2981,7 +2985,7 @@ class ShellApp final {
             const library::Game* game = storeGame(library::Source::Steam, std::to_string(app));
             return game != nullptr ? game->title : "Steam app " + std::to_string(app);
         }};
-    artwork::WebPictures workshopPictures_{environment_.cacheDir / "artwork" / "workshop"};
+    artwork::WebPictures webPictures_{environment_.cacheDir / "artwork" / "web"};
     WorkshopController workshop_{
         WorkshopController::Parts{.navigator = shell_.screens().navigator(),
                                   .chrome = shell_.screens().chrome(),
@@ -2989,11 +2993,55 @@ class ShellApp final {
                                   .keyboard = keyboardPad_,
                                   .sounds = sounds_,
                                   .service = workshopService_,
-                                  .pictures = workshopPictures_,
+                                  .pictures = webPictures_,
                                   .dataDir = environment_.fumaroleDataDir,
                                   .say = [this](const std::string& text, bool isError) {
                                       shell_.setToast(text, isError);
                                   }}};
+    /// The player's Steam friends through fumarole, and the screens of them.
+    FriendsService friendsService_{
+        library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
+            .program.string(),
+        [this](const FriendsService::Friend& from, const std::string& text) {
+            if (!friends_.shows(from.id)) {
+                shell_.setToast(from.name + ": " + text, false);
+            }
+        }};
+    FriendsController friends_{FriendsController::Parts{
+        .navigator = shell_.screens().navigator(),
+        .chrome = shell_.screens().chrome(),
+        .images = shell_.screens().images(),
+        .keyboard = keyboardPad_,
+        .sounds = sounds_,
+        .service = friendsService_,
+        .pictures = webPictures_,
+        .showing =
+            [this] {
+                return preferences_.values().friendsShownAs;
+            },
+        .keepShowing =
+            [this](const std::string& key) {
+                preferences_.values().friendsShownAs = key;
+                preferences_.save();
+            },
+        .game =
+            [this](std::uint32_t app) {
+                return storeGame(library::Source::Steam, std::to_string(app));
+            },
+        .openGame =
+            [this](std::uint32_t app) {
+                openGameOf(library::Source::Steam, std::to_string(app));
+            },
+        .join =
+            [this](const library::Game& game, const std::vector<std::string>& join) {
+                if (launches_.runs(game)) {
+                    shell_.setToast(game.title + " is running already. Close it, then join.",
+                                    false);
+                    return;
+                }
+                static_cast<void>(launch(
+                    game, LaunchRequest{.profile = profiles_.book().active().id, .join = join}));
+            }}};
     WorkshopLaunch workshopLaunch_{
         workshopService_, environment_.fumaroleDataDir,
         WorkshopLaunch::Hooks{.play =

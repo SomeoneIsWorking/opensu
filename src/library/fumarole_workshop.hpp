@@ -132,9 +132,6 @@ struct Search {
 };
 [[nodiscard]] std::vector<std::string> wordsOf(const Search& search);
 
-/// `words` as the line `fumarole workshop session` takes.
-[[nodiscard]] std::string commandLine(const std::vector<std::string>& words);
-
 /// Whether fumarole has recorded Workshop items of `app` in its data directory.
 [[nodiscard]] bool hasRecord(const std::filesystem::path& dataDir, std::uint32_t app);
 

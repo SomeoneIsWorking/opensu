@@ -301,6 +301,9 @@ struct ControlCommand {
         CloseGame,
         /// `argument` is a running game's id: put it in front as Now playing's Resume does.
         FrontGame,
+        /// Open the Friends screen as its tile does; with an `argument`, that friend's page over
+        /// it.
+        OpenFriends,
         /// `argument` is a game id: open its details page.
         OpenDetails,
         /// `argument` is a game id: open its details page, then its Game settings.

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "library/fumarole_lines.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -79,7 +80,7 @@ void roundsAreRead() {
 void commandsAreWritten() {
     const workshop::Search search{
         .app = 294100, .text = "a \"b\"", .tag = "Mod", .sort = workshop::Sort::Match, .page = 3};
-    expect(workshop::commandLine(workshop::wordsOf(search)) ==
+    expect(opensu::library::fumarole::commandLine(workshop::wordsOf(search)) ==
                R"(["search","294100","--count","30","--page","3","--sort","text","--text",)"
                R"("a \"b\"","--tag","Mod"])",
            "a search as the session takes it");

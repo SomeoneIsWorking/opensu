@@ -27,6 +27,16 @@ void settingsReplacesTheSectionTrail() {
            "without the screen the section's trail is back");
 }
 
+void friendsIsUnderLibrary() {
+    app::TrailState state;
+    state.friends = true;
+    state.friendName = "Ada";
+    const ui::Trail trail = app::trailOf(state);
+    expect(trail.size() == 3 && trail[0].label == "Library" && trail[1].label == "Friends" &&
+               trail[2].label == "Ada",
+           "Library > Friends > the friend");
+}
+
 void devicesReplacesTheSectionTrail() {
     app::TrailState state;
     state.tab = {library::Section::Library};
@@ -88,6 +98,7 @@ void achievementsAreALevelOverTheirGame() {
 
 int main() try {
     achievementsAreALevelOverTheirGame();
+    friendsIsUnderLibrary();
     devicesReplacesTheSectionTrail();
     downloadsReplacesEveryTrail();
     settingsReplacesTheSectionTrail();

@@ -25,8 +25,8 @@ std::optional<library::Folder> HomeStyle::focusedFolder() const {
     return item == nullptr ? std::nullopt : library::folderOf(*item);
 }
 
-bool HomeStyle::focusedGiveaways() const {
-    return std::get_if<library::Giveaways>(focusedItem()) != nullptr;
+const library::Place* HomeStyle::focusedPlace() const {
+    return std::get_if<library::Place>(focusedItem());
 }
 
 const library::AddTile* HomeStyle::focusedAdd() const {

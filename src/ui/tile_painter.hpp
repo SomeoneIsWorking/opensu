@@ -46,6 +46,7 @@ enum class TileKind : std::uint8_t {
     Launcher,
     /// The stores' free-to-keep offers.
     Giveaways,
+    Friends,
     /// Adds to the library: a game of the player's own, a ROM folder, an integration.
     Add,
     /// One of the player's folders, drawn with its icon.

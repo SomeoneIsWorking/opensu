@@ -39,6 +39,7 @@ constexpr const char* versionsKey = "versions";
 constexpr const char* homeModeKey = "homeMode";
 constexpr const char* facePositionsKey = "facePositions";
 constexpr const char* uiSoundsKey = "uiSounds";
+constexpr const char* friendsShownAsKey = "friendsShownAs";
 constexpr const char* romFoldersKey = "romFolders";
 constexpr const char* findRomFoldersKey = "findRomFolders";
 constexpr const char* gameFoldersKey = "gameFolders";
@@ -664,6 +665,7 @@ Settings readDocument(const json& document, const std::string& file) {
     read.boolean(heroPagesKey, settings.heroPages, "a game's page shows its cover");
     read.boolean(facePositionsKey, settings.facePositions, "prompts show the letters");
     read.boolean(uiSoundsKey, settings.uiSounds, "the sounds play");
+    read.text(friendsShownAsKey, settings.friendsShownAs, "invisible to friends");
     read.boolean(embeddedRunnerKey, settings.embeddedRunner, "games keep their own window");
     read.paths(romFoldersKey, settings.romFolders, "using the discovered ROM folders");
     read.boolean(findRomFoldersKey, settings.findRomFolders, "ROM folders are looked for");
@@ -898,6 +900,7 @@ json documentOf(const Settings& settings) {
                   {facePositionsKey, settings.facePositions},
                   {heroPagesKey, settings.heroPages},
                   {uiSoundsKey, settings.uiSounds},
+                  {friendsShownAsKey, settings.friendsShownAs},
                   {romFoldersKey, listOf(settings.romFolders)},
                   {findRomFoldersKey, settings.findRomFolders},
                   {gameFoldersKey, listOf(settings.gameFolders)},

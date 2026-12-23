@@ -283,6 +283,18 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return done({{"front", argument}});
     }
+    case Kind::OpenFriends:
+        if (!friends_.isOpen()) {
+            closePages();
+            friends_.open();
+        }
+        if (!argument.empty()) {
+            if (friendsService_.state().get().find(argument) == nullptr) {
+                return refused(404, "no friend " + argument);
+            }
+            friends_.openFriend(argument);
+        }
+        return done({{"friends", friendsService_.state().get().friends.size()}});
     case Kind::OpenDetails:
     case Kind::OpenGameSettings: {
         if (std::optional<ControlAnswer> refusal = openDetailsOf(argument)) {

@@ -374,6 +374,8 @@ struct SourceStatus {
     std::string detail;
     /// A ready store whose sign-in has to be made again (`Notice::signInAgain`).
     bool signInAgain{false};
+    /// A ready store that lists the player's friends (`Provider::hasFriends`).
+    bool friends{false};
 };
 
 /// Whether `source` listed its games in the last read: there and signed in.
@@ -407,6 +409,10 @@ class Provider {
     /// What the player is to know about the last listing though its games stand; nothing mostly.
     [[nodiscard]] virtual std::optional<Notice> notice() const {
         return std::nullopt;
+    }
+    /// Whether openSU can show the player's friends of this store.
+    [[nodiscard]] virtual bool hasFriends() const {
+        return false;
     }
     /// The next listing asks the store anew for what this one keeps from an earlier listing.
     virtual void askAnew() {

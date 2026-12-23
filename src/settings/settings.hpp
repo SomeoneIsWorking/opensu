@@ -143,6 +143,10 @@ struct Settings {
     /// Whether prompts draw A, B, X and Y by where they sit on the pad instead of their letters.
     bool facePositions{false};
 
+    /// How the player is shown to Steam friends while openSU asks Steam for them
+    /// (`library::fumarole::friends::showings`); empty for its first, invisible.
+    std::string friendsShownAs;
+
     /// Whether the UI sounds play.
     bool uiSounds{true};
 

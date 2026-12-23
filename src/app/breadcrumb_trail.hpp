@@ -49,6 +49,9 @@ struct TrailState {
     /// The Giveaways screen is open, and the title of the offer whose details are open over it
     /// (empty for none).
     bool giveaways{false};
+    /// The Friends screen is open, and the friend whose page is open over it (empty for none).
+    bool friends{false};
+    std::string friendName;
     std::string offer;
 };
 

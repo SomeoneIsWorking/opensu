@@ -11,8 +11,8 @@ TileKind kindOf(const library::ShelfItem& item) noexcept {
     if (std::holds_alternative<library::Launcher>(item)) {
         return TileKind::Launcher;
     }
-    if (std::holds_alternative<library::Giveaways>(item)) {
-        return TileKind::Giveaways;
+    if (const auto* place = std::get_if<library::Place>(&item)) {
+        return place->kind == library::PlaceKind::Friends ? TileKind::Friends : TileKind::Giveaways;
     }
     if (std::holds_alternative<library::AddTile>(item)) {
         return TileKind::Add;

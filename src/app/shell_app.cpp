@@ -530,9 +530,13 @@ void ShellApp::openFocusedTile() {
     home.pressFocused();
     if (const std::optional<library::Folder> folder = home.focusedFolder()) {
         openFolder(*folder);
-    } else if (home.focusedGiveaways()) {
+    } else if (const library::Place* place = home.focusedPlace()) {
         sounds_.play(audio::Effect::EnterConsolesApps);
-        giveaways_.open();
+        if (place->kind == library::PlaceKind::Friends) {
+            friends_.open();
+        } else {
+            giveaways_.open();
+        }
     } else if (const library::AddTile* add = home.focusedAdd()) {
         libraryAdditions_.press(add->id);
     } else {
@@ -1655,6 +1659,8 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
             library::addLaunchOptions(*options, started);
         }
     }
+    library::addLaunchOptions(library::LaunchOptions{.environment = {}, .arguments = request.join},
+                              started);
     std::string control = retro_.begin();
     const PreparedRetro prepared = prepareRetroLaunch(
         started, gameSettings_.layers(), emulatorSettings_.catalog(), retro_.settingsFile(),
@@ -2067,6 +2073,7 @@ void ShellApp::closePages() {
     details_.close();
     settingsScreen_.close();
     giveaways_.close();
+    friends_.close();
     devicesScreen_.close();
     downloadsScreen_.close();
     nowPlaying_.close();
@@ -2414,6 +2421,8 @@ ui::Trail ShellApp::currentTrail() const {
     state.settings = settingsScreen_.category();
     state.giveaways = giveaways_.isOpen();
     state.offer = giveaways_.openOffer();
+    state.friends = friends_.isOpen();
+    state.friendName = friends_.openName();
     state.devices = devicesScreen_.tab();
     state.installGames = installGames_.isOpen();
     state.downloads = downloadsScreen_.isOpen();
@@ -2473,7 +2482,7 @@ ui::HintContext ShellApp::hints() const {
     return ui::HintContext{
         .back = browser_.canBack(),
         .clearSearch = search_.searching(),
-        .select = game || folder || home.focusedGiveaways() || home.focusedAdd() != nullptr,
+        .select = game || folder || home.focusedPlace() != nullptr || home.focusedAdd() != nullptr,
         .details = game,
         .menu = game || folder,
         .search = !shell_.gameInView(),
@@ -2542,8 +2551,8 @@ void ShellApp::publishSnapshot() {
         next.focusedId = std::holds_alternative<library::Console>(*folder)
                              ? "console:" + library::key(*folder)
                              : library::key(*folder);
-    } else if (home.focusedGiveaways()) {
-        next.focusedId = "giveaways";
+    } else if (const library::Place* place = home.focusedPlace()) {
+        next.focusedId = std::string{place->key()};
     } else if (const library::AddTile* add = home.focusedAdd()) {
         next.focusedId = add->id;
     }
@@ -3147,6 +3156,7 @@ void ShellApp::serviceRequests() {
     }
     playWait_.service();
     workshopService_.service();
+    friendsService_.service(FriendsService::Clock::now());
     workshopLaunch_.service();
     achievementWatch_.service(
         launches_.running() ? achievementsOf(launches_.front(), StoreAchievements::whilePlayed)
@@ -3401,6 +3411,7 @@ int ShellApp::run() {
         giveaways_.service();
         achievements_.service();
         workshop_.service();
+        friends_.service();
         ownGames_.service();
         gameMatch_.service();
         saveCopy_.service();

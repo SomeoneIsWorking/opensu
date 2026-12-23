@@ -103,6 +103,8 @@ class Provider final : public library::Provider {
     [[nodiscard]] std::optional<std::chrono::seconds> listAgainIn() const override;
     /// That Steam refuses the sign-in, or that fumarole is too old, while it is so.
     [[nodiscard]] std::optional<Notice> notice() const override;
+    /// With Steam added through fumarole, whose session lists them.
+    [[nodiscard]] bool hasFriends() const override;
     /// The next listing asks fumarole again for the owned games and for the updates.
     void askAnew() override;
 

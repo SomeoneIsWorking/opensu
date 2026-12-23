@@ -229,7 +229,11 @@ std::vector<ShelfItem> searchShelf(const LibraryView& view, const PlayerFolders&
     for (ShelfItem& item : libraryShelf(view.games, view.sources, view.adds, PlayerFolders{})) {
         const std::optional<Folder> folder = folderOf(item);
         const auto* add = std::get_if<AddTile>(&item);
-        const std::string tile = add != nullptr ? add->name : std::string{giveawaysName};
+        const auto* place = std::get_if<Place>(&item);
+        std::string tile = add != nullptr ? add->name : std::string{};
+        if (place != nullptr) {
+            tile = place->name();
+        }
         consider(item, folder ? name(*folder) : tile, true);
     }
     for (ShelfItem& item : everyGameShelf(view.games)) {

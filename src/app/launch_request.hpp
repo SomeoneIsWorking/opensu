@@ -39,6 +39,8 @@ struct LaunchRequest {
     LaunchAudience audience{LaunchAudience::Player};
     /// The screen of the remote guest it is started for, which the game sees as its own.
     std::optional<settings::ScreenSize> screen{};
+    /// The words the game is started with to join a friend's, from Steam; empty for a plain start.
+    std::vector<std::string> join{};
     /// For a game another openSU plays now.
     RemoteSeat seat{RemoteSeat::Choose};
 };

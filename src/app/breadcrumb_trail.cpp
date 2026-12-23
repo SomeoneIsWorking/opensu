@@ -48,10 +48,21 @@ ui::Trail trailOf(const TrailState& state) {
         }
         return trail;
     }
+    if (state.friends) {
+        trail.push_back(ui::Crumb{std::string{library::label(library::Section::Library)},
+                                  ui::CrumbKind::Section, library::Tab{library::Section::Library}});
+        trail.push_back(ui::Crumb{std::string{library::Place{library::PlaceKind::Friends}.name()},
+                                  ui::CrumbKind::Page});
+        if (!state.friendName.empty()) {
+            trail.push_back(ui::Crumb{state.friendName, ui::CrumbKind::Page});
+        }
+        return trail;
+    }
     if (state.giveaways) {
         trail.push_back(ui::Crumb{std::string{library::label(library::Section::Library)},
                                   ui::CrumbKind::Section, library::Tab{library::Section::Library}});
-        trail.push_back(ui::Crumb{std::string{library::giveawaysName}, ui::CrumbKind::Page});
+        trail.push_back(ui::Crumb{std::string{library::Place{library::PlaceKind::Giveaways}.name()},
+                                  ui::CrumbKind::Page});
         if (!state.offer.empty()) {
             trail.push_back(ui::Crumb{state.offer, ui::CrumbKind::Page});
         }

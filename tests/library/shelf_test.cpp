@@ -29,9 +29,10 @@ using opensu::library::Catalog;
 using opensu::library::Console;
 using opensu::library::Game;
 using opensu::library::GameSlot;
-using opensu::library::Giveaways;
 using opensu::library::HomeChoices;
 using opensu::library::Launcher;
+using opensu::library::Place;
+using opensu::library::PlaceKind;
 using opensu::library::PlayerFolders;
 using opensu::library::Section;
 using opensu::library::ShelfBrowser;
@@ -226,7 +227,7 @@ void testHomeChoices() {
            "a title's other copy is on Home with the title");
     expect(opensu::library::onHome(games, games.at(4), choices) == false &&
                opensu::library::onHome(games, games.at(5), choices) == false &&
-               opensu::library::onHome(games, Giveaways{}, choices) == std::nullopt,
+               opensu::library::onHome(games, Place{}, choices) == std::nullopt,
            "a removed game, a ROM not added; Giveaways cannot be put on Home");
     opensu::library::setOnHome(games, games.at(4), true, choices);
     expect(choices.entries().size() == 3,
@@ -296,7 +297,7 @@ void testLibraryShelf() {
     expect(*launcherAt(shelf, 1) == Launcher{Source::Steam, 3, true}, "Steam counts its games");
     expect(*launcherAt(shelf, 2) == Launcher{Source::Epic, 2, true}, "Epic follows Steam");
     expect(*launcherAt(shelf, 3) == Launcher{Source::Gog, 2, true}, "GOG follows Epic");
-    expect(std::holds_alternative<Giveaways>(shelf.at(4)), "Giveaways follows the stores");
+    expect(std::holds_alternative<Place>(shelf.at(4)), "Giveaways follows the stores");
     expect(*consoleAt(shelf, 5) == Console{"gc", "GameCube", 1}, "GameCube first, in system order");
     expect(*consoleAt(shelf, 6) == Console{"ps2", "PlayStation 2", 2}, "PS2 counts both ROMs");
     expect(std::holds_alternative<AddTile>(shelf.at(7)), "Add is last");
@@ -347,6 +348,15 @@ void testLibraryLaunchers() {
     expect(ownOnly.size() == 3 && *launcherAt(ownOnly, 1) == Launcher{Source::Own, 1, true} &&
                std::holds_alternative<AddTile>(ownOnly.at(2)),
            "the player's own games are a launcher without Giveaways");
+}
+
+void testFriends() {
+    const std::vector<ShelfItem> shelf = opensu::library::libraryShelf(
+        {}, {{.source = Source::Steam, .friends = true}, {.source = Source::Epic}}, {},
+        PlayerFolders{});
+    expect(shelf.size() == 5 && std::get<Place>(shelf.at(3)).kind == PlaceKind::Giveaways &&
+               std::get<Place>(shelf.at(4)).kind == PlaceKind::Friends,
+           "a store that lists friends brings Friends, after Giveaways");
 }
 
 void testOwnKinds() {
@@ -810,6 +820,7 @@ int main() try {
         testEmptyHome();
         testLibraryShelf();
         testLibraryLaunchers();
+        testFriends();
         testOwnKinds();
         testConsoleShelf();
         testLauncherShelf();

@@ -65,13 +65,27 @@ struct Launcher {
     bool operator==(const Launcher&) const = default;
 };
 
-/// The stores' free-to-keep offers, beside the launchers; it opens the Giveaways screen.
-struct Giveaways {
-    bool operator==(const Giveaways&) const = default;
+/// The screens of the stores that Library has a tile for, beside the launchers.
+enum class PlaceKind : std::uint8_t {
+    /// The stores' free-to-keep offers.
+    Giveaways,
+    /// The player's Steam friends.
+    Friends,
 };
 
-/// The Giveaways tile's and screen's name.
-inline constexpr std::string_view giveawaysName = "Giveaways";
+/// A tile that opens one of them.
+struct Place {
+    PlaceKind kind{};
+
+    /// The tile's and the screen's name.
+    [[nodiscard]] std::string_view name() const noexcept;
+    /// What names it to the control channel and across a catalogue update.
+    [[nodiscard]] std::string_view key() const noexcept;
+    /// The tile's second line.
+    [[nodiscard]] std::string_view caption() const noexcept;
+
+    bool operator==(const Place&) const = default;
+};
 
 /// A tile that adds to the library: a game of the player's own, a ROM folder, an integration not
 /// set up yet. The shell says which tiles there are and acts on a pressed one by its id.
@@ -100,7 +114,7 @@ struct FolderTile {
 
 /// A tile that opens a shelf of its own.
 using Folder = std::variant<Console, Launcher, FolderTile>;
-using ShelfItem = std::variant<Game, Console, Launcher, Giveaways, AddTile, FolderTile>;
+using ShelfItem = std::variant<Game, Console, Launcher, Place, AddTile, FolderTile>;
 
 /// The folder a shelf item opens, or nothing for a game.
 [[nodiscard]] std::optional<Folder> folderOf(const ShelfItem& item);
@@ -189,7 +203,8 @@ void setOnHome(const std::vector<Game>& games, const ShelfItem& item, bool on,
 /// Library: the player's top-level folders in the order made, then one launcher per store that is
 /// not absent, Steam, Epic, GOG, then the player's own games of this OS and then their Windows
 /// ones, each when there are any, then one per openSU on the LAN with games listed, by its
-/// name; Giveaways when a store has a launcher; then one console per system with ROMs, in the known
+/// name; Giveaways when a store has a launcher, and Friends when one lists the player's friends
+/// (`SourceStatus::friends`); then one console per system with ROMs, in the known
 /// systems' order; then the add tiles `adds`, in their order. No game is a tile of its own here.
 [[nodiscard]] std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
                                                   const std::vector<SourceStatus>& sources,

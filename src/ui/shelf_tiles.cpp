@@ -19,8 +19,8 @@ std::string shelfKey(const library::ShelfItem& item) {
     if (const auto* game = std::get_if<library::Game>(&item)) {
         return game->id;
     }
-    if (std::holds_alternative<library::Giveaways>(item)) {
-        return "giveaways";
+    if (const auto* place = std::get_if<library::Place>(&item)) {
+        return std::string{place->key()};
     }
     if (const auto* add = std::get_if<library::AddTile>(&item)) {
         return "add:" + add->id;
@@ -93,9 +93,12 @@ void ShelfTiles::fillTile(Tile& tile, library::ShelfItem item) const {
         }
         tile.logo = launcher->source == library::Source::Own ? systemIcon(launcher->wine)
                                                              : iconFor(launcher->source);
-    } else if (std::holds_alternative<library::Giveaways>(tile.item)) {
-        tile.title = std::string{library::giveawaysName};
-        tile.caption = "Free to keep";
+    } else if (const auto* place = std::get_if<library::Place>(&tile.item)) {
+        tile.title = std::string{place->name()};
+        tile.caption = std::string{place->caption()};
+        if (place->kind == library::PlaceKind::Friends) {
+            tile.logo = Icon::People;
+        }
     } else if (const auto* add = std::get_if<library::AddTile>(&tile.item)) {
         tile.title = add->name;
         tile.caption = add->caption;

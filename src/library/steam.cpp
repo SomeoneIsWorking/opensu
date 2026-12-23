@@ -653,6 +653,10 @@ std::optional<Notice> Provider::notice() const {
     return notice_;
 }
 
+bool Provider::hasFriends() const {
+    return throughFumarole_ && !fumarole_.program.empty();
+}
+
 void Provider::waitAfter(const fumarole::SignInRefused& refused) {
     refusedUntil_ = std::chrono::steady_clock::now() + refusedRetryAfter;
     notice_ = Notice{.text = refused.what(), .signInAgain = refused.signInAgain()};

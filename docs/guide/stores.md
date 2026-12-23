@@ -155,6 +155,23 @@ page says so and has a Try again row; nothing is retried by itself.
 
 With the Steam client as the source of games, the client keeps the items and the row is not shown.
 
+## Friends
+
+Library's Friends tile lists the account's Steam friends: those playing, with the game and what they do in it, those
+online, and the rest with when they were last seen. The list changes by itself while it is open. The tile shows when
+Steam comes through fumarole and an account is signed in; with the Steam client as the source of games, the client's
+own friends list does this.
+
+- A friend's page has Join when Steam gives a way into their game and the game is installed. Join starts the game with
+  the words Steam gives for it. A game already running does not hear a Join.
+- Messages shows the recent ones, newest first, and Write sends one. Nothing of them is kept on disk. A message that
+  comes while openSU follows the friends shows as a notice.
+- Friends see you as: Invisible until another is picked, so opening the screen tells nobody anything. Online and Away
+  hold while openSU follows the friends.
+
+The screen signs in to Steam once when it opens and follows the friends for ten minutes after it closes, so opening it
+again costs no second sign-in. When Steam refuses for signing in too often, it says so and has Try again.
+
 ## Downloads
 
 Guide › Downloads lists every download openSU knows of: Steam's queue (its updates too), the Epic,

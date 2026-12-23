@@ -74,7 +74,7 @@ and either slash style accepted. Ctrl+V works anywhere on the chooser card, not 
 ## Home and Library
 
 Home holds every console you have ROMs for and every store game and game of your own installed on
-this computer, plus whatever you add to it; Library holds everything: the stores, Giveaways, the
+this computer, plus whatever you add to it; Library holds everything: the stores, Giveaways, Friends, the
 add tiles (Add a game, Add a ROM folder, Set up <integration>), All games and one tile per console.
 
 - After your Home comes each paired openSU's: its tile (Online or Offline), then the games on its

@@ -242,8 +242,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     [[nodiscard]] const library::Game* focusedGame() const;
     /// The folder the focused tile opens, or nothing for a game or an empty slot.
     [[nodiscard]] std::optional<library::Folder> focusedFolder() const;
-    /// Whether the focused tile is Giveaways.
-    [[nodiscard]] bool focusedGiveaways() const;
+    /// The focused place (Giveaways, Friends), or null when another tile has focus.
+    [[nodiscard]] const library::Place* focusedPlace() const;
     /// The focused add tile, or null when another tile or an empty slot has focus.
     [[nodiscard]] const library::AddTile* focusedAdd() const;
     /// The title the focused entry shows, empty for an empty slot.

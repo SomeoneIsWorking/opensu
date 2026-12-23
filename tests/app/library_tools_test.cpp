@@ -110,7 +110,7 @@ void menuEntriesFollowTheTile() {
                ids({app::menuOpenId, app::menuConfigureId, app::menuAddHomeId, app::menuRefreshId,
                     app::menuRemoveId}),
            "a store that is on can be put on Home and removed, Remove last");
-    expect(idsOf(app::contextEntriesFor(library::Giveaways{}, false, std::nullopt)) ==
+    expect(idsOf(app::contextEntriesFor(library::Place{}, false, std::nullopt)) ==
                ids({app::menuOpenId, app::menuRefreshId}),
            "Giveaways has nothing to configure");
     expect(
