@@ -72,10 +72,10 @@ std::optional<library::Game> gameAsked(const std::vector<library::Game>& games,
 
 } // namespace
 
-OnlinePlay::OnlinePlay(gpu2d::ui::Navigator& navigator, audio::SdlSoundPlayer& sounds,
-                       NetplayRun& run, KeyboardPad& keyboard, Preferences& preferences,
-                       std::filesystem::path zeroTierStorage, Hooks hooks)
-    : navigator_{navigator}, sounds_{sounds}, run_{run}, keyboard_{keyboard},
+OnlinePlay::OnlinePlay(gpu2d::ui::Navigator& navigator, gpu2d::ui::Typesetter& codeText,
+                       audio::SdlSoundPlayer& sounds, NetplayRun& run, KeyboardPad& keyboard,
+                       Preferences& preferences, std::filesystem::path zeroTierStorage, Hooks hooks)
+    : navigator_{navigator}, codeText_{codeText}, sounds_{sounds}, run_{run}, keyboard_{keyboard},
       preferences_{preferences}, hooks_{std::move(hooks)},
       zeroTier_{std::move(zeroTierStorage), preferences.values().onlineZeroTierRoots} {
 }
@@ -479,7 +479,7 @@ void OnlinePlay::closeLobbyName() {
 
 void OnlinePlay::openScreen() {
     view_ = {};
-    navigator_.push(std::make_unique<OnlineScreen>(*this));
+    navigator_.push(std::make_unique<OnlineScreen>(*this, codeText_));
 }
 
 void OnlinePlay::closeScreen() {

@@ -21,7 +21,8 @@ class OnlineScreen final : public gpu2d::ui::Screen {
     static constexpr const char* listId = "online/list";
     static constexpr const char* closeId = "online/close";
 
-    explicit OnlineScreen(OnlinePlay& online) : Screen{screenId, "Play online"}, online_{online} {
+    OnlineScreen(OnlinePlay& online, gpu2d::ui::Typesetter& codeText)
+        : Screen{screenId, "Play online"}, online_{online}, codeText_{codeText} {
     }
 
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
@@ -36,6 +37,7 @@ class OnlineScreen final : public gpu2d::ui::Screen {
   private:
     gpu2d::ui::ModelRevision<OnlinePlay::Page, std::string> seen_;
     OnlinePlay& online_;
+    gpu2d::ui::Typesetter& codeText_;
     std::string codeSeen_;
 };
 

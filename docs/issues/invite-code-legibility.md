@@ -3,7 +3,7 @@ id: 72
 title: Invite code legibility: Z and 2, 9 and Y look alike
 status: open
 created: 2026-11-12
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Invite code legibility: Z and 2, 9 and Y look alike
@@ -53,3 +53,10 @@ field. Themes may size it but not swap its face. The toolkit's typesetter and in
 one face today, so a second face is the main work. A QR code beside the code would serve the photo
 case better than any face; the code is about 72 symbols long. Option 2 at most for one or two swaps;
 option 3 only if the face still leaves a pair alike.
+
+## Built (2026-12-23)
+
+Option 1: `ui::CodeBlock` draws the invite and reply codes in Atkinson Hyperlegible Mono Bold (OFL,
+`assets/`), four groups a line, through the shell's `codeText()`. Rendered side by side it tells Z
+from 2, 9 from Y and 0 from O; B612 Mono was passed over because its 0 has no slash. `code_block`
+covers the grouping. The reply typed into the field is still in the theme's face.

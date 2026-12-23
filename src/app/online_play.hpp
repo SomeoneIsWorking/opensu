@@ -69,9 +69,10 @@ class OnlinePlay {
         bool operator==(const Lobbies&) const = default;
     };
 
-    OnlinePlay(gpu2d::ui::Navigator& navigator, audio::SdlSoundPlayer& sounds, NetplayRun& run,
-               KeyboardPad& keyboard, Preferences& preferences,
-               std::filesystem::path zeroTierStorage, Hooks hooks);
+    /// Codes are drawn with `codeText`.
+    OnlinePlay(gpu2d::ui::Navigator& navigator, gpu2d::ui::Typesetter& codeText,
+               audio::SdlSoundPlayer& sounds, NetplayRun& run, KeyboardPad& keyboard,
+               Preferences& preferences, std::filesystem::path zeroTierStorage, Hooks hooks);
 
     /// The Settings category's id, which its rows' ids start with.
     static constexpr std::string_view categoryId = "online";
@@ -140,6 +141,7 @@ class OnlinePlay {
     [[nodiscard]] std::string zeroTierNote() const;
 
     gpu2d::ui::Navigator& navigator_;
+    gpu2d::ui::Typesetter& codeText_;
     audio::SdlSoundPlayer& sounds_;
     NetplayRun& run_;
     KeyboardPad& keyboard_;

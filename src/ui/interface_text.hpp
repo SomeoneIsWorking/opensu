@@ -14,13 +14,19 @@
 
 namespace opensu::ui {
 
+/// openSU's own face, and the one codes are drawn in, whose letters and digits all differ.
+inline constexpr const char* calSans = "CalSans-Regular.ttf";
+inline constexpr const char* codeFace = "AtkinsonHyperlegibleMono-Bold.ttf";
+
 /// Cal Sans's capital height as a share of the em (OS/2 sCapHeight 700 of 1000).
 inline constexpr float capHeightPerEm = 0.70f;
 
 class InterfaceText final : public gpu2d::ui::Typesetter {
   public:
-    /// Faces are read from `assetsDir`; nothing is loaded until `load`.
-    explicit InterfaceText(std::filesystem::path assetsDir) : assetsDir_{std::move(assetsDir)} {
+    /// Faces are read from `assetsDir`, `own` when no theme names one; nothing is loaded until
+    /// `load`.
+    explicit InterfaceText(std::filesystem::path assetsDir, std::filesystem::path own = calSans)
+        : assetsDir_{std::move(assetsDir)}, own_{std::move(own)} {
     }
 
     /// Loads the first face found onto `device`: the theme's, then openSU's own. Throws
@@ -51,6 +57,7 @@ class InterfaceText final : public gpu2d::ui::Typesetter {
     [[nodiscard]] gpu2d::Text& face();
 
     std::filesystem::path assetsDir_;
+    std::filesystem::path own_;
     /// The theme's face; empty for openSU's own.
     std::filesystem::path themeFace_;
     SDL_GPUDevice* device_{};

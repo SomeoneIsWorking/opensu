@@ -73,6 +73,11 @@ target_link_libraries(wall_test PRIVATE opensu::ui)
 opensu_warnings(wall_test)
 add_test(NAME wall COMMAND wall_test)
 
+add_executable(code_block_test code_block_test.cpp)
+target_link_libraries(code_block_test PRIVATE opensu::ui)
+opensu_warnings(code_block_test)
+add_test(NAME code_block COMMAND code_block_test)
+
 add_executable(split_test split_test.cpp)
 target_link_libraries(split_test PRIVATE opensu::ui)
 opensu_warnings(split_test)

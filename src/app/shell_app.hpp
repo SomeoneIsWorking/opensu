@@ -1918,6 +1918,7 @@ class ShellApp final {
     /// Playing a ROM with a friend over the internet, by code.
     OnlinePlay onlinePlay_{
         shell_.screens().navigator(),
+        shell_.codeText(),
         sounds_,
         netplayRun_,
         keyboardPad_,

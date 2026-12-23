@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <stdexcept>
+#include <vector>
 
 #include <SDL3/SDL_stdinc.h>
 
@@ -14,10 +15,8 @@ namespace opensu::ui {
 
 namespace {
 
-/// Candidate faces, in order. Cal Sans is iiSU's default face; the others are fallbacks for a
-/// machine without it.
-constexpr std::array<const char*, 3> facePaths{
-    "CalSans-Regular.ttf",
+/// Fallbacks for an install without its own faces.
+constexpr std::array<const char*, 2> systemFaces{
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/google-noto/NotoSans-Bold.ttf",
 };
@@ -36,9 +35,9 @@ void InterfaceText::load(SDL_GPUDevice& device) {
                          themeFace_.string(), error.what());
         }
     }
-    for (const char* candidate : facePaths) {
-        const std::filesystem::path path =
-            candidate[0] == '/' ? std::filesystem::path{candidate} : assetsDir_ / candidate;
+    std::vector<std::filesystem::path> candidates{assetsDir_ / own_};
+    candidates.insert(candidates.end(), systemFaces.begin(), systemFaces.end());
+    for (const std::filesystem::path& path : candidates) {
         if (!std::filesystem::is_regular_file(path)) {
             continue;
         }

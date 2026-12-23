@@ -5,6 +5,8 @@
 
 #include "lucent/p2p/descriptor.h"
 
+#include "ui/code_block.hpp"
+
 namespace opensu::app {
 namespace {
 
@@ -32,7 +34,7 @@ std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
         card.add<tk::Label>(page.note, tk::TextRole::Body, true);
     }
     if (!page.code.empty()) {
-        card.add<tk::Label>(lucent::p2p::spaced(page.code), tk::TextRole::Body, true);
+        card.add<ui::CodeBlock>(codeText_, lucent::p2p::spaced(page.code));
         card.add<tk::Button>(
             copyId, "Copy code",
             [this] {
