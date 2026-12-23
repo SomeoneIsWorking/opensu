@@ -1,14 +1,14 @@
 ---
 id: 119
 title: The top bar differs between mouse and keyboard
-status: open
+status: resolved
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # The top bar differs between mouse and keyboard
 
-Status: fixed here; the Mac check is open.
+Status: fixed.
 
 Reported by the player (2026-12-01, Mac), with screenshots of a Steam game's details page:
 
@@ -35,3 +35,8 @@ Causes:
 Shown (2026-12-01, a hidden run here): on Celeste's page the Epic badge lights under the pointer and
 a click opens Library › Epic, and the pointer brings no Back or menu button. Still to check on the
 Mac: the trackpad and mouse keep the keyboard's layout.
+
+## Closed (2026-12-23)
+
+Both causes were in openSU's own code and are fixed and shown above. The Mac is no longer a machine
+openSU is installed on, so its trackpad was not tried again.

@@ -135,3 +135,9 @@ relays carry the friend's reply, so two players pass one code instead of two whe
 addresses and that they belong together, so Play online would say so or offer it as a choice.
 LF2 v0.5.1 ships with it on: a friend joins past a firewall that drops unasked UDP through a lab relay; no
 meeting between two homes has been shown. It needs Lucent f57c7d2 or later.
+
+## The PS1 BIOS from Sony's PS3 system software
+
+Moved here 2026-12-23 from issue 20 (`docs/issues/bios-provisioning.md`, which has the file's place, sizes and
+checksums): a separate tool that takes `ps1_rom.bin` out of Sony's own update on the player's press. Every PS1 game
+tried runs under HLE, so it waits for one that does not.

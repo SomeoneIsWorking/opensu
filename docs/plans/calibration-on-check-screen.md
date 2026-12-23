@@ -1,8 +1,9 @@
 ---
 id: 265
 title: Calibrate on the check screen, in three steps a button moves through
-status: in-progress
+status: done
 created: 2026-12-08
+updated: 2026-12-23
 ---
 
 # Calibrate on the check screen, in three steps a button moves through
@@ -50,3 +51,9 @@ were running (`app-opensu@…`, pid 420928) started at 23:14, before fa5aa333 wa
 (23:20) and 1c9f63c8 and 04d5eb09 (23:29), so it showed none of them: two rows, no Rainbow, the
 screen that would not reopen. Installing replaces the file only; a running copy keeps the old
 build until it is started again, and the player's own copy is not restarted for them.
+
+## Shown on the Ally (2026-12-20)
+
+The player went through all three steps on the one screen with their own hands (sticks 7 s, triggers
+5 s, both 8 s, moved on by the button; `calibration/ASUS-ROG-Ally-Gamepad-20261220-140415.csv`), and
+the calibration it saved is the one in force: both sticks reach the circle in every direction.

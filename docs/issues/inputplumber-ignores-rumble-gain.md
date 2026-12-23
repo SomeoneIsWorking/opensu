@@ -1,9 +1,9 @@
 ---
 id: 230
 title: InputPlumber ignores the rumble gain
-status: open
+status: wontfix
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-23
 ---
 
 # InputPlumber ignores the rumble gain
@@ -32,3 +32,9 @@ Games openSU holds the pads for are not affected: their rumble comes through the
 and is scaled before it reaches InputPlumber (shown: 0xc000/0x6000 arrived as 24575/12287 at 50%).
 Proper fix, open: the root helper writes the gain to the Ally's own pad node (`event8`, root-only),
 or InputPlumber honours `FF_GAIN` upstream (a third-party change: ask first).
+
+## Gone with InputPlumber (2026-12-23)
+
+openSU OS, which the Ally runs, has no InputPlumber (`rpm -q inputplumber`: not installed);
+opensu-pads serves the calibrated pads there. Nothing openSU ships reads pads through InputPlumber
+any more.

@@ -1,14 +1,14 @@
 ---
 id: 70
 title: A window on a scaled desktop opens too small for its layouts
-status: open
+status: resolved
 created: 2026-11-11
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # A window on a scaled desktop opens too small for its layouts
 
-Status: partial. Fixed and unit-tested through the shipping rule; not yet seen on a visible window.
+Status: fixed.
 
 Found 2026-11-11 while tracing [guide-over-home-full-width.md](guide-over-home-full-width.md):
 openSU's own window opened at `OPENSU_WIDTH` x `OPENSU_HEIGHT` (1280 x 800) in SDL's window units,
@@ -35,3 +35,9 @@ Shown: `ctest -R window_size` (1 per dp opens 1280 x 800; 2.5 per dp opens 3200 
 Left: a visible window cannot be opened by an agent without taking the player's focus and pads. On
 a scaled desktop, outside Gamescope, the player checks that the window opens at the scaled size,
 centred, and that the log line above names it.
+
+## Shown (2026-12-16)
+
+The player's visible window on the Fedora desktop, a 3840x2160 screen scaled 2.5, logged `window of
+1280x800 dp opens 1280x800 on a display of 1 per dp, 1536x864 usable`: the window is a native
+Wayland one now, whose units are the desktop's points, so 1280 by 800 dp fill 3200 by 2000 pixels.

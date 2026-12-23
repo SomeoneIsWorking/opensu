@@ -1,14 +1,14 @@
 ---
 id: 20
 title: BIOS: HLE first, the core's files shown, a real BIOS as the fallback
-status: open
+status: resolved
 created: 2026-10-21
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # BIOS: HLE first, the core's files shown, a real BIOS as the fallback
 
-Status: open. Built: Settings › Emulators shows each chosen built-in core's BIOS mode and files.
+Built: Settings › Emulators shows each chosen built-in core's BIOS mode and files.
 Not built: the PS3 system software extraction. It waits for a game that fails under HLE, and it
 would be a separate tool, not openSU code.
 
@@ -195,3 +195,10 @@ other.
   it.
 - HLE lives in the cores, not in a standalone HLE BIOS: an HLE BIOS has to trap BIOS calls inside
   the emulator, so a separate one would need every core patched anyway.
+
+## Closed (2026-12-23)
+
+What was asked is built: HLE first, each chosen core's BIOS files and mode in Settings, open
+replacements used where a core has them. Taking a real BIOS out of Sony's system software has no
+game that needs it and would be a tool of its own, so it moved to `docs/ideas.md`; the findings
+above stay for it.

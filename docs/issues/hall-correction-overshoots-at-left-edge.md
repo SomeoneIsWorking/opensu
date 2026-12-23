@@ -1,14 +1,14 @@
 ---
 id: 103
 title: Hall-effect correction pulls LS right when it is all the way left and LT is pulled
-status: open
+status: resolved
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-23
 ---
 
 # Hall-effect correction pulls LS right when it is all the way left and LT is pulled
 
-Status: fix landed (b949272a) and installed on the Ally; waiting on the player to see full left hold with LT pulled on Devices › Controllers › Check.
+Status: fixed (b949272a).
 
 Reported by the player (2026-11-27, ROG Ally): the hall-effect correction works but overcorrects
 with the left stick fully left and the left trigger pulled, moving the stick slightly right; the
@@ -41,3 +41,9 @@ fix (2f87b56d), which faded it over the whole left half, took out too little the
 The player (2026-11-27, ROG Ally) suggested the correction scale with how far the stick is from
 fully left. It fades to nothing at the left end, over the last two pulls of travel
 (the measurement above showed the pull whole at -0.53).
+
+## Shown on the Ally (2026-12-20)
+
+In the readings of the player's calibrations of 2026-12-12 and 2026-12-20, the left stick held at
+its left end with the left trigger pulled past 200 of 255 plays at 1.00 of the circle in every one
+of 162 readings (raw X -32768 with the trigger at 255 plays at the rim).

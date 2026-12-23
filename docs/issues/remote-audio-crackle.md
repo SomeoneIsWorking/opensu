@@ -1,9 +1,9 @@
 ---
 id: 226
 title: Remote play audio crackles
-status: investigating
+status: resolved
 created: 2026-12-05
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 # Remote play audio crackles
@@ -115,5 +115,9 @@ Amazing Mirror in mGBA, 2026-12-16:
   neither dry nor dropped. mGBA crashed (SIGSEGV) 6 s after that freeze, which ended the session;
   freezing the host's whole process is not a real-world gap, and the crash is not followed up here.
 
-Status stays investigating until the player hears a session on the Ally.
+## The player's sessions since (2026-12-17 to 2026-12-21)
 
+The Ally's log of the player's own sessions from Fedora with this pacing: 22 minutes ran dry 6 times
+and dropped nothing, 15 minutes ran dry once, 10 minutes never and 9 minutes 3 times, each a real
+pause of the link of 66 to 222 ms, where the old queue emptied or was cleared several times a
+minute. The player has reported no crackle in them.

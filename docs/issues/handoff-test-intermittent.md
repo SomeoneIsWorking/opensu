@@ -1,9 +1,9 @@
 ---
 id: 16
 title: handoff test fails intermittently under load
-status: open
+status: resolved
 created: 2026-10-20
-updated: 2026-10-22
+updated: 2026-12-23
 ---
 
 # handoff test fails intermittently under load
@@ -25,3 +25,10 @@ crash, not a timeout. Four full `ctest -j8` runs passed `handoff` in 59.7–65.9
 (`scratch/sigterm-crash/ctest/full-1.log` … `full-4.log`), so the timeout did not recur. A
 candidate for the early failure (12.8 s): `launch-ends-as-it-starts.md`, a launch whose game
 counts as gone on its first phase-two check; unconfirmed.
+
+## Judged (2026-12-23)
+
+Two causes, both gone. The timeouts: a pass alone takes 48 to 60 s, and the test's limit is 240 s
+since 8470be8e9 (2026-10-06, `tests/launch/CMakeLists.txt`), four times that, which is enough under
+load. The failed check: `testFirstFrameEndsTheCard` read its result before the launch thread had
+written it, and waits for it since d800ae9b2.

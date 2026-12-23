@@ -1,14 +1,14 @@
 ---
 id: 35
 title: openSU's own default assets, iiSU's as an option, and new README screenshots
-status: open
+status: resolved
 created: 2026-10-27
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # openSU's own default assets, iiSU's as an option, and new README screenshots
 
-Status: open, planned; follows the UI toolkit's theme (`docs/design/ui-toolkit.md`).
+Follows the UI toolkit's theme (`docs/design/ui-toolkit.md`).
 
 iiSU's repository has no licence, so its sounds and nav icons are all rights reserved. openSU never
 ships or downloads them: downloading from iiSU's public release is legally shaky for a public
@@ -38,3 +38,9 @@ Decided:
 - No explicit games in any README shot (keep them off GitHub's screenshots only, by auditing the shots and removing any with explicit content): every shot is
   looked over before it is committed, and one showing anything explicit is retaken without that
   game. Nothing in the product filters games for this.
+
+## Closed (2026-12-23)
+
+Every item under Decided is in the product: the art and the sounds are openSU's own, iiSU's are read
+only from a file the player picks, and the README's shots come from the player's libraries with
+their credits in `docs/screenshots/CREDITS.md`.

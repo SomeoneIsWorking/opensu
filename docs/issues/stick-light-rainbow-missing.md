@@ -1,9 +1,9 @@
 ---
 id: 266
 title: Rainbow is missing from Stick lights on the Ally
-status: investigating
+status: resolved
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-23
 ---
 
 # Rainbow is missing from Stick lights on the Ally
@@ -27,3 +27,8 @@ The helper's rainbow is the controller's own hidraw command and does not need th
 Rainbow is offered on an Ally's lights (`RingLights::rogAlly`) whenever this openSU's helper
 is in place, whatever the files carry; a colour still goes to the files when they take it. A
 missing or older helper on such a driver has a row that installs it for the rainbow.
+
+## Shown on the Ally (2026-12-23)
+
+The player's settings on the Ally hold `ringLightColour: Rainbow`, picked on the row this fix put
+back.

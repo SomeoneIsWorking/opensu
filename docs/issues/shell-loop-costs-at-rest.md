@@ -1,9 +1,9 @@
 ---
 id: 189
 title: The shell's loop costs millions of instructions a pass with nothing changing
-status: open
+status: resolved
 created: 2026-12-03
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # The shell's loop costs millions of instructions a pass with nothing changing
@@ -13,7 +13,7 @@ step 5), with `tools/process_work.py` and the shell's own `[perf] shell loop in 
 
 ## Status
 
-Open. Fixed on Fedora by plan 271; the Ally, where it was found, is not measured again yet.
+Fixed by plan 271, on Fedora and on the Ally.
 
 ## Observed
 
@@ -57,3 +57,9 @@ A tile whose look did not change is no longer tessellated again: plan 271 step 1
 Frames are skipped since 2026-12-16 (72f778776 to 8e11fd366): on Fedora a still Settings or game's
 page draws none, and Home draws only its turning focus ring, 0.50 G instructions in 10 s. The hidden
 window under a game in a shared Gamescope is gone with that path (7a6fa62f5).
+
+## Measured on the Ally again (2026-12-23)
+
+The player's openSU (0.7.2-619) out of a game for 74 minutes: 509 568 passes of which 15 342 drew,
+p50 0.16 M instructions a pass, 97.7 G in all, which is 22 M a second against the 647 M first
+measured there. A still screen draws nothing.
