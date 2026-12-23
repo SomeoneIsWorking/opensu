@@ -22,7 +22,8 @@ one.
 
 `<system>` is the ES-DE system name from `src/library/rom_systems.cpp` (`nes`, `snes`, `n64`, `gc`,
 `wii`, `wiiu`, `switch`, `gb`, `gbc`, `gba`, `nds`, `n3ds`, `psx`, `ps2`, `ps3`, `ps4`, `psp`,
-`dreamcast`, `xbox`, `xbox360`, `arcade`).
+`mastersystem`, `megadrive`, `segacd`, `sega32x`, `gamegear`, `dreamcast`, `xbox`, `xbox360`,
+`pcengine`, `ngpc`, `wonderswancolor`, `atari2600`, `atari7800`, `atarilynx`, `arcade`).
 
 - An SVG is a mask: drawn white on a 64 x 64 box, openSU tints it to the card's colours, above
   the name and count.

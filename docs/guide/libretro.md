@@ -14,10 +14,14 @@ It and the ROM library are the two parts of openSU that are always on.
 
 The built-in emulators are mGBA (Game Boy, Game Boy Color, Game Boy Advance), Gambatte (Game Boy,
 Game Boy Color), Snes9x, Mesen, PCSX ReARMed, Beetle PSX HW and SwanStation (PlayStation),
-Mupen64Plus-Next and ParaLLEl N64 (Nintendo 64), PPSSPP (PSP), Flycast (Dreamcast), melonDS DS
-(Nintendo DS), Azahar (Nintendo 3DS), Dolphin (GameCube, Wii), PCSX2 (PlayStation 2), and for Arcade FinalBurn Neo, FB Alpha 2012, MAME 2003-Plus, MAME 2010 and MAME
-(current). A
-console's standalone emulators come first, so turning on standalone emulators does not change what
+Mupen64Plus-Next and ParaLLEl N64 (Nintendo 64), PPSSPP (PSP), Genesis Plus GX (Master System, Mega
+Drive, Sega CD, Game Gear), PicoDrive (the same and 32X), Flycast (Dreamcast), melonDS DS (Nintendo
+DS), Azahar (Nintendo 3DS), Dolphin (GameCube, Wii), PCSX2 (PlayStation 2), Beetle PCE (PC Engine,
+SuperGrafx), Beetle NeoPop (Neo Geo Pocket), Beetle WonderSwan, Stella (Atari 2600), ProSystem
+(Atari 7800), Handy (Atari Lynx), and for Arcade FinalBurn Neo, FB Alpha 2012, MAME 2003-Plus, MAME
+2010 and MAME (current).
+
+A console's standalone emulators come first, so turning on standalone emulators does not change what
 an installed one runs on. GPU cores (Beetle PSX HW, SwanStation, Mupen64Plus-Next, ParaLLEl N64, Azahar, Dolphin, PCSX2)
 draw on the runner's Vulkan device; a core that asks for OpenGL is refused by name.
 
@@ -188,7 +192,9 @@ controller, as Touch layout in Game settings says (everywhere, for a system or a
 NES and Game Boy a d-pad with B and A; Game Boy Advance adds L and R; Super Nintendo and DS Y X B A
 with L and R; Nintendo 64 its stick, d-pad, A, B, the four C buttons, Z, L and R; PS1, PS2 and PSP
 the d-pad, the four symbols and L1 L2 R1 R2, with both sticks and L3 R3 when the game reads them;
-GameCube, Switch, Xbox and the newer consoles a full gamepad. By hand you can pick any of them,
+GameCube, Switch, Xbox and the newer consoles a full gamepad; Mega Drive, Sega CD and 32X the
+6-button Genesis pad; Master System, Game Gear, PC Engine, Neo Geo Pocket and the Ataris two
+buttons; WonderSwan the Super Nintendo's. By hand you can pick any of them,
 Genesis 3 or 6-button, the plain pad, or a genre: Racing (steer on the left, gas and brake pedals on
 the right) or Platformer (big Jump and Action buttons); Shooter is for remote play and shows the
 console's own here. A stick on screen is analog: the further

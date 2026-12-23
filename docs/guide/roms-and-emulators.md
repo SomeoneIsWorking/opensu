@@ -15,7 +15,8 @@ like that a torrent is still filling, or left unfinished) are never listed as ga
 A game file directly in a ROM root, with no console folder, is placed by an extension only one
 console uses: `.nes`, `.fds`, `.sfc`, `.smc`, `.gb`, `.gbc`, `.gba`, `.z64`, `.n64`, `.v64`,
 `.nds`, `.3ds`, `.cci`, `.cxi`, `.gcm`, `.wbfs`, `.wux`, `.wud`, `.wua`, `.nsp`, `.xci`, `.nsz`,
-`.xcz`, `.gdi` and `.zar`. One whose extension several consoles share (`.iso`, `.chd`, `.cue`,
+`.xcz`, `.gdi`, `.zar`, `.sms`, `.gen`, `.smd`, `.68k`, `.32x`, `.gg`, `.pce`, `.sgx`, `.ngp`, `.ngc`,
+`.ngpc`, `.npc`, `.ws`, `.wsc`, `.a26`, `.a78` and `.lnx`. One whose extension several consoles share (`.iso`, `.chd`, `.cue`,
 `.rvz`, `.cso`, `.zip`, ...) is not guessed: it needs a folder named for its console. Adding a
 folder says when it holds no games, and how many loose files were left out.
 

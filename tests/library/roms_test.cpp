@@ -205,6 +205,12 @@ void systemsByFolder() {
     expect(systemForFolder("GameBoy")->key == "gb", "GameBoy is the Game Boy");
     expect(systemForFolder("gamecube")->key == "gc", "names match in any case");
     expect(systemForFolder("Android") == nullptr, "Android is no emulated system");
+    expect(systemForFolder("Genesis")->key == "megadrive" &&
+               systemForFolder("Sega Mega Drive")->key == "megadrive",
+           "the Mega Drive is matched by either name");
+    expect(systemForFile("Game.gg")->key == "gamegear" && systemForFile("Game.bin") == nullptr &&
+               systemForFile("README.md") == nullptr,
+           "a loose file is placed only by an extension of one console");
 }
 
 /// The file `system` starts for the game at `entry`, found on the filesystem.

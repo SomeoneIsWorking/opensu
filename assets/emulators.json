@@ -369,6 +369,64 @@
       "coreOptions": {"parallel-n64-gfxplugin": "parallel", "parallel-n64-rspplugin": "parallel"}
     },
     {
+      "id": "genesis-plus-gx-core",
+      "name": "Genesis Plus GX (libretro)",
+      "systems": ["megadrive", "mastersystem", "gamegear", "segacd"],
+      "core": "genesis_plus_gx_libretro",
+      "withoutBios": "skipped",
+      "needsBios": ["segacd"]
+    },
+    {
+      "id": "picodrive-core",
+      "name": "PicoDrive (libretro)",
+      "systems": ["sega32x", "megadrive", "mastersystem", "gamegear", "segacd"],
+      "core": "picodrive_libretro",
+      "withoutBios": "skipped",
+      "needsBios": ["segacd"]
+    },
+    {
+      "id": "beetle-pce-core",
+      "name": "Beetle PCE (libretro)",
+      "systems": ["pcengine"],
+      "core": "mednafen_pce_libretro",
+      "withoutBios": "skipped"
+    },
+    {
+      "id": "beetle-neopop-core",
+      "name": "Beetle NeoPop (libretro)",
+      "systems": ["ngpc"],
+      "core": "mednafen_ngp_libretro",
+      "withoutBios": "skipped"
+    },
+    {
+      "id": "beetle-wonderswan-core",
+      "name": "Beetle WonderSwan (libretro)",
+      "systems": ["wonderswancolor"],
+      "core": "mednafen_wswan_libretro",
+      "withoutBios": "skipped"
+    },
+    {
+      "id": "stella-core",
+      "name": "Stella (libretro)",
+      "systems": ["atari2600"],
+      "core": "stella_libretro",
+      "withoutBios": "skipped"
+    },
+    {
+      "id": "prosystem-core",
+      "name": "ProSystem (libretro)",
+      "systems": ["atari7800"],
+      "core": "prosystem_libretro",
+      "withoutBios": "skipped"
+    },
+    {
+      "id": "handy-core",
+      "name": "Handy (libretro)",
+      "systems": ["atarilynx"],
+      "core": "handy_libretro",
+      "withoutBios": "skipped"
+    },
+    {
       "id": "flycast-core",
       "name": "Flycast (libretro)",
       "systems": ["dreamcast"],

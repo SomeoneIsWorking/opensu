@@ -255,6 +255,17 @@ void coreEntries() {
                                    "/h", error) &&
                error == "none: no launchers and no core",
            "an entry with neither is refused");
+    const std::optional<EmulatorCatalog> discs = EmulatorCatalog::parse(
+        R"({"emulators":[{"id":"md","name":"M","systems":["megadrive","segacd"],
+            "core":"genesis_plus_gx_libretro","withoutBios":"skipped","needsBios":["segacd"]}]})",
+        "/h", error);
+    expect(discs && discs->find("md")->needsBios == std::vector<std::string>{"segacd"},
+           "a core names the systems that need a BIOS file");
+    expect(!EmulatorCatalog::parse(R"({"emulators":[{"id":"md","name":"M","systems":["megadrive"],
+            "core":"genesis_plus_gx_libretro","needsBios":["segacd"]}]})",
+                                   "/h", error) &&
+               error.starts_with("md:"),
+           "a system the core does not run is refused there");
 }
 
 void xdgConfigFolder() {

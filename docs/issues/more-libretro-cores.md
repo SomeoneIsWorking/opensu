@@ -4,13 +4,13 @@ title: More libretro cores, arcade on every romset version
 status: open
 state_items: S031, S032
 created: 2026-10-20
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # More libretro cores, arcade on every romset version
 
-Status: open. Arcade, Nintendo DS, the Vulkan GPU cores, PS2, 3DS, GameCube and
-Wii are done (below); the Sega cores and the rest of the list are next.
+Status: open. Arcade, Nintendo DS, the Vulkan GPU cores, PS2, 3DS, GameCube, Wii, the Sega consoles and
+the older ones are done (below). Left: Sega CD and PC Engine CD on a disc, and what each section names.
 
 The player: more libretro options, since arcade games cannot be played with no libretro option for them, and newer emulator versions stop older romsets working, and every romset version should be supported.
 
@@ -27,12 +27,30 @@ FB Alpha 2012 is the full core, not `fbalpha2012_cps1`, `_cps2` or `_neogeo`: it
 (Linux) and 4.2 MB (Android) against 17 to 21 MB for FinalBurn Neo and MAME 2010, one entry and one
 listing cover every driver, and no per-hardware listing exists for the split cores.
 
-Next, by what the runner can already host (software rendering):
+## Sega and the older consoles
 
-- Genesis Plus GX and PicoDrive (both on the buildbot, `hw_render = "false"`), once `rom_systems`
-  has Mega Drive, Master System, Game Gear, Sega CD and 32X. Left for the next change: the
-  player's ROM folder has none of those systems to prove them with.
-- Beetle PCE, Beetle NGP, Beetle WonderSwan, Stella, Handy, ProSystem.
+Eleven systems and eight cores, 2026-12-23. The first core of each is the automatic one.
+
+| Core | Systems |
+|---|---|
+| Genesis Plus GX | Mega Drive, Master System, Game Gear, Sega CD |
+| PicoDrive | 32X, and the four above |
+| Beetle PCE | PC Engine, SuperGrafx |
+| Beetle NeoPop | Neo Geo Pocket |
+| Beetle WonderSwan | WonderSwan |
+| Stella, ProSystem, Handy | Atari 2600, Atari 7800, Atari Lynx |
+
+- Each has a drawn card and mark, and a photo card in the photo theme.
+- No BIOS file is needed but for Sega CD, which its game page and Settings say (`"needsBios"`).
+- Beetle PCE stands in place of the faster Beetle PCE Fast, which has no SuperGrafx.
+- Neo Geo Pocket and WonderSwan are one system each for their black and white and colour games, and look for
+  covers among the colour ones alone.
+- The cards and photos add about 0.4 MB to the package. RetroAchievements does not know these systems yet
+  (`achievementConsole` in `retro/achievement_client`).
+
+Proof: a hidden openSU with one free homebrew game for each system but Sega CD. Every card was in Library; Play
+fetched each core from the buildbot, each game showed its title, and nine of the ten were started from it (the
+Atari 2600 one only shown). Select turns the picture on WonderSwan and Lynx, as those cores do. PC Engine CD is not offered. Sega CD has not run: there is no disc and no BIOS here.
 
 ## GPU cores (Vulkan)
 

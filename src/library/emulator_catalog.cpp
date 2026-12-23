@@ -344,6 +344,13 @@ EmulatorEntry entryOf(const json& object, const fs::path& home, std::string_view
             throw Malformed{where + ": \"withoutBios\" must be needed, hle, open or skipped"};
         }
         entry.withoutBios = *mode;
+        entry.needsBios = words(object, "needsBios", where);
+        for (const std::string& system : entry.needsBios) {
+            if (!entry.serves(system)) {
+                throw Malformed{
+                    std::format("{}: \"needsBios\" names {}, which is not its own", where, system)};
+            }
+        }
         const std::string scan = text(object, "biosScan", where, false);
         const std::optional<BiosScan> rule = scan.empty() ? BiosScan::Listed : biosScanNamed(scan);
         if (!rule) {
@@ -354,9 +361,10 @@ EmulatorEntry entryOf(const json& object, const fs::path& home, std::string_view
     }
     if (object.contains("withoutBios") || object.contains("biosScan") ||
         object.contains("coreOptions") || object.contains("links") ||
-        object.contains("systemFiles")) {
-        throw Malformed{where + ": \"withoutBios\", \"biosScan\", \"coreOptions\", \"links\" and "
-                                "\"systemFiles\" are for a built-in emulator's core"};
+        object.contains("systemFiles") || object.contains("needsBios")) {
+        throw Malformed{where +
+                        ": \"withoutBios\", \"biosScan\", \"coreOptions\", \"links\", "
+                        "\"systemFiles\" and \"needsBios\" are for a built-in emulator's core"};
     }
     const auto launchers = object.find("launchers");
     if (launchers == object.end() || !launchers->is_array() || launchers->empty()) {

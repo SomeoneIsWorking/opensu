@@ -162,6 +162,9 @@ struct EmulatorEntry {
     RomsetSource romsets;
     /// What a built-in emulator's core does without its BIOS files (`"withoutBios"`).
     WithoutBios withoutBios{WithoutBios::Needed};
+    /// The systems of its core whose games need a BIOS file though the others do not
+    /// (`"needsBios"`): Sega CD's.
+    std::vector<std::string> needsBios;
     /// How its core chooses a BIOS from the system folder (`"biosScan"`).
     BiosScan biosScan{BiosScan::Listed};
     /// Core options it starts with (`"coreOptions"`): a GPU core's Vulkan renderer.

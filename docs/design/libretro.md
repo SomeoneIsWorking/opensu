@@ -661,7 +661,9 @@ move: a shell launch keeps them by profile and system, not by core.
 **BIOS.** A core's BIOS files are its info's `firmware*` entries, looked for in the runner's
 system folder (`<data>/opensu/system/`). The catalog's `"withoutBios"` says what the core does
 when none is there: `hle` (mGBA, PCSX ReARMed), `open` (melonDS DS's FreeBIOS), `skipped` (boot
-ROMs and add-on BIOSes: Gambatte, Snes9x, Mesen), `needed` by default. Settings › Emulators shows,
+ROMs and add-on BIOSes: Gambatte, Snes9x, Mesen), `needed` by default. `"needsBios"` names the
+systems of a core whose games need one though the others do not (Sega CD's on Genesis Plus GX and
+PicoDrive). Settings › Emulators shows,
 for each chosen built-in core but the arcade ones, the mode ("HLE built in", "Your BIOS file
 <name>", ...) and each file in use, there but not used, or missing. A core that takes images from
 the folder by its own rule has `"biosScan"` in the catalog; `pcsx_rearmed` applies PCSX ReARMed's

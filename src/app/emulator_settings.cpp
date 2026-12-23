@@ -205,6 +205,19 @@ void EmulatorSettings::addEmulatorRows(ui::SettingsCategory& page) const {
 
 namespace {
 
+/// What `entry`'s core runs on, naming the systems that lack the file they need.
+std::string biosMode(const EmulatorEntry& entry, const library::roms::CoreBios& bios) {
+    const bool used = std::ranges::any_of(bios.files, &library::roms::CoreBios::File::used);
+    if (used || entry.needsBios.empty()) {
+        return bios.mode();
+    }
+    std::string systems;
+    for (const std::string& system : entry.needsBios) {
+        systems += (systems.empty() ? "" : ", ") + library::roms::systemLabel(system);
+    }
+    return "Needed for " + systems;
+}
+
 /// A BIOS file's row value: in use (with the region a scanning core files it under), there but
 /// not taken, or missing.
 std::string biosValue(const library::roms::CoreBios::File& file) {
@@ -233,7 +246,11 @@ std::optional<library::roms::CoreBios> EmulatorSettings::biosOf(std::string_view
     if (entry == nullptr || !entry->builtIn() || !entry->romsets.empty()) {
         return std::nullopt;
     }
-    return biosOf(*entry);
+    std::optional<library::roms::CoreBios> bios = biosOf(*entry);
+    if (bios && std::ranges::find(entry->needsBios, system) != entry->needsBios.end()) {
+        bios->without = library::roms::WithoutBios::Needed;
+    }
+    return bios;
 }
 
 std::vector<library::roms::SharedBios>
@@ -310,7 +327,7 @@ void EmulatorSettings::addBiosRows(ui::SettingsCategory& page) const {
         page.rows.push_back(ui::makeHeading(systems));
         page.rows.push_back(ui::makeRow(row, RowKind::Info, entry->name,
                                         "Looks in the BIOS folder " OPENSU_DISPLAY_NAME " gives it",
-                                        bios.mode()));
+                                        biosMode(*entry, bios)));
         for (const library::roms::CoreBios::File& file : bios.files) {
             page.rows.push_back(ui::makeRow(
                 row + "/" + file.firmware.path, RowKind::Info, file.firmware.path,

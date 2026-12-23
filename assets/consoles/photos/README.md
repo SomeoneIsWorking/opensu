@@ -30,4 +30,15 @@ card in this theme.
 | `dreamcast` | [Sega-Dreamcast-Console-FL.png](https://commons.wikimedia.org/wiki/File:Sega-Dreamcast-Console-FL.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
 | `xbox` | [Xbox-Console-Set.png](https://commons.wikimedia.org/wiki/File:Xbox-Console-Set.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
 | `xbox360` | [Microsoft-Xbox-360-Pro-Console-FL.png](https://commons.wikimedia.org/wiki/File:Microsoft-Xbox-360-Pro-Console-FL.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `megadrive` | [Sega-Genesis-Mod1-Set.png](https://commons.wikimedia.org/wiki/File:Sega-Genesis-Mod1-Set.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `mastersystem` | [Sega-Master-System-Set.png](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Set.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `gamegear` | [Sega-Game-Gear-WB.png](https://commons.wikimedia.org/wiki/File:Sega-Game-Gear-WB.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `segacd` | [Sega-CD-Model1-Set.jpg](https://commons.wikimedia.org/wiki/File:Sega-CD-Model1-Set.jpg) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `sega32x` | [Sega-Genesis-Model2-32X.png](https://commons.wikimedia.org/wiki/File:Sega-Genesis-Model2-32X.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `pcengine` | [PC-Engine-Console-Set.png](https://commons.wikimedia.org/wiki/File:PC-Engine-Console-Set.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `ngpc` | [Neo-Geo-Pocket-Color-Blue-Left.png](https://commons.wikimedia.org/wiki/File:Neo-Geo-Pocket-Color-Blue-Left.png) | Evan-Amos (Vanamo Online Game Museum) | CC0 |
+| `wonderswancolor` | [WonderSwan-Color-Blue-Left.jpg](https://commons.wikimedia.org/wiki/File:WonderSwan-Color-Blue-Left.jpg) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `atari2600` | [Atari-2600-Wood-4Sw-Set.png](https://commons.wikimedia.org/wiki/File:Atari-2600-Wood-4Sw-Set.png) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
+| `atari7800` | [Atari-7800-Console-Set.png](https://commons.wikimedia.org/wiki/File:Atari-7800-Console-Set.png) | Evan-Amos (Vanamo Online Game Museum) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `atarilynx` | [Atari-Lynx-Handheld-Angled.jpg](https://commons.wikimedia.org/wiki/File:Atari-Lynx-Handheld-Angled.jpg) | Evan-Amos (Vanamo Online Game Museum) | Public domain |
 | `arcade` | [Sega-Dreamcast-Arcade-Stick.jpg](https://commons.wikimedia.org/wiki/File:Sega-Dreamcast-Arcade-Stick.jpg) | Evan-Amos (Vanamo Online Game Museum) | Public domain |

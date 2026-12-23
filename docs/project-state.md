@@ -2109,9 +2109,10 @@ GBA), Gambatte (GB, GBC), Snes9x, Mesen, PCSX ReARMed, Beetle PSX HW and SwanSta
 Mupen64Plus-Next and ParaLLEl N64 (Nintendo 64), PPSSPP (PSP), Flycast (Dreamcast, a system added
 for it), melonDS DS (Nintendo DS), PCSX2 (PS2), Azahar (3DS), Dolphin (GameCube, Wii), and for Arcade FinalBurn Neo, MAME 2003-Plus, MAME 2010 and MAME
 (current), listed after the standalone emulators so a system's automatic
-emulator does not change where one is installed. Genesis Plus GX and PicoDrive are not listed:
-openSU has no Mega Drive, Master System, Game Gear, Sega CD or 32X system
-(`docs/issues/more-libretro-cores.md`). A core is found in
+emulator does not change where one is installed. Since 2026-12-23 also Genesis Plus GX (Master System,
+Mega Drive, Sega CD, Game Gear), PicoDrive (the same and 32X), Beetle PCE (PC Engine), Beetle NeoPop
+(Neo Geo Pocket), Beetle WonderSwan, Stella (Atari 2600), ProSystem (Atari 7800) and Handy (Atari
+Lynx), each system new (`docs/issues/more-libretro-cores.md`). A core is found in
 `<data>/opensu/cores/` (openSU's, with a `<core>.json` record), then `~/.config/retroarch/cores`,
 `/usr/lib64/libretro`, `/usr/lib/libretro`, `/usr/lib/x86_64-linux-gnu/libretro`
 (`library/libretro_cores`); the emulator is installed when its core is found and runs as
