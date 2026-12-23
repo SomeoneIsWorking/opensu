@@ -28,3 +28,18 @@ between the game and the chip, so DXVK and the graphics driver as well.
 4. DXVK and the driver, where I Am Fish is held back. A graphics capture lists its costliest passes first. Then, each
    against the same scene at the same power limit: other DXVK and Mesa versions, a cheaper version of one pass or
    shader for that game, and `RADV_FORCE_VRS`, which costs sharpness.
+5. Unity's own detail level (`QualitySettings.lodBias`) lowered for a game that never sets it, as I Am Fish does not. Tried
+   on a copy of that game first.
+
+## What a frame of I Am Fish holds
+
+Level 3, 1920x1080, High, one RenderDoc capture on 2026-12-23: 6.2 million triangles. It is heavy with geometry, so one
+cheaper shader (step 4) promises little. Draws are not timed: RenderDoc inflates thousands of small ones.
+
+| Pass | Draws | Million triangles |
+| --- | --- | --- |
+| Solid objects | 2184 | 3.2 |
+| Sun shadows, 2 cascades, 3072x1536 | 1170 | 1.8 |
+| Depth prepass | 328 | 0.5 |
+| Second depth and motion pass | 66 | 0.3 |
+| Water and other transparent surfaces | 53 | 0.2 |
