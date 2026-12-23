@@ -700,8 +700,6 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                app::PluginService::Hooks{[](const std::string&, bool) {
                                                          },
                                                          [] {
-                                                         },
-                                                         [] {
                                                          }}};
     library::roms::EmulatorSetup setup;
     setup.standalone = inForce.current().emulators;
@@ -805,7 +803,13 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                       .gog = false,
                                       .emulators = true,
                                       .plugins = true});
+    int told = 0;
+    const observe::Subscription watch =
+        plugins.observed().subscribe([&told](const std::vector<plugin::PluginInfo>&) {
+            ++told;
+        });
     integrationSwitch.apply();
+    expect(told == static_cast<int>(!plugins.plugins().empty()), "the plugins read are told");
     expect(built.size() == 2 && built.back().steam && built.back().epic && !built.back().gog &&
                built.back().standaloneEmulators,
            "the catalog is rebuilt for the stores now on");

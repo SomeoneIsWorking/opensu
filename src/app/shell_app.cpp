@@ -107,6 +107,16 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(shortcutEditor_.target());
     settingsScreen_.follow(wiiRemoteSettings_.corner());
     settingsScreen_.follow(saveSettings_.entered());
+    settingsScreen_.follow(emulatorDownloads_.observed());
+    settingsScreen_.follow(plugins_.observed());
+    settingsScreen_.follow(wineRunners_.observed());
+    settingsScreen_.follow(wineSettings_.found());
+    settingsScreen_.follow(artworkSettings_.status());
+    settingsScreen_.follow(steamLibrarySettings_.listed());
+    if (wifi_) {
+        settingsScreen_.follow(wifi_->observed());
+    }
+    settingsScreen_.follow(ringLights_.helper());
     settingsScreen_.follow(volume_.system().observed());
     settingsScreen_.follow(brightness_.observed());
     settingsScreen_.follow(systemControls_.powerProfile());
@@ -2116,9 +2126,6 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
                 : WifiInterest::None;
         if (wifi_->poll(now, interest)) {
             devicesScreen_.refresh();
-            if (settingsScreen_.isOpen()) {
-                settingsScreen_.refresh();
-            }
         }
         if (const std::optional<WifiNotice> notice = wifi_->takeNotice()) {
             shell_.setToast(notice->text, notice->error);
@@ -3214,7 +3221,6 @@ int ShellApp::run() {
         if (rootHelperInstall_ && rootHelperInstall_->service()) {
             ringLights_.applySaved();
             systemControls_.read();
-            settingsScreen_.refresh();
             devicesScreen_.refresh();
         }
         if (polkitPrompt_) {

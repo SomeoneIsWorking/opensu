@@ -14,6 +14,7 @@
 
 #include "device/wifi.hpp"
 #include "host/wifi_networks.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -39,6 +40,15 @@ class WifiSession {
     static constexpr std::chrono::seconds joinQuiet{8};
     static constexpr std::chrono::seconds joinLimit{60};
 
+    /// What NetworkManager said last.
+    struct Reading {
+        /// Whether a read has come back yet.
+        bool known{false};
+        host::WifiState state;
+
+        bool operator==(const Reading&) const = default;
+    };
+
     /// `backend` outlives the session.
     explicit WifiSession(host::WifiNetworks& backend) noexcept : backend_{&backend} {
     }
@@ -46,17 +56,21 @@ class WifiSession {
     WifiSession(const WifiSession&) = delete;
     WifiSession& operator=(const WifiSession&) = delete;
 
+    /// The last read, to watch.
+    [[nodiscard]] const observe::Observable<Reading>& observed() const noexcept {
+        return reading_;
+    }
     /// What NetworkManager held at the last read.
     [[nodiscard]] const host::WifiState& state() const noexcept {
-        return state_;
+        return reading_.get().state;
     }
     /// Whether a read has come back yet.
     [[nodiscard]] bool known() const noexcept {
-        return known_;
+        return reading_.get().known;
     }
     /// Whether the machine has Wi-Fi NetworkManager runs, as of the last read.
     [[nodiscard]] bool available() const noexcept {
-        return known_ && state_.unavailable.empty();
+        return known() && state().unavailable.empty();
     }
     /// What the change in progress is doing ("Turning Wi-Fi off"), or empty when none is.
     [[nodiscard]] const std::string& busyWith() const noexcept {
@@ -108,12 +122,11 @@ class WifiSession {
 
     /// Runs `work` on the worker, one at a time; it gives the outcome but its state.
     template <class Work> std::string start(std::string busy, Work work);
-    /// How the join stands after the read that gave `state_`: done, failed, or still going.
+    /// How the join stands after the read that gave `state`: done, failed, or still going.
     void follow(Clock::time_point now);
 
     host::WifiNetworks* backend_;
-    host::WifiState state_;
-    bool known_{false};
+    observe::Observable<Reading> reading_;
     bool due_{true};
     bool scanDue_{true};
     Clock::time_point lastRead_{};
@@ -121,7 +134,7 @@ class WifiSession {
     std::string busyWith_;
     std::optional<Join> join_;
     // std::async futures: each one's destructor waits for its worker.
-    std::future<host::WifiState> reading_;
+    std::future<host::WifiState> asked_;
     std::future<Outcome> changing_;
     std::optional<WifiNotice> notice_;
 };

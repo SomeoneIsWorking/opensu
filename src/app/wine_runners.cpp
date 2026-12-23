@@ -153,11 +153,6 @@ std::optional<WineRunners::Finished> WineRunners::lastFinished() const {
     return finished_;
 }
 
-WineRunners::Look WineRunners::look() const {
-    const std::lock_guard lock{mutex_};
-    return look_;
-}
-
 fs::path WineRunners::umuRun() const {
     const std::vector<library::umu::Install> installs =
         library::umu::installed(library::umu::launcherDir(dataDir_));
@@ -168,6 +163,7 @@ void WineRunners::runCheck(const std::stop_token& stop, CheckMode mode) {
     {
         const std::lock_guard lock{mutex_};
         look_.checking = true;
+        lookMoved_ = true;
         checkFailure_.clear();
     }
     const bool ge = updateGeProton(stop, mode);
@@ -177,6 +173,7 @@ void WineRunners::runCheck(const std::stop_token& stop, CheckMode mode) {
     measure();
     const std::lock_guard lock{mutex_};
     look_.checking = false;
+    lookMoved_ = true;
     checked_ = ge && umu && ids;
     if (checked_) {
         look_.lastCheck =
@@ -364,6 +361,7 @@ void WineRunners::runTest(const std::stop_token& stop, const std::string& runner
     {
         const std::lock_guard lock{mutex_};
         look_.testing = true;
+        lookMoved_ = true;
     }
     std::string line = "env";
     for (const std::string& word : command) {
@@ -392,6 +390,7 @@ void WineRunners::runTest(const std::stop_token& stop, const std::string& runner
     measure();
     const std::lock_guard lock{mutex_};
     look_.testing = false;
+    lookMoved_ = true;
     look_.lastTest = result;
     news_.push_back(Finished{.serial = 0,
                              .id = "test",
@@ -429,6 +428,7 @@ void WineRunners::measure() {
     look_.umu = std::move(measured.umu);
     look_.steamRuntime = std::move(measured.steamRuntime);
     measured_ = true;
+    lookMoved_ = true;
 }
 
 void WineRunners::ended(Outcome outcome, const std::string& id, const std::string& name,
@@ -442,7 +442,6 @@ void WineRunners::ended(Outcome outcome, const std::string& id, const std::strin
 void WineRunners::service(Clock::time_point now) {
     std::vector<Finished> news;
     bool checked = false;
-    std::optional<int> percent;
     bool busyNow = false;
     bool measured = false;
     {
@@ -451,9 +450,6 @@ void WineRunners::service(Clock::time_point now) {
         checked = std::exchange(checked_, false);
         measured = std::exchange(measured_, false);
         busyNow = running_;
-        if (progress_ && progress_->total > 0) {
-            percent = static_cast<int>(progress_->received * fullPercent / progress_->total);
-        }
     }
     for (const Finished& finished : news) {
         hooks_.say(finished.text, finished.outcome == Outcome::Failed);
@@ -472,10 +468,7 @@ void WineRunners::service(Clock::time_point now) {
             measure();
         }));
     }
-    if (percent != shownPercent_) {
-        shownPercent_ = percent;
-        hooks_.refresh();
-    }
+    publish();
     if (!nextCheck_) {
         nextCheck_ = now;
     }
@@ -483,6 +476,30 @@ void WineRunners::service(Clock::time_point now) {
         lucent::info("wine", "checking for a newer GE-Proton and umu-launcher");
         nextCheck_ = now + (check(CheckMode::Scheduled).empty() ? checkEvery : retryFailedAfter);
     }
+}
+
+void WineRunners::publish() {
+    std::optional<Step> running;
+    std::optional<Look> look;
+    {
+        const std::lock_guard lock{mutex_};
+        if (progress_) {
+            running = Step{.name = progress_->name, .stage = progress_->stage, .percent = {}};
+            if (progress_->total > 0) {
+                running->percent =
+                    static_cast<int>(progress_->received * fullPercent / progress_->total);
+            }
+        }
+        if (std::exchange(lookMoved_, false)) {
+            look = look_;
+        }
+    }
+    const Standing& last = standing_.get();
+    if (!look && running == last.running) {
+        return;
+    }
+    standing_.set(
+        Standing{.running = std::move(running), .look = look ? *std::move(look) : Look{last.look}});
 }
 
 void WineRunners::rotate() {
@@ -519,6 +536,7 @@ void WineRunners::rotate() {
     {
         const std::lock_guard lock{mutex_};
         look_.kept = std::move(kept);
+        lookMoved_ = true;
         std::erase_if(look_.builds, [](const Piece& piece) {
             std::error_code ec;
             return !fs::exists(piece.dir, ec);

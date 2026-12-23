@@ -168,9 +168,6 @@ sleep 60
                                                      .changed =
                                                          [] {
                                                          },
-                                                     .refresh =
-                                                         [] {
-                                                         },
                                                      .wanted =
                                                          [] {
                                                              return false;

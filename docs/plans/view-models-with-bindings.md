@@ -36,15 +36,18 @@ the user takes that for a case this structure prevents.
 
 1. The volume (`audio::SystemVolume::observed`): the Audio page, Quick settings and the volume
    display. With 429. Done 2026-12-23.
-2. Settings: the owners whose hooks call `settingsScreen_.refresh()` in `shell_app.hpp` (19) and
-   `shell_app.cpp` (7) hold what their rows read in observables, and Settings follows them.
-   Brightness (`BrightnessControl::observed`, watched while Settings or Quick settings is open),
-   the power profile and the sensors' readings (`SystemControls`) are done, with tests; not yet seen moving in the product.
-   What the settings file keeps (`Preferences::observed`), a shortcut listening for its key, the
-   Wii Remotes' fitting and the save share's secrets are done, with tests. So are the game
-   settings, the mappings, the mouse mode, the integrations in force and the player profiles (their
-   book changes on any thread, so `PlayerProfiles::service` tells a change on the loop), how LAN stands and who is around,
-   and the ROMs and profiles of paired openSUs. The rest of the hooks are next.
+2. Settings: the owners whose hooks called `settingsScreen_.refresh()` in `shell_app.hpp` (19) and
+   `shell_app.cpp` (7) hold what their rows read in observables, and Settings follows them, all in
+   `ShellApp`'s constructor. `ShellApp` calls it nowhere now. Written 2026-12-23, with tests; not
+   yet seen moving in the product, by a row that changes while it is shown (a download's percent,
+   the brightness keys, a paired openSU coming and going).
+   What changes on other threads (`ProfileBook`, the downloads, Steam's libraries, the plugins) is
+   put in its observable on the loop, in the owner's `service`.
+   The emulators found on disk (`library::roms::Emulators`) cannot be compared, so no observable
+   holds them: what is installed changes with a download's end
+   (`EmulatorDownloads::Standing::finished`) or a Settings row's own action.
+   Quick settings' panel (`QuickSettingsPanel`) still has Settings read its rows again as it opens
+   and after its own rows act.
 3. Game details (`details_.refresh()`, 10 calls), then Devices (5).
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
 5. No `refresh()` is left for `ShellApp` to call.

@@ -29,6 +29,8 @@ struct LibraryFolder {
     std::string contentId;
     /// The apps Steam records in it, app id to bytes on disk; empty in the legacy layout.
     std::map<std::string, std::uint64_t> apps;
+
+    bool operator==(const LibraryFolder&) const = default;
 };
 
 /// Where an installed app's update stands, by its manifest.

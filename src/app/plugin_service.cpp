@@ -26,7 +26,12 @@ PluginService::PluginService(const config::Config& environment, Preferences& pre
     if (active) {
         host_ = std::make_unique<plugin::PluginHost>(locations_);
         startChosen();
+        publish();
     }
+}
+
+void PluginService::publish() {
+    plugins_.set(host_ ? host_->plugins() : std::vector<plugin::PluginInfo>{});
 }
 
 void PluginService::setActive(bool active) {
@@ -44,7 +49,7 @@ void PluginService::setActive(bool active) {
         turnedOff_ = true;
     }
     lucent::info("plugins", "Lua plugins {}", active ? "on" : "off");
-    hooks_.statusChanged();
+    publish();
 }
 
 void PluginService::startChosen() {
@@ -102,7 +107,7 @@ void PluginService::setEnabled(const std::string& id, bool on) {
         reports_.erase(id);
         turnedOff_ = true;
     }
-    hooks_.statusChanged();
+    publish();
 }
 
 void PluginService::request(const std::vector<library::Game>& games) {
@@ -137,7 +142,7 @@ void PluginService::service() {
     if (!update->playTime.empty()) {
         hooks_.playTimeChanged();
     }
-    hooks_.statusChanged();
+    publish();
 }
 
 } // namespace opensu::app

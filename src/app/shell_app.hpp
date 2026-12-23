@@ -990,7 +990,6 @@ class ShellApp final {
                                      reloadCatalog();
                                  },
                                  [this] {
-                                     settingsScreen_.refresh();
                                      details_.refresh();
                                  },
                                  [this] {
@@ -1939,14 +1938,9 @@ class ShellApp final {
                                                 [this] {
                                                     plugins_.apply(games_);
                                                     refreshShelf();
-                                                },
-                                                [this] {
-                                                    settingsScreen_.refresh();
                                                 }}};
     PluginSettings pluginSettings_{plugins_, shell_.screens().navigator(), sounds_,
-                                   environment_.home, [this] {
-                                       settingsScreen_.refresh();
-                                   }};
+                                   environment_.home};
     /// GE-Proton and umu-launcher kept current under the data dir, off the loop; read only in a
     /// hidden run.
     WineRunners wineRunners_{
@@ -1960,11 +1954,6 @@ class ShellApp final {
                 [this] {
                     wineSettings_.rescan();
                     prefixUpdates_.look();
-                    settingsScreen_.refresh();
-                },
-            .refresh =
-                [this] {
-                    settingsScreen_.refresh();
                 },
             .wanted =
                 [this] {
@@ -2017,9 +2006,6 @@ class ShellApp final {
                                },
                                [this] {
                                    reloadCatalog();
-                               },
-                               [this] {
-                                   settingsScreen_.refresh();
                                },
                                [this] {
                                    requestArtwork();
@@ -2736,11 +2722,8 @@ class ShellApp final {
                                       }},
         paths_, resolved_.home,
         SteamLibrarySettings::Hooks{[this](const std::string& text, bool isError) {
-                                        shell_.setToast(text, isError);
-                                    },
-                                    [this] {
-                                        settingsScreen_.refresh();
-                                    }}};
+            shell_.setToast(text, isError);
+        }}};
     /// openSU's tray icon where the session can put the window away; made once the window
     /// shows.
     std::unique_ptr<ShellTray> tray_;

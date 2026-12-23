@@ -27,6 +27,7 @@
 #include "library/emulators.hpp"
 #include "library/libretro_cores.hpp"
 #include "net/web_client.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -40,7 +41,7 @@ class EmulatorDownloads {
         std::function<void(const std::string& text, bool error)> say;
         /// An emulator was installed, updated or removed: the library reads again.
         std::function<void()> installedChanged;
-        /// Progress or an update check moved: the screens that show it refresh.
+        /// Progress or an update check moved: the details page shows it.
         std::function<void()> refresh;
         /// Whether a game is playing, so no core is replaced under it.
         std::function<bool()> gameRunning;
@@ -77,6 +78,8 @@ class EmulatorDownloads {
         Outcome outcome{Outcome::Installed};
         /// What the player was told.
         std::string text;
+
+        bool operator==(const Finished&) const = default;
     };
 
     /// The update check's state.
@@ -85,6 +88,8 @@ class EmulatorDownloads {
         bool done{false};
         /// The emulators whose release could not be read, with why.
         std::vector<std::string> failures;
+
+        bool operator==(const Check&) const = default;
     };
 
     EmulatorDownloads(library::roms::EmulatorSetup setup, Hooks hooks);
@@ -131,7 +136,27 @@ class EmulatorDownloads {
         std::string id;
         Build have;
         Build newest;
+
+        bool operator==(const Update&) const = default;
     };
+    /// Where the downloads and the update check stand.
+    struct Standing {
+        /// The running download, by whole percents; empty when none runs.
+        std::string downloading;
+        std::optional<int> percent;
+        Check check;
+        /// The latest versions as the last check read them.
+        std::map<std::string, Build, std::less<>> latest;
+        std::vector<Update> updates;
+        /// A download's end, with which what is installed changed.
+        std::optional<Finished> finished;
+
+        bool operator==(const Standing&) const = default;
+    };
+    /// As of the last `service`, removal or change of `setStandalone`, to watch. Main loop only.
+    [[nodiscard]] const observe::Observable<Standing>& observed() const noexcept {
+        return standing_;
+    }
     /// Whether the last check found a newer version than the one openSU downloaded. Main loop
     /// only.
     [[nodiscard]] bool updateAvailable(std::string_view id) const;
@@ -213,6 +238,8 @@ class EmulatorDownloads {
     [[nodiscard]] bool anyDownloaded() const;
     /// Reads `updates_` again.
     void listUpdates();
+    /// Puts how things stand in `standing_`.
+    void publish();
     /// Starts the update check once a day, the first at start, while something is downloaded.
     void checkWhenDue(Clock::time_point now);
     /// Replaces each buildbot core openSU downloaded for an emulator with a release by the
@@ -241,6 +268,7 @@ class EmulatorDownloads {
     /// When the next scheduled check is due; at the first service before any.
     std::optional<Clock::time_point> nextCheck_;
     std::vector<Update> updates_;
+    observe::Observable<Standing> standing_;
     /// A check ended since the cores were last moved to their releases.
     bool movePending_{false};
     /// The downloads asked for while another ran, in order.

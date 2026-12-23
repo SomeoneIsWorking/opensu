@@ -141,23 +141,31 @@ void WineSettings::rescan() {
         steam = library::steam::Library::discover(config_.home, config_.steamRoots);
     }
     const library::wine::Search where = search(steam ? &*steam : nullptr);
-    found_ = library::wine::discover(where);
-    lutris_ = library::wine::lutrisDefault(where.lutris, found_);
-    umuRun_ = library::wine::umuRunOf(runners_.umuRun(), where);
+    Found found;
+    found.runners = library::wine::discover(where);
+    found.lutris = library::wine::lutrisDefault(where.lutris, found.runners);
+    found.umuRun = library::wine::umuRunOf(runners_.umuRun(), where);
     umu_ = library::umu::Database::read(library::umu::databaseFile(config_.dataDir));
     steamOn_ = steam ? steamGamesByTool(*steam, hooks_.games())
                      : std::map<fs::path, std::vector<library::Game>>{};
+    for (const auto& [tool, games] : steamOn_) {
+        std::vector<std::string>& ids = found.steamOn[tool];
+        for (const library::Game& game : games) {
+            ids.push_back(game.id);
+        }
+    }
+    found_.set(std::move(found));
 }
 
 library::wine::Choice WineSettings::choice() const {
     const settings::Settings& v = preferences_.values();
     return library::wine::Choice{.runner = v.wineRunner,
                                  .pins = v.wineRunnerPins,
-                                 .found = found_,
-                                 .lutris = lutris_,
+                                 .found = found_.get().runners,
+                                 .lutris = found_.get().lutris,
                                  .dataDir = config_.dataDir,
                                  .own = v.ownWinePrefixes,
-                                 .umuRun = umuRun_,
+                                 .umuRun = found_.get().umuRun,
                                  .fumarolePrefix =
                                      library::fumarole::prefixIn(config_.fumaroleDataDir),
                                  .umu = &umu_};
@@ -221,7 +229,9 @@ WineRunners::InUse WineSettings::inUse() const {
 
 ui::SettingsCategory WineSettings::page() const {
     const settings::Settings& v = preferences_.values();
-    const WineRunners::Look look = runners_.look();
+    const WineRunners::Standing& standing = runners_.observed().get();
+    const WineRunners::Look& look = standing.look;
+    const std::vector<library::wine::Runner>& found = found_.get().runners;
     ui::SettingsCategory page{std::string{categoryId}, "Wine", {}};
 
     // Choice 0 is Automatic, then each runner found, then a pick not found.
@@ -232,31 +242,31 @@ ui::SettingsCategory WineSettings::page() const {
     const std::optional<library::wine::Runner> now = library::wine::runnerOf(automatic, {});
     runners.labels.push_back(now ? "Automatic (" + library::wine::displayName(now->name) + ")"
                                  : "Automatic (none installed)");
-    for (const library::wine::Runner& runner : found_) {
+    for (const library::wine::Runner& runner : found) {
         runners.labels.push_back(library::wine::displayName(runner.name));
     }
     if (!v.wineRunner.empty()) {
-        const auto at = std::ranges::find(found_, v.wineRunner, &library::wine::Runner::wine);
-        if (at == found_.end()) {
+        const auto at = std::ranges::find(found, v.wineRunner, &library::wine::Runner::wine);
+        if (at == found.end()) {
             runners.labels.emplace_back("Missing runner");
             runners.chosen = runners.labels.size() - 1;
         } else {
-            runners.chosen = static_cast<std::size_t>(at - found_.begin()) + 1;
+            runners.chosen = static_cast<std::size_t>(at - found.begin()) + 1;
         }
     }
     page.rows.push_back(ui::makeChoice(
         runnerId, "Wine runner", "What Windows GOG and Epic games run under", std::move(runners)));
 
     std::string status = look.lastCheck.empty() ? "Not checked yet" : look.lastCheck;
-    if (const std::optional<WineRunners::Progress> running = runners_.progress()) {
+    if (const std::optional<WineRunners::Step>& running = standing.running) {
         if (running->stage == library::ArchiveStage::Checking) {
             status = "Checking " + running->name;
         } else if (running->stage == library::ArchiveStage::Unpacking) {
             status = "Unpacking " + running->name;
         } else {
             status = "Downloading " + running->name;
-            if (running->total > 0) {
-                status += " · " + std::to_string(running->received * 100 / running->total) + "%";
+            if (running->percent) {
+                status += " · " + std::to_string(*running->percent) + "%";
             }
         }
     } else if (look.checking) {
@@ -282,7 +292,7 @@ ui::SettingsCategory WineSettings::page() const {
         return piece != look.builds.end() && piece->bytes > 0 ? " · " + ui::sizeText(piece->bytes)
                                                               : std::string{};
     };
-    for (const library::wine::Runner& runner : found_) {
+    for (const library::wine::Runner& runner : found) {
         std::string note = whereOf(runner) + sizeOf(runner.proton);
         if (const auto kept = look.kept.find(runner.name);
             isManaged(runner) && kept != look.kept.end()) {
@@ -328,7 +338,7 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
         return std::nullopt;
     }
     const std::string key = id.substr(runtimePage.size());
-    const WineRunners::Look look = runners_.look();
+    const WineRunners::Look& look = runners_.observed().get().look;
     ui::SettingsCategory page{id, "", {}};
     if (key == umuKey || key == steamRuntimeKey) {
         const std::optional<WineRunners::Piece>& piece =
@@ -359,8 +369,9 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
     }
 
     const fs::path wine{key};
-    const auto runner = std::ranges::find(found_, wine, &library::wine::Runner::wine);
-    if (runner == found_.end()) {
+    const std::vector<library::wine::Runner>& found = found_.get().runners;
+    const auto runner = std::ranges::find(found, wine, &library::wine::Runner::wine);
+    if (runner == found.end()) {
         return page;
     }
     const settings::Settings& v = preferences_.values();
@@ -474,20 +485,21 @@ void WineSettings::run(const std::string& id, int step) {
 void WineSettings::stepRunner(int step) {
     // Choice 0 is Automatic, then each runner found, then a pick no longer found.
     fs::path& chosen = preferences_.values().wineRunner;
-    const auto at = std::ranges::find(found_, chosen, &library::wine::Runner::wine);
-    const bool missing = !chosen.empty() && at == found_.end();
-    const int count = static_cast<int>(found_.size()) + (missing ? 2 : 1);
+    const std::vector<library::wine::Runner>& found = found_.get().runners;
+    const auto at = std::ranges::find(found, chosen, &library::wine::Runner::wine);
+    const bool missing = !chosen.empty() && at == found.end();
+    const int count = static_cast<int>(found.size()) + (missing ? 2 : 1);
     int from = 0;
     if (missing) {
         from = count - 1;
     } else if (!chosen.empty()) {
-        from = static_cast<int>(at - found_.begin()) + 1;
+        from = static_cast<int>(at - found.begin()) + 1;
     }
     const int to = (from + (step == 0 ? 1 : step) % count + count) % count;
     if (missing && to == count - 1) {
         return;
     }
-    chosen = to == 0 ? fs::path{} : found_[static_cast<std::size_t>(to - 1)].wine;
+    chosen = to == 0 ? fs::path{} : found[static_cast<std::size_t>(to - 1)].wine;
     preferences_.save();
 }
 

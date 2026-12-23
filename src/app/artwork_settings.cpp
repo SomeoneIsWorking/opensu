@@ -46,7 +46,7 @@ std::string statusText(const SteamGridDbAccount::Status& status) {
 } // namespace
 
 ui::SettingsCategory ArtworkSettings::page() const {
-    const SteamGridDbAccount::Status status = account_.status();
+    const SteamGridDbAccount::Status& status = shown_.get();
     ui::SettingsCategory page{std::string{categoryId}, "Artwork", {}};
     const std::vector<artwork::ThemeInfo> themes = themes_.list();
     const std::string chosen = themes_.listedId(preferences_.values().consoleTheme);
@@ -120,20 +120,20 @@ void ArtworkSettings::run(const std::string& id, int step) {
     }
     if (id == cancelId) {
         account_.cancel();
+        shown_.set(account_.status());
     } else if (id == enterId) {
         account_.openKeyPage();
         openEntry();
     } else if (id == disconnectId) {
         account_.disconnect();
+        shown_.set(account_.status());
     }
-    hooks_.refresh();
 }
 
 void ArtworkSettings::useTheme(std::string theme) {
     preferences_.values().consoleTheme = std::move(theme);
     preferences_.save();
     hooks_.consoleArtChanged();
-    hooks_.refresh();
 }
 
 void ArtworkSettings::connect() {
@@ -144,8 +144,7 @@ void ArtworkSettings::connect() {
     account_.connect();
     // The page shows the state connect set; a sign-in that fails before the next service must
     // still differ from what is shown.
-    shown_ = account_.status();
-    hooks_.refresh();
+    shown_.set(account_.status());
 }
 
 void ArtworkSettings::service() {
@@ -160,15 +159,13 @@ void ArtworkSettings::service() {
         }
     }
     const SteamGridDbAccount::Status& status = taken.status;
-    if (status != shown_) {
-        const bool connected = status.state == State::Connected && shown_.state != State::Connected;
-        const std::string focused = navigator_.focused();
-        shown_ = status;
-        hooks_.refresh();
-        // The row pressed is gone, and the nearest one in its place is Disconnect.
-        if (connected && (focused == connectId || focused == cancelId || focused == enterId)) {
-            navigator_.focus(consoleArtId);
-        }
+    const bool connected =
+        status.state == State::Connected && shown_.get().state != State::Connected;
+    shown_.set(status);
+    const std::string focused = navigator_.focused();
+    // The row pressed is gone, and the nearest one in its place is Disconnect.
+    if (connected && (focused == connectId || focused == cancelId || focused == enterId)) {
+        navigator_.focus(consoleArtId);
     }
 }
 

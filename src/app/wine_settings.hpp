@@ -19,6 +19,7 @@
 #include "library/game.hpp"
 #include "library/steam.hpp"
 #include "library/wine.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "settings/integrations.hpp"
 #include "ui/setting_row.hpp"
@@ -37,6 +38,18 @@ class WineSettings {
         std::function<bool()> gameRunning;
     };
 
+    /// What a search for runners found.
+    struct Found {
+        std::vector<library::wine::Runner> runners;
+        /// The one Lutris uses.
+        std::optional<library::wine::Runner> lutris;
+        std::filesystem::path umuRun;
+        /// The installed Steam games' ids by the folder of the tool Steam runs them under.
+        std::map<std::filesystem::path, std::vector<std::string>> steamOn;
+
+        bool operator==(const Found&) const = default;
+    };
+
     /// `config` gives the data dir, PATH and the Steam roots searched for runners, which are
     /// searched only while Steam is in force in `integrations`.
     WineSettings(Preferences& preferences, const config::Config& config,
@@ -49,6 +62,10 @@ class WineSettings {
 
     /// Looks for runners again.
     void rescan();
+    /// What the last search found, to watch.
+    [[nodiscard]] const observe::Observable<Found>& found() const noexcept {
+        return found_;
+    }
     [[nodiscard]] ui::SettingsCategory page() const;
     /// The page of one runtime: what it is and the games using it; nothing for another id.
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
@@ -88,9 +105,7 @@ class WineSettings {
     const settings::Integrations& integrations_;
     WineRunners& runners_;
     Hooks hooks_;
-    std::vector<library::wine::Runner> found_;
-    std::optional<library::wine::Runner> lutris_;
-    std::filesystem::path umuRun_;
+    observe::Observable<Found> found_;
     /// The GAMEIDs Proton launches run under, read again with the runners.
     library::umu::Database umu_;
     /// The installed Steam games by the folder of the tool Steam runs them under.

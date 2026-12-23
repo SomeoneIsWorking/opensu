@@ -13,6 +13,7 @@
 #include "config/config.hpp"
 #include "library/game.hpp"
 #include "library/play_time.hpp"
+#include "observe/observable.hpp"
 #include "plugin/plugin_host.hpp"
 #include "preferences.hpp"
 
@@ -25,8 +26,6 @@ class PluginService {
         std::function<void(const std::string& text, bool error)> say;
         /// The play time of some game changed: apply it and show it.
         std::function<void()> playTimeChanged;
-        /// A plugin's state changed: the Settings screen shows it again.
-        std::function<void()> statusChanged;
     };
 
     /// While `active` (Lua plugins are on), reads every plugin and starts the ones that are on.
@@ -52,7 +51,12 @@ class PluginService {
 
     /// Every plugin read; none while inactive.
     [[nodiscard]] const std::vector<plugin::PluginInfo>& plugins() const noexcept {
-        return host_ ? host_->plugins() : none_;
+        return plugins_.get();
+    }
+    /// `plugins`, to watch; whether each is on is the preferences'.
+    [[nodiscard]] const observe::Observable<std::vector<plugin::PluginInfo>>&
+    observed() const noexcept {
+        return plugins_;
     }
     /// Whether the player has `info` on.
     [[nodiscard]] bool enabled(const plugin::PluginInfo& info) const;
@@ -63,11 +67,13 @@ class PluginService {
 
   private:
     void startChosen();
+    /// Takes the plugins as the host has them now.
+    void publish();
 
     plugin::PluginHost::Locations locations_;
     Preferences& preferences_;
     Hooks hooks_;
-    std::vector<plugin::PluginInfo> none_;
+    observe::Observable<std::vector<plugin::PluginInfo>> plugins_;
     std::unique_ptr<plugin::PluginHost> host_;
     library::PlayTimeReports reports_;
     /// A plugin was turned off since the last `service`: its play time and state changed.

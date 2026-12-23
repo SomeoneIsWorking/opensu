@@ -37,6 +37,7 @@ struct Manifest {
 
     /// Every permission as one comparable, sorted list: `read:<path as written>`, `http:<host>`.
     [[nodiscard]] std::vector<std::string> permissions() const;
+    bool operator==(const Manifest&) const = default;
 };
 
 struct ManifestRead {

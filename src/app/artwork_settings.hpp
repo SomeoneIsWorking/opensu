@@ -15,6 +15,7 @@
 #include "artwork/console_themes.hpp"
 #include "audio/sdl_sound_player.hpp"
 #include "keyboard_pad.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "steamgriddb_account.hpp"
 #include "ui/setting_row.hpp"
@@ -28,8 +29,6 @@ class ArtworkSettings {
         std::function<void(const std::string& text, bool error)> say;
         /// Artwork is asked for again: the key came or went.
         std::function<void()> keyChanged;
-        /// The rows changed.
-        std::function<void()> refresh;
         /// The player chose another console art theme.
         std::function<void()> consoleArtChanged;
     };
@@ -69,6 +68,11 @@ class ArtworkSettings {
     /// Takes what the account did. Main loop only.
     void service();
 
+    /// SteamGridDB's account as the page shows it, to watch.
+    [[nodiscard]] const observe::Observable<SteamGridDbAccount::Status>& status() const noexcept {
+        return shown_;
+    }
+
     /// Whether the key card is up.
     [[nodiscard]] bool typing() const;
 
@@ -91,7 +95,7 @@ class ArtworkSettings {
     Hooks hooks_;
     /// The key as typed.
     std::string key_;
-    SteamGridDbAccount::Status shown_{};
+    observe::Observable<SteamGridDbAccount::Status> shown_;
 };
 
 } // namespace opensu::app

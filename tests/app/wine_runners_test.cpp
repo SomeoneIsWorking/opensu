@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -34,9 +35,6 @@ app::WineRunners::Hooks signedIn() {
                                        [](const std::string&, bool) {
                                        },
                                    .changed =
-                                       [] {
-                                       },
-                                   .refresh =
                                        [] {
                                        },
                                    .wanted =
@@ -69,15 +67,27 @@ void settle(const app::WineRunners& runners) {
 int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "wine_runners"};
     // Nothing listens on the discard port, should a check start after all.
+    std::filesystem::create_directories(scratch.path() / "wine" / "umu-launcher" / "1.4.4" / "umu");
+    std::ofstream{scratch.path() / "wine" / "umu-launcher" / "1.4.4" / "umu" / "umu-run"} << "umu";
     app::WineRunners hidden{
         scratch.path(), {}, "http://127.0.0.1:9/release.json", true, signedIn()};
+    int told = 0;
+    const observe::Subscription watch =
+        hidden.observed().subscribe([&told](const app::WineRunners::Standing&) {
+            ++told;
+        });
     settle(hidden);
     hidden.service(app::WineRunners::Clock::now());
+    hidden.service(app::WineRunners::Clock::now());
+    const app::WineRunners::Look& look = hidden.observed().get().look;
+    expect(told == 1 && look.umu && look.umu->name == "umu-launcher 1.4.4",
+           "what was measured is told once, on the loop");
     expect(!hidden.busy(), "a hidden run starts no check");
     expect(hidden.checkNow() == app::hiddenRunRefusal, "Check now is refused in a hidden run");
     expect(hidden.test("GE-Proton", {"env", "true"}) == app::hiddenRunRefusal,
            "the runner test is refused in a hidden run");
-    expect(!hidden.look().checking && hidden.look().lastCheck.empty(), "nothing was checked");
+    hidden.service(app::WineRunners::Clock::now());
+    expect(!look.checking && look.lastCheck.empty(), "nothing was checked");
 
     std::atomic<bool> asked{false};
     test::LoopbackServer release{[&asked](const lucent::http::Request&) {

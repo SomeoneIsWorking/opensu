@@ -402,8 +402,20 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
                rowOf(page, "emulators.run.emu").note.starts_with("Not installed"),
            "an emulator that is not here offers Download");
     expect(!hasRow(page, "emulators.remove.emu"), "and nothing to remove");
+    // What shows the downloads hears each change from here on.
+    int told = 0;
+    const observe::Subscription watch =
+        rig.downloads.observed().subscribe([&told](const app::EmulatorDownloads::Standing&) {
+            ++told;
+        });
     rig.emulators.run("emulators.run.emu", 0);
     rig.settle();
+    using Outcome = app::EmulatorDownloads::Finished::Outcome;
+    const std::optional<app::EmulatorDownloads::Finished>& ended =
+        rig.downloads.observed().get().finished;
+    expect(told > 0 && ended && ended->id == "emu" && ended->outcome == Outcome::Installed &&
+               rig.downloads.observed().get().downloading.empty(),
+           "the end of a download is told");
     page = downloadsOf(rig.emulators);
     expect(rowOf(page, "emulators.run.emu")
                    .note.starts_with("AppImage (" OPENSU_DISPLAY_NAME ") v1") &&
@@ -422,6 +434,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     expect(rowOf(page, "emulators.run.emu").value == "Update to v2" &&
                rowOf(rig.emulators.page(), "emulators.check").value == "1 update",
            "the check shows the available version and updates nothing");
+    expect(rig.downloads.observed().get().updates.size() == 1, "the update found is told");
     expect(rig.versionInUse("emu") == "v1", "v1 is still in use");
 
     rig.server.publish("emu", "v2", 2, "Emu-2.AppImage", "build two", std::string(64, 'f'));
@@ -443,6 +456,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     expect(!rig.downloads.downloaded("emu") &&
                !hasRow(downloadsOf(rig.emulators), "emulators.remove.emu"),
            "once confirmed, Remove removes it");
+    expect(rig.downloads.observed().get().updates.empty(), "and told");
 
     const settings::Layer gba{settings::Layer::Kind::System, "gba"};
     rig.layered.set(rig.layered.forSystem("gba"), gba, std::string{library::emulatorKey}, "Emu");

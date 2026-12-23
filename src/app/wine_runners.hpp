@@ -26,6 +26,7 @@
 #include "library/runtime_archive.hpp"
 #include "library/wine.hpp"
 #include "net/web_client.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
@@ -42,8 +43,6 @@ class WineRunners {
         std::function<void(const std::string& text, bool error)> say;
         /// The installed runners changed: runner lists are read again.
         std::function<void()> changed;
-        /// Progress moved: the screens that show it refresh.
-        std::function<void()> refresh;
         /// Whether GOG or Epic is signed in, which the background check waits for.
         std::function<bool()> wanted;
         /// Whether openSU keeps GE-Proton up to date by itself; off, it checks only when
@@ -83,6 +82,8 @@ class WineRunners {
         std::filesystem::path dir;
         /// 0 until measured.
         std::uint64_t bytes{0};
+
+        bool operator==(const Piece&) const = default;
     };
 
     /// What is installed and how the checks went, for Settings › Wine.
@@ -100,6 +101,23 @@ class WineRunners {
         /// The last test run's outcome; empty before the first.
         std::string lastTest;
         bool testing{false};
+
+        bool operator==(const Look&) const = default;
+    };
+    /// The job running now, by whole percents.
+    struct Step {
+        std::string name;
+        library::ArchiveStage stage{library::ArchiveStage::Downloading};
+        /// 0 to 100; nothing while the size is unknown.
+        std::optional<int> percent;
+
+        bool operator==(const Step&) const = default;
+    };
+    struct Standing {
+        std::optional<Step> running;
+        Look look;
+
+        bool operator==(const Standing&) const = default;
     };
 
     /// `geApi` is the GE-Proton release JSON (`Config::geProtonRelease`; empty for the latest);
@@ -129,7 +147,10 @@ class WineRunners {
     /// The GE-Proton build being downloaded or unpacked now, if one is.
     [[nodiscard]] std::optional<Progress> runnerDownload() const;
     [[nodiscard]] std::optional<Finished> lastFinished() const;
-    [[nodiscard]] Look look() const;
+    /// The running job and what is installed as of the last `service`, to watch. Main loop only.
+    [[nodiscard]] const observe::Observable<Standing>& observed() const noexcept {
+        return standing_;
+    }
     /// The newest `umu-run`, or empty.
     [[nodiscard]] std::filesystem::path umuRun() const;
     [[nodiscard]] const std::filesystem::path& dataDir() const noexcept {
@@ -168,6 +189,8 @@ class WineRunners {
     /// Main loop only.
     void rotate();
     void sweep();
+    /// Puts what moved since the last call in `standing_`. Main loop only.
+    void publish();
 
     std::filesystem::path dataDir_;
     /// Where release listings are kept.
@@ -182,6 +205,8 @@ class WineRunners {
     std::optional<Finished> finished_;
     std::vector<Finished> news_;
     Look look_;
+    /// `look_` changed since the loop last took it.
+    bool lookMoved_{false};
     bool running_{false};
     bool checked_{false};
     /// Why the running check failed; empty while it has not.
@@ -191,7 +216,7 @@ class WineRunners {
     /// A game ran at the last `service`: umu fetches the Steam Linux Runtime on a Proton launch.
     bool gameWasRunning_{false};
     std::uint64_t serial_{0};
-    std::optional<int> shownPercent_;
+    observe::Observable<Standing> standing_;
     std::optional<Clock::time_point> nextCheck_;
     /// Last, so they stop before what they use goes.
     std::jthread job_;

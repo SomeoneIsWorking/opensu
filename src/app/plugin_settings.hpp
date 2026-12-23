@@ -5,7 +5,6 @@
 #pragma once
 
 #include <filesystem>
-#include <functional>
 #include <string>
 #include <string_view>
 
@@ -19,14 +18,10 @@ namespace opensu::app {
 
 class PluginSettings {
   public:
-    /// After a plugin was turned on from the question: the screen shows it.
-    using Changed = std::function<void()>;
-
     /// The question goes on `navigator`.
     PluginSettings(PluginService& plugins, gpu2d::ui::Navigator& navigator,
-                   audio::SdlSoundPlayer& sounds, std::filesystem::path home, Changed changed)
-        : plugins_{plugins}, navigator_{navigator}, sounds_{sounds}, home_{std::move(home)},
-          changed_{std::move(changed)} {
+                   audio::SdlSoundPlayer& sounds, std::filesystem::path home)
+        : plugins_{plugins}, navigator_{navigator}, sounds_{sounds}, home_{std::move(home)} {
     }
 
     /// The category's id, which its rows' ids start with.
@@ -44,7 +39,6 @@ class PluginSettings {
     gpu2d::ui::Navigator& navigator_;
     audio::SdlSoundPlayer& sounds_;
     std::filesystem::path home_;
-    Changed changed_;
 };
 
 } // namespace opensu::app

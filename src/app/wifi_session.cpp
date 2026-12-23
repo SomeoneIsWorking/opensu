@@ -44,10 +44,10 @@ std::optional<device::WifiStatus> WifiSession::status() const {
     if (!available()) {
         return std::nullopt;
     }
-    if (state_.link != host::WifiLink::Connected) {
+    if (state().link != host::WifiLink::Connected) {
         return device::WifiStatus{};
     }
-    return device::WifiStatus{true, state_.signal};
+    return device::WifiStatus{true, state().signal};
 }
 
 void WifiSession::readSoon() noexcept {
@@ -67,17 +67,15 @@ bool WifiSession::poll(Clock::time_point now, WifiInterest interest) {
             join_->since = now;
         }
         busyWith_.clear();
-        state_ = std::move(done.state);
-        known_ = true;
+        reading_.set({true, std::move(done.state)});
         lastRead_ = now;
         changed = true;
         follow(now);
     }
-    if (ready(reading_)) {
-        host::WifiState next = reading_.get();
-        changed = changed || !known_ || next != state_;
-        state_ = std::move(next);
-        known_ = true;
+    if (ready(asked_)) {
+        Reading next{true, asked_.get()};
+        changed = changed || next != reading_.get();
+        reading_.set(std::move(next));
         const bool wasJoining = join_.has_value();
         follow(now);
         changed = changed || wasJoining != join_.has_value();
@@ -85,9 +83,8 @@ bool WifiSession::poll(Clock::time_point now, WifiInterest interest) {
     // A join is followed whatever shows, so its outcome is told.
     const bool wanted = interest != WifiInterest::None || join_;
     const auto interval = join_ ? joinInterval : readInterval;
-    if (wanted && !reading_.valid() && !changing_.valid() &&
-        (due_ || now - lastRead_ >= interval)) {
-        const bool scan = interest == WifiInterest::Page && (!known_ || state_.enabled) &&
+    if (wanted && !asked_.valid() && !changing_.valid() && (due_ || now - lastRead_ >= interval)) {
+        const bool scan = interest == WifiInterest::Page && (!known() || state().enabled) &&
                           (scanDue_ || now - lastScan_ >= scanInterval);
         due_ = false;
         lastRead_ = now;
@@ -95,7 +92,7 @@ bool WifiSession::poll(Clock::time_point now, WifiInterest interest) {
             scanDue_ = false;
             lastScan_ = now;
         }
-        reading_ = std::async(std::launch::async, [backend = backend_, scan] {
+        asked_ = std::async(std::launch::async, [backend = backend_, scan] {
             if (scan) {
                 // A refusal is NetworkManager's limit on how often it scans; the next one comes.
                 static_cast<void>(backend->scan());
@@ -110,18 +107,18 @@ void WifiSession::follow(Clock::time_point now) {
     if (!join_) {
         return;
     }
-    const bool onIt = state_.activeSsid == join_->ssid;
-    if (state_.link == host::WifiLink::Connected && onIt) {
+    const bool onIt = state().activeSsid == join_->ssid;
+    if (state().link == host::WifiLink::Connected && onIt) {
         notice_ = WifiNotice{"Connected to " + join_->ssid, false};
         join_.reset();
         return;
     }
-    if (state_.link == host::WifiLink::Connecting && onIt) {
+    if (state().link == host::WifiLink::Connecting && onIt) {
         join_->started = true;
         return;
     }
-    if (state_.reason != 0) {
-        join_->reason = state_.reason;
+    if (state().reason != 0) {
+        join_->reason = state().reason;
     }
     const bool gaveUp = join_->started || now - join_->since >= joinQuiet;
     if (!gaveUp && now - join_->since < joinLimit) {
@@ -151,10 +148,10 @@ template <class Work> std::string WifiSession::start(std::string busy, Work work
     if (changing_.valid()) {
         return busyWith_ + " isn't finished yet.";
     }
-    if (reading_.valid()) {
+    if (asked_.valid()) {
         // A read in flight is about to be stale; wait for it, it takes milliseconds.
-        reading_.wait();
-        reading_ = {};
+        asked_.wait();
+        asked_ = {};
     }
     busyWith_ = std::move(busy);
     changing_ = std::async(std::launch::async, [backend = backend_, work = std::move(work)] {
@@ -197,7 +194,7 @@ std::string WifiSession::connect(const host::WifiNetwork& network, const std::st
 }
 
 std::string WifiSession::disconnect() {
-    const std::string ssid = state_.activeSsid;
+    const std::string ssid = state().activeSsid;
     return start(ssid.empty() ? std::string{"Disconnecting"} : "Disconnecting from " + ssid,
                  [ssid](host::WifiNetworks& backend) {
                      const std::string refused = backend.disconnect();

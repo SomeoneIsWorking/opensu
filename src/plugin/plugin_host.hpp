@@ -54,6 +54,8 @@ struct PluginInfo {
     /// The read paths expanded on this machine, and the hosts.
     std::vector<std::filesystem::path> readPaths;
     std::vector<std::string> hosts;
+
+    bool operator==(const PluginInfo&) const = default;
 };
 
 class PluginHost {

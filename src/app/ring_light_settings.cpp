@@ -182,6 +182,9 @@ void RingLightSettings::setLevel(const std::string& id, int level) {
 }
 
 void RingLightSettings::applySaved() {
+    if (helper_ != nullptr) {
+        found_.set({.runs = helper_->runs(), .installed = helper_->installed()});
+    }
     const settings::Settings& values = preferences_.values();
     const std::size_t chosen = chosenOf(values.ringLightColour);
     if (!lights_ || chosen == 0) {

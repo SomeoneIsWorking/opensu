@@ -127,7 +127,6 @@ void PluginSettings::ask(const PluginInfo& info) {
     navigator_.push(gpu2d::ui::confirm("Turn on " + info.manifest.name + "?", std::move(body),
                                        "Turn on", [this, id = info.manifest.id] {
                                            plugins_.setEnabled(id, true);
-                                           changed_();
                                        }));
 }
 

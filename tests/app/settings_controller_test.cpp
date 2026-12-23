@@ -120,9 +120,6 @@ struct Rig {
                                                           ++artworkRequests;
                                                       },
                                                       [this] {
-                                                          controller.refresh();
-                                                      },
-                                                      [this] {
                                                           ++consoleArtChanges;
                                                       }}},
           interfaceThemeSettings{preferences, fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
@@ -260,6 +257,13 @@ struct Rig {
         controller.follow(shortcutEditor.target());
         controller.follow(wiiRemotes.corner());
         controller.follow(saveSettings.entered());
+        controller.follow(downloads.observed());
+        controller.follow(plugins.observed());
+        controller.follow(runners.observed());
+        controller.follow(wine.found());
+        controller.follow(artworkSettings.status());
+        controller.follow(steamLibrarySettings.listed());
+        controller.follow(lights.helper());
         controller.follow(volume.system().observed());
         screens.navigator.setKeyboard([this] {
             pad.open();
@@ -516,23 +520,16 @@ struct Rig {
                                            }},
         paths, config.home,
         app::SteamLibrarySettings::Hooks{[this](const std::string& text, bool error) {
-                                             said.push_back({text, error});
-                                         },
-                                         [this] {
-                                             controller.refresh();
-                                         }}};
+            said.push_back({text, error});
+        }}};
     app::PluginService plugins{
         config, preferences, true,
         app::PluginService::Hooks{[this](const std::string& text, bool error) {
                                       said.push_back({text, error});
                                   },
                                   [] {
-                                  },
-                                  [] {
                                   }}};
-    app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home, [this] {
-                                           controller.refresh();
-                                       }};
+    app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home};
     app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
     app::PlayerFiles playerFiles{{.config = config.configDir,
                                   .data = config.dataDir,
@@ -678,9 +675,6 @@ struct Rig {
                                                          [](const std::string&, bool) {
                                                          },
                                                      .changed =
-                                                         [] {
-                                                         },
-                                                     .refresh =
                                                          [] {
                                                          },
                                                      .wanted =

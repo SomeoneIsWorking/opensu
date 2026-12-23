@@ -162,6 +162,23 @@ void cappedZonesOfferOffAndTheHelper() {
     expect(helper.sent.empty(), "the helper is not run before it is installed");
 }
 
+void theHelpersInstallIsTold() {
+    Rig rig{"told", "255 255 255 255"};
+    FakeHelper helper;
+    app::RingLightSettings lights = rig.settings(&helper);
+    int told = 0;
+    const observe::Subscription watch =
+        lights.helper().subscribe([&told](const app::RingLightSettings::Helper&) {
+            ++told;
+        });
+    lights.applySaved();
+    expect(told == 0 && !lights.helper().get().installed, "nothing to tell before it is there");
+    helper.isInstalled = true;
+    lights.applySaved();
+    lights.applySaved();
+    expect(told == 1 && lights.helper().get().installed, "its install is told once");
+}
+
 void theInstalledHelperCarriesEveryColour() {
     Rig rig{"helper", "255 255 255 255"};
     FakeHelper helper;
@@ -214,6 +231,7 @@ int main() try {
     filesThatCarryAColourAreWrittenDirectly();
     anAllyDriverThatCarriesColourStillHasRainbow();
     cappedZonesOfferOffAndTheHelper();
+    theHelpersInstallIsTold();
     theInstalledHelperCarriesEveryColour();
     anOlderHelperSetsColoursAndAsksForAnUpdate();
     rainbowGoesToTheHelperAtALevel();

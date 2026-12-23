@@ -410,6 +410,23 @@ void EmulatorDownloads::fetchMissingInfo(const std::stop_token& stop,
 void EmulatorDownloads::setStandalone(bool standalone) {
     setup_.standalone = standalone;
     listUpdates();
+    publish();
+}
+
+void EmulatorDownloads::publish() {
+    Standing next;
+    {
+        const std::lock_guard lock{mutex_};
+        if (progress_) {
+            next.downloading = progress_->id;
+            next.percent = progress_->percent();
+        }
+        next.check = check_;
+        next.latest = latest_;
+        next.finished = finished_;
+    }
+    next.updates = updates_;
+    standing_.set(std::move(next));
 }
 
 std::vector<std::string> EmulatorDownloads::updatable() const {
@@ -555,6 +572,7 @@ std::string EmulatorDownloads::remove(std::string_view id) {
         return error;
     }
     listUpdates();
+    publish();
     if (hooks_.installedChanged) {
         hooks_.installedChanged();
     }
@@ -611,6 +629,7 @@ void EmulatorDownloads::service() {
     }
     checkWhenDue(now);
     if (refresh || !ended.empty()) {
+        publish();
         hooks_.refresh();
     }
 }

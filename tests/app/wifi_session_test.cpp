@@ -54,9 +54,18 @@ void readsOnlyWhenWanted() {
            "the status line gets NetworkManager's signal");
     expect(wifi.log.empty(), "showing the state alone does not scan");
 
+    int told = 0;
+    const observe::Subscription watch =
+        session.observed().subscribe([&told](const WifiSession::Reading&) {
+            ++told;
+        });
+    session.readSoon();
+    settle(session);
+    expect(told == 0, "a read that finds nothing new tells nobody");
     wifi.state.unavailable = "no Wi-Fi adapter";
     session.readSoon();
     settle(session);
+    expect(told == 1, "a change is told once");
     expect(!session.available() && !session.status(), "no Wi-Fi, no status");
 }
 

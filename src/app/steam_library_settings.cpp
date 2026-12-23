@@ -52,24 +52,34 @@ bool SteamLibrarySettings::owns(const std::string& id) {
 }
 
 void SteamLibrarySettings::reload() {
-    {
-        const std::lock_guard lock{mutex_};
-        recorded_ = sources_.recorded();
-    }
     if (!sources_.steamReady()) {
-        const std::lock_guard lock{mutex_};
-        live_.reset();
-        liveError_.clear();
+        reloadRecorded();
         return;
     }
+    recorded_ = sources_.recorded();
     submit({});
 }
 
 void SteamLibrarySettings::reloadRecorded() {
-    const std::lock_guard lock{mutex_};
     recorded_ = sources_.recorded();
-    live_.reset();
-    liveError_.clear();
+    {
+        const std::lock_guard lock{mutex_};
+        live_.reset();
+        liveError_.clear();
+    }
+    publish();
+}
+
+void SteamLibrarySettings::publish() {
+    Listed next;
+    next.recorded = recorded_;
+    {
+        const std::lock_guard lock{mutex_};
+        next.live = live_;
+        next.liveError = liveError_;
+        next.busy = busy_;
+    }
+    listed_.set(std::move(next));
 }
 
 void SteamLibrarySettings::submit(Action action) {
@@ -103,6 +113,7 @@ void SteamLibrarySettings::submit(Action action) {
             queued_.erase(queued_.begin());
         }
     }};
+    publish();
 }
 
 void SteamLibrarySettings::service() {
@@ -116,8 +127,8 @@ void SteamLibrarySettings::service() {
     for (const auto& [text, error] : said) {
         hooks_.say(text, error);
     }
-    if (changed || !said.empty()) {
-        hooks_.refresh();
+    if (changed) {
+        publish();
     }
 }
 
@@ -147,22 +158,22 @@ const steam::SteamLibrary* SteamLibrarySettings::find(int index) const {
 
 ui::SettingsCategory SteamLibrarySettings::page() const {
     ui::SettingsCategory page{std::string{categoryId}, "Steam libraries", {}};
-    const std::lock_guard lock{mutex_};
-    if (!live_) {
-        const bool asking = busy_;
+    const Listed& listed = listed_.get();
+    if (!listed.live) {
+        const bool asking = listed.busy;
         page.rows.push_back(ui::makeRow(
             "steamLibraries.state", RowKind::Info, asking ? "Asking Steam" : "Steam is not running",
             asking ? ""
                    : "Read-only until " OPENSU_DISPLAY_NAME " has started Steam" +
-                         (liveError_.empty() ? std::string{} : ": " + liveError_),
+                         (listed.liveError.empty() ? std::string{} : ": " + listed.liveError),
             ""));
         addRecorded(page);
         return page;
     }
     page.rows.push_back(ui::makeRow(std::string{addId}, RowKind::Folder, "Add a Steam library",
                                     "Steam makes its steamapps folder in it",
-                                    busy_ ? "Steam is working" : ""));
-    for (const steam::SteamLibrary& library : *live_) {
+                                    listed.busy ? "Steam is working" : ""));
+    for (const steam::SteamLibrary& library : *listed.live) {
         const std::string index = std::to_string(library.index);
         page.rows.push_back(
             ui::makeRow(std::string{libraryId} + index, RowKind::Action, library.path.string(),
@@ -186,13 +197,12 @@ ui::SettingsCategory SteamLibrarySettings::page() const {
 
 ui::SettingsCategory SteamLibrarySettings::recordedPage() const {
     ui::SettingsCategory page{std::string{categoryId}, "Steam libraries", {}};
-    const std::lock_guard lock{mutex_};
     addRecorded(page);
     return page;
 }
 
 void SteamLibrarySettings::addRecorded(ui::SettingsCategory& page) const {
-    for (const library::steam::LibraryFolder& folder : recorded_) {
+    for (const library::steam::LibraryFolder& folder : listed_.get().recorded) {
         std::uint64_t bytes = 0;
         for (const auto& [app, size] : folder.apps) {
             bytes += size;

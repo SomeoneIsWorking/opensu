@@ -16,6 +16,7 @@
 
 #include "device/ring_lights.hpp"
 #include "host/root_helper.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
@@ -28,6 +29,15 @@ class RingLightSettings {
         std::function<void(const std::string& why)> refused;
         /// Starts installing the helper (`rootHelperWords`).
         std::function<void()> allowColours;
+    };
+
+    /// How the root helper stands.
+    struct Helper {
+        bool runs{false};
+        /// This openSU's own version.
+        bool installed{false};
+
+        bool operator==(const Helper&) const = default;
     };
 
     /// Sets the saved choice on `lights`; `helper`, null where there is none, outlives it.
@@ -45,6 +55,10 @@ class RingLightSettings {
     /// Sets the saved choice on the lights, as after a change made outside its rows or once the
     /// helper is installed.
     void applySaved();
+    /// The helper as of the last `applySaved`, to watch.
+    [[nodiscard]] const observe::Observable<Helper>& helper() const noexcept {
+        return found_;
+    }
 
   private:
     /// Whether the helper carries the colour, the kernel's files cannot.
@@ -58,6 +72,7 @@ class RingLightSettings {
     Preferences& preferences_;
     std::optional<device::RingLights> lights_;
     host::RootHelper* helper_;
+    observe::Observable<Helper> found_;
     Hooks hooks_;
 };
 

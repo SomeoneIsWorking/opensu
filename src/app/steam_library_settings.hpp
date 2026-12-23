@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "library/steam.hpp"
+#include "observe/observable.hpp"
 #include "path_editor.hpp"
 #include "steam/libraries.hpp"
 #include "ui/setting_row.hpp"
@@ -33,8 +34,18 @@ class SteamLibrarySettings {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// The list changed: the screen shows it again.
-        std::function<void()> refresh;
+    };
+    /// The libraries as the page lists them.
+    struct Listed {
+        /// The running client's answer, or nothing while it was not asked or could not be.
+        std::optional<std::vector<steam::SteamLibrary>> live;
+        std::string liveError;
+        /// The ones Steam recorded on disk.
+        std::vector<library::steam::LibraryFolder> recorded;
+        /// Whether Steam is being asked.
+        bool busy{false};
+
+        bool operator==(const Listed&) const = default;
     };
 
     SteamLibrarySettings(Sources sources, PathEditor& paths, std::filesystem::path home,
@@ -58,6 +69,10 @@ class SteamLibrarySettings {
     void run(const std::string& id, int step);
     /// Takes what the worker finished. Main loop only.
     void service();
+    /// What the page lists, to watch.
+    [[nodiscard]] const observe::Observable<Listed>& listed() const noexcept {
+        return listed_;
+    }
 
     /// Steam's default library as the running client last said; nothing when it was not asked.
     [[nodiscard]] std::optional<std::filesystem::path> defaultLibrary() const;
@@ -69,19 +84,23 @@ class SteamLibrarySettings {
     void submit(Action action);
     [[nodiscard]] const steam::SteamLibrary* find(int index) const;
     void addLibrary();
-    /// A row for each library Steam recorded on disk; under `mutex_`.
+    /// A row for each library Steam recorded on disk.
     void addRecorded(ui::SettingsCategory& page) const;
+    /// Puts the libraries as they stand now in `listed_`. Main loop only.
+    void publish();
 
     Sources sources_;
     PathEditor& paths_;
     std::filesystem::path home_;
     Hooks hooks_;
 
+    std::vector<library::steam::LibraryFolder> recorded_;
+    observe::Observable<Listed> listed_;
+
     mutable std::mutex mutex_;
-    /// The running client's answer, or nothing while it was not asked or could not be.
+    /// As `Listed` has them.
     std::optional<std::vector<steam::SteamLibrary>> live_;
     std::string liveError_;
-    std::vector<library::steam::LibraryFolder> recorded_;
     bool busy_{false};
     /// What was asked while Steam was answering, in order.
     std::vector<Action> queued_;
