@@ -34,6 +34,7 @@ struct Sent {
     input::MouseNudge moved;
     std::vector<std::pair<double, double>> points;
     std::vector<std::pair<MouseButton, bool>> clicks;
+    std::vector<int> turns;
 };
 
 class RecordedMouse final : public app::GameMouse {
@@ -49,6 +50,9 @@ class RecordedMouse final : public app::GameMouse {
     }
     void press(MouseButton button, bool down) override {
         sent_.clicks.emplace_back(button, down);
+    }
+    void turn(int notches) override {
+        sent_.turns.push_back(notches);
     }
     bool ready() override {
         return sent_.ready;
@@ -159,6 +163,24 @@ void buttonsClick() {
     expect(rig.sent.clicks.size() == before, "a press in the menu clicks nothing in the game");
 }
 
+void aPressTurnsTheWheelOneNotch() {
+    Rig rig;
+    input::ButtonMap map;
+    expect(map.setButton(Button::Up, MouseButton::WheelUp).empty() &&
+               map.setButton(Button::Down, MouseButton::WheelDown).empty(),
+           "two buttons are the wheel");
+    rig.mouse.play(map);
+    for (const Button button : {Button::Up, Button::Up, Button::Down}) {
+        rig.button(button, true);
+        rig.frame();
+        rig.frame();
+        rig.button(button, false);
+        rig.frame();
+    }
+    expect(rig.sent.turns == std::vector<int>{1, 1, -1} && rig.sent.clicks.empty(),
+           "each press is one notch, however long it is held, and no click");
+}
+
 void aMappingTakenAwayLetsGo() {
     Rig rig;
     rig.button(Button::R1, true);
@@ -238,6 +260,7 @@ int main() try {
     aShownCursorIsPointed();
     aHiddenCursorIsMoved();
     buttonsClick();
+    aPressTurnsTheWheelOneNotch();
     aMappingTakenAwayLetsGo();
     aChordDoesNotClick();
     aChordClicksWhileItsTriggerIsHeld();

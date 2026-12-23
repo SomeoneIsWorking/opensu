@@ -1,0 +1,23 @@
+---
+id: 492
+title: The mouse wheel as a button mapping
+status: in-progress
+created: 2026-12-23
+updated: 2026-12-23
+---
+
+# The mouse wheel as a button mapping
+
+Wanted by the player for Hello Neighbor's Toy Box mod on the ROG Ally (2026-12-23), whose gadgets change with the mouse
+wheel: every action of the mod is to have a button.
+
+## Design
+
+- The picker's Mouse tab has Wheel up and Wheel down beside the clicks, for a button or a chord, at every level of the
+  mapping. A press turns the wheel one notch; holding it turns no more.
+- It goes the way the clicks go: into the game's Gamescope here (`PadMouse`, `GameMouse::turn`), and with the rest of
+  the player's controls to the host over remote play.
+
+## State
+
+- 2026-12-23: built, proven by tests of the mapping and of the notches sent. Not yet seen in a game.

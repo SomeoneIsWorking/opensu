@@ -46,12 +46,18 @@ inline constexpr std::array mouseSpeeds{25, 50, 75, 100, 150, 200, 300, 400};
 inline constexpr int slowestMouse = 10;
 inline constexpr int fastestMouse = 1000;
 
-/// A button of the game's mouse, pressed while the pad's button is held.
-enum class MouseButton : std::uint8_t { Left, Right, Middle };
-inline constexpr std::array mouseButtons{MouseButton::Left, MouseButton::Right,
-                                         MouseButton::Middle};
+/// What a pad's button does on the game's mouse: a mouse button pressed while it is held, or the
+/// wheel turned one notch at each press.
+enum class MouseButton : std::uint8_t { Left, Right, Middle, WheelUp, WheelDown };
+inline constexpr std::array mouseButtons{MouseButton::Left, MouseButton::Right, MouseButton::Middle,
+                                         MouseButton::WheelUp, MouseButton::WheelDown};
 
-/// The button's spelling in the settings file: "left", "right" or "middle".
+/// The wheel's notches `button` turns, positive away from the player; 0 for a button that presses.
+[[nodiscard]] constexpr int wheelNotches(MouseButton button) noexcept {
+    return button == MouseButton::WheelUp ? 1 : button == MouseButton::WheelDown ? -1 : 0;
+}
+
+/// The button's spelling in the settings file: "left", "right", "middle", "wheelUp" or "wheelDown".
 [[nodiscard]] std::string_view spelling(MouseButton button) noexcept;
 /// The button spelled `text`, or nothing for another spelling.
 [[nodiscard]] std::optional<MouseButton> mouseButtonNamed(std::string_view text) noexcept;

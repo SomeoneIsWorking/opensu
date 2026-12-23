@@ -137,6 +137,10 @@ void aStickCanBeTheMouse() {
                map.clicks() == std::map<Button, MouseButton>{{Button::R1, MouseButton::Left}} &&
                describe(map.output(Button::R1)) == "Left click",
            "a button can be a mouse button");
+    expect(mouseButtonNamed("wheelUp") == MouseButton::WheelUp &&
+               mouseButtonNamed(spelling(MouseButton::WheelDown)) == MouseButton::WheelDown &&
+               wheelNotches(MouseButton::WheelDown) == -1 && wheelNotches(MouseButton::Left) == 0,
+           "or a notch of the wheel");
     const opensu::gamepad::ForwardMap forward = forwardMap(map, Shortcuts{});
     expect(forward.stilled == std::set{Stick::Left} && forward.outputOf(Button::R1).empty(),
            "the game's pad gets neither the stick nor the button");

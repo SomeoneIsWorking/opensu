@@ -26,6 +26,9 @@ class RemoteMouse final : public GameMouse {
     void press(input::MouseButton button, bool down) override {
         input_.press(button, down);
     }
+    void turn(int notches) override {
+        input_.turn(notches);
+    }
     bool ready() override {
         return true;
     }

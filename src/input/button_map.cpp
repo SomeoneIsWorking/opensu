@@ -98,6 +98,10 @@ std::string_view spelling(MouseButton button) noexcept {
         return "right";
     case MouseButton::Middle:
         return "middle";
+    case MouseButton::WheelUp:
+        return "wheelUp";
+    case MouseButton::WheelDown:
+        return "wheelDown";
     }
     return {};
 }
@@ -119,6 +123,10 @@ std::string describe(MouseButton button) {
         return "Right click";
     case MouseButton::Middle:
         return "Middle click";
+    case MouseButton::WheelUp:
+        return "Wheel up";
+    case MouseButton::WheelDown:
+        return "Wheel down";
     }
     return {};
 }

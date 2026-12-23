@@ -1,6 +1,6 @@
 // pad_mouse — the pads as the mouse of the game in front, by its mapping: the gyro while its button
 // is held (`input::GyroPointer`), the sticks that are the mouse (`input::stickPush`) and the
-// buttons and chords that click. Motion is relative while the game hides its cursor, as one that
+// buttons and chords that click or turn the wheel. Motion is relative while the game hides its cursor, as one that
 // locks the mouse does; while it shows one, a stick points across the stage's picture instead and
 // `pointer` says where, for the shell to draw, since the picture holds no cursor. A button that is
 // part of a chord does only what the chord does. Everything held is let go when the game loses the

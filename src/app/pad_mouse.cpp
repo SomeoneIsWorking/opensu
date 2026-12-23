@@ -177,6 +177,13 @@ void PadMouse::follow(bool controls, const Pads& pads, gpu2d::PixelSize picture,
     if (!waiting_.empty()) {
         const Click click = waiting_.front();
         waiting_.pop_front();
+        if (const int notches = input::wheelNotches(click.button); notches != 0) {
+            if (click.down) {
+                mouse_->turn(notches);
+                lucent::info("pads", "{}", input::describe(click.button));
+            }
+            return;
+        }
         mouse_->press(click.button, click.down);
         lucent::info("pads", "{} {}", input::describe(click.button), click.down ? "down" : "up");
         if (click.down) {

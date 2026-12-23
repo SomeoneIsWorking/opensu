@@ -26,6 +26,8 @@ class GameMouse {
     virtual void point(double x, double y) = 0;
     /// Presses or lets go of `button`.
     virtual void press(input::MouseButton button, bool down) = 0;
+    /// Turns the wheel by `notches`, positive away from the player.
+    virtual void turn(int notches) = 0;
     /// Whether the mouse can be moved yet.
     [[nodiscard]] virtual bool ready() = 0;
     /// Whether the game hides its cursor, as one that reads only motion does.

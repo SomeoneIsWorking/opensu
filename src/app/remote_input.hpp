@@ -44,10 +44,11 @@ class RemoteInput {
     /// last frame, which moves the mouse by `touch::lookCountsPerDp` counts a dp.
     void touchMouse(std::uint8_t buttons, std::pair<float, float> lookDp);
     /// The pads' own mouse (`PadMouse`): motion in counts, a place across and down the picture from
-    /// 0 to 1, kept until the pointer moves, and a button held until it is let go.
+    /// 0 to 1, kept until the pointer moves, a button held until it is let go, and the wheel.
     void nudge(int dx, int dy);
     void point(double x, double y);
     void press(input::MouseButton button, bool down);
+    void turn(int notches);
     /// The keyboard's keys held this frame (USB usages). A key held when a menu took the controls,
     /// such as the Shift-Tab that closes it, stays here until it is let go.
     void keys(const std::vector<std::uint8_t>& held);

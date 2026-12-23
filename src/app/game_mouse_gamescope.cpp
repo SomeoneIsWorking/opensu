@@ -19,6 +19,9 @@ unsigned evdevButton(input::MouseButton button) {
         return BTN_RIGHT;
     case input::MouseButton::Middle:
         return BTN_MIDDLE;
+    case input::MouseButton::WheelUp:
+    case input::MouseButton::WheelDown:
+        break;
     }
     return BTN_LEFT;
 }
@@ -48,6 +51,11 @@ class StageGameMouse final : public GameMouse {
 
     void press(input::MouseButton button, bool down) override {
         input_.button(evdevButton(button), down);
+        input_.flush();
+    }
+
+    void turn(int notches) override {
+        input_.wheel(notches);
         input_.flush();
     }
 

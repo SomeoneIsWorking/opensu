@@ -340,7 +340,8 @@ stick's press) has the left stick under each level, and R3's the right one: A on
 itself or the mouse, from 25% to 400%. The game then gets no stick from it. A small tilt moves the
 mouse slowly and a full one fast. Where the game shows a cursor openSU draws an arrow at it; a game
 that hides its cursor, as one that looks around with the mouse does, gets the motion alone. A
-button can be the mouse's left, right or middle button, on the picker's Mouse tab, but a chord
+button can be the mouse's left, right or middle button, or turn its wheel a notch up or down at each
+press, on the picker's Mouse tab, but a chord
 cannot. Both are kept per game, per emulator or for every game like any output, and work inside
 openSU's Gamescope on Linux; elsewhere, and in a game played from another device, the stick and
 the buttons stay themselves.

@@ -45,6 +45,8 @@ std::uint8_t bit(input::MouseButton button) {
     case input::MouseButton::Right:
         return 4;
     case input::MouseButton::Left:
+    case input::MouseButton::WheelUp:
+    case input::MouseButton::WheelDown:
         break;
     }
     return 1;
@@ -136,6 +138,10 @@ void RemoteInput::press(input::MouseButton button, bool down) {
     const unsigned held = padButtons_;
     padButtons_ =
         static_cast<std::uint8_t>(down ? held | bit(button) : held & ~unsigned{bit(button)});
+}
+
+void RemoteInput::turn(int notches) {
+    mouse_.wheel += notches;
 }
 
 void RemoteInput::pointer(const PointerFrame& frame, const display::Placed& picture, bool held) {
