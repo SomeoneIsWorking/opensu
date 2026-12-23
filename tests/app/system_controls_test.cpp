@@ -256,6 +256,7 @@ void heatHoldsEveryProfileDown() {
     rig.quick.run("system.powerProfile", -1);
     expect(rig.profiles.limited.back() == std::pair<std::string, int>{"balanced", 7},
            "another profile is held down as well");
+    rig.sensors.reading.packageWatts = 3;
     play(60, 60);
     expect(rig.profiles.state.profile == "balanced", "cooled, the profile has its own limit back");
     const std::vector<ui::SettingsRow> rows = rig.quick.rows(app::SystemControl::PowerProfile);

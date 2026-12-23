@@ -85,7 +85,7 @@ void PowerControl::read() {
             state->profile = picked();
         }
     }
-    if (state && cap_ != 0) {
+    if (state && heat_.watts() != 0) {
         // Held down for its heat, it is still the profile that was picked.
         state->profile = capped_;
     }
@@ -123,18 +123,19 @@ host::PowerRange PowerControl::allowed() const {
 std::string PowerControl::start(const std::string& profile) {
     // Adaptive climbs from the least, so a machine at rest is never handed the most.
     governed_ = 0;
-    if (cap_ != 0) {
+    if (heat_.watts() != 0) {
         capped_ = profile;
     }
-    return holdsWatts(profile) || cap_ != 0 ? keep(profile) : profiles_->set(profile);
+    return holdsWatts(profile) || heat_.watts() != 0 ? keep(profile) : profiles_->set(profile);
 }
 
 std::string PowerControl::keep(const std::string& profile) {
     if (!holdsWatts(profile)) {
-        return cap_ != 0 ? profiles_->limit(profile, cap_) : profiles_->keep(profile);
+        return heat_.watts() != 0 ? profiles_->limit(profile, heat_.watts())
+                                  : profiles_->keep(profile);
     }
     const auto capped = [this](int watts) {
-        return cap_ != 0 ? std::min(watts, cap_) : watts;
+        return heat_.watts() != 0 ? std::min(watts, heat_.watts()) : watts;
     };
     if (!state_.get()) {
         read();
@@ -154,7 +155,7 @@ std::string PowerControl::keep(const std::string& profile) {
 }
 
 std::string PowerControl::inForce() const {
-    if (cap_ != 0) {
+    if (heat_.watts() != 0) {
         return capped_;
     }
     if (!picked().empty()) {
@@ -189,12 +190,15 @@ void PowerControl::cool(std::chrono::steady_clock::time_point now) {
         return;
     }
     const std::string profile = inForce();
-    const int cap = host::cooledWatts(sensors_->read(), cap_, wattsOf(profile),
-                                      *state_.get()->range, warmestOf(ceiling()));
-    if (cap == cap_) {
+    const int before = heat_.watts();
+    const int cap = heat_.next(sensors_->read(),
+                               {.celsius = warmestOf(ceiling()),
+                                .sustained = wattsOf(profile),
+                                .lowest = state_.get()->range->lowest},
+                               now);
+    if (cap == before) {
         return;
     }
-    cap_ = cap;
     capped_ = profile;
     std::string reason;
     if (holdsWatts(profile)) {
@@ -203,6 +207,7 @@ void PowerControl::cool(std::chrono::steady_clock::time_point now) {
     } else {
         reason = cap != 0 ? profiles_->limit(profile, cap) : profiles_->set(profile);
     }
+    lucent::info("power", "{} is held to {} W for its heat (0 is not held)", profile, cap);
     if (!reason.empty()) {
         keepRefused_ = true;
         lucent::warn("power", "the chip cannot be held to {} W for its heat: {}", cap, reason);
@@ -355,6 +360,11 @@ std::vector<ui::SettingsRow> PowerControl::rows() const {
                                    "PowerStation sets them now. One administrator password "
                                    "lets " OPENSU_DISPLAY_NAME " set them itself",
                                    "Allow"));
+    } else if (state.helper == Helper::Older) {
+        rows.push_back(ui::makeRow(allowId, ui::RowKind::Action, "Power limits",
+                                   "Set through an earlier helper. The new one keeps a warm game "
+                                   "steadier, for one administrator password",
+                                   "Update"));
     } else if (state.helper == Helper::Installed) {
         rows.push_back(ui::makeRow(helperId, ui::RowKind::Info, "Power limits",
                                    OPENSU_DISPLAY_NAME " sets them itself", "Installed"));

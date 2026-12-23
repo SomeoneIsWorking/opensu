@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "root_install.hpp"
@@ -43,8 +44,10 @@ class RootHelper : public RootInstall {
     virtual std::string ringLights(std::uint32_t rgb) = 0;
     /// The controller's own rainbow at `level`, 1 to 3. Empty when done, else why not.
     virtual std::string rainbow(int level) = 0;
-    /// The platform profile `profile` with a sustained power limit of `watts`. Empty when done.
-    virtual std::string power(const std::string& profile, int watts) = 0;
+    /// The platform profile `profile` with a sustained power limit of `watts`, its short boosts
+    /// no higher than `most` where one is given, which only the helper of this openSU takes.
+    /// Empty when done.
+    virtual std::string power(const std::string& profile, int watts, std::optional<int> most) = 0;
     /// Lets the machine take remote logins as it did before, or stops them and ends those open.
     /// It waits for the services. Empty when done.
     virtual std::string remoteLogins(bool allowed) = 0;

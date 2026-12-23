@@ -184,6 +184,14 @@ void powerSetsTheProfileAndTheArmouryLimits() {
                current(root, "ppt_pl1_spl") == "15\n" && current(root, "ppt_pl2_sppt") == "22\n" &&
                current(root, "ppt_pl3_fppt") == "27\n",
            "balanced at 15 W keeps the defaults' proportion");
+    expect(runSh({script, "power", "balanced", "15", "19"}).status == 0 &&
+               current(root, "ppt_pl1_spl") == "15\n" && current(root, "ppt_pl2_sppt") == "19\n" &&
+               current(root, "ppt_pl3_fppt") == "19\n",
+           "its boosts go no higher than asked");
+    expect(runSh({script, "power", "balanced", "20", "12"}).status == 0 &&
+               current(root, "ppt_pl1_spl") == "20\n" && current(root, "ppt_pl2_sppt") == "20\n" &&
+               current(root, "ppt_pl3_fppt") == "20\n",
+           "and never under the sustained limit");
     expect(runSh({script, "power", "quiet", "3"}).status == 0 &&
                current(root, "ppt_pl1_spl") == "7\n" && current(root, "ppt_pl2_sppt") == "15\n" &&
                current(root, "ppt_pl3_fppt") == "15\n",
@@ -194,6 +202,8 @@ void powerSetsTheProfileAndTheArmouryLimits() {
     for (const std::vector<std::string>& bad :
          std::vector<std::vector<std::string>>{{"power", "turbo", "30"},
                                                {"power", "performance", "0"},
+                                               {"power", "performance", "30", "0"},
+                                               {"power", "performance", "30", "35", "40"},
                                                {"power", "performance", "30x"},
                                                {"power", "performance", "-5"},
                                                {"power", "performance"},

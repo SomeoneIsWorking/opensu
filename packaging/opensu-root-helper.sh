@@ -1,6 +1,6 @@
 #!/bin/sh
-# opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS |
-#     remote-logins off | remote-logins on
+# opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL |
+#     power PROFILE WATTS [MOST] | remote-logins off | remote-logins on
 #
 # Installed root-owned as /usr/local/libexec/opensu-root-helper and run by the user through one
 # sudoers rule (see install-root-helper.sh). Each command takes only strict arguments and writes
@@ -21,7 +21,8 @@
 #
 # power: the platform profile (one of platform_profile_choices) and the ASUS armoury power limits:
 # the sustained limit (ppt_pl1_spl) WATTS, the slow and fast limits (ppt_pl2_sppt, ppt_pl3_fppt) in
-# the firmware defaults' proportion to it, each kept within its own minimum and maximum.
+# the firmware defaults' proportion to it and no higher than MOST where that is given, each kept within
+# its own minimum and maximum.
 # remote-logins: off stops the SSH server, keeps it from starting with the machine, and ends every
 # login from elsewhere with all it runs, and all that an account nobody is signed in to at the
 # machine runs. on gives back the units off took, named in /var/lib/opensu/remote-logins; a server
@@ -128,21 +129,31 @@ within() {
     echo "$2"
 }
 
-# scaled NAME WATTS: WATTS in the proportion NAME's default bears to the sustained limit's.
+# scaled NAME WATTS MOST: WATTS in the proportion NAME's default bears to the sustained limit's, no
+# more than MOST.
 scaled() {
-    within "$1" $(((2 * $2 * $(attribute "$1" default_value) + base) / (2 * base)))
+    share=$(((2 * $2 * $(attribute "$1" default_value) + base) / (2 * base)))
+    [ "$share" -le "$3" ] || share=$3
+    within "$1" "$share"
+}
+
+# watts NUMBER: refuses all but a whole number from 1 to 999.
+watts() {
+    case $1 in
+    [1-9] | [1-9][0-9] | [1-9][0-9][0-9]) ;;
+    *) fail "the watts must be a whole number from 1 to 999" ;;
+    esac
 }
 
 power() {
-    [ "$#" -eq 2 ] || fail "$usage"
+    [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || fail "$usage"
     case $1 in
     quiet | balanced | performance) ;;
     *) fail "the profile must be quiet, balanced or performance" ;;
     esac
-    case $2 in
-    [1-9] | [1-9][0-9] | [1-9][0-9][0-9]) ;;
-    *) fail "the watts must be a whole number from 1 to 999" ;;
-    esac
+    most=${3:-999}
+    watts "$2"
+    watts "$most"
     armoury=$root/sys/class/firmware-attributes/asus-armoury/attributes
     profiles=$root/sys/firmware/acpi
     [ -d "$armoury/ppt_pl1_spl" ] || fail "no ASUS armoury power limits are here"
@@ -153,8 +164,8 @@ power() {
     base=$(attribute ppt_pl1_spl default_value)
     [ "$base" -gt 0 ] || fail "ppt_pl1_spl's default is 0"
     spl=$(within ppt_pl1_spl "$2")
-    sppt=$(scaled ppt_pl2_sppt "$spl")
-    fppt=$(scaled ppt_pl3_fppt "$spl")
+    sppt=$(scaled ppt_pl2_sppt "$spl" "$most")
+    fppt=$(scaled ppt_pl3_fppt "$spl" "$most")
     [ "$sppt" -ge "$spl" ] || sppt=$spl
     [ "$fppt" -ge "$sppt" ] || fppt=$sppt
     # The profile first: the firmware may reset the limits when it changes.
@@ -222,7 +233,7 @@ remote_logins() {
     esac
 }
 
-usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS | remote-logins on|off"
+usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS [MOST] | remote-logins on|off"
 [ "$#" -ge 1 ] || fail "$usage"
 command=$1
 shift

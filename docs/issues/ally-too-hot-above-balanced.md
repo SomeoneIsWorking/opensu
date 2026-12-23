@@ -38,8 +38,7 @@ The user then asked for hard limits: the Ally at times gets too hot to touch.
 - The Warmest limit holds on every profile, picked or not, charger or battery: 75 °C, or the player's pick from 65 to
   85 °C. There is no "no limit" any more.
 - `app::PowerControl::cool` reads the temperature every two seconds and lowers what the chip may take by 2 W, or 6 W
-  when it is more than 5 °C over, on the profile's own fan curve; it gives a watt back at a time once the chip is
-  4 °C under (`host::cooledWatts`). A start from cold can pass the limit for some seconds.
+  when it is more than 5 °C over, on the profile's own fan curve. A start from cold can pass the limit for some seconds.
 - The limit is the chip's own temperature. The Ally has no sensor for its case, so how warm the case gets is only
   known by touch.
 
@@ -48,7 +47,27 @@ The first build with it on the Ally (0.7.2-729, 2026-12-23) never lowered anythi
 agent switch had just added a command to it. The power command had not changed, so any version of the helper sets the
 power now; a new command is what an older one refuses.
 
+## The first limit made the game stutter
+
+With 0.7.2-734 the limit reached the chip and held it to 78 °C at most, but on Balanced and Balanced+ I Am Fish went
+30, 19, 10, 31 fps in waves of 20 to 50 s (2026-12-23, Level 3, charger). Read from the same log:
+
+- The heat comes from the boost, not from the sustained limit. Balanced's 15 W sustained lets the chip draw 22 W for
+  a minute or more after every written limit, and that passes 75 °C; its 15 W for good sits at 67 to 70 °C.
+- `app::PowerControl::cool` lowered the sustained limit, several times within the seconds the chip needs to answer, to 7
+  and 11 W (the 10 fps), then raised it a watt at a time, and each raise started a new boost.
+- At 19 W drawn it held 73 °C and a steady 29.5 fps.
+
+`host::HeatLimit` now caps what the chip draws: the boosts first, the profile's sustained limit only where the cap is
+lower. It starts from the draw that was too warm, waits 12 s for the answer (4 s when it is more than 5 °C over and
+still warming), and gives a watt back only after 20 s well under the temperature with the cap being what holds the
+chip. It lets go when the game wants less than its profile gives. `power_governor_test` runs it against a chip with
+the measured heat and boost: after two minutes the limit rests on every profile, under 77 °C.
+
+The root helper's `power` takes the most the boosts may be. The Ally's older helper gives them their fixed share, so
+with it the sustained limit is lowered to the one whose boost is the cap (13 W for 19 W); Settings ›
+Performance › Power limits offers "Update" for it. Fixed limit and Adaptive hold the boosts to their watts too.
+
 ## Left
 
-- Seen on the Ally: I Am Fish on each profile for ten minutes; temperature, draw, rate, fan speed, and how the case
-  feels.
+- Seen on the Ally: I Am Fish on each profile for some minutes; temperature, draw, rate, and how the case feels.

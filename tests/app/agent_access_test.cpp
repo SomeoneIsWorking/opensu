@@ -45,7 +45,8 @@ class FakeHelper final : public host::RootHelper {
     std::string ringLights(std::uint32_t /*rgb*/) override {
         return {};
     }
-    std::string power(const std::string& /*profile*/, int /*watts*/) override {
+    std::string power(const std::string& /*profile*/, int /*watts*/,
+                      std::optional<int> /*most*/) override {
         return {};
     }
     std::string rainbow(int /*level*/) override {

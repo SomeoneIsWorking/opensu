@@ -51,8 +51,12 @@ class SudoRootHelper final : public RootHelper {
         return helper({"ring-lights", "rainbow", std::to_string(std::clamp(level, 1, 3))},
                       "set the stick lights");
     }
-    std::string power(const std::string& profile, int watts) override {
-        return helper({"power", profile, std::to_string(watts)}, "set the power limits");
+    std::string power(const std::string& profile, int watts, std::optional<int> most) override {
+        std::vector<std::string> args{"power", profile, std::to_string(watts)};
+        if (most) {
+            args.push_back(std::to_string(*most));
+        }
+        return helper(std::move(args), "set the power limits");
     }
     std::string remoteLogins(bool allowed) override {
         return helper({"remote-logins", allowed ? "on" : "off"},
@@ -96,7 +100,8 @@ class ReadOnlyRootHelper final : public RootHelper {
     std::string ringLights(std::uint32_t /*rgb*/) override {
         return reason_;
     }
-    std::string power(const std::string& /*profile*/, int /*watts*/) override {
+    std::string power(const std::string& /*profile*/, int /*watts*/,
+                      std::optional<int> /*most*/) override {
         return reason_;
     }
     std::string rainbow(int /*level*/) override {

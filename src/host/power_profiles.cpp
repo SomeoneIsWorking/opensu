@@ -127,6 +127,12 @@ class PowerStationProfiles final : public PowerProfiles {
         return refused;
     }
 
+    std::string limit(const std::string& profile, int most) override {
+        const std::optional<PowerRange> range = rangeNow();
+        return range ? hold(std::min(profileWatts(profile, range->lowest, range->highest), most))
+                     : noRange;
+    }
+
   private:
     static constexpr const char* noRange = "PowerStation did not give the power limit's range";
 
@@ -199,8 +205,9 @@ class ArmouryPowerProfiles final : public PowerProfiles {
         }
         PowerProfileState state;
         state.profile = firstLineOf(acpi_ / "platform_profile");
-        state.helper = helper_.runs() ? PowerProfileState::Helper::Installed
-                                      : PowerProfileState::Helper::Wanted;
+        state.helper = helper_.installed() ? PowerProfileState::Helper::Installed
+                       : helper_.runs()    ? PowerProfileState::Helper::Older
+                                           : PowerProfileState::Helper::Wanted;
         std::istringstream choices{firstLineOf(acpi_ / "platform_profile_choices")};
         for (std::string choice; choices >> choice;) {
             if (std::ranges::find(helperProfiles, choice) != helperProfiles.end()) {
@@ -230,7 +237,9 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             return "the firmware did not give the power limit's range";
         }
         rangeKept_ = high;
-        return helper_.power(platformProfile(profile), profileWatts(profile, *low, *high));
+        mostHeld_.reset();
+        return helper_.power(platformProfile(profile), profileWatts(profile, *low, *high),
+                             std::nullopt);
     }
 
     std::string keep(const std::string& profile) override {
@@ -248,23 +257,37 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     }
 
     std::string hold(int watts) override {
-        return holdOn("balanced", watts);
+        if (!helper_.runs()) {
+            return fallback_ ? fallback_->hold(watts) : notAllowed;
+        }
+        return holdOn("balanced", watts, helper_.installed() ? std::optional{watts} : std::nullopt);
     }
 
     std::string limit(const std::string& profile, int most) override {
+        if (!helper_.runs()) {
+            return fallback_ ? fallback_->limit(profile, most) : notAllowed;
+        }
         const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
         const std::optional<int> low = watts(spl / "min_value");
         const std::optional<int> high = watts(spl / "max_value");
         const int own = low && high && *low <= *high ? profileWatts(profile, *low, *high) : most;
-        return holdOn(platformProfile(profile), std::min(own, most));
+        if (helper_.installed()) {
+            return holdOn(platformProfile(profile), std::min(own, most), most);
+        }
+        // An older helper gives the boosts their share of the sustained limit, so that one is
+        // lowered until its boost is `most`.
+        const int sustained = watts(spl / "default_value").value_or(1);
+        const int boost =
+            watts(attributes_ / armouryLimits[1].first / "default_value").value_or(sustained);
+        return holdOn(platformProfile(profile),
+                      std::min(own, most * sustained / std::max(boost, 1)), std::nullopt);
     }
 
   private:
-    std::string holdOn(const std::string& platform, int limit) {
-        if (!helper_.runs()) {
-            return fallback_ ? fallback_->hold(limit)
-                             : "Allow " OPENSU_DISPLAY_NAME "'s root helper to set the power limit";
-        }
+    static constexpr const char* notAllowed =
+        "Allow " OPENSU_DISPLAY_NAME "'s root helper to set the power limit";
+
+    std::string holdOn(const std::string& platform, int limit, std::optional<int> most) {
         const std::filesystem::path spl = attributes_ / armouryLimits[0].first;
         const std::optional<int> low = watts(spl / "min_value");
         const std::optional<int> high = watts(spl / "max_value");
@@ -272,10 +295,12 @@ class ArmouryPowerProfiles final : public PowerProfiles {
             return "the firmware did not give the power limit's range";
         }
         const int wanted = std::clamp(limit, *low, *high);
-        const bool holds = !sourceChanged(high) && watts(spl / "current_value") == wanted &&
+        const bool holds = !sourceChanged(high) && mostHeld_ == most &&
+                           watts(spl / "current_value") == wanted &&
                            firstLineOf(acpi_ / "platform_profile") == platform;
         rangeKept_ = high;
-        return holds ? std::string{} : helper_.power(platform, wanted);
+        mostHeld_ = most;
+        return holds ? std::string{} : helper_.power(platform, wanted, most);
     }
 
     [[nodiscard]] static std::optional<int> watts(const std::filesystem::path& file) {
@@ -308,6 +333,8 @@ class ArmouryPowerProfiles final : public PowerProfiles {
     std::unique_ptr<PowerProfiles> fallback_;
     /// The most the sustained limit could be when the profile was last set or kept.
     std::optional<int> rangeKept_;
+    /// What the boosts were last held to; nothing while they have the firmware's share.
+    std::optional<int> mostHeld_;
 };
 
 class ReadOnlyPowerProfiles final : public PowerProfiles {
@@ -322,6 +349,9 @@ class ReadOnlyPowerProfiles final : public PowerProfiles {
         return reason_;
     }
     std::string hold(int /*watts*/) override {
+        return reason_;
+    }
+    std::string limit(const std::string& /*profile*/, int /*most*/) override {
         return reason_;
     }
 

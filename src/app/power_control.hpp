@@ -99,9 +99,8 @@ class PowerControl final {
     /// The limit Adaptive holds now; 0 before its first.
     int governed_{0};
     std::chrono::steady_clock::time_point nextCool_;
-    /// The most the chip may take while it is too warm; 0 while it is not.
-    int cap_{0};
-    /// The profile `cap_` holds down.
+    host::HeatLimit heat_;
+    /// The profile `heat_` holds down.
     std::string capped_;
 };
 

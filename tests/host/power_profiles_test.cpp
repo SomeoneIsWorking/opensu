@@ -116,8 +116,9 @@ class FakeHelper final : public opensu::host::RootHelper {
     std::string rainbow(int /*level*/) override {
         return {};
     }
-    std::string power(const std::string& profile, int watts) override {
-        powers.push_back(profile + " " + std::to_string(watts));
+    std::string power(const std::string& profile, int watts, std::optional<int> most) override {
+        powers.push_back(profile + " " + std::to_string(watts) +
+                         (most ? " " + std::to_string(*most) : ""));
         return {};
     }
     std::string remoteLogins(bool /*allowed*/) override {
@@ -164,9 +165,15 @@ void armouryLimitsGoThroughTheHelper() {
     expect(profiles->set("quiet").empty() && helper.powers.empty() && !station.sets.empty(),
            "and PowerStation sets the profile");
     helper.isOlder = true;
-    expect(profiles->read()->helper == PowerProfileState::Helper::Installed &&
-               profiles->limit("balanced", 12).empty() && helper.powers.size() == 1,
-           "a helper from before this openSU sets the limits too");
+    const std::filesystem::path attributes =
+        sys / "class/firmware-attributes/asus-armoury/attributes";
+    write(attributes / "ppt_pl1_spl/default_value", "30");
+    write(attributes / "ppt_pl2_sppt/default_value", "43");
+    state = profiles->read();
+    expect(state && state->helper == PowerProfileState::Helper::Older &&
+               profiles->limit("balanced", 19).empty() &&
+               helper.powers == std::vector<std::string>{"balanced 13"},
+           "a helper from before this openSU sets a sustained limit whose boost is the most");
     helper.powers.clear();
     helper.isInstalled = true;
     station.sets.clear();
@@ -196,13 +203,19 @@ void armouryLimitsGoThroughTheHelper() {
     expect(state && state->profile == "balanced", "the firmware's own limit does not");
     write(sys / "class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value",
           "22");
+    expect(profiles->hold(22).empty() && helper.powers.back() == "balanced 22 22",
+           "a held limit is the boosts' as well");
     const std::size_t asked = helper.powers.size();
     expect(state && state->range == opensu::host::PowerRange{.lowest = 7, .highest = 30} &&
                profiles->hold(22).empty() && helper.powers.size() == asked,
            "a limit that already holds is not set again");
-    expect(profiles->hold(18).empty() && helper.powers.back() == "balanced 18" &&
-               profiles->hold(99).empty() && helper.powers.back() == "balanced 30",
+    expect(profiles->hold(18).empty() && helper.powers.back() == "balanced 18 18" &&
+               profiles->hold(99).empty() && helper.powers.back() == "balanced 30 99",
            "a player's own limit is set on balanced, within the firmware's range");
+    expect(profiles->limit("balanced", 19).empty() && helper.powers.back() == "balanced 15 19" &&
+               profiles->limit("performance", 19).empty() &&
+               helper.powers.back() == "performance 19 19",
+           "a held profile keeps its sustained limit where that is lower");
     write(sys / "firmware/acpi/platform_profile", "performance");
     state = profiles->read();
     expect(state && state->profile == "performance", "no other profile does, whatever its limit");
@@ -247,7 +260,7 @@ void theFirmwaresLimitsGiveWayToThePick() {
     write(spl / "default_value", "25");
     write(spl / "current_value", "12");
     expect(profiles->hold(12).empty() && helper.powers.size() == sets + 2 &&
-               helper.powers.back() == "balanced 12",
+               helper.powers.back() == "balanced 12 12",
            "and so is a held limit");
     write(spl / "current_value", "25");
     expect(profiles->keep("performance").empty() && helper.powers.back() == "performance 25",

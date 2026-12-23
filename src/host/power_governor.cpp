@@ -15,6 +15,13 @@ constexpr int nearCelsius = 4;
 /// Over the warmest allowed by more than this, the limit drops by the larger step.
 constexpr int farCelsius = 5;
 constexpr int dropWatts = 6;
+/// How long the chip takes to show what a new limit does to it, and how long when it is far over.
+constexpr std::chrono::seconds answer{12};
+constexpr std::chrono::seconds farAnswer{4};
+/// A single warm reading is a spike, not a warm chip.
+constexpr std::chrono::seconds hotFor{4};
+/// How long it stays cool before it gets more.
+constexpr std::chrono::seconds coolFor{20};
 
 std::optional<int> warmestOf(const PerformanceReading& reading) {
     if (!reading.cpuCelsius && !reading.gpuCelsius) {
@@ -44,21 +51,50 @@ int governedWatts(const PerformanceReading& reading, int watts, PowerRange range
     return draw < now - 2 * roomWatts ? std::max(draw + roomWatts, range.lowest) : now;
 }
 
-int cooledWatts(const PerformanceReading& reading, int now, int most, PowerRange range,
-                int celsius) {
+void HeatLimit::hold(int watts, TimePoint now) {
+    watts_ = watts;
+    changed_ = now;
+    hotSince_.reset();
+    coolSince_.reset();
+}
+
+int HeatLimit::next(const PerformanceReading& reading, const Bounds& bounds, TimePoint now) {
     const std::optional<int> warmest = warmestOf(reading);
     if (!warmest) {
-        return now;
+        return watts_;
     }
-    const int cap = now == 0 ? most : std::min(now, most);
-    if (*warmest > celsius) {
-        const int down = *warmest > celsius + farCelsius ? dropWatts : coolWatts;
-        return std::max(cap - down, range.lowest);
+    const int limit = watts_ != 0 ? watts_ : bounds.sustained;
+    const int draw = reading.packageWatts.value_or(limit);
+    if (*warmest > bounds.celsius) {
+        coolSince_.reset();
+        hotSince_ = hotSince_.value_or(now);
+        const bool far = *warmest > bounds.celsius + farCelsius;
+        // One that cools already is given the time to.
+        const bool rising = *warmest >= celsiusThen_;
+        const bool answered = !changed_ || now - *changed_ >= (far && rising ? farAnswer : answer);
+        if (answered && (far || now - *hotSince_ >= hotFor)) {
+            const int from = watts_ != 0 ? std::min(watts_, draw) : draw;
+            celsiusThen_ = *warmest;
+            hold(std::max(from - (far ? dropWatts : coolWatts), bounds.lowest), now);
+        }
+        return watts_;
     }
-    if (now == 0 || *warmest > celsius - nearCelsius) {
-        return now;
+    hotSince_.reset();
+    if (watts_ == 0 || *warmest > bounds.celsius - nearCelsius) {
+        coolSince_.reset();
+        return watts_;
     }
-    return now + 1 >= most ? 0 : now + 1;
+    coolSince_ = coolSince_.value_or(now);
+    if (now - *coolSince_ < coolFor) {
+        return watts_;
+    }
+    if (draw >= watts_ - 1) {
+        hold(watts_ + 1, now);
+    } else if (draw < std::min(watts_, bounds.sustained) - roomWatts) {
+        // The game leaves some of what it may have: nothing is held back.
+        hold(0, now);
+    }
+    return watts_;
 }
 
 } // namespace opensu::host

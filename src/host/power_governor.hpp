@@ -4,6 +4,7 @@
 // limit; its caller puts it in force.
 #pragma once
 
+#include <chrono>
 #include <optional>
 
 #include "performance_sensors.hpp"
@@ -24,10 +25,39 @@ struct PowerRange {
 [[nodiscard]] int governedWatts(const PerformanceReading& reading, int watts, PowerRange range,
                                 std::optional<int> celsius);
 
-/// The most the chip may take after `now`, so it gets no warmer than `celsius`, for a profile that
-/// gives it `most` within `range`. 0 for no such cap, before (`now`) and after: down fast when it
-/// is far too warm, up a watt at a time once it has cooled. Without a temperature, `now` stays.
-[[nodiscard]] int cooledWatts(const PerformanceReading& reading, int now, int most,
-                              PowerRange range, int celsius);
+/// Keeps the chip no warmer than a temperature, by the most it may draw. A chip answers a new limit
+/// over some seconds, and a written limit starts its short boost afresh, so each step waits for
+/// the one before it to show and a limit that keeps the chip near the temperature is left alone.
+class HeatLimit final {
+  public:
+    using TimePoint = std::chrono::steady_clock::time_point;
+
+    struct Bounds {
+        /// The warmest the chip may get.
+        int celsius{};
+        /// What its profile lets it draw for good.
+        int sustained{};
+        /// The least it can be held to.
+        int lowest{};
+    };
+
+    /// The most the chip may draw from `now` on, from one `reading`; 0 while nothing holds it.
+    /// Without a temperature nothing changes.
+    int next(const PerformanceReading& reading, const Bounds& bounds, TimePoint now);
+    [[nodiscard]] int watts() const noexcept {
+        return watts_;
+    }
+
+  private:
+    void hold(int watts, TimePoint now);
+
+    int watts_{0};
+    std::optional<TimePoint> changed_;
+    /// How warm it was when it was last held down.
+    int celsiusThen_{0};
+    /// Since when every reading was over the temperature, or well under it.
+    std::optional<TimePoint> hotSince_;
+    std::optional<TimePoint> coolSince_;
+};
 
 } // namespace opensu::host

@@ -53,7 +53,8 @@ class FakeHelper final : public host::RootHelper {
         sent.push_back(rgb);
         return {};
     }
-    std::string power(const std::string& /*profile*/, int /*watts*/) override {
+    std::string power(const std::string& /*profile*/, int /*watts*/,
+                      std::optional<int> /*most*/) override {
         return {};
     }
     std::string remoteLogins(bool /*allowed*/) override {

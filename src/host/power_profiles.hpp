@@ -37,9 +37,9 @@ struct PowerProfileState {
     /// `performance`).
     std::string profile;
     std::vector<std::string> profiles;
-    /// Whether the root helper sets them: not on this machine, wanted and not installed, or
-    /// installed, in any version: each one sets the power.
-    enum class Helper : std::uint8_t { Unused, Wanted, Installed } helper{Helper::Unused};
+    /// Whether the root helper sets them: not on this machine, wanted and not installed, from an
+    /// openSU before this one, which cannot hold the boosts by themselves, or this openSU's.
+    enum class Helper : std::uint8_t { Unused, Wanted, Older, Installed } helper{Helper::Unused};
     /// The limits in force, whoever set them; one the machine does not have is left out.
     std::vector<PowerLimit> limits;
     /// What `PowerProfiles::hold` takes now; nothing where the machine gives no range.
@@ -61,14 +61,13 @@ class PowerProfiles {
     virtual std::string keep(const std::string& /*profile*/) {
         return {};
     }
-    /// Holds the sustained limit at `watts`, kept within `PowerProfileState::range`, on the
-    /// platform's Balanced. Changes nothing while it already holds. Empty when done, else why not.
+    /// Holds the chip at `watts`, boosts included where the machine can, kept within
+    /// `PowerProfileState::range`, on the platform's Balanced. Changes nothing while it already
+    /// holds. Empty when done, else why not.
     virtual std::string hold(int watts) = 0;
-    /// Holds `profile` at no more than `watts`, on its own platform profile where the machine can.
-    /// Changes nothing while it already holds. Empty when done, else why not.
-    virtual std::string limit(const std::string& /*profile*/, int watts) {
-        return hold(watts);
-    }
+    /// Puts `profile` in force with its boosts, and its sustained limit where that is higher, held
+    /// to `most` watts. Changes nothing while it already holds. Empty when done, else why not.
+    virtual std::string limit(const std::string& profile, int most) = 0;
 };
 
 /// The power limit `profile` gives within `minWatts`..`maxWatts`: a third of the most for quiet,

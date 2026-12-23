@@ -3,6 +3,8 @@
 #include "power_governor.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <optional>
 #include <stdexcept>
@@ -59,19 +61,76 @@ void keepsCool() {
     expect(settled({.from = 20, .wanted = 100, .celsius = 60}, 80) == 30, "cool, it is");
 }
 
-void aHotChipIsHeldOnAnyProfile() {
-    const auto cooled = [](int celsius, int now) {
+/// The ROG Ally's chip as measured on 2026-12-23: 68 °C at 15 W, 77 °C at 22 W, 94 °C at 35 W, and
+/// a boost over the sustained limit that starts afresh with every limit written.
+struct Ally {
+    int sustained{};
+    int boost{};
+    double celsius{60};
+    int boostLeft{60};
+
+    [[nodiscard]] int draw(int cap) const {
+        const int most = boostLeft > 0 ? boost : sustained;
+        return cap != 0 ? std::min(most, cap) : most;
+    }
+    void second(int cap) {
+        celsius += (48 + 1.32 * draw(cap) - celsius) / 15;
+        boostLeft = std::max(boostLeft - 1, 0);
+    }
+};
+
+void aHeavyGameIsHeldSteady(int sustained, int boost) {
+    Ally chip{.sustained = sustained, .boost = boost};
+    host::HeatLimit heat;
+    host::HeatLimit::TimePoint now{std::chrono::hours{1}};
+    int writes = 0;
+    for (int second = 0; second < 900; ++second, now += std::chrono::seconds{1}) {
+        const int before = heat.watts();
+        if (second % 2 == 0) {
+            host::PerformanceReading reading;
+            reading.cpuCelsius = static_cast<int>(std::lround(chip.celsius));
+            reading.packageWatts = chip.draw(before);
+            if (heat.next(reading, {.celsius = 75, .sustained = sustained, .lowest = range.lowest},
+                          now) != before) {
+                chip.boostLeft = 60;
+                writes += second > 120 ? 1 : 0;
+            }
+        }
+        chip.second(heat.watts());
+        if (second > 120) {
+            expect(chip.celsius < 77, "it stays at the temperature");
+            expect(chip.draw(heat.watts()) >= std::min(sustained, 17),
+                   "and is never cut under what it can keep");
+        }
+    }
+    expect(writes <= 6, "the limit rests once it is found");
+}
+
+void theHeatLimitWaitsForAnAnswer() {
+    constexpr host::HeatLimit::Bounds bounds{
+        .celsius = 75, .sustained = 15, .lowest = range.lowest};
+    host::HeatLimit heat;
+    host::HeatLimit::TimePoint now{std::chrono::hours{1}};
+    const auto play = [&](int celsius, std::optional<int> watts, int seconds) {
         host::PerformanceReading reading;
         reading.cpuCelsius = celsius;
-        return host::cooledWatts(reading, now, 22, range, 75);
+        reading.packageWatts = watts;
+        for (int i = 0; i < seconds; i += 2, now += std::chrono::seconds{2}) {
+            heat.next(reading, bounds, now);
+        }
+        return heat.watts();
     };
-    expect(cooled(70, 0) == 0 && cooled(74, 0) == 0, "under the limit nothing is held back");
-    expect(cooled(76, 0) == 20 && cooled(90, 0) == 16,
-           "over it the profile gives less, far over much less");
-    expect(cooled(90, 9) == range.lowest, "never under the machine's least");
-    expect(cooled(73, 14) == 14 && cooled(70, 14) == 15, "it rises again only once it has cooled");
-    expect(cooled(60, 21) == 0, "and ends at the profile's own limit");
-    expect(host::cooledWatts({}, 14, 22, range, 75) == 14, "an unread temperature changes nothing");
+    expect(play(75, 22, 60) == 0, "at the temperature nothing is held back");
+    expect(play(77, 22, 2) == 0 && play(74, 22, 2) == 0, "nor for one warm reading");
+    expect(play(77, 22, 6) == 20, "a warm chip gets a little less than it draws");
+    expect(play(77, 20, 8) == 20 && play(77, 20, 8) == 18, "and less again only after a while");
+    expect(play(73, 18, 120) == 18, "near the temperature the limit rests");
+    expect(play(70, 15, 120) == 18, "and while something else holds the chip");
+    expect(play(70, 18, 22) == 19, "cool and at the limit, it gets a watt more");
+    expect(play(60, 6, 30) == 0, "a game that wants little is not held");
+    expect(play(94, 35, 2) == 29 && play(94, 29, 6) == 23, "far too warm it drops at once");
+    expect(play(94, 7, 60) == range.lowest, "never under the machine's least");
+    expect(heat.next({}, bounds, now) == range.lowest, "an unread temperature changes nothing");
 }
 
 void withoutAPowerSensor() {
@@ -85,7 +144,10 @@ int main() try {
     followsTheDraw();
     keepsCool();
     withoutAPowerSensor();
-    aHotChipIsHeldOnAnyProfile();
+    theHeatLimitWaitsForAnAnswer();
+    aHeavyGameIsHeldSteady(15, 22);
+    aHeavyGameIsHeldSteady(22, 32);
+    aHeavyGameIsHeldSteady(30, 43);
     std::printf("power governor: all checks passed\n");
     return 0;
 } catch (...) {
