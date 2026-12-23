@@ -1138,7 +1138,8 @@ void testInstanceExitEndsTheWait() {
     const Outcome outcome =
         awaitStart(pending, "start() returns when the instance exits", std::chrono::seconds{20});
     expect(!outcome.ok, "a game that never appeared fails");
-    expect(outcome.failure.find("did not start") != std::string::npos, "the failure says so");
+    expect(outcome.failure.ends_with(" did not start (its program ended with status 3)"),
+           "the failure says so, with the status");
     expect(shell.hidden.load() == 0 && shell.shown.load() == 0,
            "a game that never appeared never hid the shell");
 }

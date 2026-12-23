@@ -28,8 +28,7 @@ constexpr auto pollInterval = std::chrono::milliseconds{750};
 constexpr auto firstFrameInterval = std::chrono::milliseconds{50};
 
 /// A launch that ended before its window: a launcher that failed says with what status.
-std::string endedEarly(const std::string& title, int status) {
-    std::string failure = title + " closed before it showed a window";
+std::string endedEarly(std::string failure, int status) {
     if (status > 0) {
         failure += std::format(" (its program ended with status {})", status);
     }
@@ -252,7 +251,8 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
         }
         if (appeared) {
             if (!run.instance_.startedRunning()) {
-                failure = endedEarly(game.title, run.instance_.exitStatus());
+                failure = endedEarly(game.title + " closed before it showed a window",
+                                     run.instance_.exitStatus());
                 return Shown::Failed;
             }
             report(LaunchProgress{.stage = LaunchProgress::Stage::Loading});
@@ -261,7 +261,7 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
         }
         report(LaunchProgress{.stage = LaunchProgress::Stage::Starting});
         if (!run.instance_.running()) {
-            failure = game.title + " did not start";
+            failure = endedEarly(game.title + " did not start", run.instance_.exitStatus());
             return Shown::Failed;
         }
         if (Clock::now() >= deadline) {

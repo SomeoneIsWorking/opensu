@@ -27,3 +27,8 @@ game runs through Steam.
 2026-12-20: the game runs poorly on the Ally (the player puts it down to the game's own
 optimisation). Streaming it from the Fedora PC would suit it better, but there it starts through
 fumarole too and would meet the same SteamStub failure; the player will take that up later.
+
+2026-12-23, Fedora: the same failure there, right after the game's install. Rechecked without umu under openSU's
+own Wine build (plan 375) on a copy of the prefix: the game reaches its main menu, with sound. Under
+GE-Proton through umu it still cannot start, and openSU now says with what status its launcher ended, which
+fumarole used to report as 0. Open until the own build reaches the player; not run on the Ally.
