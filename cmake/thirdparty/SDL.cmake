@@ -1,5 +1,5 @@
 # The SDL fork (zlib), from its pinned commit: SDL 3.4.18 whose GPU API also wraps a DMA-BUF
-# plane as a texture on Vulkan, with SDL_ttf and SDL_image (zlib, upstream releases) built against
+# plane as a texture on Vulkan, with SDL_ttf (zlib, an upstream release) and SDL_image (zlib, a fork of one) built against
 # it, so every library linking SDL3 comes from one directory. Built shared, with every backend
 # each finds in the build environment (tools.check's build image installs Fedora's build
 # dependencies for them), relocatable, and installed under `opensu-sdl/` so nothing finds them by
