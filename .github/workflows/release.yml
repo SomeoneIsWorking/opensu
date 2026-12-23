@@ -171,7 +171,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: GitHub Release
+    name: Files of the GitHub Release
     needs: [appimage, android, windows, macos]
     # A milestone ships every platform whose job passed; the notes name any that did not.
     if: ${{ !cancelled() && needs.appimage.result == 'success' }}
@@ -188,17 +188,13 @@ jobs:
       - name: Verify the checksums
         working-directory: out
         run: sha256sum -c ./*.sha256
-      - name: Publish
+      # The release is a draft made by hand under the owner's account: one this token makes or publishes
+      # notifies everyone who watches the repository (docs/guide/building.md, Releasing).
+      - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ANDROID: ${{ needs.android.result }}
-          WINDOWS: ${{ needs.windows.result }}
-          MACOS: ${{ needs.macos.result }}
         run: |
-          notes="Linux x86_64 AppImage (glibc 2.39 or newer; tested on Fedora 44 and Ubuntu 24.04), verified with the signing key in packaging/appimage/signing-key.asc."
-          if [ "$ANDROID" = success ]; then notes="$notes Android APK for arm64-v8a, armeabi-v7a and x86_64 (Android 9 or newer), certificate SHA-256 BDC838D582DDC695CDAB431D2053B636EB93A0C2E1C3F468DD002D1011E43238."; else notes="$notes No Android package in this release."; fi
-          if [ "$WINDOWS" = success ]; then notes="$notes Windows x64 per-user installer (Windows 10 or newer; unsigned, so SmartScreen asks once)."; else notes="$notes No Windows package in this release."; fi
-          if [ "$MACOS" = success ]; then notes="$notes macOS app for Apple silicon (macOS 14 or newer; signed ad hoc, so macOS blocks the first start: allow it in System Settings, Privacy & Security, Open Anyway)."; else notes="$notes No macOS package in this release."; fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "openSU ${GITHUB_REF_NAME#v}" \
-            --notes "$notes Verify each file with \`sha256sum -c\`." out/*
+          draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft) || { echo "there is no draft release for $GITHUB_REF_NAME"; exit 1; }
+          [ "$draft" = true ] || { echo "$GITHUB_REF_NAME is published already"; exit 1; }
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber
