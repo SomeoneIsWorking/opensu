@@ -39,7 +39,7 @@ IntegrationsInForce::IntegrationsInForce(Preferences& preferences, bool loginSes
         preferences_.save();
         lucent::info("integrations", "fumarole is in use here; Steam is now added through it");
     }
-    current_ = settings::Integrations::inForce(choices, loginSession_, built_);
+    current_.set(settings::Integrations::inForce(choices, loginSession_, built_));
 }
 
 bool IntegrationsInForce::choose(const settings::IntegrationChoices& choices) {
@@ -47,29 +47,29 @@ bool IntegrationsInForce::choose(const settings::IntegrationChoices& choices) {
     preferences_.save();
     const settings::Integrations next =
         settings::Integrations::inForce(preferences_.values().integrations, loginSession_, built_);
-    if (next == current_) {
+    if (next == current()) {
         return false;
     }
-    current_ = next;
+    current_.set(next);
     lucent::info("integrations",
                  "in force: steam={} steamPads={} epic={} gog={} emulators={} plugins={}",
-                 settings::label(current_.steam), settings::key(current_.steamPads), current_.epic,
-                 current_.gog, current_.emulators, current_.plugins);
+                 settings::label(current().steam), settings::key(current().steamPads),
+                 current().epic, current().gog, current().emulators, current().plugins);
     return true;
 }
 
 library::CatalogStores IntegrationsInForce::catalogStores() const noexcept {
-    const bool steam = current_.lists(library::Source::Steam);
+    const bool steam = current().lists(library::Source::Steam);
     return library::CatalogStores{.steam = steam,
-                                  .fumarole = current_.steam == settings::SteamUse::Fumarole,
-                                  .epic = current_.lists(library::Source::Epic),
-                                  .gog = current_.lists(library::Source::Gog),
-                                  .standaloneEmulators = current_.emulators,
-                                  .lan = current_.lists(library::Source::Remote)};
+                                  .fumarole = current().steam == settings::SteamUse::Fumarole,
+                                  .epic = current().lists(library::Source::Epic),
+                                  .gog = current().lists(library::Source::Gog),
+                                  .standaloneEmulators = current().emulators,
+                                  .lan = current().lists(library::Source::Remote)};
 }
 
 std::optional<steam::Client::Mode> IntegrationsInForce::steamMode() const noexcept {
-    switch (current_.steam) {
+    switch (current().steam) {
     case settings::SteamUse::Normal:
         return steam::Client::Mode::Normal;
     case settings::SteamUse::Managed:

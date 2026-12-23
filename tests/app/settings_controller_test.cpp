@@ -22,10 +22,14 @@
 #include "installs.hpp"
 #include "keyboard_pad.hpp"
 #include "library/add_game_offer.hpp"
+#include "library/emulator_choice.hpp"
+#include "mouse_mode.hpp"
 #include "night_light.hpp"
 #include "online/zero_tier.hpp"
 #include "pad_owner.hpp"
 #include "path_editor.hpp"
+#include "player_files.hpp"
+#include "player_profiles.hpp"
 #include "preferences.hpp"
 #include "profiles/profile_book.hpp"
 #include "settings_controller.hpp"
@@ -245,6 +249,11 @@ struct Rig {
                               return std::optional<std::string>{"Connected to Home"};
                           }}} {
         controller.follow(preferences.observed());
+        controller.follow(inForce.observed());
+        controller.follow(gameSettings.observed());
+        controller.follow(mappings.observed());
+        controller.follow(mouse.observed());
+        controller.follow(players.observed());
         controller.follow(shortcutEditor.target());
         controller.follow(wiiRemotes.corner());
         controller.follow(saveSettings.entered());
@@ -290,6 +299,7 @@ struct Rig {
     }
     /// A frame of the loop: the stack laid out, the keyboard following the focus.
     void frame() {
+        players.service();
         screens.frame();
         pad.follow(false);
     }
@@ -408,8 +418,7 @@ struct Rig {
     ui::ScreenImages images{loader, icons};
     int steamSwitches = 0;
     app::IntegrationSettings integrationSettings{inForce, screens.navigator,
-                                                 [this] {
-                                                     controller.refresh();
+                                                 [] {
                                                  },
                                                  [this] {
                                                      ++steamSwitches;
@@ -522,7 +531,12 @@ struct Rig {
                                            controller.refresh();
                                        }};
     app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
-    profiles::ProfileBook profiles{config.configDir / "profiles.json"};
+    app::PlayerFiles playerFiles{{.config = config.configDir,
+                                  .data = config.dataDir,
+                                  .state = config.dataDir / "state",
+                                  .saves = config.dataDir / "saves"}};
+    app::PlayerProfiles players{playerFiles, config.dataDir / "saves"};
+    profiles::ProfileBook& profiles = players.book();
     app::SaveSharing sharing{
         save_sync::SaveSync::Setup{.versionsFile = config.configDir / "save-sync.json",
                                    .backups = config.configDir,
@@ -619,10 +633,6 @@ struct Rig {
     app::ProfileSettings profileSettings{
         profiles, screens.navigator, pad, sounds,
         app::ProfileSettings::Hooks{
-            .changed =
-                [this] {
-                    controller.refresh();
-                },
             .say =
                 [this](const std::string& text, bool error) {
                     said.push_back({text, error});
@@ -641,6 +651,7 @@ struct Rig {
                     lanProfiles.unlink(profileId, peerId);
                 }}};
     ui::MappingPage mappingPage;
+    app::MouseMode mouse;
     app::MappingEditor mappings{
         mappingPage,
         settings::MappingStore{config.configDir / settings::mappingsFile},
@@ -650,8 +661,7 @@ struct Rig {
         app::MappingEditor::Hooks{[this](const std::string& text, bool error) {
                                       said.push_back({text, error});
                                   },
-                                  [this] {
-                                      controller.refresh();
+                                  [] {
                                   },
                                   [] {
                                       return std::vector<app::MappingEditor::Emulator>{
@@ -659,6 +669,12 @@ struct Rig {
                                   },
                                   [](const settings::Layer& level) {
                                       return level.id;
+                                  },
+                                  {},
+                                  {},
+                                  {},
+                                  [this] {
+                                      return std::optional{mouse.on("game", input::ButtonMap{})};
                                   }}};
     app::WineRunners runners{config.dataDir,
                              {},
@@ -1859,6 +1875,49 @@ void theRowsFollowWhatIsSaved(const fs::path& root) {
     expect(rig.rowOf("saves.passphrase").value == "Change", "the one typed is kept");
 }
 
+/// Game settings, mappings, the mouse mode, integrations and profiles change on other screens too,
+/// and by themselves; Settings' rows follow each.
+void theRowsFollowTheirOwners(const fs::path& root) {
+    Rig rig{root / "follows-owners"};
+    const auto redrawn = [&rig](const std::string& what, const auto& change) {
+        static_cast<void>(rig.controller.categories());
+        const std::uint64_t before = rig.controller.revision();
+        change();
+        expect(rig.controller.revision() != before, (what + " has the page drawn again").c_str());
+    };
+    redrawn("a game setting", [&rig] {
+        rig.gameSettings.layers().set(settings::Layer{settings::Layer::Kind::Global, ""},
+                                      library::emulatorKey, "snes9x");
+        rig.gameSettings.save();
+    });
+    redrawn("a mapping", [&rig] {
+        rig.mappings.runSetting("mapping.steamInput", 0);
+    });
+    redrawn("an integration", [&rig] {
+        rig.inForce.choose(settings::IntegrationChoices{});
+    });
+
+    rig.controller.openCategory("controls");
+    rig.frame();
+    expect(!rig.rowOf("mapping.mouseMode").on, "the game has no mouse mode");
+    rig.mouse.showSetup("game");
+    expect(rig.rowOf("mapping.mouseMode").on, "its setup window turns it on");
+    rig.mouse.choose("game", false);
+    expect(!rig.rowOf("mapping.mouseMode").on, "a choice by hand turns it off");
+
+    rig.controller.openCategory("profiles");
+    rig.frame();
+    std::string error;
+    const std::string first = rig.profiles.first().id;
+    bool renamed = false;
+    std::thread{[&] {
+        renamed = rig.profiles.rename(first, "Ana", error);
+    }}.join();
+    expect(renamed, "renamed off the loop");
+    rig.frame();
+    expect(rig.rowOf("profiles.name." + first).value == "Ana", "the new name shows");
+}
+
 /// The volume keys act outside Settings: the Audio page's slider follows the volume itself.
 void theVolumeRowFollowsTheVolumeKeys(const fs::path& root) {
     Rig rig{root / "volume-keys"};
@@ -2379,6 +2438,7 @@ int main() try {
     const fs::path& root = scratch.path();
     categoriesFollowTheSavedSettings(root);
     theRowsFollowWhatIsSaved(root);
+    theRowsFollowTheirOwners(root);
     theVolumeRowFollowsTheVolumeKeys(root);
     theInterfaceStyleIsPickedFromItsPictures(root);
     findNamesCategoriesAndRows(root);

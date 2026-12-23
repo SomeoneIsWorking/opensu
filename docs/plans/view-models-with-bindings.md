@@ -41,8 +41,10 @@ the user takes that for a case this structure prevents.
    Brightness (`BrightnessControl::observed`, watched while Settings or Quick settings is open),
    the power profile and the sensors' readings (`SystemControls`) are done, with tests; not yet seen moving in the product.
    What the settings file keeps (`Preferences::observed`), a shortcut listening for its key, the
-   Wii Remotes' fitting and the save share's secrets are done, with tests. The rest of the hooks are
-   next.
+   Wii Remotes' fitting and the save share's secrets are done, with tests. So are the game
+   settings, the mappings, the mouse mode, the integrations in force and the player profiles (their
+   book changes on any thread, so `PlayerProfiles::service` tells a change on the loop). The rest
+   of the hooks are next.
 3. Game details (`details_.refresh()`, 10 calls), then Devices (5).
 4. The home screen and the top bar's values (`refreshShelf`, battery, Wi-Fi).
 5. No `refresh()` is left for `ShellApp` to call.

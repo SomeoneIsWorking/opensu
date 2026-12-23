@@ -5,6 +5,7 @@
 // `lan::shownName`, the rule every name that crosses the LAN follows. Safe to use from any thread.
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -48,10 +49,23 @@ struct Profile {
 
 class ProfileBook {
   public:
+    struct Kept {
+        std::vector<Profile> profiles;
+        std::string active;
+
+        bool operator==(const Kept&) const = default;
+    };
+
     /// Reads `file`, making and keeping the first profile when it holds none; throws
     /// `std::runtime_error` when a new first profile cannot be kept.
     explicit ProfileBook(std::filesystem::path file);
 
+    /// The whole book as it stands.
+    [[nodiscard]] Kept kept() const;
+    /// How many changes were kept: another number, another `kept`.
+    [[nodiscard]] std::uint64_t changes() const noexcept {
+        return changes_.load();
+    }
     /// In order: the first profile first.
     [[nodiscard]] std::vector<Profile> all() const;
     [[nodiscard]] std::optional<Profile> find(std::string_view id) const;
@@ -81,10 +95,6 @@ class ProfileBook {
     [[nodiscard]] bool forgetPeer(std::string_view peer, std::string& error);
 
   private:
-    struct Kept {
-        std::vector<Profile> profiles;
-        std::string active;
-    };
     /// The profile `id`, or null; under `mutex_`, or before another thread has the book.
     [[nodiscard]] const Profile* at(std::string_view id) const;
     /// Writes `next` and takes it; under `mutex_`.
@@ -93,6 +103,7 @@ class ProfileBook {
     std::filesystem::path file_;
     mutable std::mutex mutex_;
     Kept kept_;
+    std::atomic<std::uint64_t> changes_{0};
 };
 
 } // namespace opensu::profiles

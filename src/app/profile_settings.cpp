@@ -99,9 +99,7 @@ void ProfileSettings::run(const std::string& id, int step) {
         std::string error;
         if (!profiles_.setPicture(profileId, next, error)) {
             hooks_.say("Couldn't change the picture. " + ui::sentence(error), true);
-            return;
         }
-        hooks_.changed();
         return;
     }
     if (step != 0) {
@@ -204,9 +202,7 @@ void ProfileSettings::submitName() {
         hooks_.say("Added " + name, false);
     } else if (!profiles_.rename(naming_, name, error)) {
         hooks_.say("Couldn't rename the profile. " + ui::sentence(error), true);
-        return;
     }
-    hooks_.changed();
 }
 
 void ProfileSettings::closeName() {

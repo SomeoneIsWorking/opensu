@@ -100,6 +100,11 @@ ProfileBook::ProfileBook(fs::path file) : file_{std::move(file)} {
     lucent::info("profiles", "made the first profile, {}", kept_.active);
 }
 
+ProfileBook::Kept ProfileBook::kept() const {
+    const std::lock_guard lock{mutex_};
+    return kept_;
+}
+
 std::vector<Profile> ProfileBook::all() const {
     const std::lock_guard lock{mutex_};
     return kept_.profiles;
@@ -252,6 +257,7 @@ bool ProfileBook::keep(Kept next, std::string& error) {
         return false;
     }
     kept_ = std::move(next);
+    ++changes_;
     return true;
 }
 

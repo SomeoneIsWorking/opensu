@@ -92,6 +92,11 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     gamePage_.follow(shell_.split().asks());
     // Every owner whose values Settings' rows read; it is never told by hand.
     settingsScreen_.follow(preferences_.observed());
+    settingsScreen_.follow(integrations_.observed());
+    settingsScreen_.follow(gameSettings_.observed());
+    settingsScreen_.follow(mappings_.observed());
+    settingsScreen_.follow(mouseMode_.observed());
+    settingsScreen_.follow(profiles_.observed());
     settingsScreen_.follow(shortcutEditor_.target());
     settingsScreen_.follow(wiiRemoteSettings_.corner());
     settingsScreen_.follow(saveSettings_.entered());
@@ -153,7 +158,6 @@ void ShellApp::switchProfile(const std::string& id) {
     }
     lucent::info("profiles", "playing as {}", next->id);
     shell_.setToast("Playing as " + next->name, false);
-    settingsScreen_.refresh();
     details_.refresh();
 }
 
@@ -270,7 +274,6 @@ void ShellApp::buildHome() {
 
 void ShellApp::applyIntegrations() {
     integrationSwitch_.apply();
-    settingsScreen_.refresh();
 }
 
 void ShellApp::removeLibrary(const library::Launcher& launcher) {
@@ -1790,7 +1793,6 @@ void ShellApp::followSetupWindow() {
     if (mouseMode_.showSetup(shows)) {
         lucent::info("pads", "a setup window {}", shows.empty() ? "is gone" : "has the mouse mode");
         replayMapping();
-        settingsScreen_.refresh();
     }
 }
 
@@ -1821,7 +1823,6 @@ void ShellApp::chooseMouseMode(bool on) {
     mouseMode_.choose(front.id, on);
     lucent::info("pads", "mouse mode {} for {}", on ? "on" : "off", front.title);
     replayMapping();
-    settingsScreen_.refresh();
 }
 
 const library::Game& ShellApp::gamePlaying() const {
@@ -3218,6 +3219,7 @@ int ShellApp::run() {
         downloadsScreen_.service();
         peerInstalls_.service();
         nowPlaying_.service();
+        profiles_.service();
         settingsScreen_.service();
         giveaways_.service();
         ownGames_.service();

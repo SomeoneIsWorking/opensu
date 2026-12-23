@@ -8,11 +8,21 @@
 #include <string>
 
 #include "input/button_map.hpp"
+#include "observe/observable.hpp"
 
 namespace opensu::app {
 
 class MouseMode {
   public:
+    struct State {
+        /// The games it was turned on or off for by hand.
+        std::map<std::string, bool> chosen;
+        /// The game whose setup window is in front.
+        std::string setup;
+
+        bool operator==(const State&) const = default;
+    };
+
     /// The player turned it on or off for game `id`.
     void choose(const std::string& id, bool on);
     /// Game `id` starts anew, with no choice made.
@@ -23,11 +33,13 @@ class MouseMode {
     [[nodiscard]] bool on(const std::string& id, const input::ButtonMap& map) const;
     /// `map` as game `id` plays with it.
     [[nodiscard]] input::ButtonMap applied(const std::string& id, input::ButtonMap map) const;
+    /// What `on` goes by, to watch.
+    [[nodiscard]] const observe::Observable<State>& observed() const noexcept {
+        return state_;
+    }
 
   private:
-    std::map<std::string, bool> chosen_;
-    /// The game whose setup window is in front.
-    std::string setup_;
+    observe::Observable<State> state_;
 };
 
 } // namespace opensu::app

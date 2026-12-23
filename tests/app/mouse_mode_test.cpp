@@ -59,12 +59,31 @@ void aMappingsOwnMouse() {
            "off by hand, the stick is itself");
 }
 
+/// What shows the mouse mode hears each change of it, and nothing when it stays.
+void whatShowsItHears() {
+    MouseMode mode;
+    int told = 0;
+    const observe::Subscription watch = mode.observed().subscribe([&told](const MouseMode::State&) {
+        ++told;
+    });
+    mode.choose("game", true);
+    mode.choose("game", true);
+    expect(told == 1, "a choice is told once");
+    mode.showSetup("game");
+    mode.showSetup("game");
+    expect(told == 2, "so is a setup window");
+    mode.forget("game");
+    mode.forget("game");
+    expect(told == 3, "and the choice gone");
+}
+
 } // namespace
 
 int main() try {
     theChoiceIsTheGames();
     aSetupWindowTurnsItOn();
     aMappingsOwnMouse();
+    whatShowsItHears();
     std::printf("mouse_mode: all checks passed\n");
     return 0;
 } catch (...) {

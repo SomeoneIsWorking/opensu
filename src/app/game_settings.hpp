@@ -12,6 +12,7 @@
 
 #include "library/emulator_catalog.hpp"
 #include "library/titles.hpp"
+#include "observe/observable.hpp"
 #include "settings/game_settings_store.hpp"
 #include "settings/setting_layers.hpp"
 #include "settings/setting_schema.hpp"
@@ -40,6 +41,11 @@ class GameSettings {
         return layers_;
     }
 
+    /// The layers as last saved, to watch.
+    [[nodiscard]] const observe::Observable<settings::SettingLayers>& observed() const noexcept {
+        return saved_;
+    }
+
     /// Writes the layers; on failure logs it and reports it, and keeps the old file.
     void save();
     /// A game's setting layer as data a title's copies share.
@@ -54,6 +60,7 @@ class GameSettings {
     settings::GameSettingsStore store_;
     std::function<void(const std::string&)> onFailure_;
     settings::SettingLayers layers_;
+    observe::Observable<settings::SettingLayers> saved_;
 };
 
 } // namespace opensu::app

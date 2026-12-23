@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "library/catalog.hpp"
+#include "observe/observable.hpp"
 #include "preferences.hpp"
 #include "settings/integrations.hpp"
 #include "steam/client.hpp"
@@ -27,6 +28,10 @@ class IntegrationsInForce {
                         const std::function<bool()>& steamInstalled);
 
     [[nodiscard]] const settings::Integrations& current() const noexcept {
+        return current_.get();
+    }
+    /// What is in force, to watch.
+    [[nodiscard]] const observe::Observable<settings::Integrations>& observed() const noexcept {
         return current_;
     }
     /// The choices as saved.
@@ -56,8 +61,8 @@ class IntegrationsInForce {
     /// Whether openSU's own Steam runs in its Gamescope, which the shell guards the pads and
     /// the focus against (Managed and Isolated).
     [[nodiscard]] bool guardsSteam() const noexcept {
-        return current_.steam == settings::SteamUse::Managed ||
-               current_.steam == settings::SteamUse::Isolated;
+        return current().steam == settings::SteamUse::Managed ||
+               current().steam == settings::SteamUse::Isolated;
     }
 
   private:
@@ -65,7 +70,7 @@ class IntegrationsInForce {
     bool loginSession_;
     /// The Steam modes the build's client has.
     std::vector<settings::SteamMode> built_;
-    settings::Integrations current_;
+    observe::Observable<settings::Integrations> current_;
 };
 
 } // namespace opensu::app

@@ -502,7 +502,6 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             values.steamRoots != before.steamRoots) {
             libraryFoldersChanged();
         }
-        settingsScreen_.refresh();
         return {.status = 200, .body = settings::toText(values)};
     }
     case Kind::LibraryAdd: {

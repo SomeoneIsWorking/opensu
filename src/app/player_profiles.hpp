@@ -4,9 +4,11 @@
 // its id and the runner's folder for it.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 
+#include "observe/observable.hpp"
 #include "player_files.hpp"
 #include "profiles/profile_book.hpp"
 
@@ -34,10 +36,22 @@ class PlayerProfiles {
         return runnerSaves_;
     }
 
+    /// The profiles and the one played as, to watch. The book changes on any thread, so a change
+    /// is told at the next `service`.
+    [[nodiscard]] const observe::Observable<profiles::ProfileBook::Kept>&
+    observed() const noexcept {
+        return kept_;
+    }
+    /// Once per main loop iteration.
+    void service();
+
   private:
     profiles::ProfileBook book_;
     std::filesystem::path runnerSaves_;
     std::string moveProblem_;
+    /// The book's `changes` that `kept_` has.
+    std::uint64_t seen_;
+    observe::Observable<profiles::ProfileBook::Kept> kept_;
 };
 
 } // namespace opensu::app

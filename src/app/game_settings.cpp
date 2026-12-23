@@ -76,6 +76,7 @@ GameSettings::GameSettings(settings::GameSettingsStore store,
     if (presets || kept_.validate(layers_, store_.file().string()) > 0) {
         save();
     }
+    saved_.set(layers_);
 }
 
 std::size_t GameSettings::clear(const settings::Layer& layer) {
@@ -102,6 +103,7 @@ library::KeptData GameSettings::keptData() {
 }
 
 void GameSettings::save() {
+    saved_.set(layers_);
     std::string error;
     if (!store_.save(layers_, error)) {
         lucent::error("settings", "{}", error);

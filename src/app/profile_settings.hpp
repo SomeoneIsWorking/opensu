@@ -19,8 +19,6 @@ namespace opensu::app {
 class ProfileSettings {
   public:
     struct Hooks {
-        /// A profile changed: the screen shows it.
-        std::function<void()> changed;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
         /// Makes the profile `id` the one games play as (`ShellApp::switchProfile`).

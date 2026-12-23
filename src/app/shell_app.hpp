@@ -1025,7 +1025,6 @@ class ShellApp final {
                                },
                                [this] {
                                    details_.refresh();
-                                   settingsScreen_.refresh();
                                    remoteScaled_ = false;
                                    applyRumble(shell_.inGame() ? &launches_.front() : nullptr);
                                },
@@ -1066,7 +1065,6 @@ class ShellApp final {
                                  shell_.setToast(text, isError);
                              },
                              [this] {
-                                 settingsScreen_.refresh();
                                  replayMapping();
                              },
                              [this] {
@@ -1762,11 +1760,7 @@ class ShellApp final {
     /// Settings › Profiles.
     ProfileSettings profileSettings_{
         profiles_.book(), shell_.screens().navigator(), keyboardPad_, sounds_,
-        ProfileSettings::Hooks{.changed =
-                                   [this] {
-                                       settingsScreen_.refresh();
-                                   },
-                               .say =
+        ProfileSettings::Hooks{.say =
                                    [this](const std::string& text, bool error) {
                                        shell_.setToast(text, error);
                                    },

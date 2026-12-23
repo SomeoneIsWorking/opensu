@@ -112,7 +112,8 @@ MappingEditor::MappingEditor(ui::MappingPage& page, settings::MappingStore store
                              ShortcutEditor& shellChords, Hooks hooks,
                              std::span<const gamepad::BackButton> back)
     : page_{page}, store_{std::move(store)}, sounds_{sounds}, shell_{shell},
-      shellChords_{shellChords}, back_{back}, hooks_{std::move(hooks)}, scopes_{store_.load()} {
+      shellChords_{shellChords}, back_{back}, hooks_{std::move(hooks)}, scopes_{store_.load()},
+      saved_{scopes_} {
 }
 
 library::KeptData MappingEditor::keptData() {
@@ -909,6 +910,7 @@ void MappingEditor::edit(const std::function<std::string(input::ButtonMap&)>& ch
 }
 
 void MappingEditor::save() {
+    saved_.set(scopes_);
     std::string error;
     if (!store_.save(scopes_, error)) {
         lucent::error("settings", "cannot save {}: {}", store_.file().string(), error);

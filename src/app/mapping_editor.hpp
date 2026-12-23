@@ -33,6 +33,7 @@
 #include "library/game.hpp"
 #include "library/titles.hpp"
 #include "mapping_choices.hpp"
+#include "observe/observable.hpp"
 #include "settings/mapping_store.hpp"
 #include "settings/setting_layers.hpp"
 #include "shortcut_editor.hpp"
@@ -84,6 +85,10 @@ class MappingEditor {
 
     [[nodiscard]] const input::MappingScopes& scopes() const noexcept {
         return scopes_;
+    }
+    /// The mappings as last saved, to watch.
+    [[nodiscard]] const observe::Observable<input::MappingScopes>& observed() const noexcept {
+        return saved_;
     }
     /// The mapping `game` plays with: none while Steam Input has it.
     [[nodiscard]] input::ButtonMap forGame(const library::Game& game) const {
@@ -236,6 +241,7 @@ class MappingEditor {
     std::span<const gamepad::BackButton> back_;
     Hooks hooks_;
     input::MappingScopes scopes_;
+    observe::Observable<input::MappingScopes> saved_;
     /// What the page edits while it is open.
     Target target_;
     ChordCapture capture_;
