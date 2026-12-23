@@ -29,6 +29,8 @@ Arguments Arguments::parse(std::span<const std::string> args) {
             parsed.hidden = true;
         } else if (args[i] == "--steam") {
             parsed.steam = true;
+        } else if (args[i] == "--stage") {
+            parsed.stage = true;
         } else if (args[i] == "--sound") {
             parsed.sound = true;
         } else if (args[i] == "--session") {

@@ -55,10 +55,10 @@ class ShellSession {
 
 /// The session the shell runs in: on Linux the stage games run on, the shell a window on the
 /// desktop or in the login session's Gamescope; on Windows and macOS, the desktop's windows; on
-/// Android, its Activity's task. Null for a `hidden` run on Linux. Throws std::runtime_error when
-/// the display or the stage cannot be opened.
+/// Android, its Activity's task. Null for a run `without` one on Linux. Throws std::runtime_error
+/// when the display or the stage cannot be opened.
 [[nodiscard]] std::unique_ptr<ShellSession>
-openShellSession(const config::Config& config, launch::Containment containment, bool hidden);
+openShellSession(const config::Config& config, launch::Containment containment, bool without);
 
 /// The Gamescope openSU itself runs in, as the display games show on when they have no stage.
 [[nodiscard]] inline display::GameDisplay ownGameDisplay(const config::Config& config) {

@@ -101,8 +101,8 @@ class GamescopeShellSession final : public ShellSession {
 } // namespace
 
 std::unique_ptr<ShellSession> openShellSession(const config::Config& config,
-                                               launch::Containment containment, bool hidden) {
-    if (hidden) {
+                                               launch::Containment containment, bool without) {
+    if (without) {
         return nullptr;
     }
     return std::make_unique<GamescopeShellSession>(config, containment);
@@ -118,7 +118,10 @@ SessionHelp sessionHelp() noexcept {
                "                        its own headless Gamescope, shown in the window\n",
         .hidden = "  opensu --hidden       the shell with an unmapped window, no Gamescope, "
                   "no pads\n"
-                  "                        and a free control port (logged), for maintainer runs\n",
+                  "                        and a free control port (logged), for maintainer runs\n"
+                  "        --stage         with --hidden, run games on a Gamescope of its own, as "
+                  "an\n"
+                  "                        ordinary run does\n",
         .sound = "        --sound         with --hidden, play the UI's and games' sounds on the "
                  "default audio\n"
                  "                        device (PIPEWIRE_NODE can move them to another sink)\n",

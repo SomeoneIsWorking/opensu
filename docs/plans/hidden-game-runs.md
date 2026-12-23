@@ -42,3 +42,7 @@ Shown with I Am Fish and Snakebird. Every such run signs in to Steam several tim
 half an hour Steam refused the next ones (EResult 5), and still did 16 minutes later, with a stored sign-in
 that is unchanged and valid until May 2027. The next try, 80 minutes
 later, was accepted: it is a limit that lifts (fumarole issue 17). Such runs stay few and spaced: each makes four sign-ins, one as openSU starts and three for the game.
+
+2026-12-23: `--hidden --stage` gives a run the stage an ordinary run has. Without it the pads cannot be a game's mouse
+and the shell shows no picture of the game, as both go through the stage. Shown with Hello Neighbor on a stage inside
+the run's own headless Gamescope: R1 mapped as the left button is logged as pressed and let go through the stage's input.

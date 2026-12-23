@@ -170,7 +170,13 @@ class HiddenShell:
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
-        self._base = f"http://127.0.0.1:{self._wait_port()}"
+        try:
+            self._base = f"http://127.0.0.1:{self._wait_port()}"
+        except RuntimeError:
+            # `__exit__` is not called for a run that never came up.
+            self._process.terminate()
+            self._process.wait(timeout=30)
+            raise
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -184,7 +190,7 @@ class HiddenShell:
             process.kill()
             process.wait(timeout=10)
 
-    def _wait_port(self, timeout: float = 30.0) -> int:
+    def _wait_port(self, timeout: float = 90.0) -> int:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self._process is not None and self._process.poll() is not None:

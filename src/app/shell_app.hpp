@@ -218,6 +218,8 @@ struct Settings {
     bool loginSession{false};
     /// Whether `run` starts the Steam client, when a Steam install exists.
     bool startSteam{true};
+    /// Whether the shell opens the session its games run in (`openShellSession`).
+    bool opensSession{true};
     /// Whether the UI sounds open the audio device; a hidden run only with `--sound`.
     bool playSounds{true};
     /// Whether nobody may hear the games: a hidden run without `--sound` whose environment names
@@ -609,7 +611,7 @@ class ShellApp final {
     const launch::Containment containment_{launch::chooseContainment()};
     /// The session the shell runs in (Gamescope's windows and focus); null outside one.
     std::unique_ptr<ShellSession> session_{
-        openShellSession(environment_, containment_, settings_.hidden)};
+        openShellSession(environment_, containment_, !settings_.opensSession)};
     /// Where games show and are driven: the session's stage, else the Gamescope the shell is in.
     const display::GameDisplay gameDisplay_{
         session_ ? session_->stageDisplay().value_or(ownGameDisplay(environment_))

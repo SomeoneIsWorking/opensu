@@ -31,6 +31,10 @@ int main() try {
     expect(!Arguments::parse(hidden).playsSounds() && Arguments::parse(sound).playsSounds() &&
                Arguments{}.playsSounds(),
            "a hidden run is silent unless --sound asks for the UI sounds");
+    const std::vector<std::string> stage{"--hidden", "--stage"};
+    expect(!Arguments::parse(hidden).opensSession() && Arguments::parse(stage).opensSession() &&
+               Arguments{}.opensSession(),
+           "a hidden run has no stage unless --stage asks for it");
     const std::vector<std::string> session{"--session"};
     expect(Arguments::parse(session).loginSession && !none.loginSession,
            "--session asks for the login session");

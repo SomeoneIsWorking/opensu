@@ -31,6 +31,9 @@ struct Arguments {
     /// `--steam`: a hidden run starts the Steam client in its mode as an ordinary run does; the
     /// maintainer ends the run with POST /quit so Steam is shut down with it.
     bool steam{false};
+    /// `--stage`: a hidden run has the stage its games run on (Linux), so what the shell does to a
+    /// game there (its mouse, its picture, its windows) works as in an ordinary run.
+    bool stage{false};
     /// `--sound`: a hidden run plays the UI sounds on the default audio device as an ordinary run
     /// does; SDL's and the sound server's environment can route them elsewhere.
     bool sound{false};
@@ -48,6 +51,11 @@ struct Arguments {
     /// one leaves no Steam behind.
     [[nodiscard]] bool startsSteam() const noexcept {
         return !hidden || steam;
+    }
+
+    /// Whether the shell opens the session its games run in: a hidden run only with `--stage`.
+    [[nodiscard]] bool opensSession() const noexcept {
+        return !hidden || stage;
     }
 
     /// Whether the shell opens the audio device: a hidden run only with `--sound`.

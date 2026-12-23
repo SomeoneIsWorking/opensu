@@ -195,6 +195,7 @@ int main(int argc, char** argv) try {
         .hidden = maintainer,
         .loginSession = arguments.loginSession,
         .startSteam = arguments.startsSteam(),
+        .opensSession = !renderPath && arguments.opensSession(),
         .playSounds = arguments.playsSounds(),
         .silencesGames = maintainer && !arguments.sound && !config.namesSink,
         .play = arguments.play,
