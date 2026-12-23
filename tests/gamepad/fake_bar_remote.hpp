@@ -1,16 +1,18 @@
 // A Wii Remote synced to a DolphinBar slot, as the slot's node shows it to openSU: it answers
 // a status request with its status, an extension's register writes with acks and the extension id
 // read with its id, keeps the report mode and player lights asked for, and sends the button and
-// extension reports a test asks for in that mode. It stands on the far end of a socket pair or a
-// pseudo-terminal, whose fd it does not own; requests are split by their sizes, as a terminal
+// extension reports a test asks for in that mode. It stands on the far end of a packet socket pair
+// or a pseudo-terminal, whose fd it does not own; requests are split by their sizes, as a terminal
 // may join them.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <span>
 #include <vector>
 
+#include <termios.h>
 #include <unistd.h>
 
 namespace opensu::test {
@@ -23,7 +25,28 @@ class FakeBarRemote {
         Classic,
     };
 
-    explicit FakeBarRemote(int fd) : fd_{fd} {
+    /// What carries the reports to openSU's end.
+    enum class Link : std::uint8_t {
+        Packets,
+        Terminal,
+    };
+
+    explicit FakeBarRemote(int fd, Link link = Link::Packets) : fd_{fd}, link_{link} {
+    }
+
+    /// Sets a terminal's near end to hand over one report a read, as a hidraw node does: a report
+    /// is a line, its bytes quoted. False when the terminal refuses.
+    [[nodiscard]] static bool keepReportsWhole(int near) {
+        termios line{};
+        if (::tcgetattr(near, &line) != 0) {
+            return false;
+        }
+        ::cfmakeraw(&line);
+        line.c_lflag |= ICANON | IEXTEN;
+        std::ranges::fill(line.c_cc, cc_t{_POSIX_VDISABLE});
+        line.c_cc[VEOF] = reportEnd;
+        line.c_cc[VLNEXT] = quote;
+        return ::tcsetattr(near, TCSANOW, &line) == 0;
     }
 
     /// Plugs `extension` in (or pulls it out), sending the status that says so.
@@ -155,10 +178,23 @@ class FakeBarRemote {
     }
 
     void send(std::span<const std::uint8_t> bytes) const {
-        [[maybe_unused]] const ssize_t sent = ::write(fd_, bytes.data(), bytes.size());
+        std::vector<std::uint8_t> out;
+        if (link_ == Link::Terminal) {
+            for (const std::uint8_t byte : bytes) {
+                out.insert(out.end(), {quote, byte});
+            }
+            out.push_back(reportEnd);
+        } else {
+            out.assign(bytes.begin(), bytes.end());
+        }
+        [[maybe_unused]] const ssize_t sent = ::write(fd_, out.data(), out.size());
     }
 
+    static constexpr std::uint8_t quote = 0xfd;
+    static constexpr std::uint8_t reportEnd = 0xfe;
+
     int fd_;
+    Link link_;
     Extension extension_{Extension::None};
     std::uint8_t mode_{0};
     std::uint8_t lights_{0};

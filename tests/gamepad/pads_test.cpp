@@ -23,7 +23,6 @@
 #include <fcntl.h>
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
-#include <termios.h>
 #include <unistd.h>
 
 #include "check.hpp"
@@ -448,10 +447,8 @@ class FakeBar {
         node_ = ::ptsname(far_);
         // Held open, so the far end stays while openSU closes the slot.
         near_ = ::open(node_.c_str(), O_RDWR | O_NOCTTY | O_CLOEXEC);
-        termios raw{};
-        expect(near_ >= 0 && ::tcgetattr(near_, &raw) == 0, "the slot's end opens");
-        ::cfmakeraw(&raw);
-        expect(::tcsetattr(near_, TCSANOW, &raw) == 0, "and carries bytes as they are");
+        expect(near_ >= 0 && FakeBarRemote::keepReportsWhole(near_),
+               "the slot's end opens and hands over a report a read");
         fs::create_symlink(node_, root_ / "dev" / "hidraw0");
     }
     FakeBar(const FakeBar&) = delete;
@@ -729,10 +726,22 @@ void theServiceServesEveryProgram() {
 
     // The shell ends without a word: the service takes its devices up again.
     shell.reset();
-    std::this_thread::sleep_for(100ms);
-    allyPad.send({{EV_KEY, BTN_EAST, 1}});
-    expect(readInOrder(servicePad, {{EV_KEY, BTN_EAST, 1}}), "the service plays the pad again");
-    allyPad.send({{EV_KEY, BTN_EAST, 0}});
+    // Nothing tells when it has them, and a press before that is nobody's: tapped until one comes.
+    drained.clear();
+    const auto again = std::chrono::steady_clock::now() + patience;
+    const auto playsAgain = [&] {
+        servicePad.read(drained);
+        return std::ranges::any_of(drained, [](const PadEvent& event) {
+            return event.type == EV_KEY && event.code == BTN_EAST && event.value == 1;
+        });
+    };
+    while (!playsAgain() && std::chrono::steady_clock::now() < again) {
+        allyPad.send({{EV_KEY, BTN_EAST, 1}});
+        std::this_thread::sleep_for(20ms);
+        allyPad.send({{EV_KEY, BTN_EAST, 0}});
+        std::this_thread::sleep_for(20ms);
+    }
+    expect(playsAgain(), "the service plays the pad again");
     expect(ownUinputNodes(fakes).size() == served.size(), "with the same service pad");
     expect(EvdevDevice{allyPad.node()}.grab() == EvdevDevice::Grab::Elsewhere,
            "and the real pad still grabbed");
@@ -1369,7 +1378,11 @@ int main() try {
                            return has(seen, Event::Kind::Connected, "Nintendo Wii Remote");
                        }),
                "the game over, the remote is a pad again");
-        expect(opened(remote.node()) == 1 && opened(camera.node()) == 1, "with its camera");
+        expect(collect(pads, seen,
+                       [&] {
+                           return opened(remote.node()) == 1 && opened(camera.node()) == 1;
+                       }),
+               "with its camera");
     }
 
     {
@@ -1377,7 +1390,7 @@ int main() try {
         const FakeBar bar{"slot"};
         const InputDir none{"bar"};
         EvdevPads barPads{none.path(), bar.places(), OwnVirtualPads::Read};
-        FakeBarRemote remote{bar.far()};
+        FakeBarRemote remote{bar.far(), FakeBarRemote::Link::Terminal};
         std::vector<Event> heard;
         const auto serveUntil = [&](const std::function<bool()>& done) {
             const auto deadline = std::chrono::steady_clock::now() + patience;
