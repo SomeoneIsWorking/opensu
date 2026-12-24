@@ -37,6 +37,12 @@
 
 namespace opensu::gamepad {
 
+/// The kernel's grip buttons (BTN_GRIPL to BTN_GRIPR2), which Ubuntu 24.04's headers do not name.
+inline constexpr std::uint16_t gripLeft = 0x224;
+inline constexpr std::uint16_t gripRight = 0x225;
+inline constexpr std::uint16_t gripLeft2 = 0x226;
+inline constexpr std::uint16_t gripRight2 = 0x227;
+
 /// One evdev event, without its timestamp.
 struct PadEvent {
     std::uint16_t type{};

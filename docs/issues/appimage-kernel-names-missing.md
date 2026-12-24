@@ -15,6 +15,7 @@ Found on 2026-12-24 while trying the packaged fumarole (523). The AppImage is bu
 glibc, and `gamepad/pad_translator.cpp` names `BTN_GRIPL` to `BTN_GRIPR2`, which newer kernels' headers have and 24.04's
 do not. Fedora's do, so neither the build here nor the Ally's showed it.
 
-Fix: `pad_translator.cpp` holds the four numbers itself; they are the kernel's fixed interface.
+Fix: `pad_translator.hpp` holds the four numbers itself, for the translator and its test; they are the kernel's fixed
+interface.
 
 Left: the whole AppImage built and checked with it.

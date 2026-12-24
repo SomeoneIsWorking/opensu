@@ -132,12 +132,13 @@ void aSonyPadsFacesAreByPosition() {
 
 void theAllysOwnButtons() {
     PadCapabilities ally = dualSense();
-    ally.keys.insert({BTN_GRIPL, BTN_GRIPR, KEY_PROG1, KEY_PROG2});
+    ally.keys.insert({opensu::gamepad::gripLeft, opensu::gamepad::gripRight, KEY_PROG1, KEY_PROG2});
     PadTranslator pad{ally};
-    Run run = feed(pad, {{EV_KEY, BTN_GRIPR, 1}, {EV_KEY, BTN_GRIPL, 1}});
+    Run run = feed(
+        pad, {{EV_KEY, opensu::gamepad::gripRight, 1}, {EV_KEY, opensu::gamepad::gripLeft, 1}});
     expect(reports(run, Button::R4, true) && reports(run, Button::L4, true),
            "the kernel's grip buttons are the upper back buttons, M1 on the right");
-    feed(pad, {{EV_KEY, BTN_GRIPR, 0}, {EV_KEY, BTN_GRIPL, 0}});
+    feed(pad, {{EV_KEY, opensu::gamepad::gripRight, 0}, {EV_KEY, opensu::gamepad::gripLeft, 0}});
     run = feed(pad, {{EV_KEY, KEY_PROG1, 1}, {EV_KEY, KEY_PROG1, 0}});
     expect(reports(run, Button::QuickMenu, true) && reports(run, Button::QuickMenu, false) &&
                !reports(run, Button::A, true) && run.forward.empty(),
