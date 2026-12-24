@@ -21,9 +21,15 @@ fumarole was not.
 Cause behind it: nothing installs or updates fumarole for the player. It has no releases, openSU looks for it on `PATH`,
 and the notice asks for something the player has no button for.
 
+Decided 2026-12-24: openSU's desktop packages (AppImage, macOS app, Windows) carry the fumarole they were built with, from
+a pinned commit, so the two always match and nothing is left to update or explain. fumarole is openSU's own Steam layer
+under the same licence, not a runner or an emulator, which stay downloads. The Android packages do not carry it.
+
 To do:
-- fumarole releases for Linux, macOS and Windows, which openSU downloads by revision and checks, as it does runners.
-- Adding Steam through fumarole fetches it when it is missing; an openSU that needs a newer one updates it in the background
-  before it asks for the games, and the notice goes away. A fumarole the player built stays theirs: openSU leaves one it did
-  not install alone, and only then says what is wrong.
-- Until then an agent that updates openSU on a machine updates its fumarole in the same go.
+- fumarole as a submodule, built with openSU's toolchains against static libraries (curl with WebSockets, OpenSSL, libpng,
+  libqrencode), with its Windows and own steamclient beside it, stripped.
+- `library/fumarole_installs.cpp:Installs::find` takes the package's own copy first; a source build of openSU and the tests
+  go on with the one on `PATH`. `fumarole/config.h`'s data and account stay where they are.
+- The notice stays only for a fumarole from `PATH`, and names that program.
+- Its licence and those of its libraries in the package's notices.
+- Until a package with it is installed, an agent that updates openSU on a machine updates its fumarole in the same go.
