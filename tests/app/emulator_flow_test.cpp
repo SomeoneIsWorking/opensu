@@ -288,8 +288,6 @@ struct Rig {
             },
             [](const library::Game&) {
             },
-            [](const std::string&) {
-            },
             [] {
             },
             [](const library::Game&) {
