@@ -5,5 +5,10 @@
     <application>
         <!-- The PackageInstaller session's status for openSU's own update. -->
         <receiver android:name=".SelfUpdateResult" android:exported="false" />
+        <!-- A Windows game under Wine, in its own task as RetroActivity is. Wine's activity needs Android 12. -->
+        <activity android:name=".WindowsGameActivity" android:process=":windows"
+                  android:taskAffinity="${applicationId}.windows" android:excludeFromRecents="true"
+                  android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|touchscreen|layoutDirection|fontScale"
+                  android:exported="false" android:screenOrientation="sensorLandscape" />
     </application>
 </manifest>

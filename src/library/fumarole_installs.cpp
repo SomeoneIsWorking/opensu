@@ -80,9 +80,11 @@ std::string olderWords(const fs::path& program) {
            program.string() + " is older than this openSU. Update it.";
 }
 
-Installs Installs::find(const std::vector<fs::path>& executablePath, const fs::path& dataDir) {
-    return Installs{.program = launch::resolveExecutable("fumarole", executablePath),
-                    .dataDir = dataDir};
+Installs Installs::find(const config::Config& config) {
+    return Installs{.program = config.fumarole.empty()
+                                   ? launch::resolveExecutable("fumarole", config.executablePath)
+                                   : config.fumarole,
+                    .dataDir = config.fumaroleDataDir};
 }
 
 std::vector<Game> Installs::games(std::string* listing) const {

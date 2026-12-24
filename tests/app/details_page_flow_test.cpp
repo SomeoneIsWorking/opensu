@@ -85,6 +85,7 @@ struct Rig {
     /// Whether it can be played here from its files there and how that stands.
     std::optional<std::string> fromHost;
     std::vector<ui::ElsewhereInstall> elsewhere;
+    bool needsSteam = false;
     /// How the game's entry in Applications starts it.
     bool workshop{false};
     /// How many of the game's achievements are unlocked.
@@ -316,6 +317,12 @@ struct Rig {
                          },
                          [this] {
                              calls.push_back("steam copies");
+                         },
+                         [this](const library::Game&) {
+                             return needsSteam;
+                         },
+                         [this] {
+                             calls.push_back("steam sign-in");
                          }}} {
         controller.follow(library);
         controller.follow(preferences.observed());
@@ -609,6 +616,21 @@ void installOnAnotherDevice(const fs::path& dir) {
     rig.changed();
     expect(ui::actionOf(*rig.controller.details(), row)->label == "Installing on Fedora · 42%",
            "while it runs the row says how far it is");
+}
+
+void installHereAsksForSteam(const fs::path& dir) {
+    Rig rig{dir};
+    rig.open();
+    expect(ui::actionOf(*rig.controller.details(), ui::detailsInstallHereId) == nullptr,
+           "a game this device needs no sign-in for has no Install here row");
+    rig.needsSteam = true;
+    rig.changed();
+    const ui::SettingsRow* shown =
+        ui::actionOf(*rig.controller.details(), ui::detailsInstallHereId);
+    expect(shown != nullptr && shown->value == "Sign in to Steam",
+           "a paired host's Steam game says what installing it here needs");
+    rig.run(shown->id, 0);
+    expect(rig.calls == std::vector<std::string>{"steam sign-in"}, "the row opens the sign-in");
 }
 
 void backClosesWithoutActing(const fs::path& dir) {
@@ -976,6 +998,7 @@ int main() try {
     installShowsItsInstall(dir / "installing");
     copyToThisDevice(dir);
     installOnAnotherDevice(dir);
+    installHereAsksForSteam(dir);
     backClosesWithoutActing(dir);
     panelRowsActWithoutATile(dir / "panel");
     aGameInstalledTwicePicksItsCopy(dir);

@@ -17,6 +17,7 @@ namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
+using library::ge_proton::product;
 using Outcome = WineRunners::Finished::Outcome;
 
 constexpr auto checkEvery = std::chrono::hours{24};
@@ -232,20 +233,22 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
         return false;
     }
     if (!tarball) {
-        lucent::warn("wine", "GE-Proton's release cannot be read: {}", tarball.error());
-        checkFailed(mode, geId, "GE-Proton", "Could not check for GE-Proton");
+        lucent::warn("wine", "{}'s release cannot be read: {}", product, tarball.error());
+        checkFailed(mode, geId, std::string{product},
+                    "Could not check for " + std::string{product});
         return false;
     }
     const std::string tag = tarball->version;
     const std::string name = library::wine::displayName(tag);
     if (!library::ge_proton::versionOf(tag)) {
-        checkFailed(mode, geId, name, "The latest GE-Proton has an unexpected name: " + tag);
+        checkFailed(mode, geId, name,
+                    "The latest " + std::string{product} + " has an unexpected name: " + tag);
         return false;
     }
     const fs::path runners = library::ge_proton::runnersDir(dataDir_);
     const std::vector<library::ge_proton::Build> builds = library::ge_proton::installed(runners);
     if (std::ranges::find(builds, tag, &library::ge_proton::Build::name) != builds.end()) {
-        lucent::info("wine", "{} is the latest GE-Proton and installed", tag);
+        lucent::info("wine", "{} is the latest {} and installed", tag, product);
         return true;
     }
     const net::Result<library::roms::ReleaseAsset> sums =
@@ -254,8 +257,8 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
         return false;
     }
     if (!sums) {
-        lucent::warn("wine", "GE-Proton's checksum file cannot be read: {}", sums.error());
-        checkFailed(mode, geId, name, "Could not check for GE-Proton");
+        lucent::warn("wine", "{}'s checksum file cannot be read: {}", product, sums.error());
+        checkFailed(mode, geId, name, "Could not check for " + std::string{product});
         return false;
     }
     // Every geproton-mac revision names its tarball alike, so the sums must be the same release's.
@@ -484,7 +487,7 @@ void WineRunners::service(Clock::time_point now) {
         nextCheck_ = now;
     }
     if (now >= *nextCheck_ && !busyNow && keepCurrent && hooks_.wanted()) {
-        lucent::info("wine", "checking for a newer GE-Proton and umu-launcher");
+        lucent::info("wine", "checking for a newer {}", product);
         nextCheck_ = now + (check(CheckMode::Scheduled).empty() ? checkEvery : retryFailedAfter);
     }
 }

@@ -430,7 +430,8 @@ struct Rig {
                                      },
                                      [] {
                                          return true;
-                                     }};
+                                     },
+                                     false};
     test::InterfaceRig screens;
     gpu2d::ImageLoader loader;
     ui::IconAtlas icons{{}, loader};

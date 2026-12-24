@@ -245,6 +245,7 @@ Config read() {
     value.gamescope = layout.gamescope;
     value.dbusProxy = layout.dbusProxy;
     value.retroRunner = layout.retroRunner;
+    value.fumarole = layout.fumarole;
     value.browser = layout.browser;
     value.librashader = layout.librashader;
     const auto base = [&value](const char* variable, const char* fallback) {
@@ -271,9 +272,12 @@ Config read() {
     };
     const Locations locations = Locations::resolve(platformEnvironment);
     value.formerLocations = Locations::resolveFormer(platformEnvironment);
+    // fumarole's own variable first, as it reads it.
     value.fumaroleDataDir =
-        lucent::platform::resolve_data_directory("fumarole", platformEnvironment)
-            .value_or(std::filesystem::path{});
+        !env("FUMAROLE_DATA_DIR").empty()
+            ? std::filesystem::path{env("FUMAROLE_DATA_DIR")}
+            : lucent::platform::resolve_data_directory("fumarole", platformEnvironment)
+                  .value_or(std::filesystem::path{});
     value.cacheDir = locations.cacheDir;
     value.dataDir = locations.dataDir;
     value.configDir = locations.configDir;

@@ -510,6 +510,7 @@ void remoteBeside() {
     const GameDetails only = detailsOf(desk, marks, now, {}, false, {}, alone);
     expect(only.launch.label == "Play on Desk: Steam" && only.launch.streams,
            "a game only another " OPENSU_DISPLAY_NAME " has plays there, streamed");
+    expect(valueOf(only, "Status") == "Installed on Desk", "and is installed there, not here");
 }
 
 } // namespace

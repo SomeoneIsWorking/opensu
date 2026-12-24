@@ -44,7 +44,7 @@ ui::SettingsCategory LibraryAdditions::page() const {
     ui::SettingsCategory page{std::string{addId}, "Add to library", {}};
     const settings::IntegrationChoices& chosen = integrations_.choices();
     const std::vector<library::Source> unsigned_ = hooks_.unsignedStores();
-    for (const IntegrationEntry& entry : integrationEntries()) {
+    for (const IntegrationEntry& entry : integrationEntries(integrations_.steamOffered())) {
         const bool needsSignIn = std::ranges::any_of(unsigned_, [&entry](library::Source source) {
             return integrationOf(source) == entry.id;
         });

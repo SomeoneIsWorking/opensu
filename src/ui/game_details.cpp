@@ -208,9 +208,9 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
     const bool own = game.source == library::Source::Own;
     const bool updatable = game.installed && game.updateAvailable && !rom;
     std::vector<SettingsRow> facts;
-    facts.push_back(detailsFact(
-        "Status", std::string{game.installed ? "Installed" : "Not installed"} +
-                      (updatable ? ", update available" : "") + (marks.hidden ? ", hidden" : "")));
+    facts.push_back(detailsFact("Status", library::installText(game) +
+                                              (updatable ? ", update available" : "") +
+                                              (marks.hidden ? ", hidden" : "")));
     if (!settings.transfer.empty()) {
         facts.push_back(detailsFact("Downloaded", settings.transfer));
     }
@@ -329,10 +329,9 @@ std::vector<SettingsRow> runRows(const PageCopy& copy) {
     const library::Game& game = copy.game;
     std::vector<SettingsRow> rows;
     if (game.steamAndFumarole) {
-        rows.push_back(
-            makeChoice(std::string{detailsRunsThroughId}, "Runs through",
-                       "Both have this game installed, each with saves of its own.",
-                       Options{{"Steam", "fumarole"}, game.fromFumarole ? 1U : 0U}));
+        rows.push_back(makeChoice(std::string{detailsRunsThroughId}, "Runs through",
+                                  "Both have this game installed, each with saves of its own.",
+                                  Options{{"Steam", "fumarole"}, game.fromFumarole ? 1U : 0U}));
     }
     if (library::choosesBuild(game)) {
         rows.push_back(makeChoice(std::string{detailsBuildId}, "Build", {},
@@ -564,6 +563,10 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     std::vector<SettingsRow>& actions = details.actions;
     add(actions, top, playRows(top));
     add(actions, top, updateRows(top.game, top.settings.updating));
+    if (marks.needsSteamHere) {
+        actions.push_back(withIcon(action(detailsInstallHereId, "Install here", "Sign in to Steam"),
+                                   Icon::Downloads));
+    }
     for (const ElsewhereInstall& there : marks.elsewhere) {
         actions.push_back(
             withIcon(action(std::string{detailsInstallOnPrefix} + there.deviceId, there.label),

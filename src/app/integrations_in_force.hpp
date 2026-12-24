@@ -23,9 +23,10 @@ class IntegrationsInForce {
     /// never chose how Steam comes, with Steam off or with no Steam client installed here
     /// (`steamInstalled`), take Steam through fumarole and keep it when `fumaroleInUse` (it has
     /// installs or an account), so fumarole's games stay listed and install through it.
+    /// `fumaroleCarried`: this package has a fumarole of its own (`Config::fumarole`).
     IntegrationsInForce(Preferences& preferences, bool loginSession,
                         const std::function<bool()>& fumaroleInUse,
-                        const std::function<bool()>& steamInstalled);
+                        const std::function<bool()>& steamInstalled, bool fumaroleCarried);
 
     [[nodiscard]] const settings::Integrations& current() const noexcept {
         return current_.get();
@@ -40,6 +41,10 @@ class IntegrationsInForce {
     }
     [[nodiscard]] bool loginSession() const noexcept {
         return loginSession_;
+    }
+    /// Whether Steam can be added here: this build has a Steam client to run, or its own fumarole.
+    [[nodiscard]] bool steamOffered() const noexcept {
+        return !built_.empty() || fumaroleCarried_;
     }
     /// The Steam modes the player can pick here.
     [[nodiscard]] std::vector<settings::SteamMode> modesOffered() const {
@@ -70,6 +75,7 @@ class IntegrationsInForce {
     bool loginSession_;
     /// The Steam modes the build's client has.
     std::vector<settings::SteamMode> built_;
+    bool fumaroleCarried_;
     observe::Observable<settings::Integrations> current_;
 };
 

@@ -122,8 +122,13 @@ class Container:
                        capture_output=True, check=False)  # fmt: skip
 
 
+FUMAROLE = "usr/libexec/opensu/fumarole"
+
+
 def bundled_elves(appdir: Path) -> list[str]:
-    return [str(path.relative_to(appdir)) for path in bundle.elf_files(appdir / "usr")]
+    """What must resolve its libraries here; fumarole's steamclients load inside a game."""
+    paths = [str(path.relative_to(appdir)) for path in bundle.elf_files(appdir / "usr")]
+    return [path for path in paths if not path.startswith(f"{FUMAROLE}/linux/")]
 
 
 def smoke_one(name: str, layout: config.Layout, appimage: Path, env: Mapping[str, str]) -> None:
@@ -146,6 +151,8 @@ def smoke_one(name: str, layout: config.Layout, appimage: Path, env: Mapping[str
         )
         if "usage" not in (gamescope.stdout + gamescope.stderr).lower():
             raise RuntimeError(f"{name}: gamescope did not load:\n{gamescope.stderr}")
+        if "usage" not in box.run(f"/tmp/squashfs-root/{FUMAROLE}/fumarole --help").stdout:
+            raise RuntimeError(f"{name}: the carried fumarole printed no usage")
         box.run("rm -rf /tmp/squashfs-root")
         box.run(
             "cd /work && HOME=/tmp/home XDG_CONFIG_HOME=/tmp/xdg/config "

@@ -23,6 +23,7 @@ namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
+using library::ge_proton::product;
 using ui::RowKind;
 
 constexpr const char* runnerId = "wine.runner";
@@ -256,8 +257,8 @@ ui::SettingsCategory WineSettings::page() const {
             runners.chosen = static_cast<std::size_t>(at - found.begin()) + 1;
         }
     }
-    page.rows.push_back(ui::makeChoice(
-        runnerId, "Wine runner", "What Windows GOG and Epic games run under", std::move(runners)));
+    page.rows.push_back(ui::makeChoice(runnerId, "Wine runner", "What Windows games run under",
+                                       std::move(runners)));
 
     std::string status = look.lastCheck.empty() ? "Not checked yet" : look.lastCheck;
     if (const std::optional<WineRunners::Step>& running = standing.running) {
@@ -274,11 +275,12 @@ ui::SettingsCategory WineSettings::page() const {
     } else if (look.checking) {
         status = "Checking for updates…";
     }
-    page.rows.push_back(ui::makeToggle(keepId, "Keep GE-Proton up to date",
+    page.rows.push_back(ui::makeToggle(keepId, "Keep " + std::string{product} + " up to date",
                                        "Downloads the newest in the background and removes "
                                        "all but the newest two",
                                        v.keepGeProtonCurrent));
-    page.rows.push_back(ui::makeRow(checkId, RowKind::Action, "Check for GE-Proton now",
+    page.rows.push_back(ui::makeRow(checkId, RowKind::Action,
+                                    "Check for " + std::string{product} + " now",
                                     v.keepGeProtonCurrent ? "Also checked at start and every day"
                                                           : "Downloads only when pressed",
                                     status));
@@ -389,9 +391,10 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
     }
     if (const auto kept = look.kept.find(runner->name);
         isManaged(*runner) && kept != look.kept.end()) {
-        page.rows.push_back(ui::makeRow(
-            "wine.kept", RowKind::Info, "Not removed",
-            OPENSU_DISPLAY_NAME " keeps only the newest two GE-Proton builds", kept->second));
+        page.rows.push_back(ui::makeRow("wine.kept", RowKind::Info, "Not removed",
+                                        OPENSU_DISPLAY_NAME " keeps only the newest two " +
+                                            std::string{product} + " builds",
+                                        kept->second));
     }
     const std::vector<library::Game> fromSteam = steamGamesOn(*runner);
     if (!fromSteam.empty()) {
@@ -458,7 +461,7 @@ void WineSettings::run(const std::string& id, int step) {
     } else if (id == keepId) {
         bool& keep = preferences_.values().keepGeProtonCurrent;
         keep = !keep;
-        lucent::info("wine", "keeping GE-Proton up to date {}", keep ? "on" : "off");
+        lucent::info("wine", "keeping {} up to date {}", product, keep ? "on" : "off");
         preferences_.save();
     } else if (id == checkId) {
         if (const std::string refused = runners_.checkNow(); !refused.empty()) {

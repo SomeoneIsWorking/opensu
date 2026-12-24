@@ -24,7 +24,7 @@ constexpr std::string_view removePrefix = "integrations.remove.";
 
 /// The entry `entry`'s name, as Library's Add page shows it.
 std::string labelOf(std::string_view entry) {
-    for (const IntegrationEntry& offered : integrationEntries()) {
+    for (const IntegrationEntry& offered : integrationEntries(true)) {
         if (offered.id == entry) {
             return std::string{offered.label};
         }

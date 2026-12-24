@@ -84,7 +84,7 @@ const ui::SettingsRow* rowOf(const ui::SettingsCategory& page, const std::string
 
 void libraryAddListsWhatIsOff(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "tiles");
-    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere, false};
     expect(inForce.current() == settings::Integrations{}, "a fresh start has nothing in force");
     test::InterfaceRig screens;
     const ui::Chrome chrome{.width = 1280.0f};
@@ -210,7 +210,7 @@ std::string topId(const test::InterfaceRig& screens) {
 /// the other integrations added at once.
 void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
     app::Preferences preferences = preferencesIn(root / "wizard");
-    app::IntegrationsInForce inForce{preferences, loginSession, noFumarole, steamHere};
+    app::IntegrationsInForce inForce{preferences, loginSession, noFumarole, steamHere, false};
     test::InterfaceRig screens;
     gpu2d::ImageLoader loader;
     ui::IconAtlas icons{{}, loader};
@@ -360,7 +360,7 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
 /// fumarole's `auth --import`, which adds Steam. The LAN is a stand-in that answers as told.
 void wizardCopiesASignIn(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "copy");
-    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere, false};
     test::InterfaceRig screens;
     gpu2d::ImageLoader loader;
     ui::IconAtlas icons{{}, loader};
@@ -555,7 +555,7 @@ std::optional<ui::SettingsRow> rowIn(const std::vector<ui::SettingsRow>& rows,
 /// pick takes effect at once; Remove asks first.
 void steamRowsTakeEffect(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "page");
-    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere, false};
     test::InterfaceRig screens;
     int changes = 0;
     int switches = 0;
@@ -606,7 +606,7 @@ void steamRowsTakeEffect(const fs::path& root) {
     app::Preferences session = preferencesIn(root / "session");
     session.values().integrations =
         IntegrationChoices{.steam = true, .steamMode = settings::SteamMode::Normal};
-    app::IntegrationsInForce sessionForce{session, true, noFumarole, steamHere};
+    app::IntegrationsInForce sessionForce{session, true, noFumarole, steamHere, false};
     app::IntegrationSettings sessionRows{sessionForce, screens.navigator,
                                          [] {
                                          },
@@ -625,7 +625,7 @@ void steamRowsTakeEffect(const fs::path& root) {
 /// A build whose Steam has one mode (Normal) offers no choice.
 void oneModeHasNoChoice(const fs::path& root) {
     app::Preferences preferences = preferencesIn(root / "one-mode");
-    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere, false};
     test::InterfaceRig screens;
     app::IntegrationSettings rows{inForce, screens.navigator,
                                   [] {
@@ -669,7 +669,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
     const fs::path dir = root / "switch";
     app::Preferences preferences = preferencesIn(dir);
     preferences.values().integrations = IntegrationChoices{};
-    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere};
+    app::IntegrationsInForce inForce{preferences, false, noFumarole, steamHere, false};
     config::Config config;
     config.home = dir / "home";
     config.dataDir = dir / "data";
@@ -836,7 +836,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
 void oldSettingsKeepFumarole(const fs::path& root) {
     {
         app::Preferences preferences = preferencesIn(root / "migrate");
-        const app::IntegrationsInForce inForce{preferences, false, fumaroleHere, steamHere};
+        const app::IntegrationsInForce inForce{preferences, false, fumaroleHere, steamHere, false};
         expect(inForce.current().steam == SteamUse::Fumarole && inForce.choices().steam &&
                    inForce.choices().steamKind == settings::SteamKind::Fumarole,
                "fumarole in use takes Steam through it");
@@ -848,7 +848,7 @@ void oldSettingsKeepFumarole(const fs::path& root) {
            "and keeps it");
 
     app::Preferences idle = preferencesIn(root / "migrate-idle");
-    const app::IntegrationsInForce idleForce{idle, false, noFumarole, steamHere};
+    const app::IntegrationsInForce idleForce{idle, false, noFumarole, steamHere, false};
     expect(idleForce.current().steam == SteamUse::Off, "fumarole not in use leaves Steam off");
 
     app::Preferences chosen = preferencesIn(root / "migrate-chosen");
@@ -859,20 +859,21 @@ void oldSettingsKeepFumarole(const fs::path& root) {
                                                    asked = true;
                                                    return true;
                                                },
-                                               steamHere};
+                                               steamHere, false};
     expect(!asked && chosenForce.current().steam == SteamUse::Off,
            "a Steam kind the player chose is left alone");
 
     app::Preferences noClient = preferencesIn(root / "migrate-no-client");
     noClient.values().integrations.steam = true;
-    const app::IntegrationsInForce noClientForce{noClient, false, fumaroleHere, noSteamClient};
+    const app::IntegrationsInForce noClientForce{noClient, false, fumaroleHere, noSteamClient,
+                                                 false};
     expect(noClientForce.current().steam == SteamUse::Fumarole &&
                noClientForce.choices().steamKind == settings::SteamKind::Fumarole,
            "Steam on with no Steam client here and fumarole in use takes Steam through fumarole");
 
     app::Preferences withClient = preferencesIn(root / "migrate-client");
     withClient.values().integrations.steam = true;
-    const app::IntegrationsInForce clientForce{withClient, false, fumaroleHere, steamHere};
+    const app::IntegrationsInForce clientForce{withClient, false, fumaroleHere, steamHere, false};
     expect(clientForce.current().steam != SteamUse::Fumarole && !clientForce.choices().steamKind,
            "with a Steam client here, Steam that was on stays the client");
 }

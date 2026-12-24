@@ -14,7 +14,8 @@ the sign-in); one not added starts nothing, reads nothing and shows nothing (no 
 `legendary`, no tiles, no Settings pages). A fresh start goes straight to Home with all of them
 off. An added one's tile menu (Start) configures it, removes it or puts it on Home; integrations
 with no tile (standalone emulators, plugins, LAN) have Remove at the top of their Settings page.
-On Android only standalone emulators, Lua plugins and LAN are offered.
+On Android standalone emulators, Lua plugins and LAN are offered, and Steam through
+[fumarole](#windows-games-on-android) on a 64-bit ARM device with Android 12 or newer.
 
 ## Steam modes
 
@@ -140,6 +141,15 @@ sign-in has run out, or Steam has refused it for a day, openSU says so, and Libr
 
 openSU needs a fumarole that has `fumarole library`. With an older one it names that program and says it is older than
 this openSU, and shows the games installed and the last list of the others until fumarole is updated.
+
+## Windows games on Android
+
+The APK from GitHub installs and plays a Steam account's Windows games on the device itself, on a 64-bit ARM device
+with Android 12 or newer. Add Steam from Library's Add tile, or press **Install here** on the page of a paired
+computer's Steam game; sign in with the QR code, and press Install on a game's page. The first game also needs Wine, which openSU downloads (about 270 MB, a gigabyte unpacked; Settings › Wine); it
+comes with FEX, which runs the games' x86 code, and DXVK. Back opens the Guide menu over a running game. A touch is the
+mouse, and controllers work. Games with anti-cheat do not start, and GOG and Epic are not on
+Android. Google Play's openSU has none of this, as Play lets no app fetch a program.
 
 ## Steam Workshop
 

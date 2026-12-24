@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 
 from tools.check import cmake, deps, process
+from tools.package import fumarole
 from tools.package.appimage import appdir, bundle, config, pack
 
 # Everything openSU installs; session mode is staged by openSU itself, naming the
@@ -40,6 +41,8 @@ def build(layout: config.Layout, version: str) -> Path:
     cmake.install(plan, layout.appdir, INSTALL_COMPONENT, env)
     bundled = bundle.bundle(layout.appdir / "usr", config.GLIBC_FLOOR, env)
     print(f"bundled {len(bundled)} libraries: {' '.join(bundled)}", flush=True)
+    # After the bundle step, which would point its libraries at openSU's: it carries its own.
+    fumarole.place(layout.appdir / "usr" / "libexec" / "opensu", layout.downloads, fumarole.LINUX)
     appdir.finish(layout.appdir)
     appimage = pack.pack(layout, version, env)
     # The browser loads the sign-in extension, so the release carries it beside the AppImage.

@@ -6,6 +6,7 @@
 
 #include "fumarole_qr_screen.hpp"
 #include "integration_options.hpp"
+#include "library/steam_host.hpp"
 #include "row_page_screen.hpp"
 #include "ui/message_text.hpp"
 
@@ -82,7 +83,7 @@ void IntegrationWizard::start(std::string_view entry) {
         }
         return;
     }
-    for (const IntegrationEntry& offered : integrationEntries()) {
+    for (const IntegrationEntry& offered : integrationEntries(true)) {
         if (offered.id == entry) {
             hooks_.toast(std::string{offered.label} + " added", false);
         }
@@ -161,8 +162,10 @@ ui::SettingsCategory IntegrationWizard::page(Step step) const {
         page.label = "Sign in to Steam";
         page.rows.push_back(
             action(loginQrId, "Sign in with the Steam app", "Scan a code with your phone"));
-        page.rows.push_back(action(loginSteamId, "Use this PC's Steam login",
-                                   "The account Steam on this PC remembers"));
+        if (library::steam::clientExists()) {
+            page.rows.push_back(action(loginSteamId, "Use this PC's Steam login",
+                                       "The account Steam on this PC remembers"));
+        }
         addPeers(page, "Steam");
         break;
     case Step::StoreLogin: {

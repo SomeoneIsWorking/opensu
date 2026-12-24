@@ -13,8 +13,8 @@
 
 namespace opensu::library::umu {
 
-/// Whether games here run Proton through umu: not on macOS, whose runner is plain Wine.
-#ifdef __APPLE__
+/// Whether games here run Proton through umu: not on macOS or Android, whose runner is plain Wine.
+#if defined(__APPLE__) || defined(__ANDROID__)
 inline constexpr bool neededHere = false;
 #else
 inline constexpr bool neededHere = true;

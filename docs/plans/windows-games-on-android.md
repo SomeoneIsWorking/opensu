@@ -83,3 +83,26 @@ loading time (0014, FEX's memory-order emulation).
 The user went to play Hades on the tablet and openSU had nothing for it there (issue 525). Parts 3 and 4 are next, ahead
 of more frames for Hades: the engine moves from wine-android's test app into openSU, with Install and Play on the
 game's page.
+
+### How it is built
+
+- The APK from GitHub carries fumarole for arm64 as `libfumarole.so`, a program: Android runs only what lies in the
+  app's native library folder. Its Windows files are among the assets and `RunnerEnvironment.applyFumarole` names its
+  folders. `installLayout` finds it on Android 12 or newer; without it no Steam is offered, as in Google Play's build,
+  which may not fetch a Wine.
+- The Wine is a runner like GE-Proton (`library::ge_proton`, `library::wine::android`): `wine-android-<version>-<revision>`
+  from wine-android's releases, unpacked under `<data>/wine/runners`. A launch puts its DXVK in fumarole's prefix.
+- `Launches` starts a program ending in `/libfumarole.so` in `WindowsGameActivity`, which extends Wine's own activity
+  in the process `:windows` with a task of its own. Wine's side of the activity joins the prefix first, then
+  `fumarole launch … --desktop shell,1920x1080,android` runs. Back and the pad's Guide open the shell over the game;
+  closing it ends fumarole with SIGTERM, which ends the game and uploads the saves, with 20 seconds before the process
+  is killed.
+- `WineActivity.java` (LGPL) is fetched into the staged project from a pinned commit of the Wine fork
+  (`tools/package/android/windows_games.py`).
+
+- A paired computer's Steam game that this device could install itself has **Install here** on its page while Steam is
+  not signed in here; it opens the sign-in.
+- Pads: Wine's activity writes them to the prefix and the fork's `winebus.sys` hands them to the game.
+
+Left: the first install and play in openSU on the tablet; GOG and
+Epic (part 2); per-game choices such as Hades' Vulkan build.

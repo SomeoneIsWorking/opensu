@@ -72,7 +72,7 @@ add_library(opensu_library STATIC
     libretro_cores.cpp
     core_bios.cpp
     appimage_runtime.cpp
-    wine.cpp
+    wine.cpp android_wine.cpp
     ge_proton.cpp lutris_config.cpp lutris_wine.cpp
     steam_appinfo.cpp
     steam_compat.cpp

@@ -5,13 +5,22 @@
 #include <charconv>
 #include <system_error>
 
+#include "android_wine.hpp"
+
 namespace opensu::library::ge_proton {
 namespace {
 
 namespace fs = std::filesystem;
 
+#if defined(__ANDROID__)
+constexpr std::string_view namePrefix = wine::android::buildName;
+constexpr char minorMark = '.';
+constexpr std::string_view revisionInfix = "-";
+#else
 constexpr std::string_view namePrefix = "GE-Proton";
+constexpr char minorMark = '-';
 constexpr std::string_view revisionInfix = "-macos-";
+#endif
 constexpr std::size_t sha512HexLength = 128;
 
 #if defined(__APPLE__)
@@ -19,6 +28,10 @@ constexpr std::size_t sha512HexLength = 128;
 constexpr const char* tagPattern = R"(GE-Proton[0-9]+-[0-9]+-macos-[0-9]+)";
 constexpr const char* tarballPattern = R"(GE-Proton[0-9]+-[0-9]+-macos-x86_64\.tar\.gz)";
 constexpr const char* checksumPattern = R"(GE-Proton[0-9]+-[0-9]+-macos-x86_64\.sha512sum)";
+#elif defined(__ANDROID__)
+constexpr const char* tagPattern = R"(wine-android-[0-9]+\.[0-9]+-[0-9]+)";
+constexpr const char* tarballPattern = R"(wine-android-[0-9]+\.[0-9]+-[0-9]+\.tar\.gz)";
+constexpr const char* checksumPattern = R"(wine-android-[0-9]+\.[0-9]+-[0-9]+\.sha512sum)";
 #elif defined(__aarch64__)
 constexpr const char* tagPattern = "";
 constexpr const char* tarballPattern = R"(GE-Proton[0-9]+-[0-9]+-aarch64\.tar\.gz)";
@@ -63,7 +76,7 @@ std::optional<Version> versionOf(std::string_view name) {
     }
     name.remove_prefix(namePrefix.size());
     const std::optional<int> major = numberAt(name);
-    if (!major || !name.starts_with('-')) {
+    if (!major || !name.starts_with(minorMark)) {
         return std::nullopt;
     }
     name.remove_prefix(1);
@@ -167,9 +180,13 @@ std::vector<Build> installed(const fs::path& runners) {
                                    .dir = dir,
                                    .wine = dir / "files" / "bin" / "wine",
                                    .proton = dir});
-        } else if (fs::is_regular_file(dir / "bin" / "wine", ec)) {
-            builds.push_back(
-                Build{.name = name, .version = *version, .dir = dir, .wine = dir / "bin" / "wine"});
+            continue;
+        }
+        for (const char* wine : {"bin/wine", wine::android::wineInBuild}) {
+            if (fs::is_regular_file(dir / wine, ec)) {
+                builds.push_back(
+                    Build{.name = name, .version = *version, .dir = dir, .wine = dir / wine});
+            }
         }
     }
     std::ranges::sort(builds, std::greater{}, &Build::version);

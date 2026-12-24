@@ -57,6 +57,7 @@ public final class ShellActivity extends LandscapeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        RunnerEnvironment.applyFumarole(this);
         RunnerEnvironment.applyFile(new File(getFilesDir(), "environment"));
         try {
             AssetInstall.ensure(this);

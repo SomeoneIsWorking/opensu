@@ -21,8 +21,9 @@ struct IntegrationEntry {
 };
 
 /// Steam, Epic, GOG, standalone emulators, Lua plugins, the LAN: those this build can serve (Steam
-/// when its client has a mode, Epic and GOG where their command-line clients run).
-[[nodiscard]] std::vector<IntegrationEntry> integrationEntries();
+/// when `steamOffered` (`IntegrationsInForce::steamOffered`), Epic and GOG where their command-line
+/// clients run).
+[[nodiscard]] std::vector<IntegrationEntry> integrationEntries(bool steamOffered);
 
 /// What Steam mode `mode` means for the player, in one line.
 [[nodiscard]] std::string_view steamModeNote(settings::SteamMode mode) noexcept;

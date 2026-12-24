@@ -24,8 +24,7 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
                     const steam::CopyPicks& steamCopies, const CatalogStores& stores) {
     Catalog catalog;
     fumarole::Installs fumaroleInstalls =
-        stores.steam ? fumarole::Installs::find(config.executablePath, config.fumaroleDataDir)
-                     : fumarole::Installs{};
+        stores.steam ? fumarole::Installs::find(config) : fumarole::Installs{};
     if (stores.steam) {
         catalog.add(std::make_unique<steam::Provider>(
             steam::Library::discover(config.home, config.steamRoots), std::move(fumaroleInstalls),

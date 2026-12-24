@@ -37,6 +37,11 @@ final class EmbeddedRunner implements RunnerHost, ServiceConnection, SurfaceHold
     }
 
     @Override
+    public String processSuffix() {
+        return RetroActivity.PROCESS_SUFFIX;
+    }
+
+    @Override
     public String start(String[] arguments, String[] environment) {
         this.arguments = arguments;
         this.environment = environment;
@@ -70,7 +75,8 @@ final class EmbeddedRunner implements RunnerHost, ServiceConnection, SurfaceHold
     }
 
     @Override
-    public void stop() {
+    public long stop() {
+        return 0;
     }
 
     @Override

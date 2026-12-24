@@ -3,7 +3,7 @@ id: 525
 title: Hades cannot be installed or played on the tablet itself, and its page does not say so
 status: investigating
 symptom: on the Android tablet a Windows game's page offers only "Play on fedora"; there is no Install and no word that the tablet cannot hold the game
-state_items: [S052]
+state_items: [S052, S077]
 tags: [android, wine, steam, details]
 created: 2026-12-24
 updated: 2026-12-24
@@ -23,4 +23,13 @@ which now come before more speed for Hades.
 
 To do:
 - Plan 82: install and play on the tablet from the game's page.
-- Until a game can be installed there, "Installed" on a paired device's game says where ("Installed on fedora").
+
+Done on 2026-12-24:
+- Wine runs in openSU's own process on the tablet: `winecfg` shows on its Windows desktop there. Android's rules for
+  current apps needed two changes in the Wine fork (547cf34391c).
+- Controllers reach a game: one plugged in after Hades' menu is up moves its menu.
+- A paired device's game says where it is installed ("Installed on fedora").
+- Its page has **Install here** where this device could install the game once signed in to Steam; it opens the sign-in.
+  "Use this PC's Steam login" is gone from devices with no Steam client.
+
+Left: the first install and play of Hades from its page, after the user signs in to Steam on the tablet.

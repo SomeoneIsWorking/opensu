@@ -476,6 +476,11 @@ class ShellApp final {
                                                            std::string& why) const;
     /// The Steam client's state while Steam comes through it; none through fumarole or off.
     [[nodiscard]] std::optional<launch::SteamState> steamClientState() const;
+    /// The stores in force that list nothing until they sign in.
+    [[nodiscard]] std::vector<library::Source> unsignedStores() const;
+    /// Whether `game` is a paired openSU's Steam game that this device has no copy of because it is
+    /// not signed in to Steam.
+    [[nodiscard]] bool needsSteamHere(const library::Game& game) const;
     /// Opens the sign-in of `source`, a store in force that lists nothing until it signs in.
     void signInTo(library::Source source);
     /// Whether a menu cannot open now: a launch, a chooser, the search or a typed field has the
@@ -702,14 +707,14 @@ class ShellApp final {
     IntegrationsInForce integrations_{
         preferences_, settings_.loginSession,
         [this] {
-            const auto fumarole = library::fumarole::Installs::find(environment_.executablePath,
-                                                                    environment_.fumaroleDataDir);
+            const auto fumarole = library::fumarole::Installs::find(environment_);
             return !fumarole.games().empty() || fumarole.account().has_value();
         },
         [this] {
             const config::Config roots = settings::resolved(environment_, preferences_.values());
             return !library::steam::Library::discover(roots.home, roots.steamRoots).roots().empty();
-        }};
+        },
+        !environment_.fumarole.empty()};
     /// The environment's configuration with what the player set in place of it: the roots the
     /// catalog and Steam read, fixed for the run but for the library folders
     /// (`libraryFoldersChanged`); the runner's saves where `files_` keeps them.
@@ -1446,6 +1451,16 @@ class ShellApp final {
             [this] {
                 steamCopies_.set(preferences_.values().throughFumarole);
                 catalogLoader_.refresh(library::Source::Steam);
+            },
+            [this](const library::Game& game) {
+                return needsSteamHere(game);
+            },
+            [this] {
+                if (integrations_.choices().steam) {
+                    signInTo(library::Source::Steam);
+                } else {
+                    integrationWizard_.start("steam");
+                }
             }}};
     /// The volume shortcuts and the display that follows every change of the volume.
     VolumeControl volume_{
@@ -1969,8 +1984,8 @@ class ShellApp final {
     CopyPlaces copyPlaces_{CopyPlaces::Places{
         .fumaroleApps =
             [this] {
-                const library::fumarole::Installs fumarole = library::fumarole::Installs::find(
-                    environment_.executablePath, environment_.fumaroleDataDir);
+                const library::fumarole::Installs fumarole =
+                    library::fumarole::Installs::find(environment_);
                 return fumarole.program.empty() ? std::filesystem::path{}
                                                 : fumarole.dataDir / "apps";
             }(),
@@ -2354,10 +2369,8 @@ class ShellApp final {
                                       return devicesScreen_.wifiSummary();
                                   }}};
     /// fumarole's Steam sign-in, for the integration wizard.
-    FumaroleSignIn fumaroleSignIn_{
-        library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
-            .program,
-        environment_.cacheDir / "fumarole" / "sign-in-qr.png"};
+    FumaroleSignIn fumaroleSignIn_{library::fumarole::Installs::find(environment_).program,
+                                   environment_.cacheDir / "fumarole" / "sign-in-qr.png"};
     /// Adding an integration from Library's Add page, Steam through its steps.
     IntegrationWizard integrationWizard_{
         integrations_,
@@ -2386,9 +2399,7 @@ class ShellApp final {
                 },
             .fumaroleAccount =
                 [this] {
-                    return library::fumarole::Installs::find(environment_.executablePath,
-                                                             environment_.fumaroleDataDir)
-                        .account();
+                    return library::fumarole::Installs::find(environment_).account();
                 },
             .peers =
                 [this] {
@@ -2425,50 +2436,42 @@ class ShellApp final {
     /// Library's Add tile and the page it opens: the integrations not added, and what adds games.
     LibraryAdditions libraryAdditions_{
         integrations_, shell_.screens().navigator(), shell_.screens().chrome(),
-        LibraryAdditions::Hooks{
-            .addGame =
-                [this] {
-                    ownGames_.openAdd();
-                },
-            .addGameFolder =
-                [this] {
-                    settingsScreen_.addGameFolder();
-                },
-            .addRomFolder =
-                [this] {
-                    settingsScreen_.addRomFolder();
-                },
-            .importFromLan =
-                [this] {
-                    settingsScreen_.openLanImport();
-                },
-            .newFolder =
-                [this] {
-                    folders_.newFolder({});
-                },
-            .newAutoFolder =
-                [this] {
-                    folders_.newAutoFolder();
-                },
-            .addIntegration =
-                [this](std::string_view entry) {
-                    integrationWizard_.start(entry);
-                },
-            .unsignedStores =
-                [this] {
-                    std::vector<library::Source> stores;
-                    for (const library::SourceStatus& status : library_.sources()) {
-                        if (status.availability == library::Availability::Attention ||
-                            status.signInAgain) {
-                            stores.push_back(status.source);
-                        }
-                    }
-                    return stores;
-                },
-            .signIn =
-                [this](library::Source source) {
-                    signInTo(source);
-                }}};
+        LibraryAdditions::Hooks{.addGame =
+                                    [this] {
+                                        ownGames_.openAdd();
+                                    },
+                                .addGameFolder =
+                                    [this] {
+                                        settingsScreen_.addGameFolder();
+                                    },
+                                .addRomFolder =
+                                    [this] {
+                                        settingsScreen_.addRomFolder();
+                                    },
+                                .importFromLan =
+                                    [this] {
+                                        settingsScreen_.openLanImport();
+                                    },
+                                .newFolder =
+                                    [this] {
+                                        folders_.newFolder({});
+                                    },
+                                .newAutoFolder =
+                                    [this] {
+                                        folders_.newAutoFolder();
+                                    },
+                                .addIntegration =
+                                    [this](std::string_view entry) {
+                                        integrationWizard_.start(entry);
+                                    },
+                                .unsignedStores =
+                                    [this] {
+                                        return unsignedStores();
+                                    },
+                                .signIn =
+                                    [this](library::Source source) {
+                                        signInTo(source);
+                                    }}};
     std::unique_ptr<gamepad::PadSource> pads_{gamepad::openPadSource(
         PadOwner::padsFor(environment_.dataDir, settings_.hidden, settings_.television))};
     /// Who has the pads: the shell, the running launch with its mapping, or another window.
@@ -2983,8 +2986,7 @@ class ShellApp final {
             [this] {
                 return integrationSwitch_.steamInUse();
             },
-        .fumarole = library::fumarole::Installs::find(environment_.executablePath,
-                                                      environment_.fumaroleDataDir)}};
+        .fumarole = library::fumarole::Installs::find(environment_)}};
     /// The stores' free-to-keep offers, read in the background and kept in the cache.
     giveaways::GiveawayBoard giveawayBoard_{resolved_.cacheDir, library::adultGames()};
     /// Claim on a giveaway; after the Steam client whose Big Picture it may show the page in.
@@ -3120,8 +3122,7 @@ class ShellApp final {
     /// The Steam Workshop of the games fumarole starts: its one session, a game's Workshop pages,
     /// and the wait of a launch for the game's items. Main loop only.
     WorkshopService workshopService_{
-        library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
-            .program.string(),
+        library::fumarole::Installs::find(environment_).program.string(),
         [this](std::uint32_t app) {
             const library::Game* game = storeGame(library::Source::Steam, std::to_string(app));
             return game != nullptr ? game->title : "Steam app " + std::to_string(app);
@@ -3141,8 +3142,7 @@ class ShellApp final {
                                   }}};
     /// The player's Steam friends through fumarole, and the screens of them.
     FriendsService friendsService_{
-        library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
-            .program.string(),
+        library::fumarole::Installs::find(environment_).program.string(),
         [this](const FriendsService::Friend& from, const std::string& text) {
             if (!friends_.shows(from.id)) {
                 shell_.setToast(from.name + ": " + text, false);
@@ -3209,8 +3209,7 @@ class ShellApp final {
         sounds_,
         steam_,
         environment_.dataDir,
-        library::fumarole::Installs::find(environment_.executablePath, environment_.fumaroleDataDir)
-            .program,
+        library::fumarole::Installs::find(environment_).program,
         PanelFlow::Hooks{
             .cancelLaunch =
                 [this] {

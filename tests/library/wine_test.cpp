@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "launch/child_process.hpp"
+#include "library/android_wine.hpp"
 #include "library/ge_proton.hpp"
 #include "library/umu_database.hpp"
 #include "support/scratch_dir.hpp"
@@ -585,6 +586,49 @@ void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
            "and nothing runs for a fix that leaves the prefix alone");
 }
 
+void androidsWineRunsFumarolesGames(const fs::path& dir) {
+    const fs::path build = dir / "runners/wine-android-11.22-1";
+    const fs::path program = binary(build / wine::android::wineInBuild);
+    expect(wine::android::buildOf(program) == build &&
+               wine::android::buildOf("/usr/bin/wine").empty(),
+           "Wine for Android is told by its layout");
+    binary(build / "dxvk/arm64ec/d3d11.dll");
+    binary(build / "dxvk/x32/d3d11.dll");
+    binary(build / "dxvk/x32/dxgi.dll");
+    std::ofstream{build / "dxvk/revision"} << "abc";
+
+    wine::Choice choice{.runner = program,
+                        .pins = {},
+                        .found = {},
+                        .dataDir = dir / "data",
+                        .own = {},
+                        .umuRun = {},
+                        .fumarolePrefix = dir / "fumarole/prefix"};
+    Game game = windowsGame(Source::Steam, "1145360");
+    game.fromFumarole = true;
+    game.launch = LaunchSpec{.program = "libfumarole.so", .args = {"launch", "1145360"}};
+    const wine::Prepared prepared = wine::prepare(game, choice);
+    expect(prepared.refusal.empty() && !game.launch.shared &&
+               game.launch.args ==
+                   std::vector<std::string>{"launch", "1145360", "--wine", program.string()},
+           "a game under Wine for Android starts alone, without a session held for it");
+    expect(prepared.environment ==
+               std::vector<std::string>{"WINEDLLOVERRIDES=d3d11,dxgi=n,b",
+                                        "WINEPREFIX=" + choice.fumarolePrefix.string()},
+           "it draws through the build's DXVK, in the prefix its Activity joins");
+    const fs::path windows = choice.fumarolePrefix / "drive_c/windows";
+    expect(fs::exists(windows / "system32/d3d11.dll") &&
+               fs::exists(windows / "syswow64/dxgi.dll") &&
+               !fs::exists(windows / "system32/dxgi.dll"),
+           "the build's DXVK is put in the prefix, each kind in its own folder");
+    fs::remove(windows / "system32/d3d11.dll");
+    static_cast<void>(wine::prepare(game, choice));
+    expect(!fs::exists(windows / "system32/d3d11.dll"), "the same DXVK is not placed twice");
+    std::ofstream{build / "dxvk/revision"} << "def";
+    static_cast<void>(wine::prepare(game, choice));
+    expect(fs::exists(windows / "system32/d3d11.dll"), "another DXVK replaces it");
+}
+
 void ownBuildRunsAProtonPrefix(const fs::path& dir) {
     const fs::path build = dir / "data/wine/runners/wine-opensu-11-19-1";
     const fs::path own = binary(build / "bin/wine");
@@ -719,6 +763,7 @@ int main() try {
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");
     prefixesOfAnotherBuildNeedAnUpdate(scratch.path() / "updates");
     ownBuildRunsAProtonPrefix(scratch.path() / "own");
+    androidsWineRunsFumarolesGames(scratch.path() / "android");
     geProtonLaunchesGetTheirFixes(scratch.path() / "fixes");
     aSetupCutShortIsDoneAgain(scratch.path() / "setup");
     std::printf("wine: all checks passed\n");

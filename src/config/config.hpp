@@ -105,6 +105,9 @@ struct Config {
     /// The libretro runner built-in emulators start; see `InstallLayout::retroRunner`.
     std::filesystem::path retroRunner;
 
+    /// openSU's own fumarole where it has a fixed place; see `InstallLayout::fumarole`.
+    std::filesystem::path fumarole;
+
     /// openSU's browser (`opensu-browser`); empty where there is none.
     std::filesystem::path browser;
 
@@ -117,7 +120,8 @@ struct Config {
     std::filesystem::path xdgCacheHome;
     std::filesystem::path xdgDataHome;
     /// fumarole's data folder, by the rule fumarole itself resolves it with (Lucent's data
-    /// directory: XDG on Linux, Application Support on macOS); empty when it cannot be resolved.
+    /// directory: XDG on Linux, Application Support on macOS; `FUMAROLE_DATA_DIR` before it, which
+    /// the Activity sets on Android); empty when it cannot be resolved.
     std::filesystem::path fumaroleDataDir;
     std::filesystem::path xdgConfigHome;
     std::filesystem::path xdgStateHome;

@@ -7,6 +7,7 @@
 #include <system_error>
 #include <thread>
 
+#include "android_wine.hpp"
 #include "fileio/atomic_write.hpp"
 #include "fileio/host_path.hpp"
 #include "game_fixes.hpp"
@@ -154,6 +155,9 @@ fi
 /// What plain Wine `runner` gets beside the prefix for the game of `gameId`. Proton's Wine, which
 /// openSU's own build is, finds its fixes for a game by these two.
 std::vector<std::string> plainEnvironment(const Runner& runner, std::string_view gameId) {
+    if (const fs::path build = android::buildOf(runner.wine); !build.empty()) {
+        return android::environment(build);
+    }
     std::vector<std::string> environment = missingAddOns(runner);
     if (isOwnBuild(runner.wine) && gameId != umu::unknownGameId &&
         gameId.starts_with(umuIdPrefix)) {
@@ -269,6 +273,9 @@ SharedSession fumaroleSession(const Game& game, const Runner& runner, const Choi
 std::optional<SharedSession> sessionOf(const Game& game, const Runner& runner, const Choice& choice,
                                        const fs::path& prefix, std::string_view gameId,
                                        std::string& failure) {
+    if (!android::buildOf(runner.wine).empty()) {
+        return std::nullopt;
+    }
     // Another build than `runner` here is one whose update the start waits for.
     lucent::info("wine", "the session of {} runs under {}; Proton build that last set it up: {}",
                  prefix.string(), runner.name,
@@ -376,6 +383,9 @@ bool isOwnBuild(const fs::path& wine) {
 std::string displayName(std::string_view name) {
     if (name.starts_with(ownBuildName)) {
         return OPENSU_DISPLAY_NAME " Wine " + std::string{name.substr(ownBuildName.size())};
+    }
+    if (name.starts_with(android::buildName)) {
+        return "Wine " + std::string{name.substr(android::buildName.size())};
     }
     for (const std::string_view cpu : {"-x86_64", "-aarch64"}) {
         if (name.ends_with(cpu)) {
@@ -665,7 +675,17 @@ Prepared prepare(Game& game, const Choice& choice) {
         game.launch.args.insert(game.launch.args.end(), {"--wine", runner->wine.string()});
         std::vector<std::string> environment;
         if (runner->proton.empty()) {
+            const fs::path build = android::buildOf(runner->wine);
+            if (!android::placeDxvk(build, choice.fumarolePrefix, failure)) {
+                return {.refusal =
+                            "Could not prepare the Wine prefix for " + game.title + ": " + failure,
+                        .environment = {}};
+            }
             environment = plainEnvironment(*runner, gameId);
+            if (!build.empty()) {
+                // The Activity joins the prefix before fumarole starts anything in it.
+                environment.push_back("WINEPREFIX=" + choice.fumarolePrefix.string());
+            }
             lucent::info("wine", "{} runs under {} through fumarole", game.title, runner->name);
         } else {
             // umu-run starts Proton's launcher, which puts DXVK and VKD3D-Proton in place;

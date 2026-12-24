@@ -795,6 +795,29 @@ FolderPlace ShellApp::folderPlace(const library::Game& game) const {
     return place;
 }
 
+std::vector<library::Source> ShellApp::unsignedStores() const {
+    std::vector<library::Source> stores;
+    for (const library::SourceStatus& status : library_.sources()) {
+        if (status.availability == library::Availability::Attention || status.signInAgain) {
+            stores.push_back(status.source);
+        }
+    }
+    return stores;
+}
+
+bool ShellApp::needsSteamHere(const library::Game& game) const {
+    if (game.source != library::Source::Remote || !library::steamAppOf(game) ||
+        !integrations_.steamOffered()) {
+        return false;
+    }
+    if (integrations_.choices().steam &&
+        std::ranges::count(unsignedStores(), library::Source::Steam) == 0) {
+        return false;
+    }
+    return std::ranges::count(library::copiesOf(library_.games(), game), library::Source::Steam,
+                              &library::Game::source) == 0;
+}
+
 void ShellApp::signInTo(library::Source source) {
     if (source == library::Source::Gog || source == library::Source::Epic) {
         integrationWizard_.signInTo(source == library::Source::Gog ? Store::Gog : Store::Epic);
@@ -888,9 +911,7 @@ std::string ShellApp::missingLogin(lan::wire::LoginStore store) const {
 std::optional<std::string> ShellApp::exportedLogin(lan::wire::LoginStore store,
                                                    std::string& why) const {
     if (store == lan::wire::LoginStore::Steam) {
-        return library::fumarole::Installs::find(environment_.executablePath,
-                                                 environment_.fumaroleDataDir)
-            .exportedLogin(why);
+        return library::fumarole::Installs::find(environment_).exportedLogin(why);
     }
     // The listener outlives `signIn_`, so this thread uses one of its own.
     return StoreSignIn{signInPlaces()}.give(

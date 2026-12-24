@@ -1,5 +1,6 @@
-// ge_proton — GE-Proton as openSU's own Wine runner: GloriousEggroll's releases on GitHub, or on
-// macOS our geproton-mac's (the tarball for this machine and its published `.sha512sum`), the
+// ge_proton — GE-Proton as openSU's own Wine runner: GloriousEggroll's releases on GitHub, on
+// Android wine-android's Wine (`wine-android-<major>.<minor>-<revision>`), or on macOS
+// geproton-mac's (the tarball for this machine and its published `.sha512sum`), the
 // builds openSU unpacked under `<data>/wine/runners/<tag>` (`GE-Proton<major>-<minor>`, on macOS
 // `GE-Proton<major>-<minor>-macos-<revision>`), their order by version, and which of them a
 // rotation removes: the newest two stay, and any build a running game or the player's pick uses.
@@ -26,6 +27,12 @@ inline constexpr std::string_view latestApi =
     "https://api.github.com/repos/SomeoneIsWorking/geproton-mac/releases";
 inline constexpr std::string_view downloads =
     "https://github.com/SomeoneIsWorking/geproton-mac/releases/download/";
+#elif defined(__ANDROID__)
+/// No Proton runs there; wine-android's Wine, with FEX and DXVK in it.
+inline constexpr std::string_view latestApi =
+    "https://api.github.com/repos/SomeoneIsWorking/wine-android/releases";
+inline constexpr std::string_view downloads =
+    "https://github.com/SomeoneIsWorking/wine-android/releases/download/";
 #else
 /// The latest release's JSON.
 inline constexpr std::string_view latestApi =
@@ -33,6 +40,12 @@ inline constexpr std::string_view latestApi =
 /// Every asset must be downloaded from here.
 inline constexpr std::string_view downloads =
     "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/";
+#endif
+/// What the player reads the runner openSU downloads as.
+#ifdef __ANDROID__
+inline constexpr std::string_view product = "Wine";
+#else
+inline constexpr std::string_view product = "GE-Proton";
 #endif
 /// How many builds a rotation keeps: the newest and the one before it.
 inline constexpr std::size_t kept = 2;

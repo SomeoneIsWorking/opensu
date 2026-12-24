@@ -17,12 +17,18 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The launches the shell starts: openSU's runner in the `:retro` process, or another app by an
- * explicit intent. A program ending in {@link #RUNNER_LIBRARY} is the runner; anything else is a
- * component, `package/class` or a bare package, with am-start style options for its intent.
+ * The launches the shell starts: a game in a process of openSU's own, or another app by an explicit
+ * intent. A program ending in {@link #RUNNER_LIBRARY} is the libretro runner, one ending in
+ * {@link #FUMAROLE} a Windows game fumarole starts under Wine; anything else is a component, `package/class` or a bare package, with am-start style options for its intent.
  */
 final class Launches {
     static final String RUNNER_LIBRARY = "/libopensu-retro.so";
+    static final String FUMAROLE = "/libfumarole.so";
+    /** In the builds whose store allows a fetched Wine. */
+    private static final String WINDOWS_ACTIVITY =
+            "io.github.someoneisworking.opensu.WindowsGameActivity";
+    /** fumarole puts the saves in Steam's cloud before it ends. */
+    private static final long WINDOWS_END_MILLIS = 20_000;
     /** Runs the game in the shell's window; retro/embedded.hpp's embeddedArgument. */
     private static final String EMBEDDED = "--embedded";
     private static final long START_MILLIS = 10_000;
@@ -34,6 +40,7 @@ final class Launches {
     private final ShellActivity shell;
     private final RunnerHost tasks;
     private final RunnerHost embedded;
+    private final RunnerHost windows;
     private RunnerHost host;
     private boolean runnerStarted;
     private boolean runnerSeen;
@@ -46,17 +53,23 @@ final class Launches {
 
     Launches(ShellActivity shell) {
         this.shell = shell;
-        tasks = new TaskRunnerHost(shell);
+        tasks = new TaskRunnerHost(shell, RetroActivity.class.getName(), RetroActivity.PROCESS_SUFFIX, 0);
         embedded = new EmbeddedRunner(shell);
+        windows = new TaskRunnerHost(shell, WINDOWS_ACTIVITY, ":windows", WINDOWS_END_MILLIS);
         host = tasks;
     }
 
     synchronized String start(String program, String[] args, String[] environment) {
         runnerStarted = false;
         foreign = false;
-        if (program.endsWith(RUNNER_LIBRARY)) {
-            host = Arrays.asList(args).contains(EMBEDDED) ? embedded : tasks;
-            String refused = host.start(args, environment);
+        boolean windowsGame = program.endsWith(FUMAROLE);
+        if (windowsGame || program.endsWith(RUNNER_LIBRARY)) {
+            if (windowsGame) {
+                host = windows;
+            } else {
+                host = Arrays.asList(args).contains(EMBEDDED) ? embedded : tasks;
+            }
+            String refused = host.start(windowsGame ? commandOf(program, args) : args, environment);
             if (refused != null) {
                 return program + " cannot be opened: " + refused;
             }
@@ -100,10 +113,17 @@ final class Launches {
         return null;
     }
 
+    private static String[] commandOf(String program, String[] args) {
+        String[] command = new String[args.length + 1];
+        command[0] = program;
+        System.arraycopy(args, 0, command, 1, args.length);
+        return command;
+    }
+
     synchronized boolean running() {
         boolean starting = System.currentTimeMillis() - startedAt <= START_MILLIS;
         if (runnerStarted) {
-            // The :retro process is forked after the host starts it.
+            // The game's process is forked after the host starts it.
             if (runnerPid() != 0) {
                 runnerSeen = true;
                 return true;
@@ -156,7 +176,7 @@ final class Launches {
             return -1;
         }
         ActivityManager manager = (ActivityManager) shell.getSystemService(Context.ACTIVITY_SERVICE);
-        String name = shell.getPackageName() + RetroActivity.PROCESS_SUFFIX;
+        String name = shell.getPackageName() + host.processSuffix();
         List<ApplicationExitInfo> records =
                 manager.getHistoricalProcessExitReasons(shell.getPackageName(), 0, EXIT_RECORDS);
         for (ApplicationExitInfo record : records) {
@@ -175,6 +195,8 @@ final class Launches {
                 return SIGNALLED + crashSignal(record.getStatus());
             case ApplicationExitInfo.REASON_SIGNALED:
                 return SIGNALLED + record.getStatus();
+            case ApplicationExitInfo.REASON_EXIT_SELF:
+                return record.getStatus();
             default:
                 return 0;
         }
@@ -198,25 +220,33 @@ final class Launches {
     }
 
     synchronized void stop() {
-        if (runnerStarted) {
-            host.stop();
-        }
+        long patience = runnerStarted ? host.stop() : 0;
         int pid = runnerStarted ? runnerPid() : 0;
-        if (pid != 0) {
+        if (pid != 0 && !awaitRunnerGone(patience)) {
             Process.killProcess(pid);
-            while (runnerPid() != 0) {
-                try {
-                    wait(50);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-            }
+            awaitRunnerGone(Long.MAX_VALUE);
         }
         if (runnerStarted) {
             host.ended();
         }
         foreignOver = true;
+    }
+
+    /** Whether the runner's process went within `millis`, waiting for it that long. */
+    private boolean awaitRunnerGone(long millis) {
+        long start = System.nanoTime() / 1_000_000;
+        while (runnerPid() != 0) {
+            if (System.nanoTime() / 1_000_000 - start >= millis) {
+                return false;
+            }
+            try {
+                wait(50);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return true;
+            }
+        }
+        return true;
     }
 
     // Another app's game is over when the shell comes back to the front.
@@ -235,7 +265,7 @@ final class Launches {
     private int runnerPid() {
         ActivityManager manager = (ActivityManager) shell.getSystemService(Context.ACTIVITY_SERVICE);
         List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
-        String name = shell.getPackageName() + RetroActivity.PROCESS_SUFFIX;
+        String name = shell.getPackageName() + host.processSuffix();
         if (processes != null) {
             for (ActivityManager.RunningAppProcessInfo process : processes) {
                 if (name.equals(process.processName)) {

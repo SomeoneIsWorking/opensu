@@ -59,6 +59,8 @@ inline constexpr std::string_view detailsMoreId = "details.more";
 inline constexpr std::string_view detailsCopyHereId = "details.copyHere";
 /// A paired host's game played here from its files there.
 inline constexpr std::string_view detailsPlayFromHostId = "details.playFromHost";
+/// Install here, which signs in to Steam first.
+inline constexpr std::string_view detailsInstallHereId = "details.installHere";
 /// An Install on row's id: this and the paired device's id, or this alone for a choice of them.
 inline constexpr std::string_view detailsInstallOnPrefix = "details.installOn:";
 /// A version's Make default on Versions.
@@ -240,6 +242,8 @@ struct GameMarks {
     std::map<std::string, std::string, std::less<>> fromHost{};
     /// The game's installs on paired devices, on offer or under way.
     std::vector<ElsewhereInstall> elsewhere{};
+    /// A paired host's Steam game this device could install once signed in to Steam.
+    bool needsSteamHere{false};
 };
 
 /// What the page shows for `game`, as `marks` place it. `download` is what the Download row reads:

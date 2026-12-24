@@ -3,7 +3,6 @@
 #include <array>
 
 #include "library/cli_stores.hpp"
-#include "steam/client_modes.hpp"
 
 namespace opensu::app {
 namespace {
@@ -26,10 +25,10 @@ constexpr std::array entries{
 
 } // namespace
 
-std::vector<IntegrationEntry> integrationEntries() {
+std::vector<IntegrationEntry> integrationEntries(bool steamOffered) {
     std::vector<IntegrationEntry> offered;
     for (const IntegrationEntry& entry : entries) {
-        const bool served = entry.id == "steam" ? !steam::clientModes().empty()
+        const bool served = entry.id == "steam"                       ? steamOffered
                             : entry.id == "epic" || entry.id == "gog" ? library::cliStoresRun()
                                                                       : true;
         if (served) {

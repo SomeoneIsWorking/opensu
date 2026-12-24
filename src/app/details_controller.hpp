@@ -150,6 +150,10 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game)> openAchievements;
         /// `Settings::throughFumarole` changed: Steam's games are listed again.
         std::function<void()> steamCopiesPicked;
+        /// Whether `game`, a paired host's, is a Steam game this device could install once signed
+        /// in to Steam; and starts that sign-in.
+        std::function<bool(const library::Game& game)> needsSteamHere;
+        std::function<void()> signInToSteam;
     };
 
     /// What the rows act on.

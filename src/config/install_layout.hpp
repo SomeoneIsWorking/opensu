@@ -22,6 +22,9 @@ struct InstallLayout {
     /// The libretro runner: an executable on the desktop, the `:retro` Activity's library on
     /// Android. Empty in a package without one (Google Play's), which plays no libretro core.
     std::filesystem::path retroRunner;
+    /// The fumarole inside the package under a name of the system's (Android); empty where it is
+    /// found on the executable path.
+    std::filesystem::path fumarole;
     /// openSU's browser; empty where there is none.
     std::filesystem::path browser;
     /// The librashader the runner loads for a shader preset.

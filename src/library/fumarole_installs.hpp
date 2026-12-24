@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include "config/config.hpp"
 #include "game.hpp"
 #include "transfer.hpp"
 
@@ -100,9 +101,9 @@ struct Installs {
     /// fumarole's data directory (`$XDG_DATA_HOME/fumarole`).
     std::filesystem::path dataDir;
 
-    /// `fumarole` on `executablePath`, with its data in `dataDir` (`Config::fumaroleDataDir`).
-    [[nodiscard]] static Installs find(const std::vector<std::filesystem::path>& executablePath,
-                                       const std::filesystem::path& dataDir);
+    /// openSU's own (`Config::fumarole`), else `fumarole` on the executable path, with its data in
+    /// `Config::fumaroleDataDir`.
+    [[nodiscard]] static Installs find(const config::Config& config);
 
     /// Each game with a complete install of a build that runs here (`parseInstalled`); nothing,
     /// logged, when fumarole cannot list them. `listing`, when given, gets fumarole's list as it

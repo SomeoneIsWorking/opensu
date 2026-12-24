@@ -6,19 +6,31 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 
-/** The runner in {@link RetroActivity}'s own task, showing through the translucent shell. */
+/** A game's Activity in a task and process of its own, showing through the translucent shell. */
 final class TaskRunnerHost implements RunnerHost {
     private final ShellActivity shell;
+    private final String activity;
+    private final String processSuffix;
+    private final long endMillis;
 
-    TaskRunnerHost(ShellActivity shell) {
+    /** `activity` by its name, as not every store's build has every one. */
+    TaskRunnerHost(ShellActivity shell, String activity, String processSuffix, long endMillis) {
         this.shell = shell;
+        this.activity = activity;
+        this.processSuffix = processSuffix;
+        this.endMillis = endMillis;
+    }
+
+    @Override
+    public String processSuffix() {
+        return processSuffix;
     }
 
     @Override
     public String start(String[] arguments, String[] environment) {
         shell.seeThrough(true);
         try {
-            shell.startActivity(new Intent(shell, RetroActivity.class)
+            shell.startActivity(new Intent().setClassName(shell, activity)
                     .putExtra(RetroActivity.EXTRA_ARGUMENTS, arguments)
                     .putExtra(RetroActivity.EXTRA_ENVIRONMENT, environment)
                     .putExtra(RetroActivity.EXTRA_SHELL, shell.runnerInbox())
@@ -41,7 +53,7 @@ final class TaskRunnerHost implements RunnerHost {
             return false;
         }
         // AppTask.moveToFront would put the home screen under it, where a dying game leaves it.
-        shell.startActivity(new Intent(shell, RetroActivity.class)
+        shell.startActivity(new Intent().setClassName(shell, activity)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                         | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         return true;
@@ -57,12 +69,13 @@ final class TaskRunnerHost implements RunnerHost {
     }
 
     @Override
-    public void stop() {
+    public long stop() {
         ActivityManager.AppTask task = runnerTask();
         if (task != null) {
             // A killed activity in the background would otherwise be restored from Recents.
             task.finishAndRemoveTask();
         }
+        return endMillis;
     }
 
     @Override
@@ -71,7 +84,7 @@ final class TaskRunnerHost implements RunnerHost {
     }
 
     private ActivityManager.AppTask runnerTask() {
-        return taskOf(RetroActivity.class.getName());
+        return taskOf(activity);
     }
 
     private ActivityManager.AppTask taskOf(String activity) {

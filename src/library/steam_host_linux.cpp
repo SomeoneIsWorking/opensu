@@ -33,4 +33,8 @@ std::string processHint(const std::string& appId, const std::string& /*installDi
     return "AppId=" + appId + std::string(1, '\0');
 }
 
+bool clientExists() noexcept {
+    return true;
+}
+
 } // namespace opensu::library::steam

@@ -10,4 +10,8 @@ std::string processHint(const std::string& /*appId*/, const std::string& /*insta
     return {};
 }
 
+bool clientExists() noexcept {
+    return false;
+}
+
 } // namespace opensu::library::steam

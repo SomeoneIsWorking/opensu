@@ -15,6 +15,9 @@ namespace opensu::library::steam {
 /// prefers; each may be missing.
 [[nodiscard]] std::vector<std::filesystem::path> standardRoots(const std::filesystem::path& home);
 
+/// Whether Valve makes a Steam client for this OS.
+[[nodiscard]] bool clientExists() noexcept;
+
 /// What a running game's command line holds, for `ProcessTree`: Linux runs every game, native or
 /// Proton, under `reaper SteamLaunch AppId=<id>`; Windows and macOS start the game's own executable
 /// from its install folder, `steamapps/common/<installdir>`.

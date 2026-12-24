@@ -47,4 +47,8 @@ std::string processHint(const std::string& /*appId*/, const std::string& install
     return "\\common\\" + installDir + "\\";
 }
 
+bool clientExists() noexcept {
+    return true;
+}
+
 } // namespace opensu::library::steam

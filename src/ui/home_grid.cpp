@@ -575,7 +575,7 @@ std::vector<std::string> HomeGrid::detailsOf(const Tile& tile) {
     std::vector<std::string> lines{noteOf(tile)};
     lines.push_back(game->lastPlayed ? "Last played " + momentText(*game->lastPlayed)
                                      : std::string{"Not played yet"});
-    lines.emplace_back(game->installed ? "Installed" : "Not installed");
+    lines.push_back(library::installText(*game));
     return lines;
 }
 

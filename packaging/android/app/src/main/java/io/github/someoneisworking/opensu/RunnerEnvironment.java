@@ -1,5 +1,6 @@
 package io.github.someoneisworking.opensu;
 
+import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
@@ -45,6 +46,17 @@ final class RunnerEnvironment {
                 set(line.strip());
             }
         }
+    }
+
+    /** fumarole's folders, which a desktop's environment would tell it. */
+    static void applyFumarole(Context context) {
+        File files = context.getFilesDir();
+        File home = new File(files, "fumarole");
+        apply(new String[] {
+            "FUMAROLE_CONFIG_DIR=" + new File(home, "config"),
+            "FUMAROLE_DATA_DIR=" + home,
+            "FUMAROLE_WINDOWS_DIR=" + new File(files, "share/opensu/fumarole/windows"),
+        });
     }
 
     /** OPENSU_TELEVISION, as native config reads it: this screen is taken for a television's. */

@@ -96,8 +96,9 @@ allow access, and each console's tile appears in Library with its games. Setting
 a ROM folder does the same. Games run on the built-in
 cores, downloaded from the buildbot's `android/latest/<abi>` folder; the runner draws touch
 controls that hide when a controller is used and come back at a touch (Touch controls in a game's settings: Dynamic, Always, Never), and Back or the pause button opens the Guide menu. Standalone
-emulators that are installed are started by intent with the game. Steam, Epic, GOG and the sign-in
-extension are not on Android.
+emulators that are installed are started by intent with the game. Steam's Windows games install and
+play on 64-bit ARM devices with Android 12 or newer ([stores.md](stores.md#windows-games-on-android)); Epic, GOG and
+the sign-in extension are not on Android.
 
 An openSU from Google Play is a separate build with the same package name and another signature, so neither
 installs over the other: moving between them means uninstalling, which deletes openSU's settings, saves and

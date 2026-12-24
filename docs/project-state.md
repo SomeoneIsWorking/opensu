@@ -172,7 +172,7 @@ Visible deltas from the baseline:
   virtual pads remapping another program's input; the Power, Bluetooth and brightness tabs. Windows
   runs a store's Windows builds itself, Linux and macOS under Wine (macOS's a GE-Proton Wine
   built for it, x86-64 under Rosetta 2, put in `<data>/wine/runners` by geproton-mac and found as
-  plain Wine; GE-Proton is not downloaded there; not yet run on the Mac). Android also has no Steam, Epic, GOG or sign-in
+  plain Wine; GE-Proton is not downloaded there; not yet run on the Mac). Android has Steam through its own fumarole (GitHub's APK only) and no Epic, GOG or sign-in
   extension. On macOS a launched game's group is a process group, which a process that calls
   `setsid` leaves (a scope or a job keeps it).
 
@@ -268,6 +268,7 @@ same day: 397, 402, 398, 400, 393.
 | S074 | Agent access (`docs/plans/agent-access-switch.md`): one switch in Settings and Quick settings that shuts the control channel to agents and, through the root helper, stops logins from elsewhere, and gives both back. The switch and the refusal shown in a hidden run; the logins only by the helper's tests | partial | S020 | G002 |
 | S075 | Play from <host>: a paired openSU's GOG or games-folder Windows game runs here under Wine from its files on the host, read as they are asked for and kept on disk, writes kept here (`docs/plans/lan-game-drive.md`; shown with two hidden openSUs on one PC; not between two machines, not a GOG game; Epic, Steam and Android not started) | partial | S050 | G001 |
 | S076 | The touch screen of a DS game by a finger or the mouse on the picture, on the built-in runner (`docs/plans/second-screen-device.md` step 1; shown with melonDS DS; not from a remote guest, not a 3DS game; the second screen on another device not started) | partial | S032 | G001 |
+| S077 | Windows games of a Steam account installed and played on the Android device itself (`docs/plans/windows-games-on-android.md`): Install here on a paired computer's game opens the Steam sign-in, and Wine shows its desktop in openSU's own process on the MatePad; a game's install and play from openSU not seen yet | partial | S004 | G001 |
 
 ## Capability details
 
