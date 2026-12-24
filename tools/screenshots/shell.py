@@ -72,6 +72,10 @@ class Profile:
             OPENSU_ROM_ROOTS=str(self.rom_root),
             LC_TIME="C.UTF-8",
         )
+        if not self.user_session:
+            # A bus that is not there: with no address and a display, libdbus starts one of its own
+            # that nobody ends.
+            env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={self.runtime() / 'bus'}"
         if self.tools is not None:
             env["PATH"] = os.pathsep.join(filter(None, (str(self.tools), env.get("PATH"))))
         return env
