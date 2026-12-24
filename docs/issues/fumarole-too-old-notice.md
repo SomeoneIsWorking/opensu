@@ -23,7 +23,7 @@ and the notice asks for something the player has no button for.
 
 Decided 2026-12-24: openSU's packages for Linux and the Mac carry a fumarole pinned by checksum, so the two always match
 and nothing is left to update or explain. fumarole is openSU's own Steam layer under the same licence, not a runner or an
-emulator, which stay downloads. Windows and Android have no fumarole program.
+emulator, which stay downloads. Windows has no fumarole program; Android's packages from GitHub carry one since plan 82.
 
 Done:
 - fumarole builds with its libraries inside (its plan 35): only the C library is needed.
@@ -33,7 +33,8 @@ Done:
   (`fumarole_installs.cpp:olderWords`), the same in the library, Friends and the Workshop.
 
 Left:
-- fumarole's first release, held until its Windows files are built with llvm-mingw (session mac-rc, 2026-12-24); then the
-  AppImage step that unpacks it (`tools/package/fumarole.py`) lands with that release's checksum.
+- fumarole's first release (0.1.0, both packages built from its 1a45f33): `tools/package/fumarole.py` names it with its
+  checksums, and a package built elsewhere fails until it is there. The AppImage built with it here starts, and its
+  fumarole runs, on Fedora 44 and Ubuntu 24.04 (2026-12-24).
 - The macOS app, which needs fumarole's own macOS package.
 - Until a package with it is installed, an agent that updates openSU on a machine updates its fumarole in the same go.
