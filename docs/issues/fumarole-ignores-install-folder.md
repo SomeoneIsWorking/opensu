@@ -25,6 +25,10 @@ Built 2026-12-24: the install passes the folder as fumarole's `--into`, which sh
 games in any other folder; with none set, Settings shows Steam's own library. One install both have is one tile, and its
 Game settings offer "Runs through" as for two copies. The folder stays a free pick, not a list of the libraries. Installed on Fedora and
 the Ally with fumarole 37027af. Seen on Fedora on 2026-12-24
-with I Am Fish, moved into `/mnt/Boy/SteamLibrary`: the search finds it once, installed. fumarole's other games there are
-being moved one at a time. Left: a game installed into the library from openSU, and Steam itself listing the moved games
+with I Am Fish, moved into `/mnt/Boy/SteamLibrary`: the search finds it once, installed. fumarole's other eight games there
+are moved as well. Left: a game installed into the library from openSU, and Steam itself listing the moved games
 with nothing to download.
+
+The moved games started from openSU, each hidden and on a copy: Celeste comes to its title (it first showed a question to
+install .NET, which was there before the move: fumarole issue 33, fixed in 53886ce). The others are being started one by
+one.
