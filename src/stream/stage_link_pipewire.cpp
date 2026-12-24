@@ -28,6 +28,7 @@
 #include <spa/pod/builder.h>
 #include <spa/utils/result.h>
 
+#include "launch/descriptor.hpp"
 #include "lucent/log.h"
 #include "pipewire_session.hpp"
 #include "stream_wire.hpp"
@@ -47,6 +48,13 @@ constexpr int captureBuffers = 8;
 struct Handed {
     pw_buffer* buffer{};
     std::uint64_t serial{0};
+};
+
+/// One of the stream's buffers: the serial it was added under, and its DMA-BUF on a descriptor the
+/// frames handed out share, as PipeWire closes its own when a renegotiation frees the buffer.
+struct Live {
+    std::uint64_t serial{0};
+    std::shared_ptr<const launch::Descriptor> memory;
 };
 
 /// The frames handed out and let go again, which the link gives back to Gamescope on its loop's
@@ -352,7 +360,12 @@ class PipeWireStageLink final : public StageLink {
 
     static void onAddBuffer(void* data, pw_buffer* buffer) {
         auto& self = *static_cast<PipeWireStageLink*>(data);
-        self.live_[buffer] = ++self.added_;
+        const spa_buffer& memory = *buffer->buffer;
+        const int fd = memory.n_datas >= 1 && memory.datas[0].type == SPA_DATA_DmaBuf
+                           ? ::fcntl(static_cast<int>(memory.datas[0].fd), F_DUPFD_CLOEXEC, 0)
+                           : -1;
+        self.live_[buffer] =
+            Live{.serial = ++self.added_, .memory = std::make_shared<launch::Descriptor>(fd)};
     }
 
     static void onRemoveBuffer(void* data, pw_buffer* buffer) {
@@ -381,6 +394,7 @@ class PipeWireStageLink final : public StageLink {
         const std::uint64_t capturedUs = wire::nowMicros();
         const spa_buffer& frame = *buffer->buffer;
         const spa_data* plane = frame.n_datas >= 1 ? &frame.datas[0] : nullptr;
+        const Live& live = live_.at(buffer);
         ++sent_;
         corrupted_ += plane != nullptr && plane->chunk != nullptr &&
                               (static_cast<std::uint32_t>(plane->chunk->flags) &
@@ -390,7 +404,8 @@ class PipeWireStageLink final : public StageLink {
         if (plane == nullptr || plane->type != SPA_DATA_DmaBuf || plane->chunk == nullptr ||
             (static_cast<std::uint32_t>(plane->chunk->flags) &
              std::uint32_t{SPA_CHUNK_FLAG_CORRUPTED}) != 0U ||
-            plane->chunk->stride <= 0 || format_.size.width < 2 || format_.size.height < 2) {
+            plane->chunk->stride <= 0 || format_.size.width < 2 || format_.size.height < 2 ||
+            live.memory->get() < 0) {
             pw_stream_queue_buffer(stream_, buffer);
             return;
         }
@@ -398,7 +413,7 @@ class PipeWireStageLink final : public StageLink {
         const std::size_t offset = plane->chunk->offset;
         const auto width = static_cast<int>(format_.size.width);
         const auto height = static_cast<int>(format_.size.height);
-        const gpu2d::DmabufPlane luma{.fd = static_cast<int>(plane->fd),
+        const gpu2d::DmabufPlane luma{.fd = live.memory->get(),
                                       .offset = offset,
                                       .pitch = stride,
                                       .modifier = static_cast<std::uint64_t>(linearModifier)};
@@ -406,7 +421,7 @@ class PipeWireStageLink final : public StageLink {
         // One linear plane: the chroma rows follow the luma rows at the same pitch.
         chroma.offset = offset + stride * static_cast<std::size_t>(height);
         std::shared_ptr<Returns> returns = returns_;
-        const Handed handedOut{.buffer = buffer, .serial = live_.at(buffer)};
+        const Handed handedOut{.buffer = buffer, .serial = live.serial};
         hand_(StageFrame{
             .picture =
                 gpu2d::ImportedYcbcr{
@@ -415,7 +430,8 @@ class PipeWireStageLink final : public StageLink {
                     .width = width,
                     .height = height,
                     .owner = std::shared_ptr<pw_buffer>{buffer,
-                                                        [returns, handedOut](pw_buffer* /*held*/) {
+                                                        [returns, handedOut, memory = live.memory](
+                                                            pw_buffer* /*held*/) {
                                                             returns->give(handedOut);
                                                         }}},
             .capturedUs = capturedUs});
@@ -427,7 +443,7 @@ class PipeWireStageLink final : public StageLink {
         auto& self = *static_cast<PipeWireStageLink*>(data);
         for (const Handed& handed : self.returns_->take()) {
             const auto live = self.live_.find(handed.buffer);
-            if (live != self.live_.end() && live->second == handed.serial) {
+            if (live != self.live_.end() && live->second.serial == handed.serial) {
                 pw_stream_queue_buffer(self.stream_, handed.buffer);
             }
         }
@@ -469,8 +485,8 @@ class PipeWireStageLink final : public StageLink {
     /// Wakes the loop when a frame is let go of, and what was.
     spa_source* wake_{};
     std::shared_ptr<Returns> returns_;
-    /// The stream's buffers now, on the loop's thread, each with the serial it was added under.
-    std::map<pw_buffer*, std::uint64_t> live_;
+    /// The stream's buffers now, on the loop's thread.
+    std::map<pw_buffer*, Live> live_;
     std::uint64_t added_{0};
     /// The frames Gamescope sent while linked, and those it marked corrupted.
     std::uint64_t sent_{0};
@@ -479,9 +495,8 @@ class PipeWireStageLink final : public StageLink {
 
 } // namespace
 
-std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr& picture,
-                                                     bool holdBuffer) {
-    /// The duplicated descriptors, closed with the last copy, and Gamescope's buffer when held.
+std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr& picture) {
+    /// The duplicated descriptors, closed with the last copy.
     struct Kept {
         Kept() = default;
         Kept(const Kept&) = delete;
@@ -494,7 +509,6 @@ std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr&
             }
         }
         std::vector<int> fds;
-        std::shared_ptr<const void> buffer;
     };
     auto kept = std::make_shared<Kept>();
     const auto own = [&kept](int fd) {
@@ -515,9 +529,6 @@ std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr&
     gpu2d::ImportedYcbcr out = picture;
     out.luma = luma;
     out.chroma = chroma;
-    if (holdBuffer) {
-        kept->buffer = picture.owner;
-    }
     out.owner = std::move(kept);
     return out;
 }

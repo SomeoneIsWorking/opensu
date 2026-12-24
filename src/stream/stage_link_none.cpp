@@ -4,8 +4,7 @@
 
 namespace opensu::stream {
 
-std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr& /*picture*/,
-                                                     bool /*holdBuffer*/) {
+std::optional<gpu2d::ImportedYcbcr> keepStagePicture(const gpu2d::ImportedYcbcr& /*picture*/) {
     return std::nullopt;
 }
 

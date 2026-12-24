@@ -137,10 +137,7 @@ void HostVideo::take(const StageFrame& frame) {
         send(frame);
         return;
     }
-    // On descriptors of its own too: a renegotiation while held frees Gamescope's buffer.
-    if (std::optional<gpu2d::ImportedYcbcr> kept = keepStagePicture(frame.picture, true)) {
-        heldBack_ = StageFrame{.picture = std::move(*kept), .capturedUs = frame.capturedUs};
-    }
+    heldBack_ = frame;
 }
 
 void HostVideo::fit() {
@@ -243,7 +240,7 @@ void HostVideo::send(const StageFrame& frame) {
             return;
         }
         frames_ = number;
-        std::optional<gpu2d::ImportedYcbcr> kept = keepStagePicture(frame.picture, false);
+        std::optional<gpu2d::ImportedYcbcr> kept = keepStagePicture(frame.picture);
         const std::lock_guard lock{lastMutex_};
         lastNumber_ = number;
         last_ = std::move(kept);

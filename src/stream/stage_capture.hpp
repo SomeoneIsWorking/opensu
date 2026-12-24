@@ -47,17 +47,18 @@ struct CapturedFrame {
 };
 
 /// One frame as the link hands it over: Gamescope's buffer, which goes back to it once every
-/// holder of `picture.owner` let go, and when it arrived, on `wire::nowMicros`'s clock.
+/// holder of `picture.owner` let go, and when it arrived, on `wire::nowMicros`'s clock. Its
+/// descriptors name that buffer's memory as long as `picture.owner` is held, a renegotiation of the
+/// stream in between or not.
 struct StageFrame {
     gpu2d::ImportedYcbcr picture;
     std::uint64_t capturedUs{0};
 };
 
-/// `picture` on descriptors of its own, which a renegotiation freeing Gamescope's buffer leaves
-/// open. Gamescope's buffer stays held, so not drawn into again, only when `holdBuffer`. Nothing
-/// when the descriptors cannot be duplicated.
+/// `picture` on descriptors of its own, its buffer free to go back to Gamescope, which may draw a
+/// later frame into it. Nothing when the descriptors cannot be duplicated.
 [[nodiscard]] std::optional<gpu2d::ImportedYcbcr>
-keepStagePicture(const gpu2d::ImportedYcbcr& picture, bool holdBuffer);
+keepStagePicture(const gpu2d::ImportedYcbcr& picture);
 
 /// `picture`'s planes read by the CPU, handed to `read` during the call: for a look at a frame
 /// (the control channel's), never on a frame's way. False when it cannot be mapped.
