@@ -1,7 +1,7 @@
 ---
 id: 537
 title: Valve's Steam client without steamwebhelper, as another way to run Steam games
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -16,3 +16,12 @@ choice that is only Steam, without `steamwebhelper`, which struggles under Wine.
 - To settle first: whether Valve's `steamclient` in a small host program is enough, or `steam.exe` itself is needed; how it
   signs in with the kept sign-in; what it costs in memory beside a game on the tablet.
 - Proof: Lara Croft and the Guardian of Light reaches its menu.
+
+## Found so far (2026-12-25, from the files' strings)
+
+- Valve's `steamclient.dll` (Steamworks SDK Redist, app 1007, which fumarole already installs) holds the channel the game
+  asks on: `STEAM_DRM_IPC`, `.STEAMSTART`, `STEAM_START_ACK_EVENT_`. So a small host for that library may be enough, with
+  neither `steam.exe` nor `steamwebhelper`. Linux's `steamclient.so` has no such names.
+- It has `SetLoginToken` and `CLIENTENGINE_INTERFACE_VERSION005`, a way in for a kept sign-in. Not tried.
+- It also fetches the buyer's own build of the program ("Requesting server side CEG wrap"). An install by fumarole has
+  the program as the depot ships it, so the client has to do that step first; Steam's own install has it done.
