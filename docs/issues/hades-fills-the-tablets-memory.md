@@ -6,7 +6,7 @@ symptom: Hades on the tablet closes 25 s after Play, or openSU with it; lowmemor
 state_items: [S077]
 tags: [android, wine, dxvk, memory]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Hades fills the tablet's memory while it loads, and Android ends it
@@ -22,4 +22,10 @@ fork uses them directly (`DxvkAdapter::getUnreportedFormatPeer`, Wine for Androi
 2026-12-24 at 21:04: free memory went from 6 GB to 0.7 GB in ten seconds, and lowmemorykiller ended the game. openSU itself
 lived on.
 
-Next: DXVK repacks BC7 into ASTC 4x4 on upload, which has the same size per block and which the chip samples.
+Fixed in the DXVK fork (`android`, db6f5807 to db3f186b; wine-android d701c84), built, not in a published Wine for Android
+yet: BC7 is encoded to ASTC 4x4 on upload, the same size per block and a format the chip samples. On the tablet on
+2026-12-25 Hades reached its menu about 35 s after the first loading picture and stayed there; available memory went from
+7.6 GB to 3.5 GB and held, where it fell to 0.8 GB before and Android ended the game. Against the BC7 decode the textures
+are at 46.3 dB over 150 of Hades' own (worst 38.9).
+
+Left: Wine for Android 11.22-3 with it, then memory and frame rate in a room.
