@@ -41,3 +41,10 @@ only. It carries a port of Proton's `steam_helper`, and that one is Valve's, BSD
 `steam_drm_thread` answers these games' question. It only says that Steam is there; no proof of ownership passes. So the
 first attempt is the same handshake in fumarole's launcher, for an account that owns the game, and Valve's `steamclient.dll`
 is hosted only if that is not enough. What Steam does beyond it is to deliver the program customised for the buyer.
+
+Tried the same day in fumarole's launcher (not landed): the handshake works and the game takes it, but it was only a 30 s
+wait, not why the game ends. After the sign-in the program hashes the file index of `C:\windows` and ends itself. Steam
+customises the program for one prefix's `windows` folder (inferred, being checked), so it runs in no other. Imitating the
+index or changing the program is out. Next: Valve's `steamclient.dll` in a small host asks Steam for a program made for
+fumarole's prefix; its `CClientDRMDownloadJob` has the request and the merge. Each prefix then needs its own copy, apart
+from Steam's install.

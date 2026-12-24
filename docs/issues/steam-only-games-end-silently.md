@@ -18,3 +18,6 @@ not use it, on any device, for its Chromium. A lighter replacement is wanted ins
 ([plan 537](../plans/steam-client-without-its-web-pages.md)); until it works, openSU says plainly why the game does not start.
 
 fumarole knows it at the launch, from app info it asks Steam for, not in its offline list of installs.
+
+Cause, 2026-12-25: not the question to the client, which can be answered as Valve's Proton does, but the program itself: it
+ends when it runs in another `C:\windows` than the one Steam made it for. See the plan.
