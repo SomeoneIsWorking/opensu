@@ -1,9 +1,9 @@
 ---
 id: 126
 title: Direct3D on the Mac through DXMT
-status: dropped
+status: in-progress
 created: 2026-12-01
-updated: 2026-12-10
+updated: 2026-12-24
 ---
 
 # Direct3D on the Mac through DXMT
@@ -167,3 +167,9 @@ running does not matter; fumarole, Proton, DXMT and XNA working do.
 
 The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.
+
+## Resumed 2026-12-24
+
+The user wants the Mac's Windows-game work continued (asked on the Mac, relayed by the wine-mac session). That session owns
+the runner and DXMT; the work is tracked in geproton-mac `docs/plans/0008-mac-work-resumed.md`. openSU's side, the
+embed socket's contract, is unchanged.

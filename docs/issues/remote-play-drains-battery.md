@@ -130,3 +130,15 @@ An M2 on mains power, visible window, its display on at 60 Hz, 45 s a run, old 7
 The shell draws once a picture (`shell draws`: 4123 to 4135 for a picture alone, 84 for its own change, 0 else). Open: why
 the graphics time is higher, which may only be a lower clock, and the whole machine's power on battery. Earlier runs of that
 day were made with the display off and are withdrawn. A 60 Hz display has no refreshes to save with a 60 fps stream.
+
+Power at one picture size, 2560x1600, hidden, 40 s, the same M2 and builds:
+
+| | Old | New |
+| --- | --- | --- |
+| Graphics | 1609 mW | 1611 mW |
+| Memory | 1152 mW | 805 mW |
+| openSU's own processor energy | 174 mW | 44 mW |
+
+The graphics power is the same, so the higher graphics time above is a lower clock. Graphics time is no measure of cost here.
+A hidden run of the old build draws twice the size it is told on a Retina display, so pairs are only comparable after
+checking the size of their pictures. One clean pair; the second lost its stream.

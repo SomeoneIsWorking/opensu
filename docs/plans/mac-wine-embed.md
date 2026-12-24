@@ -1,9 +1,9 @@
 ---
 id: 85
 title: Wine games inside openSU's window on macOS
-status: dropped
+status: in-progress
 created: 2026-11-20
-updated: 2026-12-10
+updated: 2026-12-24
 ---
 
 # Wine games inside openSU's window on macOS
@@ -180,3 +180,9 @@ in DXMT, MoltenVK and wined3d each, where a layer host needs none).
 
 The user, 2026-12-10, on Fedora (relayed by the fedora session): Mac work is abandoned.
 Nothing further is done here.
+
+## Resumed 2026-12-24
+
+The user wants the Mac's Windows-game work continued (asked on the Mac, relayed by the wine-mac session). That session owns
+the runner and DXMT; the work is tracked in geproton-mac `docs/plans/0008-mac-work-resumed.md`. openSU's side, the
+embed socket's contract, is unchanged.
