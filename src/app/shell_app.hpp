@@ -3235,6 +3235,22 @@ class ShellApp final {
                     });
                 },
             .nearby = NearbyCopy::through(lan_.door()),
+            .wine = Installs::Wine{.missing =
+                                       [this](const library::Game& game) {
+                                           return wineSettings_.lacksRunner(game);
+                                       },
+                                   .fetch =
+                                       [this] {
+                                           return wineRunners_.checkNow();
+                                       },
+                                   .fetching =
+                                       [this] {
+                                           return wineRunners_.busy();
+                                       }},
+            .showDownloads =
+                [this] {
+                    openDownloads();
+                },
             .say =
                 [this](const std::string& text, bool isError) {
                     shell_.setToast(text, isError);

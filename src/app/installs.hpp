@@ -37,14 +37,24 @@ class Installs {
     using WindowsBuild = std::function<bool(const library::Game&)>;
     /// Whether a copy of this game is on its way from a paired openSU.
     using Copying = std::function<bool(const library::Game&)>;
+    /// The Wine that Windows builds run under here.
+    struct Wine {
+        /// Whether `game` has no runner to start on; without it, installs never look for Wine.
+        std::function<bool(const library::Game& game)> missing;
+        /// Starts Wine's download; empty when it started, else why not.
+        std::function<std::string()> fetch;
+        /// Whether a runner is being looked up, downloaded or unpacked now.
+        std::function<bool()> fetching;
+    };
 
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
     /// each into the folder `folders` names for its store, the build `windowsBuild` picks.
     /// `playing` says which game runs, and `copying` which one is being copied here; `nearby`
-    /// finds a Steam game on a paired openSU.
+    /// finds a Steam game on a paired openSU. A Windows build whose `wine` is missing fetches that
+    /// first.
     Installs(steam::Client& steam, const std::string& legendary, const GogInstallJob::Options& gog,
              const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
-             Playing playing, Copying copying, NearbyCopy::Finder nearby = {});
+             Playing playing, Copying copying, NearbyCopy::Finder nearby = {}, Wine wine = {});
 
     /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
     /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
@@ -122,6 +132,10 @@ class Installs {
     /// a game being updated stays as it is on disk.
     void cancelPaused(library::Source store, std::string_view id);
 
+    /// Whether installing `game` here takes a Windows build that runs under Wine, and no Wine is
+    /// here yet: its install fetches Wine first.
+    [[nodiscard]] bool needsWine(const library::Game& game) const;
+
     /// True from a start until the job's last report has been taken.
     [[nodiscard]] bool running();
     /// Whether `game` has a job running or waiting.
@@ -177,6 +191,12 @@ class Installs {
     /// Runs `request` now, or queues it behind the jobs before it; empty when it started or waits.
     [[nodiscard]] std::string enqueue(Request request);
 
+    /// Whether `request` can run as far as Wine goes. False while Wine is on its way, which it
+    /// starts, or with `refusal` when Wine cannot be had.
+    [[nodiscard]] bool wineReady(const Request& request, std::string& refusal);
+    /// Ends `request` failed with the reason, as a job that fails at once would.
+    void fail(const Request& request, std::string reason);
+
     /// The job running, or null.
     [[nodiscard]] InstallJob* current();
     /// Why `work` cannot be done to `game` now, by the rules updates and uninstalls share: not a
@@ -215,6 +235,10 @@ class Installs {
     WindowsBuild windowsBuild_;
     Playing playing_;
     Copying copying_;
+    Wine wine_;
+    /// The first job waiting waits for Wine; `wineAsked_` once its download was started for it.
+    bool wineWaits_{false};
+    bool wineAsked_{false};
     std::string title_;
     std::string gameId_;
     /// The job started last, its store and what it does.

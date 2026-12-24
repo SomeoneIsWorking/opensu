@@ -1670,6 +1670,10 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         openDownloads();
         return false;
     }
+    if (wine.noRunner) {
+        panels_.offerWine(game);
+        return false;
+    }
     if (!wine.refusal.empty()) {
         shell_.setToast(wine.refusal, true);
         return false;

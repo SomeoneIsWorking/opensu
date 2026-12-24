@@ -15,4 +15,15 @@ Reported on the HONOR 600 on 2026-12-24: Zuma's Revenge downloaded in full, and 
 installed. This has to work out of the box: Install on a Windows game where no Wine is present offers the Wine download
 first, before any of the game is downloaded, and goes on to the game once Wine is there.
 
-Also needed: wine-android has no published release, so openSU on Android has no Wine to download at all.
+## Cause
+
+`Installs` never looked for a runner: `wine::prepare` found it missing at Play. wine-android also had no published
+release, so openSU on Android had no Wine to download.
+
+## Fix
+
+- The install dialog of a Windows game without Wine offers "Get Wine and install". `Installs` fetches Wine first and
+  holds the game in its queue until Wine is here (`wineReady`); without Wine the install ends failed and says why. An
+  install a paired openSU asks for goes the same way.
+- Play on an installed game without Wine offers to download it (`PanelFlow::offerWine`).
+- Left: seeing both on a device with no Wine, from the published release.

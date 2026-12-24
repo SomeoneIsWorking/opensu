@@ -554,6 +554,69 @@ exit 0
     }
     expect(firstLine(args) == "install 3620 --os windows --json --into " + dir.string(),
            "fumarole installs it");
+
+    // No Wine here: it is fetched before the game, and the game waits for it.
+    bool wine = false;
+    bool fetching = false;
+    int fetched = 0;
+    Installs waits{steam,
+                   std::string{},
+                   GogInstallJob::Options{.dataDir = dir / "data"},
+                   stub.string(),
+                   [&dir](Source) {
+                       return std::optional<fs::path>{dir};
+                   },
+                   [](const opensu::library::Game&) {
+                       return false;
+                   },
+                   [](const opensu::library::Game&) {
+                       return false;
+                   },
+                   [](const opensu::library::Game&) {
+                       return false;
+                   },
+                   {},
+                   Installs::Wine{.missing =
+                                      [&wine](const opensu::library::Game&) {
+                                          return !wine;
+                                      },
+                                  .fetch =
+                                      [&fetching, &fetched] {
+                                          fetching = true;
+                                          ++fetched;
+                                          return std::string{};
+                                      },
+                                  .fetching =
+                                      [&fetching] {
+                                          return fetching;
+                                      }}};
+    fs::remove(args);
+    expect(waits.needsWine(unlisted), "a Windows game with no Wine here needs it");
+    expect(waits.start(unlisted).empty(), "its install is taken");
+    for (int i = 0; i < 3; ++i) {
+        expect(!waits.take(), "nothing to tell while Wine is on its way");
+    }
+    expect(fetched == 1 && !waits.running() && waits.waiting().size() == 1 && !fs::exists(args),
+           "Wine is fetched once, and the game not started");
+    wine = true;
+    fetching = false;
+    for (int waited = 0; !fs::exists(args) && waited < 2500; ++waited) {
+        (void)waits.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    while (waits.running()) {
+        (void)waits.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    expect(fs::exists(args) && waits.waiting().empty(), "the game follows once Wine is here");
+    wine = false;
+    expect(waits.start(unlisted).empty(), "an install waits for Wine again");
+    expect(!waits.take(), "its download starts");
+    fetching = false;
+    const std::optional<InstallJob::Report> failed = waits.take();
+    expect(failed && failed->finished && failed->failure.find("Wine") != std::string::npos &&
+               fetched == 2,
+           "an install whose Wine did not come fails and says so");
     opensu::library::Game behind;
     behind.source = Source::Steam;
     behind.sourceId = "357300";

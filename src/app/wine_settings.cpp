@@ -538,6 +538,11 @@ std::vector<library::wine::PrefixUpdate> WineSettings::prefixUpdates() const {
     return library::wine::prefixUpdates(hooks_.games(), choice());
 }
 
+bool WineSettings::lacksRunner(const library::Game& game) {
+    rescan();
+    return !library::wine::runnerOf(choice(), game.id);
+}
+
 library::wine::Prepared WineSettings::prepare(library::Game& game) {
     if (!game.windowsInstall) {
         return {};

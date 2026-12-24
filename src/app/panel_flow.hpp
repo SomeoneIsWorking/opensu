@@ -41,6 +41,10 @@ class PanelFlow {
         Installs::Copying copying;
         /// Looks for a Steam game on a paired openSU, whose files its install here takes.
         NearbyCopy::Finder nearby;
+        /// The Wine a Windows game's install and start need.
+        Installs::Wine wine;
+        /// Shows Wine's download on its way.
+        std::function<void()> showDownloads;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
         /// Whether a game is running, over which the licence question waits.
@@ -74,6 +78,8 @@ class PanelFlow {
 
     /// Asks whether to install `game`.
     void offerInstall(const library::Game& game);
+    /// Asks whether to download the Wine that `game`, installed, cannot start without.
+    void offerWine(const library::Game& game);
 
     /// Shows the install job's news on the card and reloads the catalog when it, an update or an
     /// uninstall finishes.

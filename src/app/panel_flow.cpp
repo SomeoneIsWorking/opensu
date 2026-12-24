@@ -44,7 +44,8 @@ PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
                hooks.windowsBuild,
                hooks.playing,
                hooks.copying,
-               hooks.nearby},
+               hooks.nearby,
+               hooks.wine},
       hooks_{std::move(hooks)} {
 }
 
@@ -133,8 +134,9 @@ void PanelFlow::offerInstall(const library::Game& game) {
                    false);
         return;
     }
+    const bool wine = install_.needsWine(game);
     std::vector<gpu2d::ui::Dialog::Choice> choices{
-        gpu2d::ui::Dialog::Choice{"Install",
+        gpu2d::ui::Dialog::Choice{wine ? "Get Wine and install" : "Install",
                                   [this, game = game] {
                                       startInstall(game);
                                   },
@@ -142,8 +144,32 @@ void PanelFlow::offerInstall(const library::Game& game) {
         gpu2d::ui::Dialog::Choice{"Cancel", {}, gpu2d::ui::ButtonKind::Normal, true}};
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
-    navigator_.push(
-        std::make_unique<gpu2d::ui::Dialog>(game.title, "Not installed.", std::move(choices)));
+    navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
+        game.title,
+        wine ? "This is a Windows game, and Wine runs those here. Wine downloads first, then the "
+               "game."
+             : "Not installed.",
+        std::move(choices)));
+}
+
+void PanelFlow::offerWine(const library::Game& game) {
+    std::vector<gpu2d::ui::Dialog::Choice> choices{
+        gpu2d::ui::Dialog::Choice{
+            "Get Wine",
+            [this] {
+                if (const std::string refused = hooks_.wine.fetch(); !refused.empty()) {
+                    hooks_.say("Couldn't download Wine. " + ui::sentence(refused), true);
+                    return;
+                }
+                hooks_.showDownloads();
+            },
+            gpu2d::ui::ButtonKind::Primary},
+        gpu2d::ui::Dialog::Choice{"Cancel", {}, gpu2d::ui::ButtonKind::Normal, true}};
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
+        game.title,
+        "This is a Windows game, and Wine runs those here. It can start once Wine is downloaded.",
+        std::move(choices)));
 }
 
 void PanelFlow::presentEula() {

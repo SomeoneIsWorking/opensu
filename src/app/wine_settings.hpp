@@ -76,6 +76,8 @@ class WineSettings {
     /// `game` with its runner and prefix added when it is a Windows GOG or Epic install
     /// (`library::wine::prepare`).
     [[nodiscard]] library::wine::Prepared prepare(library::Game& game);
+    /// Whether no runner is here for `game`; looks for runners again.
+    [[nodiscard]] bool lacksRunner(const library::Game& game);
 
     /// The prefixes whose games now run under another Proton build than the last there
     /// (`library::wine::prefixUpdates`), by the runners last found.

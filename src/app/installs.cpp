@@ -6,6 +6,7 @@
 
 #include "library/epic.hpp"
 #include "library/gog_installs.hpp"
+#include "library/store_builds.hpp"
 #include "settings/install_folders.hpp"
 
 namespace opensu::app {
@@ -29,7 +30,7 @@ SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
                    WindowsBuild windowsBuild, Playing playing, Copying copying,
-                   NearbyCopy::Finder nearby)
+                   NearbyCopy::Finder nearby, Wine wine)
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
@@ -47,7 +48,7 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
       hasFumarole_{!fumarole.empty()}, uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)},
-      copying_{std::move(copying)} {
+      copying_{std::move(copying)}, wine_{std::move(wine)} {
 }
 
 bool Installs::supports(library::Source source) noexcept {
@@ -282,8 +283,59 @@ std::string Installs::request(const library::Game& game, Work work) {
     return enqueue(Request{.game = game, .work = work});
 }
 
+bool Installs::needsWine(const library::Game& game) const {
+    if (library::windowsBuildsNative || !wine_.missing) {
+        return false;
+    }
+    bool windows = false;
+    switch (game.source) {
+    case library::Source::Steam:
+        windows = (game.fromFumarole || (hasFumarole_ && !steamComes_())) &&
+                  library::fumaroleInstallOs(game.builds, windowsBuild_(game)) == "windows";
+        break;
+    case library::Source::Gog:
+        windows = library::gogInstallPlatform(game.builds, windowsBuild_(game)) == "windows";
+        break;
+    case library::Source::Epic:
+        windows = !library::hasOwnBuild(game.builds);
+        break;
+    case library::Source::Own:
+    case library::Source::Rom:
+    case library::Source::Remote:
+        break;
+    }
+    return windows && wine_.missing(game);
+}
+
+bool Installs::wineReady(const Request& request, std::string& refusal) {
+    if (wineWaits_ && wine_.fetching()) {
+        return false;
+    }
+    if (request.work != Work::Install || request.discard || !needsWine(request.game)) {
+        wineWaits_ = false;
+        wineAsked_ = false;
+        return true;
+    }
+    wineWaits_ = true;
+    if (wine_.fetching()) {
+        return false;
+    }
+    if (!wineAsked_) {
+        wineAsked_ = true;
+        refusal = wine_.fetch();
+    } else {
+        refusal = "It needs Wine, which could not be downloaded";
+    }
+    if (!refusal.empty()) {
+        wineWaits_ = false;
+        wineAsked_ = false;
+    }
+    return false;
+}
+
 std::string Installs::enqueue(Request request) {
-    if (running() || !queue_.empty()) {
+    if (running() || !queue_.empty() ||
+        (request.work == Work::Install && !request.discard && needsWine(request.game))) {
         queue_.push_back(std::move(request));
         return {};
     }
@@ -363,26 +415,35 @@ void Installs::advance() {
     if (queue_.empty()) {
         return;
     }
-    const Request next = std::move(queue_.front());
-    queue_.pop_front();
-    std::string refused = run(next);
-    if (refused.empty()) {
+    std::string refused;
+    const bool ready = wineReady(queue_.front(), refused);
+    if (!ready && refused.empty()) {
         return;
     }
-    // Its turn came and it could not start: it ends failed, as a job that fails at once would.
-    title_ = next.game.title;
-    gameId_ = next.game.id;
+    const Request next = std::move(queue_.front());
+    queue_.pop_front();
+    if (ready) {
+        refused = run(next);
+    }
+    if (!refused.empty()) {
+        fail(next, std::move(refused));
+    }
+}
+
+void Installs::fail(const Request& request, std::string reason) {
+    title_ = request.game.title;
+    gameId_ = request.game.id;
     last_ = nullptr;
-    lastStore_ = next.game.source;
-    lastWork_ = next.work;
+    lastStore_ = request.game.source;
+    lastWork_ = request.work;
     refused_ = InstallJob::Status{.serial = ++refusals_,
-                                  .appId = next.game.sourceId,
-                                  .title = next.game.title,
+                                  .appId = request.game.sourceId,
+                                  .title = request.game.title,
                                   .phase = InstallJob::Phase::Failed,
                                   .line = {},
                                   .fraction = {},
-                                  .failure = refused};
-    refusedReport_ = InstallJob::Report{.finished = true, .failure = std::move(refused)};
+                                  .failure = reason};
+    refusedReport_ = InstallJob::Report{.finished = true, .failure = std::move(reason)};
 }
 
 std::vector<Installs::Waiting> Installs::waiting() const {
