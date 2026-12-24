@@ -17,3 +17,6 @@ Cause: `WindowsGameActivity`'s loading page was the activity's content only unti
 before the game has a window (the prefix, fumarole's launcher and the game's own start come between).
 
 Fix: the page stays over the desktop until a window that is not the desktop, its taskbar or a child of another shows.
+
+The first form of the fix (db0671441) ended every Windows game at its start: the page was detached from a parent that
+`setContentView` had already taken it from. The page is now only added over the desktop.

@@ -164,7 +164,6 @@ public final class WindowsGameActivity extends WineActivity {
     public void create_desktop_view() {
         super.create_desktop_view();
         if (loading != null) {
-            ((ViewGroup) loading.getParent()).removeView(loading);
             addContentView(loading, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
         }
