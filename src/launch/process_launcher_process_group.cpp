@@ -165,6 +165,11 @@ std::vector<ProcessId> ProcessLauncher::members() {
     return inGroup;
 }
 
+bool ProcessLauncher::holds(ProcessId pid) {
+    const std::lock_guard lock{mutex_};
+    return group_->leader > 0 && ::getpgid(pid) == group_->leader;
+}
+
 void ProcessLauncher::stop() {
     const std::lock_guard lock{mutex_};
     group_->end(exitStatus_);

@@ -31,6 +31,13 @@ class ProcessTree {
     /// and its root last. This process and its children are never among them.
     [[nodiscard]] static std::vector<ProcessId> treesMatching(const std::string& hint);
 
+    /// Whether `pid` is `root` or below it, read upwards from `pid`.
+    [[nodiscard]] static bool isUnder(ProcessId pid, ProcessId root);
+
+    /// Whether `pid` or a process above it matches `hint`, as `treesMatching` would tell without
+    /// reading every process. This process and those above it never do.
+    [[nodiscard]] static bool inTreeMatching(ProcessId pid, const std::string& hint);
+
     /// SIGKILLs every process matching `hint` and all that descend from them, again
     /// until none is left to find. This process is never signalled. Returns how many signals were
     /// sent.

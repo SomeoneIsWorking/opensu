@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 #include <vector>
@@ -26,9 +27,9 @@ class HostAudio {
     [[nodiscard]] std::vector<std::string> environment() const {
         return sound_.environment();
     }
-    /// Moves what `processes` play into the game's sound (`GameSound::adopt`).
-    void adopt(std::vector<std::int32_t> processes) {
-        sound_.adopt(std::move(processes));
+    /// Moves what the processes `owns` tells of play into the game's sound (`GameSound::adopt`).
+    void adopt(const std::function<bool(std::int32_t process)>& owns) {
+        sound_.adopt(owns);
     }
 
   private:

@@ -28,10 +28,9 @@ class HiddenGameSound {
     /// What a game's environment needs to be silent: the sink, made for the first game, or
     /// without one (no PipeWire) sound libraries that open no device.
     [[nodiscard]] std::vector<std::string> environment();
-    /// Moves what the games' processes play elsewhere into the sink, asked for about once a
+    /// Moves what a process of the games' (`owns`) plays elsewhere into the sink, a few times a
     /// second.
-    void follow(Clock::time_point now,
-                const std::function<std::vector<launch::ProcessId>()>& processes);
+    void follow(Clock::time_point now, const std::function<bool(launch::ProcessId)>& owns);
 
   private:
     bool silences_;

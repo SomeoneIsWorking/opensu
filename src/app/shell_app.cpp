@@ -3247,8 +3247,8 @@ void ShellApp::serviceRequests() {
     }
     saveSharing_.playing(std::move(playing));
     followBackgroundGames();
-    hiddenSound_.follow(HiddenGameSound::Clock::now(), [this] {
-        return launches_.allProcesses();
+    hiddenSound_.follow(HiddenGameSound::Clock::now(), [this](launch::ProcessId pid) {
+        return launches_.owns(pid);
     });
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
         embed_.close();
@@ -3575,6 +3575,9 @@ int ShellApp::run() {
                                             .count(),
                                         print, pictureIsDue()) ||
                             openingSplash_ || bridge_.frameWanted() || bridge_.recordWanted());
+        const LoopCost::Why why = shellChanged     ? LoopCost::Why::Shell
+                                  : pictureIsDue() ? LoopCost::Why::Picture
+                                                   : LoopCost::Why::Other;
         // Taken once the swapchain gave a picture to draw into, so a remote frame does not sit
         // out the wait for the next vsync before it is drawn.
         bool pictured = false;
@@ -3594,7 +3597,7 @@ int ShellApp::run() {
                   : ShellWindow::Presented{
                         .began = undrawn, .acquired = undrawn, .submitted = undrawn};
         if (loopCost_) {
-            loopCost_->presentEnds(presented.drawn);
+            loopCost_->presentEnds(presented.drawn ? std::optional{why} : std::nullopt);
         }
         if (presented.drawn) {
             frameTiming_.drew();

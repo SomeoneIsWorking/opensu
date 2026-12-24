@@ -370,6 +370,7 @@ class Keeper final : public LaunchGroup {
     bool running(int& exitStatus) override;
     bool startedRunning(int& exitStatus) override;
     std::vector<ProcessId> members() override;
+    bool holds(ProcessId pid) override;
     void stop(int& exitStatus) override;
 
   private:
@@ -487,6 +488,10 @@ bool Keeper::running(int& exitStatus) {
 
 bool Keeper::startedRunning(int& exitStatus) {
     return keeperRunning(exitStatus) && !gameEnded_;
+}
+
+bool Keeper::holds(ProcessId pid) {
+    return keeper_ > 0 && pid != keeper_ && ProcessTree::isUnder(pid, keeper_);
 }
 
 std::vector<ProcessId> Keeper::members() {

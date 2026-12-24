@@ -20,9 +20,9 @@ int main() try {
     expect(has("SDL_AUDIO_DRIVER=dummy") && has("SDL_AUDIODRIVER=dummy"), "SDL plays into nothing");
     expect(has("ALSA_CONFIG_PATH=/dev/null"), "and ALSA opens no device");
     bool asked = false;
-    sound.follow(opensu::app::HiddenGameSound::Clock::now(), [&asked] {
+    sound.follow(opensu::app::HiddenGameSound::Clock::now(), [&asked](opensu::launch::ProcessId) {
         asked = true;
-        return std::vector<opensu::launch::ProcessId>{};
+        return false;
     });
     expect(!asked, "without a sink nothing is moved");
     std::printf("hidden_game_sound: all checks passed\n");

@@ -68,6 +68,9 @@ class ProcessLauncher {
     /// keeper's (Linux), the job's (Windows), the process group's (macOS); none on Android.
     [[nodiscard]] std::vector<ProcessId> members();
 
+    /// Whether `pid` is one of them, told from `pid` alone.
+    [[nodiscard]] bool holds(ProcessId pid);
+
     /// Asks every process in the group to end and returns once the group is gone: on Linux
     /// SIGTERM, and systemd SIGKILLs whatever is left after TimeoutStopSec (5 s); on macOS SIGTERM
     /// to the group and SIGKILL after 5 s; on Windows WM_CLOSE to the group's windows, and the job

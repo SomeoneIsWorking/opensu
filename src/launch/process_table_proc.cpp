@@ -1,14 +1,32 @@
 #include "process_table.hpp"
 
+#include <charconv>
 #include <csignal>
-#include <filesystem>
-#include <sstream>
+#include <memory>
+
+#include <dirent.h>
 
 #include "procfs.hpp"
 
 namespace opensu::launch::table {
 
-namespace fs = std::filesystem;
+namespace {
+
+struct CloseDirectory {
+    void operator()(DIR* directory) const noexcept {
+        ::closedir(directory);
+    }
+};
+
+/// The whole of `text` as a pid, or -1.
+ProcessId pidIn(const std::string& text) {
+    ProcessId pid = -1;
+    const char* end = text.c_str() + text.size();
+    const auto [at, error] = std::from_chars(text.c_str(), end, pid);
+    return error == std::errc{} && at == end ? pid : ProcessId{-1};
+}
+
+} // namespace
 
 bool available() {
     return true;
@@ -17,16 +35,11 @@ bool available() {
 /// Every pid in /proc.
 std::vector<ProcessId> pids() {
     std::vector<ProcessId> found;
-    std::error_code ec;
-    for (const fs::directory_entry& entry : fs::directory_iterator{"/proc", ec}) {
-        if (ec) {
-            break;
+    const std::unique_ptr<DIR, CloseDirectory> proc{::opendir("/proc")};
+    while (const dirent* entry = proc ? ::readdir(proc.get()) : nullptr) {
+        if (const ProcessId pid = pidIn(entry->d_name); pid >= 0) {
+            found.push_back(pid);
         }
-        const std::string name = entry.path().filename().string();
-        if (name.empty() || name.front() < '0' || name.front() > '9') {
-            continue;
-        }
-        found.push_back(static_cast<ProcessId>(std::stol(name)));
     }
     return found;
 }
@@ -36,16 +49,12 @@ std::vector<ProcessId> pids() {
 ProcessId parentOf(ProcessId pid) {
     const std::string text = procfs::read(pid, "stat");
     const std::size_t close = text.rfind(')');
-    if (close == std::string::npos) {
+    // ") S 1234 ": the state is one letter.
+    const std::size_t parent = close + 4;
+    if (close == std::string::npos || parent >= text.size()) {
         return -1;
     }
-    std::string state;
-    long ppid = -1;
-    std::istringstream fields{text.substr(close + 1)};
-    if (!(fields >> state >> ppid)) {
-        return -1;
-    }
-    return static_cast<ProcessId>(ppid);
+    return pidIn(text.substr(parent, text.find(' ', parent) - parent));
 }
 
 std::string commandLine(ProcessId pid) {

@@ -379,7 +379,9 @@ bool ShellWindow::isTouch(const SDL_Event& event) {
         return event.tfinger.touchID != touch::postedTouch;
     // SDL's mouse of a finger comes with the finger's own event.
     case SDL_EVENT_MOUSE_MOTION:
-        return event.motion.which != postedMouse && event.motion.which != SDL_TOUCH_MOUSEID;
+        // Letting go of a held pointer puts it back and sends a motion of nothing.
+        return event.motion.which != postedMouse && event.motion.which != SDL_TOUCH_MOUSEID &&
+               (event.motion.xrel != 0.0f || event.motion.yrel != 0.0f);
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         return event.button.which != postedMouse && event.button.which != SDL_TOUCH_MOUSEID;
     case SDL_EVENT_MOUSE_WHEEL:

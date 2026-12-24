@@ -244,6 +244,14 @@ std::vector<ProcessId> ProcessLauncher::members() {
     return inJob;
 }
 
+bool ProcessLauncher::holds(ProcessId pid) {
+    const std::lock_guard lock{mutex_};
+    return group_->job.valid() &&
+           std::ranges::any_of(processesIn(group_->job.get()), [pid](DWORD id) {
+               return id == static_cast<DWORD>(pid);
+           });
+}
+
 void ProcessLauncher::stop() {
     const std::lock_guard lock{mutex_};
     group_->end(exitStatus_);

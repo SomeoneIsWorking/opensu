@@ -117,6 +117,7 @@ class SystemdScope final : public LaunchGroup {
     bool running(int& exitStatus) override;
     bool startedRunning(int& exitStatus) override;
     std::vector<ProcessId> members() override;
+    bool holds(ProcessId pid) override;
     void stop(int& exitStatus) override;
 
   private:
@@ -234,11 +235,15 @@ std::vector<ProcessId> SystemdScope::members() {
         return inScope;
     }
     for (const ProcessId pid : table::pids()) {
-        if (procfs::inUnit(pid, unit_)) {
+        if (holds(pid)) {
             inScope.push_back(pid);
         }
     }
     return inScope;
+}
+
+bool SystemdScope::holds(ProcessId pid) {
+    return !unit_.empty() && procfs::inUnit(pid, unit_);
 }
 
 void SystemdScope::stop(int& exitStatus) {

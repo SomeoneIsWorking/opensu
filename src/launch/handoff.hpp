@@ -59,6 +59,8 @@ class Handoff {
         /// The game's processes: its launch group's, whatever the started program exec'd into,
         /// and every tree its hint names. Any thread.
         [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
+        /// Whether `pid` is one of them, without looking for the others. Any thread.
+        [[nodiscard]] bool owns(const library::Game& game, ProcessId pid);
         /// The scope the last start() ran its game in (`<session>-game-N.scope`); empty for a
         /// Steam game or before one started. Any thread.
         [[nodiscard]] std::string group() const;

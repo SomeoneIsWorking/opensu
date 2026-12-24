@@ -129,6 +129,13 @@ std::vector<launch::ProcessId> GameLaunch::allProcesses() {
     return all;
 }
 
+bool GameLaunch::owns(launch::ProcessId pid) {
+    const std::lock_guard lock{mutex_};
+    return std::ranges::any_of(slots_, [pid](Slot& slot) {
+        return slot.running && slot.run.owns(slot.game, pid);
+    });
+}
+
 bool GameLaunch::start(library::Game game, std::vector<std::string> environment, bool onRunner,
                        Convert convert, std::optional<library::LaunchSetup> setup) {
     const std::filesystem::path settings = setup ? setup->config : std::filesystem::path{};

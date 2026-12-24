@@ -1,5 +1,6 @@
 #include "loop_cost.hpp"
 
+#include <numeric>
 #include <utility>
 
 #include "lucent/log.h"
@@ -14,10 +15,13 @@ LoopCost::LoopCost(std::string stretch)
 LoopCost::~LoopCost() {
     const bool instructions = counter_.unit() == lucent::perf::WorkUnit::instructions;
     const char* unit = instructions ? "insn" : "cpu-ns";
-    lucent::info("perf", "shell loop run-end: {} passes, {} drawn, {}, {}", work_.count(), drawn_,
-                 stretch_,
+    lucent::info("perf", "shell loop run-end: {} passes, {} drawn, {}, {}", work_.count(),
+                 std::accumulate(drawn_.begin(), drawn_.end(), std::uint64_t{0}), stretch_,
                  instructions ? "user instructions retired"
                               : "thread CPU time ns (fallback: no instruction counter opens here)");
+    lucent::info("perf",
+                 "shell draws {}: {} for the shell's own change, {} for a picture alone, {} else",
+                 stretch_, drawn_[0], drawn_[1], drawn_[2]);
     lucent::perf::log_line(loopName_, work_, unit, "pass");
     lucent::perf::log_line(presentName_, presents_, unit, "pass");
 }
@@ -26,10 +30,10 @@ void LoopCost::presentBegins() {
     presentFrom_ = counter_.read();
 }
 
-void LoopCost::presentEnds(bool drawn) {
+void LoopCost::presentEnds(std::optional<Why> drawn) {
     present_ = counter_.read() - presentFrom_;
     if (drawn) {
-        ++drawn_;
+        ++drawn_.at(static_cast<std::size_t>(*drawn));
     }
 }
 

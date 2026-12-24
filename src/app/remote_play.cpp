@@ -1295,7 +1295,9 @@ void RemotePlay::tellGuests(Hosted& hosted, const GameFacts& facts) {
     if (hosted.forGuest && hosted.audio) {
         // Steam starts its games itself, so they miss the sink's environment.
         if (const std::optional<library::Game> game = hooks_.find(hosted.gameId)) {
-            hosted.audio->adopt(launch::ProcessTree::treesMatching(game->processHint));
+            hosted.audio->adopt([&hint = game->processHint](launch::ProcessId pid) {
+                return launch::ProcessTree::inTreeMatching(pid, hint);
+            });
         }
     }
     const stream::PictureSize picture = facts.picture;

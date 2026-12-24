@@ -8,7 +8,7 @@ namespace opensu::app {
 
 namespace {
 
-constexpr std::chrono::seconds followEvery{1};
+constexpr std::chrono::milliseconds followEvery{250};
 
 } // namespace
 
@@ -30,12 +30,12 @@ std::vector<std::string> HiddenGameSound::environment() {
 }
 
 void HiddenGameSound::follow(Clock::time_point now,
-                             const std::function<std::vector<launch::ProcessId>()>& processes) {
+                             const std::function<bool(launch::ProcessId)>& owns) {
     if (!sink_ || now - followed_ < followEvery) {
         return;
     }
     followed_ = now;
-    sink_->adopt(processes());
+    sink_->adopt(owns);
 }
 
 } // namespace opensu::app

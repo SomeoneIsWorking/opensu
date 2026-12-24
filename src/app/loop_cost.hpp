@@ -3,7 +3,9 @@
 // when the stretch it counts ends: a game starting or ending, or openSU closing.
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "lucent/count_histogram.h"
@@ -25,8 +27,17 @@ class LoopCost {
 
     /// The pass's present begins.
     void presentBegins();
-    /// The pass's present ended; `drawn` when it drew a frame.
-    void presentEnds(bool drawn);
+    /// Why a frame is drawn.
+    enum class Why : std::uint8_t {
+        /// The shell's own picture changed.
+        Shell,
+        /// Only the game's next picture is due.
+        Picture,
+        /// Neither: a resting loop's minute, a splash, or a frame the control channel asked for.
+        Other,
+    };
+    /// The pass's present ended; `drawn` why it drew a frame, nothing when it drew none.
+    void presentEnds(std::optional<Why> drawn);
     /// A pass of the loop ended, on the thread that made this.
     void pass();
 
@@ -39,7 +50,8 @@ class LoopCost {
     std::uint64_t last_;
     std::uint64_t presentFrom_{0};
     std::uint64_t present_{0};
-    std::uint64_t drawn_{0};
+    /// Frames drawn, by `Why`.
+    std::array<std::uint64_t, 3> drawn_{};
     lucent::perf::CountHistogram work_;
     lucent::perf::CountHistogram presents_;
 };

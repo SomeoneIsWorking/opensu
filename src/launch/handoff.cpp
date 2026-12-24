@@ -248,6 +248,10 @@ std::vector<ProcessId> Handoff::Run::processes(const library::Game& game) {
     return owners;
 }
 
+bool Handoff::Run::owns(const library::Game& game, ProcessId pid) {
+    return instance_.holds(pid) || ProcessTree::inTreeMatching(pid, game.processHint);
+}
+
 bool Handoff::Run::leftToProton() {
     std::vector<std::string> programs;
     std::ranges::transform(instance_.members(), std::back_inserter(programs), table::programOf);

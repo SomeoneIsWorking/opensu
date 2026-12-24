@@ -33,9 +33,10 @@ class GameSound {
     /// What the game's environment needs to play into the sink, through PipeWire or PulseAudio;
     /// nothing without one.
     [[nodiscard]] std::vector<std::string> environment() const;
-    /// Moves what `processes` play into the sink, now and when they start to, for a game started
-    /// without that environment. Does nothing without a sink.
-    void adopt(std::vector<std::int32_t> processes);
+    /// Moves into the sink what the processes `owns` tells of play elsewhere, for a game started
+    /// without that environment: those that play are asked about at each call, and one once told
+    /// has what it plays later moved at once. Does nothing without a sink.
+    void adopt(const std::function<bool(std::int32_t process)>& owns);
 
   private:
     class Sink;

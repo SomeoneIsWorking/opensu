@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -113,9 +114,24 @@ class GameSound::Sink {
     Sink(Sink&&) = delete;
     Sink& operator=(Sink&&) = delete;
 
-    void adopt(std::vector<std::int32_t> processes) {
+    void adopt(const std::function<bool(std::int32_t)>& owns) {
+        std::vector<std::int32_t> asked;
+        {
+            const PipeWireSession::Lock lock{session_};
+            for (const auto& [node, stream] : outputs_) {
+                if (!stream.moved && stream.process > 0) {
+                    asked.push_back(stream.process);
+                }
+            }
+        }
+        std::erase_if(asked, [&owns](std::int32_t process) {
+            return !owns(process);
+        });
+        if (asked.empty()) {
+            return;
+        }
         const PipeWireSession::Lock lock{session_};
-        processes_ = std::move(processes);
+        processes_.insert(asked.begin(), asked.end());
         moveStreams();
     }
 
@@ -223,8 +239,7 @@ class GameSound::Sink {
             return;
         }
         for (auto& [node, stream] : outputs_) {
-            if (!stream.moved &&
-                std::ranges::find(processes_, stream.process) != processes_.end()) {
+            if (!stream.moved && processes_.contains(stream.process)) {
                 stream.moved = true;
                 lucent::info("sound", "the game's stream {} goes to the remote sink", node);
                 pw_metadata_set_property(metadata_, node, "target.object", "Spa:Id",
@@ -362,7 +377,7 @@ class GameSound::Sink {
     std::string sinkName_;
     std::string sinkSerial_;
     std::map<std::uint32_t, Output> outputs_;
-    std::vector<std::int32_t> processes_;
+    std::set<std::int32_t> processes_;
     pw_registry* registry_{};
     pw_metadata* metadata_{};
     spa_hook registryListener_{};
@@ -379,8 +394,8 @@ GameSound::GameSound(Setup setup)
 
 GameSound::~GameSound() = default;
 
-void GameSound::adopt(std::vector<std::int32_t> processes) {
-    sink_->adopt(std::move(processes));
+void GameSound::adopt(const std::function<bool(std::int32_t)>& owns) {
+    sink_->adopt(owns);
 }
 
 std::vector<std::string> GameSound::environment() const {

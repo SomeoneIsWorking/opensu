@@ -88,6 +88,17 @@ int main() try {
            "a command line that only starts like the hint is not found");
 
     std::vector<pid_t> tree = ProcessTree::descendants(root);
+    expect(std::ranges::all_of(tree,
+                               [&](pid_t pid) {
+                                   return ProcessTree::inTreeMatching(pid, hint) &&
+                                          ProcessTree::isUnder(pid, root);
+                               }),
+           "each process of the tree is told to be of it, read from below");
+    expect(ProcessTree::inTreeMatching(root, hint), "and so is its root");
+    expect(!ProcessTree::inTreeMatching(lookalike, hint) &&
+               !ProcessTree::inTreeMatching(getpid(), hint) &&
+               !ProcessTree::isUnder(bystander, root),
+           "the look-alike, this process and the bystander are not");
     tree.push_back(root);
     const std::vector<pid_t> kept = ProcessTree::descendants(lookalike);
     expect(!kept.empty(), "the look-alike has children of its own");

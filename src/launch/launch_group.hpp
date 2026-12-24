@@ -31,6 +31,7 @@ class LaunchGroup {
     [[nodiscard]] virtual bool running(int& exitStatus) = 0;
     [[nodiscard]] virtual bool startedRunning(int& exitStatus) = 0;
     [[nodiscard]] virtual std::vector<ProcessId> members() = 0;
+    [[nodiscard]] virtual bool holds(ProcessId pid) = 0;
     virtual void stop(int& exitStatus) = 0;
 };
 
