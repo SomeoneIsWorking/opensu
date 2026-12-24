@@ -3,8 +3,9 @@
 // first pad's sticks and triggers' travel and, when it has motion sensors, its motion (still while
 // a menu has the controls or the pad is gone), the pointer over the picture with the buttons held
 // and the wheel's notches, and the keyboard's keys held. Each is sampled once a frame (`state`), so
-// a press and its release in one frame are sent held for that frame. Guide is never one of them: it
-// opens this openSU's own menu. The game's mapping is applied on the host
+// a press and its release in one frame are sent held for that frame. Guide and quick settings
+// belong to this openSU and are sent for the host's chords alone (`chords`). The game's mapping is
+// applied on the host
 // (`stream::wire::PadMapping`). The keys and pointer also go to a game on the stage
 // (`HostedInput`).
 #pragma once
@@ -30,6 +31,10 @@ class RemoteInput {
   public:
     /// A control the player pressed or let go.
     void button(const gamepad::Event& event);
+    /// Hears a frame's presses before this openSU takes its chords out of them, for the chords the
+    /// host plays: Guide and quick settings are sent for as long as they are held, and each of
+    /// `kept`, chords taken out here that are the game's, from its trigger's press.
+    void chords(const std::vector<gamepad::Event>& events, const std::vector<gamepad::Chord>& kept);
     /// The pads' sticks and triggers; the first pad's stand for the player's.
     void axes(const std::map<std::string, gamepad::PadAxes>& axes);
     /// The pads' motion; that of the pad whose axes stand for the player's is sent.
@@ -83,6 +88,10 @@ class RemoteInput {
     std::uint32_t held_{0};
     std::uint32_t endedThisFrame_{0};
     std::uint32_t pressedThisFrame_{0};
+    /// Every button as the pads hold it, and the buttons of chords from `kept` still held.
+    std::uint32_t down_{0};
+    std::uint32_t chorded_{0};
+    std::uint32_t chordedThisFrame_{0};
     /// Stick directions held, as the left stick at full travel when no pad reports its axes.
     std::uint32_t stickHeld_{0};
     /// The first pad's axes, when a pad reports them.

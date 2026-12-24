@@ -64,23 +64,23 @@ std::uint32_t buttonBits(const std::set<gamepad::Button>& buttons) {
     return bits;
 }
 
-/// The pad buttons set in `bits`; any other bit is left out.
+/// The button numbered `value`, or nothing for one this openSU does not know.
+std::optional<gamepad::Button> buttonNumbered(std::uint64_t value) {
+    const auto button = static_cast<gamepad::Button>(value);
+    return gamepad::name(button).empty() ? std::nullopt : std::optional{button};
+}
+
+/// The buttons set in `bits`; a bit of a newer openSU's button is left out.
 std::set<gamepad::Button> buttonsOf(std::uint64_t bits) {
     std::set<gamepad::Button> buttons;
-    for (const gamepad::Button button : gamepad::padButtons) {
-        if ((bits >> static_cast<unsigned>(button) & 1U) != 0) {
-            buttons.insert(button);
+    for (std::uint64_t number = 0; number < 32; ++number) {
+        if ((bits >> number & 1U) != 0) {
+            if (const std::optional<gamepad::Button> button = buttonNumbered(number)) {
+                buttons.insert(*button);
+            }
         }
     }
     return buttons;
-}
-
-/// The pad button numbered `value`, or nothing for one the virtual pad does not carry.
-std::optional<gamepad::Button> padButton(std::uint64_t value) {
-    const auto found = std::ranges::find_if(gamepad::padButtons, [value](gamepad::Button button) {
-        return static_cast<std::uint64_t>(button) == value;
-    });
-    return found == gamepad::padButtons.end() ? std::nullopt : std::optional{*found};
 }
 
 } // namespace
@@ -243,22 +243,20 @@ std::optional<PadMapping> readPadMapping(std::string_view payload) {
     mapping.holdDelay = std::chrono::milliseconds{in.take(4)};
     const std::uint64_t buttons = in.take(1);
     for (std::uint64_t i = 0; i < buttons && in.ok(); ++i) {
-        const std::optional<gamepad::Button> button = padButton(in.take(1));
+        const std::optional<gamepad::Button> button = buttonNumbered(in.take(1));
         const std::uint64_t outputs = in.take(4);
-        if (!button) {
-            return std::nullopt;
+        if (button) {
+            mapping.map.buttons[*button] = buttonsOf(outputs);
         }
-        mapping.map.buttons[*button] = buttonsOf(outputs);
     }
     const std::uint64_t chords = in.take(1);
     for (std::uint64_t i = 0; i < chords && in.ok(); ++i) {
-        const std::optional<gamepad::Button> modifier = padButton(in.take(1));
-        const std::optional<gamepad::Button> trigger = padButton(in.take(1));
+        const std::optional<gamepad::Button> modifier = buttonNumbered(in.take(1));
+        const std::optional<gamepad::Button> trigger = buttonNumbered(in.take(1));
         const std::uint64_t outputs = in.take(4);
-        if (!modifier || !trigger) {
-            return std::nullopt;
+        if (modifier && trigger) {
+            mapping.map.chords[gamepad::Chord{*modifier, *trigger}] = buttonsOf(outputs);
         }
-        mapping.map.chords[gamepad::Chord{*modifier, *trigger}] = buttonsOf(outputs);
     }
     return in.whole() ? std::optional{mapping} : std::nullopt;
 }

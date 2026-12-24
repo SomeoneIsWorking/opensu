@@ -591,7 +591,9 @@ that profile's; the host's own active profile does not change.
   one frame sent held for it), each sent when it changes. The guest's mapping for the game
   (`PadOwner::forwarding`, the same `ForwardMap` a local launch gives its pads, and the chord hold
   delay) goes with each ping; the host's `RemotePad` plays the pad through a `PadTranslator` with
-  it, as a local game's virtual pad is played. A guest whose first pad has motion sensors says so
+  it, as a local game's virtual pad is played. Guide, quick settings and the trigger of a "Guide to
+  the game" chord are sent for that translator's chords alone (`RemoteInput::chords`); the host
+  gives the game none of them by themselves. A guest whose first pad has motion sensors says so
   in its play request (`"motion": true`, `PlayChoice::motion`) and sends the pad's motion each
   time it changes (`PacketKind::PadMotion`, `wire::PadMotion`: gyro and accelerometer in
   hid-playstation's units, the sensors' timestamp); the turn stops when a menu takes the controls.

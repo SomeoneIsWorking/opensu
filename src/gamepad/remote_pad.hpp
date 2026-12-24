@@ -1,8 +1,9 @@
 // remote_pad — a pad on another openSU, played here: a virtual pad of openSU's own, set
 // to each state the other side reports as a whole (buttons held, sticks, triggers' travel) through
 // that side's mapping for the game (`ForwardMap`), applied as a pad held here applies its own
-// (`PadTranslator`). Only what changed is written. Guide is not part of a state; it belongs to
-// the openSU it is pressed on. On a DualShock 4 the other side's motion plays too, and at rest the
+// (`PadTranslator`). Only what changed is written. A state's Guide, quick settings and back buttons
+// reach the game only as what the mapping makes of them: Guide alone belongs to the openSU it is
+// pressed on. On a DualShock 4 the other side's motion plays too, and at rest the
 // pad stops turning.
 #pragma once
 
@@ -13,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -66,6 +68,8 @@ class RemotePad {
     std::shared_ptr<VirtualPad> pad_;
     /// The other side's pad as a pad that reads like the virtual one, through the mapping.
     PadTranslator translator_;
+    /// The buttons its chords start with.
+    std::set<Button> modifiers_;
     /// The state given to the translator last, by (type, code).
     std::map<std::pair<std::uint16_t, std::uint16_t>, std::int32_t> state_;
     /// The motion given last, while there was one.

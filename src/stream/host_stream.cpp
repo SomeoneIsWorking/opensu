@@ -340,7 +340,10 @@ void HostStream::handle(const Opened& opened) {
     }
     case PacketKind::Mapping:
         if (const std::optional<wire::PadMapping> mapping = wire::readPadMapping(opened.payload);
-            mapping && setup_.mapping) {
+            !mapping) {
+            lucent::warn("stream", "the guest's mapping of {} bytes cannot be read",
+                         opened.payload.size());
+        } else if (setup_.mapping) {
             setup_.mapping(*mapping);
         }
         break;

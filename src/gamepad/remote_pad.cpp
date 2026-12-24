@@ -1,5 +1,6 @@
 #include "remote_pad.hpp"
 
+#include <algorithm>
 #include <array>
 #include <optional>
 #include <utility>
@@ -38,6 +39,10 @@ std::vector<Rumble> RemotePad::takeRumble() {
 
 void RemotePad::setMapping(ForwardMap map, std::chrono::milliseconds holdDelay) {
     translator_.setChords(ChordTriggers{.chords = {}, .holdDelay = holdDelay});
+    modifiers_.clear();
+    for (const auto& [chord, outputs] : map.chords) {
+        modifiers_.insert(chord.modifier);
+    }
     translator_.setForwardMap(std::move(map));
 }
 
@@ -59,11 +64,17 @@ void RemotePad::follow(const PadSnapshot& pad) {
             events.push_back(event);
         }
     };
-    for (const Button button : padButtons) {
-        if (const std::optional<PadEvent> event = virtualPadEvent(button, level)) {
+    const auto play = [&put, &level](Button button) {
+        if (const std::optional<std::uint16_t> key = ownKey(button)) {
+            put(PadEvent{EV_KEY, *key, level(button)});
+        } else if (const std::optional<PadEvent> event = virtualPadEvent(button, level)) {
             put(*event);
         }
-    }
+    };
+    // One state can hold a whole chord, which starts with its modifier.
+    std::ranges::for_each(modifiers_, play);
+    std::ranges::for_each(padButtons, play);
+    std::ranges::for_each(backButtons, play);
     const std::array<std::pair<std::uint16_t, std::int32_t>, 4> sticks{{
         {ABS_X, pad.sticks.leftX},
         {ABS_Y, pad.sticks.leftY},

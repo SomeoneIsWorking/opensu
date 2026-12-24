@@ -99,6 +99,10 @@ inline constexpr float stickDirectionAt = 0.5f;
 [[nodiscard]] std::optional<PadEvent>
 virtualPadEvent(Button out, const std::function<std::int32_t(Button)>& level);
 
+/// The key a pad reports a button the virtual pad's games do not get with: Guide, a handheld's
+/// quick settings button or a back button. Nothing for any other.
+[[nodiscard]] std::optional<std::uint16_t> ownKey(Button button);
+
 class PadTranslator {
   public:
     explicit PadTranslator(PadCapabilities physical, Forwarding forwarding = Forwarding::Game);

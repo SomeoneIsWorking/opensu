@@ -905,6 +905,9 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
     const auto at = std::chrono::steady_clock::now();
     const std::vector<gamepad::Event> events = router_.fromPad(incoming, at);
     const bool remote = remoteHasControls();
+    if (remote) {
+        remoteInput_.chords(incoming, shell_.shortcuts().chordsOf(input::Action::GuideToGame));
+    }
     const bool playing = !gameActions_.empty() && gameHasControls();
     for (const gamepad::Event& event : events) {
         // Guide's hold, or a second tap of a button beside the screen, in every screen and game.

@@ -50,6 +50,32 @@ int main() try {
     expect(sent(input, {letterA, tab}) == (std::vector{letterA, tab}),
            "a kept key pressed again goes to the host");
 
+    using opensu::gamepad::Button;
+    using opensu::gamepad::Event;
+    const auto bit = [](Button button) {
+        return 1U << static_cast<unsigned>(button);
+    };
+    const std::vector<opensu::gamepad::Chord> kept{{Button::Guide, Button::Y}};
+    input.chords({Event{.button = Button::Guide, .pressed = true}}, kept);
+    expect(input.take().pad.buttons == bit(Button::Guide), "Guide is held for the host's chords");
+    input.chords({Event{.button = Button::B, .pressed = true}}, kept);
+    expect(input.take().pad.buttons == bit(Button::Guide), "this openSU's own chord stays here");
+    input.chords({Event{.button = Button::Y, .pressed = true}}, kept);
+    expect(input.take().pad.buttons == (bit(Button::Guide) | bit(Button::Y)),
+           "the chord that gives the game Guide goes to the host");
+    input.chords({Event{.button = Button::Y}, Event{.button = Button::Guide}}, kept);
+    expect(input.take().pad.buttons == 0, "and is let go with its buttons");
+    input.chords({Event{.button = Button::Guide, .pressed = true},
+                  Event{.button = Button::Y, .pressed = true}, Event{.button = Button::Y},
+                  Event{.button = Button::Guide}},
+                 kept);
+    expect(input.take().pad.buttons == (bit(Button::Guide) | bit(Button::Y)),
+           "a chord within one frame is sent for that frame");
+    expect(input.take().pad.buttons == 0, "and only for it");
+    input.chords({Event{.button = Button::QuickMenu, .pressed = true}}, kept);
+    input.release();
+    expect(input.take().pad.buttons == 0, "a menu that takes the controls ends a chord");
+
     const opensu::display::Placed picture{.x = 0, .y = 0, .width = 101, .height = 101};
     PointerFrame at;
     at.point = opensu::ui::Point{50.0F, 25.0F};

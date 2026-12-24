@@ -192,6 +192,23 @@ void payloadsReadAsWritten() {
            "a mapping reads as written: swapped, unsent and chorded buttons");
     expect(!wire::readPadMapping(wire::write(mapping) + "x"), "a longer one does not");
 
+    const wire::PadMapping handheld{
+        .map = gamepad::ForwardMap{
+            .buttons = {{Button::R1, {Button::X}}, {Button::L4, {Button::Guide}}},
+            .chords = {
+                {gamepad::Chord{.modifier = Button::Guide, .trigger = Button::Y}, {Button::Guide}},
+                {gamepad::Chord{.modifier = Button::QuickMenu, .trigger = Button::R5},
+                 {Button::A}}}}};
+    expect(wire::readPadMapping(wire::write(handheld)) == handheld,
+           "back buttons, Guide and quick settings read as written");
+    std::string newer = wire::write(mapping);
+    // The first entry's button, after the hold delay and the count.
+    newer.at(5) = '\x7f';
+    const std::optional<wire::PadMapping> known = wire::readPadMapping(newer);
+    expect(known && !known->map.buttons.contains(Button::A) &&
+               known->map.buttons.contains(Button::X) && known->map.chords == mapping.map.chords,
+           "a button of a newer guest's is left out, the rest of its mapping is kept");
+
     const wire::PadState pad{.buttons = 0x81,
                              .leftX = -32768,
                              .leftY = 32767,

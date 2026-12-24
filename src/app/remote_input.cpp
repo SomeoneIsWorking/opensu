@@ -75,6 +75,34 @@ void RemoteInput::button(const gamepad::Event& event) {
     }
 }
 
+void RemoteInput::chords(const std::vector<gamepad::Event>& events,
+                         const std::vector<gamepad::Chord>& kept) {
+    constexpr auto starters = [](Button button) {
+        return button == Button::Guide || button == Button::QuickMenu;
+    };
+    for (const gamepad::Event& event : events) {
+        if (event.kind != gamepad::Event::Kind::Button || event.stick) {
+            continue;
+        }
+        const std::uint32_t own = bit(event.button);
+        if (!event.pressed) {
+            down_ &= ~own;
+            chorded_ &= ~own;
+            continue;
+        }
+        down_ |= own;
+        if (starters(event.button)) {
+            chorded_ |= own;
+        }
+        for (const gamepad::Chord& chord : kept) {
+            if (chord.trigger == event.button && (down_ & bit(chord.modifier)) != 0) {
+                chorded_ |= own | bit(chord.modifier);
+            }
+        }
+        chordedThisFrame_ |= chorded_;
+    }
+}
+
 void RemoteInput::axes(const std::map<std::string, gamepad::PadAxes>& axes) {
     axes_ = axes.empty() ? std::nullopt : std::optional{axes.begin()->second};
     axesPad_ = axes.empty() ? std::string{} : axes.begin()->first;
@@ -163,7 +191,7 @@ void RemoteInput::pointer(const PointerFrame& frame, const display::Placed& pict
 
 RemoteInput::State RemoteInput::take() {
     State state;
-    state.pad.buttons = held_ | endedThisFrame_;
+    state.pad.buttons = held_ | endedThisFrame_ | chorded_ | chordedThisFrame_;
     if (axes_) {
         state.pad.leftX = narrowed(axes_->sticks.leftX);
         state.pad.leftY = narrowed(axes_->sticks.leftY);
@@ -198,6 +226,7 @@ RemoteInput::State RemoteInput::take() {
                                                    keysSent_.size(), stream::wire::heldKeys)));
     pressedThisFrame_ = 0;
     endedThisFrame_ = 0;
+    chordedThisFrame_ = 0;
     clicked_ = 0;
     return state;
 }
@@ -232,6 +261,9 @@ void RemoteInput::release() {
     held_ = 0;
     pressedThisFrame_ = 0;
     endedThisFrame_ = 0;
+    down_ = 0;
+    chorded_ = 0;
+    chordedThisFrame_ = 0;
     stickHeld_ = 0;
     axes_.reset();
     axesPad_.clear();

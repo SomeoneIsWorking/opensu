@@ -353,6 +353,17 @@ std::optional<PadEvent> virtualPadEvent(Button out,
     return std::nullopt;
 }
 
+std::optional<std::uint16_t> ownKey(Button button) {
+    if (button == Button::Guide) {
+        return BTN_MODE;
+    }
+    if (button == Button::QuickMenu) {
+        return KEY_PROG1;
+    }
+    const auto* const back = std::ranges::find(backKeys, button, &KeyButton::second);
+    return back == std::end(backKeys) ? std::nullopt : std::optional{back->first};
+}
+
 void PadTranslator::syncOutputs(const std::set<Button>& outputs, std::vector<PadEvent>& forward) {
     const std::function<std::int32_t(Button)> levels = [this](Button button) {
         return level(button);
