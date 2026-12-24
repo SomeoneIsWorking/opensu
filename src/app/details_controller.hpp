@@ -47,7 +47,7 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<library::Game>(const std::string& id)> find;
         /// The library's game with this id, whatever the grid shows, or nothing when it is gone.
         std::function<std::optional<library::Game>(const std::string& id)> owned;
-        /// Launches `game`, or offers to install it.
+        /// Launches `game`, or installs it.
         std::function<void(const library::Game& game)> launch;
         /// Hides or shows `game`.
         std::function<void(const library::Game& game, bool hidden)> setHidden;
@@ -232,7 +232,7 @@ class DetailsController final : public ui::RowActions {
     [[nodiscard]] bool headed() const;
 
     // What the page asks.
-    /// The launch button of game `id`, the page's or a copy of it: Play, or offer to install.
+    /// The launch button of game `id`, the page's or a copy of it: Play or Install.
     void launch(const std::string& id);
     void run(const std::string& id, int step) override;
     void openPage(const std::string& id) override;

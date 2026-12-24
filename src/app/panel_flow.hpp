@@ -76,6 +76,8 @@ class PanelFlow {
     /// Takes the card down if it was up for a launch.
     void endLaunch();
 
+    /// Installs `game`, as a button that says so was pressed; asks first when Wine downloads too.
+    void install(const library::Game& game);
     /// Asks whether to install `game`.
     void offerInstall(const library::Game& game);
     /// Asks whether to download the Wine that `game`, installed, cannot start without.

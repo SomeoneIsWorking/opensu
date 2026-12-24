@@ -1499,6 +1499,14 @@ std::string ShellApp::closeForPeer() {
     return {};
 }
 
+void ShellApp::playOrInstall(const library::Game& game) {
+    if (!game.installed && !downloadWait_.waitsFor(game)) {
+        panels_.install(game);
+        return;
+    }
+    static_cast<void>(launch(game, LaunchRequest{.profile = profiles_.book().active().id}));
+}
+
 bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
     // A hidden run's game is on no screen: nobody hears it, or it plays where the run's own
     // environment says. A guest's plays into the guest's own sink.

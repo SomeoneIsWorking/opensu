@@ -127,6 +127,14 @@ void PanelFlow::startInstall(const library::Game& game) {
     }
 }
 
+void PanelFlow::install(const library::Game& game) {
+    if (!Installs::supports(game.source) || install_.needsWine(game)) {
+        offerInstall(game);
+    } else {
+        startInstall(game);
+    }
+}
+
 void PanelFlow::offerInstall(const library::Game& game) {
     if (!Installs::supports(game.source)) {
         hooks_.say(OPENSU_DISPLAY_NAME " can't install " +

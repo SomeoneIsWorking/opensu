@@ -389,6 +389,8 @@ class ShellApp final {
     /// asked of it; the game already running behind the library comes back instead. False when it
     /// was refused.
     bool launch(const library::Game& game, LaunchRequest request);
+    /// A press on `game`'s Play or Install button.
+    void playOrInstall(const library::Game& game);
     /// The rest of `launch` once the game can start: its saves synced, then started.
     bool launchWithSaves(const library::Game& game, LaunchRequest request);
     /// The installed game here with this id.
@@ -1056,8 +1058,7 @@ class ShellApp final {
             },
             [this] {
                 if (const library::Game* game = shell_.home().focusedGame()) {
-                    static_cast<void>(
-                        launch(*game, LaunchRequest{.profile = profiles_.book().active().id}));
+                    playOrInstall(*game);
                 }
             },
             [this] {
@@ -1284,8 +1285,7 @@ class ShellApp final {
                 return game == nullptr ? std::nullopt : std::optional{*game};
             },
             [this](const library::Game& game) {
-                static_cast<void>(
-                    launch(game, LaunchRequest{.profile = profiles_.book().active().id}));
+                playOrInstall(game);
             },
             [this](const library::Game& game, bool hidden) {
                 setHidden(game, hidden);
