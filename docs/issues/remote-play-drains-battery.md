@@ -6,7 +6,7 @@ symptom: the battery of a MacBook, for one, runs down quickly while openSU shows
 state_items: []
 tags: [remote-play, power, macos, battery]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 Told by the user on 2026-12-23, seen on their MacBook. Which build and stream settings it ran is not known yet.
@@ -113,3 +113,13 @@ with the edge of a pass, make a repeat and an overtaken picture by turns. Which 
   as on the host.
 - Measured on a MacBook on battery, before and after, with the same game, size and rate; what is left decides the
   next step (drawing rate against stream rate, codec, bit rate).
+
+## On the Mac, 2026-12-24 (M2, mains power, one 60-a-second HEVC stream, old 77953675c against 9b57ef903)
+
+- Window seen, two runs each: decode to screen p50 12.7 and 13.1 ms before, 9.2 and 9.2 after; the processor's energy
+  204 mW before, 44 after; the graphics chip busy 521 and 538 ms a second before, 638 and 635 after; frames presented
+  109 a second before, 117 after, 57 of them repeats.
+- Window hidden: graphics chip 564 ms a second before, 75 after; presents near one a picture.
+- So the pictures come sooner and the processor rests, but a seen window still draws each picture about twice, and nothing
+  shows that the battery lasts longer: the graphics chip's and the machine's watts were not readable. What asks for the
+  second draw is not known; the log's `shell draws` line (9f3dd311a) says, at the next run there.

@@ -1,7 +1,7 @@
 ---
 id: 520
 title: openSU does not link outside Linux since the Swap screens action
-status: investigating
+status: resolved
 symptom: 'Undefined symbols: "opensu::host::useNextScreen(opensu::host::Screens*)", referenced from ShellApp::router_'
 state_items: []
 tags: [build, macos, windows, android]
@@ -18,3 +18,5 @@ Cause: `app/shell_app.hpp` calls `host::useNextScreen` on every system (5bb9a0ec
 
 Fix: it needs only the `Screens` interface, so it is `host/next_screen.cpp` in a library of its own that every system
 builds, as the power limits are. Left: a link on a Mac, and on Windows and Android, seen.
+
+Linked and packaged on macOS at 9b57ef903 on 2026-12-24, its smoke run included. Windows and Android not built since.

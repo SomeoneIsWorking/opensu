@@ -73,3 +73,7 @@ streamed to two hidden guests on the same machine, nothing else running on it (`
 - Not told apart yet: a visible window, and a run without the recording of the PC's own window.
 
 Noticed by the user 2026-12-24 in the trailer's remote play scene: the PC's side lags heavily while the tablet's is smooth.
+
+2026-12-24: the once-a-second part of it was openSU listing every process on its frame loop (521, fixed in 9f3dd311a), three
+times over on a stream's host. The trailer's takes between the two fixes of the picture's queue and this one had 1.4 to
+3.9 % of the frames never drawn, against 33 %. A stream's host with both fixes has not been measured yet.
