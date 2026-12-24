@@ -6,8 +6,10 @@
 // the game's `scaling.*` keys as the game launches, before it opens its window, so it sees the
 // smaller screen from the start; a filter or sharpness change reaches the running game at once, a
 // resolution its next launch; when the game is over the screen's size and Gamescope's defaults
-// come back. One output per OS, picked in CMakeLists.txt: the Gamescope fork's root atoms inside
-// Gamescope on Linux (`game_presentation_gamescope.cpp`); none elsewhere
+// come back. The stage takes the size and rate of the screen openSU is on, also when that changes:
+// a running game keeps the screen it started on, its picture fitted into the stage's, and the next
+// one gets the new screen. One output per OS, picked in CMakeLists.txt: the Gamescope fork's root
+// atoms inside Gamescope on Linux (`game_presentation_gamescope.cpp`); none elsewhere
 // (`game_presentation_none.cpp`). The settings are offered wherever the OS has an output, also
 // outside Gamescope, where they wait for openSU's Gamescope session.
 #pragma once
@@ -21,6 +23,7 @@
 #include <utility>
 
 #include "display/game_display.hpp"
+#include "display/output.hpp"
 #include "game_settings.hpp"
 #include "library/game.hpp"
 #include "settings/framegen_settings.hpp"
@@ -61,7 +64,9 @@ class PresentationOutput {
     virtual void generate(const FrameGenRequest& request) = 0;
     /// Shows real frames only.
     virtual void stopGenerating() = 0;
-    /// The size games see as their screen.
+    /// The size and rate of the picture itself; the screen games see stays as it is.
+    virtual void setOutput(const display::Output& output) = 0;
+    /// The size games see as their screen, no larger than the output; it takes the output's rate.
     virtual void resize(settings::ScreenSize size) = 0;
     virtual void upscale(const Upscale& upscale) = 0;
     /// Whether resizable windows keep the size they open at, not given the screen's.
@@ -106,12 +111,14 @@ class GamePresentation {
     [[nodiscard]] const std::optional<settings::ScreenSize>& screen() const noexcept {
         return screen_;
     }
-    /// The screen's own size, read before any game made it smaller.
-    void setScreen(settings::ScreenSize screen);
+    /// The screen openSU's window is on, asked each turn of the loop. A change reaches the stage at
+    /// once, unless a guest is being shown the running game, and games from the next one on.
+    void setScreen(const display::Output& screen);
     /// The screen the player is on now: a remote guest's while one holds the player's seat, else
     /// none for this one's. The running game sees it at once, fitted into this screen.
     void showOn(std::optional<settings::ScreenSize> remote);
-    /// The screen the running game is sized from: the guest's, fitted into this one, or this one.
+    /// The screen the running game is sized from: the guest's, fitted into the stage's output, or
+    /// this one.
     [[nodiscard]] std::optional<settings::ScreenSize> shownOn() const;
 
     /// The DLL found by the last look; nothing when Lossless Scaling is not installed or its
@@ -186,6 +193,9 @@ class GamePresentation {
     /// What the game in front resolves to; nothing for off.
     [[nodiscard]] std::optional<FrameGenRequest> wantedFrameGen() const;
     void applyFrameGen();
+    /// Gives the stage this screen's size and rate, but not under a game a guest is shown: its
+    /// picture is the guest's until it ends or the player is back here.
+    void applyOutput();
     /// What the running game resolves to on the screen it is shown on; this screen and
     /// Gamescope's defaults with no game. A resize is written only when `resize`.
     void applyScaling(bool resize);
@@ -199,13 +209,18 @@ class GamePresentation {
     /// Lossless Scaling is installed, in a version whose shaders cannot be read.
     bool lacksShaders_{false};
     std::optional<settings::ScreenSize> screen_;
+    /// The rate of `screen_`.
+    int refreshHz_{0};
+    /// What the stage's output was last given.
+    std::optional<display::Output> stage_;
     std::optional<settings::ScreenSize> remote_;
 
     FollowedGame front_;
     LastWritten<std::optional<FrameGenRequest>> frameGen_;
 
     FollowedGame running_;
-    LastWritten<settings::ScreenSize> size_;
+    /// The size games see, and the output's rate when it was written, which it took.
+    LastWritten<display::Output> size_;
     LastWritten<Upscale> upscale_;
     LastWritten<bool> keepsWindowSizes_{false};
 };

@@ -52,7 +52,8 @@ class GameStage {
         /// Holds the keeper's report.
         std::filesystem::path runtimeDir;
         launch::Containment containment;
-        /// The stage's size and rate: the shell's display.
+        /// The size and rate it starts at: the shell's display then. `app::GamePresentation` gives
+        /// it the display's later ones, to a stage that came back too.
         display::Output output;
         RestartLimit restarts;
     };

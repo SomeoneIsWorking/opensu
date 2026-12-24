@@ -158,6 +158,7 @@ class StageSettings {
               return std::vector<opensu::launch::ProcessId>{};
           })} {
         steam_.hide(true);
+        presentation_->setOutput({.width = 800, .height = 600, .refreshHz = 120});
         presentation_->resize({.width = 320, .height = 200});
         presentation_->upscale({.filter = opensu::settings::ScalingFilter::Fsr, .sharpness = 7});
         presentation_->keepWindowSizes(true);
@@ -297,6 +298,9 @@ int followsTheStage(const std::string& self) {
     expect(lastingSettings(toldAgain) == told, "the returned stage is told all of it, once");
     expect(toldAgain.find("GAMESCOPE_FRAMEGEN=1") > toldAgain.find("GAMESCOPE_FRAMEGEN_DLL="),
            "what starts the generator comes last");
+    expect(toldAgain.find("GAMESCOPE_OUTPUT_MODE=") <
+               toldAgain.find("GAMESCOPE_XWAYLAND_MODE_CONTROL="),
+           "the screen's size comes before the games' screen, which it bounds");
     expect(toldAgain.find(inFront(0)) == std::string::npos,
            "no window of the ended stage is held in front");
     expect(!fs::exists(opensu::test::fakeClients(0)) && !fs::exists(opensu::test::fakeKeys(0)) &&

@@ -37,10 +37,35 @@ GamePresentation::GamePresentation(const GameSettings& gameSettings,
     }
 }
 
-void GamePresentation::setScreen(settings::ScreenSize screen) {
-    screen_ = screen;
-    size_.wrote(screen);
-    lucent::info("scaling", "the screen is {} x {}", screen.width, screen.height);
+void GamePresentation::setScreen(const display::Output& screen) {
+    const settings::ScreenSize size{.width = screen.width, .height = screen.height};
+    if (screen_ == size && refreshHz_ == screen.refreshHz) {
+        return;
+    }
+    screen_ = size;
+    refreshHz_ = screen.refreshHz;
+    lucent::info("scaling", "the screen is {} x {} at {} Hz", screen.width, screen.height,
+                 screen.refreshHz);
+    if (!output_) {
+        return;
+    }
+    applyOutput();
+    if (running_.get() == nullptr) {
+        applyScaling(true);
+    }
+}
+
+void GamePresentation::applyOutput() {
+    if (!screen_ || (remote_ && running_.get() != nullptr)) {
+        return;
+    }
+    const display::Output screen{
+        .width = screen_->width, .height = screen_->height, .refreshHz = refreshHz_};
+    if (stage_ == screen) {
+        return;
+    }
+    output_->setOutput(screen);
+    stage_ = screen;
 }
 
 void GamePresentation::showOn(std::optional<settings::ScreenSize> remote) {
@@ -55,6 +80,7 @@ void GamePresentation::showOn(std::optional<settings::ScreenSize> remote) {
         lucent::info("scaling", "the player is on this screen");
     }
     if (output_ && screen_ && running_.get() != nullptr) {
+        applyOutput();
         applyScaling(true);
     }
 }
@@ -64,8 +90,10 @@ std::optional<settings::ScreenSize> GamePresentation::shownOn() const {
         return screen_;
     }
     // Xwayland takes no mode past Gamescope's output: a larger screen keeps its shape inside it.
-    const double fit = std::min({1.0, static_cast<double>(screen_->width) / remote_->width,
-                                 static_cast<double>(screen_->height) / remote_->height});
+    const settings::ScreenSize output =
+        stage_ ? settings::ScreenSize{.width = stage_->width, .height = stage_->height} : *screen_;
+    const double fit = std::min({1.0, static_cast<double>(output.width) / remote_->width,
+                                 static_cast<double>(output.height) / remote_->height});
     return settings::ScreenSize{.width = static_cast<int>(remote_->width * fit),
                                 .height = static_cast<int>(remote_->height * fit)};
 }
@@ -84,6 +112,7 @@ void GamePresentation::follow(const library::Game* inFront, const library::Game*
         applyFrameGen();
     }
     if (screen_ && running_.take(running)) {
+        applyOutput();
         applyScaling(true);
     }
 }
@@ -183,9 +212,12 @@ void GamePresentation::applyScaling(bool resize) {
         keepsSizes = !resolved.fillsScreen;
     }
     const std::string title = game != nullptr ? game->title : std::string{"no game"};
-    if (resize && size_.differs(size)) {
+    const display::Output seen{.width = size.width,
+                               .height = size.height,
+                               .refreshHz = stage_ ? stage_->refreshHz : refreshHz_};
+    if (resize && size_.differs(seen)) {
         output_->resize(size);
-        size_.wrote(size);
+        size_.wrote(seen);
         lucent::info("scaling", "{}: games see a {} x {} screen", title, size.width, size.height);
     }
     if (resize && keepsWindowSizes_.differs(keepsSizes)) {

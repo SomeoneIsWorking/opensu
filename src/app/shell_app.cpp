@@ -3319,10 +3319,6 @@ int ShellApp::run() {
     if (!openWindow(OPENSU_DISPLAY_NAME, settings_.hidden)) {
         return 1;
     }
-    // Read before any game makes the screen smaller.
-    if (const std::optional<display::Output> output = window_->output()) {
-        presentation_.setScreen(settings::ScreenSize{output->width, output->height});
-    }
     // A hidden shell inside Gamescope takes the same overlay and focus path; only its window is
     // unmapped.
     if (session_) {
@@ -3398,6 +3394,9 @@ int ShellApp::run() {
                             focusFollow_.holder() == display::FocusHolder::OpenSU));
         shell_.setGameBelow(!hostsGames_);
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
+        if (const std::optional<display::Output> output = window_->output()) {
+            presentation_.setScreen(*output);
+        }
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);
         followSetupWindow();

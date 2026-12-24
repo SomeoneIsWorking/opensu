@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 
 #include "game_presentation.hpp"
@@ -41,6 +42,15 @@ class GamescopePresentation final : public PresentationOutput {
 
     void stopGenerating() override {
         root_.setCardinal("GAMESCOPE_FRAMEGEN", 0);
+        root_.flush();
+    }
+
+    void setOutput(const display::Output& output) override {
+        // 0 Hz keeps the rate it has.
+        const std::array<std::uint32_t, 3> mode{
+            static_cast<std::uint32_t>(output.width), static_cast<std::uint32_t>(output.height),
+            static_cast<std::uint32_t>(std::max(output.refreshHz, 0))};
+        root_.setCardinals("GAMESCOPE_OUTPUT_MODE", mode);
         root_.flush();
     }
 

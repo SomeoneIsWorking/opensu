@@ -12,6 +12,8 @@ struct Output {
     int height{0};
     /// Zero or negative leaves the refresh rate to whoever shows it.
     int refreshHz{0};
+
+    bool operator==(const Output&) const = default;
 };
 
 /// The size in pixels and refresh rate of SDL display `display`, with SDL's video already up.

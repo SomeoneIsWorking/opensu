@@ -1,7 +1,8 @@
 // Frame generation and scaling through their one owner, against a recording output: each part
 // follows its own game, writes only what changed, a value change reaches the game at once except a
 // resolution, and with no game Gamescope's defaults come back. The running game follows the
-// screen the player is on. A remote game's stream rate resolves from its layers.
+// screen the player is on. A changed screen reaches the stage and the next game, not the running
+// one. A remote game's stream rate resolves from its layers.
 #include "game_presentation.hpp"
 
 #include <algorithm>
@@ -13,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "display/output.hpp"
 #include "settings/framegen_settings.hpp"
 #include "settings/game_settings_store.hpp"
 #include "settings/scaling_settings.hpp"
@@ -32,7 +34,8 @@ void expect(bool condition, const char* what) {
     }
 }
 
-/// Every write, in order: `generate`, `stop`, `resize WxH`, `upscale <filter> <sharpness>`.
+/// Every write, in order: `generate`, `stop`, `output WxH@HZ`, `resize WxH`,
+/// `upscale <filter> <sharpness>`.
 class RecordingOutput final : public app::PresentationOutput {
   public:
     explicit RecordingOutput(std::vector<std::string>& writes) : writes_{writes} {
@@ -43,6 +46,10 @@ class RecordingOutput final : public app::PresentationOutput {
     }
     void stopGenerating() override {
         writes_.emplace_back("stop");
+    }
+    void setOutput(const display::Output& output) override {
+        writes_.push_back("output " + std::to_string(output.width) + "x" +
+                          std::to_string(output.height) + "@" + std::to_string(output.refreshHz));
     }
     void resize(settings::ScreenSize size) override {
         writes_.push_back("resize " + std::to_string(size.width) + "x" +
@@ -95,7 +102,10 @@ void followsAndWritesChangesOnly(const fs::path& root) {
            "frame generation is switched off once; scaling waits for the screen");
     writes.clear();
 
-    presentation.setScreen(settings::ScreenSize{1920, 1080});
+    presentation.setScreen({.width = 1920, .height = 1080, .refreshHz = 60});
+    expect(writes == std::vector<std::string>{"output 1920x1080@60", "resize 1920x1080"},
+           "the stage gets the screen openSU is on, then games see it");
+    writes.clear();
     const library::Game game = gameNamed("one");
     presentation.follow(nullptr, &game);
     expect(writes == std::vector<std::string>{"resize 960x540", "upscale fsr 2"},
@@ -132,7 +142,7 @@ void theGameSeesThePlayersScreen(const fs::path& root) {
     app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
                                            return std::optional<fs::path>{};
                                        }};
-    presentation.setScreen(settings::ScreenSize{1920, 1080});
+    presentation.setScreen({.width = 1920, .height = 1080, .refreshHz = 60});
     presentation.showOn(settings::ScreenSize{1280, 800});
     const library::Game game = gameNamed("guest");
     presentation.follow(nullptr, &game);
@@ -154,6 +164,78 @@ void theGameSeesThePlayersScreen(const fs::path& root) {
     expect(writes.empty(), "the same screen writes nothing");
 }
 
+void aChangedScreenWaitsForTheNextGame(const fs::path& root) {
+    app::GameSettings gameSettings{settings::GameSettingsStore{root / "changed-screen.json"},
+                                   root / "changed-screen-settings.json", [](const std::string&) {
+                                   }};
+    gameSettings.layers().set(settings::Layer{settings::Layer::Kind::Game, "half"},
+                              settings::scalingResolutionKey, "50");
+    std::vector<std::string> writes;
+    app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
+                                           return std::optional<fs::path>{};
+                                       }};
+    const display::Output handheld{.width = 1920, .height = 1080, .refreshHz = 120};
+    const display::Output tv{.width = 3840, .height = 2160, .refreshHz = 60};
+    const library::Game half = gameNamed("half");
+    presentation.setScreen(handheld);
+    presentation.follow(nullptr, &half);
+    writes.clear();
+
+    presentation.setScreen(tv);
+    presentation.setScreen(tv);
+    expect(writes == std::vector<std::string>{"output 3840x2160@60"},
+           "a TV is the stage's size at once; the running game keeps the screen it started on");
+    writes.clear();
+
+    presentation.follow(nullptr, nullptr);
+    expect(writes == std::vector<std::string>{"resize 3840x2160"},
+           "with the game over, games see the TV");
+    writes.clear();
+    presentation.follow(nullptr, &half);
+    expect(writes == std::vector<std::string>{"resize 1920x1080"},
+           "a share of the screen is a share of the TV for the next launch");
+    presentation.follow(nullptr, nullptr);
+    writes.clear();
+
+    presentation.setScreen({.width = 3840, .height = 2160, .refreshHz = 120});
+    expect(writes == std::vector<std::string>{"output 3840x2160@120", "resize 3840x2160"},
+           "another rate alone reaches the games' screen too");
+}
+
+void aGuestsGameKeepsTheStage(const fs::path& root) {
+    app::GameSettings gameSettings{settings::GameSettingsStore{root / "guest-stage.json"},
+                                   root / "guest-stage-settings.json", [](const std::string&) {
+                                   }};
+    std::vector<std::string> writes;
+    app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
+                                           return std::optional<fs::path>{};
+                                       }};
+    presentation.setScreen({.width = 3840, .height = 2160, .refreshHz = 60});
+    presentation.showOn(settings::ScreenSize{2560, 1600});
+    const library::Game game = gameNamed("guest");
+    presentation.follow(nullptr, &game);
+    writes.clear();
+
+    presentation.setScreen({.width = 1280, .height = 720, .refreshHz = 60});
+    expect(writes.empty(), "the host's screen changing leaves a guest's game and picture alone");
+    presentation.showOn(settings::ScreenSize{2880, 1800});
+    expect(writes == std::vector<std::string>{"resize 2880x1800"},
+           "and another guest's screen fits in the stage as it is, not in the host's screen");
+    writes.clear();
+
+    presentation.showOn(std::nullopt);
+    expect(writes == std::vector<std::string>{"output 1280x720@60", "resize 1280x720"},
+           "the player back at the host brings its screen");
+    writes.clear();
+
+    presentation.showOn(settings::ScreenSize{1280, 800});
+    writes.clear();
+    presentation.setScreen({.width = 1920, .height = 1080, .refreshHz = 60});
+    presentation.follow(nullptr, nullptr);
+    expect(writes == std::vector<std::string>{"output 1920x1080@60", "resize 1920x1080"},
+           "and so does the end of the guest's game");
+}
+
 void fourKDrawsMoreThanTheScreen(const fs::path& root) {
     app::GameSettings gameSettings{settings::GameSettingsStore{root / "four-k.json"},
                                    root / "four-k-settings.json", [](const std::string&) {
@@ -164,7 +246,7 @@ void fourKDrawsMoreThanTheScreen(const fs::path& root) {
     app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
                                            return std::optional<fs::path>{};
                                        }};
-    presentation.setScreen(settings::ScreenSize{1280, 800});
+    presentation.setScreen({.width = 1280, .height = 800, .refreshHz = 60});
     const library::Game game = gameNamed("big");
     presentation.follow(nullptr, &game);
     expect(std::ranges::find(writes, "resize 3456x2160") != writes.end(),
@@ -199,7 +281,7 @@ void windowsKeepTheirSizeWhereAsked(const fs::path& root) {
     app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
                                            return std::optional<fs::path>{};
                                        }};
-    presentation.setScreen(settings::ScreenSize{1920, 1080});
+    presentation.setScreen({.width = 1920, .height = 1080, .refreshHz = 60});
     const library::Game filled = gameNamed("filled");
     presentation.follow(nullptr, &filled);
     expect(std::ranges::none_of(writes,
@@ -274,6 +356,8 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_presentation"};
     followsAndWritesChangesOnly(scratch.path());
     theGameSeesThePlayersScreen(scratch.path());
+    aChangedScreenWaitsForTheNextGame(scratch.path());
+    aGuestsGameKeepsTheStage(scratch.path());
     fourKDrawsMoreThanTheScreen(scratch.path());
     windowsKeepTheirSizeWhereAsked(scratch.path());
     summariesNoteTheSession(scratch.path());

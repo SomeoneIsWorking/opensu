@@ -10,12 +10,16 @@ namespace {
 
 /// Gamescope's children get its own socket as WAYLAND_DISPLAY, so a Wayland game shows inside it.
 constexpr std::string_view exposeWayland = "--expose-wayland";
+/// openSU's window is the size of the screen the picture is on now, a TV plugged in later included.
+constexpr std::string_view screenFollowsOutput = "--screen-follows-output";
 
 } // namespace
 
 std::vector<std::string> gamescopeArgs(const std::string& program,
                                        const std::vector<std::string>& args) {
-    std::vector<std::string> top{"--backend", "drm", std::string{exposeWayland}, "--", program};
+    std::vector<std::string> top{
+        "--backend", "drm",  std::string{exposeWayland}, std::string{screenFollowsOutput},
+        "--",        program};
     top.insert(top.end(), args.begin(), args.end());
     return top;
 }
