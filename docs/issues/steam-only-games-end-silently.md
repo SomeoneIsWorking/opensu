@@ -13,7 +13,8 @@ Some older games (Valve's Custom Executable Generation) ask the running Steam cl
 `docs/issues/ceg-games-need-steam.md` has the evidence. With Steam added through fumarole, or a game picked to run through
 fumarole, openSU starts them there and they cannot run.
 
-Asked on 2026-12-25: an error is no help to someone who wants to play. Where the Steam client is installed, openSU starts
-such a game through it by itself. Where it is not (Android), it says so plainly.
+Asked on 2026-12-25: an error is no help to someone who wants to play. The Steam client is not the way out: the user will
+not use it, on any device, for its Chromium. A lighter replacement is wanted instead
+([plan 537](../plans/steam-client-without-its-web-pages.md)); until it works, openSU says plainly why the game does not start.
 
 fumarole knows it at the launch, from app info it asks Steam for, not in its offline list of installs.

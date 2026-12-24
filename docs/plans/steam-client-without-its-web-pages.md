@@ -1,6 +1,6 @@
 ---
 id: 537
-title: Valve's Steam client without steamwebhelper, as another way to run Steam games
+title: A light replacement for the Steam client, without its Chromium, for games that need it
 status: in-progress
 created: 2026-12-25
 ---
@@ -8,8 +8,11 @@ created: 2026-12-25
 Asked on 2026-12-25, after issue 536: if games that need the real Steam client are such a problem, add another Steam
 choice that is only Steam, without `steamwebhelper`, which struggles under Wine.
 
+The same day: the Steam client itself will not be used at all. Any lighter replacement without its Chromium parts will do.
+
 ## Design
 
+- openSU never opens or falls back to the Steam client for these games.
 - The real client answers the game, so its copy protection is satisfied and nothing is imitated. It runs beside the game
   under the same Wine, so it serves Linux, Android and macOS alike.
 - No web pages: openSU is the interface, and the sign-in is the one the player already gave.
