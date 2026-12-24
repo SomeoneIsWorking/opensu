@@ -77,3 +77,9 @@ The user resumed all tablet work (MatePad BKY-W09), Windows games on the tablet 
 runtime of part 3 is `~/repo/wine-android`, worked from this repo's session. Its open thread is
 Zuma's Revenge: a run with 3-D acceleration on (its issue 0015), then the missing sound (0017), then
 loading time (0014, FEX's memory-order emulation).
+
+## First in line since 2026-12-24
+
+The user went to play Hades on the tablet and openSU had nothing for it there (issue 525). Parts 3 and 4 are next, ahead
+of more frames for Hades: the engine moves from wine-android's test app into openSU, with Install and Play on the
+game's page.
