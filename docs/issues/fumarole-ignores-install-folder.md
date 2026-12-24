@@ -31,5 +31,6 @@ with nothing to download.
 
 The moved games started from openSU, each hidden and on a copy: Celeste comes to its title (it first showed a question to
 install .NET, which was there before the move: fumarole issue 33, fixed in 53886ce). Zuma Deluxe, Zuma's
-Revenge, Escape Goat and Dust come to their titles or first screens as well. Snakebird, Binary Domain, I Am Fish and Hello
-Neighbor are still to start.
+Revenge, Escape Goat, Dust and Snakebird come to their titles or first screens as well. Binary Domain starts and asks for
+its configuration tool, which had never run here; fumarole issue 34 makes that tool a second way to start it. I Am Fish
+and Hello Neighbor are still to start.
