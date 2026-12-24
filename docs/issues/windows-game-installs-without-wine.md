@@ -26,4 +26,6 @@ release, so openSU on Android had no Wine to download.
   holds the game in its queue until Wine is here (`wineReady`); without Wine the install ends failed and says why. An
   install a paired openSU asks for goes the same way.
 - Play on an installed game without Wine offers to download it (`PanelFlow::offerWine`).
-- Left: seeing both on a device with no Wine, from the published release.
+- wine-android 11.22-2 is published (2026-12-24), and a bare run of it on the HONOR 600 and the MatePad makes a prefix,
+  runs a program and ends.
+- Left: seeing both offers on a device with no Wine.
