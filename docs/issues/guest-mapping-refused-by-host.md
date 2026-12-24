@@ -1,7 +1,7 @@
 ---
 id: 518
 title: A remote play guest's button mapping never reaches the host
-status: investigating
+status: resolved
 symptom: a button mapped on the guest does nothing or its own press in the streamed game
 state_items: []
 tags: [remote-play, input, mapping]
@@ -44,3 +44,7 @@ Two runs with the same build (0.7.2-757-gb75a53575), the same mapping and the sa
 - shipped shortcuts: no log line on the host, no swing at any RB press;
 - `shortcuts.chordButton` set to `none` on the guest: `the guest's pad plays with its mapping of 1
   buttons and 0 chords`, and every RB press swings the sword.
+
+Fixed, 2026-12-24 (0.7.2-791-ge4e662597, two hidden openSUs, Hades, shipped shortcuts): the host logs `the guest's pad
+plays with its mapping of 1 buttons and 1 chords`, and RB swings the sword in the trailer's take. Guide + Y and a back
+button were pressed only in `tests/gamepad/remote_pad_test.cpp`, not from a handheld.
