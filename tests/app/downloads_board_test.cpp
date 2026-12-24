@@ -1,6 +1,7 @@
 // The Downloads page's model: every source merged into one list, ordered, with each owner's state
 // and actions, ended downloads kept, and the emulator updates on offer.
 #include "downloads_board.hpp"
+#include "downloads_controller.hpp"
 #include "support/test_main.hpp"
 
 #include <algorithm>
@@ -300,6 +301,12 @@ void testPausedInstall() {
                    std::vector{DownloadAction::Pause, DownloadAction::Cancel} &&
                shown.amounts("epic:Fortnite") == "1.0 MB of 4.0 MB  ·  2 min left",
            "an install that can go on later has Pause, and says its bytes and time left");
+    Installs::Status nearby = running;
+    nearby.job.from = "Desk";
+    shown.update({.install = nearby});
+    expect(shown.amounts("epic:Fortnite") == "1.0 MB of 4.0 MB  ·  2 min left  ·  from Desk" &&
+               opensu::app::entryOf(*shown.find("epic:Fortnite")).source == "Epic, from Desk",
+           "one whose files a paired device gives names it");
 
     Installs::Status stopped = running;
     stopped.job.phase = Phase::Paused;

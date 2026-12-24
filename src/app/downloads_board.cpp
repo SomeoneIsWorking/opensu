@@ -301,8 +301,12 @@ std::string DownloadsBoard::amounts(std::string_view key) const {
     if (row == nullptr || !underWay(*row)) {
         return {};
     }
-    return ui::transferText(
+    std::string text = ui::transferText(
         {.done = row->bytesDone, .total = row->bytesTotal, .secondsLeft = row->secondsLeft});
+    if (row->kind == DownloadKind::Game && !text.empty() && !row->from.empty()) {
+        text += "  ·  from " + row->from;
+    }
+    return text;
 }
 
 std::string DownloadsBoard::figure(std::string_view key) const {
@@ -456,6 +460,7 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
     row.detail = job.phase == Phase::Failed ? job.failure : job.line;
     row.pausable = install.pausable;
     setTransfer(row, job.transfer);
+    row.from = job.from;
     row.inSteamQueue = false;
     row.queueIndex = -1;
     switch (job.phase) {

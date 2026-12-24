@@ -25,6 +25,8 @@ class InstallJob {
         std::optional<double> fraction;
         /// The bytes of it, as far as the store says.
         library::Transfer transfer{};
+        /// The paired openSU the files come from; empty for the store.
+        std::string from{};
         /// A licence agreement waits on the player; answer with decide().
         bool licence{false};
         /// The job is over: done, or `failure` says why not, or the player cancelled it.
@@ -49,6 +51,7 @@ class InstallJob {
         std::string line{};
         std::optional<double> fraction{};
         library::Transfer transfer{};
+        std::string from{};
         std::string failure{};
     };
 

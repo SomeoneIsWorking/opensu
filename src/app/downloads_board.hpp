@@ -103,7 +103,7 @@ struct DownloadRow {
     std::optional<int> secondsLeft{};
     /// The owner's own line: an install's stage, or why it failed.
     std::string detail{};
-    /// The paired openSU a copy comes from, or that installs the game.
+    /// The paired openSU a copy or an install's files come from, or that installs the game.
     std::string from{};
     /// Steam lists it, at this place of its queue (0 is the head, -1 out of the queue).
     bool inSteamQueue{false};
@@ -270,8 +270,9 @@ class DownloadsBoard {
     /// What a game's own button shows of the job on row `key`: "Queued" while it waits, "Paused",
     /// its percent once measured, else nothing.
     [[nodiscard]] std::string figure(std::string_view key) const;
-    /// What row `key` has moved and how long it has left, "512.0 MB of 3.5 GB  ·  3 min left";
-    /// empty while its owner says neither.
+    /// What row `key` has moved and how long it has left, "512.0 MB of 3.5 GB  ·  3 min left",
+    /// and the paired openSU a game's files come from ("  ·  from Desk"); empty while its owner
+    /// says neither.
     [[nodiscard]] std::string amounts(std::string_view key) const;
     /// Row `key`'s `figure` while its download is queued, downloading, paused or installing;
     /// nothing once it is over or when there is no such row.

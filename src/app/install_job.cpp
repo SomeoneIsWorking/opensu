@@ -146,6 +146,7 @@ void InstallJob::post(Report report) {
         if (report.fraction) {
             status_->fraction = report.fraction;
             status_->transfer = report.transfer;
+            status_->from = report.from;
         }
         status_->failure = report.failure;
         if (report.paused) {

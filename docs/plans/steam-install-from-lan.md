@@ -33,8 +33,10 @@ the one way, and it does this by itself. Copying stays for games no store can in
 
 ## Progress
 
-Steps 1 and 2 are done (fumarole 8d9c088; `src/app/nearby_copy.*`), with their tests, and the Copy row is gone for Steam
-games. Step 3's text is in; a real install over the LAN is still to be shown.
+All three are done (fumarole 8d9c088; `src/app/nearby_copy.*`), and the Copy row is gone for Steam games. Shown on
+2026-12-24: Hades on the tablet, 11.7 of its 11.9 GB taken from the Fedora PC over Wi-Fi at about 30 MB/s, installed in
+6 min 23 s. Steam's servers gave the same connection about 5 MB/s that hour, some 40 minutes for it. The download's row
+and the game's page name the device; that text is still to be seen on a screen.
 
 ## Steps
 

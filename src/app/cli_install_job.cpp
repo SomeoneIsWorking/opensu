@@ -67,15 +67,12 @@ void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
         program_, args,
         [this, &failure](std::string_view line) {
             if (const std::optional<library::InstallProgress> progress = progressIn(line)) {
-                std::string text = launch::describe(
-                    launch::LaunchProgress{.stage = launch::LaunchProgress::Stage::Installing,
-                                           .fraction = progress->fraction});
-                if (const std::string device = from(); !device.empty()) {
-                    text += " · from " + device;
-                }
-                post(Report{.line = std::move(text),
+                post(Report{.line = launch::describe(launch::LaunchProgress{
+                                .stage = launch::LaunchProgress::Stage::Installing,
+                                .fraction = progress->fraction}),
                             .fraction = progress->fraction,
-                            .transfer = progress->transfer});
+                            .transfer = progress->transfer,
+                            .from = from()});
             } else if (std::optional<std::string> reason = failureIn(line); reason && !failure) {
                 failure = std::move(reason);
             }

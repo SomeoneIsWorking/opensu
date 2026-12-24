@@ -104,5 +104,9 @@ game's page.
   not signed in here; it opens the sign-in.
 - Pads: Wine's activity writes them to the prefix and the fork's `winebus.sys` hands them to the game.
 
-Left: the first install and play in openSU on the tablet; GOG and
+Shown 2026-12-24 on the MatePad: Hades installed with Install (11.9 GB in 6 min 23 s, taken from the PC: plan 526), its
+saves came from Steam's cloud, Play asked which build to start and reached the game's menu in about 55 s, and Quit by
+touch came back to openSU. Found there: 527, 528.
+
+Left: GOG and
 Epic (part 2); per-game choices such as Hades' Vulkan build.

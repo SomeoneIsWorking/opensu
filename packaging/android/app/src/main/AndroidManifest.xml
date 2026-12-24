@@ -43,6 +43,8 @@
         <activity android:name=".NoGraphicsActivity" android:process=":message"
                   android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
                   android:exported="false" android:screenOrientation="sensorLandscape" />
+        <!-- In the shell's process, bound by a game in another. -->
+        <service android:name=".ShellHold" android:exported="false" />
         <!-- The same runner, drawing on a surface of the shell's when Embedded is on. -->
         <service android:name=".RetroService" android:process=":retro" android:exported="false" />
     </application>

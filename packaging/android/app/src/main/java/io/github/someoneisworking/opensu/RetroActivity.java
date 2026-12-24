@@ -17,6 +17,7 @@ public final class RetroActivity extends LandscapeActivity {
         // The launch's environment, read by the runner's config before anything else.
         RunnerEnvironment.apply(getIntent().getStringArrayExtra(EXTRA_ENVIRONMENT));
         super.onCreate(savedInstanceState);
+        ShellHold.from(this);
     }
 
     @Override

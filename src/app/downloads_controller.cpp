@@ -23,7 +23,9 @@ std::string sourceText(const DownloadRow& row) {
         return "Steam tool";
     }
     if (row.store) {
-        return std::string{library::label(*row.store)};
+        const std::string store{library::label(*row.store)};
+        return row.kind == DownloadKind::Game && !row.from.empty() ? store + ", from " + row.from
+                                                                   : store;
     }
     switch (row.kind) {
     case DownloadKind::Core:

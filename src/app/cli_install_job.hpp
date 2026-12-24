@@ -32,7 +32,7 @@ class CliInstallJob : public InstallJob {
     virtual std::vector<std::string> environment(const std::stop_token& stop,
                                                  const std::string& appId);
 
-    /// The device the download comes from now; empty when that is the store.
+    /// The paired openSU the files come from; empty when that is the store.
     [[nodiscard]] virtual std::string from() const;
 
     /// How far the install is, from one line of the downloader's output.

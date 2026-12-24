@@ -1,0 +1,19 @@
+---
+id: 528
+title: A Windows game on the tablet shows a bare desktop while it loads
+status: investigating
+symptom: after Play on Hades, 20 s of an empty blue Windows desktop with a Start button
+state_items: [S077]
+tags: [android, wine, ui]
+created: 2026-12-24
+updated: 2026-12-24
+---
+
+# A Windows game on the tablet shows a bare desktop while it loads
+
+Seen at Hades' first start from openSU on the MatePad, 2026-12-24.
+
+Cause: `WindowsGameActivity`'s loading page was the activity's content only until Wine made its desktop, which is long
+before the game has a window (the prefix, fumarole's launcher and the game's own start come between).
+
+Fix: the page stays over the desktop until a window that is not the desktop, its taskbar or a child of another shows.

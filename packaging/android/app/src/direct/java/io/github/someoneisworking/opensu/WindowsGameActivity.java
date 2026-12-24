@@ -8,6 +8,7 @@ import android.system.Os;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -29,6 +30,10 @@ public final class WindowsGameActivity extends WineActivity {
     private static final String WINE = "--wine";
     private static final String OVERRIDES = "WINEDLLOVERRIDES";
     private static final int DESKTOP_HEIGHT = 1080;
+    private static final int WS_VISIBLE = 0x10000000;
+    private static final int WS_CHILD = 0x40000000;
+    // Taller than the desktop's taskbar.
+    private static final int WINDOW_SIDE = 64;
     // Less than the shell waits for (Launches.WINDOWS_END_MILLIS).
     private static final long END_SECONDS = 18;
 
@@ -36,6 +41,9 @@ public final class WindowsGameActivity extends WineActivity {
     private String[] environment;
     private Process process;
     private boolean ending;
+    // Over Wine's bare desktop until the game has a window.
+    private View loading;
+    private int desktopWindow;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -45,6 +53,7 @@ public final class WindowsGameActivity extends WineActivity {
         RunnerEnvironment.applyFumarole(this);
         RunnerEnvironment.apply(environment);
         super.onCreate(savedInstanceState);
+        ShellHold.from(this);
     }
 
     /** `<engine>/arm64-v8a/bin/wine` is what the launch names. */
@@ -151,7 +160,37 @@ public final class WindowsGameActivity extends WineActivity {
         return true;
     }
 
-    /** Until Wine's desktop takes the activity's content over. */
+    @Override
+    public void create_desktop_view() {
+        super.create_desktop_view();
+        if (loading != null) {
+            ((ViewGroup) loading.getParent()).removeView(loading);
+            addContentView(loading, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+    }
+
+    @Override
+    public void create_window(int hwnd, boolean desktop, int parent) {
+        if (desktop) {
+            desktopWindow = hwnd;
+        }
+        super.create_window(hwnd, desktop, parent);
+    }
+
+    @Override
+    public void window_pos_changed(int hwnd, int flags, int insertAfter, int owner, int style,
+            Rect window, Rect client, Rect visible) {
+        super.window_pos_changed(hwnd, flags, insertAfter, owner, style, window, client, visible);
+        if (loading != null && hwnd != desktopWindow
+                && (style & (WS_VISIBLE | WS_CHILD)) == WS_VISIBLE
+                && Math.min(visible.width(), visible.height()) >= WINDOW_SIDE) {
+            ((ViewGroup) loading.getParent()).removeView(loading);
+            loading = null;
+        }
+    }
+
+    /** Stays until the game's first window: see {@link #create_desktop_view}. */
     @Override
     protected void show_progress(int max, String message) {
         boolean first = !new File(prefix_dir(), "system.reg").exists();
@@ -170,6 +209,7 @@ public final class WindowsGameActivity extends WineActivity {
             content.addView(text, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             setContentView(content);
+            loading = content;
         });
     }
 
