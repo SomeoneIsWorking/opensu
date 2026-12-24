@@ -33,3 +33,11 @@ game's Windows build. A patch for that exists, but patching Steam is ruled out f
 - It has `SetLoginToken` and `CLIENTENGINE_INTERFACE_VERSION005`, a way in for a kept sign-in. Not tried.
 - It also fetches the buyer's own build of the program ("Requesting server side CEG wrap"). An install by fumarole has
   the program as the depot ships it, so the client has to do that step first; Steam's own install has it done.
+
+## Valve's own stand-in (2026-12-25)
+
+NotProton (GPL-3.0; enables Steam Play inside macOS's Steam by patching it, needs CrossOver) was looked at as evidence
+only. It carries a port of Proton's `steam_helper`, and that one is Valve's, BSD-3-Clause: a small `steam.exe` whose
+`steam_drm_thread` answers these games' question. It only says that Steam is there; no proof of ownership passes. So the
+first attempt is the same handshake in fumarole's launcher, for an account that owns the game, and Valve's `steamclient.dll`
+is hosted only if that is not enough. What Steam does beyond it is to deliver the program customised for the buyer.
