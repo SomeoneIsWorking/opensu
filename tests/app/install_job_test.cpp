@@ -542,6 +542,18 @@ exit 0
     }
     expect(firstLine(args) == "install 357300 --os windows --json --into " + dir.string(),
            "into the folder Settings names for Steam");
+    // A Steam game its list does not name, a paired device's say, with no Steam client running.
+    opensu::library::Game unlisted = fresh;
+    unlisted.sourceId = "3620";
+    unlisted.title = "Zuma's Revenge";
+    unlisted.fromFumarole = false;
+    expect(installs.start(unlisted).empty(), "a Steam game installs where no Steam client runs");
+    for (int waited = 0; installs.running() && waited < 2500; ++waited) {
+        (void)installs.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    expect(firstLine(args) == "install 3620 --os windows --json --into " + dir.string(),
+           "fumarole installs it");
     opensu::library::Game behind;
     behind.source = Source::Steam;
     behind.sourceId = "357300";

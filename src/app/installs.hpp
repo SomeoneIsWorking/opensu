@@ -199,13 +199,15 @@ class Installs {
 
     /// Whether Steam runs and can be asked.
     std::function<bool()> steamReady_;
+    /// Whether Steam runs or is starting: without it, fumarole takes a Steam game's install.
+    std::function<bool()> steamComes_;
     SteamInstallJob steam_;
     SteamUpdateJob steamUpdate_;
     EpicInstallJob epic_;
     GogInstallJob gog_;
-    /// A Steam game only fumarole lists, with no Steam here.
+    /// A Steam game fumarole runs, or any Steam game while no Steam client does here.
     FumaroleInstallJob fumarole_;
-    /// Whether fumarole is here, to update a Steam install while no Steam client runs.
+    /// Whether fumarole is here, to stand in for a Steam client that does not run.
     bool hasFumarole_;
     UninstallJob uninstall_;
     library::gog::InstallRecords gogRecords_;

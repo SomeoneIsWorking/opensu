@@ -33,6 +33,10 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
+      steamComes_{[&steam] {
+          const launch::SteamState state = steam.state();
+          return state == launch::SteamState::Ready || state == launch::SteamState::Initializing;
+      }},
       steam_{steam}, steamUpdate_{SteamUpdateJob::Hooks{.ready = steamReady_,
                                                         .look =
                                                             [&steam](const std::string& appId) {
@@ -86,7 +90,8 @@ std::string Installs::runInstall(const library::Game& game, bool discard) {
     }
     fumarole_.setInto(folder);
     epic_.setImport(std::nullopt);
-    if (game.source == library::Source::Steam && game.fromFumarole) {
+    if (game.source == library::Source::Steam &&
+        (game.fromFumarole || (hasFumarole_ && !steamComes_()))) {
         fumarole_.setBuilds(game.builds, windowsBuild_(game));
         job = &fumarole_;
     } else if (game.source == library::Source::Steam) {
