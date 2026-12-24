@@ -38,6 +38,11 @@ All three are done (fumarole 8d9c088; `src/app/nearby_copy.*`), and the Copy row
 6 min 23 s. Steam's servers gave the same connection about 5 MB/s that hour, some 40 minutes for it. The download's row
 and the game's page name the device; that text is still to be seen on a screen.
 
+Zuma's Revenge (3620) then came from Steam's servers although the PC had it (22:35 the same day). The PC names an
+install's system `linux` when Steam, not fumarole, installed it, and `NearbyCopy::through` wanted the system asked for,
+without a word in the log. It now takes any copy of the game, as fumarole checks every piece, and says when it finds none.
+It also asks for the installs alone (`/lan/roms/installed`): the listing it read before made the PC walk every ROM folder.
+
 ## Steps
 
 1. fumarole's nearby source, with a test server for right, wrong, missing and failing pieces.

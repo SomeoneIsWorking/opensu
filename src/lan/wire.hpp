@@ -471,6 +471,8 @@ struct NetplayVerdict {
 
 /// The routes of ROM import, for paired peers.
 inline constexpr std::string_view romListRoute = "/lan/roms";
+/// The listed installs alone, answered at once: a `Shelf` without consoles.
+inline constexpr std::string_view installedRoute = "/lan/roms/installed";
 inline constexpr std::string_view romFileRoute = "/lan/roms/file";
 inline constexpr std::string_view romChunkRoute = "/lan/roms/chunk";
 /// One listed install's files, walked when asked.

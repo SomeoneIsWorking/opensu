@@ -83,8 +83,8 @@ void installReadsIt(const fs::path& dir) {
     std::string address;
     const bool gone = false;
     opensu::app::FumaroleInstallJob job{
-        stub.string(), [&](const std::stop_token&, const std::string& appId, std::string_view os) {
-            asked = appId + " " + std::string{os};
+        stub.string(), [&](const std::stop_token&, const std::string& appId) {
+            asked = appId;
             std::unique_ptr<NearbyCopy> copy = deviceWith("0123456789", &gone);
             address = copy->address();
             return copy;
@@ -97,7 +97,7 @@ void installReadsIt(const fs::path& dir) {
     }
     std::string line;
     std::getline(std::ifstream{given}, line);
-    expect(asked == "1145360 windows", "the other device is asked for the build being installed");
+    expect(asked == "1145360", "the other device is asked for the game");
     expect(!address.empty() && line == address, "fumarole is given the copy's address");
 }
 

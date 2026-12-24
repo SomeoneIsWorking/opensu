@@ -49,8 +49,11 @@ class RomShelf {
     /// Offers `contents` from now on.
     void share(Contents contents);
 
-    /// The consoles and their games, and the installs, as `/lan/roms` lists them.
+    /// The consoles and their games, and the installs, as `/lan/roms` lists them. The first after
+    /// `share` walks every ROM folder, which takes as long as the disk does.
     [[nodiscard]] wire::Shelf listing();
+    /// The installs alone, without waiting for the ROM folders.
+    [[nodiscard]] std::vector<wire::InstallCopy> installs();
     /// Every file of listed install `id`, paths inside its folder; nothing when none is listed by
     /// that id or its folder cannot be read whole.
     [[nodiscard]] std::optional<std::vector<wire::RomFile>> installFiles(std::string_view id);
@@ -74,18 +77,25 @@ class RomShelf {
         std::string sha256;
     };
 
-    /// The listing, worked out from `contents_` when it is not yet; with `mutex_` held.
+    /// The consoles, worked out from `contents_` when they are not yet; with `mutex_` held.
     void build();
     [[nodiscard]] std::optional<Listed> find(const wire::RomAsk& ask);
-    /// The folder of listed install `id`, as the catalog has it now; with `mutex_` held.
+    /// The folder of listed install `id`, as the catalog has it now.
     [[nodiscard]] std::optional<std::filesystem::path> installFolderOf(std::string_view id);
     void hashAll(const std::stop_token& stop);
 
+    struct Install {
+        wire::InstallCopy copy;
+        std::filesystem::path folder;
+    };
+
+    /// Apart from `mutex_`, which a walk of the ROM folders holds.
+    std::mutex installsMutex_;
+    std::vector<Install> installs_;
     std::mutex mutex_;
     Contents contents_;
     bool built_{false};
     std::vector<wire::RomConsole> consoles_;
-    std::vector<wire::InstallCopy> installs_;
     /// Each listed file by "kind root path".
     std::map<std::string, Listed, std::less<>> files_;
     std::map<std::filesystem::path, Hashed> hashes_;

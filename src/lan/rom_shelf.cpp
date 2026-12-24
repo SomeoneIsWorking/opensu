@@ -145,6 +145,19 @@ RomShelf::~RomShelf() {
 }
 
 void RomShelf::share(Contents contents) {
+    std::vector<Install> installs;
+    for (const library::Game& game : contents.games) {
+        if (copyable(game)) {
+            installs.push_back(
+                {wire::InstallCopy{game.id, game.title, library::key(game.source), game.sourceId,
+                                   platformOf(game), game.installFolder.filename().string()},
+                 game.installFolder});
+        }
+    }
+    {
+        const std::lock_guard lock{installsMutex_};
+        installs_ = std::move(installs);
+    }
     const std::lock_guard lock{mutex_};
     contents_ = std::move(contents);
     built_ = false;
@@ -156,15 +169,7 @@ void RomShelf::build() {
     }
     built_ = true;
     consoles_.clear();
-    installs_.clear();
     files_.clear();
-    for (const library::Game& game : contents_.games) {
-        if (copyable(game)) {
-            installs_.push_back(wire::InstallCopy{game.id, game.title, library::key(game.source),
-                                                  game.sourceId, platformOf(game),
-                                                  game.installFolder.filename().string()});
-        }
-    }
     std::map<std::pair<std::string, std::string>, wire::RomConsole> grouped;
     for (const library::Game& game : contents_.games) {
         if (game.source != library::Source::Rom || !game.installed || game.file.empty()) {
@@ -221,29 +226,32 @@ void RomShelf::build() {
 }
 
 wire::Shelf RomShelf::listing() {
+    std::vector<wire::InstallCopy> offered = installs();
     const std::lock_guard lock{mutex_};
     build();
-    return wire::Shelf{consoles_, installs_};
+    return wire::Shelf{consoles_, std::move(offered)};
+}
+
+std::vector<wire::InstallCopy> RomShelf::installs() {
+    const std::lock_guard lock{installsMutex_};
+    std::vector<wire::InstallCopy> offered;
+    offered.reserve(installs_.size());
+    for (const Install& install : installs_) {
+        offered.push_back(install.copy);
+    }
+    return offered;
 }
 
 std::optional<fs::path> RomShelf::installFolderOf(std::string_view id) {
-    build();
-    if (std::ranges::find(installs_, id, &wire::InstallCopy::id) == installs_.end()) {
-        return std::nullopt;
-    }
-    const auto game = std::ranges::find(contents_.games, id, &library::Game::id);
-    if (game == contents_.games.end()) {
-        return std::nullopt;
-    }
-    return game->installFolder;
+    const std::lock_guard lock{installsMutex_};
+    const auto found = std::ranges::find_if(installs_, [id](const Install& install) {
+        return install.copy.id == id;
+    });
+    return found == installs_.end() ? std::nullopt : std::optional{found->folder};
 }
 
 std::optional<std::vector<wire::RomFile>> RomShelf::installFiles(std::string_view id) {
-    std::optional<fs::path> folder;
-    {
-        const std::lock_guard lock{mutex_};
-        folder = installFolderOf(id);
-    }
+    const std::optional<fs::path> folder = installFolderOf(id);
     if (!folder) {
         return std::nullopt;
     }
@@ -263,8 +271,6 @@ std::optional<std::vector<wire::RomFile>> RomShelf::installFiles(std::string_vie
 }
 
 std::optional<RomShelf::Listed> RomShelf::find(const wire::RomAsk& ask) {
-    const std::lock_guard lock{mutex_};
-    build();
     if (ask.kind == wire::RomKind::Install) {
         const std::size_t slash = ask.path.find('/');
         const std::optional<fs::path> folder =
@@ -285,6 +291,8 @@ std::optional<RomShelf::Listed> RomShelf::find(const wire::RomAsk& ask) {
         }
         return Listed{file, stamp->first};
     }
+    const std::lock_guard lock{mutex_};
+    build();
     const auto found =
         files_.find(keyOf(ask.kind, ask.kind == wire::RomKind::Bios ? 0 : ask.root, ask.path));
     if (found == files_.end()) {

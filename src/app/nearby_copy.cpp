@@ -44,11 +44,6 @@ std::optional<Range> rangeIn(const std::string& header) {
     return range;
 }
 
-/// `os` as `lan::wire::InstallCopy::platform` names it.
-std::string_view platformOf(std::string_view os) noexcept {
-    return os == "macos" ? "mac" : os;
-}
-
 } // namespace
 
 NearbyCopy::NearbyCopy(std::string device, Files files, Read read)
@@ -104,25 +99,30 @@ Response NearbyCopy::answer(const lucent::http::Request& request) {
 }
 
 NearbyCopy::Finder NearbyCopy::through(std::shared_ptr<LanDoor> door) {
-    return [door = std::move(door)](const std::stop_token& stop, const std::string& appId,
-                                    std::string_view os) -> std::unique_ptr<NearbyCopy> {
+    return [door = std::move(door)](const std::stop_token& stop,
+                                    const std::string& appId) -> std::unique_ptr<NearbyCopy> {
         lan::Sighting host;
         std::string installId;
         Files files;
         door->enter(stop, [&](const lan::LanNode& node, const std::stop_token& ending) {
             for (const lan::Sighting& seen : node.sightings()) {
+                if (!node.find(seen.id)) {
+                    continue;
+                }
                 std::string why;
-                const std::optional<lan::wire::Shelf> shelf =
-                    node.find(seen.id) ? node.romsOf(ending, seen.id, why) : std::nullopt;
-                if (!shelf) {
+                const std::optional<std::vector<lan::wire::InstallCopy>> installs =
+                    node.installsOf(ending, seen.id, why);
+                if (!installs) {
+                    lucent::warn("lan", "{} does not say what is installed there: {}", seen.name,
+                                 why);
                     continue;
                 }
                 const auto found =
-                    std::ranges::find_if(shelf->installs, [&](const lan::wire::InstallCopy& copy) {
+                    std::ranges::find_if(*installs, [&](const lan::wire::InstallCopy& copy) {
                         return copy.store == library::key(library::Source::Steam) &&
-                               copy.storeId == appId && copy.platform == platformOf(os);
+                               copy.storeId == appId;
                     });
-                if (found == shelf->installs.end()) {
+                if (found == installs->end()) {
                     continue;
                 }
                 const std::optional<std::vector<lan::wire::RomFile>> listed =
@@ -141,6 +141,7 @@ NearbyCopy::Finder NearbyCopy::through(std::shared_ptr<LanDoor> door) {
             }
         });
         if (files.empty()) {
+            lucent::info("lan", "no paired openSU in reach has Steam's {}", appId);
             return nullptr;
         }
         lucent::info("lan", "Steam's {} is on {} ({} files), taken from there where it matches",

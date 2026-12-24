@@ -1,7 +1,7 @@
 ---
 id: 530
 title: Installing a Steam game on the tablet fails with "Steam is not running"
-status: investigating
+status: resolved
 symptom: Install on Zuma's Revenge shows "Couldn't install Zuma's Revenge. Steam is not running."; 45 Steam games instead of 409
 state_items: [S077]
 tags: [android, steam, fumarole, install]
@@ -27,3 +27,6 @@ no Steam client.
   an error, and openSU then keeps its last one.
 - `runInstall` gives a Steam game to fumarole whenever no Steam client runs or is starting, as updates and file checks
   already did.
+
+Shown on the MatePad on 2026-12-24 (22:36) with openSU 0.7.2-835: Zuma's Revenge installed from its page in half a minute,
+Play started it, and it reached its title screen in Hi-Res over the whole screen.

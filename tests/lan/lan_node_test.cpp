@@ -1597,6 +1597,10 @@ void installsComeOver(const fs::path& root) {
                shelf.installs[0].store == "own" && shelf.installs[0].folder == "Cave Story" &&
                !shelf.installs[0].platform.empty(),
            "a game with a folder of its own is listed, by id, store, platform and folder name");
+    const std::vector<lan::wire::InstallCopy> installs =
+        must(guest.node.installsOf(std::stop_token{}, host.node.id(), error),
+             "the guest lists the installs without the ROMs");
+    expect(installs.size() == 1 && installs[0].id == "own:cave", "the same ones");
     const std::vector<lan::wire::RomFile> files =
         must(guest.node.installFilesOf(std::stop_token{}, host.node.id(), "own:cave", error),
              "the guest asks for its files");

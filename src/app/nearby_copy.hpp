@@ -28,9 +28,10 @@ class NearbyCopy {
     using Read = std::function<std::optional<std::string>(
         const std::stop_token& stop, const std::string& path, std::uint64_t offset,
         std::uint64_t length)>;
-    /// Looks for a copy of a Steam game built for `os`, as fumarole's `--os` names it. Blocks.
-    using Finder = std::function<std::unique_ptr<NearbyCopy>(
-        const std::stop_token& stop, const std::string& appId, std::string_view os)>;
+    /// Looks for a copy of a Steam game, whichever system its build is for: fumarole checks each
+    /// piece, and takes what matches. Blocks.
+    using Finder = std::function<std::unique_ptr<NearbyCopy>(const std::stop_token& stop,
+                                                             const std::string& appId)>;
 
     /// `device` is the other openSU's name.
     NearbyCopy(std::string device, Files files, Read read);

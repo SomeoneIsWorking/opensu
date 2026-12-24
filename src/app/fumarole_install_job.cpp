@@ -33,7 +33,7 @@ std::vector<std::string> FumaroleInstallJob::arguments(const std::stop_token& /*
 
 std::vector<std::string> FumaroleInstallJob::environment(const std::stop_token& stop,
                                                          const std::string& appId) {
-    nearby_ = findNearby_ ? findNearby_(stop, appId, os()) : nullptr;
+    nearby_ = findNearby_ ? findNearby_(stop, appId) : nullptr;
     const std::string address = nearby_ ? nearby_->address() : std::string{};
     return address.empty() ? std::vector<std::string>{}
                            : std::vector<std::string>{"FUMAROLE_NEARBY=" + address};

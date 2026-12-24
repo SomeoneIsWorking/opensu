@@ -91,13 +91,14 @@ void LanDrive::open(Drive& drive, const std::shared_ptr<LanDoor>& door, const Pl
     std::optional<std::vector<lan::wire::RomFile>> files;
     const bool entered =
         door->enter(stop, [&](const lan::LanNode& node, const std::stop_token& ending) {
-            const std::optional<lan::wire::Shelf> shelf = node.romsOf(ending, host, drive.why);
-            if (!shelf) {
+            const std::optional<std::vector<lan::wire::InstallCopy>> installs =
+                node.installsOf(ending, host, drive.why);
+            if (!installs) {
                 return;
             }
-            const auto found = std::ranges::find(shelf->installs, drive.remote.sourceId,
-                                                 &lan::wire::InstallCopy::id);
-            if (found == shelf->installs.end()) {
+            const auto found =
+                std::ranges::find(*installs, drive.remote.sourceId, &lan::wire::InstallCopy::id);
+            if (found == installs->end()) {
                 drive.why = drive.remote.hostName + " does not offer its files";
                 return;
             }

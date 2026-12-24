@@ -212,6 +212,10 @@ class LanNode {
     /// nothing without one when `stop` ended the call.
     [[nodiscard]] std::optional<wire::Shelf>
     romsOf(const std::stop_token& stop, const std::string& hostId, std::string& error) const;
+    /// The installs `hostId` offers, without its ROMs, which it may still be walking; blocks and
+    /// fails as `romsOf` does.
+    [[nodiscard]] std::optional<std::vector<wire::InstallCopy>>
+    installsOf(const std::stop_token& stop, const std::string& hostId, std::string& error) const;
     /// The files of install `installId` that `hostId` lists; blocks and fails as `romsOf` does.
     [[nodiscard]] std::optional<std::vector<wire::RomFile>>
     installFilesOf(const std::stop_token& stop, const std::string& hostId,

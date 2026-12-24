@@ -554,6 +554,22 @@ std::optional<wire::Shelf> LanNode::romsOf(const std::stop_token& stop, const st
     return shelf;
 }
 
+std::optional<std::vector<wire::InstallCopy>> LanNode::installsOf(const std::stop_token& stop,
+                                                                  const std::string& hostId,
+                                                                  std::string& error) const {
+    const std::optional<std::string> body =
+        askHost(stop, hostId, "GET", wire::installedRoute, {}, largestListing, error);
+    if (!body) {
+        return std::nullopt;
+    }
+    std::optional<wire::Shelf> shelf = wire::readShelf(*body);
+    if (!shelf) {
+        error = "its answer is not a list of installs";
+        return std::nullopt;
+    }
+    return std::move(shelf->installs);
+}
+
 std::optional<std::vector<wire::RomFile>> LanNode::installFilesOf(const std::stop_token& stop,
                                                                   const std::string& hostId,
                                                                   const std::string& installId,

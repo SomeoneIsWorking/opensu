@@ -106,9 +106,9 @@ Response LanListener::handle(const Request& request) {
     }
     const bool peerPath =
         (request.method == "GET" &&
-         (path == "/lan/library" || path == wire::romListRoute || path == wire::profilesRoute ||
-          path == wire::frameGenModulesRoute || path == wire::installListRoute ||
-          path.starts_with(coverPrefix))) ||
+         (path == "/lan/library" || path == wire::romListRoute || path == wire::installedRoute ||
+          path == wire::profilesRoute || path == wire::frameGenModulesRoute ||
+          path == wire::installListRoute || path.starts_with(coverPrefix))) ||
         (request.method == "POST" &&
          (path == "/lan/unpair" || path == wire::playRoute || path == wire::playStatusRoute ||
           path == wire::closeRoute || path == wire::inviteRoute || path == wire::joinAskRoute ||
@@ -228,6 +228,9 @@ Response LanListener::peerRoute(const Request& request, const Signed& verified) 
     }
     if (path == wire::romListRoute) {
         return Response::json(ok, "OK", wire::write(sources_.roms.listing()));
+    }
+    if (path == wire::installedRoute) {
+        return Response::json(ok, "OK", wire::write(wire::Shelf{{}, sources_.roms.installs()}));
     }
     if (path == wire::profilesRoute) {
         std::vector<wire::ListedProfile> listed;
