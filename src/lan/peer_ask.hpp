@@ -1,6 +1,6 @@
 // peer_ask — one paired openSU's ask of this one that the player answers: one ask at a time,
 // by peer and what it is about, put to the player as a question, the verdict the asker's polls get
-// (collected once it is given), lapsing after `patience` like a pairing. The owners of each kind of
+// (collected once it is given), lapsing after `askPatience`. The owners of each kind of
 // ask (`ProfileCopies`, `LoginCopies`) keep one and say what an ask carries (`Subject`). Safe from
 // any thread: the LAN listener's and the loop.
 #pragma once
@@ -17,12 +17,16 @@
 
 namespace opensu::lan {
 
+/// How long an ask waits for the player. Longer than a pairing's `patience`: the asker's app may be
+/// in the background, where its polls stop, while its player walks to this device.
+inline constexpr std::chrono::minutes askPatience{10};
+
 template <typename Subject> class PeerAsk {
   public:
     using Clock = std::chrono::steady_clock;
 
     /// `peer` asks about `about`, carrying `subject`. False with `refusal` while another ask waits
-    /// for the player; the same ask again keeps its place.
+    /// for the player; the same ask again keeps its place, and a peer's new ask replaces its own.
     [[nodiscard]] bool ask(const Peer& peer, std::string about, Subject subject,
                            Clock::time_point now, std::string& refusal) {
         const std::lock_guard lock{mutex_};
@@ -30,7 +34,7 @@ template <typename Subject> class PeerAsk {
         if (pending_ && pending_->peer.id == peer.id && pending_->about == about) {
             return true;
         }
-        if (pending_ && pending_->verdict == Verdict::Waiting) {
+        if (pending_ && pending_->verdict == Verdict::Waiting && pending_->peer.id != peer.id) {
             refusal = "another " OPENSU_DISPLAY_NAME "'s ask waits for the player";
             return false;
         }
@@ -74,7 +78,7 @@ template <typename Subject> class PeerAsk {
     [[nodiscard]] std::optional<Question> question(Clock::time_point now) const {
         const std::lock_guard lock{mutex_};
         if (!pending_ || pending_->verdict != Verdict::Waiting ||
-            now - pending_->started > patience) {
+            now - pending_->started > askPatience) {
             return std::nullopt;
         }
         return Question{
@@ -109,7 +113,7 @@ template <typename Subject> class PeerAsk {
 
     /// Drops an ask past its time. Under `mutex_`.
     void lapse(Clock::time_point now) {
-        if (pending_ && now - pending_->started > patience) {
+        if (pending_ && now - pending_->started > askPatience) {
             pending_.reset();
         }
     }

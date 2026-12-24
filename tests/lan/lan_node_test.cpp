@@ -1138,7 +1138,7 @@ constexpr std::string_view standInLogin =
 
 /// The owner of asks for this openSU's store sign-ins, on a clock of its own: refused with
 /// nothing to give, one ask at a time put to the player, the sign-in only in an allowed verdict and
-/// read only then, collected once, lapsing after `patience`; and its verdict over the wire.
+/// read only then, collected once, lapsing after `askPatience`; and its verdict over the wire.
 void loginAsksAreAnsweredOnce() {
     using namespace std::chrono_literals;
     using Clock = lan::LoginCopies::Clock;
@@ -1216,11 +1216,15 @@ void loginAsksAreAnsweredOnce() {
     exported = standInLogin;
     const Clock::time_point later = start + 20s;
     expect(logins.ask(den, steam, later, refusal), "the den asks");
-    const Clock::time_point past = later + lan::patience + 1s;
+    const Clock::time_point past = later + lan::askPatience + 1s;
     expect(!logins.question(past) && !logins.status("den", steam, past) &&
                !logins.decide({den, steam}, true, past),
            "unanswered, it lapses after the patience");
     expect(logins.ask(attic, steam, past, refusal), "and another's ask is taken");
+    expect(logins.ask(attic, gog, past + 1s, refusal) &&
+               logins.question(past + 1s) == lan::LoginCopies::Question{attic, gog} &&
+               !logins.status("attic", steam, past + 1s),
+           "the attic's next ask replaces its own");
 
     const std::optional<lan::wire::LoginAsk> epic =
         lan::wire::readLoginAsk(lan::wire::write(lan::wire::LoginAsk{lan::wire::LoginStore::Epic}));

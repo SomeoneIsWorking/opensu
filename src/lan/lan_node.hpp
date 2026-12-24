@@ -366,6 +366,12 @@ class LanNode {
     /// Where the paired, announced `hostId` listens and the pairing's secret; nothing with why.
     [[nodiscard]] std::optional<RomImport::Link> linkTo(const std::string& hostId,
                                                         std::string& why) const;
+    /// `method` `route` with `body` asked of `hostId`: its answer, whatever its status, at most
+    /// `largest` bytes; nothing with `error` when it was not reached.
+    [[nodiscard]] std::optional<net::WebClient::Answer>
+    callHost(const std::stop_token& stop, const std::string& hostId, std::string_view method,
+             std::string_view route, const std::string& body, std::size_t largest,
+             std::string& error) const;
     /// `method` `route` with `body` asked of `hostId`: the answer's body when it says OK, at most
     /// `largest` bytes; nothing with `error` otherwise.
     [[nodiscard]] std::optional<std::string>

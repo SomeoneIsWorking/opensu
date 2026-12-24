@@ -13,6 +13,7 @@
 #include "lucent/log.h"
 #include "lucent/text.h"
 #include "pairing_keys.hpp"
+#include "peer_ask.hpp"
 #include "peer_save_target.hpp"
 #include "secrets/secret.hpp"
 
@@ -29,6 +30,8 @@ constexpr std::size_t largestNotice = std::size_t{16} * 1024;
 /// player, a little past the host's own patience.
 constexpr std::chrono::seconds playPoll{1};
 constexpr std::chrono::seconds playPatience{130};
+/// How long a copy of a sign-in is polled for, a little past the host's `askPatience`.
+constexpr std::chrono::seconds loginPatience{askPatience + std::chrono::seconds{10}};
 constexpr std::size_t largestSave = std::size_t{4} * 1024 * 1024;
 /// The LSFG 3 shaders of a Lossless.dll, a few megabytes.
 constexpr std::size_t largestShaders = std::size_t{32} * 1024 * 1024;
@@ -49,6 +52,16 @@ std::string_view extensionOf(std::string_view contentType) {
         return ".webp";
     }
     return ".jpg";
+}
+
+/// The body of a host's answer; nothing with why when the host refused.
+std::optional<std::string> accepted(net::WebClient::Answer answer, std::string& error) {
+    if (answer.status != ok) {
+        const std::string why{lucent::text::trim(answer.body)};
+        error = why.empty() ? "HTTP " + std::to_string(answer.status) : why;
+        return std::nullopt;
+    }
+    return std::move(answer.body);
 }
 
 } // namespace
@@ -499,10 +512,10 @@ bool LanNode::answerJoinAsk(const std::stop_token& stop, const std::string& peer
         .has_value();
 }
 
-std::optional<std::string> LanNode::askHost(const std::stop_token& stop, const std::string& hostId,
-                                            std::string_view method, std::string_view route,
-                                            const std::string& body, std::size_t largest,
-                                            std::string& error) const {
+std::optional<net::WebClient::Answer>
+LanNode::callHost(const std::stop_token& stop, const std::string& hostId, std::string_view method,
+                  std::string_view route, const std::string& body, std::size_t largest,
+                  std::string& error) const {
     std::optional<RomImport::Link> link = linkTo(hostId, error);
     if (!link) {
         return std::nullopt;
@@ -515,12 +528,16 @@ std::optional<std::string> LanNode::askHost(const std::stop_token& stop, const s
         error = answer.error();
         return std::nullopt;
     }
-    if (answer->status != ok) {
-        const std::string why{lucent::text::trim(answer->body)};
-        error = why.empty() ? "HTTP " + std::to_string(answer->status) : why;
-        return std::nullopt;
-    }
-    return std::move(answer->body);
+    return std::move(*answer);
+}
+
+std::optional<std::string> LanNode::askHost(const std::stop_token& stop, const std::string& hostId,
+                                            std::string_view method, std::string_view route,
+                                            const std::string& body, std::size_t largest,
+                                            std::string& error) const {
+    std::optional<net::WebClient::Answer> answer =
+        callHost(stop, hostId, method, route, body, largest, error);
+    return answer ? accepted(std::move(*answer), error) : std::nullopt;
 }
 
 std::optional<wire::Shelf> LanNode::romsOf(const std::stop_token& stop, const std::string& hostId,
@@ -617,11 +634,16 @@ std::optional<std::string> LanNode::copyLogin(const std::stop_token& stop,
     if (!askHost(stop, hostId, "POST", wire::loginRoute, ask, largestNotice, error)) {
         return std::nullopt;
     }
-    const auto until = std::chrono::steady_clock::now() + playPatience;
+    const auto until = std::chrono::steady_clock::now() + loginPatience;
     while (!stop.stop_requested() && std::chrono::steady_clock::now() < until) {
         std::this_thread::sleep_for(playPoll);
-        const std::optional<std::string> body =
-            askHost(stop, hostId, "POST", wire::loginStatusRoute, ask, largestNotice, error);
+        const std::optional<net::WebClient::Answer> answer =
+            callHost(stop, hostId, "POST", wire::loginStatusRoute, ask, largestNotice, error);
+        if (!answer) {
+            // An app in the background loses the network; the ask still stands at the host.
+            continue;
+        }
+        const std::optional<std::string> body = accepted(*answer, error);
         std::optional<wire::LoginVerdict> verdict =
             body ? wire::readLoginVerdict(*body) : std::nullopt;
         if (!verdict) {
