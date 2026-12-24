@@ -486,9 +486,10 @@ void fumaroleRefusedSignInWaits(const Fixture& fixture) {
     provider.askAnew();
     static_cast<void>(provider.list(std::stop_token{}));
     const std::optional<opensu::library::Notice> old = provider.notice();
-    expect(old && !old->signInAgain && old->text.find("too old") != std::string::npos &&
+    expect(old && !old->signInAgain &&
+               old->text.find("older than this openSU") != std::string::npos &&
                provider.listAgainIn() == opensu::library::steam::ownedRetryAfter,
-           "a fumarole without the command is said to be too old");
+           "a fumarole without the command is said to be older");
     stub(good, "exit 75");
     provider.askAnew();
     static_cast<void>(provider.list(std::stop_token{}));

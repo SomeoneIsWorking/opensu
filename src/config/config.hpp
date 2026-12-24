@@ -268,7 +268,8 @@ struct Config {
     /// empty for its own.
     std::string achievementsServer;
 
-    /// The directories searched for a launch's program: PATH, then the user's `~/.local/bin` (and
+    /// The directories searched for a launch's program: the package's own fumarole's
+    /// (`fumaroleBeside`), which matches this openSU, PATH, then the user's `~/.local/bin` (and
     /// Homebrew's on macOS) when PATH lacks them, as a desktop-started app's PATH does.
     std::vector<std::filesystem::path> executablePath;
 
@@ -336,6 +337,10 @@ struct Config {
 /// Where the xdg-dbus-proxy fork sits for a opensu at `executable`:
 /// `<prefix>/libexec/opensu/xdg-dbus-proxy`, as `gamescopeBeside`. Empty when `executable` is.
 [[nodiscard]] std::filesystem::path dbusProxyBeside(const std::filesystem::path& executable);
+
+/// The folder of the fumarole a package of openSU carries, for a opensu at `executable`:
+/// `<prefix>/libexec/opensu/fumarole`. Only packages have one. Empty when `executable` is.
+[[nodiscard]] std::filesystem::path fumaroleBeside(const std::filesystem::path& executable);
 
 /// Where openSU's helper program `name` (`opensu-retro`, `opensu-browser`) sits for a
 /// opensu at `executable`: in the same directory, `.exe` on Windows. Empty when `executable` is

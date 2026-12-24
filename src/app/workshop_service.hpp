@@ -76,7 +76,7 @@ class WorkshopService {
   private:
     void hear(const std::string& line);
     /// Why a session that exited with `status` ended, for the player.
-    [[nodiscard]] static std::string whyEnded(int status);
+    [[nodiscard]] std::string whyEnded(int status) const;
     void answer(const Answer& answer);
     void change(std::uint32_t app, const std::function<void(Job&)>& edit);
     [[nodiscard]] bool busy() const;

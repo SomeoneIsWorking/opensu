@@ -211,6 +211,10 @@ std::filesystem::path dbusProxyBeside(const std::filesystem::path& executable) {
     return inPrefixOf(executable, OPENSU_DBUS_PROXY_RELATIVE);
 }
 
+std::filesystem::path fumaroleBeside(const std::filesystem::path& executable) {
+    return inPrefixOf(executable, OPENSU_FUMAROLE_RELATIVE);
+}
+
 std::filesystem::path helperBeside(const std::filesystem::path& executable, std::string_view name) {
     if (executable.empty()) {
         return {};
@@ -321,6 +325,11 @@ Config read() {
     value.achievementsToken = std::string{env("OPENSU_ACHIEVEMENTS_TOKEN")};
     value.achievementsServer = std::string{env("OPENSU_ACHIEVEMENTS_SERVER")};
     value.executablePath = splitPaths(env("PATH"));
+    std::error_code absent;
+    if (std::filesystem::path own = fumaroleBeside(value.executable);
+        std::filesystem::is_directory(own, absent)) {
+        value.executablePath.insert(value.executablePath.begin(), std::move(own));
+    }
     std::vector<std::filesystem::path> userBins{value.home / ".local/bin"};
 #ifdef __APPLE__
     userBins.emplace_back("/opt/homebrew/bin");

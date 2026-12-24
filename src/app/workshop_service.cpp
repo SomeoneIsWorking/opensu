@@ -13,9 +13,6 @@ namespace {
 
 namespace workshop = library::fumarole::workshop;
 
-/// The status fumarole exits with for a command it does not know.
-constexpr int unknownCommandStatus = 2;
-
 } // namespace
 
 WorkshopService::WorkshopService(std::string program,
@@ -111,14 +108,14 @@ void WorkshopService::hear(const std::string& line) {
         *event);
 }
 
-std::string WorkshopService::whyEnded(int status) {
+std::string WorkshopService::whyEnded(int status) const {
     switch (status) {
     case library::fumarole::signInsRefusedStatus:
         return library::fumarole::signInsRefusedWords;
     case library::fumarole::signInEndedStatus:
         return library::fumarole::signInEndedWords;
-    case unknownCommandStatus:
-        return "The fumarole here is too old for the Workshop. Update it.";
+    case library::fumarole::unknownCommandStatus:
+        return library::fumarole::olderWords(program_);
     default:
         return "The connection to Steam ended. Try again.";
     }

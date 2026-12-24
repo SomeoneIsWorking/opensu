@@ -15,17 +15,14 @@ namespace {
 
 namespace friends = library::fumarole::friends;
 
-/// The status fumarole exits with for a command it does not know.
-constexpr int unknownCommandStatus = 2;
-
-std::string whyEnded(int status) {
+std::string whyEnded(int status, const std::string& program) {
     switch (status) {
     case library::fumarole::signInsRefusedStatus:
         return library::fumarole::signInsRefusedWords;
     case library::fumarole::signInEndedStatus:
         return library::fumarole::signInEndedWords;
-    case unknownCommandStatus:
-        return "The fumarole here is too old to list friends. Update it.";
+    case library::fumarole::unknownCommandStatus:
+        return library::fumarole::olderWords(program);
     default:
         return "The connection to Steam ended. Try again.";
     }
@@ -256,7 +253,7 @@ void FriendsService::ended(int status) {
     waiting_.clear();
     const bool wanted = !endsAt_;
     endsAt_.reset();
-    state_.set(State{.error = wanted ? whyEnded(status) : std::string{}});
+    state_.set(State{.error = wanted ? whyEnded(status, program_) : std::string{}});
 }
 
 void FriendsService::service(Clock::time_point now) {

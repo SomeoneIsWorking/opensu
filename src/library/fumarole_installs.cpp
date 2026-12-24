@@ -19,9 +19,6 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// The status of fumarole's usage message, which a command it does not know gets.
-constexpr int usageStatus{2};
-
 /// What went wrong in a failed fumarole run, in its own words: its last error line, else its
 /// last line, else its exit status.
 std::string failureOf(const std::optional<launch::Captured>& result) {
@@ -77,6 +74,11 @@ std::vector<StartRoute> routesIn(const nlohmann::json& options) {
 }
 
 } // namespace
+
+std::string olderWords(const fs::path& program) {
+    return "openSU reads Steam through a program called fumarole, and the one at " +
+           program.string() + " is older than this openSU. Update it.";
+}
 
 Installs Installs::find(const std::vector<fs::path>& executablePath, const fs::path& dataDir) {
     return Installs{.program = launch::resolveExecutable("fumarole", executablePath),
@@ -149,8 +151,8 @@ AccountLibrary Installs::library() const {
         return {};
     }
     const std::optional<launch::Captured> result = loggedOn(*this, {"library", "--json"});
-    if (result && result->status == usageStatus) {
-        throw TooOld{};
+    if (result && result->status == unknownCommandStatus) {
+        throw TooOld{program};
     }
     if (!result || result->status != 0) {
         if (!account()) {

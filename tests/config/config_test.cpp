@@ -81,6 +81,9 @@ int main(int argc, char** argv) try {
         expect(opensu::config::dbusProxyBeside("/prefix/bin/opensu") ==
                    "/prefix" / std::filesystem::path{OPENSU_DBUS_PROXY_RELATIVE},
                "an installed opensu finds the proxy fork under its prefix");
+        expect(opensu::config::fumaroleBeside("/prefix/bin/opensu") ==
+                   "/prefix" / std::filesystem::path{OPENSU_FUMAROLE_RELATIVE},
+               "a package's own fumarole sits under its prefix");
         expect(config.dbusProxy.filename() == "xdg-dbus-proxy", "the config names the proxy");
         expect(config.gamescope.filename() == "gamescope", "the config names the fork binary");
         expect(opensu::config::helperBeside("/prefix/bin/opensu", "opensu-retro") ==

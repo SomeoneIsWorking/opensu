@@ -21,15 +21,19 @@ fumarole was not.
 Cause behind it: nothing installs or updates fumarole for the player. It has no releases, openSU looks for it on `PATH`,
 and the notice asks for something the player has no button for.
 
-Decided 2026-12-24: openSU's desktop packages (AppImage, macOS app, Windows) carry the fumarole they were built with, from
-a pinned commit, so the two always match and nothing is left to update or explain. fumarole is openSU's own Steam layer
-under the same licence, not a runner or an emulator, which stay downloads. The Android packages do not carry it.
+Decided 2026-12-24: openSU's packages for Linux and the Mac carry a fumarole pinned by checksum, so the two always match
+and nothing is left to update or explain. fumarole is openSU's own Steam layer under the same licence, not a runner or an
+emulator, which stay downloads. Windows and Android have no fumarole program.
 
-To do:
-- fumarole as a submodule, built with openSU's toolchains against static libraries (curl with WebSockets, OpenSSL, libpng,
-  libqrencode), with its Windows and own steamclient beside it, stripped.
-- `library/fumarole_installs.cpp:Installs::find` takes the package's own copy first; a source build of openSU and the tests
-  go on with the one on `PATH`. `fumarole/config.h`'s data and account stay where they are.
-- The notice stays only for a fumarole from `PATH`, and names that program.
-- Its licence and those of its libraries in the package's notices.
+Done:
+- fumarole builds with its libraries inside (its plan 35): only the C library is needed.
+- `config.cpp:read` searches the package's `libexec/opensu/fumarole` before `PATH`; a source build has no such folder and
+  goes on with the one on `PATH`. Its data and account stay where they are.
+- The notice, now possible only for a fumarole from `PATH`, says what fumarole is and which program is the old one
+  (`fumarole_installs.cpp:olderWords`), the same in the library, Friends and the Workshop.
+
+Left:
+- fumarole's first release, held until its Windows files are built with llvm-mingw (session mac-rc, 2026-12-24); then the
+  AppImage step that unpacks it (`tools/package/fumarole.py`) lands with that release's checksum.
+- The macOS app, which needs fumarole's own macOS package.
 - Until a package with it is installed, an agent that updates openSU on a machine updates its fumarole in the same go.

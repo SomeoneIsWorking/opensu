@@ -12,6 +12,7 @@ target_link_libraries(opensu_config PUBLIC opensu::command opensu::device lucent
 target_compile_features(opensu_config PUBLIC cxx_std_20)
 target_compile_definitions(opensu_config PUBLIC OPENSU_GAMESCOPE_RELATIVE="${OPENSU_GAMESCOPE_RELATIVE}"
     OPENSU_DBUS_PROXY_RELATIVE="${OPENSU_DBUS_PROXY_RELATIVE}"
+    OPENSU_FUMAROLE_RELATIVE="${CMAKE_INSTALL_LIBEXECDIR}/opensu/fumarole"
     OPENSU_LIBRASHADER_RELATIVE="${OPENSU_LIBRASHADER_RELATIVE}"
     OPENSU_ASSETS_RELATIVE="${CMAKE_INSTALL_DATADIR}/opensu"
     OPENSU_EXECUTABLE_SUFFIX="${CMAKE_EXECUTABLE_SUFFIX}")

@@ -138,8 +138,8 @@ After many sign-ins in a short time Steam refuses the account's next ones for a 
 hour, or when you refresh the library. The sign-in is still good: signing in again does not help. When the
 sign-in has run out, or Steam has refused it for a day, openSU says so, and Library › Add has **Sign in to Steam**.
 
-openSU needs a fumarole that has `fumarole library`. With an older one it says that fumarole is too old, and shows the
-games installed and the last list of the others until fumarole is updated.
+openSU needs a fumarole that has `fumarole library`. With an older one it names that program and says it is older than
+this openSU, and shows the games installed and the last list of the others until fumarole is updated.
 
 ## Steam Workshop
 

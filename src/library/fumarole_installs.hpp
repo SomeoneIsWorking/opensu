@@ -67,11 +67,17 @@ class SignInRefused : public std::runtime_error {
     bool signInAgain_;
 };
 
-/// The fumarole here is from before `fumarole library`.
+/// The status fumarole exits with for a command it does not know.
+inline constexpr int unknownCommandStatus = 2;
+
+/// What to say when the fumarole at `program` lacks a command openSU needs.
+[[nodiscard]] std::string olderWords(const std::filesystem::path& program);
+
+/// The fumarole at `program` is from before `fumarole library`.
 class TooOld : public std::runtime_error {
   public:
-    TooOld()
-        : std::runtime_error{"The fumarole here is too old to list Steam's games. Update it."} {
+    explicit TooOld(const std::filesystem::path& program)
+        : std::runtime_error{olderWords(program)} {
     }
 };
 
