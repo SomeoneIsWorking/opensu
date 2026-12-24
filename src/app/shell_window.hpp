@@ -126,8 +126,9 @@ class ShellWindow {
     void lower();
 
     /// Takes the window's events since the last call; true when the OS asked openSU to quit
-    /// among them (⌘Q, a stop signal).
-    [[nodiscard]] bool pollEvents();
+    /// among them (⌘Q, a stop signal). With `pauses` it waits for one while Android has the app in
+    /// the background, so the loop stops there.
+    [[nodiscard]] bool pollEvents(bool pauses);
     /// Whether the player touched the machine this frame through the window: a key, a finger or the
     /// mouse, but nothing posted here.
     [[nodiscard]] bool touched() const noexcept {
@@ -239,6 +240,10 @@ class ShellWindow {
     [[nodiscard]] std::optional<gpu2d::PixelSize> takeResize() noexcept;
     /// Whether the app came back to the foreground (Android's resume), once per return.
     [[nodiscard]] bool takeForeground() noexcept;
+    /// Whether Android has the app in the background, where it has no surface to draw on.
+    [[nodiscard]] bool inBackground() const noexcept {
+        return background_;
+    }
 
     /// A frame `present` submitted: when, and whether the window had a surface to draw it into.
     /// A hidden window draws into an offscreen target of its size, so a maintainer run does the
@@ -346,6 +351,7 @@ class ShellWindow {
     /// SDL hands app lifecycle events only to watchers, on whichever thread sends them.
     static bool watchLifecycle(void* self, SDL_Event* event);
     std::atomic<bool> foreground_{false};
+    std::atomic<bool> background_{false};
     /// Strokes to post; the front one's keys are down while `strokeDown_`. Its text stays here
     /// until the event naming it was taken.
     std::deque<Stroke> strokes_;

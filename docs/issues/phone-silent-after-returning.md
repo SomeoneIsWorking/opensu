@@ -17,4 +17,7 @@ paused as openSU was left, and `disconnect, state=STARTING` as it came back; no 
 Cause: `SDL_aaudio.c:ResumeOneDevice`. Android can take a paused stream's track away. `AAudioStream_requestStart` then
 fails without the error callback that makes SDL rebuild the stream, and SDL only noted the failure in the log.
 
-Fix: the failed start is handed to the device thread as that error, which rebuilds the stream (openSU's SDL fork).
+Fix: the failed start is handed to the device thread as that error, which rebuilds the stream (the SDL fork).
+
+It was first made only in the SDL openSU uses on the PC. The Android app takes its SDL from android-port, so the phone
+stayed silent until the fix went there too (SDL 40a92f0c5, the same day).

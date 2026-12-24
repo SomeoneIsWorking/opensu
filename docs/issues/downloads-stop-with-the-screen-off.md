@@ -15,3 +15,10 @@ Seen on the HONOR 600 on 2026-12-24: the phone's screen slept after 30 seconds a
 18 MB, the same size 15 seconds later. The game queued behind it could not start either. A download should go on with
 the screen off or another app in front. Asked for the same day: a lasting notification that carries the downloads and
 says how far they are.
+
+Cause: SDL stops the app's loop while another app is in front (`SDL_ANDROID_BLOCK_ON_PAUSE`), and the loop is what moves
+downloads along; Android also freezes an app that has no foreground service.
+
+Fix: the loop turns ten times a second in the background, without drawing, and while something downloads
+`src/app/download_hold.*` keeps a foreground service with one notification: what downloads, how far it is, and a tap that
+opens openSU. The Play build has no such service yet (`docs/caveats.md`). Not yet seen on a device.

@@ -2,7 +2,13 @@
 <!-- The APK from GitHub: openSU replaces itself with a newer release the player confirms. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Downloads go on in the background, under a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
+        <service android:name="io.github.someoneisworking.android.AndroidImportService"
+                 android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- The PackageInstaller session's status for openSU's own update. -->
         <receiver android:name=".SelfUpdateResult" android:exported="false" />
         <!-- A Windows game under Wine, in its own task as RetroActivity is. Wine's activity needs Android 12. -->

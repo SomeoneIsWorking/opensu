@@ -298,11 +298,6 @@ void DetailsController::launch(const std::string& id) {
 }
 
 void DetailsController::start(const library::Game& game) {
-    // An install under way is shown where it runs.
-    if (!game.installed && hooks_.installing(game)) {
-        hooks_.openDownloads(game.id);
-        return;
-    }
     hooks_.launch(game);
 }
 

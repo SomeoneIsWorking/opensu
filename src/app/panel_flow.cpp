@@ -156,12 +156,12 @@ void PanelFlow::offerWine(const library::Game& game) {
     std::vector<gpu2d::ui::Dialog::Choice> choices{
         gpu2d::ui::Dialog::Choice{
             "Get Wine",
-            [this] {
+            [this, game = game] {
                 if (const std::string refused = hooks_.wine.fetch(); !refused.empty()) {
                     hooks_.say("Couldn't download Wine. " + ui::sentence(refused), true);
                     return;
                 }
-                hooks_.showDownloads();
+                hooks_.awaitWine(game);
             },
             gpu2d::ui::ButtonKind::Primary},
         gpu2d::ui::Dialog::Choice{"Cancel", {}, gpu2d::ui::ButtonKind::Normal, true}};

@@ -82,6 +82,8 @@ display::ScaleSource scaleSource(const ShellWindow::Options& options) {
 }
 
 gpu2d::WindowOptions windowOptions(const ShellWindow::Options& options) {
+    // Read once as video starts: `pollEvents` decides whether the loop stops in the background.
+    SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
     return gpu2d::WindowOptions{.title = options.title,
                                 .width = options.width,
                                 .height = options.height,
@@ -142,8 +144,12 @@ ShellWindow::~ShellWindow() {
 }
 
 bool ShellWindow::watchLifecycle(void* self, SDL_Event* event) {
-    if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
-        static_cast<ShellWindow*>(self)->foreground_.store(true);
+    ShellWindow& window = *static_cast<ShellWindow*>(self);
+    if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
+        window.background_.store(true);
+    } else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
+        window.background_.store(false);
+        window.foreground_.store(true);
     }
     return true;
 }
@@ -311,7 +317,7 @@ void ShellWindow::lower() {
     SDL_MinimizeWindow(window_.window());
 }
 
-bool ShellWindow::pollEvents() {
+bool ShellWindow::pollEvents(bool pauses) {
     closeAsked_ = false;
     keys_.nextFrame();
     pointer_ = PointerFrame{};
@@ -322,7 +328,8 @@ bool ShellWindow::pollEvents() {
     screenKeyboardHidden_ = false;
     touched_ = false;
     SDL_Event event;
-    while (SDL_PollEvent(&event)) {
+    for (bool more = pauses && background_ ? SDL_WaitEvent(&event) : SDL_PollEvent(&event); more;
+         more = SDL_PollEvent(&event)) {
         touched_ = touched_ || isTouch(event);
         handle(event);
     }

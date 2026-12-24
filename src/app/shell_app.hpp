@@ -49,6 +49,8 @@
 #include "details_controller.hpp"
 #include "device/handheld.hpp"
 #include "devices_controller.hpp"
+#include "download_hold.hpp"
+#include "download_wait.hpp"
 #include "downloads_controller.hpp"
 #include "edge_touch.hpp"
 #include "embed_socket.hpp"
@@ -345,6 +347,8 @@ class ShellApp final {
     /// Opens the Downloads page in place of any other page.
     /// Opens Downloads, on game or download `key`'s row when it has one.
     void openDownloads(const std::string& key = {});
+    /// Starts what failed again: `game`'s install, or the Wine it lacks.
+    void downloadAgain(const library::Game& game);
     /// Installing on paired openSUs; null while LAN is off.
     [[nodiscard]] lan::RemoteInstalls* remoteInstalls();
     /// The devices paired over the LAN, as Devices lists them.
@@ -1423,9 +1427,6 @@ class ShellApp final {
             },
             [this](const library::Game& version) {
                 versions_.makeDefault(version);
-            },
-            [this](const std::string& id) {
-                openDownloads(id);
             },
             [this] {
                 appEntries_.read();
@@ -3247,9 +3248,9 @@ class ShellApp final {
                                        [this] {
                                            return wineRunners_.busy();
                                        }},
-            .showDownloads =
-                [this] {
-                    openDownloads();
+            .awaitWine =
+                [this](const library::Game& game) {
+                    downloadWait_.open(game);
                 },
             .say =
                 [this](const std::string& text, bool isError) {
@@ -3332,6 +3333,36 @@ class ShellApp final {
                                        [this](library::Source store, const std::string& id) {
                                            openGameOf(store, id);
                                        }}};
+    /// The card Play opens on a game that still downloads.
+    DownloadWait downloadWait_{
+        shell_.screens().navigator(), downloadsScreen_.board(), sounds_,
+        DownloadWait::Hooks{.find = [this](const std::string& id) -> std::optional<library::Game> {
+                                const library::Game* game = ownGame(id);
+                                return game != nullptr ? std::optional{*game} : std::nullopt;
+                            },
+                            .lacksWine =
+                                [this](const library::Game& game) {
+                                    return wineSettings_.lacksRunner(game);
+                                },
+                            .play =
+                                [this](const library::Game& game) {
+                                    static_cast<void>(launch(game, {}));
+                                },
+                            .again =
+                                [this](const library::Game& game) {
+                                    downloadAgain(game);
+                                },
+                            .cancel =
+                                [this](const library::Game& game) {
+                                    if (!game.installed) {
+                                        downloadsScreen_.cancelInstall(game.source, game.sourceId);
+                                    }
+                                    if (wineSettings_.lacksRunner(game)) {
+                                        wineRunners_.cancel();
+                                    }
+                                }}};
+    /// Keeps the downloads going while Android has openSU in the background.
+    DownloadHold downloadHold_;
     /// The installs paired openSUs ask of this one.
     PeerInstalls peerInstalls_{panels_.installs(), downloadsScreen_,
                                PeerInstalls::Hooks{.desk =

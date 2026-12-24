@@ -292,9 +292,6 @@ struct Rig {
                                  return copy.id == version.id;
                              });
                          },
-                         [this](const std::string& id) {
-                             calls.push_back("downloads " + id);
-                         },
                          [] {
                          },
                          [this](const library::Game&) {
@@ -506,8 +503,8 @@ void installShowsItsInstall(const fs::path& dir) {
     expect(rig.controller.details()->launch.label == "Installing · 42%",
            "Install says the game is installing, and how far");
     rig.press({Action::Accept});
-    expect(rig.calls == std::vector<std::string>{"downloads epic:h"},
-           "pressing it opens Downloads on the install rather than asking to install again");
+    expect(rig.calls == std::vector<std::string>{"launch epic:h"},
+           "pressing it starts the game, which says how far its download is");
     rig.installingId.clear();
     rig.changed();
     expect(rig.controller.details()->launch.label == "Install", "Install again once it is not");

@@ -131,9 +131,6 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game, const std::string& deviceId)> installOn;
         /// Makes `version` its game's default and shows the library again.
         std::function<void(const library::Game& version)> makeDefault;
-        /// Opens the Downloads page, where an install or update under way shows, on game `id`'s
-        /// row when it has one.
-        std::function<void(const std::string& id)> openDownloads;
         /// Reads the entries in Applications again, as the page opens.
         std::function<void()> readAppEntries;
         /// How `game`'s entry in Applications starts it, in words, empty without one; nothing for

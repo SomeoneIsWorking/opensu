@@ -24,6 +24,7 @@ std::optional<std::uint64_t> ProgressScreen::revision() const {
     }
     out.add(now.fraction);
     out.add(std::string_view{now.cover.string()});
+    out.add(now.barWithChoices);
     out.add(now.choices.size());
     for (const ProgressChoice& choice : now.choices) {
         out.add(std::string_view{choice.id});
@@ -44,9 +45,10 @@ std::unique_ptr<tk::Widget> ProgressScreen::build(const tk::Theme& theme) {
     }
     card.add<tk::Label>(now.title, tk::TextRole::Title, true);
     card.add<tk::Label>(now.line, tk::TextRole::Body, true).colour(theme.colours.inkMuted);
-    if (now.choices.empty()) {
+    if (now.choices.empty() || now.barWithChoices) {
         card.add<tk::Progress>(now.fraction);
-    } else {
+    }
+    if (!now.choices.empty()) {
         tk::ButtonRow& buttons = card.add<tk::ButtonRow>();
         buttons.space(spacing.gap * 2.0f);
         for (const ProgressChoice& choice : now.choices) {

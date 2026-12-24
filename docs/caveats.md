@@ -21,3 +21,9 @@ session restarts its device service for a game whose pad environment differs.
 2026-12-23: the channel asks for a token on desktops only (issue 435). On Android its file would sit in openSU's
 private storage, which the tools that test the release build over adb cannot read. Lifted by keeping the token where
 adb's shell can read it and other apps cannot, or by switching the channel off in builds from the store.
+
+## openSU from Google Play stops downloading in the background
+
+2026-12-24: the service that keeps a download going with the screen off (issue 535) is in the directly installed app
+only. Google Play asks for a declaration of that service, with a video, before it takes a build that has one. Lifted by
+filling that in and moving the service to both builds.

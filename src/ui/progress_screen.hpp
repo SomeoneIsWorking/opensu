@@ -1,7 +1,7 @@
 // progress_screen — a card over the dimmed screen saying what is under way: its title, a line on
 // how it goes and a bar, filled when the work has a measure and sweeping when it has none, or in
-// the bar's place the choices the work waits on. Back does the one thing the card offers (cancel,
-// hide) or nothing while the work cannot be left.
+// the bar's place, or under it, the choices the player has. Back does the one thing the card offers
+// (cancel, hide) or nothing while the work cannot be left.
 #pragma once
 
 #include <filesystem>
@@ -17,7 +17,7 @@
 
 namespace opensu::ui {
 
-/// A button the work waits on.
+/// A button of the card.
 struct ProgressChoice {
     std::string id;
     std::string label;
@@ -36,6 +36,8 @@ struct ProgressCard {
     std::filesystem::path cover;
     /// Shown in place of the bar; empty for the bar.
     std::vector<ProgressChoice> choices;
+    /// Keeps the bar above the choices.
+    bool barWithChoices{false};
 };
 
 class ProgressScreen final : public gpu2d::ui::Screen {

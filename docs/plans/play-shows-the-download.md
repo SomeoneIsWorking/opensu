@@ -19,3 +19,8 @@ should open a dialog with that download's progress, instead of a line at the bot
   is open, its button becomes "Play".
 - A failed download says why there, with "Try again".
 - Every way of starting a game opens it: the game's page, Home, the search and the control channel.
+
+## Progress
+
+- Built 2026-12-24: `src/app/download_wait.*` owns the dialog for every way of starting a game; `tests/app/download_wait_test.cpp`
+  goes from Wine to the game to Play, and through a failure, on the PC. Not yet seen on a device.

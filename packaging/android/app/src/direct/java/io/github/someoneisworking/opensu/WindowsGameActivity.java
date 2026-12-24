@@ -32,7 +32,7 @@ public final class WindowsGameActivity extends WineActivity {
     private static final int DESKTOP_HEIGHT = 1080;
     private static final int WS_VISIBLE = 0x10000000;
     private static final int WS_CHILD = 0x40000000;
-    // Taller than the desktop's taskbar.
+    // Smaller ones are helpers that games keep off the screen.
     private static final int WINDOW_SIDE = 64;
     // Less than the shell waits for (Launches.WINDOWS_END_MILLIS).
     private static final long END_SECONDS = 18;
@@ -79,6 +79,8 @@ public final class WindowsGameActivity extends WineActivity {
     @Override
     protected String[] start_command(String loader, String desktop) {
         joinOverrides();
+        // Wine puts a taskbar on the desktop it calls "shell".
+        desktop = desktop.replaceFirst("^shell,", "openSU,");
         List<String> words = new ArrayList<>(Arrays.asList(command));
         words.addAll(Arrays.asList("--desktop", desktop));
         return words.toArray(new String[0]);

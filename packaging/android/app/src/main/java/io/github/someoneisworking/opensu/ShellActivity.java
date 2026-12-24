@@ -33,6 +33,7 @@ public final class ShellActivity extends LandscapeActivity {
     /** The LAN announcement and browsing while LAN is on, else null. */
     private LanDiscovery lan;
     private WifiHold wifiHold;
+    private DownloadHold downloadHold;
     /** The manifest's android.hardware.vulkan.version. */
     private static final int VULKAN_VERSION = 0x400003;
     private static final int PICK_FOLDER = 0x5af;
@@ -68,6 +69,7 @@ public final class ShellActivity extends LandscapeActivity {
         launches = new Launches(this);
         volume = new MusicVolume(this);
         documents = new DocumentTree(this);
+        downloadHold = new DownloadHold(this);
         super.onCreate(savedInstanceState);
         if (!drawsHere()) {
             // Before onResume, so SDL has not started native main.
@@ -332,6 +334,11 @@ public final class ShellActivity extends LandscapeActivity {
             wifiHold = new WifiHold(this);
         }
         wifiHold.set(held);
+    }
+
+    /** Called from native code: the downloads under way, null once none is, `permille` -1 while unknown. */
+    public void holdDownloads(String text, int permille) {
+        runOnUiThread(() -> downloadHold.show(text, permille));
     }
 
     public synchronized void lanStop() {

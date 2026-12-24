@@ -1510,6 +1510,10 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
                                           gameSettings_.layers(), library::layerKeysOf(game)));
         request.environment.insert(request.environment.end(), sound.begin(), sound.end());
     }
+    if (downloadWait_.waitsFor(game)) {
+        downloadWait_.open(game);
+        return false;
+    }
     if (!game.installed) {
         panels_.offerInstall(game);
         return false;
@@ -1662,14 +1666,6 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                            const std::filesystem::path& saves) {
     library::Game started = game;
     const library::wine::Prepared wine = wineSettings_.prepare(started);
-    if (const std::optional<WineRunners::Progress> downloading = wineRunners_.runnerDownload();
-        wine.noRunner && downloading) {
-        shell_.setToast(game.title + " needs " + downloading->name +
-                            ", which is still downloading. It can start once that's done.",
-                        false);
-        openDownloads();
-        return false;
-    }
     if (wine.noRunner) {
         panels_.offerWine(game);
         return false;
@@ -2165,6 +2161,14 @@ void ShellApp::openDownloads(const std::string& key) {
         closePages();
     }
     downloadsScreen_.open(key);
+}
+
+void ShellApp::downloadAgain(const library::Game& game) {
+    const std::string refused =
+        game.installed ? wineRunners_.checkNow() : panels_.installs().start(game);
+    if (!refused.empty()) {
+        shell_.setToast("Couldn't download it. " + ui::sentence(refused), true);
+    }
 }
 
 lan::RemoteInstalls* ShellApp::remoteInstalls() {
@@ -3398,7 +3402,7 @@ int ShellApp::run() {
     // Steam comes up in the background, in its mode, while the shell is already usable.
     integrationSwitch_.begin();
 
-    while (stillOpen(window_->pollEvents())) {
+    while (stillOpen(window_->pollEvents(!downloadHold_.held()))) {
         frameTiming_.start(std::chrono::steady_clock::now());
         const std::string_view stretch = rest_.resting()            ? "at rest"
                                          : !shell_.inGame()         ? "out of game"
@@ -3476,7 +3480,8 @@ int ShellApp::run() {
                                            std::chrono::steady_clock::now());
         }
         const bool resting = rest_.follow(away, busy, inputs, std::chrono::steady_clock::now());
-        sounds_.rest(resting);
+        // In the background nothing is heard, and Android may take the device's stream away.
+        sounds_.rest(resting || window_->inBackground());
         if (GameOverlay* overlay = gameScreen_.overlay()) {
             overlay->service();
         }
@@ -3551,6 +3556,8 @@ int ShellApp::run() {
         wineRunners_.service(std::chrono::steady_clock::now());
         prefixUpdates_.service();
         downloadsScreen_.service();
+        downloadWait_.service();
+        downloadHold_.follow(downloadsScreen_.board().rows(), std::chrono::steady_clock::now());
         showInstallsOnTiles();
         peerInstalls_.service();
         nowPlaying_.service();
@@ -3582,7 +3589,8 @@ int ShellApp::run() {
         syncChrome();
         sounds_.playAsked();
         menuMusic_.service(interfaceThemeSettings_.current(),
-                           MenuMusic::wanted(preferences_.values(), shell_.inGame()));
+                           !window_->inBackground() &&
+                               MenuMusic::wanted(preferences_.values(), shell_.inGame()));
         shell_.tick(std::chrono::steady_clock::now());
         publishSnapshot();
         // An unmapped window draws nothing, and its artwork still streams in.
@@ -3594,7 +3602,7 @@ int ShellApp::run() {
         const bool shellChanged = rest_.changed(print);
         // Gamescope shows nothing while the screen is off, and a window waiting for it would not
         // hear the touch that wakes it.
-        const bool draws = !screenOff_.off() &&
+        const bool draws = !screenOff_.off() && !window_->inBackground() &&
                            (rest_.draws(std::chrono::duration_cast<std::chrono::minutes>(
                                             std::chrono::system_clock::now().time_since_epoch())
                                             .count(),
