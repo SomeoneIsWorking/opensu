@@ -58,15 +58,24 @@ def reserved(queue: str | None):
     if queue is None:
         yield
         return
-    wait = f"timeout {START_MINUTES * 60} cat >/dev/null"
-    hold = f"touch {RESERVED}.held; {wait}; rm -f {RESERVED}.held"
-    ssh(queue, f"rm -f {RESERVED}.held")
+    held, wanted = f"{RESERVED}.held", f"{RESERVED}.wanted"
+    ssh(queue, f"rm -f {held}; touch {wanted}")
+    hold = (
+        f"[ -e {wanted} ] && touch {held}; "
+        f"for i in $(seq {START_MINUTES * 60}); do [ -e {wanted} ] || break; sleep 1; done; "
+        f"rm -f {held}"
+    )
     turn = "python3 agents/turn.py --alone --jobs 4 --memory 4000 opensu bash -c "
-    # Held until this connection's stdin closes, so it ends with this program too.
-    holder = subprocess.Popen(["ssh", queue, turn + shlex.quote(hold)], stdin=subprocess.PIPE)
+    # The reservation ends with this connection's stdin, so with this program too, be it held or
+    # still waiting for its turn.
+    watch = (
+        f"{turn}{shlex.quote(hold)} </dev/null & turn=$!; "
+        f"(cat >/dev/null; rm -f {wanted}; [ -e {held} ] || kill $turn) <&3 & wait $turn"
+    )
+    holder = subprocess.Popen(["ssh", queue, "exec 3<&0; " + watch], stdin=subprocess.PIPE)
     try:
         while True:
-            if ssh(queue, f"ls {RESERVED}.held 2>/dev/null || true").strip():
+            if ssh(queue, f"ls {held} 2>/dev/null || true").strip():
                 break
             if holder.poll() is not None:
                 raise Refused("the device's queue gave no turn")

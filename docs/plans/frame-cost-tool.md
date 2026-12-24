@@ -88,6 +88,8 @@ told apart from chance". It never gives one frame rate as proof.
 - 2026-12-24: Android, from its documentation only: a layer loads there when it is enabled by name in a debuggable app or
   one that allows injected layers; there are no implicit layers. This layer would need an Android build with other exports
   and another way to its settings (re-harness `docs/frame-cost.md`, Android).
+- 2026-12-24: a reservation of the device ends with the program that asked for it, also while it still waits for its
+  turn; one had been left in the Ally's queue.
 - Open: pictures of A and B from one moment.
 
 2026-12-24: `--b` takes a folder laid out as the game's data folder, and files the game does not have are added and taken
