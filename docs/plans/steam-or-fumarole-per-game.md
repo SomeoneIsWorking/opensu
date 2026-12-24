@@ -23,3 +23,8 @@ never used.
 2026-12-23: built. `Game::steamAndFumarole` marks such a game, `steam::CopyPicks` holds the picks, and
 `steam::Provider::list` plays the picked copy, so everything that asks `Game::fromFumarole` follows. Not shown on the
 Ally yet, and copying the saves across is not offered there.
+
+2026-12-24, on the Ally: Hello Neighbor, picked fumarole, starts through openSU with fumarole's copy. Its main menu has
+Continue, Load lists the three autosaves of Dec 22, and Modding › The Neighbor offers `BP_ToyBoxNeighbor`. Nothing was
+loaded, so the saves are as the player left them. Left: copying the saves across, offered where the other copy is
+picked.

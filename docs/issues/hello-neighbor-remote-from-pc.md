@@ -6,7 +6,7 @@ symptom: the game with its Toy Box mod should be playable on the Ally by remote 
 state_items: []
 tags: [remote-play, hello-neighbor, saves]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 Asked by the user on 2026-12-23 (through the Fedora coordinator): the PC runs the game with the mod, the Ally shows
@@ -31,5 +31,7 @@ Wanted:
   files, and the saves from Steam's prefix are in fumarole's (both backed up in the save folder on the Ally,
   `before-fumarole`).
 
-Left: the Workshop item in fumarole's copy, Play using that copy, the mapping by default, and the game started once
-there to its main menu with the mod and the progress.
+## 2026-12-24
+
+fumarole's copy on the Ally starts to its main menu with the Workshop mod and the progress (plan 498). Left: the
+player playing it there with the Ally's own buttons, a left click at the vending machine among them (L4).
