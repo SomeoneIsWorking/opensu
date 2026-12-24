@@ -1,10 +1,12 @@
 // fumarole_install_job — one Steam install through fumarole, for a game it lists as owned: runs
 // `fumarole install <appid> --os <os> --json` and shows the progress it prints. The build is this
 // OS's own where fumarole installs it (macOS) unless the player picked Windows, else the Windows
-// one, run under Wine (`fumaroleInstallOs`).
+// one, run under Wine (`fumaroleInstallOs`). A paired openSU that has the game gives what it can of
+// it (`NearbyCopy`).
 #pragma once
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -12,13 +14,15 @@
 
 #include "cli_install_job.hpp"
 #include "library/game.hpp"
+#include "nearby_copy.hpp"
 
 namespace opensu::app {
 
 class FumaroleInstallJob final : public CliInstallJob {
   public:
-    /// `program` is fumarole's executable.
-    explicit FumaroleInstallJob(std::string program);
+    /// `program` is fumarole's executable; `nearby` looks for the game on a paired openSU, on the
+    /// job's thread.
+    explicit FumaroleInstallJob(std::string program, NearbyCopy::Finder nearby = {});
     ~FumaroleInstallJob();
 
     /// The game's own folder for the next run (`--path`), where any chunk already on disk is kept;
@@ -55,10 +59,17 @@ class FumaroleInstallJob final : public CliInstallJob {
     [[nodiscard]] std::string os() const;
     std::vector<std::string> arguments(const std::stop_token& stop,
                                        const std::string& appId) override;
+    std::vector<std::string> environment(const std::stop_token& stop,
+                                         const std::string& appId) override;
+    [[nodiscard]] std::string from() const override;
+    std::optional<std::string> ended(const std::string& appId, bool installed) override;
     std::optional<library::InstallProgress> progressIn(std::string_view line) override;
     std::optional<std::string> failureIn(std::string_view line) const override;
     void discard(const std::string& appId) override;
 
+    NearbyCopy::Finder findNearby_;
+    /// The running install's; the job's thread only.
+    std::unique_ptr<NearbyCopy> nearby_;
     std::optional<std::filesystem::path> folder_;
     std::optional<std::filesystem::path> into_;
     library::Game::Builds builds_;

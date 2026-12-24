@@ -39,6 +39,8 @@ class PanelFlow {
         Installs::Playing playing;
         /// Whether a copy of this game is on its way from a paired openSU.
         Installs::Copying copying;
+        /// Looks for a Steam game on a paired openSU, whose files its install here takes.
+        NearbyCopy::Finder nearby;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
         /// Whether a game is running, over which the licence question waits.

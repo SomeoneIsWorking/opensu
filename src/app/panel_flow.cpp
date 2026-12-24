@@ -43,7 +43,8 @@ PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
                hooks.installFolder,
                hooks.windowsBuild,
                hooks.playing,
-               hooks.copying},
+               hooks.copying,
+               hooks.nearby},
       hooks_{std::move(hooks)} {
 }
 

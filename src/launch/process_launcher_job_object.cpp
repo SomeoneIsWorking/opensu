@@ -3,10 +3,8 @@
 #include <algorithm>
 #include <bit>
 #include <chrono>
-#include <cwctype>
 #include <thread>
 
-#include "child_environment.hpp"
 #include "command.hpp"
 #include "lucent/log.h"
 #include "win32.hpp"
@@ -17,8 +15,6 @@ namespace {
 using Clock = std::chrono::steady_clock;
 using win32::Handle;
 using win32::lastError;
-using win32::narrow;
-using win32::wide;
 
 /// How long the group's windows have to close before what is left is terminated, as the
 /// systemd scope's TimeoutStopSec.
@@ -26,49 +22,6 @@ constexpr auto closeWait = std::chrono::seconds{5};
 constexpr auto step = std::chrono::milliseconds{20};
 /// The exit code a terminated group's processes get.
 constexpr UINT terminatedCode = 1;
-
-/// The variable's name in a "NAME=value" entry, upper-cased: Windows compares names ignoring case.
-std::wstring nameOf(const std::wstring& entry) {
-    // A name may start with '=' ("=C:=C:\\"), so the separator is searched after the first char.
-    const std::size_t equals = entry.find(L'=', 1);
-    std::wstring name = entry.substr(0, equals);
-    std::ranges::transform(name, name.begin(), [](wchar_t c) {
-        return static_cast<wchar_t>(std::towupper(c));
-    });
-    return name;
-}
-
-/// openSU's environment, less what is meant for it alone, with each of `added` set over it, as
-/// CreateProcessW's sorted block.
-std::wstring environmentBlock(const std::vector<std::string>& added) {
-    std::vector<std::wstring> entries;
-    if (wchar_t* own = GetEnvironmentStringsW(); own != nullptr) {
-        for (const wchar_t* at = own; *at != L'\0'; at += std::wcslen(at) + 1) {
-            if (std::wstring entry{at}; !forOpenSuAlone(narrow(nameOf(entry)))) {
-                entries.push_back(std::move(entry));
-            }
-        }
-        FreeEnvironmentStringsW(own);
-    }
-    for (const std::string& entry : added) {
-        std::wstring set = wide(entry);
-        const std::wstring name = nameOf(set);
-        std::erase_if(entries, [&name](const std::wstring& kept) {
-            return nameOf(kept) == name;
-        });
-        entries.push_back(std::move(set));
-    }
-    std::ranges::sort(entries, [](const std::wstring& a, const std::wstring& b) {
-        return nameOf(a) < nameOf(b);
-    });
-    std::wstring block;
-    for (const std::wstring& entry : entries) {
-        block += entry;
-        block.push_back(L'\0');
-    }
-    block.push_back(L'\0');
-    return block;
-}
 
 /// The processes in `job`.
 std::vector<DWORD> processesIn(HANDLE job) {
@@ -188,7 +141,7 @@ bool ProcessLauncher::start(const std::string& group, const std::string& program
     }
 
     std::wstring line = win32::commandLine(program, args);
-    std::wstring block = environmentBlock(environment);
+    std::wstring block = win32::environmentBlock(environment);
     const std::wstring directory = workingDirectory.wstring();
     PROCESS_INFORMATION info{};
     if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, inherit,

@@ -27,6 +27,14 @@ class CliInstallJob : public InstallJob {
     virtual std::vector<std::string> arguments(const std::stop_token& stop,
                                                const std::string& appId) = 0;
 
+    /// What the downloader's environment gets, each a "NAME=value". Runs on the job's thread after
+    /// `arguments`; what it names must last until `ended`.
+    virtual std::vector<std::string> environment(const std::stop_token& stop,
+                                                 const std::string& appId);
+
+    /// The device the download comes from now; empty when that is the store.
+    [[nodiscard]] virtual std::string from() const;
+
     /// How far the install is, from one line of the downloader's output.
     virtual std::optional<library::InstallProgress> progressIn(std::string_view line) = 0;
 

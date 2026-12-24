@@ -1,5 +1,6 @@
 // win32 — what the launch module's Windows backends share: a kernel handle closed with its owner,
-// UTF-8 and UTF-16 text, and a command line CreateProcessW splits back into its arguments.
+// UTF-8 and UTF-16 text, a command line CreateProcessW splits back into its arguments, and the
+// environment block it takes.
 #pragma once
 
 #include <string>
@@ -90,5 +91,9 @@ class Handle {
 /// `program` and `args` as one command line that CommandLineToArgvW splits back unchanged.
 [[nodiscard]] std::wstring commandLine(const std::string& program,
                                        const std::vector<std::string>& args);
+
+/// openSU's environment, less what is meant for it alone, with each of `added` set over it, as
+/// CreateProcessW's sorted block.
+[[nodiscard]] std::wstring environmentBlock(const std::vector<std::string>& added);
 
 } // namespace opensu::launch::win32

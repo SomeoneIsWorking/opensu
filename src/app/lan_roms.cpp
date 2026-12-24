@@ -356,7 +356,6 @@ bool LanRoms::adoptCopies() {
         game.sourceId = install.storeId;
         game.id = install.store + ":" + install.storeId;
         game.title = install.title;
-        game.fromFumarole = game.source == library::Source::Steam;
         const std::optional<std::string> refused =
             hooks_.adopt(game, copy->second.folder, install.platform);
         if (!refused) {

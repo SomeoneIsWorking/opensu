@@ -94,6 +94,11 @@ int main() try {
                lines == std::vector<std::string>({"got:"}),
            "a streamed child's stdin is closed");
     lines.clear();
+    expect(runStreaming("/bin/sh", {"-c", "echo $OPENSU_TEST_GIVEN"}, collect, never, {},
+                        {"OPENSU_TEST_GIVEN=here"}) == 0 &&
+               lines == std::vector<std::string>({"here"}),
+           "a streamed child has the environment it was given");
+    lines.clear();
     const std::string fed(std::size_t{256} * 1024, 'x');
     expect(runStreaming("/bin/sh", {"-c", "echo first; wc -c"}, collect, never, fed + "\n") == 0 &&
                lines.size() == 2 && lines.front() == "first" &&

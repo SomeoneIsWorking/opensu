@@ -28,7 +28,8 @@ SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId
 
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
-                   WindowsBuild windowsBuild, Playing playing, Copying copying)
+                   WindowsBuild windowsBuild, Playing playing, Copying copying,
+                   NearbyCopy::Finder nearby)
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
@@ -38,8 +39,8 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
                                                                 return lookAt(steam, appId);
                                                             }},
                                   steam.downloadControl()},
-      epic_{legendary}, gog_{gog}, fumarole_{fumarole}, hasFumarole_{!fumarole.empty()},
-      uninstall_{steam, legendary, fumarole, gog.dataDir},
+      epic_{legendary}, gog_{gog}, fumarole_{fumarole, std::move(nearby)},
+      hasFumarole_{!fumarole.empty()}, uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)},
       copying_{std::move(copying)} {
@@ -114,12 +115,6 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
         return std::nullopt;
     }
     switch (game.source) {
-    case library::Source::Steam:
-        epic_.setImport(std::nullopt);
-        fumarole_.setFolder(folder);
-        fumarole_.setBuilds({}, false);
-        return begin(fumarole_, game, Work::Install) ? std::optional<std::string>{std::string{}}
-                                                     : std::nullopt;
     case library::Source::Epic:
         fumarole_.setFolder(std::nullopt);
         epic_.setUpdate(false);
@@ -141,6 +136,7 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
     }
     case library::Source::Own:
         return std::string{};
+    case library::Source::Steam:
     case library::Source::Rom:
     case library::Source::Remote:
         break;

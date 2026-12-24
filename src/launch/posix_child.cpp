@@ -205,7 +205,8 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
                                  const std::stop_token& stop, CaptureErrors errors,
                                  std::string_view input,
                                  const std::function<void(std::string_view)>& onErrorLine,
-                                 const std::filesystem::path& dir) {
+                                 const std::filesystem::path& dir,
+                                 const std::vector<std::string>& added) {
 #if defined(__ANDROID__) && __ANDROID_API__ < 34
     // Bionic has posix_spawn_file_actions_addchdir_np from API 34 on.
     if (!dir.empty()) {
@@ -231,7 +232,7 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
     Descriptor inWriter{inEnds[1]};
 
     Argv argv{program, args};
-    ChildEnvironment environment;
+    ChildEnvironment environment{added};
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);
     if (input.empty()) {

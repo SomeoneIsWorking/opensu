@@ -37,9 +37,6 @@ bool CopyPlaces::takes(std::string_view store) const {
 #ifdef __ANDROID__
     return false;
 #else
-    if (store == library::key(Source::Steam)) {
-        return !places_.fumaroleApps.empty();
-    }
     return store == library::key(Source::Gog) || store == library::key(Source::Epic) ||
            store == library::key(Source::Own);
 #endif
@@ -54,9 +51,6 @@ std::optional<fs::path> CopyPlaces::folderFor(const lan::wire::InstallCopy& inst
     if (!runsHere(install.platform)) {
         why = "it is a build for " + install.platform;
         return std::nullopt;
-    }
-    if (install.store == library::key(Source::Steam)) {
-        return places_.fumaroleApps / install.folder;
     }
     if (install.store == library::key(Source::Gog)) {
         return library::gog::Paths::under(places_.dataDir)

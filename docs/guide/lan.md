@@ -92,14 +92,19 @@ soon as it arrives. Each file is checked against the other openSU's copy before 
 
 One game can be copied from its own page too: **Copy to this device** on a paired openSU's game.
 A ROM comes over with the BIOS files its emulator needs and lacks here. An installed game comes
-over as its whole folder and is taken over by the store here: a Steam game by fumarole (which then
-fetches only what differs), a GOG game by openSU's own GOG installs, an Epic game by legendary's
-import, a game from a games folder into your first games folder. A Windows build comes to any
+over as its whole folder and is taken over by the store here: a GOG game by openSU's own GOG
+installs, an Epic game by legendary's import, a game from a games folder into your first games
+folder. A Windows build comes to any
 desktop; a Linux or Mac build only to the same OS. The row shows the progress and goes once the
 game is here. The copy is also on the Downloads page, with its progress and **Cancel**, which
 removes what it copied so far; pressing Copy to this device again while it runs opens Downloads, and so
-does pressing it while a store here installs the game; Install is refused while a copy runs. A
-Steam or Epic game finishes on the Downloads page.
+does pressing it while a store here installs the game; Install is refused while a copy runs. An
+Epic game finishes on the Downloads page.
+
+A Steam game has no copy of its own: press **Install**. An install or update through fumarole takes
+the game's files from a paired openSU that has the same build installed, is on the network and lets
+this one copy from it, and only the rest from Steam. The download then says **from <name>**. Every
+piece is checked against Steam's list, so an older or modded copy there does no harm.
 
 - If the connection drops or the other openSU closes, the game waits and goes on from where it
   stopped once it is back. **Stop importing** drops what has not arrived.

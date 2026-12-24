@@ -1,8 +1,8 @@
 // copy_places — where a paired openSU's install goes when Copy to this device copies it here,
-// and whether this openSU can take it over: a Steam game into fumarole's apps folder
-// (fumarole here), a GOG game under gogdl's folder for it, an Epic game in legendary's install
-// folder, a games-folder game in the first games folder; each under the host's folder name. A build
-// for another OS is refused, a Windows build only where Wine runs.
+// and whether this openSU can take it over: a GOG game under gogdl's folder for it, an Epic game in
+// legendary's install folder, a games-folder game in the first games folder; each under the host's
+// folder name. A Steam game is installed instead, from the host's files (`NearbyCopy`). A build for
+// another OS is refused, a Windows build only where Wine runs.
 #pragma once
 
 #include <filesystem>
@@ -20,8 +20,6 @@ namespace opensu::app {
 class CopyPlaces {
   public:
     struct Places {
-        /// fumarole's apps folder; empty when fumarole is not here.
-        std::filesystem::path fumaroleApps;
         /// openSU's data directory, under which gogdl's games are.
         std::filesystem::path dataDir;
         /// legendary's install folder when the player set none.

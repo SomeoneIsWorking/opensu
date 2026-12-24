@@ -1982,13 +1982,6 @@ class ShellApp final {
                              sounds_};
     /// Where a paired openSU's install copied here goes, and whether it can be taken over.
     CopyPlaces copyPlaces_{CopyPlaces::Places{
-        .fumaroleApps =
-            [this] {
-                const library::fumarole::Installs fumarole =
-                    library::fumarole::Installs::find(environment_);
-                return fumarole.program.empty() ? std::filesystem::path{}
-                                                : fumarole.dataDir / "apps";
-            }(),
         .dataDir = environment_.dataDir,
         .epicDefault =
             library::epic::legendaryInstallDir(environment_.legendaryConfigDir, environment_.home),
@@ -3241,6 +3234,7 @@ class ShellApp final {
                         return lanRoms_.copying(copy.id);
                     });
                 },
+            .nearby = NearbyCopy::through(lan_.door()),
             .say =
                 [this](const std::string& text, bool isError) {
                     shell_.setToast(text, isError);

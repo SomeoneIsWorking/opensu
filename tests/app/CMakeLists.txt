@@ -20,6 +20,12 @@ opensu_warnings(install_job_test)
 add_test(NAME install_job COMMAND install_job_test)
 set_tests_properties(install_job PROPERTIES TIMEOUT 120)
 
+add_executable(nearby_copy_test nearby_copy_test.cpp)
+target_link_libraries(nearby_copy_test PRIVATE opensu::app)
+opensu_warnings(nearby_copy_test)
+target_compile_definitions(nearby_copy_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME nearby_copy COMMAND nearby_copy_test)
+
 add_executable(uninstall_job_test uninstall_job_test.cpp)
 target_link_libraries(uninstall_job_test PRIVATE opensu::app)
 opensu_warnings(uninstall_job_test)

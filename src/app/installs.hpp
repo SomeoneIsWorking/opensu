@@ -40,10 +40,11 @@ class Installs {
 
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
     /// each into the folder `folders` names for its store, the build `windowsBuild` picks.
-    /// `playing` says which game runs, and `copying` which one is being copied here.
+    /// `playing` says which game runs, and `copying` which one is being copied here; `nearby`
+    /// finds a Steam game on a paired openSU.
     Installs(steam::Client& steam, const std::string& legendary, const GogInstallJob::Options& gog,
              const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
-             Playing playing, Copying copying);
+             Playing playing, Copying copying, NearbyCopy::Finder nearby = {});
 
     /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
     /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
@@ -68,10 +69,9 @@ class Installs {
     [[nodiscard]] std::string start(const library::Game& game);
 
     /// Starts taking over a copy of `game` that another openSU's files filled `folder` with,
-    /// built for `platform` ("windows", "linux", "mac"): a Steam game with `fumarole install
-    /// --path`, which keeps every chunk on disk and fetches the rest; an Epic game with `legendary
-    /// import`; a GOG game by recording the install; a games-folder game needs nothing. Empty when
-    /// it started or was taken, else why not; nothing while another job runs or waits.
+    /// built for `platform` ("windows", "linux", "mac"): an Epic game with `legendary import`; a
+    /// GOG game by recording the install; a games-folder game needs nothing. Empty when it started
+    /// or was taken, else why not; nothing while another job runs or waits.
     [[nodiscard]] std::optional<std::string> adopt(const library::Game& game,
                                                    const std::filesystem::path& folder,
                                                    std::string_view platform);

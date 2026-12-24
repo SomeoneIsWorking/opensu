@@ -18,6 +18,14 @@ std::optional<std::string> CliInstallJob::ended(const std::string&, bool) {
     return std::nullopt;
 }
 
+std::vector<std::string> CliInstallJob::environment(const std::stop_token&, const std::string&) {
+    return {};
+}
+
+std::string CliInstallJob::from() const {
+    return {};
+}
+
 void CliInstallJob::runTool(const std::vector<std::string>& arguments) const {
     const std::optional<launch::Captured> ran =
         launch::runCaptured(program_, arguments, launch::CaptureErrors::Merged);
@@ -44,8 +52,10 @@ void CliInstallJob::removeDownloaded(const std::filesystem::path& folder) const 
 void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
     post(Report{.line = "Starting the download"});
     std::vector<std::string> args;
+    std::vector<std::string> added;
     try {
         args = arguments(stop, appId);
+        added = environment(stop, appId);
     } catch (const library::RequestStopped&) {
         return;
     } catch (const std::runtime_error& error) {
@@ -57,16 +67,20 @@ void CliInstallJob::run(const std::stop_token& stop, const std::string& appId) {
         program_, args,
         [this, &failure](std::string_view line) {
             if (const std::optional<library::InstallProgress> progress = progressIn(line)) {
-                post(Report{.line = launch::describe(launch::LaunchProgress{
-                                .stage = launch::LaunchProgress::Stage::Installing,
-                                .fraction = progress->fraction}),
+                std::string text = launch::describe(
+                    launch::LaunchProgress{.stage = launch::LaunchProgress::Stage::Installing,
+                                           .fraction = progress->fraction});
+                if (const std::string device = from(); !device.empty()) {
+                    text += " · from " + device;
+                }
+                post(Report{.line = std::move(text),
                             .fraction = progress->fraction,
                             .transfer = progress->transfer});
             } else if (std::optional<std::string> reason = failureIn(line); reason && !failure) {
                 failure = std::move(reason);
             }
         },
-        stop);
+        stop, {}, added);
     const bool installed = status && *status == 0;
     std::optional<std::string> recordFailure;
     try {

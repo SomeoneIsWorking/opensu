@@ -30,13 +30,13 @@ resolveExecutable(const std::string& program, const std::vector<std::filesystem:
 
 /// Runs `program` with stdout and stderr merged, handing each complete line to `onLine` as it
 /// arrives, until the child exits. Its stdin reads `input` and then ends; with none it is closed.
+/// Each "NAME=value" of `environment` is set over openSU's own.
 /// When `stop` is requested the child and its processes are ended. Returns the exit status (128
 /// plus the signal when it was killed by one), or nothing when it could not be run or was stopped.
-[[nodiscard]] std::optional<int> runStreaming(const std::string& program,
-                                              const std::vector<std::string>& args,
-                                              const std::function<void(std::string_view)>& onLine,
-                                              const std::stop_token& stop,
-                                              std::string_view input = {});
+[[nodiscard]] std::optional<int>
+runStreaming(const std::string& program, const std::vector<std::string>& args,
+             const std::function<void(std::string_view)>& onLine, const std::stop_token& stop,
+             std::string_view input = {}, const std::vector<std::string>& environment = {});
 
 /// The status and stdout of a finished command, and its stderr when kept apart.
 struct Captured {
