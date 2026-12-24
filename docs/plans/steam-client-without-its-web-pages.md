@@ -48,3 +48,17 @@ customises the program for one prefix's `windows` folder (inferred, being checke
 index or changing the program is out. Next: Valve's `steamclient.dll` in a small host asks Steam for a program made for
 fumarole's prefix; its `CClientDRMDownloadJob` has the request and the merge. Each prefix then needs its own copy, apart
 from Steam's install.
+
+## Prototype (2026-12-25, fumarole `scratch/steam-host`, not landed)
+
+- Proven: the installed program accepts only the `windows` folder (its file index) of Steam's own prefix for the game.
+- Valve's unmodified `steamclient.dll` with the `SteamService.dll` of the same version, in a small host under Wine, signed in
+  with the kept sign-in and had Steam make a program for another prefix (`RequestCustomBinaries`, about 61 s). No
+  `steam.exe`, no web pages. The host took 117 to 141 MB while at it and is not needed while the game runs.
+- Without an account the new program passes the check and stops at its own "no privileges" box; the installed one ends after
+  4 s. The signed-in start is the open proof.
+- Needs: Valve's matching client files (71 MB) from Valve's public packages, on each machine; an app manifest naming the program under
+  `checkguid`; a new request when the prefix is made again. The made program is kept apart from Steam's install.
+- To tell the player before this ships: the module Steam sends looks at `C:\\windows`, the drives, `system32` and Steam's folder
+  inside the prefix, as Steam does for these games everywhere, and sends about 22 KB back.
+- Never call `InvalidateCredentials`, `DestroyCachedCredentials` or `SetLoginInformation`: they end the sign-in at Steam.
