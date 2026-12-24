@@ -10,8 +10,12 @@ choice that is only Steam, without `steamwebhelper`, which struggles under Wine.
 
 The same day: the Steam client itself will not be used at all. Any lighter replacement without its Chromium parts will do.
 
+Why, in short (the same day): Steam is bulky and awkward to build on, on macOS above all, where it will not download a
+game's Windows build. A patch for that exists, but patching Steam is ruled out for good.
+
 ## Design
 
+- Valve's files are used as Valve ships them, never patched.
 - For a player whose Steam games come through fumarole: openSU does not open the Steam client for these games by itself.
   The integration that runs games through the Steam client stays as it is for those who choose it.
 - The real client answers the game, so its copy protection is satisfied and nothing is imitated. It runs beside the game
