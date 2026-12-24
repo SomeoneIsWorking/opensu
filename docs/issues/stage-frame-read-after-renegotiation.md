@@ -6,7 +6,7 @@ symptom: "openSU stops with VK_ERROR_DEVICE_LOST and the kernel logs a page faul
 state_items: []
 tags: [stage, gamescope, dmabuf, remote-play, crash]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # A stage frame waiting to be drawn while Gamescope changes the stream's size is read from another buffer
@@ -29,6 +29,7 @@ smaller buffer, which it reads as a picture of the old size.
 
 ## Fix
 
-`HostedPicture` keeps each frame on descriptors of its own (`stream::keepStagePicture`), as `HostVideo` did already.
+`HostedPicture` kept each frame on descriptors of its own first; now the link that hands the frames out does it for
+every holder (issue 519), and `HostedPicture` queues them as they come.
 
 Shown 2026-12-23 (Fedora): five joins of the kind that failed, no `cannot show a frame` and no page fault.
