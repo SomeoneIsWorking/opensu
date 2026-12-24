@@ -24,4 +24,7 @@ set to `/mnt/Boy/SteamLibrary` and everything else to `/mnt/Boy/Games`.
 Built 2026-12-24: the install passes the folder as fumarole's `--into`, which shares a Steam library with Steam and keeps
 games in any other folder; with none set, Settings shows Steam's own library. One install both have is one tile, and its
 Game settings offer "Runs through" as for two copies. The folder stays a free pick, not a list of the libraries. Installed on Fedora and
-the Ally with fumarole 37027af. Left: a game installed into the library from openSU.
+the Ally with fumarole 37027af. Seen on Fedora on 2026-12-24
+with I Am Fish, moved into `/mnt/Boy/SteamLibrary`: the search finds it once, installed. fumarole's other games there are
+being moved one at a time. Left: a game installed into the library from openSU, and Steam itself listing the moved games
+with nothing to download.

@@ -1,12 +1,12 @@
 ---
 id: 505
 title: openSU hangs while it quits when the default speaker changes at that moment
-status: investigating
+status: resolved
 symptom: openSU is told to quit, its window goes and the process stays for good; the session does not start again
 state_items: []
 tags: [audio, sdl, quit, ally]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # openSU hangs while it quits when the default speaker changes at that moment
@@ -26,6 +26,5 @@ In the SDL fork the device is taken through `ObtainLogicalAudioDevice`, which ch
 device ended up on. A silent program that changes the default speaker while it opens, binds and destroys streams hung
 within 158 rounds in three runs of three before, and in none of three after (216 rounds each).
 
-## Left
-
-- A quit on the Ally with the new build.
+Quit on the Ally with the fix (0.7.2-779, told to quit for an update, 2026-12-24): it ended and the next openSU ran half a
+second later.
