@@ -95,6 +95,8 @@ class GameLaunch {
     [[nodiscard]] std::vector<launch::ProcessId> allProcesses();
     /// Whether `pid` is a process of a game here (`launch::Handoff::Run::owns`). Main loop only.
     [[nodiscard]] bool owns(launch::ProcessId pid);
+    /// Whether `pid` is a process of the running game `id`. Main loop only.
+    [[nodiscard]] bool owns(const std::string& id, launch::ProcessId pid);
     /// The processes of the running game `id`; none when no such game runs. Main loop only.
     [[nodiscard]] std::vector<launch::ProcessId> processes(const std::string& id);
     /// Holds the running game `id` still, or lets it go (`launch::Handoff::Run::freeze`). Main

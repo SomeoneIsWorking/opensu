@@ -1473,9 +1473,9 @@ class ShellApp final {
     /// The games behind the one in front, and each game's volume.
     BackgroundGames background_{
         gameSettings_.layers(),
-        BackgroundGames::Hooks{.processes =
-                                   [this](const std::string& id) {
-                                       return launches_.processes(id);
+        BackgroundGames::Hooks{.owns =
+                                   [this](const std::string& id, launch::ProcessId pid) {
+                                       return launches_.owns(id, pid);
                                    },
                                .freeze =
                                    [this](const std::string& id, bool frozen) {

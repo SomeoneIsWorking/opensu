@@ -3,6 +3,7 @@
 #include <charconv>
 #include <exception>
 #include <map>
+#include <set>
 #include <string_view>
 #include <utility>
 
@@ -40,6 +41,17 @@ class GameStreams::Streams {
     Streams& operator=(const Streams&) = delete;
     Streams(Streams&&) = delete;
     Streams& operator=(Streams&&) = delete;
+
+    std::vector<std::int32_t> playing() const {
+        const PipeWireSession::Lock lock{session_};
+        std::set<std::int32_t> processes;
+        for (const auto& [id, stream] : streams_) {
+            if (stream.process > 0) {
+                processes.insert(stream.process);
+            }
+        }
+        return {processes.begin(), processes.end()};
+    }
 
     void play(std::vector<GameVoice> voices) {
         const PipeWireSession::Lock lock{session_};
@@ -141,7 +153,7 @@ class GameStreams::Streams {
         .global_remove = &Streams::onGlobalRemove,
     };
 
-    PipeWireSession session_;
+    mutable PipeWireSession session_;
     pw_registry* registry_{};
     spa_hook registryListener_{};
     std::map<std::uint32_t, Stream> streams_;
@@ -152,6 +164,10 @@ GameStreams::GameStreams() : streams_{std::make_unique<Streams>()} {
 }
 
 GameStreams::~GameStreams() = default;
+
+std::vector<std::int32_t> GameStreams::playing() const {
+    return streams_->playing();
+}
 
 void GameStreams::play(std::vector<GameVoice> voices) {
     streams_->play(std::move(voices));

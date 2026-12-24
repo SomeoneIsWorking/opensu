@@ -12,6 +12,10 @@ GameStreams::GameStreams() {
 
 GameStreams::~GameStreams() = default;
 
+std::vector<std::int32_t> GameStreams::playing() const {
+    return {};
+}
+
 // NOLINTNEXTLINE(performance-unnecessary-value-param): the PipeWire backend keeps it
 void GameStreams::play(std::vector<GameVoice> /*voices*/) {
 }

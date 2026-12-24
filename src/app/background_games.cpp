@@ -11,7 +11,7 @@ namespace opensu::app {
 
 namespace {
 
-constexpr std::chrono::seconds lookEvery{1};
+constexpr std::chrono::milliseconds lookEvery{250};
 
 } // namespace
 
@@ -28,7 +28,7 @@ void BackgroundGames::follow(const Look& look, Clock::time_point now) {
     std::erase_if(paused_, [&look](const std::string& id) {
         return std::ranges::find(look.games, id, &Game::id) == look.games.end();
     });
-    std::vector<stream::GameVoice> voices;
+    std::vector<Level> levels;
     for (const Game& game : look.games) {
         const bool behind = game.id != look.front && !look.guests;
         const settings::Behind way =
@@ -47,18 +47,18 @@ void BackgroundGames::follow(const Look& look, Clock::time_point now) {
         const float level = way == settings::Behind::Plays
                                 ? settings::levelOf(settings::resolveVolume(layers_, game.keys))
                                 : 0.0f;
-        voices.push_back({.processes = hooks_.processes(game.id), .level = level});
+        levels.push_back({.id = game.id, .level = level});
     }
-    play(std::move(voices));
+    play(levels);
 }
 
-void BackgroundGames::play(std::vector<stream::GameVoice> voices) {
+void BackgroundGames::play(const std::vector<Level>& levels) {
     if (hooks_.play) {
-        hooks_.play(std::move(voices));
+        hooks_.play(levels);
         return;
     }
-    const bool own = std::ranges::any_of(voices, [](const stream::GameVoice& voice) {
-        return voice.level != 1.0f;
+    const bool own = std::ranges::any_of(levels, [](const Level& each) {
+        return each.level != 1.0f;
     });
     if (!streams_ && (!own || noStreams_)) {
         return;
@@ -66,6 +66,20 @@ void BackgroundGames::play(std::vector<stream::GameVoice> voices) {
     try {
         if (!streams_) {
             streams_ = std::make_unique<stream::GameStreams>();
+        }
+        std::erase_if(heard_, [&levels](const auto& game) {
+            return std::ranges::find(levels, game.first, &Level::id) == levels.end();
+        });
+        const std::vector<launch::ProcessId> playing = streams_->playing();
+        std::vector<stream::GameVoice> voices;
+        for (const Level& game : levels) {
+            std::set<launch::ProcessId>& heard = heard_[game.id];
+            for (const launch::ProcessId pid : playing) {
+                if (!heard.contains(pid) && hooks_.owns(game.id, pid)) {
+                    heard.insert(pid);
+                }
+            }
+            voices.push_back({.processes = {heard.begin(), heard.end()}, .level = game.level});
         }
         streams_->play(std::move(voices));
     } catch (const std::exception& failure) {

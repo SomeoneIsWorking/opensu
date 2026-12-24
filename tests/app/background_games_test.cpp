@@ -23,23 +23,23 @@ struct Rig {
     std::vector<float> levels;
     app::BackgroundGames::Clock::time_point clock{std::chrono::hours{1}};
     app::BackgroundGames games{
-        layers,
-        app::BackgroundGames::Hooks{.processes =
-                                        [](const std::string&) {
-                                            return std::vector<launch::ProcessId>{1};
-                                        },
-                                    .freeze =
-                                        [this](const std::string& id, bool on) {
-                                            frozen[id] = on;
-                                            return true;
-                                        },
-                                    .play =
-                                        [this](const std::vector<stream::GameVoice>& voices) {
-                                            levels.clear();
-                                            for (const stream::GameVoice& voice : voices) {
-                                                levels.push_back(voice.level);
-                                            }
-                                        }}};
+        layers, app::BackgroundGames::Hooks{
+                    .owns =
+                        [](const std::string&, launch::ProcessId) {
+                            return true;
+                        },
+                    .freeze =
+                        [this](const std::string& id, bool on) {
+                            frozen[id] = on;
+                            return true;
+                        },
+                    .play =
+                        [this](const std::vector<app::BackgroundGames::Level>& games) {
+                            levels.clear();
+                            for (const app::BackgroundGames::Level& game : games) {
+                                levels.push_back(game.level);
+                            }
+                        }}};
 
     void look(const std::string& front, bool guests = false) {
         clock += std::chrono::seconds{2};

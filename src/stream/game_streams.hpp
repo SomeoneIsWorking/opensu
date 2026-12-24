@@ -30,6 +30,8 @@ class GameStreams {
     GameStreams(GameStreams&&) = delete;
     GameStreams& operator=(GameStreams&&) = delete;
 
+    /// The processes playing sound now, each once.
+    [[nodiscard]] std::vector<std::int32_t> playing() const;
     /// Plays each voice's streams at its level, those there now and those it starts later. A
     /// stream of no voice is left alone, at its own level again if it was one's.
     void play(std::vector<GameVoice> voices);
