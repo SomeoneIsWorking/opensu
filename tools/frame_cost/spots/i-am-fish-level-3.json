@@ -18,7 +18,7 @@
     "wait 4",
     "picture level",
     "key Return",
-    "draws 1500 9999",
+    "draws 900 9999",
     "wait 10",
     "settle",
     "picture before",

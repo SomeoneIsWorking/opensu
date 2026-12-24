@@ -89,3 +89,7 @@ told apart from chance". It never gives one frame rate as proof.
   one that allows injected layers; there are no implicit layers. This layer would need an Android build with other exports
   and another way to its settings (re-harness `docs/frame-cost.md`, Android).
 - Open: pictures of A and B from one moment.
+
+2026-12-24: `--b` takes a folder laid out as the game's data folder, and files the game does not have are added and taken
+away again; `frame_cost.py compare --fewer-draws` judges a change that leaves draws out. Not yet run on a device with
+added files. On the tablet the tool found what kept Hades slow (wine-android, plan 0020).

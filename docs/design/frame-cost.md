@@ -6,7 +6,9 @@ puts into the game and the reports on what it wrote are re-harness' `frame_cost.
 puts it on PATH. Plan: `docs/plans/frame-cost-tool.md` (509).
 
 `uv run --frozen python -m tools.frame_cost SPOT --host H --queue Q --out DIR` starts the game at a known spot there and
-measures it; with `--b FILES`, twice with the game's own files and twice with those, in the order A B B A. A spot
+measures it; with `--b FILES`, twice with the game's own files and twice with those, in the order A B B A.
+FILES is laid out as the game's data folder, with its subfolders; a file the game does not have is added, and gone again
+at the end. A spot
 (`tools/frame_cost/spots/`) names the game, its saves and the steps to the place: `draws LOW HIGH` waits until three
 batches draw that much, `settle` until the boost a chip may take for some minutes is over (its draw is down to the lasting
 limit) and clock and power hold still, and `key`, `click`, `wait`, `picture` and `measure` do what they say. Keys and
@@ -22,4 +24,5 @@ lets them in between two.
 Each start's folder in `DIR` (`a1`, `b2`, ...) is a run for `frame_cost.py hotspots RUN` and
 `frame_cost.py compare --a RUN.. --b RUN..`; `frame_cost.py names RUN --data DIR` names a Unity game's shaders in it.
 
-`uv run --frozen pytest tools/frame_cost` checks what the device's half reads from a running game.
+`uv run --frozen pytest tools/frame_cost` checks what the device's half reads from a running game, and that the
+placed files leave nothing behind.

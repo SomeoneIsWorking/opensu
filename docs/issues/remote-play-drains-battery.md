@@ -114,12 +114,9 @@ with the edge of a pass, make a repeat and an overtaken picture by turns. Which 
 - Measured on a MacBook on battery, before and after, with the same game, size and rate; what is left decides the
   next step (drawing rate against stream rate, codec, bit rate).
 
-## On the Mac, 2026-12-24 (M2, mains power, one 60-a-second HEVC stream, old 77953675c against 9b57ef903)
+## On the Mac, 2026-12-24: no figures yet
 
-- Window seen, two runs each: decode to screen p50 12.7 and 13.1 ms before, 9.2 and 9.2 after; the processor's energy
-  204 mW before, 44 after; the graphics chip busy 521 and 538 ms a second before, 638 and 635 after; frames presented
-  109 a second before, 117 after, 57 of them repeats.
-- Window hidden: graphics chip 564 ms a second before, 75 after; presents near one a picture.
-- So the pictures come sooner and the processor rests, but a seen window still draws each picture about twice, and nothing
-  shows that the battery lasts longer: the graphics chip's and the machine's watts were not readable. What asks for the
-  second draw is not known; the log's `shell draws` line (9f3dd311a) says, at the next run there.
+The runs of that morning, old 77953675c against 9b57ef903, were made while the Mac's display was off and the machine only
+partly awake, its power log shows. Their presents, repeats, graphics time, processor energy and delay say nothing about a
+player's use, seen window or hidden, and are withdrawn. The two builds are to be measured again with the display on; the
+log's `shell draws` line (9f3dd311a) then says what asks for each draw.

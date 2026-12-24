@@ -180,10 +180,12 @@ class Silence:
 
 
 class Placed:
-    """The job's files put in place of the game's; `end` puts the game's own back."""
+    """The job's files put in place of the game's, or beside them where it has none; `end` puts the
+    game's own back and takes the added ones away."""
 
     def __init__(self) -> None:
         self._own: list[tuple[Path, Path, str]] = []
+        self._added: list[Path] = []
 
     def put(self, files: dict[str, str]) -> None:
         for given, ours in files.items():
@@ -191,11 +193,16 @@ class Placed:
             kept = file.with_name(file.name + ".frame-cost-own")
             if kept.exists():
                 raise Stopped(f"{kept} is left over from an earlier run: look at it first")
-            found = digest(file)
-            shutil.copy2(file, kept)
-            if digest(kept) != found:
-                raise Stopped(f"the copy of {file} is not like it")
-            self._own.append((file, kept, found))
+            if file.exists():
+                found = digest(file)
+                shutil.copy2(file, kept)
+                if digest(kept) != found:
+                    raise Stopped(f"the copy of {file} is not like it")
+                self._own.append((file, kept, found))
+            elif file.parent.is_dir():
+                self._added.append(file)
+            else:
+                raise Stopped(f"the game has no folder {file.parent}")
             new = file.with_name(file.name + ".frame-cost-new")
             shutil.copy2(WORK / ours, new)
             os.replace(new, file)
@@ -208,6 +215,9 @@ class Placed:
                 if digest(file) == found
                 else f"{file} DIFFERS"
             )
+        for file in self._added:
+            file.unlink(missing_ok=True)
+            say(f"{file.name}, which the game does not have, is gone again")
 
 
 class Run:

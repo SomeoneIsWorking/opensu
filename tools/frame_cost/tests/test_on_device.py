@@ -22,3 +22,29 @@ def test_a_draw_over_the_lasting_limit_is_a_boost(tmp_path, monkeypatch):
     assert on_device.Run.boosts(19.0) and not on_device.Run.boosts(15.4)
     monkeypatch.setattr(on_device, "LASTING", str(tmp_path / "none"))
     assert not on_device.Run.boosts(19.0)
+
+
+def test_placed_files_replace_and_add_and_leave_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(on_device, "WORK", tmp_path / "work")
+    data = tmp_path / "game"
+    given = tmp_path / "work/placed"
+    (data / "Managed").mkdir(parents=True)
+    (given / "Managed").mkdir(parents=True)
+    (data / "list.json").write_text("own")
+    (given / "list.json").write_text("changed")
+    (given / "Managed/new.dll").write_text("added")
+
+    placed = on_device.Placed()
+    placed.put({f"{data}/{name}": f"placed/{name}" for name in ("list.json", "Managed/new.dll")})
+    assert (data / "list.json").read_text() == "changed"
+    assert (data / "Managed/new.dll").read_text() == "added"
+
+    placed.end()
+    assert (data / "list.json").read_text() == "own"
+    assert [str(f.relative_to(data)) for f in data.rglob("*") if f.is_file()] == ["list.json"]
+
+
+def test_a_file_for_a_folder_the_game_lacks_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(on_device, "WORK", tmp_path)
+    with pytest.raises(on_device.Stopped, match="no folder"):
+        on_device.Placed().put({f"{tmp_path}/none/file": "file"})

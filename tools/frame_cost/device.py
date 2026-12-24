@@ -3,7 +3,8 @@
 `uv run --frozen python -m tools.frame_cost` with:
 
   SPOT --host H --out DIR            one start of the game (`spots/<name>.json`), into DIR/a1
-  SPOT --host H --out DIR --b FILES  starts in the order A B B A, B with those files in the game
+  SPOT --host H --out DIR --b FILES  starts in the order A B B A, B with those files in the game,
+                                     which may add to its own
 
 `on_device.py` is the half that runs there. The Vulkan layer and the reports are re-harness'
 `frame_cost.py`: `frame_cost.py hotspots DIR/a1`, `frame_cost.py compare --a RUN.. --b RUN..`. Exit
@@ -25,6 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 JOB = ".cache/frame-cost-job"
 WORK = ".cache/frame-cost"
+PLACED = "placed"
 RESERVED = "agents/opensu/frame-cost"
 START_MINUTES = 14
 
@@ -97,10 +99,11 @@ def start(host: str, spot: dict, build: Path, files: Path | None, lines: list[st
         build / "frame_cost.json",
     ]
     placed = {}
-    for file in sorted(files.iterdir()) if files else []:
-        sent.append(file)
-        placed[f"{spot['data']}/{file.name}"] = file.name
     subprocess.run(["rsync", "-a", *map(str, sent), f"{host}:{JOB}/"], check=True)
+    if files:
+        subprocess.run(["rsync", "-a", f"{files}/", f"{host}:{JOB}/{PLACED}/"], check=True)
+        names = [file.relative_to(files) for file in sorted(files.rglob("*")) if file.is_file()]
+        placed = {f"{spot['data']}/{name}": f"{PLACED}/{name}" for name in names}
     job = {key: spot[key] for key in ("game", "program", "saves", "steps")} | {"files": placed}
     run = subprocess.Popen(
         ["ssh", host, f"python3 {JOB}/on_device.py"], stdin=subprocess.PIPE, text=True
@@ -141,7 +144,7 @@ def main() -> None:
     parser.add_argument("--host", required=True, help="the player's account there, for ssh")
     parser.add_argument("--queue", help="the agents' account there, whose queue is reserved")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--b", type=Path, help="a folder of the game's files as B has them")
+    parser.add_argument("--b", type=Path, help="files for B, laid out as in the game's data folder")
     parser.add_argument("--pairs", type=int, default=2, help="starts of each variant")
     parser.add_argument("--set", action="append", default=[], help="a line of the layer's settings")
     try:
