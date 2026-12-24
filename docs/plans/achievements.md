@@ -108,6 +108,7 @@ the page and on the site.
 - 2026-12-24: phase 7 is built (`ShellApp::achievementsOf`, `WebPictures::want` taking a file on this device). Shown
   in a hidden run with a script as the added game: the one it unlocked while it ran told over it with its picture,
   the one unlocked before not told again, and "2 of 3 unlocked" on its page. The Zelda 3D port's own files
-  (92 achievements, zelda3d-revamped bedcab9) read and show right the same way.
+  (92 achievements, zelda3d-revamped bedcab9) read and show right the same way,
+  and its app started by openSU had an unlock told once with its picture.
 - When several Steam accounts have played a game on this device, the values are those of the account that played it
   last.
