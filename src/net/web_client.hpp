@@ -111,8 +111,8 @@ class WebClient {
     /// and gives the response's facts.
     /// `progress` is called as bytes arrive and cancels the transfer by returning false, as `stop`
     /// does; one that waits pauses it. A transfer that breaks off goes on from what `file` holds,
-    /// where the server still serves the same body; else a body shorter than its Content-Length
-    /// fails. Unless it succeeds `file` may hold a
+    /// where the server still serves the same body, and waits minutes for a network that is gone;
+    /// else a body shorter than its Content-Length fails. Unless it succeeds `file` may hold a
     /// partial body, which the caller removes.
     [[nodiscard]] Result<BodyFacts> download(const std::stop_token& stop, const std::string& url,
                                              const std::filesystem::path& file,

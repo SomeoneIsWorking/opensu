@@ -37,28 +37,34 @@ using test::expect;
 /// keeps what each asked.
 class BreakingServer {
   public:
-    explicit BreakingServer(std::vector<std::string> answers)
-        : socket_{::socket(AF_INET, SOCK_STREAM, 0)} {
+    /// `away`: how long nothing listens after the first answer.
+    explicit BreakingServer(std::vector<std::string> answers, std::chrono::milliseconds away = {}) {
         sockaddr_in address{};
         address.sin_family = AF_INET;
         address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        listenAt(address);
         socklen_t size = sizeof address;
-        // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast): the socket API's own cast
-        expect(::bind(socket_, reinterpret_cast<const sockaddr*>(&address), size) == 0 &&
-                   ::listen(socket_, 4) == 0 &&
-                   ::getsockname(socket_, reinterpret_cast<sockaddr*>(&address), &size) == 0,
-               "the breaking server listens");
-        // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the socket API's own cast
+        expect(::getsockname(socket_, reinterpret_cast<sockaddr*>(&address), &size) == 0,
+               "the breaking server has a port");
         port_ = ntohs(address.sin_port);
-        thread_ = std::jthread{[this, answers = std::move(answers)] {
+        thread_ = std::jthread{[this, address, away, answers = std::move(answers)] {
             for (const std::string& answer : answers) {
                 const int peer = ::accept(socket_, nullptr, nullptr);
                 std::string request(2048, '\0');
                 const ssize_t got = ::recv(peer, request.data(), request.size(), 0);
                 request.resize(got > 0 ? static_cast<std::size_t>(got) : 0);
                 asked_.push_back(request);
+                const bool leaves = away.count() > 0 && asked_.size() == 1;
+                if (leaves) {
+                    ::close(socket_);
+                }
                 (void)::send(peer, answer.data(), answer.size(), 0);
                 ::close(peer);
+                if (leaves) {
+                    std::this_thread::sleep_for(away);
+                    listenAt(address);
+                }
             }
         }};
     }
@@ -78,7 +84,17 @@ class BreakingServer {
     }
 
   private:
-    int socket_;
+    void listenAt(const sockaddr_in& address) {
+        socket_ = ::socket(AF_INET, SOCK_STREAM, 0);
+        const int again = 1;
+        ::setsockopt(socket_, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again);
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the socket API's own cast
+        const auto* place = reinterpret_cast<const sockaddr*>(&address);
+        expect(::bind(socket_, place, sizeof address) == 0 && ::listen(socket_, 4) == 0,
+               "the breaking server listens");
+    }
+
+    int socket_{-1};
     std::uint16_t port_{0};
     std::vector<std::string> asked_;
     std::jthread thread_;
@@ -106,6 +122,13 @@ void aBrokenDownloadGoesOn(const net::WebClient& web, const std::filesystem::pat
         expect(server.asked()[1].find("Range: bytes=5-") != std::string::npos &&
                    server.asked()[1].find("If-Range: \"one\"") != std::string::npos,
                "only the rest is asked for, of the same body");
+    }
+    {
+        const BreakingServer server{
+            {half, "HTTP/1.1 206 Partial Content\r\nContent-Length: 5\r\n\r\n56789"},
+            std::chrono::milliseconds{1500}};
+        expect(web.download({}, server.url(), file, told).ok() && contentOf(file) == "0123456789",
+               "a network that goes away and returns costs nothing that came");
     }
     {
         const BreakingServer server{{half, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nnew"}};

@@ -1,8 +1,11 @@
 #include "web_client.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <condition_variable>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <stop_token>
 
 #include <curl/curl.h>
@@ -158,6 +161,26 @@ bool brokeOff(CURLcode result) {
     return result == CURLE_PARTIAL_FILE || result == CURLE_RECV_ERROR ||
            result == CURLE_OPERATION_TIMEDOUT || result == CURLE_HTTP2_STREAM ||
            result == CURLE_GOT_NOTHING;
+}
+
+/// Whether `result` is a host that cannot be reached now, as while a phone changes networks.
+bool outOfReach(CURLcode result) {
+    return result == CURLE_COULDNT_RESOLVE_HOST || result == CURLE_COULDNT_CONNECT ||
+           result == CURLE_SSL_CONNECT_ERROR || result == CURLE_OPERATION_TIMEDOUT;
+}
+
+/// How long a download that has begun waits for a network that is gone, and how often it asks.
+constexpr std::chrono::minutes networkPatience{5};
+constexpr std::chrono::seconds networkRetry{1};
+
+/// Waits until the next ask; false once `stop` is requested.
+bool waitToAskAgain(const std::stop_token& stop) {
+    std::mutex mutex;
+    std::condition_variable_any wake;
+    std::unique_lock lock{mutex};
+    return !wake.wait_for(lock, stop, networkRetry, [&stop] {
+        return stop.stop_requested();
+    });
 }
 
 /// What tells the server this is still the body it was serving: its ETag, else its date; empty
@@ -494,6 +517,7 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
     std::string next = url;
     std::uint64_t kept = 0;
     std::string validator;
+    auto lastHeard = std::chrono::steady_clock::now();
     for (long hop = 0; hop <= redirectLimit; ++hop) {
         if (std::string refused = allowed(next); !refused.empty()) {
             return Failure{std::move(refused)};
@@ -540,10 +564,19 @@ Result<WebClient::BodyFacts> WebClient::download(const std::stop_token& stop,
             validator = validatorOf(headers);
             if (held > kept && !validator.empty()) {
                 kept = held;
+                lastHeard = std::chrono::steady_clock::now();
                 next = url;
                 hop = -1;
                 continue;
             }
+        } else if (outOfReach(result) && kept > 0 &&
+                   std::chrono::steady_clock::now() - lastHeard < networkPatience) {
+            if (!waitToAskAgain(stop) || !progress(kept, 0)) {
+                return Stopped{};
+            }
+            next = url;
+            hop = -1;
+            continue;
         }
         if (result != CURLE_OK) {
             return Failure{curl_easy_strerror(result)};

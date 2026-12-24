@@ -22,3 +22,7 @@ downloads along; Android also freezes an app that has no foreground service.
 Fix: the loop turns ten times a second in the background, without drawing, and while something downloads
 `src/app/download_hold.*` keeps a foreground service with one notification: what downloads, how far it is, and a tap that
 opens openSU. The Play build has no such service yet (`docs/caveats.md`). Not yet seen on a device.
+
+Also there: the phone lost its network and Wine's download failed ("Could not resolve hostname") and began again from
+zero. A download that has begun now waits up to five minutes for the network and goes on from what came
+(`src/net/web_client.cpp:WebClient::download`).
