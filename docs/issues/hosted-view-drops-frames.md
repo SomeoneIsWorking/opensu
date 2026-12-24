@@ -76,4 +76,7 @@ Noticed by the user 2026-12-24 in the trailer's remote play scene: the PC's side
 
 2026-12-24: the once-a-second part of it was openSU listing every process on its frame loop (521, fixed in 9f3dd311a), three
 times over on a stream's host. The trailer's takes between the two fixes of the picture's queue and this one had 1.4 to
-3.9 % of the frames never drawn, against 33 %. A stream's host with both fixes has not been measured yet.
+3.9 % of the frames never drawn, against 33 %. A stream's host with both fixes
+(2026-12-24, 0.7.2 main at da5449a73 with uncommitted work, Hades to a hidden tablet, the PC busy with other builds): the stall
+every second is gone from the PC's picture, which before stood still for 50 to 67 ms once a second for the whole clip. What is
+left, 5 short stalls in the first 3 s, the tablet's picture has too.
