@@ -62,3 +62,15 @@ def display_words(env: Mapping[str, str]) -> list[str]:
         words += ["--uts", "host"]
         words += ["-v", f"{xauthority}:/xauthority:ro", "-e", "XAUTHORITY=/xauthority"]
     return words
+
+
+def ccache_mounts(home: Path) -> list[str]:
+    """The host's compiler cache and its settings, where ccache looks for them in a container whose
+    HOME is `home`."""
+    cache = Path.home() / ".cache" / "ccache"
+    cache.mkdir(parents=True, exist_ok=True)
+    words = ["-v", f"{cache}:{home / '.cache' / 'ccache'}"]
+    settings = Path.home() / ".config" / "ccache" / "ccache.conf"
+    if settings.is_file():
+        words += ["-v", f"{settings}:{home / '.config' / 'ccache' / 'ccache.conf'}:ro"]
+    return words

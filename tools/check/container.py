@@ -92,17 +92,6 @@ def _tree_mounts(build_dir: Path) -> list[str]:
     return words
 
 
-def _ccache_mounts() -> list[str]:
-    """The host's compiler cache and its settings, at the paths ccache looks in under HOME."""
-    cache = Path.home() / ".cache" / "ccache"
-    cache.mkdir(parents=True, exist_ok=True)
-    words = ["-v", f"{cache}:{cache}"]
-    settings = Path.home() / ".config" / "ccache" / "ccache.conf"
-    if settings.is_file():
-        words += ["-v", f"{settings}:{settings}:ro"]
-    return words
-
-
 def _tidy_cache_mounts() -> list[str]:
     """The host's caching clang-tidy front end, ahead of the image's own on PATH, and its results;
     none on a host without it."""
@@ -134,7 +123,7 @@ def run_step(
         mounts += ["-v", f"{path}:{path}"]
     words: list[str | Path] = [
         "podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable",
-        "-w", str(REPO), *_tree_mounts(build_dir), *_ccache_mounts(),
+        "-w", str(REPO), *_tree_mounts(build_dir), *podman.ccache_mounts(Path.home()),
         *_tidy_cache_mounts(), *mounts,
         "-e", f"HOME={Path.home()}",
         "-e", f"{thirdparty.IMAGE_VARIABLE}={tag}",

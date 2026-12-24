@@ -42,6 +42,7 @@ def run_in(
         "podman", "run", "--rm", "--userns=keep-id", "--security-opt", "label=disable",
         "-v", f"{REPO}:{REPO}", "-w", REPO,
         "-v", f"{thirdparty.DEFAULT_ROOT}:{home / thirdparty.ROOT_IN_HOME}",
+        *podman.ccache_mounts(home),
         "-e", f"HOME={home}",
         "-e", f"{thirdparty.IMAGE_VARIABLE}={tag}",
         "-e", f"UV_CACHE_DIR={layout.root / 'uv-cache'}",
