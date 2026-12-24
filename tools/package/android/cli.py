@@ -5,7 +5,8 @@ Builds openSU for arm64-v8a, armeabi-v7a and x86_64 against the shared android-p
 with the key in OPENSU_ANDROID_KEYSTORE (base64) or OPENSU_ANDROID_KEYSTORE_FILE, with
 OPENSU_ANDROID_KEYSTORE_PASSWORD, OPENSU_ANDROID_KEY_ALIAS and
 OPENSU_ANDROID_KEY_PASSWORD, checks it and writes D/out/OpenSU-<version>-android.apk and
-its .sha256 (D: build/android). `--debuggable` makes the same release-signed APK debuggable
+its .sha256 (D: build/android), with the libraries that name a crash's lines beside it
+(-symbols.zip, symbols.py). `--debuggable` makes the same release-signed APK debuggable
 (OpenSU-<version>-android-debuggable.apk), so it installs over a player's without wiping its
 data and `run-as` reads its log; it is never published. `--abi NAME` makes that one for a single
 kind of processor, for trying a change on one device.
@@ -32,6 +33,7 @@ from tools.package.android import (
     port,
     project,
     signing,
+    symbols,
     version,
     windows_games,
 )
@@ -63,12 +65,14 @@ def build(store_name: str, debuggable: bool, build_dir: Path, abis: tuple[str, .
     android_port = port.load(layout.android_port, env)
     profiles = {abi: native.ensure_prefix(layout, android_port, abi) for abi in abis}
     for abi in abis:
-        native.build(layout, sources, abi, env)
-    gradle_project = project.stage(layout, android_port)
+        native.build(layout, android_port, profiles[abi].prefix, sources, abi, env)
+    gradle_project = project.stage(layout, android_port, profiles[abis[0]].prefix)
     if store_name == "direct":
         windows_games.stage(layout, gradle_project)
     for abi, profile in profiles.items():
-        project.stage_libraries(layout, android_port, profile, abi)
+        project.stage_libraries(
+            layout, android_port, profile, abi, with_symbols=store_name == "play"
+        )
     name = version.describe()
     java = android_port.select_java_home(minimum=17, maximum=26)
     # Gradle refuses two SDK variables that spell the same SDK differently.
@@ -98,6 +102,8 @@ def build(store_name: str, debuggable: bool, build_dir: Path, abis: tuple[str, .
     shutil.copy2(built, final)
     digest = hashlib.sha256(final.read_bytes()).hexdigest()
     (layout.out / f"{final.name}.sha256").write_text(f"{digest}  {final.name}\n")
+    if not debuggable:
+        symbols.keep(layout, abis, layout.out / f"{final.stem}-symbols.zip")
     print(f"{final}\nsigner SHA-256 {signer}", flush=True)
     return 0
 

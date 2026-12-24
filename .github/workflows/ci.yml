@@ -108,7 +108,7 @@ jobs:
           key: android-deps-${{ steps.port.outputs.pin }}-ndk-28.2.13676358
       - name: Build, sign and check the APK
         env:
-          OPENSU_ANDROID_DEPS: ${{ github.workspace }}/build/android-deps
+          ANDROID_PORT_DEPS_DIR: ${{ github.workspace }}/build/android-deps
           OPENSU_ANDROID_KEYSTORE: ${{ secrets.OPENSU_ANDROID_KEYSTORE }}
           OPENSU_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.OPENSU_ANDROID_KEYSTORE_PASSWORD }}
           OPENSU_ANDROID_KEY_ALIAS: ${{ secrets.OPENSU_ANDROID_KEY_ALIAS }}

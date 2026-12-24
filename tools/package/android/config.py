@@ -16,8 +16,6 @@ BUILD_TOOLS = "35.0.0"
 PLATFORM = "android-36"
 # posix_spawn and the Vulkan loader both need API 28.
 API_LEVEL = 28
-# The shared prefix is built for the android-port floor and links into any later API.
-PREFIX_API = 21
 # Many TV boxes run a 32-bit Android, which takes armeabi-v7a alone.
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
 APPLICATION_ID = "io.github.someoneisworking.opensu"
@@ -38,10 +36,9 @@ SIGNING_ENV = (
 
 @dataclass(frozen=True)
 class Layout:
-    """The SDK, NDK and shared native prefix this build uses, and the directory it builds in."""
+    """The SDK and NDK this build uses, and the directory it builds in."""
 
     sdk: Path
-    deps_root: Path
     root: Path = DEFAULT_BUILD
 
     @property
@@ -72,10 +69,6 @@ class Layout:
     def native_dir(self, abi: str) -> Path:
         return self.root / abi
 
-    def deps_link(self, abi: str) -> Path:
-        """The profile's prefix path, a link to the shared prefix."""
-        return self.root / "deps" / abi
-
     @property
     def emulator_lock(self) -> Path:
         """The shared emulator's lock in the shared android-port checkout beside the main openSU
@@ -101,16 +94,14 @@ class Layout:
     def jni_libs(self) -> Path:
         return self.project / "app" / "src" / "main" / "jniLibs"
 
-    def prefix(self, abi: str) -> Path:
-        return self.deps_root / abi
-
     def profile(self, abi: str) -> Path:
         """The android-port profile this build reads for `abi` (`write_profile`)."""
         return self.root / "profiles" / f"{abi}.json"
 
     def write_profile(self, abi: str) -> Path:
-        """packaging/android/profiles/<abi>.json's policy with this build's paths, each relative to
-        the written profile as android-port takes them."""
+        """packaging/android/profiles/<abi>.json's policy with the NDK, whose shared prefix
+        android-port picks, and this build's paths, each relative to the written profile as
+        android-port takes them."""
         source = SOURCE / "profiles" / f"{abi}.json"
         profile = json.loads(source.read_text(encoding="utf-8"))
         path = self.profile(abi)
@@ -118,7 +109,7 @@ class Layout:
         def relative(target: Path) -> str:
             return os.path.relpath(target, path.parent)
 
-        profile["nativeDependencies"]["prefix"] = relative(self.deps_link(abi))
+        profile["nativeDependencies"]["ndk"] = NDK_VERSION
         profile["package"] = {
             "nativeLibrary": relative(self.native_library(abi)),
             "jniLibs": relative(self.jni_libs),
@@ -134,8 +125,7 @@ def refuse(message: str) -> SystemExit:
 
 
 def layout_from_environment(root: Path = DEFAULT_BUILD) -> Layout:
-    """ANDROID_HOME (or ANDROID_SDK_ROOT) and OPENSU_ANDROID_DEPS, the shared prefix's root,
-    for a build in `root`."""
+    """ANDROID_HOME (or ANDROID_SDK_ROOT), for a build in `root`."""
     sdk_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if not sdk_value or not Path(sdk_value).is_dir():
         raise refuse(
@@ -145,8 +135,4 @@ def layout_from_environment(root: Path = DEFAULT_BUILD) -> Layout:
     sdk = Path(sdk_value).resolve()
     if not (sdk / "ndk" / NDK_VERSION).is_dir():
         raise refuse(f"the SDK has no NDK {NDK_VERSION}: sdkmanager 'ndk;{NDK_VERSION}'")
-    home = Path.home()
-    deps = os.environ.get("OPENSU_ANDROID_DEPS") or str(
-        home / ".local/share/android-port-deps" / f"ndk-{NDK_VERSION}" / f"android-{PREFIX_API}"
-    )
-    return Layout(sdk=sdk, deps_root=Path(deps).resolve(), root=root.resolve())
+    return Layout(sdk=sdk, root=root.resolve())

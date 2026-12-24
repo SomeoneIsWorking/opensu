@@ -17,12 +17,6 @@ TARGETS = ("opensu", "opensu-retro", "opensu_librashader")
 def ensure_prefix(layout: config.Layout, port: ModuleType, abi: str) -> object:
     """The shared prefix for `abi`, built once when it is missing or lacks a capability; returns
     the profile that names it."""
-    link = layout.deps_link(abi)
-    link.parent.mkdir(parents=True, exist_ok=True)
-    if link.is_symlink() or link.exists():
-        link.unlink()
-    layout.prefix(abi).mkdir(parents=True, exist_ok=True)
-    link.symlink_to(layout.prefix(abi), target_is_directory=True)
     profile = port.load_android_port_profile(layout.write_profile(abi))
     try:
         port.validate_native_dependency_prefix(profile)
@@ -35,18 +29,27 @@ def ensure_prefix(layout: config.Layout, port: ModuleType, abi: str) -> object:
     return profile
 
 
-def build(layout: config.Layout, sources: Deps, abi: str, env: Mapping[str, str]) -> Path:
-    """Configure and build both libraries for `abi`; returns the build directory."""
-    prefix = layout.prefix(abi)
+def build(
+    layout: config.Layout,
+    port: ModuleType,
+    prefix: Path,
+    sources: Deps,
+    abi: str,
+    env: Mapping[str, str],
+) -> Path:
+    """Configure and build the libraries for `abi` against the shared `prefix`; returns the build
+    directory."""
     build_dir = layout.native_dir(abi)
     require_own_tree(build_dir)
-    toolchain = [
+    # Installed away from their build trees, so with the NDK's own toolchain file: android-port's
+    # static libraries name their objects instead of holding them.
+    installed = [
         f"-DCMAKE_TOOLCHAIN_FILE={layout.ndk / 'build' / 'cmake' / 'android.toolchain.cmake'}",
         f"-DANDROID_ABI={abi}",
         f"-DANDROID_PLATFORM=android-{config.API_LEVEL}",
         "-DANDROID_STL=c++_shared",
     ]
-    shared = thirdparty.ensure(thirdparty.Toolchain(f"android-{abi}", toolchain), env, DEFAULT_JOBS)
+    shared = thirdparty.ensure(thirdparty.Toolchain(f"android-{abi}", installed), env, DEFAULT_JOBS)
     native_env = {
         **env,
         # Only the prefix's packages, linked statically with what they need.
@@ -61,7 +64,7 @@ def build(layout: config.Layout, sources: Deps, abi: str, env: Mapping[str, str]
         str(build_dir),
         "-G",
         "Ninja",
-        *toolchain,
+        *port.toolchain_arguments(layout.ndk, abi, config.API_LEVEL),
         "-DCMAKE_BUILD_TYPE=Release",
         # The NDK's toolchain finds packages under these roots only.
         f"-DCMAKE_FIND_ROOT_PATH={prefix};{thirdparty.search_path(shared)}",
