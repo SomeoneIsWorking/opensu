@@ -20,3 +20,7 @@ Fix: it needs only the `Screens` interface, so it is `host/next_screen.cpp` in a
 builds, as the power limits are. Left: a link on a Mac, and on Windows and Android, seen.
 
 Linked and packaged on macOS at 9b57ef903 on 2026-12-24, its smoke run included. Windows and Android not built since.
+
+Broken again the same day in another file: bc02295c6 replaced `GameSound`'s constructor in `game_sound_none.cpp` instead of
+its `adopt`, seen by the Mac's session and fixed. The Linux lint now compiles every `*_none.cpp` it does not build
+(`lint.absent_backends`), and refuses that version.

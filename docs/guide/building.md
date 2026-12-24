@@ -135,6 +135,7 @@ directory, so another checkout is named with `uv run --frozen --directory <check
 tools.check ...`. It refuses a run in another checkout's environment (`uv run --project`), a build
 tree configured from another checkout, and a lint whose file lists come out empty.
 
+On Linux lint also compiles, without output, every `*_none.cpp` the build leaves out, since only the other systems build them.
 `tools.check lint --changed [--base origin/main]` is the quick lint while working; plain `lint` stays
 the full check, which CI runs. It takes the files that differ from the merge base with `--base`,
 uncommitted and untracked ones included. clang-format and ruff get those files, clang-tidy the

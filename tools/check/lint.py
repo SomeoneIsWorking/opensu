@@ -6,7 +6,9 @@ the changed files; `all_checks` is the full check, which CI runs.
 """
 
 import json
+import os
 import re
+import shlex
 import subprocess
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +20,7 @@ from tools.check.cmake import require_own_tree
 from tools.checkout import REPO
 
 CXX_SUFFIXES = (".cpp", ".hpp")
+ABSENT_BACKEND = "_none.cpp"
 DEFAULT_BASE = "origin/main"
 # A STALE record is older than its object, so it does not say what the object read.
 DEPS_RECORD = re.compile(r"(.+): #deps \d+, deps mtime \d+ \(VALID\)")
@@ -223,6 +226,41 @@ def clang_tidy(
         raise RuntimeError(f"clang-tidy failed on {len(failed)} files")
 
 
+def absent_backends(cmake_dir: Path, env: Mapping[str, str], jobs: int) -> None:
+    """Compiles, without output, the `*_none.cpp` this build leaves out: the stand-ins the other
+    systems build, which need nothing of theirs. Each takes the flags of a file beside it."""
+    entries = {Path(entry["file"]).resolve(): entry for entry in compile_entries(cmake_dir)}
+    neighbours = {path.parent: entry for path, entry in entries.items()}
+    files = [
+        path
+        for path in tracked(env, (ABSENT_BACKEND,), OWN_ROOTS)
+        if path not in entries and path.parent in neighbours
+    ]
+
+    def compile_one(path: Path) -> str:
+        entry = neighbours[path.parent]
+        words = shlex.split(entry["command"])
+        words[words.index("-o") + 1] = os.devnull
+        words[words.index("-c") + 1] = str(path)
+        result = subprocess.run(
+            [*words, "-fsyntax-only"],
+            cwd=entry["directory"],
+            env=dict(env),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return result.stderr if result.returncode else ""
+
+    print(f"+ {len(files)} stand-ins of other systems compiled", flush=True)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        failed = [text for text in pool.map(compile_one, files) if text]
+    for text in failed:
+        print(text, flush=True)
+    if failed:
+        raise RuntimeError(f"{len(failed)} stand-ins of other systems do not compile")
+
+
 def ruff(files: Sequence[Path], env: Mapping[str, str]) -> None:
     if not files:
         print("+ ruff: no changed files", flush=True)
@@ -245,6 +283,8 @@ def run_checks(
         return
     clang_format(scope.cxx, env)
     ruff(scope.python, env)
+    if scope.cxx:
+        absent_backends(cmake_dir, env, jobs)
     clang_tidy(cmake_dir, scope.translation_units, env, jobs)
 
 
