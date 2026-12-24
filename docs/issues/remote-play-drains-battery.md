@@ -114,9 +114,19 @@ with the edge of a pass, make a repeat and an overtaken picture by turns. Which 
 - Measured on a MacBook on battery, before and after, with the same game, size and rate; what is left decides the
   next step (drawing rate against stream rate, codec, bit rate).
 
-## On the Mac, 2026-12-24: no figures yet
+## On the Mac, 2026-12-24
 
-The runs of that morning, old 77953675c against 9b57ef903, were made while the Mac's display was off and the machine only
-partly awake, its power log shows. Their presents, repeats, graphics time, processor energy and delay say nothing about a
-player's use, seen window or hidden, and are withdrawn. The two builds are to be measured again with the display on; the
-log's `shell draws` line (9f3dd311a) then says what asks for each draw.
+An M2 on mains power, visible window, its display on at 60 Hz, 45 s a run, old 77953675c and new e06f770e7 by turns:
+
+| | Old | New |
+| --- | --- | --- |
+| Pictures drawn a second | 57.4, 58.2 | 59.2, 58.8 |
+| Repeats a second | 1.7, 1.7 | 0.6, 1.0 |
+| Total delay, p50 | 28.0, 43.3 ms | 24.5, 24.4 ms |
+| Processor | 69.2, 69.1% | 43.7, 40.9% |
+| Processor energy | 130, 124 mW | 41, 47 mW |
+| Graphics time a second | 105, 137 ms | 202, 190 ms |
+
+The shell draws once a picture (`shell draws`: 4123 to 4135 for a picture alone, 84 for its own change, 0 else). Open: why
+the graphics time is higher, which may only be a lower clock, and the whole machine's power on battery. Earlier runs of that
+day were made with the display off and are withdrawn. A 60 Hz display has no refreshes to save with a 60 fps stream.
