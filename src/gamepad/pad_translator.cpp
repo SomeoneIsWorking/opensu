@@ -23,14 +23,20 @@ constexpr KeyButton forwardedKeys[] = {
     {BTN_THUMBR, Button::R3},     {BTN_MODE, Button::Guide},
 };
 
+/// The kernel's grip buttons (BTN_GRIPL to BTN_GRIPR2), which Ubuntu 24.04's headers do not name.
+constexpr std::uint16_t gripLeft = 0x224;
+constexpr std::uint16_t gripRight = 0x225;
+constexpr std::uint16_t gripLeft2 = 0x226;
+constexpr std::uint16_t gripRight2 = 0x227;
+
 /// The back buttons as an Xbox Elite pad's paddles, xpad's and InputPlumber's: P1 to P4 are
 /// R4, R5, L4 and L5; and as the kernel's grip buttons (the ROG Ally's M1 and M2, upper right
 /// and left). They reach the game only as what a mapping sends for them.
 constexpr KeyButton backKeys[] = {
     {BTN_TRIGGER_HAPPY5, Button::R4}, {BTN_TRIGGER_HAPPY6, Button::R5},
     {BTN_TRIGGER_HAPPY7, Button::L4}, {BTN_TRIGGER_HAPPY8, Button::L5},
-    {BTN_GRIPR, Button::R4},          {BTN_GRIPL, Button::L4},
-    {BTN_GRIPR2, Button::R5},         {BTN_GRIPL2, Button::L5},
+    {gripRight, Button::R4},          {gripLeft, Button::L4},
+    {gripRight2, Button::R5},         {gripLeft2, Button::L5},
 };
 
 /// Every button a mapping can take for a game: the virtual pad's and the back buttons.
