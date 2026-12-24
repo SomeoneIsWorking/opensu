@@ -30,7 +30,8 @@ class WebPictures {
     WebPictures& operator=(WebPictures&&) = delete;
 
     /// The picture at `url` as a file, asked for the first time it is wanted; empty until it is
-    /// here, and for one that could not be had.
+    /// here, and for one that could not be had. The absolute path of a file on this device is
+    /// itself.
     [[nodiscard]] std::filesystem::path want(const std::string& url);
     /// Whether `url` is asked for and has not come or failed.
     [[nodiscard]] bool loading(const std::string& url) const;

@@ -3,7 +3,7 @@ id: 99
 title: Achievements
 status: in-progress
 created: 2026-11-26
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Achievements
@@ -31,6 +31,9 @@ RetroAchievements.
 5. Other stores that give achievements to the player's sign-in (GOG, Epic).
 6. A RetroAchievements web API key as another way in, for everything it can do (asked 2026-12-23, Fedora): a ROM's
    achievements and the player's progress shown before the game is ever played in openSU.
+
+7. Achievements a game keeps itself, for a port that has its own (asked 2026-12-24 through zelda3d-revamped, whose
+   two 3DS games RetroAchievements lists without a set).
 
 ### RetroAchievements (phase 4)
 
@@ -64,6 +67,18 @@ RetroAchievements.
   answer. A game in another emulator that is signed in itself is asked every 3 minutes, so its unlocks are told too.
 - A file RetroAchievements knows only as incompatible or untested shows none.
 
+### A game's own (phase 7)
+
+- openSU starts a native game the player added with `OPENSU_ACHIEVEMENTS_FILE`, a path in openSU's own data folder. A game that has
+  achievements writes its whole list there in the format of `src/achievements/achievement_file.*` at its start and at
+  each unlock, replacing the file whole; one that has none ignores it.
+- The game's own save stays the authority on what is unlocked, so a game played outside openSU is right at its next
+  start here. openSU only reads the file.
+- A picture is an https address or the absolute path of a file the game installs or unpacks.
+- Its list goes before that of the Steam app the game is matched to.
+- The file is `{"achievements": [...]}`, each with `id`, `title`, `text`, `picture` and `lockedPicture`, `secret` when
+  its text is hidden until unlocked, and `unlocked` in seconds since 1970 once it is; left out while locked.
+
 Proof: a homebrew ROM with a published set, a test account of the player's choice, one unlock seen as a notice, on
 the page and on the site.
 
@@ -90,5 +105,8 @@ the page and on the site.
   from its file's hash without playing it. Shown in a hidden run with a server standing in for RetroAchievements: a
   wrong key told, the right one kept (0600, in no log), the Achievements row arriving on uCity's open page (1 of 3),
   its list with the unlock's day, and the password added to the key afterwards. Not yet seen with the real site.
+- 2026-12-24: phase 7 is built (`ShellApp::achievementsOf`, `WebPictures::want` taking a file on this device). Shown
+  in a hidden run with a script as the added game: the one it unlocked while it ran told over it with its picture,
+  the one unlocked before not told again, and "2 of 3 unlocked" on its page. Waits for a port that writes one.
 - When several Steam accounts have played a game on this device, the values are those of the account that played it
   last.

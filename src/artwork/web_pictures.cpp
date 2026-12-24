@@ -53,6 +53,9 @@ fs::path WebPictures::want(const std::string& url) {
     if (url.empty()) {
         return {};
     }
+    if (fs::path here{url}; here.is_absolute()) {
+        return isFile(here) ? here : fs::path{};
+    }
     {
         const std::lock_guard lock{mutex_};
         const auto [at, fresh] = pictures_.try_emplace(url);

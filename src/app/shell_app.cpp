@@ -34,6 +34,7 @@
 #include "library/linked_play.hpp"
 #include "library/match_pick.hpp"
 #include "library/name_pick.hpp"
+#include "library/own_games.hpp"
 #include "library/titles.hpp"
 #include "lucent/log.h"
 #include "no_graphics.hpp"
@@ -1722,6 +1723,15 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
             environment.push_back("OPENSU_ACHIEVEMENTS_TOKEN=" + login->secret);
         }
     }
+    if (library::own::nativeOwn(game)) {
+        const std::filesystem::path list = onlineAchievements_.fileOf(game);
+        std::error_code failed;
+        std::filesystem::create_directories(list.parent_path(), failed);
+        if (failed) {
+            lucent::warn("achievements", "{}: {}", list.parent_path().string(), failed.message());
+        }
+        environment.push_back("OPENSU_ACHIEVEMENTS_FILE=" + list.string());
+    }
     environment.insert(environment.end(), wine.environment.begin(), wine.environment.end());
     environment.insert(environment.end(), started.launch.environment.begin(),
                        started.launch.environment.end());
@@ -1894,6 +1904,14 @@ std::optional<AchievementSource> ShellApp::achievementsOf(const library::Game& g
     if (OnlineAchievements::serves(game)) {
         onlineAchievements_.ask(game, age);
         return AchievementSource{.file = onlineAchievements_.fileOf(game)};
+    }
+    // A list the game keeps itself goes before that of the Steam app it is matched to.
+    if (library::own::nativeOwn(game)) {
+        std::filesystem::path own = onlineAchievements_.fileOf(game);
+        std::error_code missing;
+        if (std::filesystem::is_regular_file(own, missing)) {
+            return AchievementSource{.file = std::move(own)};
+        }
     }
     if (const std::optional<std::uint32_t> app = library::steamAppOf(game)) {
         return AchievementSource{.app = *app};

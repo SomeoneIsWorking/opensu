@@ -60,6 +60,7 @@ class OnlineAchievements {
 
     /// Whether `game`'s achievements are its store's to tell: an installed GOG or Epic game.
     [[nodiscard]] static bool serves(const library::Game& game);
+    /// Where a store's or an own game's list is kept; an own game writes its own there.
     [[nodiscard]] std::filesystem::path fileOf(const library::Game& game) const;
     /// Asks its store for `game`'s unless it was asked within `age`.
     void ask(const library::Game& game, Clock::duration age, Clock::time_point now = Clock::now());
