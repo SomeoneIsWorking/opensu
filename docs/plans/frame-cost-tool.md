@@ -77,7 +77,9 @@ told apart from chance". It never gives one frame rate as proof.
   writing is left for the next look.
 - 2026-12-24: runs at one spot lay 36 and 44 ms apart, those in the chip's boost at 19 W and those after it at 15 W. `settle`
   now waits the boost out; two starts of the same files after it came to 44.39 and 44.36 ms.
-- 2026-12-24: step 5 is done. Two starts of each at 15 W: 48 fog slices take 2.5 ms less graphics work a frame than 113
-  (5.4 %, give or take 0.8), all of it in the fog's lighting and its filter; 119 other parts show no difference.
-- 2026-12-24: step 6 is done: half the detail distance draws 4 % fewer triangles and saves nothing (499).
+- 2026-12-24: step 5 is done. At 15 W, two starts with 48 fog slices against four of the game's own 113 take 2.6 ms less
+  graphics work a frame (5.7 %, give or take 1.4 ms), in the fog's lighting and its filter. Two starts of each had given
+  0.8 for the uncertainty, as those two originals lay close together.
+- 2026-12-24: step 6 is done: half the detail distance draws 4 % fewer triangles; its single start lies within the spread of
+  the originals, so any gain is small and undecided (499).
 - Open: pictures of A and B from one moment, step 7.
