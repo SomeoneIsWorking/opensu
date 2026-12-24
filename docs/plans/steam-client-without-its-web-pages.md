@@ -12,7 +12,8 @@ The same day: the Steam client itself will not be used at all. Any lighter repla
 
 ## Design
 
-- openSU never opens or falls back to the Steam client for these games.
+- For a player whose Steam games come through fumarole: openSU does not open the Steam client for these games by itself.
+  The integration that runs games through the Steam client stays as it is for those who choose it.
 - The real client answers the game, so its copy protection is satisfied and nothing is imitated. It runs beside the game
   under the same Wine, so it serves Linux, Android and macOS alike.
 - No web pages: openSU is the interface, and the sign-in is the one the player already gave.
