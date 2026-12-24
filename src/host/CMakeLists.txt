@@ -4,6 +4,13 @@ add_library(opensu::power_limits ALIAS opensu_power_limits)
 target_include_directories(opensu_power_limits PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
 target_compile_features(opensu_power_limits PUBLIC cxx_std_20)
 opensu_warnings(opensu_power_limits)
+# Which screen is next, over any system's `Screens`: the Swap screens action asks it everywhere.
+add_library(opensu_next_screen STATIC next_screen.cpp)
+add_library(opensu::next_screen ALIAS opensu_next_screen)
+target_include_directories(opensu_next_screen PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
+target_link_libraries(opensu_next_screen PUBLIC opensu::command)
+target_compile_features(opensu_next_screen PUBLIC cxx_std_20)
+opensu_warnings(opensu_next_screen)
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
     return()
 endif()
@@ -23,7 +30,7 @@ if(NOT LIBSYSTEMD_FOUND)
     opensu_missing_package("openSU's polkit agent needs sd-bus from libsystemd"
         FEDORA systemd-devel DEBIAN libsystemd-dev ARCH systemd-libs)
 endif()
-target_link_libraries(opensu_host PUBLIC opensu::command opensu::power_limits
+target_link_libraries(opensu_host PUBLIC opensu::command opensu::next_screen opensu::power_limits
                       PRIVATE opensu::fileio opensu::launch opensu::secrets lucent::lucent
                               PkgConfig::LIBSYSTEMD)
 target_compile_features(opensu_host PUBLIC cxx_std_20)
