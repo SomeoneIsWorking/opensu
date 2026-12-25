@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.os.Messenger;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
@@ -37,14 +38,15 @@ public final class ShellActivity extends LandscapeActivity {
     /** The manifest's android.hardware.vulkan.version. */
     private static final int VULKAN_VERSION = 0x400003;
     private static final int PICK_FOLDER = 0x5af;
+    /** Past what a game gets to put its saves away (Launches.WINDOWS_END_MILLIS). */
+    private static final long END_MILLIS = 25_000;
     /** The folder picker's answer until native code takes it: a tree URI, "" when cancelled. */
     private String pickedFolder;
     /** The shell came to the front over a running game, so its Guide menu opens; taken once. */
     private boolean menuRequested;
     /** The game opened the shell and nothing has come between them since. */
     private volatile boolean overGame;
-    /** This device cannot draw the shell, and NoGraphicsActivity says so. */
-    private volatile boolean undrawable;
+    private volatile String endReason;
     /** Pixels from the left edge whose touches are the shell's rather than the Back gesture's. */
     private int edgeTouch;
     private final Messenger runnerInbox = new Messenger(new Handler(Looper.getMainLooper(), message -> {
@@ -97,19 +99,45 @@ public final class ShellActivity extends LandscapeActivity {
 
     /** Says that openSU cannot draw here, and `reason` when a GPU failed to start. Any thread. */
     public void cannotDraw(String reason) {
-        undrawable = true;
         startActivity(new Intent(this, NoGraphicsActivity.class).putExtra(NoGraphicsActivity.EXTRA_REASON, reason));
     }
 
     @Override
     protected void onDestroy() {
+        endReason = isChangingConfigurations()
+                ? "Android makes its screen anew for a change of " + Integer.toHexString(getChangingConfigurations())
+                : isFinishing() ? "its screen was closed" : "Android took its screen";
+        awaitShell();
         super.onDestroy();
-        if (undrawable) {
-            // SDL ends a second start in this process without a word.
-            System.exit(0);
+        // SDL ends a second start in this process without a word.
+        System.exit(0);
+    }
+
+    /** SDL waits a second and then frees what its thread still uses; closing a game takes longer. */
+    private static void awaitShell() {
+        Thread shell = mSDLThread;
+        if (shell == null) {
+            return;
+        }
+        nativeSendQuit();
+        try {
+            shell.join(END_MILLIS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
+    /** Called from the shell's session as it ends: why Android ended it, or null. */
+    public String endReason() {
+        return endReason;
+    }
+
+    /** Back that no view took is the shell's as well; SDL would close the screen. */
+    @Override
+    public void onBackPressed() {
+        onNativeKeyDown(KeyEvent.KEYCODE_BACK);
+        onNativeKeyUp(KeyEvent.KEYCODE_BACK);
+    }
     /** Called from native code: touches that start within `pixels` of the left edge are the shell's. */
     public void touchEdge(int pixels) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {

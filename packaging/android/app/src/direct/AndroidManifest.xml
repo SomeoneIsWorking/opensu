@@ -14,7 +14,7 @@
         <!-- A Windows game under Wine, in its own task as RetroActivity is. Wine's activity needs Android 12. -->
         <activity android:name=".WindowsGameActivity" android:process=":windows"
                   android:taskAffinity="${applicationId}.windows" android:excludeFromRecents="true"
-                  android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|touchscreen|layoutDirection|fontScale"
+                  android:configChanges="keyboard|keyboardHidden|navigation|touchscreen|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode|fontScale|fontWeightAdjustment|layoutDirection|locale|grammaticalGender|mcc|mnc"
                   android:exported="false" android:screenOrientation="sensorLandscape" />
     </application>
 </manifest>

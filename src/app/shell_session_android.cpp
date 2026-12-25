@@ -1,3 +1,4 @@
+#include "activity_call.hpp"
 #include "lucent/log.h"
 #include "shell_session.hpp"
 
@@ -9,6 +10,23 @@ namespace {
 /// of a game's windows or focus.
 class ActivityTaskSession final : public ShellSession {
   public:
+    ActivityTaskSession() = default;
+    ActivityTaskSession(const ActivityTaskSession&) = delete;
+    ActivityTaskSession& operator=(const ActivityTaskSession&) = delete;
+    ActivityTaskSession(ActivityTaskSession&&) = delete;
+    ActivityTaskSession& operator=(ActivityTaskSession&&) = delete;
+    ~ActivityTaskSession() override {
+        const android::ActivityCall call;
+        if (!call.ready()) {
+            return;
+        }
+        auto* const reason = static_cast<jstring>(call.env()->CallObjectMethod(
+            call.activity(), call.method("endReason", "()Ljava/lang/String;")));
+        if (call.takeException().empty() && reason != nullptr) {
+            lucent::info("session", "openSU ends: {}", call.string(reason));
+        }
+    }
+
     [[nodiscard]] launch::GameWindows* gameWindows() noexcept override {
         return nullptr;
     }

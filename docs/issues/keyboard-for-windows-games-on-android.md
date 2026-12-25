@@ -16,8 +16,8 @@ Wine's Android window takes key events but has no input connection, and nothing 
 keyboard.
 
 Fix: Wine's activity opens the system's keyboard for a touch that leaves the text cursor showing
-(`ScreenKeyboard` in `dlls/wineandroid.drv/WineActivity.java`), closes it for a touch elsewhere, and moves
-the picture up when the keyboard would cover the touched place. The text cursor is the only sign of a
+(`ScreenKeyboard` in `dlls/wineandroid.drv/WineActivity.java`), closes it for a touch elsewhere, and fits
+the whole game above the keyboard (moving the picture up by the last touch pushed the box off the top, seen on the phone). The text cursor is the only sign of a
 field that a program drawing its own controls gives Windows; Zuma's Revenge sets it unless its own drawn
 cursors are on. For programs that never set it, the swipe from the left edge brings a keyboard button (546).
 Letters no key types go to the game as Unicode input, which needs Wine for Android 11.22-4.
