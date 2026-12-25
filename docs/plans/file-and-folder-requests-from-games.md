@@ -30,4 +30,8 @@ has not been tried yet:
    drive letters. Android's Wine gets the same, where `WindowsGameActivity` shows the picker.
 4. A Wine or Proton that openSU does not make, or a dialog a game draws itself: the dialog is shown whole over the game, the
    controller moves the pointer and the keyboard button is at hand, so it can always be answered or cancelled.
-5. The picker starts where the player's files are: the game's folder, home, drives that are plugged in.
+   SDL3 programs, the ports such as Zelda 3D among them, call `org.freedesktop.portal.FileChooser.OpenFile` on the session
+   bus (`directory=true` for a folder) and, only without that interface, a `zenity` from PATH (`--file-selection
+   --directory`); answering the portal is enough for them.
+5. It works from start to end with a controller alone, which is what a player has in the session. The picker starts where
+   the player's files are: the game's folder, home, drives that are plugged in.
