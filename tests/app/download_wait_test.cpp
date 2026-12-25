@@ -152,9 +152,20 @@ void hideLeavesTheDownloadAndCancelEndsIt() {
            "Cancel download ends it");
 }
 
+void aGameWithoutWineDoesNotWaitForIt() {
+    Rig rig;
+    rig.wineComesFirst();
+    library::Game other{.id = "roms:tekken"};
+    other.installed = true;
+    expect(!rig.wait.waitsFor(other), "a game that needs no Wine starts while Wine downloads");
+    other.windowsInstall = true;
+    expect(rig.wait.waitsFor(other), "a Windows game waits for it");
+}
+
 void aFailureSaysWhyAndIsTriedAgain() {
     Rig rig;
     rig.game.installed = true;
+    rig.game.windowsInstall = true;
     rig.sources.runner =
         EmulatorLook{.id = "ge-proton", .name = "Wine 11.22-2", .kind = DownloadKind::WineRunner};
     rig.frame();
@@ -199,6 +210,7 @@ void theNotificationSaysWhatMovesHere() {
 int main() try {
     wineComesBeforeTheGame();
     hideLeavesTheDownloadAndCancelEndsIt();
+    aGameWithoutWineDoesNotWaitForIt();
     aFailureSaysWhyAndIsTriedAgain();
     theNotificationSaysWhatMovesHere();
     std::printf("download_wait: all checks passed\n");

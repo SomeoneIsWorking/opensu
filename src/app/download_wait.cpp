@@ -21,11 +21,15 @@ const DownloadRow* DownloadWait::wineRow() const {
     return found == rows.end() ? nullptr : &*found;
 }
 
+bool DownloadWait::lacksWine(const library::Game& game) const {
+    return game.windowsInstall && hooks_.lacksWine(game);
+}
+
 bool DownloadWait::waitsFor(const library::Game& game) const {
     if (!game.installed) {
         return board_.installing(game.id);
     }
-    return live(wineRow()) && hooks_.lacksWine(game);
+    return live(wineRow()) && lacksWine(game);
 }
 
 const DownloadRow* DownloadWait::row() const {
@@ -39,7 +43,7 @@ const DownloadRow* DownloadWait::row() const {
 }
 
 bool DownloadWait::ready() const {
-    return game_.installed && !hooks_.lacksWine(game_);
+    return game_.installed && !lacksWine(game_);
 }
 
 ui::ProgressCard DownloadWait::card() const {

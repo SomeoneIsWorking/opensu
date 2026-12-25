@@ -26,4 +26,7 @@ should open a dialog with that download's progress, instead of a line at the bot
   goes from Wine to the game to Play, and through a failure, on the PC.
 - Seen on the MatePad on 2026-12-25 (0.7.2-925): Play on Zuma's Revenge without Wine opens the card, "Downloading Wine 11.22-3
   first" with its bar and size, and Hide closes it while the download goes on.
-- Left on a device: the card going from Wine to the game, its Play button, and Cancel download.
+- On the phone on 2026-12-25 (0.7.2-935) with the published Wine 11.22-5: the card, Hide and Cancel download work. While Wine
+  downloaded, Play on a game that needs no Wine (one played from Fedora) opened the card too, and then said "Ready to play":
+  `DownloadWait::waitsFor` asked only whether a Wine is here. It now asks that of Windows games alone.
+- Left on a device: the card going from Wine to the game, and its Play button.

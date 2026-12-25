@@ -24,7 +24,7 @@ class DownloadWait {
     struct Hooks {
         /// The library's game `id` as it is now.
         std::function<std::optional<library::Game>(const std::string& id)> find;
-        /// Whether `game` cannot start for want of a Wine.
+        /// Whether no Wine is here for the Windows game `game`.
         std::function<bool(const library::Game& game)> lacksWine;
         std::function<void(const library::Game& game)> play;
         /// Asks for the download that failed again: `game`'s install, or the Wine it lacks.
@@ -53,6 +53,8 @@ class DownloadWait {
     /// The download `game_` waits for now, or that ended without it; null when nothing is left.
     [[nodiscard]] const DownloadRow* row() const;
     [[nodiscard]] const DownloadRow* wineRow() const;
+    /// Whether `game`, installed, cannot start for want of a Wine.
+    [[nodiscard]] bool lacksWine(const library::Game& game) const;
     [[nodiscard]] bool ready() const;
     void close();
 
