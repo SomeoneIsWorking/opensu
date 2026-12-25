@@ -1,9 +1,9 @@
 ---
 id: 366
 title: The sign-in browser shows but the pad still drives openSU's menus
-status: open
+status: resolved
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-25
 ---
 
 # The sign-in browser shows but the pad still drives openSU's menus
@@ -31,3 +31,7 @@ Left to show, on the Ally with this build, with GOG or Epic added and signed out
 2. The same with `/signin/epic/start`.
 3. The player signs in to each once by hand: the browser closes itself, and the toast says GOG signed
    in, or Epic's code given to legendary.
+
+2026-12-25: closed. In a hidden run with a home of its own, both stores' pages opened in openSU's browser in front, the pad's
+directions moved nothing in the menus behind, and `/browser/close` went back. The sign-in by hand is
+[plan 91](../plans/store-sign-in.md)'s.
