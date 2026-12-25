@@ -2373,8 +2373,8 @@ its questions (choices and files, a file with known hashes taken from the librar
 
 Verified: `program_plugins` and `plugin_installs` run the SDK's example and a plugin that hangs, dies or talks
 nonsense through the shipping code; in a hidden openSU (`tools.plugin_run`) the example was turned on
-after its question, listed, and both games installed, Ferry with its file and its language; starting, closing
-and uninstalling them there is still to be shown. The Library, Steam, Epic, ROM and added-game tiles are as they were
+after its question and listed, and both games were installed (Ferry with its file and its language), started,
+closed and uninstalled. The Library, Steam, Epic, ROM and added-game tiles are as they were
 before sources became descriptors (hidden runs of both builds side by side; GOG needs a sign-in and was not shown).
 
 Gaps: no plugin is offered for download yet; a plugin added while openSU runs shows at its next start; no pause;
