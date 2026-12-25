@@ -1,7 +1,7 @@
 ---
 id: 526
 title: A Steam game installs from a paired openSU that has it
-status: in-progress
+status: done
 created: 2026-12-24
 ---
 
@@ -36,7 +36,8 @@ the one way, and it does this by itself. Copying stays for games no store can in
 All three are done (fumarole 8d9c088; `src/app/nearby_copy.*`), and the Copy row is gone for Steam games. Shown on
 2026-12-24: Hades on the tablet, 11.7 of its 11.9 GB taken from the Fedora PC over Wi-Fi at about 30 MB/s, installed in
 6 min 23 s. Steam's servers gave the same connection about 5 MB/s that hour, some 40 minutes for it. The download's row
-and the game's page name the device; that text is still to be seen on a screen.
+and the game's page name the device: "31.6 MB of 103.7 MB · 5 s left · from fedora" on LIMBO's page on the tablet
+(2026-12-25, 0.7.2-845), all of its 103.7 MB from the PC in about 8 s.
 
 Zuma's Revenge (3620) then came from Steam's servers although the PC had it (22:35 the same day). The PC names an
 install's system `linux` when Steam, not fumarole, installed it, and `NearbyCopy::through` wanted the system asked for,
