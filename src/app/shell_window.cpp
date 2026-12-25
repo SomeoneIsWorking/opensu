@@ -78,6 +78,12 @@ display::ScaleSource scaleSource(const ShellWindow::Options& options) {
         source.unscaled = true;
         source.connector = false;
     }
+#ifdef SDL_PLATFORM_ANDROID
+    // A phone's density leaves less than the layouts need; a television is read from afar.
+    if (!SDL_IsTV()) {
+        source.leastShortSideDp = static_cast<float>(minimumSize.height);
+    }
+#endif
     return source;
 }
 

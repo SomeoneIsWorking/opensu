@@ -291,6 +291,17 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
     press({Action::Back});
     expect(!controller.isOpen() && log.empty(), "B closes without acting");
 
+    const gpu2d::Rect window = ui.viewport;
+    ui.viewport = gpu2d::Rect{0.0f, 0.0f, 917.0f, 340.0f};
+    open();
+    press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down});
+    const gpu2d::ui::Widget* last = ui.navigator.find(ui.navigator.focused());
+    expect(last != nullptr && last->frame().y >= 0.0f &&
+               last->frame().bottom() <= ui.viewport.height,
+           "on a screen too low for the menu its rows scroll to the last one");
+    press({Action::Back});
+    ui.viewport = window;
+
     open();
     press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
     expect(log == std::vector<std::string>{"hide"} && !controller.isOpen(),

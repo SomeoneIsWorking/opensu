@@ -69,8 +69,9 @@ std::unique_ptr<tk::Widget> GuideListScreen::build(const tk::Theme& theme) {
     tk::Card& card = root->add<tk::Card>();
     card.pad(tk::Insets::all(spacing.pad)).space(spacing.gap * 2.0f);
     card.add<tk::Label>(title(), tk::TextRole::Title);
-    tk::Column& rows = card.add<tk::Column>();
-    rows.space(spacing.gap);
+    tk::List& list = card.add<tk::List>("guide/rows", spacing.gap);
+    list.grow();
+    tk::Column& rows = list.rows();
     for (const ui::SettingsRow& row : rows_()) {
         ui::addRow(rows, row, controller_, controller_.images());
     }

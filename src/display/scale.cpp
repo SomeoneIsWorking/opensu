@@ -1,10 +1,26 @@
 #include "scale.hpp"
 
+#include <algorithm>
+
 #include "lucent/log.h"
 #include "panel.hpp"
 #include "recommended_scale.hpp"
 
 namespace opensu::display {
+
+namespace {
+
+/// In pixels; the display's rather than the window's, so a split screen keeps the size of things.
+int displayShortSide(SDL_Window* window) {
+    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    if (mode == nullptr) {
+        return 0;
+    }
+    const float density = mode->pixel_density > 0.0F ? mode->pixel_density : 1.0F;
+    return static_cast<int>(static_cast<float>(std::min(mode->w, mode->h)) * density);
+}
+
+} // namespace
 
 float DisplayScale::of(SDL_Window* window, Size pixels) {
     // The window system's scale follows the window from screen to screen; a recommended one only
@@ -36,7 +52,8 @@ float DisplayScale::decide(SDL_Window* window, Size pixels) const {
         return recommendedScale(pixels, panel);
     }
     const float scale = SDL_GetWindowDisplayScale(window);
-    return scale > 0.0F ? scale : 1.0F;
+    return roomyScale(scale > 0.0F ? scale : 1.0F, displayShortSide(window),
+                      source_.leastShortSideDp);
 }
 
 } // namespace opensu::display

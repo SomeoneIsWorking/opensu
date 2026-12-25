@@ -106,7 +106,9 @@ at 2.5 is a 1536 x 864 dp screen. Touch targets never go under the display's own
    the desktop's own, which openSU passes to its nested Gamescope (`display::Output::scale`,
    `CompositorSession`), because a window inside Gamescope sees no desktop.
 2. The window system's scale where there is one (`SDL_GetWindowDisplayScale`: KDE and other X11 or
-   Wayland desktops, Windows, macOS, Android's density).
+   Wayland desktops, Windows, macOS, Android's density). On an Android phone or tablet it is at most
+   what gives the display's short side the 600 dp the layouts need (`roomyScale`,
+   `ScaleSource::leastShortSideDp`): a phone's own density leaves about 420.
 3. Where there is none, a hidden window or one inside Gamescope with nothing stated (the login
    session, a headless Gamescope): the recommended scale for the screen, `recommendedScale`
    (`src/display/recommended_scale.hpp`). Inside Gamescope on a screen the glass comes from the

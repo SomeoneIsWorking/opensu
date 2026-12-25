@@ -35,7 +35,9 @@ std::unique_ptr<tk::Widget> ContextMenuScreen::build(const tk::Theme& theme) {
         head.pad(tk::Insets{spacing.pad, spacing.pad, spacing.pad, 0.0f});
         head.add<tk::Label>(title(), tk::TextRole::Heading);
     }
-    tk::Column& rows = card.add<tk::Column>();
+    tk::List& list = card.add<tk::List>("menu/rows", 0.0f);
+    list.grow();
+    tk::Column& rows = list.rows();
     rows.pad(tk::Insets::all(rowsPadDp));
     for (const ui::SettingsRow& row : controller_.entries()) {
         ui::addRow(rows, row, controller_, controller_.images());

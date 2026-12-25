@@ -21,7 +21,19 @@ struct ScaleSource {
     bool unscaled{false};
     /// The screen is a DRM connector's (inside Gamescope, on a screen): its EDID gives the glass.
     bool connector{false};
+    /// The least room, in dp, a display's short side has at the window system's scale; 0 for any.
+    float leastShortSideDp{0.0F};
 };
+
+/// `scale`, or the smaller one that gives a display with a short side of `shortSide` pixels
+/// `leastDp` of room there.
+[[nodiscard]] constexpr float roomyScale(float scale, int shortSide, float leastDp) noexcept {
+    if (shortSide <= 0 || leastDp <= 0.0F) {
+        return scale;
+    }
+    const float most = static_cast<float>(shortSide) / leastDp;
+    return scale < most ? scale : most;
+}
 
 class DisplayScale {
   public:

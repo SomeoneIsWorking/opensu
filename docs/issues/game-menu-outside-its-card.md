@@ -14,3 +14,6 @@ updated: 2026-12-25
 Reported on 2026-12-25 on the phone, two pictures. The game menu's rows are a plain column, which overflows a card kept
 to the screen's height. The Guide menu scrolls, and gpu2d's `ScrollView` clips at its own frame, where the last group's
 shadow still has room to fall.
+
+Fix: the game menu's and the Guide lists' rows scroll in their card, and gpu2d's `ScrollView` widens its clip by the
+shadow's reach at an end of the content that is in view (gpu2d 13a59c4). Not yet seen on the phone.
