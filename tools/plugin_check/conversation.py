@@ -56,6 +56,7 @@ class Conversation:
         params: dict | None = None,
         reply: Callable[[dict], str | None] = lambda question: None,
         cancel_on_progress: bool = False,
+        at_first_progress: Callable[[], None] = lambda: None,
     ) -> Answer:
         self._last_id += 1
         number = self._last_id
@@ -68,8 +69,10 @@ class Conversation:
                 raise BrokenPlugin(f"it answered request {line['id']} while {number} was open")
             if "progress" in line:
                 answer.progress.append(line["progress"])
-                if cancel_on_progress and len(answer.progress) == 1:
-                    self._say({"cancel": number})
+                if len(answer.progress) == 1:
+                    at_first_progress()
+                    if cancel_on_progress:
+                        self._say({"cancel": number})
             elif "question" in line:
                 answer.questions.append(line["question"])
                 self._say({"id": number, "answer": reply(line["question"])})

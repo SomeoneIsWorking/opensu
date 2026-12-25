@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include "plugin.hpp"
 
@@ -17,11 +18,11 @@ using nlohmann::json;
 namespace fs = std::filesystem;
 
 constexpr int steps = 20;
-constexpr std::chrono::milliseconds stepTakes{20};
+constexpr std::chrono::milliseconds stepTakes{100};
 
 class Games {
   public:
-    explicit Games(const fs::path& folder) : folder_{folder} {
+    Games(const fs::path& folder, fs::path player) : folder_{folder}, player_{std::move(player)} {
     }
 
     [[nodiscard]] json list() const {
@@ -55,7 +56,7 @@ class Games {
         if (!fs::exists(file(id))) {
             throw RequestError{RequestError::Code::Failed, "The game is not installed."};
         }
-        return {{"program", "/bin/cat"},
+        return {{"program", player_.string()},
                 {"args", json::array({file(id).string()})},
                 {"folder", (folder_ / id).string()}};
     }
@@ -92,10 +93,13 @@ class Games {
         }
         const std::optional<std::string> language = request.ask(
             "Which language?", {{.id = "en", .label = "English"}, {.id = "tr", .label = "Türkçe"}});
-        return *rom + ' ' + language.value_or("en");
+        return "Ferry\nLanguage: " + language.value_or("en") +
+               "\nFile: " + fs::path{*rom}.filename().string();
     }
 
     fs::path folder_;
+    /// The program that shows a game.
+    fs::path player_;
 };
 
 } // namespace
@@ -109,7 +113,8 @@ int main(int argc, char** argv) {
                      "openSU's example plugin: keeps its games in FOLDER and answers JSON lines.\n";
         return argc == 2 ? EXIT_SUCCESS : EXIT_FAILURE;
     }
-    const opensu::sdk::example::Games games{argv[1]};
+    const opensu::sdk::example::Games games{
+        argv[1], std::filesystem::absolute(argv[0]).parent_path() / "example_game"};
     Plugin plugin{"example", "1.0", {"library", "install", "launch"}};
     plugin.on("list", [&](const Request&) {
         return games.list();

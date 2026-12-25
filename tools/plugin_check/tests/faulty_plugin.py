@@ -1,11 +1,31 @@
-"""A plugin with one game and the one fault its argument names. Written without the C++ library."""
+"""A plugin with one game and one fault: faulty_plugin.py FAULT FOLDER.
 
+FOLDER keeps what is installed.
+Written without the C++ library.
+"""
+
+import fcntl
 import json
 import sys
 import time
+from pathlib import Path
+
+# The SHA-256 of "the right one", which "known-file" asks for.
+KNOWN = "c9529bcf55cc3216d070f9f79bf161b78128d3336dd215e7c7a3129917e6390a"
 
 fault = sys.argv[1]
-installed = False
+folder = Path(sys.argv[2])
+mark = folder / "installed"
+installed = fault != "forgets" and mark.exists()
+
+
+def keep(now: bool) -> None:
+    global installed
+    installed = now
+    if now and fault != "forgets":
+        mark.touch()
+    else:
+        mark.unlink(missing_ok=True)
 
 
 def say(number: int, **line: object) -> None:
@@ -14,26 +34,33 @@ def say(number: int, **line: object) -> None:
 
 def game() -> dict:
     shown = installed and fault != "installs-nothing"
-    listed = {"id": "a", "title": "A", "installed": shown}
+    listed = {"id": "../a" if fault == "path-id" else "a", "title": "A", "installed": shown}
     if fault == "no-title":
         del listed["title"]
     return listed
 
 
 def install(number: int) -> None:
-    global installed
-    say(number, question={"kind": "file", "text": "Which file?"})
-    json.loads(sys.stdin.readline())
+    known = {"extensions": ["gba"], "sha256": [KNOWN]} if fault == "known-file" else {}
+    say(number, question={"kind": "file", "text": "Which file?", **known})
+    answer = json.loads(sys.stdin.readline())["answer"]
+    if fault == "known-file":
+        (folder / "answer").write_text(answer)
+    if fault == "dies-installing":
+        sys.exit(1)
     say(number, progress={"text": "Copying"})
-    if not cancelled_once and fault != "ignores-cancel":
+    if not cancelled_once and fault not in ("ignores-cancel", "known-file"):
         sys.stdin.readline()
         say(number, error={"code": "cancelled", "message": "Cancelled."})
         return
-    installed = True
+    keep(True)
     say(number, result={"game": {**game(), "installed": True}})
 
 
 cancelled_once = False
+lock = (folder / "lock").open("w")
+if fault == "one-at-a-time":
+    fcntl.flock(lock, fcntl.LOCK_EX)
 if fault == "chatter":
     print("Welcome!", flush=True)
 while line := sys.stdin.readline():
@@ -58,7 +85,7 @@ while line := sys.stdin.readline():
         program = "game" if fault == "relative-program" else sys.executable
         say(number, result={"program": program, "args": [], "folder": "/"})
     elif request == "uninstall":
-        installed = False
+        keep(False)
         say(number, result={"game": game()})
     elif fault == "knows-everything":
         say(number, result={})

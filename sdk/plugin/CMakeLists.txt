@@ -10,3 +10,12 @@ opensu_warnings(opensu_plugin_sdk)
 add_executable(example_plugin example/main.cpp)
 target_link_libraries(example_plugin PRIVATE opensu::plugin_sdk)
 opensu_warnings(example_plugin)
+add_executable(example_game example/game.cpp)
+target_link_libraries(example_game PRIVATE PkgConfig::SDL3)
+target_compile_features(example_game PRIVATE cxx_std_20)
+opensu_warnings(example_game)
+# A folder that is the whole plugin, as a player adds it.
+set(opensu_example_plugin_dir "${CMAKE_CURRENT_BINARY_DIR}/example")
+configure_file(example/plugin.json "${opensu_example_plugin_dir}/plugin.json" COPYONLY)
+set_target_properties(example_plugin example_game PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${opensu_example_plugin_dir}")

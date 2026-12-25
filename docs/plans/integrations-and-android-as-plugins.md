@@ -61,9 +61,11 @@ Lua can stay for the work it suits. Lua stays: the bundled
 Taken up again 2026-12-25. Neither built-in modules nor shared libraries: a plugin is a separate program
 speaking JSON, as the player suggested for recomps with legendary and fumarole as the examples. The design
 and the order of work are in `docs/design/plugin-programs.md`. Step 1 is built: the contract, the C++
-library, an example plugin and the checker, which finds each of 11 faults put into a plugin. openSU itself
-loads none yet. Step 2 is built: `library::Source` is a value that points to its descriptor
-(`src/library/source.hpp`), with the keys settings, library data and the LAN already use.
+library, an example plugin and the checker, which finds each of 14 faults put into a plugin. Step 2, `Source` as a
+descriptor, and step 3 are built: on Linux and macOS openSU lists, installs, starts, updates and uninstalls the
+games of a program plugin the player adds, asks what the plugin asks, and lists it in Settings › Plugins. Not on
+Windows (no conversation with a child there) or Android (see the design's Open). Left: the recomp plugin (550), GOG,
+Epic and fumarole behind the contract, plugins offered as downloads, and plugins that bring other plugins.
 
 Priority, 2026-12-25: the plugin SDK comes before the recomp plugin (`recomplauncher-plugin.md`, 550),
 which is built on it.

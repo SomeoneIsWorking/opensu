@@ -6,6 +6,7 @@ from pathlib import Path
 from tools.plugin_check.conversation import Answer, BrokenPlugin, Conversation
 
 Report = Callable[[str], None]
+Start = Callable[[], Conversation]
 
 
 def _need(holds: bool, fault: str) -> None:
@@ -25,9 +26,23 @@ def _games(plugin: Conversation) -> dict[str, dict]:
     return by_id
 
 
-def check(plugin: Conversation, install: str | None, file: Path | None, report: Report) -> None:
+def _hello(plugin: Conversation) -> dict:
+    return _result(plugin.ask("hello", {"contracts": [1]}), "hello")
+
+
+def _anew(start: Start) -> dict[str, dict]:
+    """Its games as a run of its own tells them."""
+    plugin = start()
+    _hello(plugin)
+    games = _games(plugin)
+    plugin.leave()
+    return games
+
+
+def check(start: Start, install: str | None, file: Path | None, report: Report) -> None:
     """Raises BrokenPlugin at the first fault. Only `install` names a game that is changed."""
-    hello = _result(plugin.ask("hello", {"contracts": [1]}), "hello")
+    plugin = start()
+    hello = _hello(plugin)
     capabilities = hello["capabilities"]
     report(f"hello: {hello['id']} {hello['version']}, {', '.join(capabilities)}")
 
@@ -44,11 +59,17 @@ def check(plugin: Conversation, install: str | None, file: Path | None, report: 
         report(f"list: {len(games)} games")
     if install is not None:
         _need({"library", "install"} <= set(capabilities), "it does not install games")
-        _check_install(plugin, install, file, "launch" in capabilities, report)
+        _check_install(plugin, start, install, file, "launch" in capabilities, report)
+    plugin.leave()
 
 
 def _check_install(
-    plugin: Conversation, game: str, file: Path | None, launches: bool, report: Report
+    plugin: Conversation,
+    start: Start,
+    game: str,
+    file: Path | None,
+    launches: bool,
+    report: Report,
 ) -> None:
     before = _games(plugin)
     _need(game in before, f"{game} is not in its list")
@@ -69,19 +90,26 @@ def _check_install(
     _need(not _games(plugin)[game]["installed"], "a cancelled install left the game installed")
     report("a cancelled install leaves nothing installed")
 
-    done = plugin.ask("install", params, reply)
+    def ask_beside() -> None:
+        try:
+            _anew(start)
+        except BrokenPlugin as fault:
+            raise BrokenPlugin(f"a second run of it beside an install: {fault}") from None
+
+    done = plugin.ask("install", params, reply, at_first_progress=ask_beside)
     _need(_result(done, "install")["game"]["installed"], "install says it is not installed")
     _need(_games(plugin)[game]["installed"], "its list does not show the installed game")
+    _need(_anew(start)[game]["installed"], "a new run of it does not show the installed game")
+    report("a second run of it answers beside an install")
     report(f"install: {len(done.progress)} progress lines, {len(done.questions)} questions")
 
     if launches:
-        start = _result(plugin.ask("launch", params), "launch")
-        _need(Path(start["program"]).is_absolute(), "launch names a program without its full path")
-        _need(
-            Path(start["program"]).is_file(), f"launch names {start['program']}, which is no file"
-        )
-        _need(Path(start["folder"]).is_dir(), f"launch names {start['folder']}, which is no folder")
-        report(f"launch: {start['program']}")
+        launch = _result(plugin.ask("launch", params), "launch")
+        program, folder = Path(launch["program"]), Path(launch["folder"])
+        _need(program.is_absolute(), "launch names a program without its full path")
+        _need(program.is_file(), f"launch names {program}, which is no file")
+        _need(folder.is_dir(), f"launch names {folder}, which is no folder")
+        report(f"launch: {program}")
 
     gone = _result(plugin.ask("uninstall", params), "uninstall")
     _need(not gone["game"]["installed"], "uninstall says the game is still installed")

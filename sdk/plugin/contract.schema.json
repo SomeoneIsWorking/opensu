@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/SomeoneIsWorking/opensu/main/sdk/plugin/contract.schema.json",
   "title": "openSU program plugin contract, version 1",
-  "description": "One JSON object a line. openSU writes `fromHost` lines to the plugin's stdin; the plugin writes `fromPlugin` lines to its stdout. `results` holds the result of each request, by its name.",
+  "description": "One JSON object a line. openSU runs the plugin for each thing it asks, greets it and closes its stdin after the answer, so several runs of one plugin may be at work at once and what one installs the next has to show. openSU writes `fromHost` lines to the plugin's stdin; the plugin writes `fromPlugin` lines to its stdout. `results` holds the result of each request, by its name.",
   "$defs": {
     "id": { "type": "integer", "minimum": 1 },
     "fromHost": {
@@ -116,7 +116,12 @@
       "type": "object",
       "required": ["id", "title", "installed"],
       "properties": {
-        "id": { "description": "The same in every run.", "type": "string", "minLength": 1 },
+        "id": {
+          "description": "The same in every run.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+          "maxLength": 128
+        },
         "title": { "type": "string", "minLength": 1 },
         "installed": { "type": "boolean" },
         "version": { "type": "string" },
