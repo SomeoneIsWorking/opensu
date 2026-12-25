@@ -3,7 +3,7 @@ id: 153
 title: A swipe in from the left edge shows a button that opens the Guide
 status: in-progress
 created: 2026-12-02
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # A swipe in from the left edge shows a button that opens the Guide
@@ -38,3 +38,5 @@ A hidden run on its stage: a finger dragged in from the left edge over Kirby & t
 shows the button at that edge.
 
 Left: a finger's swipe on the tablet, against EMUI's own Back gesture.
+
+On the phone and the tablet an injected swipe brings the button over a Windows game (546, 2026-12-25).

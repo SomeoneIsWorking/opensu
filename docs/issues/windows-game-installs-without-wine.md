@@ -33,3 +33,5 @@ release, so openSU on Android had no Wine to download.
   `WineRunners::fetch` now makes a check that runs already the player's, and the card with its progress opens.
 - Seen on the MatePad on 2026-12-25 with 0.7.2-925 and no Wine: Play on Zuma's Revenge opens the card with Wine's progress. Install on
   Baba Is You asks "Get Wine and install", the game waited behind Wine, and both were installed.
+- Seen on the phone on 2026-12-25 (0.7.2-935) with its Wine set aside: Play on Zuma's Revenge opens the card with Wine's progress,
+  Install on Baba Is You asks "Get Wine and install", and openSU downloaded the published 11.22-5 and installed both.

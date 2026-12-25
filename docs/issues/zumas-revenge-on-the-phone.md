@@ -1,7 +1,7 @@
 ---
 id: 542
 title: Zuma's Revenge crashes at start on the phone, then shows white and its sound stutters
-status: investigating
+status: resolved
 symptom: PopCap's "Fatal Error!" box on a blue desktop; past it a white screen and harsh, broken sound
 state_items: []
 tags: [android, wine, dxvk, adreno, audio]
@@ -23,7 +23,10 @@ White: Adreno's compiler refuses a pipeline whose shader copies a specialization
 DXVK's fixed-function shaders did. The DXVK fork writes it another way; the loading screen and the name box are drawn.
 
 Sound: DirectSound kept less queued than the phone's mixer takes at once, so it ran dry at every pull. Wine's AAudio
-driver now reports the latency that makes it keep enough. Shown by a test program on the phone, not yet heard in the
-game.
+driver now reports the latency that makes it keep enough. Shown by a test program on the phone.
 
-Details: wine-android `docs/issues/zuma-on-adreno.md`. The fixes are in Wine for Android 11.22-5, published on 2026-12-25; the phone has not run that download yet.
+Details: wine-android `docs/issues/zuma-on-adreno.md`. The fixes are in Wine for Android 11.22-5.
+
+Seen on the phone on 2026-12-25 with the published 11.22-5 (0.7.2-935): it starts with no error box, the loading page holds until
+its window (50 s), the title and the first scene have their colours, and both sound streams took 48,000 frames a second with
+no underrun over loading and title. The sound was read from the streams, not heard.

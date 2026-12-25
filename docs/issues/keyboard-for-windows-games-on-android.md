@@ -25,4 +25,6 @@ Letters no key types go to the game as Unicode input, which needs Wine for Andro
 On 2026-12-25 the user settled what is needed: the keyboard button from the left swipe is enough, and opening by itself
 in a text box is a bonus. The automatic part stays while it does no harm; games it misses are not a defect.
 
-Not yet seen on the phone.
+Seen on the phone on 2026-12-25 (0.7.2-935): the keyboard button opens the system keyboard and its keys type into Zuma's Revenge's name
+box. A touch in the box does not open it by itself there. Letters no key types are still to be tried. The keyboard is
+replaced by plan 555, on the one screen of plan 556.

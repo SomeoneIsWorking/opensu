@@ -42,3 +42,6 @@ it is unpacked still finishes when the tablet wakes.
 Tried on the MatePad on 2026-12-25 (0.7.2-925): with the screen off Wine went from 13% to about 96% in five minutes. Then someone
 woke the tablet, so Baba Is You, which was queued behind it, began and finished with the screen on. Left: that same start with
 the screen off.
+
+On the phone on 2026-12-25 (0.7.2-935), screen on: Baba Is You's download began 6 s before Wine was unpacked, so the queue does not
+wait for the unpacking. The start with the screen off is still to be seen.

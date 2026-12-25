@@ -1,12 +1,12 @@
 ---
 id: 532
 title: Interface sounds stay silent on the phone after openSU returns to the front
-status: investigating
+status: resolved
 symptom: No interface sounds on the phone after switching to another app and back
 state_items: [S077]
 tags: [android, audio, sdl]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Interface sounds stay silent on the phone after openSU returns to the front
@@ -22,7 +22,5 @@ Fix: the failed start is handed to the device thread as that error, which rebuil
 It was first made only in the SDL openSU uses on the PC. The Android app takes its SDL from android-port, so the phone
 stayed silent until the fix went there too (SDL 40a92f0c5, the same day).
 
-Next step (2026-12-25, before a restart of the Fedora PC): `scratch/eng/phonewait.sh` waits until 19:00 for openSU to be in
-front on the phone, then runs wine-android's `scratch/phonethird.py`: the Wine download's dialog and progress (533, 534), its
-notification (535) and the sound's return. It was waiting, nothing had run; start it again after the restart, output in
-`scratch/eng/phone2.out`.
+Seen on the phone on 2026-12-25 (0.7.2-935): Home for 6 s ends the stream; back in openSU a new one opens and plays (`dumpsys
+audio`: `piid` 25679 before, 25687 after, both started). Read from the stream's state with the volume at 0, not by ear.

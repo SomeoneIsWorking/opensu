@@ -21,3 +21,6 @@ shadow's reach at an end of the content that is in view (gpu2d 13a59c4).
 On 2026-12-25 openSU's pinned gpu2d (`tools/check/pins.py`) was still the revision before that, so the packages were built
 without the shadow's half: at the phone's size in a hidden run the game menu's rows scrolled in their card and the Guide
 menu's shadow was still cut off. The pin is 13a59c4 now, and the same run shows the shadow whole.
+
+Seen on the phone on 2026-12-25 (0.7.2-935): the game menu's Uninstall row is inside its card, and the Guide menu's last row has its
+shadow whole.

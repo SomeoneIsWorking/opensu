@@ -1,7 +1,7 @@
 ---
 id: 547
 title: Coming back to a Windows game on the phone closes it and crashes openSU
-status: investigating
+status: resolved
 symptom: after a look at another app, opening openSU again ends the game and leaves the phone's home screen, turned sideways
 state_items: []
 tags: [android, wine]
@@ -23,5 +23,7 @@ list lacked the colour mode, font, locale and others), which the phone's screen 
 Not proven: the phone keeps no log of it. Every such change is named now, a Back that no view takes no longer closes the
 Activity, and the shell's log says why Android ended it.
 
-Seen on the MatePad on 2026-12-25 (0.7.2-898): Home and back through the launcher left Zuma's Revenge and openSU running. Not yet
-seen on the phone.
+Seen on the MatePad on 2026-12-25 (0.7.2-898): Home and back through the launcher left Zuma's Revenge and openSU running.
+
+Seen on the phone on 2026-12-25 (0.7.2-935): Home for 8 s and back left the game, its Wine and openSU running in the same processes.
+The task moves behind this go with plan 556.
