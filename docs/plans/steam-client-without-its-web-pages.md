@@ -93,4 +93,7 @@ data): the question came, the answer started the launch again, the steps showed,
 game showed its own Rendering Setup window, 98 s after the first start. Two faults in the way were fumarole's (its issues
 38, 39): the sign-in could not reach the program maker under umu-run, and packages carried an old one.
 
-Left: the tablet under FEX.
+On the MatePad (openSU 0.7.2-876) it installed from Fedora over the network, 3.2 GB in two minutes, and Play brings the
+question; Cancel ends the start cleanly.
+
+Left: the player's answer there, then the making and the game under FEX.
