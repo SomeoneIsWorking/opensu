@@ -51,20 +51,7 @@ std::string_view steamModeNote(settings::SteamMode mode) noexcept {
 }
 
 std::string_view integrationOf(library::Source source) noexcept {
-    switch (source) {
-    case library::Source::Steam:
-        return "steam";
-    case library::Source::Epic:
-        return "epic";
-    case library::Source::Gog:
-        return "gog";
-    case library::Source::Remote:
-        return "lan";
-    case library::Source::Rom:
-    case library::Source::Own:
-        return {};
-    }
-    return {};
+    return source.info().integration ? source.info().key : std::string_view{};
 }
 
 bool* switchOf(settings::IntegrationChoices& choices, std::string_view id) noexcept {

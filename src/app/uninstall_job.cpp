@@ -36,8 +36,7 @@ UninstallJob::~UninstallJob() {
 
 Removal UninstallJob::removal(const library::Game& game,
                               const std::optional<fs::path>& folder) const {
-    switch (game.source) {
-    case library::Source::Steam:
+    if (game.source == library::Source::Steam) {
         if (game.fromFumarole) {
             return Removal{.what = "fumarole deletes the copy it installed"};
         }
@@ -45,9 +44,11 @@ Removal UninstallJob::removal(const library::Game& game,
             return Removal{.refusal = "Steam is not running"};
         }
         return Removal{.what = "Steam uninstalls the Steam copy"};
-    case library::Source::Epic:
+    }
+    if (game.source == library::Source::Epic) {
         return Removal{.what = "legendary deletes the Epic copy"};
-    case library::Source::Gog: {
+    }
+    if (game.source == library::Source::Gog) {
         std::optional<library::gog::Installed> record;
         try {
             record = records_.find(game.sourceId);
@@ -62,45 +63,31 @@ Removal UninstallJob::removal(const library::Game& game,
         }
         return Removal{.what = "forgets the GOG copy and keeps " + record->path.string()};
     }
-    case library::Source::Own:
+    if (game.source == library::Source::Own) {
         return Removal{.refusal =
                            OPENSU_DISPLAY_NAME " never deletes your own games. Remove from library "
                                                "forgets one."};
-    case library::Source::Remote:
+    }
+    if (game.source == library::Source::Remote) {
         return Removal{.refusal = "A game on another " OPENSU_DISPLAY_NAME " is removed there."};
-    case library::Source::Rom:
-        break;
     }
     return Removal{.refusal = OPENSU_DISPLAY_NAME " never deletes ROMs"};
 }
 
 void UninstallJob::run(const std::stop_token& stop, const std::string& appId) {
-    switch (store_) {
-    case library::Source::Steam:
-        if (fromFumarole_) {
-            uninstallFumarole(stop, appId);
-        } else {
-            uninstallSteam(stop, appId);
-        }
-        return;
-    case library::Source::Epic:
+    if (fromFumarole_) {
+        uninstallFumarole(stop, appId);
+    } else if (store_ == library::Source::Steam) {
+        uninstallSteam(stop, appId);
+    } else if (store_ == library::Source::Epic) {
         uninstallEpic(stop, appId);
-        return;
-    case library::Source::Gog:
+    } else if (store_ == library::Source::Gog) {
         uninstallGog(appId);
-        return;
-    case library::Source::Own:
+    } else {
         post(Report{.finished = true,
-                    .failure = OPENSU_DISPLAY_NAME " never deletes your own games"});
-        return;
-    case library::Source::Remote:
-        post(Report{.finished = true,
-                    .failure = "A game on another " OPENSU_DISPLAY_NAME " is removed there."});
-        return;
-    case library::Source::Rom:
-        break;
+                    .failure = OPENSU_DISPLAY_NAME " doesn't uninstall games from " +
+                               std::string{library::label(store_)}});
     }
-    post(Report{.finished = true, .failure = OPENSU_DISPLAY_NAME " never deletes ROMs"});
 }
 
 void UninstallJob::uninstallSteam(const std::stop_token& stop, const std::string& appId) {

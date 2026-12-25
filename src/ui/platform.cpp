@@ -21,24 +21,6 @@ std::string fold(std::string_view text) {
     return out;
 }
 
-/// The platform key for each store. A store title has no console, so it is framed in the
-/// store's identity.
-const char* platformForSource(library::Source source) noexcept {
-    switch (source) {
-    case library::Source::Steam:
-        return "steam";
-    case library::Source::Epic:
-        return "epic";
-    case library::Source::Gog:
-        return "gog";
-    case library::Source::Rom:
-    case library::Source::Own:
-    case library::Source::Remote:
-        return nullptr;
-    }
-    return nullptr;
-}
-
 } // namespace
 
 Platforms::Platforms() {
@@ -48,11 +30,8 @@ Platforms::Platforms() {
 }
 
 const Platform* Platforms::forSource(library::Source source) const {
-    const char* key = platformForSource(source);
-    if (key == nullptr) {
-        return nullptr;
-    }
-    return find(key);
+    // A store title has no console, so it is framed in the store's identity.
+    return source.info().store ? find(source.info().key) : nullptr;
 }
 
 const Platform* Platforms::forItem(const library::ShelfItem& item) const {

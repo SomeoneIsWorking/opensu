@@ -1,7 +1,7 @@
 # Program plugins
 
-Status: design of 2026-12-25 for plan 211. Step 1 of the order below is built, in `sdk/plugin/` and
-`tools/plugin_check/`; openSU loads no program plugin yet. The recomp plugin (550) is its first new user.
+Status: design of 2026-12-25 for plan 211. Steps 1 and 2 of the order below are built, in `sdk/plugin/`,
+`tools/plugin_check/` and `src/library/source.hpp`; openSU loads no program plugin yet. The recomp plugin (550) is its first new user.
 
 ## What a plugin is
 

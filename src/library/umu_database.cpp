@@ -26,14 +26,10 @@ std::string lowered(std::string_view text) {
 
 /// The database's name for the store `game` came from; empty for one it does not list.
 std::string_view storeOf(const Game& game) {
-    switch (game.source) {
-    case Source::Gog:
+    if (game.source == Source::Gog) {
         return "gog";
-    case Source::Epic:
-        return "egs";
-    default:
-        return {};
     }
+    return game.source == Source::Epic ? "egs" : std::string_view{};
 }
 
 /// The ids `listing` maps; throws std::runtime_error when it is not the database's list.

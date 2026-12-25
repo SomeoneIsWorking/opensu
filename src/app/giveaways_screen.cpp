@@ -25,22 +25,17 @@ std::string kindText(const giveaways::Offer& offer) {
 
 /// What Claim does for the offer's store, for the player.
 std::string claimText(const giveaways::Offer& offer) {
-    switch (offer.store) {
-    case library::Source::Steam:
+    if (offer.store == library::Source::Steam) {
         return "Claim opens its store page in Steam when " OPENSU_DISPLAY_NAME
-               "'s Steam is running, else in "
-               "your "
-               "browser. Add it to your account there.";
-    case library::Source::Epic:
+               "'s Steam is running, else in your browser. Add it to your account there.";
+    }
+    if (offer.store == library::Source::Epic) {
         return "Claim opens its page on the Epic Games Store in your browser. Sign in there and "
                "press Get.";
-    case library::Source::Gog:
+    }
+    if (offer.store == library::Source::Gog) {
         return "Claim opens GOG's page in your browser. Add it to your library there with your GOG "
                "account.";
-    case library::Source::Rom:
-    case library::Source::Own:
-    case library::Source::Remote:
-        break;
     }
     return {};
 }

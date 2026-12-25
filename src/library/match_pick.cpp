@@ -13,24 +13,18 @@ constexpr std::string_view steamTarget = "steam";
 } // namespace
 
 MatchKind matchKindOf(const Game& game) {
-    switch (game.source) {
-    case Source::Steam:
-    case Source::Epic:
-    case Source::Gog:
-    case Source::Own:
-        return MatchKind::SteamApp;
-    case Source::Remote:
+    if (game.source == Source::Remote) {
         if (game.matchAs.empty()) {
             return MatchKind::None;
         }
         return game.matchAs.starts_with(romTarget) ? MatchKind::LibretroTitle : MatchKind::SteamApp;
-    case Source::Rom: {
+    }
+    if (game.source == Source::Rom) {
         const roms::RomSystem* system = roms::systemByKey(game.sourceId);
         return system != nullptr && !system->libretroName.empty() ? MatchKind::LibretroTitle
                                                                   : MatchKind::None;
     }
-    }
-    return MatchKind::None;
+    return MatchKind::SteamApp;
 }
 
 std::string matchTargetOf(const Game& game) {

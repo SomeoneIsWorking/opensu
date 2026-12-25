@@ -52,8 +52,7 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
 }
 
 bool Installs::supports(library::Source source) noexcept {
-    return source == library::Source::Steam || source == library::Source::Epic ||
-           source == library::Source::Gog;
+    return source.info().installs;
 }
 
 settings::StoreFolders Installs::ownFolders(const config::Config& config,
@@ -120,15 +119,15 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
     if (running() || !queue_.empty()) {
         return std::nullopt;
     }
-    switch (game.source) {
-    case library::Source::Epic:
+    if (game.source == library::Source::Epic) {
         fumarole_.setFolder(std::nullopt);
         epic_.setUpdate(false);
         epic_.setFolder(std::nullopt);
         epic_.setImport(EpicInstallJob::Import{folder, platform == "mac" ? "Mac" : "Windows"});
         return begin(epic_, game, Work::Install) ? std::optional<std::string>{std::string{}}
                                                  : std::nullopt;
-    case library::Source::Gog: {
+    }
+    if (game.source == library::Source::Gog) {
         library::gog::Installed installed{folder,
                                           platform == "mac" ? "osx" : std::string{platform}};
         installed.build = library::gog::installedBuild(installed, game.sourceId);
@@ -140,12 +139,8 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
         }
         return std::string{};
     }
-    case library::Source::Own:
+    if (game.source == library::Source::Own) {
         return std::string{};
-    case library::Source::Steam:
-    case library::Source::Rom:
-    case library::Source::Remote:
-        break;
     }
     return OPENSU_DISPLAY_NAME " can't take over copies of that game.";
 }
@@ -172,9 +167,11 @@ std::string Installs::update(const library::Game& game) {
 
 std::string Installs::runUpdate(const library::Game& game) {
     InstallJob* job = nullptr;
-    switch (game.source) {
-    case library::Source::Steam:
-        if (game.fromFumarole || (!steamReady_() && hasFumarole_)) {
+    if (game.source == library::Source::Steam) {
+        if (!steamReady_() && !game.fromFumarole && !hasFumarole_) {
+            return "Steam isn't running.";
+        }
+        if (game.fromFumarole || !steamReady_()) {
             // fumarole runs it, or no Steam client does here: fumarole updates the build installed,
             // a Steam install's included, in its folder.
             fumarole_.setBuilds(game.builds, game.windowsInstall);
@@ -182,19 +179,14 @@ std::string Installs::runUpdate(const library::Game& game) {
             fumarole_.setFolder(game.installFolder.empty() ? std::nullopt
                                                            : std::optional{game.installFolder});
             job = &fumarole_;
-            break;
+        } else {
+            steamUpdate_.setVerify(false);
+            job = &steamUpdate_;
         }
-        if (!steamReady_()) {
-            return "Steam isn't running.";
-        }
-        steamUpdate_.setVerify(false);
-        job = &steamUpdate_;
-        break;
-    case library::Source::Epic:
+    } else if (game.source == library::Source::Epic) {
         epic_.setUpdate(true);
         job = &epic_;
-        break;
-    case library::Source::Gog: {
+    } else if (game.source == library::Source::Gog) {
         std::optional<library::gog::Installed> record;
         try {
             record = gogRecords_.find(game.sourceId);
@@ -206,12 +198,6 @@ std::string Installs::runUpdate(const library::Game& game) {
         }
         gog_.setUpdate(std::move(record));
         job = &gog_;
-        break;
-    }
-    case library::Source::Rom:
-    case library::Source::Own:
-    case library::Source::Remote:
-        break;
     }
     if (job == nullptr || !begin(*job, game, Work::Update)) {
         return OPENSU_DISPLAY_NAME " can't update " + game.title + " yet.";
@@ -261,7 +247,7 @@ std::string Installs::check(const library::Game& game, Work work) {
         if (std::string refused = refusal(game, work); !refused.empty()) {
             return refused;
         }
-        return game.source == library::Source::Steam
+        return game.source.info().verifies
                    ? std::string{}
                    : std::string{"Only Steam games can have their files checked here."};
     case Work::Uninstall:
@@ -288,21 +274,13 @@ bool Installs::needsWine(const library::Game& game) const {
         return false;
     }
     bool windows = false;
-    switch (game.source) {
-    case library::Source::Steam:
+    if (game.source == library::Source::Steam) {
         windows = (game.fromFumarole || (hasFumarole_ && !steamComes_())) &&
                   library::fumaroleInstallOs(game.builds, windowsBuild_(game)) == "windows";
-        break;
-    case library::Source::Gog:
+    } else if (game.source == library::Source::Gog) {
         windows = library::gogInstallPlatform(game.builds, windowsBuild_(game)) == "windows";
-        break;
-    case library::Source::Epic:
+    } else if (game.source == library::Source::Epic) {
         windows = !library::hasOwnBuild(game.builds);
-        break;
-    case library::Source::Own:
-    case library::Source::Rom:
-    case library::Source::Remote:
-        break;
     }
     return windows && wine_.missing(game);
 }

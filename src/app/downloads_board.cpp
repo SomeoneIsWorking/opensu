@@ -19,21 +19,7 @@ constexpr std::array<std::string_view, 6> transferStates{"Downloading", "Updatin
                                                          "Preloading",  "Starting", "None"};
 
 std::string keyOf(library::Source store, const std::string& id) {
-    switch (store) {
-    case library::Source::Steam:
-        return "steam:" + id;
-    case library::Source::Epic:
-        return "epic:" + id;
-    case library::Source::Gog:
-        return "gog:" + id;
-    case library::Source::Own:
-        return "own:" + id;
-    case library::Source::Remote:
-        return "lan:" + id;
-    case library::Source::Rom:
-        break;
-    }
-    return "rom:" + id;
+    return library::key(store) + ":" + id;
 }
 
 std::string runnerKey(const std::string& id) {

@@ -271,26 +271,25 @@ void ArtworkFetcher::recordMiss(const Work& work) const {
 
 ArtworkFetcher::Outcome ArtworkFetcher::fetch(const library::Game& game,
                                               const std::stop_token& stop) {
-    if (game.source == library::Source::Own) {
-        return fetchOwn(game, stop);
-    }
-    if (game.source != library::Source::Rom && !game.artworkKey.empty()) {
+    using library::CoverFrom;
+    const CoverFrom from = game.source.info().cover;
+    if (from != CoverFrom::Added && from != CoverFrom::BoxArt && !game.artworkKey.empty()) {
         // Matched to a Steam app: its covers, whatever the game's own source.
         return fetchSteam(game, game.artworkKey, stop);
     }
-    switch (game.source) {
-    case library::Source::Steam:
+    switch (from) {
+    case CoverFrom::SteamApp:
         return fetchSteam(game, game.sourceId, stop);
-    case library::Source::Rom:
+    case CoverFrom::BoxArt:
         return fetchRom(game, stop);
-    case library::Source::Epic:
+    case CoverFrom::Address:
         return game.artworkUrl.empty() ? Outcome::Missing : keep(game, game.artworkUrl, stop);
-    case library::Source::Gog:
+    case CoverFrom::Gog:
         return fetchGog(game, stop);
-    case library::Source::Own:
-    // A remote game's host sends its cover with the listing.
-    case library::Source::Remote:
-        return Outcome::Missing;
+    case CoverFrom::Added:
+        return fetchOwn(game, stop);
+    case CoverFrom::Host:
+        break;
     }
     return Outcome::Missing;
 }

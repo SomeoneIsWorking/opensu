@@ -42,8 +42,7 @@ std::filesystem::path filesOf(const library::Game& game) {
 }
 
 bool ofStore(const library::Game& game) {
-    return game.source != library::Source::Remote && game.source != library::Source::Rom &&
-           game.source != library::Source::Own;
+    return game.source.info().store;
 }
 
 /// The bytes of the folder or file at `path`; nothing when it cannot be read or `stop` was asked.

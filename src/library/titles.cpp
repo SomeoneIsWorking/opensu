@@ -20,28 +20,8 @@
 namespace opensu::library {
 namespace {
 
-/// The order versions are taken in when nothing else tells them apart: Steam, GOG, Epic, the
-/// player's own, ROMs, another openSU's.
-int rank(Source source) noexcept {
-    switch (source) {
-    case Source::Steam:
-        return 0;
-    case Source::Gog:
-        return 1;
-    case Source::Epic:
-        return 2;
-    case Source::Own:
-        return 3;
-    case Source::Rom:
-        return 4;
-    case Source::Remote:
-        return 5;
-    }
-    return 6;
-}
-
 bool isStore(Source source) noexcept {
-    return source == Source::Steam || source == Source::Gog || source == Source::Epic;
+    return source.info().store;
 }
 
 /// What holds at most one version of a game: its store, or a store on the openSU it is on;
@@ -53,10 +33,9 @@ std::string holderOf(const Game& game) {
     if (game.source != Source::Remote) {
         return {};
     }
-    const bool store = game.remote.source == key(Source::Steam) ||
-                       game.remote.source == key(Source::Gog) ||
-                       game.remote.source == key(Source::Epic);
-    return store ? "lan:" + game.hostId + ":" + game.remote.source : std::string{};
+    const std::optional<Source> there = sourceOfKey(game.remote.source);
+    return there && isStore(*there) ? "lan:" + game.hostId + ":" + game.remote.source
+                                    : std::string{};
 }
 
 /// When `copy` was last played, as `TitleCopies` orders it; another openSU's never leads by
@@ -78,7 +57,7 @@ bool before(const Game& a, const Game& b) {
     if (aRemote != bRemote) {
         return bRemote;
     }
-    return rank(a.source) < rank(b.source);
+    return a.source.info().versionPlace < b.source.info().versionPlace;
 }
 
 /// Where `title`'s subtitle starts: " - ", ": ", an en or em dash; npos for none.
@@ -209,28 +188,22 @@ std::string choiceKey(const Game& game) {
 }
 
 std::string versionPlatform(const Game& game) {
-    switch (game.source) {
-    case Source::Rom: {
+    if (game.source == Source::Rom) {
         const roms::RomSystem* system = roms::systemByKey(game.sourceId);
         return system != nullptr ? std::string{system->label} : game.sourceId;
     }
-    case Source::Own: {
+    if (game.source == Source::Own) {
         if (!own::nativeOwn(game)) {
             return "Windows \xC2\xB7 Wine";
         }
         const std::string system{ownSystemName};
         return game.appImage ? system + " \xC2\xB7 AppImage" : system;
     }
-    case Source::Remote:
+    if (game.source == Source::Remote) {
         return game.remote.platform;
-    case Source::Steam:
-        if (game.fromFumarole) {
-            return "Steam \xC2\xB7 fumarole";
-        }
-        break;
-    case Source::Epic:
-    case Source::Gog:
-        break;
+    }
+    if (game.fromFumarole) {
+        return "Steam \xC2\xB7 fumarole";
     }
     return std::string{label(game.source)};
 }

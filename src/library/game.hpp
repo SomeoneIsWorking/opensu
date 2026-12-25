@@ -14,27 +14,9 @@
 #include <string_view>
 #include <vector>
 
+#include "source.hpp"
+
 namespace opensu::library {
-
-/// The backend an entry came from.
-enum class Source : std::uint8_t {
-    Steam,
-    Epic,
-    Gog,
-    Rom,
-    /// A game the player added from a file, or imported from Steam's shortcuts or Lutris.
-    Own,
-    /// A game on another openSU on the LAN that this one paired with.
-    Remote,
-};
-
-/// The store's display name.
-[[nodiscard]] std::string_view label(Source source);
-
-/// The store's name as keys spell it: "steam", "epic", "gog", "emulator", "own", "lan".
-[[nodiscard]] std::string key(Source source);
-/// The source `key` spells; nothing for another text.
-[[nodiscard]] std::optional<Source> sourceOfKey(std::string_view text);
 
 /// The command that starts a game. Every source fills this in, so launching
 /// needs no knowledge of which store owns a title.

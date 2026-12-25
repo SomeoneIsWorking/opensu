@@ -34,7 +34,7 @@ bool keyedAs(Source source, const std::string& wanted) {
 }
 
 int storeRank(Source source) noexcept {
-    return static_cast<int>(source);
+    return source.info().place;
 }
 
 /// Orders `games` by the options' sort; `Recent` is the catalog's own order. `visibleShelf` puts

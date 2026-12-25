@@ -71,45 +71,6 @@ const EmulatorOption* runningEmulator(const Game& game) noexcept {
     return runs == game.emulatorOptions.end() ? nullptr : &*runs;
 }
 
-std::string_view label(Source source) {
-    switch (source) {
-    case Source::Steam:
-        return "Steam";
-    case Source::Epic:
-        return "Epic";
-    case Source::Gog:
-        return "GOG";
-    case Source::Rom:
-        return "Emulator";
-    case Source::Own:
-        return "Your games";
-    case Source::Remote:
-        return "LAN";
-    }
-    return "Unknown";
-}
-
-std::optional<Source> sourceOfKey(std::string_view text) {
-    for (const Source source :
-         {Source::Steam, Source::Epic, Source::Gog, Source::Rom, Source::Own, Source::Remote}) {
-        if (key(source) == text) {
-            return source;
-        }
-    }
-    return std::nullopt;
-}
-
-std::string key(Source source) {
-    if (source == Source::Own) {
-        return "own";
-    }
-    std::string out;
-    for (const char c : label(source)) {
-        out += static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
-    }
-    return out;
-}
-
 void Catalog::add(std::unique_ptr<Provider> provider) {
     if (provider != nullptr) {
         providers_.push_back(std::move(provider));

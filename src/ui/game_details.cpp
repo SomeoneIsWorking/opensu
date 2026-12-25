@@ -293,7 +293,7 @@ std::vector<SettingsRow> updateRows(const library::Game& game,
                                                                    : "Updating · " + *updating),
                          Icon::Downloads)};
     }
-    if (game.installed && game.updateAvailable && game.source != library::Source::Rom) {
+    if (game.installed && game.updateAvailable && game.source.info().installs) {
         return {withIcon(action(detailsUpdateId, "Update"), Icon::Downloads)};
     }
     return {};
@@ -459,7 +459,7 @@ std::vector<SettingsRow> settingsRows(const std::vector<PageCopy>& page) {
 /// Verify files for an installed Steam game: its files checked against Steam's, any missing or
 /// wrong fetched again. While it runs it reads Verifying, and pressed shows it in Downloads.
 std::vector<SettingsRow> verifyRows(const PageCopy& copy) {
-    if (!copy.game.installed || copy.game.source != library::Source::Steam) {
+    if (!copy.game.installed || !copy.game.source.info().verifies) {
         return {};
     }
     const std::optional<std::string>& verifying = copy.settings.verifying;
@@ -489,9 +489,7 @@ std::vector<SettingsRow> uninstallRows(const library::Game& game) {
     if (ownedOutright(game)) {
         return {withIcon(action(detailsRemoveId, "Remove from library"), Icon::Close)};
     }
-    const library::Source source = game.source;
-    if (game.installed && source != library::Source::Rom && source != library::Source::Own &&
-        source != library::Source::Remote) {
+    if (game.installed && game.source.info().installs) {
         return {withIcon(action(detailsUninstallId, "Uninstall"), Icon::Trash)};
     }
     return {};

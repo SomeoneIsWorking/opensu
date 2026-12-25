@@ -143,35 +143,23 @@ Integrations Integrations::inForce(const IntegrationChoices& choices, bool login
 }
 
 bool Integrations::lists(library::Source source) const noexcept {
-    switch (source) {
-    case library::Source::Steam:
+    if (source == library::Source::Steam) {
         return steam != SteamUse::Off;
-    case library::Source::Epic:
-        return epic;
-    case library::Source::Gog:
-        return gog;
-    case library::Source::Remote:
-        return lan;
-    case library::Source::Rom:
-    case library::Source::Own:
-        break;
     }
-    return true;
+    if (source == library::Source::Epic) {
+        return epic;
+    }
+    if (source == library::Source::Gog) {
+        return gog;
+    }
+    return source != library::Source::Remote || lan;
 }
 
 bool Integrations::runsOnWine(library::Source source) const noexcept {
-    switch (source) {
-    case library::Source::Steam:
+    if (source == library::Source::Steam) {
         return steam == SteamUse::Fumarole;
-    case library::Source::Epic:
-    case library::Source::Gog:
-        return lists(source);
-    case library::Source::Remote:
-    case library::Source::Rom:
-    case library::Source::Own:
-        break;
     }
-    return false;
+    return std::ranges::find(wineSources, source) != wineSources.end() && lists(source);
 }
 
 bool Integrations::usesWine() const noexcept {

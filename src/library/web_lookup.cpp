@@ -34,21 +34,17 @@ bool fill(std::string& address, std::string_view place, const std::string& value
 } // namespace
 
 std::string storePageOf(const Game& game) {
-    switch (game.source) {
-    case Source::Steam:
+    if (game.source == Source::Steam) {
         return steamPage(game.sourceId);
-    case Source::Epic:
+    }
+    if (game.source == Source::Epic) {
         return "https://store.epicgames.com/en-US/browse?q=" +
                net::percentEncode(sourceTitleOf(game));
-    case Source::Gog:
-        return "https://www.gog.com/en/games?query=" + net::percentEncode(sourceTitleOf(game));
-    case Source::Own:
-        return steamPage(game.artworkKey);
-    case Source::Rom:
-    case Source::Remote:
-        break;
     }
-    return {};
+    if (game.source == Source::Gog) {
+        return "https://www.gog.com/en/games?query=" + net::percentEncode(sourceTitleOf(game));
+    }
+    return game.source == Source::Own ? steamPage(game.artworkKey) : std::string{};
 }
 
 std::optional<std::string> filledAddress(std::string_view address, const Game* game) {

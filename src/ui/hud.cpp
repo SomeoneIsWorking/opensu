@@ -307,7 +307,7 @@ void Hud::printTopBar(gpu2d::Fingerprint& print) const {
     bool spinning = false;
     for (const LauncherBadge& badge : launchers_) {
         print.add(badge.icon);
-        print.add(badge.source);
+        print.add(badge.source ? badge.source->info().key : std::string_view{});
         print.add(badge.state);
         print.add(badge.progress);
         print.add(badge.count);

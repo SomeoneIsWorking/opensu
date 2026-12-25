@@ -34,13 +34,10 @@ std::optional<RunnerMark> remoteMark(const library::Game& game) {
     // `runnerIcon` is this device's picture of the emulator that runs it there.
     const library::RemoteVersion& there = game.remote;
     RunnerMark mark;
-    if (there.source == library::key(library::Source::Steam)) {
-        mark = shipped(Icon::Steam);
-    } else if (there.source == library::key(library::Source::Gog)) {
-        mark = shipped(Icon::Gog);
-    } else if (there.source == library::key(library::Source::Epic)) {
-        mark = shipped(Icon::Epic);
-    } else if (there.source == library::key(library::Source::Own)) {
+    const std::optional<library::Source> source = library::sourceOfKey(there.source);
+    if (source && source->info().store) {
+        mark = shipped(iconFor(*source));
+    } else if (source == library::Source::Own) {
         const bool wine = there.platform.find("Wine") != std::string::npos;
         const bool appImage = there.platform.find("AppImage") != std::string::npos;
         mark = shipped(wine ? Icon::Wine : appImage ? Icon::AppImage : Icon::Linux);
@@ -67,17 +64,13 @@ void RunnerMark::print(gpu2d::Fingerprint& out) const {
 }
 
 std::optional<RunnerMark> runnerMark(const library::Game& game) {
-    switch (game.source) {
-    case library::Source::Steam:
-    case library::Source::Epic:
-    case library::Source::Gog:
-        return shipped(iconFor(game.source));
-    case library::Source::Own:
+    if (game.source == library::Source::Own) {
         if (!library::own::nativeOwn(game)) {
             return shipped(Icon::Wine);
         }
         return shipped(game.appImage ? Icon::AppImage : Icon::Linux);
-    case library::Source::Rom: {
+    }
+    if (game.source == library::Source::Rom) {
         const library::EmulatorOption* runs = library::runningEmulator(game);
         if (runs == nullptr) {
             return std::nullopt;
@@ -87,10 +80,8 @@ std::optional<RunnerMark> runnerMark(const library::Game& game) {
         }
         return emulatorMark(runs->name, game.runnerIcon);
     }
-    case library::Source::Remote:
-        return remoteMark(game);
-    }
-    return std::nullopt;
+    return game.source == library::Source::Remote ? remoteMark(game)
+                                                  : shipped(iconFor(game.source));
 }
 
 std::string whereElse(const library::Game& game) {

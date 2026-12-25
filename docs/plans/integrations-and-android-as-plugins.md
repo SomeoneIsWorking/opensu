@@ -62,7 +62,8 @@ Taken up again 2026-12-25. Neither built-in modules nor shared libraries: a plug
 speaking JSON, as the player suggested for recomps with legendary and fumarole as the examples. The design
 and the order of work are in `docs/design/plugin-programs.md`. Step 1 is built: the contract, the C++
 library, an example plugin and the checker, which finds each of 11 faults put into a plugin. openSU itself
-loads none yet.
+loads none yet. Step 2 is built: `library::Source` is a value that points to its descriptor
+(`src/library/source.hpp`), with the keys settings, library data and the LAN already use.
 
 Priority, 2026-12-25: the plugin SDK comes before the recomp plugin (`recomplauncher-plugin.md`, 550),
 which is built on it.

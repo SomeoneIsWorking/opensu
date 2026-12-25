@@ -48,9 +48,7 @@ std::optional<LaunchOptions> readLaunchOptions(std::string_view text, std::strin
 
 bool takesLaunchOptions(const Game& game) {
     const bool own = game.source == Source::Own && !game.file.empty();
-    const bool store =
-        game.source == Source::Steam || game.source == Source::Epic || game.source == Source::Gog;
-    return game.installed && (own || store);
+    return game.installed && (own || game.source.info().store);
 }
 
 std::string launchOptionsOf(const settings::SettingLayers& layers, const Game& game) {

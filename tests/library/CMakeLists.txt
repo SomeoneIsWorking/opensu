@@ -56,6 +56,11 @@ target_link_libraries(sections_test PRIVATE opensu::library)
 opensu_warnings(sections_test)
 add_test(NAME sections COMMAND sections_test)
 
+add_executable(source_test source_test.cpp)
+target_link_libraries(source_test PRIVATE opensu::library)
+opensu_warnings(source_test)
+add_test(NAME source COMMAND source_test)
+
 add_executable(gog_install_test gog_install_test.cpp)
 target_link_libraries(gog_install_test PRIVATE opensu::library)
 opensu_warnings(gog_install_test)

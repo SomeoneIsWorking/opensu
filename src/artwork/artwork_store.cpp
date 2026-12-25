@@ -77,31 +77,30 @@ fs::path ArtworkStore::pathFor(const library::Game& game) const {
                                      : root_ / library::key(game.source) /
                                            (game.sourceId + "-" + game.artworkKey + ".jpg");
     }
-    switch (game.source) {
-    case library::Source::Steam:
-        return game.sourceId.empty() ? fs::path{} : root_ / "steam" / (game.sourceId + ".jpg");
-    case library::Source::Rom: {
+    const fs::path folder = root_ / library::key(game.source);
+    switch (game.source.info().cover) {
+    case library::CoverFrom::SteamApp:
+    case library::CoverFrom::Gog:
+        return game.sourceId.empty() ? fs::path{} : folder / (game.sourceId + ".jpg");
+    case library::CoverFrom::BoxArt: {
         const library::roms::RomSystem* system = library::roms::systemByKey(game.sourceId);
         if (system == nullptr || system->libretroName.empty() || game.artworkKey.empty()) {
             return {};
         }
         return root_ / "rom" / game.sourceId / (thumbnailName(game.artworkKey) + ".png");
     }
-    case library::Source::Epic:
-        return game.sourceId.empty() || game.artworkUrl.empty()
-                   ? fs::path{}
-                   : root_ / "epic" / (game.sourceId + ".jpg");
-    case library::Source::Gog:
-        return game.sourceId.empty() ? fs::path{} : root_ / "gog" / (game.sourceId + ".jpg");
-    case library::Source::Own:
+    case library::CoverFrom::Address:
+        return game.sourceId.empty() || game.artworkUrl.empty() ? fs::path{}
+                                                                : folder / (game.sourceId + ".jpg");
+    case library::CoverFrom::Added:
         if (game.sourceId.empty()) {
             return {};
         }
         // Another pick or title is another file, and another look.
-        return root_ / "own" /
-               (game.boxArt.empty() ? game.sourceId + "-" + library::titleKey(game.title) + ".jpg"
-                                    : game.sourceId + "-" + thumbnailName(game.boxArt) + ".png");
-    case library::Source::Remote:
+        return folder / (game.boxArt.empty()
+                             ? game.sourceId + "-" + library::titleKey(game.title) + ".jpg"
+                             : game.sourceId + "-" + thumbnailName(game.boxArt) + ".png");
+    case library::CoverFrom::Host:
         // Its host's cover comes with the listing.
         break;
     }
@@ -117,19 +116,19 @@ fs::path ArtworkStore::wideFor(const library::Game& game, WidePicture picture) c
         return place("steam", std::to_string(*app));
     }
     const std::string source = library::key(game.source);
-    switch (game.source) {
-    case library::Source::Rom:
+    switch (game.source.info().cover) {
+    case library::CoverFrom::BoxArt:
         return game.artworkKey.empty()
                    ? fs::path{}
                    : place(source + "/" + game.sourceId, thumbnailName(game.artworkKey));
-    case library::Source::Own:
+    case library::CoverFrom::Added:
         return place(source, game.sourceId + "-" + library::titleKey(game.title));
-    case library::Source::Remote:
+    case library::CoverFrom::Host:
         // The same title on two openSUs is one look-up.
         return place(source, library::titleKey(game.title));
-    case library::Source::Steam:
-    case library::Source::Epic:
-    case library::Source::Gog:
+    case library::CoverFrom::SteamApp:
+    case library::CoverFrom::Address:
+    case library::CoverFrom::Gog:
         break;
     }
     return game.sourceId.empty() ? fs::path{} : place(source, game.sourceId);
