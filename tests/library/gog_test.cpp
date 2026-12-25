@@ -15,6 +15,7 @@
 #include <sys/stat.h>
 
 #include "support/loopback_server.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -149,15 +150,8 @@ class FakeGog {
     LoopbackServer server_;
 };
 
-fs::path freshDir(const char* name) {
-    const fs::path dir = fs::current_path() / "gog-test" / name;
-    fs::remove_all(dir);
-    return dir;
-}
-
-void testSignIn() {
+void testSignIn(const fs::path& dir) {
     FakeGog gog;
-    const fs::path dir = freshDir("sign-in");
     const WebClient web;
     const TokenStore store = TokenStore::under(dir);
     const Auth auth{store, gog.endpoints(), web};
@@ -202,9 +196,8 @@ void testSignIn() {
     expect(!contains(read(store.file()), "GOOD-CODE"), "the code is not stored");
 }
 
-void testRefresh() {
+void testRefresh(const fs::path& dir) {
     FakeGog gog;
-    const fs::path dir = freshDir("refresh");
     const WebClient web;
     const TokenStore store = TokenStore::under(dir);
     const Auth auth{store, gog.endpoints(), web};
@@ -243,9 +236,8 @@ void testRefresh() {
            "a refresh GOG refuses is an error and keeps the saved token");
 }
 
-void testLibrary() {
+void testLibrary(const fs::path& dir) {
     FakeGog gog;
-    const fs::path dir = freshDir("library");
     Provider provider{TokenStore::under(dir),
                       Setup{.endpoints = gog.endpoints(), .paths = Paths::under(dir)}};
 
@@ -346,9 +338,10 @@ void testLibrary() {
 } // namespace
 
 int main() try {
-    testSignIn();
-    testRefresh();
-    testLibrary();
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "gog"};
+    testSignIn(scratch.path() / "sign-in");
+    testRefresh(scratch.path() / "refresh");
+    testLibrary(scratch.path() / "library");
     std::printf("gog: all checks passed\n");
     return 0;
 } catch (...) {

@@ -2,6 +2,7 @@
 // `--auth-config-path` file reads it.
 #include "library/gog_installs.hpp"
 #include "library/gogdl_auth.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 #include <cstdio>
@@ -183,9 +184,8 @@ void testAuthFile(const fs::path& dir) {
 } // namespace
 
 int main() try {
-    const fs::path dir = fs::current_path() / "gog-install-test";
-    std::error_code ec;
-    fs::remove_all(dir, ec);
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "gog-install"};
+    const fs::path& dir = scratch.path();
     testRecords(dir / "records");
     testRemove(dir / "remove");
     testGameRoot();
@@ -193,7 +193,6 @@ int main() try {
     testInstalledBuild(dir / "build");
     testOwnedFolder(dir / "owned");
     testAuthFile(dir / "auth");
-    fs::remove_all(dir, ec);
     std::printf("gog_install: all checks passed\n");
     return 0;
 } catch (...) {

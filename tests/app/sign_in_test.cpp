@@ -9,6 +9,7 @@
 
 #include "library/gog_token.hpp"
 #include "support/loopback_server.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -113,17 +114,11 @@ void signInsAreCopied(const fs::path& dir) {
            "and its Epic session grants openSU one of its own");
 }
 
-fs::path freshDir() {
-    const fs::path dir = fs::current_path() / "sign-in-test";
-    fs::remove_all(dir);
-    fs::create_directories(dir);
-    return dir;
-}
-
 } // namespace
 
 int main() try {
-    const fs::path dir = freshDir();
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "sign-in"};
+    const fs::path& dir = scratch.path();
     LoopbackServer gog{[](const lucent::http::Request& request) {
         const std::string& target = request.target;
         if (target.find("code=GOOD-CODE&") != std::string::npos) {

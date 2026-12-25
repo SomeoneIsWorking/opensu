@@ -17,12 +17,12 @@
 
 #include <signal.h>
 #include <sys/stat.h>
-#include <unistd.h>
 
 #include "library/gog_installs.hpp"
 #include "library/gog_token.hpp"
 #include "library/store_builds.hpp"
 #include "support/gog_content_server.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -802,8 +802,8 @@ void testSupports() {
 } // namespace
 
 int main() try {
-    const fs::path dir = fs::current_path() / ("install-job-test-" + std::to_string(getpid()));
-    fs::remove_all(dir);
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "install-job"};
+    const fs::path& dir = scratch.path();
     testJobLifecycle();
     testStoppedJob();
     testCancelWhileAsking();
@@ -813,7 +813,6 @@ int main() try {
     testInstalls(dir);
     testFolderRefusal(dir);
     testSupports();
-    fs::remove_all(dir);
     std::printf("install_job: all checks passed\n");
     return 0;
 } catch (...) {

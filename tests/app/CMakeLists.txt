@@ -12,11 +12,13 @@ add_test(NAME control_channel COMMAND control_channel_test)
 add_executable(sign_in_test sign_in_test.cpp)
 target_link_libraries(sign_in_test PRIVATE opensu::app)
 opensu_warnings(sign_in_test)
+target_compile_definitions(sign_in_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME sign_in COMMAND sign_in_test)
 
 add_executable(install_job_test install_job_test.cpp)
 target_link_libraries(install_job_test PRIVATE opensu::app nlohmann_json::nlohmann_json ZLIB::ZLIB lucent::lucent)
 opensu_warnings(install_job_test)
+target_compile_definitions(install_job_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME install_job COMMAND install_job_test)
 set_tests_properties(install_job PROPERTIES TIMEOUT 120)
 
