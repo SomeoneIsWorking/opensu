@@ -39,4 +39,7 @@ Zuma's Revenge's name box on the phone and on the Ally: the box readable through
 typed without a wrong key, and the game's own picture unchanged in size. The interface is judged on pictures over a bright and a
 dark game.
 
+On Android it waits for 556 (`windows-games-inside-opensu-android.md`), which lets openSU draw over a Windows game while the
+game keeps its touches.
+
 Progress: none.
