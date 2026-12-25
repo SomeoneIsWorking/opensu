@@ -948,7 +948,8 @@ the S004 wait defect.
 
 Partial: a game's rumble reaches the real pad in session mode through the virtual pads, at the
 Vibration strength ([plan](plans/vibration-strength.md); shown on the ROG Ally 2026-12-06). Missing:
-the shell's own haptics (the GLFW reader that had them is gone), the built-in cores' rumble, and
+the shell's own haptics (the GLFW reader that had them is gone), a built-in core's rumble on Android (elsewhere it is
+built and tested, not yet felt), and
 the strength on the Ally's pad in desktop mode
 ([issue](issues/inputplumber-ignores-rumble-gain.md)).
 

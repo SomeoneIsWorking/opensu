@@ -1,7 +1,7 @@
 ---
 id: 383
 title: Screens read their state through view models with bindings
-status: in-progress
+status: done
 created: 2026-12-20
 ---
 
@@ -91,3 +91,8 @@ the user takes that for a case this structure prevents.
    (`UpdatesController::summed`), which nothing told of before.
    Done 2026-12-23, with tests, not yet seen in the product: a row changed in Quick settings, an
    update found with About open.
+
+2026-12-25, two paired openSUs in hidden runs: an open game's page counted a copy's percent up, Settings › LAN turned
+to "Not on the LAN now" and "No other openSUs found" as the other one quit, and Home dropped a game's running mark as it
+ended, each with nothing pressed. Done; the brightness keys, a charger and a controller coming and going are covered by
+tests and the same structure, not watched.

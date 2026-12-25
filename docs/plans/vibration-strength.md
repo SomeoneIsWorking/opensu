@@ -58,5 +58,10 @@ The player, 2026-12-06 (Fedora desktop), relayed by the astrobot session, after 
 - `pads_test` fails on the Ally at its own setup ("the test's node appears": InputPlumber takes
   new pad nodes there); not checked against `main` on the Ally.
 - No per-controller layer exists in the layered settings.
-- Next: the gain on the Ally's own pad through the root helper; the built-in cores' rumble
-  interface.
+- Built 2026-12-25: a built-in core's rumble (libretro's rumble interface) plays on the pad its port was last played
+  with, at the player's strength, and rests under the Guide, out of sight and after the game. The runner's pads
+  reader also wrote full strength to each pad as it connected, over the player's; a reader that is not told a
+  strength now leaves it alone. Tested against kernel pads (`pad_rumble`) and a stand-in core (`retro_core`,
+  `retro_core_rumble`). Not yet felt with a real core and pad.
+- A hosted core on Android plays none yet: the shell reads the pads there.
+- Next: the gain on the Ally's own pad through the root helper; rumble for a hosted core on Android.
