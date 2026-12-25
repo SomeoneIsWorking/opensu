@@ -86,9 +86,11 @@ Ally's chip with the shaders that Wine's DXVK makes, the picture is the same byt
 | Fog lighting | 0.9 to 1.0 ms less, 22 % |
 | Water, one full-screen draw | 0.04 ms more, 1 % |
 
+On this PC's RX 6700 XT the fog lighting goes from 0.650 to 0.491 ms, 24.5 %.
+
 The game reaches its underwater menu with it, and looks right (Fedora, hidden). It comes to players when a release of that
 Wine does (375). Still to measure: a whole frame of Level 3 on the Ally.
 
-The water is the dearest single shader of the frame: 1.4 ms on this PC, 3.6 ms on the Ally. Moving constant loads out of
+The water is, after the fog's lighting, the dearest single shader replayed: 0.5 ms on this PC, 3.6 ms on the Ally. Moving constant loads out of
 the fog's loops saved 6 % more, but made the driver keep four times as many values in memory, so it was left out; groups
 of 32 threads gained nothing.

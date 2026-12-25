@@ -96,6 +96,9 @@ told apart from chance". It never gives one frame rate as proof.
   memory in use (the contents go to the graphics card), and replayed on the Ally's chip in under 310 MB: fog, water and 53
   draws of solid objects. Depth, motion and the fog's light equal the recording byte for byte, colours within 0.00 %. A
   replay says no when graphics memory is not free. The capture itself is deleted.
+- The replay's times are for A against B: the fog's lighting took 0.651 ms on the recording's own card, each time within 0.001 ms.
+  RenderDoc's times of the same dispatch lie between 0.95 and 3.29 ms, most likely with its clock, and in cycles a pass costs
+  somewhat more in the running game, where other work can overlap it (re-harness `docs/frame-cost.md`).
 
 2026-12-24: `--b` takes a folder laid out as the game's data folder, and files the game does not have are added and taken
 away again; `frame_cost.py compare --fewer-draws` judges a change that leaves draws out. Not yet run on a device with
