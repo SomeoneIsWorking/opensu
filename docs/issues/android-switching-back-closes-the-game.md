@@ -22,3 +22,6 @@ Quit: the order of events is that of Android making the shell's Activity anew fo
 list lacked the colour mode, font, locale and others), which the phone's screen going from upright to sideways can bring.
 Not proven: the phone keeps no log of it. Every such change is named now, a Back that no view takes no longer closes the
 Activity, and the shell's log says why Android ended it.
+
+Seen on the MatePad on 2026-12-25 (0.7.2-898): Home and back through the launcher left Zuma's Revenge and openSU running. Not yet
+seen on the phone.

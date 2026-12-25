@@ -1,7 +1,7 @@
 ---
 id: 528
 title: A Windows game on the tablet shows a bare desktop while it loads
-status: investigating
+status: resolved
 symptom: after Play on Hades, 20 s of an empty blue Windows desktop with a Start button
 state_items: [S077]
 tags: [android, wine, ui]
@@ -20,3 +20,5 @@ Fix: the page stays over the desktop until a window that is not the desktop, its
 
 The first form of the fix (db0671441) ended every Windows game at its start: the page was detached from a parent that
 `setContentView` had already taken it from. The page is now only added over the desktop.
+
+Seen on the MatePad on 2026-12-25 (0.7.2-898): Zuma's Revenge shows the loading page until its own window comes.

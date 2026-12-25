@@ -31,3 +31,6 @@ are at 46.3 dB over 150 of Hades' own (worst 38.9).
 Left: Wine for Android 11.22-3 with it, then memory and frame rate in a room.
 
 The ASTC change is published in Wine for Android 11.22-3 (2026-12-25). Left: memory and frame rate in a room.
+
+On 2026-12-25 with Wine for Android 11.22-5 and openSU 0.7.2-925 the Direct3D build reached its menu: available memory went from
+6.6 GB to 2.7 GB and held for the 40 s watched. Not measured in a room.

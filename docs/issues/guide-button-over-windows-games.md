@@ -19,3 +19,6 @@ Fix: `EdgeButtons` takes touches that start at the edge of a Windows game, keeps
 its middle, and shows the menu button where the shell has it, with a keyboard button under it.
 
 Not yet seen on the phone.
+
+Seen on the MatePad on 2026-12-25 with an injected swipe over Zuma's Revenge: both buttons show, and the keyboard button opens
+the keyboard. A finger's swipe is still to be tried.
