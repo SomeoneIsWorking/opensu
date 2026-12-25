@@ -1,0 +1,17 @@
+---
+id: 543
+title: The interface is too large on a phone at 100%
+status: investigating
+symptom: at Interface size 100% everything is oversized on the phone; 70% looks as 100% should
+state_items: []
+tags: [android, interface]
+created: 2026-12-25
+updated: 2026-12-25
+---
+
+# The interface is too large on a phone at 100%
+
+Reported on 2026-12-25 on the phone (2728 x 1264, density 476, so 917 x 425 dp): 70% there looks as 100% should.
+
+Cause: `display::DisplayScale` takes Android's density as it is. A phone held sideways is 360 to 430 dp high, while the
+layouts are drawn for at least 600 (`shell_window.cpp` `minimumSize`, the smallest window on a desktop).

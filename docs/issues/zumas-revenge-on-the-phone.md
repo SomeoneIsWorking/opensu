@@ -1,0 +1,24 @@
+---
+id: 542
+title: Zuma's Revenge crashes at start on the phone, then shows white and its sound stutters
+status: investigating
+symptom: PopCap's "Fatal Error!" box on a blue desktop; past it a white screen and harsh, broken sound
+state_items: []
+tags: [android, wine, dxvk, adreno, audio]
+created: 2026-12-25
+updated: 2026-12-25
+---
+
+# Zuma's Revenge crashes at start on the phone
+
+Reported on 2026-12-25 on the phone (HONOR 600, Adreno 722, openSU 0.7.2-863, Wine for Android 11.22-3), with the
+screen to look at. After the first fix below: still white, and the sound breaks up painfully.
+
+Crash: win32u declares every buffer of a 32-bit game as one a hardware buffer can back. The Adreno driver binds such a
+buffer to imported memory alone and refuses ordinary memory, so DXVK got no buffers at all. wine-android
+`tests/buffer-memory` shows it without Wine: plain buffers bind to both, and 16 rounds of 4 MB each way come back
+without a wrong word, cached or not, synced or not. win32u now leaves the declaration out on this driver.
+
+White: DXVK's fixed-function pipelines fail to compile there (`VK_ERROR_UNKNOWN`). Open.
+
+Sound: open.

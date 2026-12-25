@@ -1,0 +1,16 @@
+---
+id: 544
+title: The game menu's last row lies outside its card on the phone, and a scrolled list's shadow is cut off
+status: investigating
+symptom: Uninstall is drawn below the menu's card; the shadow under the Guide menu's last group ends in a hard edge
+state_items: []
+tags: [android, interface]
+created: 2026-12-25
+updated: 2026-12-25
+---
+
+# The game menu's last row lies outside its card on the phone
+
+Reported on 2026-12-25 on the phone, two pictures. The game menu's rows are a plain column, which overflows a card kept
+to the screen's height. The Guide menu scrolls, and gpu2d's `ScrollView` clips at its own frame, where the last group's
+shadow still has room to fall.
