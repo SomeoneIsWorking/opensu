@@ -1,7 +1,7 @@
 ---
 id: 388
 title: The game on the Ally acts as if it gets mouse clicks
-status: open
+status: resolved
 created: 2026-12-20
 ---
 
@@ -39,3 +39,7 @@ device's keys and axes again (`EvdevDevice::state`), logging "dropped events; it
 again". `tests/gamepad/evdev_resync_test` overflows a uinput pad's queue with the release among the
 dropped events: the old reader passes `SYN_DROPPED` on and loses it, the new one ends released.
 Proof in play: the next stall on the Ally logs the resync and leaves no button held.
+
+Seen on the Ally 2026-12-25 (0.7.2-895 and 0.7.2-915): the stall while openSU starts overflowed the queues of
+`ASUS ROG Ally Gamepad` and its motion sensors, and each logged "dropped events; its state was read again".
+No burst of a flipping cursor has been reported since the fix. If one is, look for that line first.
