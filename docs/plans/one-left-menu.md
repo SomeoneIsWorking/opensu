@@ -37,3 +37,6 @@ What the player ran into with two menus:
 2026-12-25, pictures of Wall and Split at 2728x1264 (3 per dp) and 1280x800, and of the tiles: Left opens the menu
 on the place shown, Consoles its page, Right closes it. A press beside it closes it in
 `guide_menu_controller_test`.
+
+2026-12-26: the screenshot tool opens Settings and Devices by their own commands instead of counting the menu's
+rows, which moved with this plan; its guide, settings and devices scenes ran.

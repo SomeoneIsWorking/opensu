@@ -97,22 +97,13 @@ def _close_guide(shell: HiddenShell) -> None:
     shell.wait_for("screenFocus", "")
 
 
-def _settings(shell: HiddenShell) -> None:
-    # Guide menu rows: Home, Library, Search, Devices, Downloads, Settings.
-    shell.press("guide", "down", "down", "down", "down", "down", "a")
-    shell.wait_for("settingsOpen", True)
-
-
 def _close_settings(shell: HiddenShell) -> None:
     shell.press("b")
     shell.wait_for("settingsOpen", False)
-    # Settings was opened from the Guide menu, which Back returns to.
-    _close_guide(shell)
 
 
 def _devices(shell: HiddenShell) -> None:
-    # Guide menu rows: Home, Library, Search, Devices.
-    shell.press("guide", "down", "down", "down", "a")
+    shell.post("/devices/open", "Controllers")
     shell.wait_until(
         lambda state: str(state.get("breadcrumb", "")).startswith("Devices"), "the Devices page"
     )
@@ -124,24 +115,14 @@ def _close_devices(shell: HiddenShell) -> None:
         lambda state: not str(state.get("breadcrumb", "")).startswith("Devices"),
         "the Devices page closed",
     )
-    _close_guide(shell)
 
 
 def _settings_page(label: str) -> Callable[[HiddenShell], None]:
-    """Settings, then RB through the category tabs, down the side or across the top, until the
-    trail names `label`."""
-    trail = f"Settings > {label}"
+    """Settings on the category `label`."""
 
     def reach(shell: HiddenShell) -> None:
-        _settings(shell)
-        # Once a trail comes round again every tab has been seen.
-        seen: set[object] = set()
-        while (shown := shell.state().get("breadcrumb")) not in seen:
-            if shown == trail:
-                return
-            seen.add(shown)
-            shell.press("r1")
-        shell.wait_for("breadcrumb", trail, timeout=1.0)
+        shell.post("/settings/open", label)
+        shell.wait_for("breadcrumb", f"Settings > {label}")
 
     return reach
 
@@ -559,7 +540,7 @@ SCENES: tuple[Scene, ...] = (
     ),
     Scene("details", "A game's details page", _details, _back_from_details, readme=True),
     Scene("guide", "Guide menu", _guide, _close_guide, readme=True),
-    Scene("settings", "Settings", _settings, _close_settings, readme=True),
+    Scene("settings", "Settings", _settings_page("Appearance"), _close_settings, readme=True),
     Scene("devices", "Devices", _devices, _close_devices),
     Scene("quick-menu", "Guide menu on Volume (Guide + A)", _quick, _close_quick),
     Scene("console-shelf", "A console's shelf in Library", _console_shelf, _leave_console_shelf),
