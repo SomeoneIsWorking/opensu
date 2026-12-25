@@ -19,7 +19,7 @@ enum class Key : std::uint8_t {
     Tolerance,
     Performance
 };
-enum class Preset : std::uint8_t { Off, Smooth60, MatchDisplay, Custom };
+enum class Preset : std::uint8_t { Off, UpTo2, UpTo3, UpTo4, Custom };
 
 const ChoiceKey& keyOf(Key key) {
     return frameGenKeys[static_cast<std::size_t>(key)];
@@ -54,15 +54,17 @@ std::uint32_t thousandths(std::string_view spelling) {
     return value;
 }
 
-/// What Smooth 60 and Match display keep at the detail keys.
-struct PresetValues {
-    std::string_view target;
-    std::string_view max;
-};
 constexpr std::string_view presetTolerance = "5";
 
-PresetValues valuesOf(Preset preset) {
-    return preset == Preset::Smooth60 ? PresetValues{"60", "2"} : PresetValues{"display", "3"};
+/// The most generated frames per real one of the adaptive preset spelt `preset`, as `Key::Max`
+/// keeps it; empty for another.
+std::string_view presetMax(std::string_view preset) {
+    for (const Preset adaptive : {Preset::UpTo2, Preset::UpTo3, Preset::UpTo4}) {
+        if (preset == spellingOf(adaptive)) {
+            return frameGenMaxChoices[static_cast<std::size_t>(adaptive) - 1].key;
+        }
+    }
+    return {};
 }
 
 /// The setting `key` declares, from its choice table.
@@ -92,7 +94,9 @@ std::string fps(std::uint32_t thousandthsOfFps) {
 
 void declareFrameGen(Schema& schema) {
     schema.add(choiceSetting(
-        Key::Preset, "Smooth 60 fills a game up to 60 fps; Match display up to the screen's rate",
+        Key::Preset,
+        "Fills a game up to the screen's refresh rate, with no more than this many frames for "
+        "each real one. More than 2x shows more flaws",
         SettingType::Preset));
     Setting generator =
         choiceSetting(Key::Generator, OPENSU_DISPLAY_NAME
@@ -205,14 +209,12 @@ FrameGenSettings resolveFrameGen(const SettingLookup& applies, std::string_view 
     const FrameGenGenerator generator = spelling(Key::Generator) == frameGenGeneratorChoices[1].key
                                             ? FrameGenGenerator::OpenSU
                                             : FrameGenGenerator::Lossless;
-    if (preset != spellingOf(Preset::Custom)) {
-        const PresetValues named = valuesOf(
-            preset == spellingOf(Preset::Smooth60) ? Preset::Smooth60 : Preset::MatchDisplay);
+    if (const std::string_view most = presetMax(preset); !most.empty()) {
         return FrameGenSettings{
             .mode = FrameGenMode::Adaptive,
             .generator = generator,
-            .targetThousandths = named.target == "display" ? 0 : thousandths(named.target),
-            .maxGenerated = thousandths(named.max) / 1000,
+            .targetThousandths = 0,
+            .maxGenerated = thousandths(most) / 1000,
             .toleranceThousandths = thousandths(presetTolerance),
         };
     }
@@ -282,22 +284,29 @@ std::string frameGenSummary(const FrameGenSettings& settings) {
 
 std::vector<std::pair<std::string_view, std::string_view>>
 frameGenPresetValues(std::string_view preset) {
-    if (preset != spellingOf(Preset::Smooth60) && preset != spellingOf(Preset::MatchDisplay)) {
+    const std::string_view most = presetMax(preset);
+    if (most.empty()) {
         return {};
     }
-    const PresetValues named =
-        valuesOf(preset == spellingOf(Preset::Smooth60) ? Preset::Smooth60 : Preset::MatchDisplay);
     return {{keyOf(Key::Mode).key, adaptiveMode()},
-            {keyOf(Key::Target).key, named.target},
-            {keyOf(Key::Max).key, named.max},
+            {keyOf(Key::Target).key, keyOf(Key::Target).defaultKey()},
+            {keyOf(Key::Max).key, most},
             {keyOf(Key::Tolerance).key, presetTolerance}};
 }
 
-bool moveFrameGenModesToPresets(SettingLayers& layers) {
+bool moveFrameGenToPresets(SettingLayers& layers) {
     const std::string_view mode = keyOf(Key::Mode).key;
     const std::string_view preset = keyOf(Key::Preset).key;
     std::vector<std::pair<Layer, std::string>> older;
+    std::vector<std::pair<Layer, Preset>> renamed;
     for (const auto& [layer, values] : layers.layers()) {
+        if (const auto named = values.find(preset); named != values.end()) {
+            if (named->second == "smooth-60") {
+                renamed.emplace_back(layer, Preset::UpTo2);
+            } else if (named->second == "display") {
+                renamed.emplace_back(layer, Preset::UpTo4);
+            }
+        }
         const auto kept = values.find(mode);
         if (kept != values.end() && !values.contains(preset)) {
             older.emplace_back(layer, kept->second);
@@ -311,7 +320,10 @@ bool moveFrameGenModesToPresets(SettingLayers& layers) {
             layers.set(layer, preset, std::string{spellingOf(Preset::Custom)});
         }
     }
-    return !older.empty();
+    for (const auto& [layer, now] : renamed) {
+        layers.set(layer, preset, std::string{spellingOf(now)});
+    }
+    return !older.empty() || !renamed.empty();
 }
 
 } // namespace opensu::settings

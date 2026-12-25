@@ -21,8 +21,8 @@ Inside openSU's Gamescope every game has, in its setting layers ([libretro.md](l
 - **Resolution and upscaling**: Resolution (Full, or 5/6, 3/4, 2/3, 1/2 of the screen, keeping its
   shape), Upscaling (Linear, AMD FSR, NVIDIA Image Scaling, Nearest, Integer) and Sharpness for FSR
   and NIS. The game draws at that size and Gamescope upscales it to the screen.
-- **Frame generation**, off by default: a preset (Off, Smooth 60, Match display) or Custom, fixed
-  ratios or adaptive to a target frame rate. It runs the frame-generation shaders of your own
+- **Frame generation**, off by default: adaptive to the screen's refresh rate with up to 2x, 3x or 4x the game's
+  frames, or Custom, fixed ratios or adaptive to a target frame rate. It runs the frame-generation shaders of your own
   Lossless Scaling from Steam (its `Lossless.dll`, read in place), on the game in front.
 
 Outside openSU's Gamescope, Lossless Scaling's frame generation runs only for games the built-in

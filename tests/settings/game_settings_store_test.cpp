@@ -172,7 +172,7 @@ void frameGenGoesToTheRunner() {
     SettingLayers layers;
     const LayerKeys game{.game = "metroid", .system = "snes", .emulator = "snes9x-core"};
     const Layer own{Kind::Game, "metroid"};
-    layers.set(own, "framegen.preset", "smooth-60");
+    layers.set(own, "framegen.preset", "adaptive-2");
     const std::optional<FrameGenSettings> lossless = resolveVideo(layers, game, {}).frameGen;
     expect(lossless && lossless->generator == FrameGenGenerator::Lossless,
            "Lossless Scaling's frame generation goes to the runner");
@@ -183,11 +183,31 @@ void frameGenGoesToTheRunner() {
     layers.set(own, "framegen.generator", "opensu");
     const std::optional<FrameGenSettings> generated = resolveVideo(layers, game, {}).frameGen;
     expect(generated && generated->mode == FrameGenMode::Adaptive &&
-               generated->targetThousandths == 60000 &&
+               generated->targetThousandths == 0 && generated->maxGenerated == 1 &&
                generated->generator == FrameGenGenerator::OpenSU,
            OPENSU_DISPLAY_NAME "'s is, with the preset's pacing");
     layers.set(own, "framegen.preset", "off");
     expect(!resolveVideo(layers, game, {}).frameGen, "and off is off");
+}
+
+void olderFrameGenPresetsMove() {
+    SettingLayers layers;
+    const Layer smooth{Kind::Game, "one"};
+    const Layer display{Kind::Game, "two"};
+    const Layer mode{Kind::Game, "three"};
+    layers.set(smooth, "framegen.preset", "smooth-60");
+    layers.set(display, "framegen.preset", "display");
+    layers.set(mode, "framegen.mode", "fixed");
+    expect(moveFrameGenToPresets(layers), "older choices move");
+    const auto most = [&layers](const char* game) {
+        return resolveFrameGen(layers, LayerKeys{.game = game, .system = {}, .emulator = {}})
+            .maxGenerated;
+    };
+    expect(most("one") == 1 && most("two") == 3, "Smooth 60 to 2x, Match display to 4x");
+    expect(resolveFrameGen(layers, LayerKeys{.game = "three", .system = {}, .emulator = {}}).mode ==
+               FrameGenMode::Fixed,
+           "a mode alone is Custom's");
+    expect(!moveFrameGenToPresets(layers), "once");
 }
 
 } // namespace
@@ -200,6 +220,7 @@ int main() try {
         picksMoveOnce(scratch.path());
         launchFile();
         frameGenGoesToTheRunner();
+        olderFrameGenPresetsMove();
         std::printf("game_settings_store: all checks passed\n");
         return 0;
     } catch (const std::exception& error) {

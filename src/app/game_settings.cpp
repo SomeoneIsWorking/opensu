@@ -78,7 +78,7 @@ GameSettings::GameSettings(settings::GameSettingsStore store,
         lucent::error("settings", "emulator picks not moved out of {}: {}", settingsFile.string(),
                       error);
     }
-    const bool presets = settings::moveFrameGenModesToPresets(layers_);
+    const bool presets = settings::moveFrameGenToPresets(layers_);
     if (presets || kept_.validate(layers_, store_.file().string()) > 0) {
         save();
     }

@@ -1,7 +1,7 @@
 ---
 id: 568
 title: Frame generation is chosen as adaptive, up to 2x, 3x or 4x
-status: in-progress
+status: done
 created: 2026-12-26
 ---
 
@@ -19,5 +19,5 @@ from 60 fps more than 2x is not needed.
 - Each adaptive choice fills towards the screen's refresh rate and stops at its limit. A game already at
   the refresh rate gets nothing generated.
 - A kept Smooth 60 becomes up to 2x, a kept Match display up to 4x.
-- Where the limit cannot reach the refresh rate (45 fps at up to 2x on a 120 Hz screen), the frames must
-  still come evenly.
+- Where the limit cannot reach the refresh rate (45 fps at up to 2x on a 120 Hz screen) the pacer already
+  steps evenly through the motion at the limit and shows each frame at the refresh nearest its time.

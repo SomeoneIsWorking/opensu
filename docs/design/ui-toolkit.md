@@ -119,7 +119,7 @@ setting is one declaration plus its consumer.
   it takes effect in openSU's Gamescope session.
 - A summary row first: "Adaptive · target 60 fps · up to 3x · tolerance 5 fps", then the detail rows
   each with a help line.
-- Presets (Off, Smooth 60, Match display, Custom) as the top choice; Custom shows the detail rows.
+- Presets (Off, Adaptive up to 2x, 3x or 4x, Custom) as the top choice; Custom shows the detail rows.
 - The generator source named correctly ("Lossless Scaling's shaders, from your Steam install").
 
 ### 5. Order of work

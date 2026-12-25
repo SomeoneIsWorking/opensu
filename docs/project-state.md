@@ -10,8 +10,8 @@ ROMs have no home at all.
 
 Visible deltas from the baseline:
 
-- Frame generation for the game in front, off by default: a preset (Off, Smooth 60, Match display)
-  or Custom fixed ratios or adaptive to a target (or the display's refresh), set per game, per
+- Frame generation for the game in front, off by default: adaptive to the screen with up to
+  2, 3 or 4 frames for each real one, or Custom fixed ratios or adaptive to a target (or the display's refresh), set per game, per
   console, per core or globally in the layered settings editor, generated inside openSU's Gamescope
   on Linux, and outside it by the built-in runner for its own games (S041). It needs the player's
   own Lossless Scaling from Steam (its `Lossless.dll`, read in place); Big Picture has nothing like

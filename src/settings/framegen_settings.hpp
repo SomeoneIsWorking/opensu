@@ -1,6 +1,6 @@
 // framegen_settings — frame generation for a game, as the setting layers keep it. `framegen.preset`
-// decides first: Off, Smooth 60 (adaptive to 60 fps), Match display (adaptive to the display's
-// refresh) or Custom, which reads the detail keys: a fixed ratio or adaptive to a target rate with
+// decides first: Off, adaptive to the display's refresh with up to 2, 3 or 4 frames shown for each
+// real one, or Custom, which reads the detail keys: a fixed ratio or adaptive to a target rate with
 // a maximum of generated frames per real frame and a tolerance, and the Lossless generator's
 // performance mode and flow scale. `framegen.generator` picks Lossless Scaling's shaders or
 // openSU's own, which runs where openSU has the game's frames: the built-in runner and
@@ -47,10 +47,11 @@ struct FrameGenSettings {
     bool operator==(const FrameGenSettings&) const = default;
 };
 
-inline constexpr std::array<ChoiceText, 4> frameGenPresetChoices{{
+inline constexpr std::array<ChoiceText, 5> frameGenPresetChoices{{
     {"off", "Off"},
-    {"smooth-60", "Smooth 60"},
-    {"display", "Match display"},
+    {"adaptive-2", "Adaptive, up to 2x"},
+    {"adaptive-3", "Adaptive, up to 3x"},
+    {"adaptive-4", "Adaptive, up to 4x"},
     {"custom", "Custom"},
 }};
 inline constexpr std::array<ChoiceText, 2> frameGenGeneratorChoices{{
@@ -184,14 +185,13 @@ void declareRemoteStream(Schema& schema);
 /// 3x · tolerance 5 fps", with " · openSU" for openSU's generator.
 [[nodiscard]] std::string frameGenSummary(const FrameGenSettings& settings);
 
-/// The detail keys and values a named preset (`smooth-60`, `display`) stands for, so choosing
+/// The detail keys and values an adaptive preset stands for, so choosing
 /// Custom over one starts from what it did; empty for another spelling.
 [[nodiscard]] std::vector<std::pair<std::string_view, std::string_view>>
 frameGenPresetValues(std::string_view preset);
 
-/// Moves layers an older openSU wrote (`framegen.mode` off, fixed or adaptive, no preset)
-/// onto the preset: off becomes the Off preset, a mode becomes Custom with it. True when anything
-/// moved.
-bool moveFrameGenModesToPresets(SettingLayers& layers);
+/// Moves layers an older openSU wrote onto today's presets: a mode without a preset becomes Off or
+/// Custom with it, Smooth 60 up to 2x and Match display up to 4x. True when anything moved.
+bool moveFrameGenToPresets(SettingLayers& layers);
 
 } // namespace opensu::settings

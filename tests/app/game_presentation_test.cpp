@@ -85,7 +85,7 @@ void followsAndWritesChangesOnly(const fs::path& root) {
                                    }};
     settings::SettingLayers& layers = gameSettings.layers();
     const settings::Layer one{settings::Layer::Kind::Game, "one"};
-    layers.set(one, "framegen.preset", "smooth-60");
+    layers.set(one, "framegen.preset", "adaptive-2");
     layers.set(one, settings::scalingResolutionKey, "50");
     layers.set(one, settings::scalingFilterKey.key, "fsr");
 
