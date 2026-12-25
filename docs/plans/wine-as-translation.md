@@ -1,15 +1,15 @@
 ---
 id: 376
-title: Wine translates NT's kernel objects to Linux ones, with no server to start (a maybe)
-status: planned
+title: Wine translates NT's kernel objects to Linux ones, with no server to start
+status: in-progress
 created: 2026-12-19
 ---
 
-# Wine translates NT's kernel objects to Linux ones, with no server to start (a maybe)
+# Wine translates NT's kernel objects to Linux ones, with no server to start
 
-Third of three plans, after [proton-without-umu](proton-without-umu.md) (375), which gives openSU
-the Wine fork this changes. A huge maybe (the user's word, 2026-12-19): built only if 374 and 375
-leave Wine's own start worth removing.
+Third of three plans, after [proton-without-umu](proton-without-umu.md) (375), which gives openSU the Wine fork this
+changes. It began as a huge maybe (2026-12-19). On 2026-12-25 the player decided for it, told that it is a much bigger
+job than hiding Wine's desktop (556): it is wanted regardless.
 
 ## Aim
 
@@ -44,3 +44,28 @@ its game, and a game with helper processes, run as before.
 game, as a translation layer does. What is seen of it goes with 556 on Android; this plan is the part behind it, the
 server, `services.exe` and `explorer.exe`. wine-android already answers waits, signals and some window questions
 from shared memory without the server (its plan 0014 and 0026), which are the first steps of the table above.
+
+## Order
+
+Each step ships by itself in openSU's Wine builds and is worth having alone, so stopping between two leaves nothing half done.
+A program that needs what a step left out still gets it, started when it asks.
+
+1. A census: a tool that names, for one start and for a second of play, every process Wine starts and every request made to
+   the server with its count and time, on Linux, Android and the Mac. It decides the order of what follows.
+2. `services.exe`, `explorer.exe`, `winedevice.exe`, `plugplay.exe` and the like start only when a program asks for them.
+   Controllers reach a game without them.
+3. Waits and signals without the server everywhere: ntsync on Linux, wine-android's shared memory where there is none (done on
+   Android 2026-12-25, its plan 0026), the same for the Mac.
+4. Windows, their state and message queues in shared memory (begun there with `WindowFromPoint`).
+5. The registry read and written in each process, with change notices.
+6. Named objects, then handles and processes. With the last of these `wineserver` is not started at all.
+
+One Wine source holds the work for all systems, not a version of it per system.
+
+## Held to
+
+- Saves and prefixes stay readable by an ordinary Wine, so a player can always go back.
+- Several programs of one prefix at once go on working: a launcher and its game, helper processes, a crash of one of them.
+- Wine's own tests fail in no new place, and a fixed set of games (old and new, 32 and 64 bit, .NET, with a launcher)
+  starts and plays as before each step ships.
+- Games with anti-cheat that expects a real Windows kernel are no better or worse for it.
