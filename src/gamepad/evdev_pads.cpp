@@ -1759,7 +1759,10 @@ void EvdevPads::run(const std::stop_token& stop) {
                     write(*pad, changes);
                 }
             }
-            if (wanted.map.pressesKeys() && !keyboard_) {
+            if (wanted.map.pressesKeys() && foreign_) {
+                // The compositor would type them into the desktop's own focused window.
+                lucent::info("gamepad", "a hidden run presses none of the mapping's keys");
+            } else if (wanted.map.pressesKeys() && !keyboard_) {
                 try {
                     keyboard_ = std::make_unique<VirtualKeyboard>();
                     lucent::info("gamepad", "the mapping presses keys: {} made",
