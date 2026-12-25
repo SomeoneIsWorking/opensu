@@ -74,3 +74,21 @@ compared at one moment.
 Unity's detail level at half (step 5) is undecided there, at most a small gain: its one start on 2026-12-24 took 47.3 ms,
 within the 46.4 to 47.9 of the game's own starts. It drew 5.39 against 5.60 million triangles, too few to be worth more
 starts; most of the level's models have no simpler version.
+
+## Cheaper shaders in DXVK (step 4)
+
+2026-12-25: openSU's own Wine has a DXVK whose shader compiler skips texture reads that would be multiplied by zero
+(wine-opensu, its plan 2). It is no rule for one game: 301 of I Am Fish's 8926 shaders have such reads. Replayed on the
+Ally's chip with the shaders that Wine's DXVK makes, the picture is the same byte for byte:
+
+| Pass | Change |
+| --- | --- |
+| Fog lighting | 0.9 to 1.0 ms less, 22 % |
+| Water, one full-screen draw | 0.04 ms more, 1 % |
+
+The game reaches its underwater menu with it, and looks right (Fedora, hidden). It comes to players when a release of that
+Wine does (375). Still to measure: a whole frame of Level 3 on the Ally.
+
+The water is the dearest single shader of the frame: 1.4 ms on this PC, 3.6 ms on the Ally. Moving constant loads out of
+the fog's loops saved 6 % more, but made the driver keep four times as many values in memory, so it was left out; groups
+of 32 threads gained nothing.

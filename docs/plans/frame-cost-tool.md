@@ -91,6 +91,11 @@ told apart from chance". It never gives one frame rate as proof.
 - 2026-12-24: a reservation of the device ends with the program that asked for it, also while it still waits for its
   turn; one had been left in the Ally's queue.
 - Open: pictures of A and B from one moment.
+- 2026-12-25: a pass of a recorded frame is replayed without the game, with a changed shader, group size or number. Four
+  passes of I Am Fish, 98 to 288 MB each, came out of a 3.1 GB capture in under a minute and a half with 0.2 GB of main
+  memory in use (the contents go to the graphics card), and replayed on the Ally's chip in under 310 MB: fog, water and 53
+  draws of solid objects. Depth, motion and the fog's light equal the recording byte for byte, colours within 0.00 %. A
+  replay says no when graphics memory is not free. The capture itself is deleted.
 
 2026-12-24: `--b` takes a folder laid out as the game's data folder, and files the game does not have are added and taken
 away again; `frame_cost.py compare --fewer-draws` judges a change that leaves draws out. Not yet run on a device with

@@ -146,5 +146,10 @@ a second Windows game runs beside it; a game with a protonfix runs; Roboquest (t
 
 - 2026-12-23: openSU ships the fixes itself (`assets/game-fixes.json`), so a Steam or added game gets Steam's fix by
   its app id under the own build and under GE-Proton; the repository's `tools/fixes.py` writes that file.
+- 2026-12-25, Fedora, runners built from source with openSU's file dialogs (revisions 3 and 4), hidden, in copies of
+  the player's prefix, started through fumarole: Snakebird and I Am Fish to their menus and Celeste, a .NET game, to its
+  title screen, each with sound and looked at. A program that asks for a file, an item or a folder gets openSU's chooser
+  and its answer, 32 and 64 bit. The release archive is made (330 MB) and unpacks to the same files.
+- The start that takes the prefix over had its session up after 11.2 to 19.3 s, on a busy machine.
 - Still open: times on a quiet machine, a GOG start through gogdl since the takeover was written, a Steam game
-  past its menu and one on .NET, publishing the repository and its release.
+  past its menu, publishing the repository and its release.

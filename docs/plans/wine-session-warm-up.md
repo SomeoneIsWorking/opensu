@@ -93,3 +93,6 @@ Written 2026-12-22, checked for syntax only: not built, its tests not run, not s
   17.6 s and 24.2 s, all but 0.07 s in its start command. The machine was building and swapping (load about 22), so
   this is not the usual time, but it is what Play costs then: every first Windows game pays it again, since the
   session ends with the last game. To time again on a quiet machine, by stage.
+- Fedora, 2026-12-25, openSU's own Wine (375) in copies of the player's prefix: a settled session was up after 2.7 to 3.2 s,
+  one that first takes Proton's prefix over after 11.2 to 19.3 s. This runner starts no umu, so the prefix update is the
+  only wait left there.
