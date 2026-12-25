@@ -19,3 +19,5 @@ two Wine changes are gone. `tests/desktop-scale` in wine-android compares the sc
 
 Shown on the tablet the same day: the test program sees the mode's size in all six cases (7200x4050 and 3000x2250 before),
 LIMBO reaches its title and stays there, and Zuma's Revenge fills the screen in Hi-Res.
+
+Published in Wine for Android 11.22-3 on 2026-12-25.

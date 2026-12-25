@@ -29,3 +29,5 @@ yet: BC7 is encoded to ASTC 4x4 on upload, the same size per block and a format 
 are at 46.3 dB over 150 of Hades' own (worst 38.9).
 
 Left: Wine for Android 11.22-3 with it, then memory and frame rate in a room.
+
+The ASTC change is published in Wine for Android 11.22-3 (2026-12-25). Left: memory and frame rate in a room.
