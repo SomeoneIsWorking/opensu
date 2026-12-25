@@ -107,6 +107,10 @@
               "description": "Files known to be right; openSU looks for one in the library first.",
               "type": "array",
               "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            },
+            "game": {
+              "description": "The game whose file is wanted. openSU answers with the library's copies of it, one for each time the question is asked again, and then asks the player; so check the answer, and ask again with what was wrong with it in `text`.",
+              "$ref": "#/$defs/version_of"
             }
           }
         }
@@ -130,11 +134,15 @@
         "cover": { "type": "string", "pattern": "^https://" },
         "version_of": {
           "description": "The game this is another version of, for a recomp or a port.",
-          "type": "object",
-          "required": ["title"],
-          "properties": { "title": { "type": "string" }, "system": { "type": "string" } }
+          "$ref": "#/$defs/version_of"
         }
       }
+    },
+    "version_of": {
+      "description": "A game by its title and, where it is a console's, the system: `psx`, `n64`, `snes` and so on, as ROM folders are named.",
+      "type": "object",
+      "required": ["title"],
+      "properties": { "title": { "type": "string" }, "system": { "type": "string" } }
     },
     "results": {
       "hello": {

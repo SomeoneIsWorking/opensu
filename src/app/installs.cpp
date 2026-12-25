@@ -217,8 +217,9 @@ std::string Installs::runPlugin(const library::Game& game, Work work) {
                                         : work == Work::Update ? PluginInstallJob::Task::Update
                                                                : PluginInstallJob::Task::Uninstall;
     plugin_.set(std::move(client), task,
-                task == PluginInstallJob::Task::Uninstall ? std::vector<std::filesystem::path>{}
-                                                          : plugins_.files());
+                task == PluginInstallJob::Task::Uninstall
+                    ? std::vector<PluginInstallJob::LibraryFile>{}
+                    : plugins_.files());
     static_cast<void>(begin(plugin_, game, work));
     return {};
 }

@@ -68,7 +68,7 @@ class Rig {
                                           },
                                       .files =
                                           [] {
-                                              return std::vector<fs::path>{};
+                                              return std::vector<PluginInstallJob::LibraryFile>{};
                                           }}} {
         programs_.turnOn({.id = "example",
                           .name = "Example games",
@@ -195,7 +195,7 @@ void aKnownFileComesFromTheLibrary(const fs::path& dir) {
     std::ofstream{dir / "A.gba"} << "the right one";
     PluginInstallJob job;
     job.set(faulty("known-file", dir), PluginInstallJob::Task::Install,
-            {dir / "Other.gba", dir / "missing.gba", dir / "A.gba"});
+            {{.path = dir / "Other.gba"}, {.path = dir / "missing.gba"}, {.path = dir / "A.gba"}});
     expect(job.start("a", "A"), "the install starts");
     int questions = 0;
     const InstallJob::Report end = finish(job, questions);
@@ -203,6 +203,25 @@ void aKnownFileComesFromTheLibrary(const fs::path& dir) {
     std::string answered;
     std::getline(std::ifstream{dir / "answer"}, answered);
     expect(answered == (dir / "A.gba").string(), "the plugin got the library's file");
+}
+
+void copiesOfTheGameComeBeforeThePlayer(const fs::path& dir) {
+    fs::create_directories(dir);
+    PluginInstallJob job;
+    job.set(faulty("picky", dir), PluginInstallJob::Task::Install,
+            {{.path = "/roms/A Port.chd", .title = "A Port", .system = "psx"},
+             {.path = "/roms/A (Japan).chd", .title = "A", .system = "psx"},
+             {.path = "/roms/A.sfc", .title = "A", .system = "psx"},
+             {.path = "/saturn/A.chd", .title = "A", .system = "saturn"},
+             {.path = "/roms/A (USA).chd", .title = "a", .system = "psx"}});
+    expect(job.start("a", "A"), "the install starts");
+    int questions = 0;
+    const InstallJob::Report end = finish(job, questions);
+    expect(end.failure.empty() && questions == 1, "the player is asked once no copy was right");
+    std::ifstream file{dir / "answer"};
+    const std::string answers{std::istreambuf_iterator<char>{file}, {}};
+    expect(answers == "/roms/A (Japan).chd\n/roms/A (USA).chd\n/a/file\n",
+           "each copy of the game on its system is given once");
 }
 
 void aPluginThatDies(const fs::path& dir) {
@@ -227,6 +246,7 @@ int main() try {
     refusals(scratch.path() / "refusals");
 #ifdef OPENSU_FAULTY_PLUGIN
     aKnownFileComesFromTheLibrary(scratch.path() / "known");
+    copiesOfTheGameComeBeforeThePlayer(scratch.path() / "copies");
     aPluginThatDies(scratch.path() / "dies");
 #endif
     std::printf("plugin installs: all checks passed\n");

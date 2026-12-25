@@ -40,7 +40,21 @@ def game() -> dict:
     return listed
 
 
+def picky(number: int) -> None:
+    """Turns down two files, telling FOLDER/answer what it was given."""
+    wanted = {"extensions": ["chd"], "game": {"title": "A", "system": "psx"}}
+    with (folder / "answer").open("w") as answers:
+        for _ in range(3):
+            say(number, question={"kind": "file", "text": "Which file?", **wanted})
+            answers.write(json.loads(sys.stdin.readline())["answer"] + "\n")
+    keep(True)
+    say(number, result={"game": {**game(), "installed": True}})
+
+
 def install(number: int) -> None:
+    if fault == "picky":
+        picky(number)
+        return
     known = {"extensions": ["gba"], "sha256": [KNOWN]} if fault == "known-file" else {}
     say(number, question={"kind": "file", "text": "Which file?", **known})
     answer = json.loads(sys.stdin.readline())["answer"]

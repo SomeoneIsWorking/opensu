@@ -183,6 +183,10 @@ Question readQuestion(const json& value) {
         question.kind = Question::Kind::File;
         question.extensions = texts(value, "extensions");
         question.sha256 = texts(value, "sha256");
+        if (const json* game = field(value, "game")) {
+            question.game = text(objectOf(game, "a wanted file's game"), "title");
+            question.system = optionalText(*game, "system");
+        }
         return question;
     }
     if (kind != "choice") {

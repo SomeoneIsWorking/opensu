@@ -1,7 +1,7 @@
 ---
 id: 550
 title: A recomp plugin that does RecompLauncher's job, and no double space for recomps
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -97,7 +97,10 @@ Linux build, then openSU's screens over it.
 Order, decided 2026-12-25: the player wants it as a plugin, so the plugin SDK
 (`integrations-and-android-as-plugins.md`, 211) is built first and this is one of its first users.
 
-Progress: agreed, waits for 211. Survey the same day of 97 public repositories' `recomplauncher.json`:
+Progress: started 2026-12-26 with what the plugin contract lacked. A plugin that wants a game's file can name
+the game: openSU gives it the library's copies one by one, and asks the player when none was right.
+
+Survey of 2026-12-25 of 97 public repositories' `recomplauncher.json`:
 75 list `inputs`, 68 have a setup step (`prepare`), 90 list `saves`. In 40 the file itself says the ROM
 is not needed after setup (`prepare.done` with no `{input:...}` in `start`), so the space flag can mostly
 be read, not kept by hand.

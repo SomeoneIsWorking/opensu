@@ -88,6 +88,10 @@ struct Question {
     std::vector<std::string> extensions{};
     /// Files known to be right.
     std::vector<std::string> sha256{};
+    /// The game whose file is wanted; empty for none.
+    std::string game{};
+    /// The system it is for, as its ROM folder is named; empty for any.
+    std::string system{};
 
     bool operator==(const Question&) const = default;
 };

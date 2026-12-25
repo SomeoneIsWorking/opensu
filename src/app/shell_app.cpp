@@ -599,11 +599,12 @@ library::Catalog ShellApp::catalogOf(const library::CatalogStores& stores) {
     return catalog;
 }
 
-std::vector<std::filesystem::path> ShellApp::romFiles() const {
-    std::vector<std::filesystem::path> files;
+std::vector<PluginInstallJob::LibraryFile> ShellApp::romFiles() const {
+    std::vector<PluginInstallJob::LibraryFile> files;
     for (const library::Game& game : library_.games()) {
         if (game.source == library::Source::Rom && !game.file.empty()) {
-            files.push_back(game.file);
+            files.push_back(
+                {.path = game.file, .title = sourceTitleOf(game), .system = game.sourceId});
         }
     }
     return files;

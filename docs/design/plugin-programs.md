@@ -43,9 +43,10 @@ with an error. `sdk/plugin/contract.schema.json` states what is settled; the tab
 | `settings` | `settings`: typed rows, and `set` |
 
 A plugin may answer any request with a `question` (text and choices, or a file wanted with its kinds and
-hashes). openSU asks the player, or finds the file in the library, and sends the answer. Only a file with known
-hashes is looked for, among the ROM files as they lie on disk, not inside archives. Leaving a question stops the
-install.
+hashes). openSU asks the player, or finds the file in the library, and sends the answer. A file with
+known hashes is looked for among the ROM files as they lie on disk, not inside archives. One of a named `game` is
+answered with the library's copies of that game, one each time it is asked, and then the player is asked; the
+plugin checks what it gets and asks again with what was wrong. Leaving a question stops the install.
 
 ## Manifest
 

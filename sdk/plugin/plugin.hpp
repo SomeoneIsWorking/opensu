@@ -46,6 +46,10 @@ struct FileWanted {
     std::vector<std::string> extensions;
     /// Files known to be right.
     std::vector<std::string> sha256;
+    /// The game whose file it is, and its system ("psx"); empty for none. openSU answers with the
+    /// library's copies first, another each time the plugin asks again, so check what comes back.
+    std::string game{};
+    std::string system{};
 };
 
 class Channel;

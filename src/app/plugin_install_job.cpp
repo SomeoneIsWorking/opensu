@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "library/text_fold.hpp"
+#include "library/titles.hpp"
 #include "lucent/log.h"
 #include "secrets/crypto.hpp"
 
@@ -13,6 +14,15 @@ namespace {
 using plugin::program::Client;
 using plugin::program::Question;
 
+/// Whether `file` is of a kind `question` wants.
+bool accepts(const Question& question, const std::filesystem::path& file) {
+    const std::string extension = library::foldText(file.extension().string());
+    return question.extensions.empty() ||
+           (extension.starts_with('.') &&
+            std::ranges::find(question.extensions, extension.substr(1)) !=
+                question.extensions.end());
+}
+
 } // namespace
 
 PluginInstallJob::~PluginInstallJob() {
@@ -20,10 +30,11 @@ PluginInstallJob::~PluginInstallJob() {
 }
 
 void PluginInstallJob::set(std::shared_ptr<const Client> plugin, Task task,
-                           std::vector<std::filesystem::path> files) {
+                           std::vector<LibraryFile> files) {
     plugin_ = std::move(plugin);
     task_ = task;
     files_ = std::move(files);
+    given_.clear();
 }
 
 void PluginInstallJob::run(const std::stop_token& stop, const std::string& appId) {
@@ -74,29 +85,34 @@ void PluginInstallJob::run(const std::stop_token& stop, const std::string& appId
 
 std::optional<std::string> PluginInstallJob::answerTo(const Question& question,
                                                       const std::stop_token& stop) {
-    if (question.kind == Question::Kind::File && !question.sha256.empty()) {
-        if (const std::optional<std::filesystem::path> found = fileHere(question, stop)) {
-            return found->string();
-        }
+    if (question.kind == Question::Kind::File) {
+        std::optional<std::filesystem::path> found = knownFile(question, stop);
         if (stop.stop_requested()) {
             return std::nullopt;
+        }
+        if (!found) {
+            found = nextCopy(question);
+        }
+        if (found) {
+            lucent::info("install", "{} is given {} from the library", title(), found->string());
+            return found->string();
         }
     }
     post(Report{.line = "Waits for your answer", .question = question});
     return awaitAnswer(stop);
 }
 
-std::optional<std::filesystem::path> PluginInstallJob::fileHere(const Question& question,
-                                                                const std::stop_token& stop) {
+std::optional<std::filesystem::path> PluginInstallJob::knownFile(const Question& question,
+                                                                 const std::stop_token& stop) {
+    if (question.sha256.empty()) {
+        return std::nullopt;
+    }
     std::vector<std::filesystem::path> likely;
-    std::ranges::copy_if(
-        files_, std::back_inserter(likely), [&question](const std::filesystem::path& file) {
-            const std::string extension = library::foldText(file.extension().string());
-            return question.extensions.empty() ||
-                   (extension.starts_with('.') &&
-                    std::ranges::find(question.extensions, extension.substr(1)) !=
-                        question.extensions.end());
-        });
+    for (const LibraryFile& file : files_) {
+        if (accepts(question, file.path)) {
+            likely.push_back(file.path);
+        }
+    }
     // The ones named like the game first, as reading each takes a while.
     const std::string name = library::foldText(title());
     std::ranges::stable_partition(likely, [&name](const std::filesystem::path& file) {
@@ -108,8 +124,22 @@ std::optional<std::filesystem::path> PluginInstallJob::fileHere(const Question& 
         const std::optional<secrets::crypto::FileDigest> digest =
             secrets::crypto::fileSha256(likely[at], stop);
         if (digest && std::ranges::find(question.sha256, digest->sha256) != question.sha256.end()) {
-            lucent::info("install", "{} takes {} from the library", title(), likely[at].string());
             return likely[at];
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::filesystem::path> PluginInstallJob::nextCopy(const Question& question) {
+    if (question.game.empty()) {
+        return std::nullopt;
+    }
+    const std::string wanted = library::titleKey(question.game);
+    for (const LibraryFile& file : files_) {
+        if (library::titleKey(file.title) == wanted &&
+            (question.system.empty() || file.system == question.system) &&
+            accepts(question, file.path) && given_.insert(file.path).second) {
+            return file.path;
         }
     }
     return std::nullopt;

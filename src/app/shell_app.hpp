@@ -317,7 +317,7 @@ class ShellApp final {
     /// on.
     [[nodiscard]] library::Catalog catalogOf(const library::CatalogStores& stores);
     /// The files of the ROMs in the library.
-    [[nodiscard]] std::vector<std::filesystem::path> romFiles() const;
+    [[nodiscard]] std::vector<PluginInstallJob::LibraryFile> romFiles() const;
     void applyCatalog(library::CatalogSnapshot snapshot);
     /// Shows the chosen console art and asks the fetcher for what the store still wants.
     void requestArtwork();

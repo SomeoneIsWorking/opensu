@@ -171,10 +171,17 @@ std::optional<std::string> Request::ask(std::string_view text,
 }
 
 std::optional<std::string> Request::ask(const FileWanted& file) const {
-    return question({{"kind", "file"},
-                     {"text", file.text},
-                     {"extensions", file.extensions},
-                     {"sha256", file.sha256}});
+    nlohmann::json asked{{"kind", "file"},
+                         {"text", file.text},
+                         {"extensions", file.extensions},
+                         {"sha256", file.sha256}};
+    if (!file.game.empty()) {
+        asked["game"]["title"] = file.game;
+        if (!file.system.empty()) {
+            asked["game"]["system"] = file.system;
+        }
+    }
+    return question(std::move(asked));
 }
 
 std::optional<std::string> Request::question(nlohmann::json question) const {

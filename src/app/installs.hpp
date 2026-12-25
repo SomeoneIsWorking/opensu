@@ -56,7 +56,7 @@ class Installs {
         std::function<std::shared_ptr<const plugin::program::Client>(library::Source source)>
             clientOf;
         /// The library's own files, among which a wanted one may be.
-        std::function<std::vector<std::filesystem::path>()> files;
+        std::function<std::vector<PluginInstallJob::LibraryFile>()> files;
     };
 
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
