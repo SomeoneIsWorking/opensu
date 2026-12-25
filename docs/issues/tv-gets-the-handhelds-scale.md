@@ -1,7 +1,7 @@
 ---
 id: 554
 title: On the TV, openSU is drawn at the handheld's scale
-status: investigating
+status: resolved
 symptom: everything in openSU is far too large on a TV; the log says "glass 160x100 mm, built in" while the TV is shown
 state_items: []
 tags: [display, dock, ally, session]
@@ -30,4 +30,5 @@ drawn 60 % larger than designed.
 size in centimetres that is clearly larger than the timing's is believed. When `ScreenSound` finds another screen shown,
 the scale is decided again. `recommended_scale_test` covers it on made-up connectors with this TV's EDID.
 
-Left: seen on the TV. The log then says "glass 1270x720 mm" and "1.25 pixels per dp".
+Shown on the Ally, docked to that TV (0.7.2-926-g18f45030, 2026-12-25): the start before it logged "glass 160x100 mm,
+built in" and "2 pixels per dp", the first one of this build "glass 1270x720 mm" and "1.25 pixels per dp".
