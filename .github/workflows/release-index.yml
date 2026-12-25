@@ -2,6 +2,8 @@ name: Release index
 
 # The file openSU reads for the newest releases (tools/release_index.py), on the release-index branch.
 on:
+  schedule:
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 permissions:

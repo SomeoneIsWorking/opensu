@@ -30,5 +30,7 @@ An earlier fix the same day read GitHub's release pages instead; it is gone, sin
 The waiting card now says "Downloading Wine 11.22-3 first" with its progress, and a failure is one sentence with its reason:
 "Could not download Wine: ...". The user finds "Wine, which runs this game" cryptic, so that wording is gone.
 
-Left: `release-index.yml` runs only when started by hand; a schedule is the user's to allow. The card and a download on the
-phone.
+`release-index.yml` makes the file every six hours, which the user allowed on 2026-12-25 as an exception to running nothing
+on a schedule.
+
+Left: the card and a download on the phone.
