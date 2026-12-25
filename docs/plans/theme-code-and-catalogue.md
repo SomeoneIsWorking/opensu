@@ -1,0 +1,34 @@
+---
+id: 566
+title: Themes as separate files that can carry code, and a catalogue that keeps growing
+status: planned
+created: 2026-12-25
+---
+
+# Themes as separate files that can carry code
+
+Asked 2026-12-25: themes should be files of their own, beside openSU, so the catalogue can keep growing;
+plain data probably cannot describe every look, so code (a DLL or something like it) seemed the better fit.
+The user holds the form loosely.
+
+## Design
+
+- A theme stays one folder, as now (`docs/design/interface-themes.md`), and one that needs more than
+  `theme.json` says adds a Lua script to it. Most themes need none.
+- Lua and not a DLL: one file works on Linux, Windows, macOS and Android, a new openSU does not break it,
+  and it runs in the plugins' sandbox (`opensu::lua`), so a theme from someone else can draw and nothing
+  more: no files, no network, no programs. A DLL would be built per system and could do anything openSU
+  can; Google Play also refuses downloaded native code.
+- The script places and draws through a small set of calls (shapes, gradients, pictures, text, the chosen
+  game's colours); openSU keeps focus, input, scrolling and the library. It has a time limit per frame,
+  and one that fails or runs over falls back to the theme's plain look with a message.
+- Its drawing is kept and replayed until something it reads changes, so a still screen costs no script.
+- A catalogue in Settings lists, downloads and updates themes from a repository of their own, checksums
+  checked.
+
+## Steps
+
+1. Backlit, Marquee, Cartridge and Field (558) as folders like any other, noting what `theme.json`
+   cannot say: those gaps decide the script's calls.
+2. The script's calls, on Marquee's slanted edge and Field's contours first.
+3. The catalogue, with how to make a theme.

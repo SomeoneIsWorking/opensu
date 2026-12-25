@@ -31,5 +31,6 @@ blurred copies filling the gaps round a picture (408, 294).
    - Field: sage or forest green with map contours, orange accent; large upright covers, no art behind.
 2. The chosen one built as an interface theme and made the default, with the style (iiSU's, Wall,
    Showcase) it starts in. The present look stays in the list; whoever chose it by hand keeps it.
+   All four are folders of their own, which 566 lets carry a script.
 3. The style called iiSU gets a name of its own, and the README's pictures and the trailer show the new
    default.
