@@ -83,6 +83,8 @@ openSU's side, built and tested against a stand-in launcher:
 - A Windows game is watched by its install folder's name, as a made program runs from a folder of that name elsewhere.
 
 Lara Croft then reached its title and level list with no key pressed (fumarole's issue has why it had ended: checks of the
-Steam folder the program was made with, which fumarole now keeps, empty, in the prefix). A level is still to be played.
+Steam folder the program was made with, which fumarole now keeps, empty, in the prefix). With that fix it loaded
+Spider Tomb, one of the two levels with such a check, ran two minutes and quit with status 0. The making took 44 s, the title came
+76 s after the start; later starts take at most 45 s. Of the other marked games none is tried yet.
 
-Left: a level played on Fedora; the question and the wait seen in openSU; the tablet under FEX; packages with that fix.
+Left: the question and the wait seen in openSU; the tablet under FEX.
