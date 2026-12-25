@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "gog_builds.hpp"
+#include "gog_cloud.hpp"
 #include "lucent/log.h"
 #include "store_builds.hpp"
 
@@ -107,6 +108,21 @@ void Provider::checkUpdate(const std::stop_token& stop, Game& game, const Instal
     }
 }
 
+void Provider::checkCloudSaves(const std::stop_token& stop, Game& game) const {
+    if (!game.windowsInstall) {
+        return;
+    }
+    const std::string client = installedClientId(game.installFolder, game.sourceId);
+    if (client.empty()) {
+        return;
+    }
+    try {
+        game.cloudSaves = !askCloudLocations(stop, web_, auth_.endpoints(), client).empty();
+    } catch (const std::runtime_error& error) {
+        lucent::warn("gog", "no cloud saves for {}: {}", game.title, error.what());
+    }
+}
+
 std::vector<Game> Provider::list(const std::stop_token& stop) {
     const std::vector<std::string> headers{"Authorization: Bearer " + auth_.accessToken(stop)};
     const std::map<std::string, Installed, std::less<>> installs =
@@ -130,6 +146,7 @@ std::vector<Game> Provider::list(const std::stop_token& stop) {
             applyInstall(game, installs);
             if (const auto install = installs.find(game.sourceId); install != installs.end()) {
                 checkUpdate(stop, game, install->second, headers);
+                checkCloudSaves(stop, game);
             }
         }
         std::ranges::move(parsed.games, std::back_inserter(games));

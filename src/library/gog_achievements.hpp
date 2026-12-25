@@ -1,6 +1,4 @@
 // gog_achievements — a GOG game's achievements as GOG's servers answer for the player's account.
-// Each game is a client of its own there: its id and secret are in the manifest of its Windows
-// build, and the player's sign-in buys a token for it.
 #pragma once
 
 #include <optional>
@@ -13,10 +11,6 @@
 #include "net/web_client.hpp"
 
 namespace opensu::library::gog {
-
-/// The client a build manifest, compressed as GOG serves it or not, names; nothing for a game
-/// without one.
-[[nodiscard]] std::optional<GameClient> clientIn(std::string_view manifest);
 
 /// The list in GOG's answer. Throws std::runtime_error for an answer of another shape.
 [[nodiscard]] std::vector<achievements::Achievement> readAchievements(std::string_view answer);

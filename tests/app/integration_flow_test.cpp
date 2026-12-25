@@ -727,18 +727,16 @@ void theSwitchAppliesAChange(const fs::path& root) {
     audio::SdlSoundPlayer sounds;
     test::InterfaceRig ui;
     profiles::ProfileBook profiles{dir / "profiles.json"};
-    app::SaveSharing sharing{save_sync::SaveSync::Setup{.versionsFile = dir / "save-sync.json",
-                                                        .backups = dir,
-                                                        .staging = dir / "saves-incoming",
-                                                        .runnerSaves = dir / "saves",
-                                                        .inUse = {},
-                                                        .changed = {},
-                                                        .seatOf = {}},
-                             save_sync::EpicCloud::Setup{.legendary = "legendary",
-                                                         .recordFile = dir / "epic-saves.json",
-                                                         .backups = dir,
-                                                         .changed = {}},
-                             secrets::SecretStore{dir / "secrets", false}, profiles};
+    app::SaveSharing sharing{
+        save_sync::SaveSync::Setup{.versionsFile = dir / "save-sync.json",
+                                   .backups = dir,
+                                   .staging = dir / "saves-incoming",
+                                   .runnerSaves = dir / "saves",
+                                   .inUse = {},
+                                   .changed = {},
+                                   .seatOf = {}},
+        app::SaveSharing::Clouds{.stateDir = dir, .dataDir = dir, .winePrefix = {}},
+        secrets::SecretStore{dir / "secrets", false}, profiles};
     app::LanService lan{
         app::LanService::Places{.bookFile = dir / "lan.json",
                                 .lockFile = dir / "lan.lock",

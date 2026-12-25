@@ -5,10 +5,16 @@
 #include <zlib.h>
 
 namespace opensu::zip {
+namespace {
 
-std::optional<std::string> inflateZlib(std::string_view data, std::size_t maxSize) {
+/// Added to the window bits, makes zlib read and write gzip's header and trailer.
+constexpr int gzipWrapping = 16;
+constexpr int memoryLevel = 8;
+
+std::optional<std::string> inflateWhole(std::string_view data, std::size_t maxSize,
+                                        int windowBits) {
     z_stream stream{};
-    if (inflateInit(&stream) != Z_OK) {
+    if (inflateInit2(&stream, windowBits) != Z_OK) {
         return std::nullopt;
     }
     stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.data()));
@@ -25,6 +31,33 @@ std::optional<std::string> inflateZlib(std::string_view data, std::size_t maxSiz
     inflateEnd(&stream);
     return result == Z_STREAM_END && text.size() <= maxSize ? std::optional{std::move(text)}
                                                             : std::nullopt;
+}
+
+} // namespace
+
+std::optional<std::string> inflateZlib(std::string_view data, std::size_t maxSize) {
+    return inflateWhole(data, maxSize, MAX_WBITS);
+}
+
+std::optional<std::string> inflateGzip(std::string_view data, std::size_t maxSize) {
+    return inflateWhole(data, maxSize, MAX_WBITS + gzipWrapping);
+}
+
+std::optional<std::string> gzip(std::string_view data) {
+    z_stream stream{};
+    if (deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, MAX_WBITS + gzipWrapping,
+                     memoryLevel, Z_DEFAULT_STRATEGY) != Z_OK) {
+        return std::nullopt;
+    }
+    std::string packed(deflateBound(&stream, static_cast<uLong>(data.size())), '\0');
+    stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.data()));
+    stream.avail_in = static_cast<uInt>(data.size());
+    stream.next_out = reinterpret_cast<Bytef*>(packed.data());
+    stream.avail_out = static_cast<uInt>(packed.size());
+    const int result = deflate(&stream, Z_FINISH);
+    packed.resize(packed.size() - stream.avail_out);
+    deflateEnd(&stream);
+    return result == Z_STREAM_END ? std::optional{std::move(packed)} : std::nullopt;
 }
 
 } // namespace opensu::zip

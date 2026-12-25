@@ -4,7 +4,8 @@
 // installed when opensu recorded an install of it (`gog_installs`, made by gogdl through the
 // install job), and launches through `gogdl launch`; a Windows install gets its Wine arguments at
 // launch (`wine::prepare`). An installed game has an update when GOG
-// offers a build other than the installed one (`gog_builds`), asked once per installed game per
+// offers a build other than the installed one (`gog_builds`), and cloud saves when Galaxy's
+// configuration names save folders of it (`gog_cloud`), both asked once per installed game per
 // listing.
 #pragma once
 
@@ -47,6 +48,10 @@ class Provider final : public library::Provider {
     /// is logged and left without.
     void checkUpdate(const std::stop_token& stop, Game& game, const Installed& install,
                      const std::vector<std::string>& headers) const;
+
+    /// Marks an installed Windows build whose saves GOG keeps in its cloud; one that cannot be
+    /// asked is logged and left without.
+    void checkCloudSaves(const std::stop_token& stop, Game& game) const;
 
     net::WebClient web_;
     Auth auth_;

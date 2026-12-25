@@ -26,6 +26,9 @@ namespace opensu::net {
 /// `text` with everything but RFC 3986's unreserved characters percent-encoded.
 [[nodiscard]] std::string percentEncode(std::string_view text);
 
+/// `path` with each of its `/`-separated steps percent-encoded.
+[[nodiscard]] std::string percentEncodePath(std::string_view path);
+
 /// `text` with its `%XX` escapes turned back into bytes; a stray `%` stays as it is.
 [[nodiscard]] std::string percentDecode(std::string_view text);
 

@@ -12,7 +12,8 @@ add_library(opensu_library STATIC
     gog_auth.cpp
     gog_token.cpp
     gogdl_auth.cpp
-    gog_builds.cpp gog_content.cpp gog_download.cpp gog_achievements.cpp
+    gog_builds.cpp gog_content.cpp gog_download.cpp gog_achievements.cpp gog_cloud.cpp
+    gog_game_client.cpp
     gog_installs.cpp
     roms.cpp
     rom_systems.cpp

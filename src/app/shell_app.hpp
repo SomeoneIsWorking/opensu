@@ -1819,10 +1819,12 @@ class ShellApp final {
                                    .inUse = {},
                                    .changed = {},
                                    .seatOf = {}},
-        save_sync::EpicCloud::Setup{.legendary = "legendary",
-                                    .recordFile = files_.stateDir() / save_sync::epicSavesFile,
-                                    .backups = files_.stateDir(),
-                                    .changed = {}},
+        SaveSharing::Clouds{.stateDir = files_.stateDir(),
+                            .dataDir = resolved_.dataDir,
+                            .winePrefix =
+                                [this](const library::Game& game) {
+                                    return wineSettings_.prefixOf(game);
+                                }},
         files_.secrets(environment_.keyring), profiles_.book()};
     /// A paired openSU's closes of the game here; before `lan_`, whose listener hands them
     /// in.

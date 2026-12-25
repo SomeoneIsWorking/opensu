@@ -51,17 +51,7 @@ bool WebDavShare::reachable() const {
 }
 
 std::string WebDavShare::urlOf(const std::string& name) const {
-    std::string url = url_;
-    std::size_t start = 0;
-    while (start <= name.size()) {
-        const std::size_t end = std::min(name.find('/', start), name.size());
-        url += net::percentEncode(std::string_view{name}.substr(start, end - start));
-        if (end < name.size()) {
-            url += '/';
-        }
-        start = end + 1;
-    }
-    return url;
+    return url_ + net::percentEncodePath(name);
 }
 
 net::Result<net::WebClient::Answer>

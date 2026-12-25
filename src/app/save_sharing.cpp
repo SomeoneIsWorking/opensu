@@ -1,10 +1,13 @@
 #include "save_sharing.hpp"
 
+#include <algorithm>
 #include <utility>
 
 #include "launch/emulator_running.hpp"
 #include "lucent/log.h"
+#include "save_sync/epic_cloud.hpp"
 #include "save_sync/folder_share.hpp"
+#include "save_sync/gog_cloud_store.hpp"
 #include "save_sync/share_target.hpp"
 #include "save_sync/webdav_share.hpp"
 
@@ -38,14 +41,23 @@ std::string hostOf(const std::string& url) {
 
 } // namespace
 
-SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, save_sync::EpicCloud::Setup epic,
+SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, Clouds clouds,
                          secrets::SecretStore secrets, const profiles::ProfileBook& profiles)
-    : secrets_{std::move(secrets)}, profiles_{profiles} {
+    : secrets_{std::move(secrets)}, profiles_{profiles}, winePrefix_{std::move(clouds.winePrefix)} {
     setup.changed = [news = news_] {
         news->store(true);
     };
-    epic.changed = setup.changed;
-    epic_ = std::make_unique<save_sync::EpicCloud>(std::move(epic));
+    const auto addCloud = [&](std::unique_ptr<save_sync::CloudStore> store,
+                              std::string_view record) {
+        clouds_.push_back(std::make_unique<save_sync::StoreCloud>(
+            save_sync::StoreCloud::Setup{.store = std::move(store),
+                                         .recordFile = clouds.stateDir / record,
+                                         .backups = clouds.stateDir,
+                                         .changed = setup.changed}));
+    };
+    addCloud(std::make_unique<save_sync::EpicCloud>(), save_sync::epicSavesFile);
+    addCloud(std::make_unique<save_sync::GogCloudStore>(clouds.dataDir, std::move(clouds.gog)),
+             save_sync::gogSavesFile);
     setup.inUse = [playing = playing_](const library::Game& game,
                                        const library::saves::EmulatorSaves& kept) {
         {
@@ -107,11 +119,12 @@ bool SaveSharing::before(const library::Game& game, const std::string& profile,
     if (held_) {
         return false;
     }
-    if (save_sync::EpicCloud::serves(game)) {
-        held_ = Held{.ticket = epic_->prepare(game), .epic = true, .launch = std::move(launch)};
+    if (save_sync::StoreCloud* const cloud = cloudOf(game)) {
+        held_ = Held{
+            .ticket = cloud->prepare(placed(game)), .cloud = cloud, .launch = std::move(launch)};
     } else if (sync_->sharing(game)) {
         held_ = Held{
-            .ticket = sync_->prepare(game, profile), .epic = false, .launch = std::move(launch)};
+            .ticket = sync_->prepare(game, profile), .cloud = nullptr, .launch = std::move(launch)};
     } else {
         return false;
     }
@@ -125,32 +138,32 @@ void SaveSharing::playing(std::vector<std::string> gameIds) {
 }
 
 void SaveSharing::ended(const library::Game& game, const std::string& profile) {
-    if (save_sync::EpicCloud::serves(game)) {
-        epic_->sync(game);
+    if (save_sync::StoreCloud* const cloud = cloudOf(game)) {
+        cloud->sync(placed(game));
     } else if (sync_->sharing(game)) {
         sync_->sync(game, profile);
     }
 }
 
 void SaveSharing::look(const library::Game& game) {
-    if (save_sync::EpicCloud::serves(game)) {
-        epic_->look(game);
+    if (save_sync::StoreCloud* const cloud = cloudOf(game)) {
+        cloud->look(placed(game));
     } else {
         sync_->look(game, profiles_.active().id);
     }
 }
 
 void SaveSharing::syncNow(const library::Game& game) {
-    if (save_sync::EpicCloud::serves(game)) {
-        epic_->sync(game);
+    if (save_sync::StoreCloud* const cloud = cloudOf(game)) {
+        cloud->sync(placed(game));
     } else {
         sync_->sync(game, profiles_.active().id);
     }
 }
 
 void SaveSharing::keep(const library::Game& game, const std::string& targetId, bool theirs) {
-    if (save_sync::EpicCloud::serves(game)) {
-        epic_->keep(game, theirs);
+    if (save_sync::StoreCloud* const cloud = cloudOf(game)) {
+        cloud->keep(placed(game), theirs);
     } else {
         sync_->keep(game, profiles_.active().id, targetId, theirs);
     }
@@ -158,14 +171,32 @@ void SaveSharing::keep(const library::Game& game, const std::string& targetId, b
 
 std::vector<save_sync::TargetSaves> SaveSharing::standings(const std::string& gameId) const {
     std::vector<save_sync::TargetSaves> standings = sync_->standings(gameId, profiles_.active().id);
-    if (std::optional<save_sync::TargetSaves> epic = epic_->standing(gameId)) {
-        standings.push_back(std::move(*epic));
+    for (const auto& cloud : clouds_) {
+        if (std::optional<save_sync::TargetSaves> standing = cloud->standing(gameId)) {
+            standings.push_back(std::move(*standing));
+        }
     }
     return standings;
 }
 
 bool SaveSharing::syncing(const std::string& gameId) const {
-    return sync_->busy(gameId) || epic_->busy(gameId);
+    return sync_->busy(gameId) || std::ranges::any_of(clouds_, [&gameId](const auto& cloud) {
+               return cloud->busy(gameId);
+           });
+}
+
+save_sync::StoreCloud* SaveSharing::cloudOf(const library::Game& game) const {
+    const auto found = std::ranges::find_if(clouds_, [&game](const auto& cloud) {
+        return cloud->serves(game);
+    });
+    return found == clouds_.end() ? nullptr : found->get();
+}
+
+library::Game SaveSharing::placed(library::Game game) const {
+    if (game.windowsInstall && winePrefix_) {
+        game.winePrefix = winePrefix_(game);
+    }
+    return game;
 }
 
 void SaveSharing::service() {
@@ -176,7 +207,8 @@ void SaveSharing::service() {
         return;
     }
     Held& held = *held_;
-    if (!(held.epic ? epic_->prepared(held.ticket) : sync_->prepared(held.ticket))) {
+    if (!(held.cloud != nullptr ? held.cloud->prepared(held.ticket)
+                                : sync_->prepared(held.ticket))) {
         return;
     }
     const std::function<void()> launch = std::move(held.launch);

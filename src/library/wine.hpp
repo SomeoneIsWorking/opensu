@@ -217,6 +217,14 @@ struct Invocation {
 /// Where plain Wine runs for a prefix Proton made: `<prefix>.plain-wine`.
 [[nodiscard]] std::filesystem::path plainWinePrefix(const std::filesystem::path& prefix);
 
+/// The prefix `runner` runs in for `prefix`: itself, or its `plainWinePrefix` for plain Wine when
+/// Proton made it.
+[[nodiscard]] std::filesystem::path prefixUnder(const std::filesystem::path& prefix,
+                                                const Runner& runner);
+
+/// The prefix `game` runs in under `choice`, made or not; empty when no runner can run it.
+[[nodiscard]] std::filesystem::path prefixInUse(const Choice& choice, const Game& game);
+
 /// The prefix a runner runs in, readied; `refusal` says why it could not be.
 struct ReadyPrefix {
     std::filesystem::path prefix;

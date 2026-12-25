@@ -19,7 +19,7 @@ player picks which to keep, every replaced copy is backed up first).
 ## Where saves go, per source
 
 - Store games use their store's own cloud: Steam Cloud through fumarole (built), Epic through
-  legendary's `sync-saves`, GOG through gogdl's save sync.
+  legendary's `sync-saves`, GOG straight from its cloud storage.
 - ROMs and standalone emulators (the runner's `.srm` and states, each emulator's save folder from
   the emulator catalog, the same owner as [save transfer](save-transfer.md)) sync to a target the
   player picks once: a folder another tool already syncs (Syncthing, Nextcloud, Dropbox), WebDAV,
@@ -46,7 +46,7 @@ player picks which to keep, every replaced copy is backed up first).
    hidden openSUs on this PC over Avahi. Not shown between two machines or to the Windows VM:
    Windows builds no discovery (`dns_sd_none.cpp`) and the VM is on user-mode networking, so no
    openSU there can be found or reach this one.
-3. Folder and WebDAV targets; Epic and GOG cloud through legendary and gogdl. Folder and WebDAV
+3. Folder and WebDAV targets; Epic and GOG cloud. Folder and WebDAV
    built (2026-11-04): `save_sync` is the engine for every target (restructured out of `lan`),
    the LAN's peers one group (`lan::PeerSaveTarget`), the share Settings › Saves names another
    (`save_sync::ShareTarget` over `FolderShare` or `WebDavShare`), with the same record, rule,
@@ -60,7 +60,7 @@ player picks which to keep, every replaced copy is backed up first).
    given by the first, taken by the second before its launch and loaded by the core; both changed,
    the second shows the conflict and keeps the share's after the pick, its own backed up; a third
    with another passphrase is refused; the bundle holds none of the save in the clear.
-   Epic built (2026-11-04, `save_sync::EpicCloud`, routed by `app::SaveSharing` for an installed
+   Epic built (2026-11-04, `save_sync::EpicCloud` under `StoreCloud`, routed by `app::SaveSharing` for an installed
    Epic game whose metadata names a cloud save folder, `Game::cloudSaves`; any other launches at
    once): the cloud's newest save is the one `legendary -v sync-saves <app>` with both transfers
    skipped compares with (its date as legendary reads it from the manifest's name), one request
@@ -74,8 +74,13 @@ player picks which to keep, every replaced copy is backed up first).
    the first, changed too, shows the conflict and keeps Epic's, its own backed up. Not run
    against Epic. Neither call refreshes legendary's game list, as `list-saves` and an online `info`
    do: a launch waits on one `info --offline` and one `sync-saves` request.
-   GOG not built: gogdl's `save-sync <path> <client id> --ts <time>` needs per game the client id
-   from `goggame-<id>.info`, the save locations from GOG's remote config
-   (`cloudStorage.locations`) with their `<?SAVED_GAMES?>`-style folders resolved in the game's
-   Wine prefix or the native home, and the timestamp it prints kept per location; it reports a
-   conflict only as a log line. That is its own owner (`save_sync::GogCloud`) beside `EpicCloud`.
+   GOG built (2026-12-25, `save_sync::GogCloudStore` under the same `StoreCloud`): the game's
+   Windows build only, its save folders from GOG's remote config (`cloudStorage.locations`, else
+   Galaxy's own folder) found in the prefix it runs in without regard to case, its files in GOG's
+   cloud storage each a gzip stream named by its MD5. gogdl's `save-sync` is not used: it decides by
+   times alone and tells of a conflict or a failed upload in its log only. The mark of the cloud's
+   saves is a hash of its listing, kept with the folders' hash in `gog-saves.json`; every download
+   is checked before any file is written, a deletion is carried both ways. Shown by
+   `gog_cloud_test`: two installs against a stand-in GOG give, take, delete, conflict and refuse a
+   damaged download. Not run against GOG. A game never started here has no prefix to look in, so its
+   cloud saves come at its second start.

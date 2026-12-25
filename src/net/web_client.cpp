@@ -278,6 +278,16 @@ std::string originOf(std::string_view url) {
     return std::string{url.substr(0, path == std::string_view::npos ? url.size() : path)} + "/";
 }
 
+std::string percentEncodePath(std::string_view path) {
+    std::string encoded;
+    for (std::size_t slash = path.find('/'); slash != std::string_view::npos;
+         slash = path.find('/')) {
+        encoded += percentEncode(path.substr(0, slash)) + '/';
+        path.remove_prefix(slash + 1);
+    }
+    return encoded + percentEncode(path);
+}
+
 std::string percentDecode(std::string_view text) {
     const auto hexValue = [](char c) {
         if (c >= '0' && c <= '9') {

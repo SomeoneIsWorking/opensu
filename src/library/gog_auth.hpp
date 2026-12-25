@@ -25,6 +25,10 @@ struct Endpoints {
     std::string api{"https://api.gog.com"};
     /// Achievements.
     std::string gameplay{"https://gameplay.gog.com"};
+    /// Where a game's saves lie on a PC (Galaxy's configuration of its clients).
+    std::string remoteConfig{"https://remote-config.gog.com"};
+    /// Cloud saves (gogdl's GOG_CLOUDSTORAGE).
+    std::string cloudStorage{"https://cloudstorage.gog.com"};
 };
 
 /// The client a game is on GOG's servers.

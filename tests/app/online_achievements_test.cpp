@@ -16,6 +16,7 @@
 
 #include "achievements/achievement_file.hpp"
 #include "library/gog_achievements.hpp"
+#include "library/gog_game_client.hpp"
 #include "library/gog_token.hpp"
 #include "support/loopback_server.hpp"
 #include "support/scratch_dir.hpp"

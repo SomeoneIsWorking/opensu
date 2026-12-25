@@ -543,6 +543,10 @@ bool WineSettings::lacksRunner(const library::Game& game) {
     return !library::wine::runnerOf(choice(), game.id);
 }
 
+std::filesystem::path WineSettings::prefixOf(const library::Game& game) const {
+    return library::wine::prefixInUse(choice(), game);
+}
+
 library::wine::Prepared WineSettings::prepare(library::Game& game) {
     if (!game.windowsInstall) {
         return {};

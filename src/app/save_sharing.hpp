@@ -1,14 +1,15 @@
 // save_sharing — the shell's shared saves on its loop: the folder or WebDAV share Settings › Saves
 // names (`share`) and the LAN's paired openSUs while LAN is on (their group set by
-// `lan::LanNode`), both through `save_sync::SaveSync`; an Epic game's saves through Epic's cloud
-// (`save_sync::EpicCloud`) instead. The saves it syncs are the active profile's. A launch is held
-// while a game's saves are taken first
+// `lan::LanNode`), both through `save_sync::SaveSync`; an Epic or GOG game's saves through that
+// store's cloud (`save_sync::StoreCloud`) instead. The saves it syncs are the active profile's. A
+// launch is held while a game's saves are taken first
 // (`before`), the game running is not replaced, and how a game's saves stand is for its details
 // page.
 #pragma once
 
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -18,11 +19,12 @@
 
 #include "library/emulator_catalog.hpp"
 #include "library/game.hpp"
+#include "library/gog_auth.hpp"
 #include "net/web_client.hpp"
 #include "observe/observable.hpp"
 #include "profiles/profile_book.hpp"
-#include "save_sync/epic_cloud.hpp"
 #include "save_sync/save_sync.hpp"
+#include "save_sync/store_cloud.hpp"
 #include "secrets/secret_store.hpp"
 #include "settings/settings.hpp"
 
@@ -34,8 +36,19 @@ inline constexpr std::string_view webDavPasswordSecret = "save-share-webdav-pass
 
 class SaveSharing {
   public:
-    SaveSharing(save_sync::SaveSync::Setup setup, save_sync::EpicCloud::Setup epic,
-                secrets::SecretStore secrets, const profiles::ProfileBook& profiles);
+    /// The stores' clouds.
+    struct Clouds {
+        /// Holds what each last synced.
+        std::filesystem::path stateDir;
+        /// Holds GOG's sign-in.
+        std::filesystem::path dataDir;
+        library::gog::Endpoints gog{};
+        /// The Wine prefix a game runs in. Main loop only.
+        std::function<std::filesystem::path(const library::Game&)> winePrefix;
+    };
+
+    SaveSharing(save_sync::SaveSync::Setup setup, Clouds clouds, secrets::SecretStore secrets,
+                const profiles::ProfileBook& profiles);
 
     /// The engine the LAN adds its paired openSUs to.
     [[nodiscard]] save_sync::SaveSync& engine() noexcept {
@@ -82,20 +95,26 @@ class SaveSharing {
     };
     struct Held {
         std::uint64_t ticket{0};
-        /// Whose ticket: Epic's cloud's, else the shared saves'.
-        bool epic{false};
+        /// Whose ticket: a store's cloud's, else (null) the shared saves'.
+        const save_sync::StoreCloud* cloud{nullptr};
         std::function<void()> launch;
     };
+
+    /// The cloud `game`'s saves go to, or null.
+    [[nodiscard]] save_sync::StoreCloud* cloudOf(const library::Game& game) const;
+    /// `game` with the Wine prefix it runs in.
+    [[nodiscard]] library::Game placed(library::Game game) const;
 
     net::WebClient web_;
     secrets::SecretStore secrets_;
     const profiles::ProfileBook& profiles_;
+    std::function<std::filesystem::path(const library::Game&)> winePrefix_;
     observe::Observable<std::uint64_t> changes_;
     std::shared_ptr<Playing> playing_{std::make_shared<Playing>()};
     std::shared_ptr<std::atomic<bool>> news_{std::make_shared<std::atomic<bool>>(false)};
     std::optional<Held> held_;
     /// Last, so they stop before what their callbacks reach goes.
-    std::unique_ptr<save_sync::EpicCloud> epic_;
+    std::vector<std::unique_ptr<save_sync::StoreCloud>> clouds_;
     std::unique_ptr<save_sync::SaveSync> sync_;
 };
 

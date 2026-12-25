@@ -76,6 +76,8 @@ class WineSettings {
     /// `game` with its runner and prefix added when it is a Windows GOG or Epic install
     /// (`library::wine::prepare`).
     [[nodiscard]] library::wine::Prepared prepare(library::Game& game);
+    /// The Wine prefix `game` runs in (`library::wine::prefixInUse`), by the runners last found.
+    [[nodiscard]] std::filesystem::path prefixOf(const library::Game& game) const;
     /// Whether no runner is here for `game`; looks for runners again.
     [[nodiscard]] bool lacksRunner(const library::Game& game);
 

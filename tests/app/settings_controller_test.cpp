@@ -584,10 +584,8 @@ struct Rig {
                                    .inUse = {},
                                    .changed = {},
                                    .seatOf = {}},
-        save_sync::EpicCloud::Setup{.legendary = "legendary",
-                                    .recordFile = config.configDir / "epic-saves.json",
-                                    .backups = config.configDir,
-                                    .changed = {}},
+        app::SaveSharing::Clouds{
+            .stateDir = config.configDir, .dataDir = config.configDir, .winePrefix = {}},
         secrets::SecretStore{config.configDir / "secrets", false}, profiles};
     app::LanService lan{app::LanService::Places{
                             .bookFile = config.configDir / "lan.json",

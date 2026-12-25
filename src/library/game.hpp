@@ -245,7 +245,8 @@ struct Game {
     /// The store has a newer build than the installed one; set only for an installed store game.
     bool updateAvailable{false};
     /// The store keeps the game's saves in its cloud; set by Epic, whose metadata names a cloud
-    /// save folder (`CloudSaveFolder` or `CloudSaveFolder_MAC`).
+    /// save folder (`CloudSaveFolder` or `CloudSaveFolder_MAC`), and by GOG for an installed
+    /// Windows build Galaxy's configuration names save folders of.
     bool cloudSaves{false};
 
     /// Artwork on disk. The shell reads it through the artwork service rather

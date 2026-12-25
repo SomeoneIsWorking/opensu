@@ -603,15 +603,24 @@ fs::path plainWinePrefix(const fs::path& prefix) {
     return prefix.parent_path() / (prefix.filename().string() + ".plain-wine");
 }
 
+fs::path prefixUnder(const fs::path& prefix, const Runner& runner) {
+    // A prefix openSU's own build runs in is its own, whoever made it.
+    const bool stays = !runner.proton.empty() || isOwnBuild(runner.wine);
+    return stays || !proton_prefix::made(prefix) ? prefix : plainWinePrefix(prefix);
+}
+
+fs::path prefixInUse(const Choice& choice, const Game& game) {
+    const std::optional<Runner> runner = runnerOf(choice, game.id);
+    return runner ? prefixUnder(prefixFor(choice.dataDir, game, choice.own), *runner) : fs::path{};
+}
+
 ReadyPrefix readyPrefix(const fs::path& prefix, const Runner& runner) {
     const bool proton = !runner.proton.empty();
     const bool madeByProton = proton_prefix::made(prefix);
-    // A prefix openSU's own build runs in is its own, whoever made it.
-    const bool stays = proton || isOwnBuild(runner.wine);
+    const fs::path runsIn = prefixUnder(prefix, runner);
     const fs::path into = proton ? wineSavesCopy(prefix) : plainWinePrefix(prefix);
     const bool copy = proton ? hasEntry(prefix / "system.reg") && !madeByProton && !hasEntry(into)
-                             : !stays && madeByProton && !hasEntry(into / "drive_c" / "users");
-    const fs::path runsIn = stays || !madeByProton ? prefix : into;
+                             : runsIn == into && !hasEntry(into / "drive_c" / "users");
     std::error_code error;
     fs::create_directories(runsIn, error);
     if (copy && !error) {
