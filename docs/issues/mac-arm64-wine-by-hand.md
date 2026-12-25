@@ -37,4 +37,13 @@ As the Mac's session settled them (geproton-mac ec71f24, `docs/plans/0007-arm64-
 - Checked against the asset's SHA-256 digest in GitHub's release API. Ordered by `published_at`.
 - Needs macOS 26.4 or later, checked before it is offered.
 
-Nobody works on geproton-mac issue 12 now.
+## Going back to the Rosetta build
+
+Told by the Mac's session on 2026-12-25 from an earlier test, not repeated: once the arm64 Wine has made or
+updated a prefix, the Rosetta build cannot open it ("could not load kernel32.dll, status c000007b"). The
+saves in it stay readable as files. So a switch or a fallback to Rosetta needs a prefix of its own, with
+the saves carried over (fumarole's issue above).
+
+The other direction, geproton-mac issue 12, affected every 32-bit game. Its fix is in the Wine fork
+(0d26bf3, bd0a210) and, like the .NET fix, in no release yet; the Mac's session sends the tag once it has
+tried the build.
