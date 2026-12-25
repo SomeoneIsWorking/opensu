@@ -56,6 +56,7 @@
 #include "embed_socket.hpp"
 #include "emulator_downloads.hpp"
 #include "emulator_settings.hpp"
+#include "file_request_controller.hpp"
 #include "fileio/frame_record.hpp"
 #include "focus_follow.hpp"
 #include "frame_timing.hpp"
@@ -430,6 +431,11 @@ class ShellApp final {
     void showPlayerFolder(const std::string& id, const std::string& gameId);
     /// Where `game` sits among the player's folders, for the tile menu.
     [[nodiscard]] FolderPlace folderPlace(const library::Game& game) const;
+    /// The running game that `process` is one of.
+    [[nodiscard]] std::optional<FileRequestController::Asker> askerOf(launch::ProcessId process);
+    /// The control channel's probe of what a program asks the player for.
+    [[nodiscard]] ControlAnswer fileRequest() const;
+    [[nodiscard]] ControlAnswer answerFileRequest(const std::string& change);
     /// The control channel's folder probes.
     ControlAnswer changeFolders(const std::string& argument);
     ControlAnswer pickFromMenu(const std::string& argument);
@@ -1475,7 +1481,8 @@ class ShellApp final {
                                  shell_.setToast(text, isError);
                              }}};
     /// Power, Bluetooth and the backlight; a hidden run reads them and changes nothing.
-    HostServices host_{HostServices::detect(resolved_, settings_.hidden, settings_.loginSession)};
+    HostServices host_{
+        HostServices::detect(resolved_, settings_.hidden, settings_.loginSession, containment_)};
     /// Null where the machine has no Bluetooth service.
     std::unique_ptr<BluetoothSession> bluetooth_{
         host_.bluetooth ? std::make_unique<BluetoothSession>(*host_.bluetooth) : nullptr};
@@ -1604,6 +1611,17 @@ class ShellApp final {
     ShortcutSettings shortcutSettings_{shortcutEditor_, shell_.shortcuts()};
     /// Chooses the folders the Settings screen asks for.
     PathEditor paths_{shell_.screens().navigator(), shell_.screens().chrome(), sounds_};
+    /// What programs ask the player for, on that chooser. Null where openSU does not answer them.
+    std::unique_ptr<FileRequestController> fileRequests_{
+        host_.fileRequests ? std::make_unique<FileRequestController>(
+                                 *host_.fileRequests, paths_,
+                                 FileRequestController::Places{
+                                     .home = resolved_.home,
+                                     .mountDirs = library::roms::standardMountDirs(resolved_.home)},
+                                 [this](launch::ProcessId process) {
+                                     return askerOf(process);
+                                 })
+                           : nullptr};
     /// The player's own games: Add a game, and their rows on the details page.
     OwnGamesController ownGames_{
         OwnGamesController::Parts{shell_.screens().navigator(), paths_, keyboardPad_, sounds_},

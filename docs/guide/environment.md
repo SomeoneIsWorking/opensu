@@ -47,6 +47,7 @@ All optional.
 | `OPENSU_LAN_PORT` | The port other openSUs reach this one on while LAN is on, default 7312; a hidden run takes a free one ([lan.md](lan.md)). |
 | `OPENSU_SESSION` | The name of the session's scopes, default `opensu-<pid>`; a nested session sets it for the openSU inside. |
 | `OPENSU_SECRET_STORE` | `file` keeps secrets (the SteamGridDB key, LAN pairings) in an owner-only file under the config dir instead of the desktop keyring. |
+| `OPENSU_FILE_REQUESTS` | `1` answers what programs ask the desktop portal for on the session bus given, as openSU's own session does, for a test run on a bus of its own ([plan](../plans/file-and-folder-requests-from-games.md)). |
 | `OPENSU_STEAMGRIDDB_API` | SteamGridDB's API root, for pointing a test run at a stand-in. |
 | `OPENSU_ACHIEVEMENTS_SERVER` | RetroAchievements' address, for pointing a test run at a stand-in. The shell hands a launch on the built-in runner the account in `OPENSU_ACHIEVEMENTS_USER` and `OPENSU_ACHIEVEMENTS_TOKEN`. |
 | `OPENSU_ACHIEVEMENTS_FILE` | Set by the shell for an added native game: where the game may write its own achievements for openSU to show, whole at its start and at each unlock ([format](../plans/achievements.md#a-games-own-phase-7)). |
@@ -109,7 +110,7 @@ curl -H "X-OpenSU-Token: $(cat "$XDG_RUNTIME_DIR/opensu/control-7311.token")" -d
 ```
 
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/*`, `/browser/*`, `/covers/web`, `/install/*`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/files/request`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/*`, `/browser/*`, `/covers/web`, `/install/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -163,6 +164,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /screen/off`, `/screen/on` | Turns the screen and the stick lights off as the Guide menu's Power › Screen off does, and on again (`app::ScreenOff`); `/state`'s `screenOff` says which. The player's next touch turns them on; `/input` and the other injected input do not. How long an untouched screen stays on is the setting `screenOffAfter`, in minutes, 0 for never. Refused (409) outside openSU's session and in a hidden run. |
 | `POST /folder/open` | A folder's id: shows it open in Library, inside the folders above it, as Go to folder does. |
 | `POST /folder/pick` | A row id on the folder page on top (`folder-tag:3841` on New automatic folder, `folder-pick:<id>` on Add to folder): picks it as A on it does. 409 when no folder page is on top. |
+| `GET /files/request`, `POST /files/request` | What a program asks the player for, on the file chooser: `shown`, `waiting` (how many are behind it), `kind` (`open`, `folder`, `save`, `save-files`), `title`, `note` (who asks), `several`, `folder`, its `folders` and `files`, `ticked`, `name`, `filters`, `filter`, `places`, `refusal`. A POST does one step as the card does and answers the same: `{"op": "enter", "path"}`, `pick` or `tick` (`path`), `name` (`name`), `filter` (`name`), `take`, `cancel`. Refused (409) where openSU does not answer programs, and for a step while none asks. |
 | `POST /menu/pick` | A tile on the shelf showing (a game by id or title, or a store, console or folder by its key (`launcher:steam`) or name), ` > `, and an entry of its menu by id or label (`Hades > Add to folder…`): opens the tile's menu on it and picks the entry, as A on it does. The answer has `picked` and the screen on `top`; a 404 lists the menu's entries. |
 | `POST /quit` | Closes the shell. |
 | `POST /signin/gog/start`, `/signin/epic/start` | Opens the store's sign-in page, as its Library tile does: the answer's `browser` is true when it opened in openSU's browser, which finishes the sign-in. A 409 says why it cannot ([stores.md](stores.md#signing-in-to-gog-and-epic)). |

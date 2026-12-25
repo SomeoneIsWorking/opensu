@@ -264,8 +264,8 @@ void SteamLibrarySettings::addLibrary() {
     request.refusal = [](const std::filesystem::path& folder) {
         return settings::refusal(folder);
     };
-    request.done = [this](const std::optional<std::filesystem::path>& folder) {
-        if (folder) {
+    request.done = [this](const PathEditor::Choice& choice) {
+        if (const std::optional<std::filesystem::path> folder = choice.path()) {
             submit([chosen = *folder](steam::Libraries& live) {
                 return live.add(chosen);
             });

@@ -371,6 +371,11 @@ struct ControlCommand {
         /// Search the web on the open Choose artwork: its image search, or the page `argument`
         /// names when it names one.
         CoversWeb,
+        /// What a program asks the player for: the chooser as it stands.
+        GetFileRequest,
+        /// `argument` is a JSON object, one step on that chooser: `{"op": "enter", "path"}`, `pick`
+        /// or `tick` (`path`), `name` (`name`), `filter` (`name`), `take` or `cancel`.
+        AnswerFileRequest,
         /// The player's folders.
         GetFolders,
         /// `argument` is a JSON object, one change as the folder pages make it: `{"op": "create",

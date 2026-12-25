@@ -683,6 +683,17 @@ lucent::http::Response ControlChannel::handle(const lucent::http::Request& reque
         return refuse("GET or POST");
     }
 
+    if (path == "/files/request") {
+        if (request.method == "GET") {
+            return answered(target_.run({.kind = ControlCommand::Kind::GetFileRequest}));
+        }
+        if (request.method == "POST") {
+            return answered(target_.run({.kind = ControlCommand::Kind::AnswerFileRequest,
+                                         .argument = std::string{trimmed(request.body)}}));
+        }
+        return refuse("GET or POST");
+    }
+
     if (path == "/folders") {
         if (request.method == "GET") {
             return answered(target_.run({.kind = ControlCommand::Kind::GetFolders}));

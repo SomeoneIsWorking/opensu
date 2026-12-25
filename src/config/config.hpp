@@ -253,6 +253,14 @@ struct Config {
     /// The desktop's session bus: DBUS_SESSION_BUS_ADDRESS, else `unix:path=<XDG_RUNTIME_DIR>/bus`.
     std::string sessionBus;
 
+    /// The folders of the system's shared data, most important first: XDG_DATA_HOME, then
+    /// XDG_DATA_DIRS or its default.
+    std::vector<std::filesystem::path> xdgDataDirs;
+
+    /// OPENSU_FILE_REQUESTS=1: a test run answers what programs ask the desktop portal for, as
+    /// openSU's own session does.
+    bool fileRequestsAsked{false};
+
     /// The note a login session's Switch to desktop leaves: `<runtimeDir>/desktop`.
     std::filesystem::path desktopRequest;
 

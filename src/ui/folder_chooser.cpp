@@ -34,6 +34,11 @@ void FolderChooser::open(const fs::path& start, Accept files) {
     list();
 }
 
+void FolderChooser::filter(Accept files) {
+    accept_ = std::move(files);
+    list();
+}
+
 fs::path typedPath(std::string_view text) {
     constexpr std::string_view space = " \t\r\n";
     const auto trim = [space](std::string_view line) {

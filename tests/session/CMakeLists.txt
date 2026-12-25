@@ -4,6 +4,11 @@ add_executable(gamescope_test gamescope_test.cpp)
 target_link_libraries(gamescope_test PRIVATE opensu::session)
 add_test(NAME gamescope COMMAND gamescope_test)
 
+add_executable(portal_frontend_test portal_frontend_test.cpp)
+target_link_libraries(portal_frontend_test PRIVATE opensu::session)
+target_compile_definitions(portal_frontend_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME portal_frontend COMMAND portal_frontend_test)
+
 add_executable(night_mode_test night_mode_test.cpp)
 target_link_libraries(night_mode_test PRIVATE opensu::session)
 add_test(NAME night_mode COMMAND night_mode_test)

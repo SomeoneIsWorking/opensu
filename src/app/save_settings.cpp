@@ -102,18 +102,16 @@ void SaveSettings::run(const std::string& id, int step) {
         return;
     }
     if (id == folderId) {
-        services_.paths.begin(
-            PathEditor::Request{.title = "Saves folder",
-                                .start = v.saveShareFolder,
-                                .clearLabel = {},
-                                .refusal = {},
-                                .files = {},
-                                .done = [this](std::optional<std::filesystem::path> chosen) {
-                                    if (chosen) {
-                                        services_.preferences.values().saveShareFolder = *chosen;
-                                        apply();
-                                    }
-                                }});
+        PathEditor::Request request;
+        request.title = "Saves folder";
+        request.start = v.saveShareFolder;
+        request.done = [this](const PathEditor::Choice& choice) {
+            if (const std::optional<std::filesystem::path> chosen = choice.path()) {
+                services_.preferences.values().saveShareFolder = *chosen;
+                apply();
+            }
+        };
+        services_.paths.begin(std::move(request));
         return;
     }
     if (id == urlId) {

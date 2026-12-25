@@ -107,3 +107,11 @@ add_executable(idle_sleep_test idle_sleep_test.cpp)
 target_link_libraries(idle_sleep_test PRIVATE opensu::host)
 opensu_warnings(idle_sleep_test)
 add_test(NAME idle_sleep COMMAND idle_sleep_test)
+
+# The test is the portal's end of the connection, which sd-bus speaks.
+pkg_check_modules(LIBSYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
+add_executable(file_chooser_object_test file_chooser_object_test.cpp)
+target_link_libraries(file_chooser_object_test PRIVATE opensu::host opensu::launch PkgConfig::LIBSYSTEMD)
+opensu_warnings(file_chooser_object_test)
+target_compile_definitions(file_chooser_object_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME file_chooser_object COMMAND file_chooser_object_test)

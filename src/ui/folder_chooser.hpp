@@ -32,6 +32,9 @@ class FolderChooser {
     /// Shows `start`, or its nearest folder above that exists, listing the files `files` accepts.
     void open(const std::filesystem::path& start, Accept files = {});
 
+    /// Lists the files `files` accepts from now on, in the folder shown.
+    void filter(Accept files);
+
     /// The folder being shown.
     [[nodiscard]] const std::filesystem::path& current() const noexcept {
         return current_;

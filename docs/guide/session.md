@@ -78,3 +78,11 @@ The session entry names what started openSU: the AppImage file (not its mount, w
 every run), the installed `opensu` or a build tree's. Without the selector, Switch to desktop in a session entered through an
 entry installed by hand still works: openSU leaves a note, ends its Gamescope and starts
 `startplasma-wayland` in the session's place.
+
+### When a game asks for a file or folder
+
+In the login session openSU shows its own file chooser over the game, for programs that ask the desktop portal (SDL3
+games, GTK and Qt programs openSU starts). It works with a controller: A picks, Left goes up a level, Start takes the
+choice, B cancels. It needs `xdg-desktop-portal`, which Plasma brings. On a desktop, the desktop's own dialog shows.
+What is not covered yet is in the
+[plan](../plans/file-and-folder-requests-from-games.md).

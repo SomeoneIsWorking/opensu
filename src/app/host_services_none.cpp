@@ -7,7 +7,7 @@ std::string HostServices::switchToSession(const config::Config& /*config*/) {
 }
 
 HostServices HostServices::detect(const config::Config& /*config*/, bool /*hidden*/,
-                                  bool /*loginSession*/) {
+                                  bool /*loginSession*/, launch::Containment /*containment*/) {
     return {};
 }
 

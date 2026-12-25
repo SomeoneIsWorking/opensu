@@ -61,6 +61,12 @@ void listsAcceptedFiles(const fs::path& root) {
            "the accepted files are listed after the folders");
     chooser.enter(root / "alpha");
     expect(chooser.files().empty(), "the filter follows into a folder");
+    chooser.enter(root);
+    chooser.filter([](const fs::path& /*file*/) {
+        return false;
+    });
+    expect(chooser.current() == root && chooser.files().empty() && chooser.folders().size() == 2,
+           "another filter lists the same folder again");
 }
 
 void goingInAndUp(const fs::path& root) {

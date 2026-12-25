@@ -241,29 +241,26 @@ void OwnGamesController::pickFile(const std::string& title, const fs::path& star
     const auto isShortcut = [shortcuts](const fs::path& file) {
         return shortcuts && library::folder::isShortcut(file);
     };
-    paths_.begin(PathEditor::Request{
-        .title = title,
-        .start = start,
-        .clearLabel = {},
-        .refusal =
-            [isShortcut](const fs::path& file) {
-                if (!isShortcut(file)) {
-                    return library::own::refusal(file);
-                }
-                std::string refused;
-                static_cast<void>(library::own::pickedEntry(file, refused));
-                return refused;
-            },
-        .files =
-            [isShortcut](const fs::path& file) {
-                return isShortcut(file) || library::own::kindOf(file).has_value();
-            },
-        .done =
-            [picked = std::move(picked)](const std::optional<fs::path>& file) {
-                if (file) {
-                    picked(*file);
-                }
-            }});
+    PathEditor::Request request;
+    request.title = title;
+    request.start = start;
+    request.refusal = [isShortcut](const fs::path& file) {
+        if (!isShortcut(file)) {
+            return library::own::refusal(file);
+        }
+        std::string refused;
+        static_cast<void>(library::own::pickedEntry(file, refused));
+        return refused;
+    };
+    request.files = [isShortcut](const fs::path& file) {
+        return isShortcut(file) || library::own::kindOf(file).has_value();
+    };
+    request.done = [picked = std::move(picked)](const PathEditor::Choice& choice) {
+        if (const std::optional<fs::path> file = choice.path()) {
+            picked(*file);
+        }
+    };
+    paths_.begin(std::move(request));
 }
 
 void OwnGamesController::offer(std::vector<Entry> found, const std::string& title,

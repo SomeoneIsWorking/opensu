@@ -322,6 +322,13 @@ Config read() {
     if (value.sessionBus.empty()) {
         value.sessionBus = "unix:path=" + (value.runtimeDir.parent_path() / "bus").string();
     }
+    value.xdgDataDirs = {value.xdgDataHome};
+    const std::string dataDirs{env("XDG_DATA_DIRS")};
+    for (std::filesystem::path& dir :
+         splitPaths(dataDirs.empty() ? "/usr/local/share:/usr/share" : dataDirs)) {
+        value.xdgDataDirs.push_back(std::move(dir));
+    }
+    value.fileRequestsAsked = envBool("OPENSU_FILE_REQUESTS", false);
     value.desktopRequest = value.runtimeDir / "desktop";
     value.gameOutputDir = value.runtimeDir / "games";
     value.retroControl = std::filesystem::path{env("OPENSU_RETRO_CONTROL")};

@@ -1745,6 +1745,9 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     }
     std::vector<std::string> environment = std::move(held.environment);
     environment.push_back(std::move(control));
+    if (host_.fileRequests) {
+        std::ranges::move(host_.fileRequests->environment(), std::back_inserter(environment));
+    }
     if (builtIn != nullptr) {
         const std::optional<RetroAchievementsAccount::Login> login = retroAchievements_.login();
         if (login && login->kind == RetroAchievementsAccount::Login::Kind::Token) {
@@ -2037,6 +2040,19 @@ bool ShellApp::menusBlocked() {
            (rootHelperInstall_ && rootHelperInstall_->active()) ||
            (polkitPrompt_ && polkitPrompt_->asking()) || shortcutEditor_.capturing() ||
            search_.isOpen();
+}
+
+std::optional<FileRequestController::Asker> ShellApp::askerOf(launch::ProcessId process) {
+    for (const GameLaunch::Running& running : launches_.games()) {
+        if (launches_.owns(running.game.id, process)) {
+            const library::Game& game = running.game;
+            return FileRequestController::Asker{.title = game.title,
+                                                .folder = game.installFolder.empty()
+                                                              ? game.file.parent_path()
+                                                              : game.installFolder};
+        }
+    }
+    return std::nullopt;
 }
 
 void ShellApp::closeRunningGame() {
@@ -3501,6 +3517,9 @@ int ShellApp::run() {
         screenSound_.poll(std::chrono::steady_clock::now(), !screenOff_.off());
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
         paths_.poll();
+        if (fileRequests_) {
+            fileRequests_->service();
+        }
         if (const auto direction = repeat_.poll(std::chrono::steady_clock::now())) {
             actOn(*direction);
         }

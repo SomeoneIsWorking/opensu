@@ -774,6 +774,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         return done(foldersJson(preferences_.values().folders));
     case Kind::ChangeFolders:
         return changeFolders(argument);
+    case Kind::GetFileRequest:
+        return fileRequest();
+    case Kind::AnswerFileRequest:
+        return answerFileRequest(argument);
     case Kind::FolderOpen: {
         if (preferences_.values().folders.find(argument) == nullptr) {
             return refused(404, "no folder " + argument);
@@ -840,6 +844,89 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         return done({{"screenOff", screenOff_.off()}});
     }
     return refused(400, "unknown probe");
+}
+
+ControlAnswer ShellApp::fileRequest() const {
+    if (!fileRequests_) {
+        return refused(409, "openSU does not answer programs that ask for files here");
+    }
+    const host::FileRequest* shown = fileRequests_->shown();
+    json out{{"shown", shown != nullptr}, {"waiting", fileRequests_->waiting()}};
+    if (shown == nullptr) {
+        return done(out);
+    }
+    const PathEditor::Request& card = paths_.request();
+    const auto namesOf = [](const std::vector<ui::FolderEntry>& entries) {
+        json names = json::array();
+        for (const ui::FolderEntry& entry : entries) {
+            names.push_back(entry.name);
+        }
+        return names;
+    };
+    // In `host::FileRequest::Kind` order.
+    constexpr std::array<std::string_view, 4> kinds{"open", "folder", "save", "save-files"};
+    out["kind"] = kinds.at(static_cast<std::size_t>(shown->kind));
+    out["title"] = card.title;
+    out["note"] = card.note;
+    out["several"] = card.several;
+    out["folder"] = paths_.folders().current().string();
+    out["folders"] = namesOf(paths_.folders().folders());
+    out["files"] = namesOf(paths_.folders().files());
+    out["refusal"] = paths_.refusal();
+    out["name"] = paths_.name();
+    out["ticked"] = json::array();
+    for (const std::filesystem::path& path : paths_.ticked()) {
+        out["ticked"].push_back(path.string());
+    }
+    out["filters"] = json::array();
+    for (const PathEditor::Filter& filter : card.filters) {
+        out["filters"].push_back(filter.name);
+    }
+    out["filter"] = card.filters.empty() ? std::string{} : card.filters[paths_.filter()].name;
+    out["places"] = json::array();
+    for (const PathEditor::Place& place : card.places) {
+        out["places"].push_back({{"name", place.name}, {"folder", place.folder.string()}});
+    }
+    return done(out);
+}
+
+ControlAnswer ShellApp::answerFileRequest(const std::string& change) {
+    if (!fileRequests_ || fileRequests_->shown() == nullptr) {
+        return refused(409, "no program's request for a file is shown");
+    }
+    const json asked = json::parse(change, nullptr, false);
+    const auto text = [&asked](const char* key) {
+        const auto found = asked.find(key);
+        return found != asked.end() && found->is_string() ? found->get<std::string>()
+                                                          : std::string{};
+    };
+    if (!asked.is_object() || text("op").empty()) {
+        return refused(400, "a JSON object with an \"op\"");
+    }
+    const std::string op = text("op");
+    if (op == "enter") {
+        paths_.enter(text("path"));
+    } else if (op == "pick") {
+        paths_.pick(text("path"));
+    } else if (op == "tick") {
+        paths_.tick(text("path"));
+    } else if (op == "name") {
+        paths_.nameIt(text("name"));
+    } else if (op == "filter") {
+        const std::vector<PathEditor::Filter>& filters = paths_.request().filters;
+        const auto named = std::ranges::find(filters, text("name"), &PathEditor::Filter::name);
+        if (named == filters.end()) {
+            return refused(404, "the request has no filter " + text("name"));
+        }
+        paths_.filterBy(static_cast<std::size_t>(named - filters.begin()));
+    } else if (op == "take") {
+        paths_.take();
+    } else if (op == "cancel") {
+        paths_.cancel();
+    } else {
+        return refused(400, "no op " + op + "; enter, pick, tick, name, filter, take, cancel");
+    }
+    return fileRequest();
 }
 
 ControlAnswer ShellApp::changeFolders(const std::string& argument) {

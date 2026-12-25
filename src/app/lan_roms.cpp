@@ -871,7 +871,8 @@ void LanRoms::startImport(const std::string& peerId, const Picks& picks) {
     request.refusal = [](const fs::path& folder) {
         return settings::refusal(folder, settings::Need::Write);
     };
-    request.done = [this, peerId = peerId, picks = picks](const std::optional<fs::path>& folder) {
+    request.done = [this, peerId = peerId, picks = picks](const PathEditor::Choice& choice) {
+        const std::optional<fs::path> folder = choice.path();
         if (!folder) {
             return;
         }

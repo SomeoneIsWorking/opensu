@@ -12,6 +12,7 @@
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "session/root_properties.hpp"
+#include "session_file_requests.hpp"
 #include "update/versioned_install.hpp"
 #include "wayland_desktop_idle.hpp"
 
@@ -77,11 +78,16 @@ host::RootHelperPaths HostServices::rootHelperPaths(const config::Config& config
     return paths;
 }
 
-HostServices HostServices::detect(const config::Config& config, bool hidden, bool loginSession) {
+HostServices HostServices::detect(const config::Config& config, bool hidden, bool loginSession,
+                                  launch::Containment containment) {
     HostServices services = over(host::systemRunner(), host::systemSpawner(config.executablePath),
                                  "/sys", hidden, sessionPaths(config), rootHelperPaths(config));
     services.spawn = host::systemSpawner(config.executablePath);
     services.polkit = host::startPolkitAgent(config.messageLocale, config.polkitHelperStandIn);
+    const bool ownSession = loginSession && !hidden;
+    if (ownSession || config.fileRequestsAsked) {
+        services.fileRequests = openSessionFileRequests(config, containment, ownSession);
+    }
     services.screens =
         loginSession && config.insideGamescope
             ? sessionScreens(config.gamescopeWaylandDisplay)

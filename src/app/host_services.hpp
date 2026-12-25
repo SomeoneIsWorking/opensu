@@ -19,6 +19,7 @@
 #include "host/bluetooth.hpp"
 #include "host/desktop_activity.hpp"
 #include "host/desktop_idle.hpp"
+#include "host/file_requests.hpp"
 #include "host/idle_sleep.hpp"
 #include "host/performance_sensors.hpp"
 #include "host/polkit_agent.hpp"
@@ -30,6 +31,7 @@
 #include "host/session_mode.hpp"
 #include "host/sleep_block.hpp"
 #include "host/wifi_networks.hpp"
+#include "launch/containment.hpp"
 
 namespace opensu::app {
 
@@ -73,10 +75,15 @@ struct HostServices {
     /// session bus, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::DesktopActivity> activity;
 
+    /// The files programs ask for, answered in openSU's own session, where no desktop answers, and
+    /// in a test run that asks for it (`Config::fileRequestsAsked`); null elsewhere.
+    std::unique_ptr<host::FileRequests> fileRequests;
+
     /// The real services for this machine; with `hidden` they can be read but not changed;
-    /// `loginSession` when openSU is the login session (`--session`).
+    /// `loginSession` when openSU is the login session (`--session`); `containment` holds what
+    /// they keep running.
     [[nodiscard]] static HostServices detect(const config::Config& config, bool hidden,
-                                             bool loginSession);
+                                             bool loginSession, launch::Containment containment);
     /// Where session mode is for the openSU `config` describes: the program its entry starts,
     /// the root step staged under the runtime dir, pkexec from PATH, a test run's stand-ins for
     /// the root step and for the root session mode is looked for under.

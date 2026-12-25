@@ -1,23 +1,26 @@
 ---
 id: 549
 title: A game that asks for a file or folder gets openSU's own picker
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
 Asked on 2026-12-25: what happens on a PC, for example in session mode, when a game asks the player to pick a file or a
 folder? It has to be covered.
 
-## Today
+## Before openSU answered
 
-Nothing in openSU or openSU OS handles it. openSU has a picker that works with a controller, touch and mouse
-(`src/app/path_editor.*` on the chooser), used only for its own settings. What each kind of request does in the session
-has not been tried yet:
+Tried on 2026-12-25 with the test program (`tests/file_requests`) on a session bus of its own:
 
-- a Linux program that asks through the desktop portal (`org.freedesktop.portal.FileChooser`; SDL's dialogs, Flatpaks,
-  toolkits told to): the image sets up no portal backend for the session;
-- a Linux program that draws its toolkit's own dialog: a second window over the game, made for a mouse;
-- a Windows program under Wine or Proton: Wine's own dialog, a second window made for a mouse.
+- With neither a portal nor `zenity`, SDL3's dialog fails ("File dialog driver unsupported") and a raw portal call is told
+  that nothing provides `org.freedesktop.portal.Desktop`. In openSU's session on the OS image the portal is installed but
+  does not start: its unit asks for `graphical-session.target`, which only a desktop reaches.
+- With the portal running and no backend for the session's desktop name, SDL3 gets "cancelled" and the portal call
+  "ended", at once: the player sees nothing at all.
+- With `zenity` and no display it can reach, SDL3 reports a choice whose path is empty.
+
+A Linux program that draws its toolkit's own dialog, and a Windows program under Wine or Proton, opens a second window made
+for a mouse (steps 3 and 4).
 
 ## Design
 
@@ -35,3 +38,42 @@ has not been tried yet:
    --directory`); answering the portal is enough for them.
 5. It works from start to end with a controller alone, which is what a player has in the session. The picker starts where
    the player's files are: the game's folder, home, drives that are plugged in.
+
+## Built: steps 1, 2 and 5 on Linux
+
+- openSU serves `org.freedesktop.impl.portal.FileChooser` in its own session (`host::FileRequests`) and starts the system's
+  `xdg-desktop-portal` there (`session::PortalFrontend`), told that the desktop is `opensu`. The two files that name openSU
+  as the backend are in `assets/portal`, read by that portal alone: nothing is installed in the system, and the OS image
+  needs only `xdg-desktop-portal`, which Fedora Kinoite brings. A player's own `~/.config/xdg-desktop-portal/portals.conf`
+  still wins over them.
+- The chooser names the game that asks and shows over it. It starts at the folder the program gave, else the game's, else
+  home; Go to lists the game's folder, home and the drives that hold something. Several requests wait for each other. A
+  request its program takes back, or whose program ends, closes. Several files to save never replace one: a taken name gets
+  a number.
+- The games openSU starts there get `GTK_USE_PORTAL=1` and `QT_QPA_PLATFORMTHEME=xdgdesktopportal`; a game's own
+  environment setting wins. SDL3 asks the portal by itself.
+- `/files/request` on the control channel shows and answers a request
+  ([environment.md](../guide/environment.md#control-channel)).
+- `uv run --frozen python -m tools.file_requests` proves the whole path: a hidden openSU on its own bus and home, the test
+  program as its games, each kind of request answered on the chooser and compared with what the program was told.
+
+Limits:
+
+- A Steam game gets the Steam client's environment, so one that uses GTK or Qt for its dialog draws its own; one on SDL3
+  asks openSU. Isolated Steam's session bus passes the keyring alone, so its games reach no portal.
+- The chooser shows on the PC the game runs on. A guest of remote play does not see it.
+- Extra options a program adds to its dialog (the portal's `choices`) and its word for the button are not shown. Files
+  whose name starts with a dot are not listed; their path can be typed.
+
+## openSU on a desktop
+
+There openSU does not answer. A game it starts asks the desktop's portal, and on KDE gets KDE's dialog: a window of the
+desktop, made for a mouse. It has no parent, because the game's window is on openSU's own stage and the desktop does not
+know it, so it can come up behind openSU's window, and a full-screen openSU hides it from a player with a controller.
+
+Proposal, not built: openSU gives the games it starts a session bus address of its own, through the `xdg-dbus-proxy` fork
+that Isolated Steam's bus already uses. The proxy passes everything to the desktop's bus except
+`org.freedesktop.portal.FileChooser`, which goes to openSU and its chooser. The fork has to learn to send one interface
+elsewhere. The desktop's portal, its settings and every program openSU did not start stay as they are. The other clean way,
+a second portal under openSU on a private bus, would cut the games off from the desktop's keyring, notifications and media
+keys, and is not proposed.

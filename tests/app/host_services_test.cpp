@@ -115,13 +115,15 @@ void sessionModeIsFoundThroughTheConfig() {
     expect(paths.pkexec == bin / "pkexec" && paths.stage == config.runtimeDir / "session-install" &&
                paths.program == config.program,
            "pkexec comes from the config's PATH and the stage from its runtime dir");
-    app::HostServices hidden = app::HostServices::detect(config, true, false);
+    app::HostServices hidden =
+        app::HostServices::detect(config, true, false, launch::chooseContainment());
     const host::InstallResult refused = hidden.session->install();
     expect(refused.kind == host::InstallResult::Kind::Failed &&
                refused.message == app::hiddenRunRefusal &&
                std::filesystem::is_regular_file(paths.stage / "install-session.sh"),
            "a hidden run stages the root step and refuses to run it");
-    app::HostServices services = app::HostServices::detect(config, false, false);
+    app::HostServices services =
+        app::HostServices::detect(config, false, false, launch::chooseContainment());
     expect(services.session->install().kind == host::InstallResult::Kind::Cancelled,
            "a dismissed password dialog is a cancelled install");
     std::ifstream saw{seen};

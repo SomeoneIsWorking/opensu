@@ -965,7 +965,8 @@ void SettingsController::addRoot(const std::string& id) {
         }
         return refused;
     };
-    request.done = [steam, games, this](std::optional<fs::path> folder) {
+    request.done = [steam, games, this](const PathEditor::Choice& choice) {
+        const std::optional<fs::path> folder = choice.path();
         if (!folder) {
             return;
         }
@@ -1004,7 +1005,8 @@ void SettingsController::editInstallFolder(const std::string& title, const std::
     request.refusal = [](const fs::path& folder) {
         return settings::refusal(folder);
     };
-    request.done = [store, this](const std::optional<fs::path>& folder) {
+    request.done = [store, this](const PathEditor::Choice& choice) {
+        const std::optional<fs::path> folder = choice.path();
         settings::InstallFolders& chosen = preferences_.values().installFolders;
         if (store) {
             chosen.setStore(*store, folder.value_or(fs::path{}));

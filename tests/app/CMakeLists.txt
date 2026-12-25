@@ -316,6 +316,13 @@ add_test(NAME slow_fill COMMAND slow_fill_test)
 
 # Several games at once through the real handoff, against throwaway processes.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(file_request_controller_test file_request_controller_test.cpp)
+    target_link_libraries(file_request_controller_test PRIVATE opensu::app gpu2d::ui)
+    opensu_warnings(file_request_controller_test)
+    target_compile_definitions(file_request_controller_test PRIVATE
+        OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    add_test(NAME file_request_controller COMMAND file_request_controller_test)
+
     add_executable(game_launch_test game_launch_test.cpp)
     target_link_libraries(game_launch_test PRIVATE opensu::app)
     opensu_warnings(game_launch_test)
