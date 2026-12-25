@@ -38,3 +38,7 @@ last byte EMUI froze openSU and the `tar` that unpacks (`PG_ash: F_Z`), in spite
 lock, and both went on only when the screen came on. What downloads is left alone, so a game behind Wine now begins as
 soon as Wine is all here and is unpacked beside it (`Installs::Wine::arrived`). A last download that EMUI freezes while
 it is unpacked still finishes when the tablet wakes.
+
+Tried on the MatePad on 2026-12-25 (0.7.2-925): with the screen off Wine went from 13% to about 96% in five minutes. Then someone
+woke the tablet, so Baba Is You, which was queued behind it, began and finished with the screen on. Left: that same start with
+the screen off.

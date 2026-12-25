@@ -1,7 +1,7 @@
 ---
 id: 533
 title: A Windows game installs on a device with no Wine, then cannot start
-status: investigating
+status: resolved
 symptom: "Play says: cannot start, no Wine or Proton is installed, after the game was downloaded"
 state_items: [S077]
 tags: [android, wine, install, first-run]
@@ -31,4 +31,5 @@ release, so openSU on Android had no Wine to download.
 - Seen on the MatePad on 2026-12-25 with its Wine set aside: Play on Zuma's Revenge offers "Get Wine". openSU had begun
   that download by itself a moment before, so Get Wine answered "Wait for the current Wine download or test to finish".
   `WineRunners::fetch` now makes a check that runs already the player's, and the card with its progress opens.
-- Left: the card after that fix, and the offer in the install dialog, on a device with no Wine.
+- Seen on the MatePad on 2026-12-25 with 0.7.2-925 and no Wine: Play on Zuma's Revenge opens the card with Wine's progress. Install on
+  Baba Is You asks "Get Wine and install", the game waited behind Wine, and both were installed.

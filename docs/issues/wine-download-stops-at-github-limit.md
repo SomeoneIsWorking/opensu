@@ -1,7 +1,7 @@
 ---
 id: 541
 title: Wine cannot be downloaded while GitHub's hourly limit is used up, and the message about it is odd
-status: investigating
+status: resolved
 symptom: Get Wine on the phone shows "Wine, which runs this game · Could not check for Wine" with Try again
 state_items: []
 tags: [wine, android, downloads, wording]
@@ -33,4 +33,5 @@ The waiting card now says "Downloading Wine 11.22-3 first" with its progress, an
 `release-index.yml` makes the file every six hours, which the user allowed on 2026-12-25 as an exception to running nothing
 on a schedule.
 
-Left: the card and a download on the phone.
+Seen on the MatePad on 2026-12-25 (0.7.2-925): the card says "Downloading Wine 11.22-3 first" with its progress, and the
+download finished. The phone runs the same code and was not looked at.

@@ -23,4 +23,7 @@ should open a dialog with that download's progress, instead of a line at the bot
 ## Progress
 
 - Built 2026-12-24: `src/app/download_wait.*` owns the dialog for every way of starting a game; `tests/app/download_wait_test.cpp`
-  goes from Wine to the game to Play, and through a failure, on the PC. Not yet seen on a device.
+  goes from Wine to the game to Play, and through a failure, on the PC.
+- Seen on the MatePad on 2026-12-25 (0.7.2-925): Play on Zuma's Revenge without Wine opens the card, "Downloading Wine 11.22-3
+  first" with its bar and size, and Hide closes it while the download goes on.
+- Left on a device: the card going from Wine to the game, its Play button, and Cancel download.
