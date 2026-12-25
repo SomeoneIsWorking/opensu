@@ -97,17 +97,18 @@ game's page.
   which may not fetch a Wine.
 - The Wine is a runner like GE-Proton (`library::ge_proton`, `library::wine::android`): `wine-android-<version>-<revision>`
   from wine-android's releases, unpacked under `<data>/wine/runners`. A launch puts its DXVK in fumarole's prefix.
-- `Launches` starts a program ending in `/libfumarole.so` in `WindowsGameActivity`, which extends Wine's own activity
-  in the process `:windows` with a task of its own. Wine's side of the activity joins the prefix first, then
-  `fumarole launch … --desktop shell,1920x1080,android` runs. Back and the pad's Guide open the shell over the game;
+- `Launches` gives a program ending in `/libfumarole.so` to `WindowsHost`, which binds `WindowsGameService` in the process
+  `:windows` and lays the picture it hands back (a `SurfacePackage`) under the shell's own layer. Wine's side joins the
+  prefix first, then `fumarole launch … --desktop openSU,1920x1080,android` runs. Touches, keys and pads arrive at the
+  shell, and `GameInput` passes on what is the game's. Back and the pad's Guide open the Guide menu over the game;
   closing it ends fumarole with SIGTERM, which ends the game and uploads the saves, with 20 seconds before the process
   is killed.
-- `WineActivity.java` (LGPL) is fetched into the staged project from a pinned commit of the Wine fork
+- `WineDesktop.java` (LGPL) is fetched into the staged project from a pinned commit of the Wine fork
   (`tools/package/android/windows_games.py`).
 
 - A paired computer's Steam game that this device could install itself has **Install here** on its page while Steam is
   not signed in here; it opens the sign-in.
-- Pads: Wine's activity writes them to the prefix and the fork's `winebus.sys` hands them to the game.
+- Pads: `WineDesktop` writes them to the prefix and the fork's `winebus.sys` hands them to the game.
 
 Shown 2026-12-24 on the MatePad: Hades installed with Install (11.9 GB in 6 min 23 s, taken from the PC: plan 526), its
 saves came from Steam's cloud, Play asked which build to start and reached the game's menu in about 55 s, and Quit by

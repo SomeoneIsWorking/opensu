@@ -14,7 +14,7 @@ tablet's density, 360 dpi, while the 1920x1080 desktop is already stretched to t
 ran the desktop's mode at 96 dpi whenever its size was not the panel's, so a DPI-aware game saw its screen 3.75 times too
 large and asked for that as its mode.
 
-Fix: a desktop of its own size runs at 100% scale (`desktop_dpi` in Wine's activity, 96 in `WindowsGameActivity`), and the
+Fix: a desktop of its own size runs at 100% scale (`desktop_dpi` in Wine's activity, 96 in `WindowsGame`), and the
 two Wine changes are gone. `tests/desktop-scale` in wine-android compares the screen with the mode for every awareness.
 
 Shown on the tablet the same day: the test program sees the mode's size in all six cases (7200x4050 and 3000x2250 before),

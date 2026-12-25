@@ -120,7 +120,8 @@ void ShellWindow::keepTurningInBackground() {
 
 ShellWindow::ShellWindow(const Options& options)
     : window_{windowOptions(options)}, canvas_{window_.device()}, hidden_{options.hidden},
-      television_{options.television || SDL_IsTV()}, scale_{scaleSource(options)} {
+      television_{options.television || SDL_IsTV()}, scale_{scaleSource(options)},
+      heard_{options.heard} {
     // A hidden window is the screen a tool names, whatever its size.
     if (!options.hidden) {
         sizeInDp(window_.window(), {.width = options.width, .height = options.height});
@@ -160,6 +161,9 @@ bool ShellWindow::watchLifecycle(void* self, SDL_Event* event) {
     } else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
         window.background_.store(false);
         window.foreground_.store(true);
+    }
+    if (window.heard_) {
+        window.heard_();
     }
     return true;
 }

@@ -315,10 +315,12 @@ struct Outcome {
 /// start() is documented to block, so every launch goes on its own thread.
 std::future<Outcome> startOnWorker(Handoff& handoff, Handoff::Run& run, const Game& game,
                                    Shell& shell, std::vector<std::string> environment = {},
-                                   std::function<bool()> shown = {}) {
+                                   std::function<bool()> shown = {},
+                                   std::function<bool()> pictured = {}) {
     return std::async(std::launch::async, [&handoff, &run, &game, &shell,
                                            environment = std::move(environment),
-                                           shown = std::move(shown)]() {
+                                           shown = std::move(shown),
+                                           pictured = std::move(pictured)]() {
         Outcome outcome;
         const Handoff::Hooks hooks{
             .hide =
@@ -347,7 +349,12 @@ std::future<Outcome> startOnWorker(Handoff& handoff, Handoff::Run& run, const Ga
                     shell.endedWith.store(status);
                     shell.endings.fetch_add(1);
                 },
-            .shown = shown};
+            .shown = shown,
+            .pictured = pictured,
+            .blank =
+                [&shell](bool blank) {
+                    blank ? shell.show() : shell.hide();
+                }};
         outcome.ok = handoff.start(run, game, hooks, environment, outcome.failure);
         shell.returned.store(true);
         return outcome;
@@ -771,6 +778,62 @@ void testFirstFrameEndsTheCard() {
 }
 
 /// A game that leaves before it ever shows a window is reported, and never hid the shell.
+void testPictureGoneBringsTheCardBack() {
+    const Fixture fixture;
+    const RunningGame child = runningGame(fixture, "between", 60);
+    Shell shell;
+    FakeSteam steam;
+    Handoff handoff{searchPath(),
+                    fixture.session(),
+                    steam,
+                    nullptr,
+                    fixture.base / "games",
+                    opensu::launch::chooseContainment(),
+                    {}};
+    Handoff::Run run{handoff};
+    std::atomic<bool> picture{true};
+    const auto pictured = [&picture] {
+        return picture.load();
+    };
+    std::future<Outcome> pending =
+        startOnWorker(handoff, run, child.game, shell, {}, pictured, pictured);
+    const auto hidden = [&shell](bool wanted) {
+        return waitUntil(
+            [&shell, wanted] {
+                return (shell.hidden.load() > shell.shown.load()) == wanted;
+            },
+            std::chrono::seconds{10});
+    };
+    expect(hidden(true), "the shell goes at the game's first picture");
+    picture.store(false);
+    expect(hidden(false), "the shell is back while the running game shows no picture");
+    expect(!shell.returned.load(), "the game is still waited for");
+    picture.store(true);
+    expect(hidden(true), "the shell goes again at the next picture");
+    picture.store(false);
+    expect(hidden(false), "the shell is back once more");
+    run.forceClose();
+    expect(awaitStart(pending, "closing a game without a picture").ok, "it closes cleanly");
+    expect(shell.shown.load() >= shell.hidden.load(), "the shell stays");
+}
+
+void testQuietGameTellsItsLog() {
+    using opensu::launch::awaitedPicture;
+    using opensu::launch::quietAfter;
+    const Fixture fixture;
+    const fs::path log = fixture.base / "game.log";
+    std::ofstream{log} << "first\nThe game cannot find its files\n\n";
+    const auto before = LaunchProgress::Stage::Starting;
+    expect(awaitedPicture(quietAfter - std::chrono::seconds{1}, log, before).stage == before,
+           "a game gets its time for the first picture");
+    const LaunchProgress quiet = awaitedPicture(quietAfter, log, before);
+    expect(quiet.stage == LaunchProgress::Stage::Quiet &&
+               quiet.task == "The game cannot find its files",
+           "then the player reads the last its log says");
+    expect(awaitedPicture(quietAfter, fixture.base / "none", before).task.empty(),
+           "a game without a log says nothing");
+}
+
 void testGameLeavingBeforeAWindowFails() {
     const Fixture fixture;
     const RunningGame child = runningGame(fixture, "windowless", 2);
@@ -1875,6 +1938,8 @@ int main() {
     testShellWaitsForTheWindow();
     testWrappedGameIsAskedAboutByItsGroup();
     testFirstFrameEndsTheCard();
+    testPictureGoneBringsTheCardBack();
+    testQuietGameTellsItsLog();
     testGameLeavingBeforeAWindowFails();
     testFailingProgramNamesItsStatus();
     testAPlaceIsReadiedBeforeItsSession();

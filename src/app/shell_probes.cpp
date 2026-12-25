@@ -633,7 +633,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         return refused(404, "The Guide menu has " + listed);
     }
     case Kind::KeyboardType: {
-        if (!keyboardPad_.isOpen()) {
+        if (!keyboardPad_.isOpen() && !shell_.touchKeyboard().isOpen()) {
             return refused(409, "the on-screen keyboard is not open");
         }
         keyboardPad_.type(argument);
@@ -645,11 +645,11 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         // In `ui::KeyboardSettingsPart` order.
         constexpr std::array<std::string_view, ui::keyboardSettingsParts> names{
-            "toggle", "smaller", "larger", "daisy", "regular"};
+            "toggle", "smaller", "larger", "daisy", "regular", "english", "turkish"};
         const auto named = std::ranges::find(names, std::string_view{argument});
         if (named == names.end()) {
-            return refused(404, "the keyboard's settings have toggle, smaller, larger, daisy and "
-                                "regular");
+            return refused(404, "the keyboard's settings have toggle, smaller, larger, daisy, "
+                                "regular, english and turkish");
         }
         const ui::OnScreenKeyboard& keyboard = shell_.keyboard();
         if (named != names.begin() && !keyboard.settingsOpen()) {
@@ -658,7 +658,8 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         keyboardPad_.press(static_cast<ui::KeyboardSettingsPart>(named - names.begin()));
         return done({{"open", keyboard.settingsOpen()},
                      {"size", keyboard.size()},
-                     {"style", std::string{input::key(keyboard.style())}}});
+                     {"style", std::string{input::key(keyboard.style())}},
+                     {"language", std::string{input::key(keyboard.language())}}});
     }
     case Kind::MappingOpen: {
         if (sameWords(argument, "guide chords") || sameWords(argument, "global") ||

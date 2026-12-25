@@ -1,7 +1,9 @@
 #include "settings_controller.hpp"
 
 #include <algorithm>
+#include <array>
 #include <memory>
+#include <optional>
 #include <set>
 #include <variant>
 
@@ -34,7 +36,12 @@ constexpr const char* keyboardId = "keyboard";
 constexpr const char* facePositionsId = "facePositions";
 constexpr const char* heroPagesId = "heroPages";
 constexpr const char* keyboardSizeId = "keyboardSize";
+constexpr const char* keyboardLanguageId = "keyboardLanguage";
+constexpr const char* seeThroughId = "keyboardSeeThrough";
 constexpr const char* hiddenId = "hidden";
+/// The keyboard languages Settings offers; none is the system's.
+constexpr std::array<std::optional<input::KeyboardLanguage>, 3> keyboardLanguages{
+    std::nullopt, input::KeyboardLanguage::English, input::KeyboardLanguage::Turkish};
 constexpr const char* emulatorsId = "emulators";
 constexpr const char* steamAddId = "steam.add";
 constexpr const char* libraryCategoryId = "library";
@@ -409,6 +416,21 @@ ui::SettingsCategory SettingsController::controlsPage() const {
                                                        .high = input::maxKeyboardSize,
                                                        .step = input::keyboardSizeStep,
                                                        .unit = "%"}));
+    page.rows.push_back(ui::makeChoice(
+        keyboardLanguageId, "Keyboard language", "Whose letters the on-screen keyboard has",
+        ui::optionsOf(keyboardLanguages, preferences_.values().keyboard.language,
+                      [](std::optional<input::KeyboardLanguage> language) {
+                          return language ? std::string{input::label(*language)}
+                                          : std::string{"The system's"};
+                      })));
+    page.rows.push_back(
+        ui::makeSlider(seeThroughId, "See-through touch keyboard",
+                       "How much of a game shows through the keyboard you touch over it",
+                       ui::SliderRange{.level = preferences_.values().keyboard.seeThrough,
+                                       .low = input::minSeeThrough,
+                                       .high = input::maxSeeThrough,
+                                       .step = input::seeThroughStep,
+                                       .unit = "%"}));
     page.rows.push_back(
         ui::withIcon(ui::makePage(std::string{ShortcutSettings::keysPageId}, "Shortcuts",
                                   "The keys that drive " OPENSU_DISPLAY_NAME "'s menus", {}),
@@ -728,6 +750,9 @@ void SettingsController::setLevel(const std::string& id, int level) {
     } else if (id == keyboardSizeId) {
         preferences_.values().keyboard.size = settings::offeredKeyboardSize(level);
         changed();
+    } else if (id == seeThroughId) {
+        preferences_.values().keyboard.seeThrough = settings::offeredSeeThrough(level);
+        changed();
     } else if (SystemControls::owns(id)) {
         system_.setLevel(id, level);
         refresh();
@@ -782,6 +807,14 @@ void SettingsController::run(const std::string& id, int step) {
         const auto from = static_cast<std::size_t>(v.keyboard.style);
         v.keyboard.style =
             input::allKeyboardStyles[around(from, step, input::allKeyboardStyles.size())];
+        changed();
+        return;
+    }
+    if (id == keyboardLanguageId) {
+        std::optional<input::KeyboardLanguage>& language = preferences_.values().keyboard.language;
+        const auto from = static_cast<std::size_t>(std::ranges::find(keyboardLanguages, language) -
+                                                   keyboardLanguages.begin());
+        language = keyboardLanguages[around(from, step, keyboardLanguages.size())];
         changed();
         return;
     }

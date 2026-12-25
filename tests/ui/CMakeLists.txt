@@ -6,7 +6,7 @@ foreach(name home_layout grid_focus tile_motion tile_geometry list_layout showca
 endforeach()
 
 # The keyboard library alone, as the input method links it.
-foreach(name on_screen_keyboard keyboard_buttons)
+foreach(name on_screen_keyboard keyboard_buttons touch_keyboard)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE opensu::keyboard)
     opensu_warnings(${name}_test)

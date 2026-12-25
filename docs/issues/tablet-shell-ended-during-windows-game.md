@@ -23,3 +23,6 @@ as the game's process lives. To be seen on the tablet: the same process before a
 
 Seen on the MatePad on 2026-12-25 (Wine for Android 11.22-5): openSU kept its process through Zuma's Revenge, LIMBO and Lara Croft
 (0.7.2-898), and through Hades' start up to its menu (0.7.2-925). Left: the same process after Hades ends.
+
+With plan 556 the shell is in front while a Windows game plays, so Android no longer counts it as a background process, and
+`WindowsGameService` is bound to it instead of the other way round.

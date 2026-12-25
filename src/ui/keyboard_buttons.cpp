@@ -1,5 +1,7 @@
 #include "keyboard_buttons.hpp"
 
+#include <utility>
+
 namespace opensu::ui {
 namespace {
 
@@ -110,27 +112,44 @@ ButtonPress onWheel(OnScreenKeyboard& keyboard, Button button) {
     return press;
 }
 
+/// What Left and Right press on a row of the settings.
+std::pair<KeyboardSettingsPart, KeyboardSettingsPart> sidesOf(KeyboardSettingsRow row) noexcept {
+    switch (row) {
+    case KeyboardSettingsRow::Size:
+        return {KeyboardSettingsPart::Smaller, KeyboardSettingsPart::Larger};
+    case KeyboardSettingsRow::Style:
+        return {KeyboardSettingsPart::DaisyWheel, KeyboardSettingsPart::Regular};
+    case KeyboardSettingsRow::Language:
+        return {KeyboardSettingsPart::English, KeyboardSettingsPart::Turkish};
+    }
+    return {};
+}
+
 ButtonPress onSettings(OnScreenKeyboard& keyboard, Button button) {
-    const bool size = keyboard.settingsRow() == KeyboardSettingsRow::Size;
+    const KeyboardSettingsRow row = keyboard.settingsRow();
     ButtonPress press;
     switch (button) {
     case Button::Up:
-        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Size);
+    case Button::Down: {
+        const int to = static_cast<int>(row) + (button == Button::Up ? -1 : 1);
+        press.moved = to >= 0 && to < static_cast<int>(keyboardSettingsRows) &&
+                      keyboard.focusSettingsRow(static_cast<KeyboardSettingsRow>(to));
         break;
-    case Button::Down:
-        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Style);
-        break;
+    }
     case Button::Left:
-        return pressSettings(keyboard, size ? KeyboardSettingsPart::Smaller
-                                            : KeyboardSettingsPart::DaisyWheel);
+        return pressSettings(keyboard, sidesOf(row).first);
     case Button::Right:
-        return pressSettings(keyboard,
-                             size ? KeyboardSettingsPart::Larger : KeyboardSettingsPart::Regular);
+        return pressSettings(keyboard, sidesOf(row).second);
     case Button::A:
-        if (!size) {
+        if (row == KeyboardSettingsRow::Style) {
             return pressSettings(keyboard, keyboard.style() == input::KeyboardStyle::DaisyWheel
                                                ? KeyboardSettingsPart::Regular
                                                : KeyboardSettingsPart::DaisyWheel);
+        }
+        if (row == KeyboardSettingsRow::Language) {
+            return pressSettings(keyboard, keyboard.language() == input::KeyboardLanguage::English
+                                               ? KeyboardSettingsPart::Turkish
+                                               : KeyboardSettingsPart::English);
         }
         break;
     case Button::B:
@@ -167,6 +186,13 @@ ButtonPress pressSettings(OnScreenKeyboard& keyboard, KeyboardSettingsPart part)
         press.chosen = keyboard.restyle(part == KeyboardSettingsPart::DaisyWheel
                                             ? input::KeyboardStyle::DaisyWheel
                                             : input::KeyboardStyle::Regular);
+        break;
+    case KeyboardSettingsPart::English:
+    case KeyboardSettingsPart::Turkish:
+        press.moved = keyboard.focusSettingsRow(KeyboardSettingsRow::Language);
+        press.chosen = keyboard.speak(part == KeyboardSettingsPart::English
+                                          ? input::KeyboardLanguage::English
+                                          : input::KeyboardLanguage::Turkish);
         break;
     }
     return press;

@@ -17,6 +17,7 @@ unset(_opensu_prefix)
 ]=])
 install(FILES "${root}/source/protocol/gamescope-windows.xml"
     "${root}/source/protocol/gamescope-control.xml"
+    "${root}/source/protocol/gamescope-input-method.xml"
     DESTINATION share/opensu/gamescope-protocols)
 install(FILES "${root}/source/LICENSE" DESTINATION share/licenses/gamescope-protocols)
 install(FILES "${root}/OpenSUGamescopeProtocolsConfig.cmake"

@@ -2,6 +2,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <functional>
 #include <optional>
 #include <string_view>
 #include <thread>
@@ -99,6 +100,35 @@ void aSleepEndsWhenAPictureIsDue() {
            "a wake ends it at once");
 }
 
+void overAGameItSleepsUntilAnEvent() {
+    LoopRest rest;
+    const auto sleep = [&rest](const std::function<void()>& meanwhile) {
+        const LoopRest::Clock::time_point began = LoopRest::Clock::now();
+        std::jthread other{[&meanwhile] {
+            std::this_thread::sleep_for(milliseconds{20});
+            meanwhile();
+        }};
+        rest.sleepOverGame([] {
+            return false;
+        });
+        return std::chrono::duration_cast<milliseconds>(LoopRest::Clock::now() - began);
+    };
+    rest.heard();
+    expect(sleep([] {
+           }) >= LoopRest::overGamePass,
+           "it lasts when nothing comes");
+    expect(sleep([&rest] {
+               rest.heard();
+           }) < milliseconds{200},
+           "an event ends it");
+    // As SDL tells a watcher of what the check itself pumps.
+    rest.follow(true, false, 0, LoopRest::Clock::now());
+    rest.sleep([&rest] {
+        rest.heard();
+        return true;
+    });
+}
+
 void aSlowEventCheckHoldsUpNoPicture() {
     LoopRest rest;
     std::atomic<bool> asked{false};
@@ -147,6 +177,7 @@ int main() try {
     awakeDrawsWhatChanged();
     aDuePictureIsDrawn();
     aSleepEndsWhenAPictureIsDue();
+    overAGameItSleepsUntilAnEvent();
     aSlowEventCheckHoldsUpNoPicture();
     restingDrawsOncePerMinute();
     return failures == 0 ? 0 : 1;

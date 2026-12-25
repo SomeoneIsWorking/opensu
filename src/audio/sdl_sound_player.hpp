@@ -49,6 +49,8 @@ class SdlSoundPlayer {
     /// Closes the device while `resting` and nothing but the UI sounds uses it (no live sound or
     /// loop lives), so its thread stops; opens it again once not.
     void rest(bool resting);
+    /// Whether every effect has been played to its end.
+    [[nodiscard]] bool quiet() const noexcept;
 
     /// Whether the audio device is open.
     [[nodiscard]] bool ready() const noexcept {

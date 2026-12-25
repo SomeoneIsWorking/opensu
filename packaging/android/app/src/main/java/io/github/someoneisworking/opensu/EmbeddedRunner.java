@@ -66,6 +66,11 @@ final class EmbeddedRunner implements RunnerHost, ServiceConnection, SurfaceHold
     }
 
     @Override
+    public boolean inWindow() {
+        return true;
+    }
+
+    @Override
     public boolean resume() {
         return bound;
     }

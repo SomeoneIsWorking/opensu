@@ -22,3 +22,5 @@ The first form of the fix (db0671441) ended every Windows game at its start: the
 `setContentView` had already taken it from. The page is now only added over the desktop.
 
 Seen on the MatePad on 2026-12-25 (0.7.2-898): Zuma's Revenge shows the loading page until its own window comes.
+
+Since plan 556 the page stays until a program has drawn a picture, and the desktop is never drawn (Wine for Android 11.22-6).

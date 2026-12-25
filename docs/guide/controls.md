@@ -158,9 +158,15 @@ close the Guide menu, and those of the actions marked "Over a game too" (Quick s
 Close game and the rest), whose pad chords are on Controls › Global chords. The Controls page's
 Keyboard row picks the on-screen keyboard the text fields open, the daisy wheel or the regular grid,
 and Keyboard size how large it is, from 70% to 300%; it stops growing where the screen has no more
-room.
+room. Keyboard language is English, Turkish or the system's.
 
-The keyboard has the same two settings on itself: press the right stick (R3) or tap Settings on it.
+A keyboard for fingers lies over a Windows game on Android, see-through, with the game at its whole
+size behind it: swipe in from the left edge and tap the keyboard button. Touch beside it to play on. Drag
+it by its handle to the top half when it covers the text. Its line shows what you typed, Hide typing covers it;
+the sliders key has its size and how see-through it is (also in Settings › Controls › See-through
+touch keyboard), EN or TR changes the language and Other opens the system's own keyboard.
+
+The controller's keyboard has size, layout and language on itself: press the right stick (R3) or tap Settings on it.
 Up and Down pick the row, Left and Right change it, and the keyboard changes as you do; B, Start or
 R3 goes back to typing with the text kept. This works over a game and on openSU OS's desktop too, and
 the choice is this machine's.

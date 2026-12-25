@@ -119,6 +119,12 @@ void SdlSoundPlayer::rest(bool resting) {
     lucent::info("audio", "the audio device is closed while openSU rests");
 }
 
+bool SdlSoundPlayer::quiet() const noexcept {
+    return std::ranges::all_of(streams_, [](SDL_AudioStream* stream) {
+        return stream == nullptr || SDL_GetAudioStreamAvailable(stream) <= 0;
+    });
+}
+
 bool SdlSoundPlayer::load(Effect effect, const std::filesystem::path& file) {
     return keep(effect, decodeSound(file));
 }

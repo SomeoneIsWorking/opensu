@@ -48,6 +48,7 @@
 #include "shell_frame.hpp"
 #include "stream/remote_reach.hpp"
 #include "ui/interface_input.hpp"
+#include "ui/keyboard_language.hpp"
 #include "ui/message_text.hpp"
 #include "ui/section_view.hpp"
 
@@ -364,6 +365,9 @@ void ShellApp::buildHome() {
     shell_.edgeGuide().onPress([this] {
         touchGuide();
     });
+    shell_.edgeGuide().onKeyboard([this] {
+        openGameKeyboard();
+    });
     shell_.dock().onChoose([this](const library::Tab& tab) {
         clickSection(tab);
     });
@@ -378,11 +382,12 @@ void ShellApp::buildHome() {
     });
     keyboardPad_.onOpening([this] {
         if (preferences_.adoptKeyboard()) {
-            shell_.setKeyboard(preferences_.values().keyboard);
+            shell_.setKeyboard(preferences_.values().keyboard, ui::systemKeyboardLanguage());
         }
     });
     keyboardPad_.onChosen([this](const input::KeyboardChoice& choice) {
         preferences_.values().keyboard = choice;
+        shell_.setKeyboard(choice, ui::systemKeyboardLanguage());
         preferences_.save();
     });
 }
@@ -422,7 +427,7 @@ void ShellApp::applyLayout() {
     shell_.setCoverBehind(chosen.coverBehind);
     grid.setHomeMode(interfaceThemeSettings_.homeMode(settings_.homeMode));
     shell_.setUiScale(settings::uiScaleFactor(chosen.uiScale));
-    shell_.setKeyboard(chosen.keyboard);
+    shell_.setKeyboard(chosen.keyboard, ui::systemKeyboardLanguage());
     shell_.setFacePositions(chosen.facePositions);
     if (standing_ != chosen.portrait) {
         standing_ = chosen.portrait;
@@ -1097,6 +1102,11 @@ void ShellApp::handleKeyboard() {
     // A remote's arrows walk the on-screen keyboard; a keyboard's move in the field.
     const bool onKeyboard = keyboardPad_.isOpen() && window_->sharedKeysOnly() &&
                             shell_.inputDevice().current() != input::Device::KeyboardMouse;
+    if (keyboardPad_.overGame() && keyboardPad_.systemTyping()) {
+        keyboardPad_.typeOverGame(input::readTextInput(frame));
+        letGo();
+        return;
+    }
     if (typing && !onKeyboard) {
         typeIntoField(input::readTextInput(frame));
         letGo();
@@ -1252,6 +1262,7 @@ void ShellApp::handlePads() {
 
 void ShellApp::handlePointer() {
     shell_.edgeGuide().follow(window_->fingers());
+    keyboardPad_.fingers(window_->fingers(), std::chrono::steady_clock::now());
     // The phone's own navigation, not a keyboard: it leaves the touch controls up.
     if (window_->systemBack()) {
         if (window_->television()) {
@@ -1315,7 +1326,10 @@ void ShellApp::handlePointer() {
 void ShellApp::pointer(const PointerFrame& frame) {
     using gpu2d::ui::PointerEvent;
     using gpu2d::ui::PointerKind;
-    const bool shells = edgeTouch_.shells(frame, shell_.edgeGuide().band());
+    const ui::Rect keyboard = shell_.keyboardChrome().taken();
+    const bool shells = edgeTouch_.shells(
+        frame, shell_.edgeGuide().band(),
+        {.x = keyboard.x, .y = keyboard.y, .width = keyboard.width, .height = keyboard.height});
     if (remoteHasControls() && !shells) {
         // A finger brings the touch controls back after a controller's press hid them.
         shell_.inputDevice().notePointer(frame.delta.x, frame.delta.y, !frame.primary.empty(),
@@ -2199,6 +2213,10 @@ void ShellApp::touchGuide() {
 }
 
 void ShellApp::toggleGuide() {
+    if (shell_.touchKeyboard().isOpen()) {
+        keyboardPad_.close();
+        return;
+    }
     if (quickPanel_.isOpen()) {
         quickPanel_.close();
     }
@@ -2321,6 +2339,13 @@ void ShellApp::openGameOf(library::Source store, const std::string& id) {
     }
 }
 
+bool ShellApp::gameKeepsInput() {
+    const GameOverlay* overlay = gameScreen_.overlay();
+    return gameScreen_.running() && gameScreen_.mode() == display::OverlayMode::Hidden &&
+           overlay != nullptr && overlay->gameKeepsInput() && !remotePlay_.streaming() &&
+           remotePlay_.guests().empty();
+}
+
 void ShellApp::openGameKeyboard() {
     if (remotePlay_.streaming() || !launches_.running()) {
         shell_.setToast("The keyboard can only type into a game running on this device.", false);
@@ -2339,19 +2364,22 @@ void ShellApp::openGameKeyboard() {
             return;
         }
     }
-    keyboardPad_.openOverGame(*gameTyping_);
+    GameOverlay* overlay = gameScreen_.overlay();
+    keyboardPad_.openOverGame(*gameTyping_,
+                              overlay != nullptr ? overlay->textIsLow() : std::nullopt);
 }
 
 void ShellApp::syncOverlay() {
     using display::OverlayMode;
     shell_.followChordHint(router_.longHeld(std::chrono::steady_clock::now()), backButtons_);
     // A screen over Home, the keyboard or the mapping editor takes the buttons; the keyboard over a
-    // game leaves it the keys it types.
-    const bool typing = keyboardPad_.overGame();
+    // game leaves it the keys it types, and the one for fingers all but the touches on it.
+    const bool fingers = shell_.touchKeyboard().isOpen();
+    const bool typing = keyboardPad_.overGame() && !fingers;
     const bool interactive = shell_.libraryOverGame() || shell_.screens().navigator().active() ||
                              (shell_.keyboard().isOpen() && !typing) ||
                              shell_.mappingPage().isOpen();
-    const bool passive = shell_.chordHintVisible() || shell_.unlockVisible() ||
+    const bool passive = fingers || shell_.chordHintVisible() || shell_.unlockVisible() ||
                          shell_.edgeGuide().visible() ||
                          shell_.volumeOsd().visible(std::chrono::steady_clock::now());
     const OverlayMode over = interactive ? OverlayMode::Interactive
@@ -2360,7 +2388,12 @@ void ShellApp::syncOverlay() {
                                          : OverlayMode::Hidden;
     gameScreen_.show(gameScreen_.running() ? over : OverlayMode::Hidden);
     if (GameOverlay* overlay = gameScreen_.overlay()) {
-        overlay->touchEdge(static_cast<int>(std::ceil(shell_.edgeGuide().band())));
+        const ui::Rect keyboard = shell_.keyboardChrome().taken();
+        overlay->shellTouches({.edge = static_cast<int>(std::ceil(shell_.edgeGuide().band())),
+                               .left = static_cast<int>(keyboard.x),
+                               .top = static_cast<int>(keyboard.y),
+                               .right = static_cast<int>(std::ceil(keyboard.right())),
+                               .bottom = static_cast<int>(std::ceil(keyboard.bottom()))});
     }
 }
 
@@ -3413,9 +3446,15 @@ void ShellApp::serviceRequests() {
     if (const bool inGame = running || remotePlay_.showing(); inGame != shell_.inGame()) {
         shell_.setInGame(inGame);
         window_->keepScreenOn(inGame);
+        shell_.edgeGuide().offerKeyboard(running && typesIntoGames(hostsGames_, embed_));
         closePages();
         panels_.endLaunch();
-        if (!running) {
+        if (launches_.frontIsBlank()) {
+            panels_.showLaunch(launches_.front().title, launches_.front().artwork);
+            panels_.update(
+                launch::describe({.stage = launch::LaunchProgress::Stage::BetweenWindows}),
+                std::nullopt);
+        } else if (!running) {
             // Emulators write their play time as a game ends.
             plugins_.request(library_.games());
         }
@@ -3553,8 +3592,9 @@ int ShellApp::run() {
                                            std::chrono::steady_clock::now());
         }
         const bool resting = rest_.follow(away, busy, inputs, std::chrono::steady_clock::now());
-        // In the background nothing is heard, and Android may take the device's stream away.
-        sounds_.rest(resting || window_->inBackground());
+        // In the background nothing is heard, and Android may take the device's stream away. A game
+        // that has the player to itself pays for no sound thread of the shell's.
+        sounds_.rest(resting || window_->inBackground() || (gameKeepsInput() && sounds_.quiet()));
         if (GameOverlay* overlay = gameScreen_.overlay()) {
             overlay->service();
         }
@@ -3739,6 +3779,8 @@ int ShellApp::run() {
         }
         if (resting) {
             rest_.sleep(&ShellWindow::pending);
+        } else if (!presented.drawn && gameKeepsInput()) {
+            rest_.sleepOverGame(&ShellWindow::pending);
         } else if (!presented.drawn || (pictured && !shellChanged)) {
             // One due that could not be drawn is no reason to hurry.
             const bool hurries = presented.drawn || (!draws && !screenOff_.off());
@@ -3768,7 +3810,10 @@ bool ShellApp::openWindow(const std::string& title, bool hidden) {
                                  .hidden = hidden,
                                  .scale = settings_.scale,
                                  .television = settings_.television,
-                                 .waylandDesktop = !environment_.desktopWaylandDisplay.empty()});
+                                 .waylandDesktop = !environment_.desktopWaylandDisplay.empty(),
+                                 .heard = [this] {
+                                     rest_.heard();
+                                 }});
         shell_.attach(window_->device());
         remotePicture_ =
             std::make_unique<RemotePicture>(window_->device(), window_->importsPictures());

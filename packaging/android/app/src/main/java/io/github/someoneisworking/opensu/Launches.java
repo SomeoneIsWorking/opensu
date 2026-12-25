@@ -24,11 +24,6 @@ import java.util.List;
 final class Launches {
     static final String RUNNER_LIBRARY = "/libopensu-retro.so";
     static final String FUMAROLE = "/libfumarole.so";
-    /** In the builds whose store allows a fetched Wine. */
-    private static final String WINDOWS_ACTIVITY =
-            "io.github.someoneisworking.opensu.WindowsGameActivity";
-    /** fumarole puts the saves in Steam's cloud before it ends. */
-    private static final long WINDOWS_END_MILLIS = 20_000;
     /** Runs the game in the shell's window; retro/embedded.hpp's embeddedArgument. */
     private static final String EMBEDDED = "--embedded";
     private static final long START_MILLIS = 10_000;
@@ -53,9 +48,9 @@ final class Launches {
 
     Launches(ShellActivity shell) {
         this.shell = shell;
-        tasks = new TaskRunnerHost(shell, RetroActivity.class.getName(), RetroActivity.PROCESS_SUFFIX, 0);
+        tasks = new TaskRunnerHost(shell);
         embedded = new EmbeddedRunner(shell);
-        windows = new TaskRunnerHost(shell, WINDOWS_ACTIVITY, ":windows", WINDOWS_END_MILLIS);
+        windows = new WindowsHost(shell);
         host = tasks;
     }
 
@@ -221,6 +216,11 @@ final class Launches {
         }
         host.comeOver();
         return true;
+    }
+
+    /** What the game shows in, when that is the shell's window; else null. */
+    synchronized RunnerHost inWindow() {
+        return runnerStarted && host.inWindow() ? host : null;
     }
 
     /** Brings the shell back as a game ends behind it or in front. */

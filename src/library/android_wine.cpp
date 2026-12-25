@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cstddef>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -37,6 +39,24 @@ std::vector<fs::path> dllsIn(const fs::path& folder) {
 }
 
 } // namespace
+
+bool showsInWindow(std::string_view name) noexcept {
+    constexpr std::array<int, 3> first{11, 22, 6};
+    std::array<int, 3> version{};
+    if (!name.starts_with(buildName)) {
+        return true;
+    }
+    name.remove_prefix(buildName.size());
+    for (int& part : version) {
+        const auto [end, error] = std::from_chars(name.data(), name.data() + name.size(), part);
+        if (error != std::errc{}) {
+            return true;
+        }
+        name.remove_prefix(static_cast<std::size_t>(end - name.data()));
+        name.remove_prefix(name.empty() ? 0 : 1);
+    }
+    return version >= first;
+}
 
 fs::path buildOf(const fs::path& wine) {
     const fs::path build = wine.parent_path().parent_path().parent_path();

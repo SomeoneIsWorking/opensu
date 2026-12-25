@@ -449,8 +449,9 @@ struct Rig {
                                                  }};
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
     input::LastDevice device;
-    app::KeyboardPad pad{keyboard, screens.navigator, device, sounds};
+    app::KeyboardPad pad{keyboard, touchKeyboard, screens.navigator, device, sounds};
     steam::Libraries steamLibraries{devTools};
     app::PathEditor paths;
     /// SteamGridDB with no API behind it: these checks keep and forget keys, never fetch.
@@ -1477,6 +1478,13 @@ void theKeyboardsSizeIsASliderOnControls(const fs::path& root) {
                rig.applied == 1,
            "a click lands on the nearest step, kept and applied");
 
+    rig.controller.setLevel("keyboardSeeThrough", 43);
+    rig.controller.run("keyboardLanguage", -1);
+    expect(rig.onDisk().keyboard.seeThrough == 40 &&
+               rig.onDisk().keyboard.language == input::KeyboardLanguage::Turkish &&
+               rig.rowOf("keyboardLanguage").value == "Türkçe" && rig.applied == 3,
+           "beside its language and how see-through it is");
+
     std::string error;
     expect(settings::writeKeyboardChoice(
                rig.file, {.style = input::KeyboardStyle::Regular, .size = 200}, error),
@@ -1484,7 +1492,7 @@ void theKeyboardsSizeIsASliderOnControls(const fs::path& root) {
     rig.controller.openCategory("controls");
     rig.frame();
     expect(rig.rowOf("keyboardSize").level == 200 && rig.rowOf("keyboard").value == "Regular" &&
-               rig.applied == 2,
+               rig.applied == 4,
            "which Settings shows and applies when it opens");
 }
 

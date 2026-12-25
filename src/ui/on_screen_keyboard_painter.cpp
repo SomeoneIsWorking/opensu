@@ -50,7 +50,7 @@ Point centreOf(const Rect& rect) noexcept {
 
 /// The first character `face` types on `petal`, as text.
 std::string characterOn(const OnScreenKeyboard& keyboard, std::size_t petal, DaisyFace face) {
-    return std::string(1, daisyCharacter(keyboard.set(), petal, face));
+    return std::string{daisyCharacter(keyboard.set(), petal, face, keyboard.language())};
 }
 
 } // namespace
@@ -123,7 +123,7 @@ void OnScreenKeyboardPainter::paint(Canvas& canvas, const OnScreenKeyboard& keyb
     }
     const KeyboardLayout layout =
         layoutKeyboard(Rect{0.0f, 0.0f, size.x, size.y}, dp, keyboard.style(),
-                       keyboard.preview().has_value(), keyboard.size());
+                       keyboard.preview().has_value(), keyboard.size(), keyboard.language());
     const float alpha = look.alpha;
     const PanelScope scope{canvas, centreOf(layout.panel), look.scale};
     canvas.fillRoundRect(onCanvas(layout.panel), layout.panelRadius, withAlpha(inks_.dock, alpha));
@@ -157,7 +157,7 @@ void OnScreenKeyboardPainter::paintGrid(Canvas& canvas, const OnScreenKeyboard& 
                                         const KeyboardLayout& layout, float alpha) const {
     const float unit = layout.unit;
     const float cap = keySp * unit;
-    const std::span<const GridKey> keys = gridKeys();
+    const std::span<const GridKey> keys = gridKeys(keyboard.language());
     for (std::size_t i = 0; i < keys.size() && i < layout.keys.size(); ++i) {
         const Rect& box = layout.keys[i];
         const bool focused = i == keyboard.keyFocus();
@@ -171,7 +171,7 @@ void OnScreenKeyboardPainter::paintGrid(Canvas& canvas, const OnScreenKeyboard& 
         }
         const Colour ink = withAlpha(done ? inks_.onAccent : inks_.ink, alpha);
         if (keys[i].kind == KeyKind::Character) {
-            text_.drawInkCentred(canvas, keys[i].label, centreOf(box), cap, ink);
+            text_.drawInkCentred(canvas, keys[i].character.capital, centreOf(box), cap, ink);
         } else {
             text_.drawCentred(
                 canvas, keys[i].label,
@@ -302,7 +302,7 @@ void OnScreenKeyboardPainter::paintPreview(Canvas& canvas, std::string_view type
     // The end of the line, where the game's caret is, is what stays in view.
     const float room = line.width - 2.0f * pad;
     while (typed.size() > 1 && text_.measure(typed, size) > room) {
-        typed.remove_prefix(1);
+        typed = withoutFirst(typed);
     }
     text_.drawCentred(canvas, typed, Point{line.x + pad, line.centreY()}, size,
                       withAlpha(inks_.ink, alpha));
@@ -346,7 +346,8 @@ void OnScreenKeyboardPainter::paintSettings(Canvas& canvas, const OnScreenKeyboa
                       text, withAlpha(inks_.ink, alpha));
     paintButton(canvas, "B", "Back", card.part(KeyboardSettingsPart::Toggle), false, alpha);
 
-    constexpr std::array<std::string_view, keyboardSettingsRows> labels{"Size", "Layout"};
+    constexpr std::array<std::string_view, keyboardSettingsRows> labels{"Size", "Layout",
+                                                                        "Language"};
     for (std::size_t i = 0; i < keyboardSettingsRows; ++i) {
         const Rect& row = card.rows[i];
         if (static_cast<std::size_t>(keyboard.settingsRow()) == i) {
@@ -368,15 +369,22 @@ void OnScreenKeyboardPainter::paintSettings(Canvas& canvas, const OnScreenKeyboa
     step(KeyboardSettingsPart::Larger, "+", 1);
     centred(std::to_string(keyboard.size()) + "%", card.value, inks_.ink);
 
-    const auto option = [&](KeyboardSettingsPart part, input::KeyboardStyle style) {
+    const auto option = [&](KeyboardSettingsPart part, std::string_view name, bool chosen) {
         const Rect& box = card.part(part);
-        const bool chosen = keyboard.style() == style;
         canvas.fillRoundRect(onCanvas(box), radius,
                              withAlpha(chosen ? inks_.accent : inks_.card, alpha));
-        centred(input::label(style), box, chosen ? inks_.onAccent : inks_.ink);
+        centred(name, box, chosen ? inks_.onAccent : inks_.ink);
     };
-    option(KeyboardSettingsPart::DaisyWheel, input::KeyboardStyle::DaisyWheel);
-    option(KeyboardSettingsPart::Regular, input::KeyboardStyle::Regular);
+    const auto style = [&](KeyboardSettingsPart part, input::KeyboardStyle shown) {
+        option(part, input::label(shown), keyboard.style() == shown);
+    };
+    style(KeyboardSettingsPart::DaisyWheel, input::KeyboardStyle::DaisyWheel);
+    style(KeyboardSettingsPart::Regular, input::KeyboardStyle::Regular);
+    const auto language = [&](KeyboardSettingsPart part, input::KeyboardLanguage shown) {
+        option(part, input::label(shown), keyboard.language() == shown);
+    };
+    language(KeyboardSettingsPart::English, input::KeyboardLanguage::English);
+    language(KeyboardSettingsPart::Turkish, input::KeyboardLanguage::Turkish);
 }
 
 void OnScreenKeyboardPainter::paintHints(Canvas& canvas, std::span<const HintPrompt> hints,

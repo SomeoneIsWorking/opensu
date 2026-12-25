@@ -26,4 +26,5 @@ Activity, and the shell's log says why Android ended it.
 Seen on the MatePad on 2026-12-25 (0.7.2-898): Home and back through the launcher left Zuma's Revenge and openSU running.
 
 Seen on the phone on 2026-12-25 (0.7.2-935): Home for 8 s and back left the game, its Wine and openSU running in the same processes.
-The task moves behind this go with plan 556.
+Plan 556 did away with the task moves behind this: the game is in the shell's own window. Seen on the phone on 2026-12-26: Home
+and back six times.

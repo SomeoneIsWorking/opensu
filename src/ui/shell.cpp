@@ -291,9 +291,10 @@ void Shell::tick(Clock::time_point now) {
     const auto width = static_cast<float>(width_);
     const auto height = static_cast<float>(height_);
     const ChromeFrame frame{width, height, dp(), now_};
-    keyboardChrome_.setFrame(frame, safe_.bottom);
+    const float finger = fingerDp(Density{.dp = dp(), .display = displayDp_});
+    keyboardChrome_.setFrame(frame, finger, safe_.bottom);
     mappingChrome_.setFrame(frame);
-    edgeGuide_.setFrame(frame, fingerDp(Density{.dp = dp(), .display = displayDp_}), safe_.left);
+    edgeGuide_.setFrame(frame, finger, safe_.left);
     const bool pages = navigator.pagesVisible();
     home().showPageControls(!pages);
     dock_.setFrame(

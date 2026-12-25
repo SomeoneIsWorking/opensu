@@ -3,8 +3,13 @@
 // Backspace, arrows and Return; it closes with Start, with B on an empty line, when a screen opens
 // over it and when the game ends. Its settings open and close over a field or a game with the text
 // kept.
+#include <algorithm>
+#include <array>
+#include <chrono>
 #include <cstdio>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,14 +35,10 @@ class FakeTyping final : public app::GameTyping {
         sent.push_back(std::string{text});
         return true;
     }
-    void erase() override {
-        sent.emplace_back("<erase>");
-    }
-    void enter() override {
-        sent.emplace_back("<enter>");
-    }
-    void caret(bool left) override {
-        sent.emplace_back(left ? "<left>" : "<right>");
+    void press(app::GameKey key) override {
+        constexpr std::array names{"<erase>", "<enter>", "<escape>", "<tab>",
+                                   "<left>",  "<right>", "<up>",     "<down>"};
+        sent.emplace_back(names[static_cast<std::size_t>(key)]);
     }
 
     std::vector<std::string> sent;
@@ -98,9 +99,10 @@ class SearchPage final : public gpu2d::ui::Screen {
 struct Rig {
     test::InterfaceRig ui;
     ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
     audio::SdlSoundPlayer sounds;
     input::LastDevice device;
-    app::KeyboardPad pad{keyboard, ui.navigator, device, sounds};
+    app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, sounds};
     FakeTyping game;
 };
 
@@ -115,7 +117,8 @@ void theWheelTypesIntoTheGame() {
            "it opens over the game with an empty preview line");
     rig.pad.stick(ui::Direction::Up, true);
     rig.pad.act(Button::A);
-    const std::string typed(1, ui::daisyCharacter(ui::DaisySet::Letters, 0, ui::DaisyFace::A));
+    const std::string typed{ui::daisyCharacter(ui::DaisySet::Letters, 0, ui::DaisyFace::A,
+                                               input::KeyboardLanguage::English)};
     expect(rig.game.sent == std::vector<std::string>{typed} && previewOf(rig) == typed,
            "a petal's character goes to the game and shows on the preview line");
     rig.pad.stick(ui::Direction::Up, false);
@@ -135,6 +138,62 @@ void theWheelTypesIntoTheGame() {
     expect(rig.game.sent.back() == "<enter>" && !rig.pad.isOpen() && !rig.pad.overGame() &&
                !rig.keyboard.preview(),
            "Start is the game's Return and closes it");
+}
+
+/// A tap on the finger keyboard's key.
+void tap(Rig& rig, ui::TouchKey key, std::string_view letter = {}) {
+    const ui::TouchKeyboardLayout keys = rig.touchKeyboard.layout();
+    const auto place = std::ranges::find_if(keys.keys, [&](const ui::TouchKeyPlace& at) {
+        return at.key == key && at.plain == letter;
+    });
+    expect(place != keys.keys.end(), "the key is there");
+    touch::Finger finger{.id = 1, .x = place->at.centreX(), .y = place->at.centreY()};
+    const auto now = ui::TouchKeyboard::Clock::now();
+    rig.pad.fingers({&finger, 1}, now);
+    finger.phase = touch::Finger::Phase::Up;
+    rig.pad.fingers({&finger, 1}, now);
+}
+
+void fingersGetTheirOwnForm() {
+    Rig rig;
+    rig.pad.setSystemKeyboard(true);
+    rig.touchKeyboard.setRoom({0.0F, 0.0F, 1920.0F, 1080.0F}, 2.0F);
+    std::optional<input::KeyboardChoice> kept;
+    rig.pad.onChosen([&kept](const input::KeyboardChoice& choice) {
+        kept = choice;
+    });
+    rig.ui.navigator.setTouch(true);
+    rig.pad.openOverGame(rig.game, true);
+    expect(rig.touchKeyboard.isOpen() && !rig.keyboard.isOpen() && rig.pad.overGame() &&
+               rig.touchKeyboard.top(),
+           "a finger over a game gets its own keyboard, off text in the lower half");
+    tap(rig, ui::TouchKey::Character, "h");
+    tap(rig, ui::TouchKey::Character, "a");
+    tap(rig, ui::TouchKey::Backspace);
+    tap(rig, ui::TouchKey::Tab);
+    tap(rig, ui::TouchKey::Escape);
+    tap(rig, ui::TouchKey::Up);
+    expect(rig.game.sent ==
+                   std::vector<std::string>{"h", "a", "<erase>", "<tab>", "<escape>", "<up>"} &&
+               rig.touchKeyboard.typed() == "h",
+           "whose keys go to the game, which its line follows");
+    tap(rig, ui::TouchKey::Enter);
+    expect(rig.game.sent.back() == "<enter>" && rig.touchKeyboard.isOpen() &&
+               rig.touchKeyboard.typed().empty(),
+           "Enter gives the game the line and leaves the keyboard up");
+    tap(rig, ui::TouchKey::Language);
+    expect(kept && kept->language == input::KeyboardLanguage::Turkish, "the language is kept");
+    tap(rig, ui::TouchKey::System);
+    expect(!rig.touchKeyboard.isOpen() && rig.pad.systemTyping() && rig.pad.overGame(),
+           "Other hands over to the system's keyboard");
+    rig.pad.typeOverGame({.text = "ş", .enter = true});
+    expect(rig.game.sent[rig.game.sent.size() - 2] == "ş" && rig.game.sent.back() == "<enter>",
+           "which types into the game too");
+    rig.pad.close();
+    rig.pad.openOverGame(rig.game);
+    expect(!rig.pad.isOpen(), "the pad's buttons stay the game's");
+    rig.pad.follow(false);
+    expect(!rig.touchKeyboard.isOpen() && !rig.pad.overGame(), "it goes with the game");
 }
 
 void theGridClosesOnAnEmptyLine() {
@@ -224,7 +283,8 @@ void theWheelSharesItsScreen() {
     rig.ui.frame();
     rig.pad.follow(false);
     const auto* page = dynamic_cast<const SearchPage*>(rig.ui.navigator.screens().back());
-    const std::string typed(1, ui::daisyCharacter(ui::DaisySet::Letters, 0, ui::DaisyFace::A));
+    const std::string typed{ui::daisyCharacter(ui::DaisySet::Letters, 0, ui::DaisyFace::A,
+                                               input::KeyboardLanguage::English)};
     expect(rig.ui.navigator.focused() == "field" && rig.ui.navigator.editing() && page != nullptr &&
                page->text == typed && !rig.keyboard.lent(),
            "pushing the stick brings the focus back to the field, which the petal types into");
@@ -355,6 +415,7 @@ int main() try {
     theWheelSharesItsScreen();
     theGridKeepsThePad();
     theWheelTypesIntoTheGame();
+    fingersGetTheirOwnForm();
     theGridClosesOnAnEmptyLine();
     itClosesWhenAScreenOpensOrTheGameEnds();
     bOnAFieldTellsWhoAsked();

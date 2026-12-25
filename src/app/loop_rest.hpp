@@ -9,9 +9,11 @@
 // and after a pass that drew none, or nothing but a picture, waits out a frame's time or until the
 // next picture is due, told of it by the thread that makes it (`pictureCame`); a screen is laid out
 // again only when what it builds from changed
-// (`Screen::revision`).
+// (`Screen::revision`). Over a game that has the player's input to itself, with nothing of the
+// shell's up, the loop passes every `overGamePass` and at once for an event of its own.
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -29,6 +31,9 @@ class LoopRest {
     static constexpr std::chrono::seconds restingPass{1};
     /// How often a resting loop looks for an event.
     static constexpr std::chrono::milliseconds eventPoll{100};
+
+    /// The longest between passes over a game that has the input to itself.
+    static constexpr std::chrono::milliseconds overGamePass{250};
 
     using Clock = std::chrono::steady_clock;
 
@@ -53,6 +58,11 @@ class LoopRest {
     }
     /// Sleeps until `pending` says an event waits, `wake` is called or `restingPass` passed.
     void sleep(const std::function<bool()>& pending);
+    /// Sleeps until `pending` says an event waits, `heard` or `wake` is called or `overGamePass`
+    /// passed.
+    void sleepOverGame(const std::function<bool()>& pending);
+    /// An event came: ends a `sleepOverGame` under way; callable from any thread.
+    void heard();
     /// Sleeps until `pending` says an event waits, `wake` is called, `until`, or the picture `due`
     /// tells of is; `due` is asked again each time `pictureCame` is called.
     void sleep(const std::function<bool()>& pending, Clock::time_point until,
@@ -71,6 +81,8 @@ class LoopRest {
     std::mutex wakeMutex_;
     std::condition_variable woke_;
     bool woken_{false};
+    /// In `sleepOverGame`; atomic, as a sleep of another kind may hear with the mutex held.
+    std::atomic<bool> overGame_{false};
     bool pictureCame_{false};
 };
 

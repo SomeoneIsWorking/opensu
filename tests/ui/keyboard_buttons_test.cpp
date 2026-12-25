@@ -20,7 +20,8 @@ void theWheelTypesAndLeaves() {
     keyboard.open(false);
     keyboard.stick(Direction::Up, true);
     const ButtonPress typed = pressButton(keyboard, Button::A, true);
-    expect(typed.key.typed == std::string(1, daisyCharacter(DaisySet::Letters, 0, DaisyFace::A)),
+    expect(typed.key.typed == daisyCharacter(DaisySet::Letters, 0, DaisyFace::A,
+                                             opensu::input::KeyboardLanguage::English),
            "A types the picked petal's A character");
     keyboard.stick(Direction::Up, false);
     expect(pressButton(keyboard, Button::A, true).key.paste, "with no petal A pastes");
@@ -89,6 +90,12 @@ void theSettingsSwitchTheStyle() {
     expect(pressSettings(keyboard, KeyboardSettingsPart::Regular).chosen &&
                keyboard.choice().style == KeyboardStyle::Regular,
            "a tap on the grid picks it, and it is the choice to keep");
+    expect(pressButton(keyboard, Button::Down, false).moved &&
+               pressButton(keyboard, Button::A, false).chosen &&
+               keyboard.choice().language == opensu::input::KeyboardLanguage::Turkish &&
+               !pressButton(keyboard, Button::Right, false).chosen &&
+               !pressButton(keyboard, Button::Down, false).moved,
+           "below it the language, which A and the sides switch");
     static_cast<void>(pressButton(keyboard, Button::B, false));
     keyboard.close();
     keyboard.open(false);

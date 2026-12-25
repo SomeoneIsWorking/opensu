@@ -1,7 +1,6 @@
 #include "on_screen_keyboard.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <numbers>
 
@@ -42,75 +41,89 @@ constexpr float cardControlsDp = 188.0f;
 constexpr float cardStepDp = 40.0f;
 constexpr float cardBackDp = 56.0f;
 
-constexpr std::size_t keyCount = static_cast<std::size_t>(gridKeyColumns) * 4 + 7;
+// The grid's rows of digits and letters, filled up to its columns with signs.
+constexpr std::string_view digits = "1234567890*+";
+constexpr std::array<std::string_view, letterRows> fillers{"", "'", "-.&"};
+/// Escaped paths and drives make Linux and Windows paths typeable.
+constexpr std::array<Letter, 3> pathSigns{{{"/", "/"}, {":", ":"}, {"\\", "\\"}}};
 
-// What the grid's character keys type, and what they are drawn as (letters as capitals).
-constexpr std::string_view typed = "1234567890qwertyuiopasdfghjkl'zxcvbnm-.&";
-constexpr std::string_view caps = "1234567890QWERTYUIOPASDFGHJKL'ZXCVBNM-.&";
-
-constexpr std::array<GridKey, keyCount> makeKeys() {
-    std::array<GridKey, keyCount> keys{};
-    for (std::size_t i = 0; i < typed.size(); ++i) {
-        keys[i] = GridKey{KeyKind::Character,
-                          typed[i],
-                          caps.substr(i, 1),
-                          static_cast<int>(i) / gridKeyColumns,
-                          static_cast<int>(i) % gridKeyColumns,
-                          1};
+/// Four rows of characters, then the row of seven keys below them.
+template <input::KeyboardLanguage language> constexpr auto makeKeys() {
+    constexpr int columns = gridKeyColumns(language);
+    std::array<GridKey, static_cast<std::size_t>(columns) * (gridKeyRows - 1) + 7> keys{};
+    std::size_t count = 0;
+    int row = 0;
+    int column = 0;
+    const auto put = [&](KeyKind kind, Letter character, std::string_view label, int span) {
+        keys[count++] = GridKey{kind, character, label, row, column, span};
+        column += span;
+    };
+    const auto sign = [&](std::string_view text) {
+        put(KeyKind::Character, {text, text}, {}, 1);
+    };
+    for (std::size_t digit = 0; digit < static_cast<std::size_t>(columns); ++digit) {
+        sign(digits.substr(digit, 1));
     }
-    // Both slashes and the colon make Linux and Windows paths typeable.
-    keys[typed.size()] = GridKey{KeyKind::Character, '/', "/", 4, 0, 1};
-    keys[typed.size() + 1] = GridKey{KeyKind::Character, ':', ":", 4, 1, 1};
-    keys[typed.size() + 2] = GridKey{KeyKind::Character, '\\', "\\", 4, 2, 1};
-    keys[typed.size() + 3] = GridKey{KeyKind::Space, ' ', "Space", 4, 3, 2};
-    keys[typed.size() + 4] = GridKey{KeyKind::Paste, '\0', "Paste", 4, 5, 2};
-    keys[typed.size() + 5] = GridKey{KeyKind::Backspace, '\0', "Delete", 4, 7, 2};
-    keys[typed.size() + 6] = GridKey{KeyKind::Done, '\0', "Done", 4, 9, 1};
+    const auto& letters = lettersOf(language);
+    for (std::size_t i = 0; i < letters.size(); ++i) {
+        ++row;
+        column = 0;
+        for (const Letter& letter : letters[i]) {
+            put(KeyKind::Character, letter, {}, 1);
+        }
+        const auto left = static_cast<std::size_t>(columns - column);
+        for (std::size_t filler = 0; filler < left; ++filler) {
+            sign(fillers[i].substr(filler, 1));
+        }
+    }
+    ++row;
+    column = 0;
+    for (const Letter& path : pathSigns) {
+        put(KeyKind::Character, path, {}, 1);
+    }
+    put(KeyKind::Space, {" ", " "}, "Space", columns - 8);
+    put(KeyKind::Paste, {}, "Paste", 2);
+    put(KeyKind::Backspace, {}, "Delete", 2);
+    put(KeyKind::Done, {}, "Done", 1);
     return keys;
 }
 
-constexpr std::array<GridKey, keyCount> keyTable = makeKeys();
-
-// Each set's petals, clockwise from the top, four characters each in the order X, Y, B, A.
-constexpr std::array<std::string_view, daisySets> daisyTable{
-    "abcdefghijklmnopqrstuvwxyz.,/-_'",
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:;&\"",
-    "1234567890.,+-*/=%()<>[]#$&@_:;~",
-    "!?'\"@#$%^&*~()[]{}<>-_=+\\|/`:;,.",
-};
-static_assert(daisyTable[0].size() == daisyPetals * daisyFaces &&
-              daisyTable[1].size() == daisyPetals * daisyFaces &&
-              daisyTable[2].size() == daisyPetals * daisyFaces &&
-              daisyTable[3].size() == daisyPetals * daisyFaces);
+// The digits' and signs' petals, clockwise from the top, four characters each: X, Y, B, A.
+constexpr std::string_view numberSet = "1234567890.,+-*/=%()<>[]#$&@_:;~";
+constexpr std::string_view symbolSet = "!?'\"@#$%^&*~()[]{}<>-_=+\\|/`:;,.";
+static_assert(numberSet.size() == wheelLetters && symbolSet.size() == wheelLetters &&
+              wheelLetters == daisyPetals * daisyFaces);
 
 float centreOf(const GridKey& key) noexcept {
     return static_cast<float>(key.column) + static_cast<float>(key.span - 1) * 0.5f;
 }
 
-float keysWidthDp(input::KeyboardStyle style) noexcept {
+float keysWidthDp(input::KeyboardStyle style, input::KeyboardLanguage language) noexcept {
+    const auto columns = static_cast<float>(gridKeyColumns(language));
     return style == input::KeyboardStyle::DaisyWheel
                ? 2.0f * (petalDistanceDp + petalRadiusDp)
-               : static_cast<float>(gridKeyColumns) * keyWidthDp +
-                     static_cast<float>(gridKeyColumns - 1) * keyGapDp;
+               : columns * keyWidthDp + (columns - 1.0f) * keyGapDp;
 }
 
 float columnWidthDp(input::KeyboardStyle style) noexcept {
     return style == input::KeyboardStyle::DaisyWheel ? wheelColumnDp : gridColumnDp;
 }
 
-float dockWidthDp(input::KeyboardStyle style) noexcept {
+float dockWidthDp(input::KeyboardStyle style, input::KeyboardLanguage language) noexcept {
     const float diamond = style == input::KeyboardStyle::DaisyWheel
                               ? 2.0f * (faceDistanceDp + faceRadiusDp) + columnGapDp
                               : 0.0f;
-    return 2.0f * dockPaddingDp + keysWidthDp(style) + columnGapDp + columnWidthDp(style) + diamond;
+    return 2.0f * dockPaddingDp + keysWidthDp(style, language) + columnGapDp +
+           columnWidthDp(style) + diamond;
 }
 
 /// Pixels per dp inside the dock in `style` at `size` percent, as `frame` has room.
-float dockUnit(const Rect& frame, float dp, input::KeyboardStyle style, int size) noexcept {
+float dockUnit(const Rect& frame, float dp, input::KeyboardStyle style, int size,
+               input::KeyboardLanguage language) noexcept {
     const float tall = frame.height / (dockHeightDp + dockMarginDp);
     const float asked = std::min(dp, tall * dockShare) * static_cast<float>(size) / 100.0f;
-    return std::min(
-        {asked, tall * largestDockShare, frame.width / (dockWidthDp(style) + 2.0f * dockMarginDp)});
+    return std::min({asked, tall * largestDockShare,
+                     frame.width / (dockWidthDp(style, language) + 2.0f * dockMarginDp)});
 }
 
 /// `OnScreenKeyboard::stick_`'s slot for `direction`.
@@ -128,6 +141,9 @@ std::size_t stickSlot(Direction direction) noexcept {
     return 0;
 }
 
+constexpr auto englishKeys = makeKeys<input::KeyboardLanguage::English>();
+constexpr auto turkishKeys = makeKeys<input::KeyboardLanguage::Turkish>();
+
 } // namespace
 
 std::pair<float, float> faceStep(DaisyFace face) noexcept {
@@ -144,13 +160,25 @@ std::pair<float, float> faceStep(DaisyFace face) noexcept {
     return {};
 }
 
-std::span<const GridKey> gridKeys() noexcept {
-    return keyTable;
+std::span<const GridKey> gridKeys(input::KeyboardLanguage language) noexcept {
+    return language == input::KeyboardLanguage::Turkish ? std::span<const GridKey>{turkishKeys}
+                                                        : std::span<const GridKey>{englishKeys};
 }
 
-char daisyCharacter(DaisySet set, std::size_t petal, DaisyFace face) noexcept {
-    return daisyTable[static_cast<std::size_t>(set)]
-                     [petal * daisyFaces + static_cast<std::size_t>(face)];
+std::string_view daisyCharacter(DaisySet set, std::size_t petal, DaisyFace face,
+                                input::KeyboardLanguage language) noexcept {
+    const std::size_t at = petal * daisyFaces + static_cast<std::size_t>(face);
+    switch (set) {
+    case DaisySet::Letters:
+        return wheelLettersOf(language)[at].plain;
+    case DaisySet::Capitals:
+        return wheelLettersOf(language)[at].capital;
+    case DaisySet::Numbers:
+        return numberSet.substr(at, 1);
+    case DaisySet::Symbols:
+        return symbolSet.substr(at, 1);
+    }
+    return {};
 }
 
 std::string_view daisySetLabel(DaisySet set) noexcept {
@@ -182,13 +210,13 @@ std::optional<std::size_t> petalPointedAt(bool up, bool down, bool left, bool ri
 }
 
 KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle style, bool preview,
-                              int size) {
+                              int size, input::KeyboardLanguage language) {
     KeyboardLayout layout;
     const bool wheel = style == input::KeyboardStyle::DaisyWheel;
-    const float keysDp = keysWidthDp(style);
-    const float unit = dockUnit(frame, dp, style, size);
+    const float keysDp = keysWidthDp(style, language);
+    const float unit = dockUnit(frame, dp, style, size, language);
     layout.unit = unit;
-    const float width = dockWidthDp(style) * unit;
+    const float width = dockWidthDp(style, language) * unit;
     const float height = dockHeightDp * unit;
     layout.panel = Rect{frame.x + (frame.width - width) * 0.5f,
                         frame.bottom() - dockMarginDp * unit - height, width, height};
@@ -215,7 +243,7 @@ KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle 
     } else {
         const float keyHeight = (inner - static_cast<float>(gridKeyRows - 1) * keyRowGapDp * unit) /
                                 static_cast<float>(gridKeyRows);
-        for (const GridKey& key : gridKeys()) {
+        for (const GridKey& key : gridKeys(language)) {
             const auto span = static_cast<float>(key.span);
             layout.keys.push_back(
                 Rect{x + static_cast<float>(key.column) * (keyWidthDp + keyGapDp) * unit,
@@ -279,6 +307,9 @@ KeyboardSettingsLayout layoutKeyboardSettings(const KeyboardLayout& dock) {
     const float half = (controls - gap) * 0.5f;
     place(KeyboardSettingsPart::DaisyWheel, Rect{x, style.y + gap, half, tall});
     place(KeyboardSettingsPart::Regular, Rect{x + half + gap, style.y + gap, half, tall});
+    const Rect& language = card.rows[static_cast<std::size_t>(KeyboardSettingsRow::Language)];
+    place(KeyboardSettingsPart::English, Rect{x, language.y + gap, half, tall});
+    place(KeyboardSettingsPart::Turkish, Rect{x + half + gap, language.y + gap, half, tall});
     return card;
 }
 
@@ -307,7 +338,7 @@ void OnScreenKeyboard::open(bool grid) {
 void OnScreenKeyboard::restart() noexcept {
     shifted_ = false;
     key_ = 0;
-    anchor_ = centreOf(gridKeys()[0]);
+    anchor_ = centreOf(gridKeys(language())[0]);
     set_ = DaisySet::Letters;
     stick_ = {};
     pointed_ = false;
@@ -320,8 +351,8 @@ int OnScreenKeyboard::size() const noexcept {
         return size;
     }
     while (size - input::keyboardSizeStep >= input::minKeyboardSize &&
-           dockUnit(room_, dp_, style_, size - input::keyboardSizeStep) >=
-               dockUnit(room_, dp_, style_, size)) {
+           dockUnit(room_, dp_, style_, size - input::keyboardSizeStep, language()) >=
+               dockUnit(room_, dp_, style_, size, language())) {
         size -= input::keyboardSizeStep;
     }
     return size;
@@ -350,7 +381,8 @@ bool OnScreenKeyboard::resizes(int step) const noexcept {
         return false;
     }
     return to < from || room_.width <= 0.0f ||
-           dockUnit(room_, dp_, style_, to) > dockUnit(room_, dp_, style_, from);
+           dockUnit(room_, dp_, style_, to, language()) >
+               dockUnit(room_, dp_, style_, from, language());
 }
 
 bool OnScreenKeyboard::resize(int step) noexcept {
@@ -371,6 +403,15 @@ bool OnScreenKeyboard::restyle(input::KeyboardStyle style) noexcept {
         style_ = style;
         restart();
     }
+    return true;
+}
+
+bool OnScreenKeyboard::speak(input::KeyboardLanguage language) noexcept {
+    if (language == this->language()) {
+        return false;
+    }
+    chosen_.language = language;
+    restart();
     return true;
 }
 
@@ -396,8 +437,8 @@ void OnScreenKeyboard::echo(std::string_view typed) {
 }
 
 void OnScreenKeyboard::echoErase() noexcept {
-    if (preview_ && !preview_->empty()) {
-        preview_->pop_back();
+    if (preview_) {
+        eraseLast(*preview_);
     }
 }
 
@@ -414,12 +455,12 @@ bool OnScreenKeyboard::focusKey(std::size_t index) {
         }
         return changed;
     }
-    if (index >= gridKeys().size()) {
+    if (index >= gridKeys(language()).size()) {
         return false;
     }
     const bool changed = index != key_;
     key_ = index;
-    anchor_ = centreOf(gridKeys()[key_]);
+    anchor_ = centreOf(gridKeys(language())[key_]);
     return changed;
 }
 
@@ -427,7 +468,7 @@ bool OnScreenKeyboard::move(Direction direction) {
     if (style_ != input::KeyboardStyle::Regular) {
         return false;
     }
-    const std::span<const GridKey> keys = gridKeys();
+    const std::span<const GridKey> keys = gridKeys(language());
     const GridKey& here = keys[key_];
     if (direction == Direction::Left || direction == Direction::Right) {
         const int step = direction == Direction::Left ? -1 : 1;
@@ -468,14 +509,11 @@ KeyPress OnScreenKeyboard::press() {
         }
         return KeyPress{.typed = typeFace(static_cast<DaisyFace>(key_ - daisyPetals))};
     }
-    const GridKey& key = gridKeys()[key_];
+    const GridKey& key = gridKeys(language())[key_];
     switch (key.kind) {
-    case KeyKind::Character: {
-        const bool capital = shifted_ && std::isalpha(static_cast<unsigned char>(key.character));
-        const char character =
-            capital ? static_cast<char>(std::toupper(key.character)) : key.character;
-        return KeyPress{.typed = std::string(1, character)};
-    }
+    case KeyKind::Character:
+        return KeyPress{.typed =
+                            std::string{shifted_ ? key.character.capital : key.character.plain}};
     case KeyKind::Space:
         return KeyPress{.typed = " "};
     case KeyKind::Backspace:
@@ -518,7 +556,7 @@ std::string OnScreenKeyboard::typeFace(DaisyFace face) {
         return {};
     }
     pointed_ = false;
-    return std::string(1, daisyCharacter(set_, *picked, face));
+    return std::string{daisyCharacter(set_, *picked, face, language())};
 }
 
 } // namespace opensu::ui

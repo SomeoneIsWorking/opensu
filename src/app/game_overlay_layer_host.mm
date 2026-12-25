@@ -490,6 +490,14 @@ bool embedsGames() noexcept {
     return false;
 }
 
+std::function<bool()> windowsGamePicture() {
+    return {};
+}
+
+std::filesystem::path windowsGameLog() {
+    return {};
+}
+
 std::unique_ptr<GameOverlay> openGameOverlay(ShellWindow& window, EmbedSocket& embed) {
     return std::make_unique<LayerHostOverlay>(window, embed);
 }

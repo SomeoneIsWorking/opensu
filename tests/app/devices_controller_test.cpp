@@ -238,8 +238,9 @@ struct Rig {
     test::FakeWifi radioWifi;
     app::WifiSession wifi{radioWifi};
     ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
     const input::LastDevice device;
-    app::KeyboardPad keyboardPad{keyboard, ui.navigator, device, sounds};
+    app::KeyboardPad keyboardPad{keyboard, touchKeyboard, ui.navigator, device, sounds};
     bool withWifi_;
     app::DevicesController controller;
 };

@@ -28,6 +28,20 @@ void TouchButtonPainter::paint(Canvas& canvas, TouchButton button, const Rect& b
         canvas.line(tip, Point{tip.x + half * 0.58f, centre.y + half * 0.58f}, stroke, ink);
         return;
     }
+    if (button == TouchButton::Keyboard) {
+        // Material's Keyboard: a frame, a row of keys and the space bar.
+        canvas.strokeRoundRect(
+            gpu2d::Rect{centre.x - half * 0.9f, centre.y - half * 0.62f, half * 1.8f, half * 1.24f},
+            half * 0.2f, stroke, ink);
+        for (int key = -2; key <= 2; ++key) {
+            const Point at{centre.x + static_cast<float>(key) * half * 0.3f,
+                           centre.y - half * 0.2f};
+            canvas.fillCircle(at, stroke * 0.6f, ink);
+        }
+        canvas.line(Point{centre.x - half * 0.35f, centre.y + half * 0.25f},
+                    Point{centre.x + half * 0.35f, centre.y + half * 0.25f}, stroke, ink);
+        return;
+    }
     // Material's Menu: three bars.
     for (const float row : {-0.5f, 0.0f, 0.5f}) {
         const float y = centre.y + row * half * 1.1f;

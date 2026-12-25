@@ -15,11 +15,15 @@
 // (Android's), the way iiSU does; the grid is the pad's. Over a game, opened from the Guide menu or
 // its chord, the same buttons type into the game in front through `GameTyping`, which keeps the
 // text; the keyboard echoes it on its preview line, Start is Return and closes it, and it closes
-// when a screen opens over it or the game ends. R3 opens its settings over either: they take the
-// buttons, the left stick's directions among them, until they close, and the text stays.
+// when a screen opens over it or the game ends. While touch controls show, a game gets the form for
+// fingers (`ui::TouchKeyboard`), whose key can hand over to the system's keyboard. R3 opens its
+// settings over either: they take the buttons, the left stick's directions among them, until they
+// close, and the text stays.
 #pragma once
 
 #include <functional>
+#include <optional>
+#include <span>
 #include <string>
 
 #include "gpu2d/ui/navigator.hpp"
@@ -27,9 +31,12 @@
 #include "audio/sdl_sound_player.hpp"
 #include "game_typing.hpp"
 #include "gamepad/event.hpp"
+#include "input/keyboard_bindings.hpp"
 #include "input/last_device.hpp"
+#include "touch/touch_surface.hpp"
 #include "ui/keyboard_buttons.hpp"
 #include "ui/on_screen_keyboard.hpp"
+#include "ui/touch_keyboard.hpp"
 
 namespace opensu::app {
 
@@ -38,21 +45,25 @@ namespace opensu::app {
 
 class KeyboardPad {
   public:
-    KeyboardPad(ui::OnScreenKeyboard& keyboard, gpu2d::ui::Navigator& navigator,
-                const input::LastDevice& device, audio::SdlSoundPlayer& sounds)
-        : keyboard_{keyboard}, navigator_{navigator}, device_{device}, sounds_{sounds} {
+    KeyboardPad(ui::OnScreenKeyboard& keyboard, ui::TouchKeyboard& touch,
+                gpu2d::ui::Navigator& navigator, const input::LastDevice& device,
+                audio::SdlSoundPlayer& sounds)
+        : keyboard_{keyboard}, touch_{touch}, navigator_{navigator}, device_{device},
+          sounds_{sounds} {
     }
 
     /// Whether the system has an on-screen keyboard; set once the window is up.
     void setSystemKeyboard(bool available) noexcept {
         systemKeyboard_ = available;
+        touch_.setSystemKeyboard(available);
     }
     /// Starts editing the focused field. With a keyboard in use, on its keys alone; while touch
     /// controls show, on the system's keyboard, or where there is none on the regular grid a
     /// finger taps; otherwise on the grid in the chosen style.
     void open();
-    /// Opens the keyboard over the running game, typing into it through `game`.
-    void openOverGame(GameTyping& game);
+    /// Opens the keyboard over the running game, typing into it through `game`; the form for
+    /// fingers off the text, where `textLow` says in which half of the screen it is.
+    void openOverGame(GameTyping& game, std::optional<bool> textLow = {});
     void close();
     /// Calls `dismissed` when B closes it on a field; Done and the focus leaving do not.
     void onDismissed(std::function<void()> dismissed) {
@@ -70,7 +81,7 @@ class KeyboardPad {
     [[nodiscard]] bool overGame() const noexcept {
         return game_ != nullptr;
     }
-    /// Whether openSU's own keyboard is up.
+    /// Whether openSU's own keyboard is up and takes the pad's buttons.
     [[nodiscard]] bool isOpen() const noexcept {
         return keyboard_.isOpen();
     }
@@ -92,6 +103,10 @@ class KeyboardPad {
     void press(ui::KeyboardSettingsPart part);
     /// Types `typed` into the field, or the game it is up over, as its own keys do.
     void type(const std::string& typed);
+    /// What the system's keyboard typed into the game it is up over.
+    void typeOverGame(const input::TextInput& typed);
+    /// The fingers on the window since the last call, some of them on the form for fingers.
+    void fingers(std::span<const touch::Finger> fingers, ui::TouchKeyboard::Clock::time_point now);
     /// Whether the left stick picks petals now: the wheel is up without its settings.
     [[nodiscard]] bool takesStick() const noexcept;
     /// A left stick direction held or let go.
@@ -101,6 +116,8 @@ class KeyboardPad {
     /// Sends what a key press asked for to the field.
     void apply(const ui::KeyPress& press);
     void erase();
+    /// What a key of the form for fingers does.
+    void touched(const ui::TouchPress& press);
     /// Sounds what `press` did to the settings, and tells whoever keeps what they changed.
     void settle(const ui::ButtonPress& press);
     /// B: closes the keyboard, and tells whoever asked on a field.
@@ -117,6 +134,7 @@ class KeyboardPad {
     [[nodiscard]] bool fieldEmpty() const;
 
     ui::OnScreenKeyboard& keyboard_;
+    ui::TouchKeyboard& touch_;
     gpu2d::ui::Navigator& navigator_;
     const input::LastDevice& device_;
     audio::SdlSoundPlayer& sounds_;

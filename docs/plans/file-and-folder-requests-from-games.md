@@ -30,7 +30,7 @@ for a mouse (steps 3 and 4).
    the game: start folder, filters, several files, a name to save under, Cancel. Programs started in the session are told to
    use the portal (GTK, Qt). On a desktop such as KDE the desktop's own dialog stays.
 3. Windows games: `comdlg32` and the shell's file dialogs in openSU's own Wine ask openSU's picker, with paths turned into
-   drive letters. Android's Wine gets the same, where `WindowsGameActivity` shows the picker.
+   drive letters. Android's Wine gets the same, where the shell shows the picker over the game.
 4. A Wine or Proton that openSU does not make, or a dialog a game draws itself: the dialog is shown whole over the game, the
    controller moves the pointer and the keyboard button is at hand, so it can always be answered or cancelled.
    SDL3 programs, the ports such as Zelda 3D among them, call `org.freedesktop.portal.FileChooser.OpenFile` on the session

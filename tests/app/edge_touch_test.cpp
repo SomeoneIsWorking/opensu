@@ -51,12 +51,22 @@ void otherTouchesAndTheMouseAreNot() {
     expect(!edge.shells(mouse, band), "the mouse at the edge is the game's");
 }
 
+void aTouchOnTheKeyboardIsTheShells() {
+    EdgeTouch edge;
+    const opensu::touch::Box keyboard{.x = 100.0F, .y = 400.0F, .width = 500.0F, .height = 200.0F};
+    expect(edge.shells(finger(300.0F, {true}), band, keyboard) &&
+               edge.shells(finger(900.0F, {false}), band, keyboard),
+           "a finger that went down on the keyboard is the shell's until it lifts");
+    expect(!edge.shells(finger(700.0F, {true}), band, keyboard), "one beside it is the game's");
+}
+
 } // namespace
 
 int main() try {
     aSwipeFromTheEdgeIsTheShells();
     aTapInTheBandIsTheShells();
     otherTouchesAndTheMouseAreNot();
+    aTouchOnTheKeyboardIsTheShells();
     std::printf("edge_touch: all checks passed\n");
     return 0;
 } catch (...) {

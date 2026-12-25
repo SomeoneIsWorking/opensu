@@ -73,6 +73,12 @@ void keepsTheKeyboardBesideTheOtherSettings() {
     expect(writeKeyboardChoice(file, large, error), "a choice is kept");
     const opensu::settings::Settings kept = Store{file}.load();
     expect(kept.keyboard == large && kept.iconSize == 3, "and the other settings stay");
+    const KeyboardChoice turkish{.language = opensu::input::KeyboardLanguage::Turkish,
+                                 .seeThrough = 20};
+    expect(writeKeyboardChoice(file, turkish, error) && readKeyboardChoice(file) == turkish,
+           "its language and how see-through it is are kept");
+    expect(writeKeyboardChoice(file, large, error) && readKeyboardChoice(file) == large,
+           "and the system's language again");
 
     const fs::path fresh = settingsWith("fresh", "{}").parent_path() / "new" / "settings.json";
     expect(writeKeyboardChoice(fresh, large, error) && readKeyboardChoice(fresh) == large,

@@ -31,20 +31,50 @@ input::KeyboardStyle styleIn(const json& document, std::string_view file) {
     return input::KeyboardStyle::DaisyWheel;
 }
 
-int sizeIn(const json& document, std::string_view file) {
-    const auto found = document.find(keyboardSizeKey);
+/// A keyboard's percentage: what it is, where it is kept and its range.
+struct Percent {
+    std::string_view name;
+    std::string_view key;
+    int low;
+    int high;
+    int usual;
+};
+
+constexpr Percent sizes{"keyboard size", keyboardSizeKey, input::minKeyboardSize,
+                        input::maxKeyboardSize, input::defaultKeyboardSize};
+constexpr Percent seeThroughs{"keyboard's see-through amount", keyboardSeeThroughKey,
+                              input::minSeeThrough, input::maxSeeThrough, input::defaultSeeThrough};
+
+int percentIn(const json& document, std::string_view file, const Percent& percent) {
+    const auto found = document.find(percent.key);
     if (found == document.end()) {
-        return input::defaultKeyboardSize;
+        return percent.usual;
     }
     if (found->is_number_integer()) {
-        const auto size = found->get<std::int64_t>();
-        if (size >= input::minKeyboardSize && size <= input::maxKeyboardSize) {
-            return static_cast<int>(size);
+        const auto value = found->get<std::int64_t>();
+        if (value >= percent.low && value <= percent.high) {
+            return static_cast<int>(value);
         }
     }
-    lucent::warn("settings", "{}: {} is not a keyboard size; using {}%", file, found->dump(),
-                 input::defaultKeyboardSize);
-    return input::defaultKeyboardSize;
+    lucent::warn("settings", "{}: {} is not a {}; using {}%", file, found->dump(), percent.name,
+                 percent.usual);
+    return percent.usual;
+}
+
+std::optional<input::KeyboardLanguage> languageIn(const json& document, std::string_view file) {
+    const auto found = document.find(keyboardLanguageKey);
+    if (found == document.end()) {
+        return std::nullopt;
+    }
+    std::optional<input::KeyboardLanguage> language;
+    if (found->is_string()) {
+        language = input::keyboardLanguageOf(found->get<std::string>());
+    }
+    if (!language) {
+        lucent::warn("settings", "{}: {} is not a keyboard language; using the system's", file,
+                     found->dump());
+    }
+    return language;
 }
 
 /// The settings file's object; anything else when it holds none.
@@ -60,7 +90,21 @@ json documentAt(const std::filesystem::path& file) {
 } // namespace
 
 input::KeyboardChoice keyboardChoiceIn(const json& document, std::string_view file) {
-    return input::KeyboardChoice{.style = styleIn(document, file), .size = sizeIn(document, file)};
+    return input::KeyboardChoice{.style = styleIn(document, file),
+                                 .size = percentIn(document, file, sizes),
+                                 .language = languageIn(document, file),
+                                 .seeThrough = percentIn(document, file, seeThroughs)};
+}
+
+void putKeyboardChoice(json& document, const input::KeyboardChoice& choice) {
+    document[std::string{keyboardStyleKey}] = std::string{input::key(choice.style)};
+    document[std::string{keyboardSizeKey}] = choice.size;
+    document[std::string{keyboardSeeThroughKey}] = choice.seeThrough;
+    if (choice.language) {
+        document[std::string{keyboardLanguageKey}] = std::string{input::key(*choice.language)};
+    } else {
+        document.erase(std::string{keyboardLanguageKey});
+    }
 }
 
 std::optional<input::KeyboardChoice> readKeyboardChoice(const std::filesystem::path& file) {
@@ -82,8 +126,7 @@ bool writeKeyboardChoice(const std::filesystem::path& file, const input::Keyboar
         }
         document = json::object();
     }
-    document[std::string{keyboardStyleKey}] = std::string{input::key(choice.style)};
-    document[std::string{keyboardSizeKey}] = choice.size;
+    putKeyboardChoice(document, choice);
     return fileio::writeWhole(file, document.dump(2) + "\n", error);
 }
 

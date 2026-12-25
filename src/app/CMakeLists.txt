@@ -16,7 +16,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(opensu_app PRIVATE opensu::session PUBLIC opensu::host)
 elseif(ANDROID)
     target_sources(opensu_app PRIVATE shell_session_android.cpp game_overlay_activity_task.cpp
-        game_presentation_none.cpp night_light_none.cpp screen_power_none.cpp host_services_android.cpp game_typing_none.cpp game_mouse_none.cpp web_browser_none.cpp stage_front_none.cpp)
+        game_presentation_none.cpp night_light_none.cpp screen_power_none.cpp host_services_android.cpp game_typing_android.cpp game_mouse_none.cpp web_browser_none.cpp stage_front_none.cpp)
     target_link_libraries(opensu_app PRIVATE opensu::file_requests)
 elseif(APPLE)
     target_sources(opensu_app PRIVATE shell_session_desktop.cpp game_overlay_layer_host.mm

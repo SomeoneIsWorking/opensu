@@ -1,6 +1,6 @@
-// keyboard_setting — settings.json's name, and its `keyboard` and `keyboardSize` keys, the
-// on-screen keyboard's style and size. Its own library, so opensu-input-method reads and keeps them
-// without the shell's settings and their dependencies.
+// keyboard_setting — settings.json's name, and its `keyboard` keys, the on-screen keyboard's style,
+// size, language and how see-through it is. Its own library, so opensu-input-method reads and keeps
+// them without the shell's settings and their dependencies.
 #pragma once
 
 #include <filesystem>
@@ -21,11 +21,18 @@ inline constexpr std::string_view settingsFile = "settings.json";
 inline constexpr std::string_view keyboardStyleKey = "keyboard";
 /// Its key for the keyboard's size, in percent.
 inline constexpr std::string_view keyboardSizeKey = "keyboardSize";
+/// Its key for the language of the letters, absent for the system's.
+inline constexpr std::string_view keyboardLanguageKey = "keyboardLanguage";
+/// Its key for how see-through the touch keyboard is, in percent.
+inline constexpr std::string_view keyboardSeeThroughKey = "keyboardSeeThrough";
 
 /// The keyboard `document` (read from `file`) names; the daisy wheel at its default size for what
 /// it does not name, or names wrongly, which is reported.
 [[nodiscard]] input::KeyboardChoice keyboardChoiceIn(const nlohmann::json& document,
                                                      std::string_view file);
+
+/// Puts `choice` under its keys in `document`.
+void putKeyboardChoice(nlohmann::json& document, const input::KeyboardChoice& choice);
 
 /// The keyboard the settings file at `file` names; nothing without a settings file there.
 [[nodiscard]] std::optional<input::KeyboardChoice>

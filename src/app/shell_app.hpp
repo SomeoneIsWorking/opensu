@@ -366,6 +366,9 @@ class ShellApp final {
     /// Opens the on-screen keyboard over the game running here, typing into it; refused with a
     /// toast saying why where it cannot.
     void openGameKeyboard();
+    /// Whether a game has the player's input to itself and the shell shows nothing and serves
+    /// nobody.
+    [[nodiscard]] bool gameKeepsInput();
     /// A click on a level of the breadcrumb trail: go back to it.
     void activateCrumb(std::size_t index);
     /// A dock tab chosen, by a click or L1 and R1: moves along the dock to it.
@@ -886,8 +889,8 @@ class ShellApp final {
     /// Where the result of the browser's run goes; empty when it has none.
     std::function<void(const std::string&)> webReached_;
     /// The on-screen keyboard the pad types into text fields with.
-    KeyboardPad keyboardPad_{shell_.keyboard(), shell_.screens().navigator(), shell_.inputDevice(),
-                             sounds_};
+    KeyboardPad keyboardPad_{shell_.keyboard(), shell_.touchKeyboard(),
+                             shell_.screens().navigator(), shell_.inputDevice(), sounds_};
     RemoteActions remoteActions_{shell_.screens().navigator()};
     /// Match a different game.
     GameMatchController gameMatch_{

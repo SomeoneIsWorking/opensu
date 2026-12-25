@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "game_end.hpp"
+#include "game_overlay.hpp"
 #include "library/launch_options.hpp"
 #include "lucent/log.h"
 #include "retro_launch.hpp"
@@ -28,6 +29,13 @@ bool GameLaunch::running() const {
 std::size_t GameLaunch::count() const {
     const std::lock_guard lock{mutex_};
     return static_cast<std::size_t>(std::ranges::count(slots_, true, &Slot::running));
+}
+
+bool GameLaunch::frontIsBlank() const {
+    const std::lock_guard lock{mutex_};
+    return std::ranges::any_of(slots_, [this](const Slot& slot) {
+        return slot.running && slot.blank && slot.game.id == front_.game.id;
+    });
 }
 
 bool GameLaunch::runs(const library::Game& game) const {
@@ -270,6 +278,11 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
     // The window belongs to the loop's thread, so the handoff thread only raises flags and the
     // loop does the work.
     std::function<bool()> shownInShell;
+    std::function<bool()> pictured;
+    if (copy.windowsInstall) {
+        pictured = windowsGamePicture();
+        shownInShell = pictured;
+    }
     if (slot.hosted) {
         shownInShell = [this] {
             const std::optional<RetroSession::Status> status = retro_.status();
@@ -297,6 +310,16 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                                exitStatus = status;
                                            },
                                        .shown = std::move(shownInShell),
+                                       .pictured = std::move(pictured),
+                                       .blank =
+                                           [this, &slot](bool blank) {
+                                               {
+                                                   const std::lock_guard lock{mutex_};
+                                                   slot.blank = blank;
+                                               }
+                                               shown(slot, !blank);
+                                           },
+                                       .log = windowsGameLog(),
                                        .embedded =
                                            [this] {
                                                return embed_.sawWindow();

@@ -1,5 +1,6 @@
 #include "keyboard_pad.hpp"
 
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -23,7 +24,7 @@ ui::Direction directionOf(gamepad::Button button) noexcept {
 }
 
 void KeyboardPad::open() {
-    if (keyboard_.isOpen() || systemTyping_) {
+    if (keyboard_.isOpen() || touch_.isOpen() || systemTyping_) {
         return;
     }
     field_ = navigator_.focused();
@@ -44,8 +45,8 @@ void KeyboardPad::open() {
     navigator_.edit(true);
 }
 
-void KeyboardPad::openOverGame(GameTyping& game) {
-    if (keyboard_.isOpen() || systemTyping_) {
+void KeyboardPad::openOverGame(GameTyping& game, std::optional<bool> textLow) {
+    if (keyboard_.isOpen() || touch_.isOpen() || systemTyping_) {
         return;
     }
     if (opening_) {
@@ -54,16 +55,21 @@ void KeyboardPad::openOverGame(GameTyping& game) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     game_ = &game;
-    keyboard_.openOverGame(gridOnly());
+    if (navigator_.touch()) {
+        touch_.open(textLow);
+    } else {
+        keyboard_.openOverGame(gridOnly());
+    }
 }
 
 void KeyboardPad::close() {
-    if (!keyboard_.isOpen() && !systemTyping_) {
+    if (!keyboard_.isOpen() && !touch_.isOpen() && !systemTyping_) {
         return;
     }
     // input-sound.md 3.4 Close: the player dismisses a panel.
     sounds_.play(audio::Effect::Close);
     keyboard_.close();
+    touch_.close();
     systemTyping_ = false;
     if (game_ != nullptr) {
         game_ = nullptr;
@@ -145,6 +151,84 @@ void KeyboardPad::type(const std::string& typed) {
         return;
     }
     keyboard_.echo(typed);
+    touch_.echo(typed);
+}
+
+void KeyboardPad::typeOverGame(const input::TextInput& typed) {
+    if (game_ == nullptr) {
+        return;
+    }
+    type(typed.text);
+    constexpr std::array<std::pair<bool input::TextInput::*, GameKey>, 7> keys{
+        {{&input::TextInput::backspace, GameKey::Backspace},
+         {&input::TextInput::enter, GameKey::Enter},
+         {&input::TextInput::escape, GameKey::Escape},
+         {&input::TextInput::up, GameKey::Up},
+         {&input::TextInput::down, GameKey::Down},
+         {&input::TextInput::left, GameKey::Left},
+         {&input::TextInput::right, GameKey::Right}}};
+    for (const auto& [pressed, key] : keys) {
+        if (typed.*pressed) {
+            game_->press(key);
+        }
+    }
+}
+
+void KeyboardPad::fingers(std::span<const touch::Finger> fingers,
+                          ui::TouchKeyboard::Clock::time_point now) {
+    for (const ui::TouchPress& press : touch_.follow(fingers, now)) {
+        if (!touch_.isOpen()) {
+            return;
+        }
+        touched(press);
+    }
+}
+
+void KeyboardPad::touched(const ui::TouchPress& press) {
+    switch (press.key) {
+    case ui::TouchKey::Character:
+    case ui::TouchKey::Space:
+        type(press.typed);
+        break;
+    case ui::TouchKey::Backspace:
+        erase();
+        break;
+    case ui::TouchKey::Enter:
+        game_->press(GameKey::Enter);
+        // The game took the line.
+        touch_.clearTyped();
+        break;
+    case ui::TouchKey::Escape:
+        game_->press(GameKey::Escape);
+        break;
+    case ui::TouchKey::Tab:
+        game_->press(GameKey::Tab);
+        break;
+    case ui::TouchKey::Left:
+        game_->press(GameKey::Left);
+        break;
+    case ui::TouchKey::Right:
+        game_->press(GameKey::Right);
+        break;
+    case ui::TouchKey::Up:
+        game_->press(GameKey::Up);
+        break;
+    case ui::TouchKey::Down:
+        game_->press(GameKey::Down);
+        break;
+    case ui::TouchKey::System:
+        touch_.close();
+        systemTyping_ = true;
+        break;
+    case ui::TouchKey::Close:
+        close();
+        break;
+    default:
+        if (chosen_) {
+            chosen_(touch_.choice());
+        }
+        break;
+    }
 }
 
 void KeyboardPad::erase() {
@@ -153,15 +237,16 @@ void KeyboardPad::erase() {
         navigator_.act(gpu2d::ui::Action::Erase);
         return;
     }
-    game_->erase();
+    game_->press(GameKey::Backspace);
     keyboard_.echoErase();
+    touch_.echoErase();
 }
 
 bool KeyboardPad::caret(bool left) {
     if (game_ == nullptr) {
         return navigator_.act(left ? gpu2d::ui::Action::Left : gpu2d::ui::Action::Right);
     }
-    game_->caret(left);
+    game_->press(left ? GameKey::Left : GameKey::Right);
     return true;
 }
 
@@ -175,7 +260,7 @@ void KeyboardPad::dismiss() {
 
 void KeyboardPad::done() {
     if (game_ != nullptr) {
-        game_->enter();
+        game_->press(GameKey::Enter);
         close();
         return;
     }

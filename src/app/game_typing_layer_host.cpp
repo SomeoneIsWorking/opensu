@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -13,10 +14,14 @@ namespace {
 /// keys a Windows game reads.
 namespace mac {
 constexpr int Return = 36;
+constexpr int Tab = 48;
 constexpr int Delete = 51;
+constexpr int Escape = 53;
 constexpr int Shift = 56;
 constexpr int Left = 123;
 constexpr int Right = 124;
+constexpr int Down = 125;
+constexpr int Up = 126;
 /// NSEventModifierFlagShift.
 constexpr std::uint64_t ShiftFlag = std::uint64_t{1} << 17U;
 } // namespace mac
@@ -48,6 +53,35 @@ Stroke strokeOf(char character) {
     return {};
 }
 
+struct Named {
+    int keycode{-1};
+    std::string_view chars{};
+};
+
+/// `key` and what it types; the arrows NSEvent's function-key characters (NSUpArrowFunctionKey and
+/// on) as UTF-8.
+Named namedKey(GameKey key) noexcept {
+    switch (key) {
+    case GameKey::Backspace:
+        return {mac::Delete, "\x7f"};
+    case GameKey::Enter:
+        return {mac::Return, "\r"};
+    case GameKey::Escape:
+        return {mac::Escape, "\x1b"};
+    case GameKey::Tab:
+        return {mac::Tab, "\t"};
+    case GameKey::Left:
+        return {mac::Left, "\xef\x9c\x82"};
+    case GameKey::Right:
+        return {mac::Right, "\xef\x9c\x83"};
+    case GameKey::Up:
+        return {mac::Up, "\xef\x9c\x80"};
+    case GameKey::Down:
+        return {mac::Down, "\xef\x9c\x81"};
+    }
+    return {};
+}
+
 /// Types into the Wine game embedded in openSU's window: each character a key down and up, as
 /// the Mac keyboard would send it, to the process whose window is on top.
 class EmbeddedGameTyping final : public GameTyping {
@@ -67,16 +101,9 @@ class EmbeddedGameTyping final : public GameTyping {
         }
         return all;
     }
-    void erase() override {
-        press(mac::Delete, "\x7f", false);
-    }
-    void enter() override {
-        press(mac::Return, "\r", false);
-    }
-    void caret(bool left) override {
-        // NSEvent's function-key characters for the arrows (NSLeftArrowFunctionKey and the
-        // right one), as UTF-8.
-        press(left ? mac::Left : mac::Right, left ? "\xef\x9c\x82" : "\xef\x9c\x83", false);
+    void press(GameKey key) override {
+        const Named named = namedKey(key);
+        press(named.keycode, std::string{named.chars}, false);
     }
 
   private:

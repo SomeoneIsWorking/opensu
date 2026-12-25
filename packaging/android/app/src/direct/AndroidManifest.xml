@@ -11,10 +11,7 @@
                  android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- The PackageInstaller session's status for openSU's own update. -->
         <receiver android:name=".SelfUpdateResult" android:exported="false" />
-        <!-- A Windows game under Wine, in its own task as RetroActivity is. Wine's activity needs Android 12. -->
-        <activity android:name=".WindowsGameActivity" android:process=":windows"
-                  android:taskAffinity="${applicationId}.windows" android:excludeFromRecents="true"
-                  android:configChanges="keyboard|keyboardHidden|navigation|touchscreen|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode|fontScale|fontWeightAdjustment|layoutDirection|locale|grammaticalGender|mcc|mnc"
-                  android:exported="false" android:screenOrientation="sensorLandscape" />
+        <!-- A Windows game under Wine, shown in the shell's window. Wine for Android needs Android 12. -->
+        <service android:name=".WindowsGameService" android:process=":windows" android:exported="false" />
     </application>
 </manifest>

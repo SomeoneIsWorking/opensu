@@ -3,8 +3,9 @@
 // through the interface toolkit's typed text, Erase and Submit, and holds no line of its own; over
 // a game it types into the game's window and echoes what it typed on a preview line. The
 // daisy wheel has eight petals of four characters in four sets; the left stick picks a petal and A,
-// B, X and Y type its characters. The regular grid is walked with the D-pad. Its settings, its size
-// and which of the two it is, open on a card above it. Pure state, tested without a window;
+// B, X and Y type its characters. The regular grid is walked with the D-pad. Both have the letters
+// of the player's language (`keyboard_letters`). Its settings, its size, which of the two it is and
+// the language, open on a card above it. Pure state, tested without a window;
 // `keyboard_buttons` is its pad buttons and `on_screen_keyboard_painter` draws it.
 #pragma once
 
@@ -21,28 +22,34 @@
 #include "grid_focus.hpp"
 #include "home_layout.hpp"
 #include "input/keyboard_style.hpp"
+#include "keyboard_letters.hpp"
 
 namespace opensu::ui {
 
 /// What a key of the regular grid does.
 enum class KeyKind : std::uint8_t { Character, Space, Backspace, Paste, Done };
 
-/// One key of the regular grid: its place in the ten-column grid and what it types or does.
+/// One key of the regular grid: its place in the grid and what it types or does.
 struct GridKey {
     KeyKind kind;
     /// The character typed, for `Character`.
-    char character;
+    Letter character;
+    /// Its name; empty for `Character`, which shows its capital.
     std::string_view label;
     int row;
     int column;
     int span;
 };
 
-inline constexpr int gridKeyColumns = 10;
 inline constexpr int gridKeyRows = 5;
 
+/// How many columns the grid of `language` has.
+[[nodiscard]] constexpr int gridKeyColumns(input::KeyboardLanguage language) noexcept {
+    return static_cast<int>(lettersOf(language)[0].size());
+}
+
 /// The regular grid's keys, row by row, left to right.
-[[nodiscard]] std::span<const GridKey> gridKeys() noexcept;
+[[nodiscard]] std::span<const GridKey> gridKeys(input::KeyboardLanguage language) noexcept;
 
 /// The daisy wheel's petals, clockwise from the top, and the four characters on each.
 inline constexpr std::size_t daisyPetals = 8;
@@ -56,7 +63,8 @@ enum class DaisySet : std::uint8_t { Letters, Capitals, Numbers, Symbols };
 inline constexpr std::size_t daisySets = 4;
 
 /// The character on `face` of `petal` in `set`.
-[[nodiscard]] char daisyCharacter(DaisySet set, std::size_t petal, DaisyFace face) noexcept;
+[[nodiscard]] std::string_view daisyCharacter(DaisySet set, std::size_t petal, DaisyFace face,
+                                              input::KeyboardLanguage language) noexcept;
 /// What the set is called on the wheel: "abc", "ABC", "123", "#+=".
 [[nodiscard]] std::string_view daisySetLabel(DaisySet set) noexcept;
 /// The petal the left stick's held directions point at (0 is up, then clockwise), or nothing when
@@ -75,7 +83,7 @@ struct KeyboardLayout {
     float panelRadius{};
     /// Pixels per dp inside the dock: the frame's, shrunk when the dock would not fit.
     float unit{};
-    /// The keys a pointer can press: one per `gridKeys()` entry, or the wheel's `daisyKeys`.
+    /// The keys a pointer can press: one per `gridKeys` entry, or the wheel's `daisyKeys`.
     std::vector<Rect> keys;
     /// The square the wheel's ring of petals fills, the distance from its centre to each petal and
     /// a petal's radius.
@@ -106,18 +114,27 @@ struct KeyboardLayout {
 [[nodiscard]] std::pair<float, float> faceStep(DaisyFace face) noexcept;
 
 /// The keyboard in `style` docked in `frame`, with the preview line over a game when `preview`,
-/// `size` percent of its default size as far as the frame has room.
-[[nodiscard]] KeyboardLayout layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle style,
-                                            bool preview = false,
-                                            int size = input::defaultKeyboardSize);
+/// `size` percent of its default size as far as the frame has room, with the letters of `language`.
+[[nodiscard]] KeyboardLayout
+layoutKeyboard(const Rect& frame, float dp, input::KeyboardStyle style, bool preview = false,
+               int size = input::defaultKeyboardSize,
+               input::KeyboardLanguage language = input::KeyboardLanguage::English);
 
 /// The rows of the keyboard's settings, top to bottom.
-enum class KeyboardSettingsRow : std::uint8_t { Size, Style };
-inline constexpr std::size_t keyboardSettingsRows = 2;
+enum class KeyboardSettingsRow : std::uint8_t { Size, Style, Language };
+inline constexpr std::size_t keyboardSettingsRows = 3;
 
 /// What a pointer can press on the keyboard's settings; `Toggle` opens and closes them.
-enum class KeyboardSettingsPart : std::uint8_t { Toggle, Smaller, Larger, DaisyWheel, Regular };
-inline constexpr std::size_t keyboardSettingsParts = 5;
+enum class KeyboardSettingsPart : std::uint8_t {
+    Toggle,
+    Smaller,
+    Larger,
+    DaisyWheel,
+    Regular,
+    English,
+    Turkish,
+};
+inline constexpr std::size_t keyboardSettingsParts = 7;
 
 /// Where the keyboard's settings stand, in pixels: a card centred on top of the dock.
 struct KeyboardSettingsLayout {
@@ -161,7 +178,20 @@ class OnScreenKeyboard {
     void setSize(int percent) noexcept {
         chosen_.size = percent;
     }
-    /// The style and size the player chose, here or before.
+    /// The language of its letters from now on: `chosen`, or `system`'s where there is none.
+    void setLanguage(std::optional<input::KeyboardLanguage> chosen,
+                     input::KeyboardLanguage system) noexcept {
+        chosen_.language = chosen;
+        systemLanguage_ = system;
+    }
+    [[nodiscard]] input::KeyboardLanguage language() const noexcept {
+        return chosen_.language.value_or(systemLanguage_);
+    }
+    /// How see-through its touch form is, which it only keeps.
+    void setSeeThrough(int percent) noexcept {
+        chosen_.seeThrough = percent;
+    }
+    /// What the player chose, here or before.
     [[nodiscard]] const input::KeyboardChoice& choice() const noexcept {
         return chosen_;
     }
@@ -222,8 +252,10 @@ class OnScreenKeyboard {
     bool resize(int step) noexcept;
     /// Becomes `style` at once, on its first key; reports whether that changed anything.
     bool restyle(input::KeyboardStyle style) noexcept;
+    /// Has the letters of `language` at once; reports whether that changed anything.
+    bool speak(input::KeyboardLanguage language) noexcept;
 
-    /// The focused key: a `gridKeys()` index, or the wheel key the pointer is on (a petal, or
+    /// The focused key: a `gridKeys` index, or the wheel key the pointer is on (a petal, or
     /// `daisyPetals + face`).
     [[nodiscard]] std::size_t keyFocus() const noexcept {
         return key_;
@@ -265,6 +297,7 @@ class OnScreenKeyboard {
     void restart() noexcept;
 
     input::KeyboardChoice chosen_;
+    input::KeyboardLanguage systemLanguage_{input::KeyboardLanguage::English};
     input::KeyboardStyle style_{input::KeyboardStyle::DaisyWheel};
     bool shifted_{false};
     std::size_t key_{0};

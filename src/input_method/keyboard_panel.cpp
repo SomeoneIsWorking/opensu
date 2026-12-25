@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
+#include "keyboard_language.hpp"
 #include "lucent/log.h"
 #include "settings/keyboard_setting.hpp"
 
@@ -49,6 +50,7 @@ KeyboardPanel::KeyboardPanel(InputMethodLink& link, std::filesystem::path settin
         wake.type = type;
         SDL_PushEvent(&wake);
     });
+    keyboard_.setLanguage({}, ui::systemKeyboardLanguage());
     keyboard_.open(false);
     adopt();
     lucent::info("input-method", "the panel's window is {}",
@@ -91,6 +93,8 @@ void KeyboardPanel::adopt() {
     }
     keyboard_.setStyle(saved->style);
     keyboard_.setSize(saved->size);
+    keyboard_.setLanguage(saved->language, ui::systemKeyboardLanguage());
+    keyboard_.setSeeThrough(saved->seeThrough);
     keyboard_.open(false);
     fit();
 }
@@ -119,7 +123,8 @@ std::optional<KeyboardPanel::Room> KeyboardPanel::room() {
 }
 
 ui::KeyboardLayout KeyboardPanel::layoutIn(const Room& room) const {
-    return ui::layoutKeyboard(room.output, room.dp, keyboard_.style(), false, keyboard_.size());
+    return ui::layoutKeyboard(room.output, room.dp, keyboard_.style(), false, keyboard_.size(),
+                              keyboard_.language());
 }
 
 float KeyboardPanel::windowTop(const Room& room) const {

@@ -76,6 +76,8 @@ class ShellWindow {
         /// A window of a Wayland desktop: Wayland first, so a scaled screen is drawn at its own
         /// pixels rather than stretched from Xwayland's.
         bool waylandDesktop{false};
+        /// An event was pushed; called on the thread that pushed it.
+        std::function<void()> heard{};
     };
 
     /// The loop while Android has the app in the background: it goes on, turns a few times a second
@@ -365,6 +367,7 @@ class ShellWindow {
     /// SDL hands app lifecycle events only to watchers, on whichever thread sends them.
     static bool watchLifecycle(void* self, SDL_Event* event);
     std::atomic<bool> foreground_{false};
+    std::function<void()> heard_;
     std::atomic<bool> background_{false};
     /// Strokes to post; the front one's keys are down while `strokeDown_`. Its text stays here
     /// until the event naming it was taken.

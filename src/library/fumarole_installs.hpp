@@ -56,9 +56,9 @@ inline constexpr const char* programNotMadeWords{
 /// The status it exits with when the player has yet to agree to that making.
 inline constexpr int makeConsentStatus{78};
 
-/// What the player reads for a line `fumarole launch` writes of a program Steam makes; empty once
-/// it is made, nothing for any other line.
-[[nodiscard]] std::optional<std::string> parseMakingStep(std::string_view line);
+/// What the player reads for a line `fumarole launch` writes of a program Steam makes, empty once
+/// it is made, or `WindowsGame` of Windows being set up; nothing for any other line.
+[[nodiscard]] std::optional<std::string> parseLaunchStep(std::string_view line);
 
 /// What the player is told when a launch finds the sign-in ended.
 inline constexpr const char* signInEndedWords{

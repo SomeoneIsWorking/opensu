@@ -291,7 +291,7 @@ std::optional<InstallProgress> installProgress(std::string_view line) {
     return progress;
 }
 
-std::optional<std::string> parseMakingStep(std::string_view line) {
+std::optional<std::string> parseLaunchStep(std::string_view line) {
     const nlohmann::json event = nlohmann::json::parse(line, nullptr, false);
     if (!event.is_object()) {
         return std::nullopt;
@@ -300,6 +300,9 @@ std::optional<std::string> parseMakingStep(std::string_view line) {
     const std::string step = event.value("step", "");
     if (name == "program-not-made" || (name == "making-program" && step == "made")) {
         return "";
+    }
+    if (name == "windows-setup") {
+        return "Setting up Windows for its first game";
     }
     if (name != "making-program") {
         return std::nullopt;
@@ -387,7 +390,7 @@ void launchThrough(Game& game, const fs::path& program, bool windows) {
                 "The Steam app isn't needed.",
         .agree = "Continue",
         .args = {"--make-program"}};
-    game.launch.steps = LaunchSteps{.variable = "FUMAROLE_LAUNCH_STEPS", .read = parseMakingStep};
+    game.launch.steps = LaunchSteps{.variable = "FUMAROLE_LAUNCH_STEPS", .read = parseLaunchStep};
     // Wine starts the game's programs outside fumarole's process group, named by their Windows
     // path: in the install, or in the folder of its name that holds a program Steam made.
     game.processHint = "\\" + game.installFolder.filename().string() + "\\";

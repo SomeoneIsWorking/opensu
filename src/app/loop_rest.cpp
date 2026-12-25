@@ -63,6 +63,29 @@ void LoopRest::sleep(const std::function<bool()>& pending, Clock::time_point unt
     woken_ = false;
 }
 
+void LoopRest::sleepOverGame(const std::function<bool()>& pending) {
+    std::unique_lock lock{wakeMutex_};
+    overGame_ = true;
+    // Asked unlocked: what it pumps tells `heard`.
+    lock.unlock();
+    const bool waits = !pending();
+    lock.lock();
+    if (waits) {
+        woke_.wait_for(lock, overGamePass, [this] {
+            return woken_;
+        });
+    }
+    overGame_ = false;
+    woken_ = false;
+}
+
+void LoopRest::heard() {
+    if (!overGame_) {
+        return;
+    }
+    wake();
+}
+
 void LoopRest::wake() {
     const std::lock_guard lock{wakeMutex_};
     woken_ = true;

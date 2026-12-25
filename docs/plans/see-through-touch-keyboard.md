@@ -1,7 +1,7 @@
 ---
 id: 555
 title: A see-through touch keyboard over the game
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -42,4 +42,16 @@ dark game.
 On Android it waits for 556 (`windows-games-inside-opensu-android.md`), which lets openSU draw over a Windows game while the
 game keeps its touches.
 
-Progress: none.
+Built (`docs/design/on-screen-keyboard.md`): `ui::TouchKeyboard`, English and Turkish letters for every form of the
+keyboard, the settings, and the keys Escape, Tab and the arrows for games. A phone in English whose region is Turkey gets
+Turkish letters.
+
+Seen on the phone on 2026-12-26 over Zuma's Revenge's name box: the box is readable above and through the keys, the game keeps
+its size, a pressed key's letter shows above the finger, Shift, Backspace, the keyboard's own settings and dragging it to
+the top work, and "Çağrı şöü" stands in its line as typed. The game's box showed "Agri s": whether that is the game's own limit is
+to be checked with a program that takes every letter.
+
+On Linux, letters no key of the stage's map types go through Gamescope's input method (`session::StageText`). On 2026-12-26 a GTK
+window and a Windows program under Wine in a hidden Gamescope each got "Çağrı ışığı ÖŞÜİ öşüiğ az" letter for letter.
+
+Left: a dark game on the phone, and the Ally's touch screen.

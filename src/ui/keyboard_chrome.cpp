@@ -7,10 +7,11 @@
 
 namespace opensu::ui {
 
-void KeyboardChrome::setFrame(const ChromeFrame& frame, float below) noexcept {
+void KeyboardChrome::setFrame(const ChromeFrame& frame, float fingerDp, float below) noexcept {
     frame_ = frame;
     below_ = below;
     keyboard_.setRoom(room(), frame.dp);
+    touch_.setRoom(room(), fingerDp);
     fade_.follow(keyboard_.isOpen(), frame.now);
 }
 
@@ -20,7 +21,7 @@ Rect KeyboardChrome::room() const noexcept {
 
 KeyboardLayout KeyboardChrome::layout() const {
     return layoutKeyboard(room(), frame_.dp, keyboard_.style(), keyboard_.preview().has_value(),
-                          keyboard_.size());
+                          keyboard_.size(), keyboard_.language());
 }
 
 std::unique_ptr<ChromePart> KeyboardChrome::settingsPart(std::string id,
@@ -37,6 +38,17 @@ float KeyboardChrome::top() const {
     return keyboard_.isOpen() ? layout().panel.y : frame_.height;
 }
 
+Rect KeyboardChrome::taken() const {
+    if (touch_.isOpen()) {
+        return touch_.layout().panel;
+    }
+    if (!keyboard_.isOpen()) {
+        return {};
+    }
+    const float from = keyboard_.settingsOpen() ? 0.0f : top();
+    return Rect{0.0f, from, frame_.width, frame_.height - from};
+}
+
 std::optional<std::uint64_t> KeyboardChrome::revision() const {
     // Its keys follow what it types; while up it is built every layout.
     if (keyboard_.isOpen()) {
@@ -45,6 +57,7 @@ std::optional<std::uint64_t> KeyboardChrome::revision() const {
     gpu2d::Fingerprint out;
     out.add(frame_.width);
     out.add(frame_.height);
+    out.add(touch_.print());
     return out.value();
 }
 
@@ -53,13 +66,24 @@ std::unique_ptr<gpu2d::ui::Widget> KeyboardChrome::build(const gpu2d::ui::Theme&
         [this](gpu2d::ui::Painter& painter) {
             painter_.paint(painter.canvas, keyboard_, Point{room().width, room().height}, frame_.dp,
                            fade_.look(frame_.now));
+            if (touch_.isOpen()) {
+                touchPainter_.paint(painter.canvas, touch_, TouchKeyboard::Clock::now(), 1.0f);
+            }
         },
         [this](gpu2d::ui::PrintContext& context) {
             // Open or fading, it may change any frame: its keys, its text, its caret.
             if (fade_.visible(frame_.now)) {
                 context.out.add(context.now);
             }
+            context.out.add(touch_.print());
+            if (touch_.moving()) {
+                context.out.add(context.now);
+            }
         });
+    if (touch_.isOpen()) {
+        root->solid(onCanvas(touch_.layout().panel));
+        return root;
+    }
     if (!keyboard_.isOpen()) {
         return root;
     }

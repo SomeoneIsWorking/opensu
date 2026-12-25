@@ -678,6 +678,12 @@ void androidsWineRunsFumarolesGames(const fs::path& dir) {
     expect(wine::android::buildOf(program) == build &&
                wine::android::buildOf("/usr/bin/wine").empty(),
            "Wine for Android is told by its layout");
+    expect(!wine::android::showsInWindow("wine-android-11.22-5") &&
+               wine::android::showsInWindow("wine-android-11.22-6") &&
+               wine::android::showsInWindow("wine-android-11.23-1") &&
+               wine::android::showsInWindow("wine-android-12.0-1") &&
+               wine::android::showsInWindow("wine-android-mine"),
+           "one that shows its games in openSU's window is told by its version");
     binary(build / "dxvk/arm64ec/d3d11.dll");
     binary(build / "dxvk/x32/d3d11.dll");
     binary(build / "dxvk/x32/dxgi.dll");

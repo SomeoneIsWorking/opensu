@@ -451,6 +451,9 @@ std::vector<Runner> discover(const Search& search) {
     const std::vector<ge_proton::Build> managed = ge_proton::installed(search.managed);
     runners.reserve(managed.size());
     for (const ge_proton::Build& build : managed) {
+        if (!android::showsInWindow(build.name)) {
+            continue;
+        }
         runners.push_back(Runner{.name = build.name,
                                  .wine = build.wine,
                                  .proton = build.proton,

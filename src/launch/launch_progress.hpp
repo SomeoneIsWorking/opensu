@@ -1,7 +1,9 @@
 // launch — how far a launch has got before its game shows a window.
 #pragma once
 
+#include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <string>
 
 namespace opensu::launch {
@@ -20,6 +22,10 @@ struct LaunchProgress {
         Preparing,
         /// The game runs but has no window yet.
         Loading,
+        /// The game runs and shows no picture between two of its windows, or as it ends.
+        BetweenWindows,
+        /// The game has shown no picture for long; `task` is the last its log says.
+        Quiet,
         /// The player cancelled; Steam is letting go of the launch.
         Cancelling,
     };
@@ -27,7 +33,7 @@ struct LaunchProgress {
     Stage stage{Stage::Starting};
     /// How far through the download, 0 to 1. Updating and Installing only.
     double fraction{0.0};
-    /// The words for its current launch task. Preparing only.
+    /// The words for its current launch task, or its log's. Preparing and Quiet only.
     std::string task;
 
     bool operator==(const LaunchProgress&) const = default;
@@ -35,5 +41,14 @@ struct LaunchProgress {
 
 /// One line for the player: "Updating · 42%".
 [[nodiscard]] std::string describe(const LaunchProgress& progress);
+
+/// How long a running game may show no picture before the player reads what its log says.
+inline constexpr std::chrono::seconds quietAfter{60};
+
+/// How a game that has shown no picture for `waited` gets on: `before`, then `Quiet` with the last
+/// line of `log`.
+[[nodiscard]] LaunchProgress awaitedPicture(std::chrono::milliseconds waited,
+                                            const std::filesystem::path& log,
+                                            LaunchProgress::Stage before);
 
 } // namespace opensu::launch

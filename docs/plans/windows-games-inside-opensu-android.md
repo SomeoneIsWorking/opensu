@@ -1,7 +1,7 @@
 ---
 id: 556
 title: Windows games run inside openSU on Android, not on a screen of their own
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -12,10 +12,12 @@ openSU's interface therefore cannot simply lie over it: make the games run in op
 
 ## Now
 
-`WindowsGameActivity` (Wine's `WineActivity`) is an Activity of its own task in the `:windows` process. The shell comes
-over it as a second, translucent Activity, and while it does the game is paused and gets no input. Coming back to
-a game, the screen's turn and the Guide menu all go through moving tasks about, which 547 is a defect of.
-The buttons of the left swipe are drawn a second time, in Java (`EdgeButtons`).
+A Windows game is shown in the shell's one Activity: `WindowsGameService` runs Wine's `WineDesktop` in the `:windows` process
+and hands its views over as one `SurfacePackage` (`SurfaceControlViewHost`), which `WindowsHost` shows in a `SurfaceView` under
+the shell's. `GameInput` decides which touches, keys and pads are the game's. The shell's layer is hidden while it shows
+nothing (`display::OverlayMode`), its loop then passes four times a second and its sound device is closed. The loading page ends
+at the first picture a program draws (`WineDesktop.picture_changed`). It needs Wine for Android 11.22-6; older ones are not
+used.
 
 ## To build
 
@@ -50,4 +52,11 @@ On the phone, then the tablet: Zuma's Revenge, LIMBO and Hades' menu start, play
 Guide menu opens over the game; from Play to the end a film shows no picture but openSU's and the game's; Home and back ten times; a game made to crash leaves openSU running. Frame times, input delay
 and memory are no worse than on the game's own screen, measured on the same scene both ways before the old way is removed.
 
-Progress: none.
+Seen on the phone (HONOR 600) on 2026-12-26 with Zuma's Revenge, up to its menu: a film from Play shows openSU's page, then
+the game; the Guide menu opens over the running game and Back closes it; touches beside the keyboard (555) reach the game;
+Home and back six times and the screen going off left the same processes and picture, and with the screen off they use no
+CPU; the game's process ended by force left openSU running, which told that the game was over. The title: 1815 frames in
+30 s, one late, none dropped.
+
+Left: CPU, memory and input delay against the old way in one run, what the screen shows after a crash and after the screen
+was off, a pad, LIMBO and Hades' menu, then the tablet.

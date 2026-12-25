@@ -79,7 +79,7 @@ openSU's side, built and tested against a stand-in launcher:
   runs again with `--make-program`. fumarole keeps the answer. On the PC the question was missing for games Steam
   lists with no system (Lara Croft, Zuma's Revenge): that means Windows, and openSU took it for unknown (2026-12-25).
 - `LaunchSpec::steps`: the launcher is given a file (`FUMAROLE_LAUNCH_STEPS`) for its steps, which show as the launch's
-  progress and keep the start's time limit from running. On Android `WindowsGameActivity` shows them, as openSU is behind it.
+  progress and keep the start's time limit from running. Android shows them on the same page.
 - 76 tells that the program was not made.
 - A Windows game is watched by its install folder's name, as a made program runs from a folder of that name elsewhere.
 

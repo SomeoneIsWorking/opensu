@@ -26,9 +26,10 @@ target_link_libraries(opensu_ui_theme PUBLIC opensu::theme gpu2d::ui)
 target_compile_features(opensu_ui_theme PUBLIC cxx_std_20)
 opensu_warnings(opensu_ui_theme)
 
-# The on-screen keyboard: its model, its painter and what the pad's buttons do on it. The shell and
-# the input method (opensu-input-method) link it.
-add_library(opensu_keyboard STATIC on_screen_keyboard.cpp on_screen_keyboard_painter.cpp keyboard_buttons.cpp)
+# The on-screen keyboard: its model, its painter and what the pad's buttons do on it, and its form for
+# fingers over a game. The shell and the input method (opensu-input-method) link it.
+add_library(opensu_keyboard STATIC on_screen_keyboard.cpp on_screen_keyboard_painter.cpp keyboard_buttons.cpp
+        keyboard_letters.cpp keyboard_language.cpp touch_keyboard.cpp touch_keyboard_painter.cpp)
 add_library(opensu::keyboard ALIAS opensu_keyboard)
 target_include_directories(opensu_keyboard PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_keyboard PUBLIC opensu::glyphs opensu::grid opensu::ui_theme)

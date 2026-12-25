@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <SDL3/SDL_hints.h>
@@ -195,6 +196,25 @@ void refusedDeviceIsTriedForLiveSound() {
     expect(player.live(48000, 2) != nullptr, "live sound tries a refused device again");
 }
 
+void quietOnceTheEffectIsOver(const fs::path& wav) {
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    SdlSoundPlayer player;
+    player.open();
+    expect(player.load(Effect::Open, wav) && player.quiet(),
+           "a player that plays nothing is quiet");
+    player.play(Effect::Open);
+    expect(player.playAsked() && !player.quiet(), "one with an effect under way is not");
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds{10};
+    while (!player.quiet() && std::chrono::steady_clock::now() < limit) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{5});
+    }
+    expect(player.quiet(), "and is again once the effect is over");
+    player.rest(true);
+    expect(!player.ready() && player.quiet(), "its device closes and it stays quiet");
+    player.rest(false);
+    expect(player.ready(), "and opens again");
+}
+
 } // namespace
 
 int main() try {
@@ -207,6 +227,7 @@ int main() try {
     playerWithoutDevice(wav, ogg);
     refusedDeviceIsTriedAgain();
     refusedDeviceIsTriedForLiveSound();
+    quietOnceTheEffectIsOver(wav);
     std::printf("sdl_sound_player: all checks passed\n");
     return 0;
 } catch (...) {

@@ -58,6 +58,9 @@ inline constexpr int longestScreenOffAfter = 120;
 /// `percent` as a size the on-screen keyboard offers: within the range, on a step.
 [[nodiscard]] int offeredKeyboardSize(int percent) noexcept;
 
+/// `percent` as an amount the touch keyboard is see-through by, as above.
+[[nodiscard]] int offeredSeeThrough(int percent) noexcept;
+
 /// What the player chose for one plugin.
 struct PluginChoice {
     bool enabled{false};
@@ -225,7 +228,7 @@ struct Settings {
     /// How large the interface is drawn, in percent (`minUiScale` to `maxUiScale`).
     int uiScale{defaultUiScale};
 
-    /// The on-screen keyboard openSU's fields open, and its size.
+    /// The on-screen keyboard openSU's fields open.
     input::KeyboardChoice keyboard;
 
     /// The night light in session mode.

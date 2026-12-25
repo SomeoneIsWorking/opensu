@@ -337,19 +337,21 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     static_cast<void>(provider.list(std::stop_token{}));
     expect(timesAsked() == 2, "a refresh the player asks for asks for it again, once");
 
-    using opensu::library::fumarole::parseMakingStep;
-    expect(parseMakingStep(R"({"event":"making-program","app_id":1,"step":"client-files",)"
+    using opensu::library::fumarole::parseLaunchStep;
+    expect(parseLaunchStep(R"({"event":"making-program","app_id":1,"step":"client-files",)"
                            R"("bytes_done":5,"bytes_total":10})") ==
                    "Downloading Steam's files · 50%" &&
-               !parseMakingStep(R"({"event":"making-program","app_id":1,"step":"making",)"
+               !parseLaunchStep(R"({"event":"making-program","app_id":1,"step":"making",)"
                                 R"("bytes_done":0,"bytes_total":0})")
                     .value_or("")
                     .empty(),
            "the steps of a program Steam makes are told");
-    expect(parseMakingStep(R"({"event":"making-program","step":"made"})") == "" &&
-               parseMakingStep(R"({"event":"program-not-made","reason":"x"})") == "",
+    expect(parseLaunchStep(R"({"event":"making-program","step":"made"})") == "" &&
+               parseLaunchStep(R"({"event":"program-not-made","reason":"x"})") == "",
            "and end with it");
-    expect(!parseMakingStep("half a li") && !parseMakingStep(R"({"event":"plan"})"),
+    expect(!parseLaunchStep(R"({"event":"windows-setup"})").value_or("").empty(),
+           "setting up Windows is told");
+    expect(!parseLaunchStep("half a li") && !parseLaunchStep(R"({"event":"plan"})"),
            "other lines say nothing of it");
 
     using opensu::library::fumarole::installFailure;

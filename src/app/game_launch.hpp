@@ -105,6 +105,8 @@ class GameLaunch {
     /// A game whose launch ended since last asked, once each, oldest first; the game in front
     /// moves to the one started last of those left. Main loop only.
     [[nodiscard]] std::optional<library::Game> takeEnded();
+    /// Whether the game in front runs and shows no picture just now. Main loop only.
+    [[nodiscard]] bool frontIsBlank() const;
     /// Abandons the launch in front while its game has not appeared yet, such as one waiting on a
     /// Steam update; its end is told as cancelled. Main loop only.
     void cancel();
@@ -135,6 +137,8 @@ class GameLaunch {
         bool cancelled{false};
         std::string closedFor;
         bool shown{false};
+        /// It has shown itself and shows no picture now (`launch::Handoff::Hooks::blank`).
+        bool blank{false};
         /// Last, so it is joined before the rest of the slot goes.
         std::jthread thread;
     };

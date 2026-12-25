@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "check.hpp"
 #include "support/test_main.hpp"
@@ -14,14 +15,16 @@
 namespace {
 
 using namespace opensu::ui;
+using opensu::input::KeyboardLanguage;
 using opensu::input::KeyboardStyle;
 using opensu::test::expect;
 
-std::size_t indexOf(KeyKind kind, char character = '\0') {
-    const auto keys = gridKeys();
+std::size_t indexOf(KeyKind kind, std::string_view character = {},
+                    KeyboardLanguage language = KeyboardLanguage::English) {
+    const auto keys = gridKeys(language);
     for (std::size_t i = 0; i < keys.size(); ++i) {
         if (keys[i].kind == kind &&
-            (kind != KeyKind::Character || keys[i].character == character)) {
+            (kind != KeyKind::Character || keys[i].character.plain == character)) {
             return i;
         }
     }
@@ -29,8 +32,8 @@ std::size_t indexOf(KeyKind kind, char character = '\0') {
     return 0;
 }
 
-KeyPress pressKey(OnScreenKeyboard& keyboard, KeyKind kind, char character = '\0') {
-    keyboard.focusKey(indexOf(kind, character));
+KeyPress pressKey(OnScreenKeyboard& keyboard, KeyKind kind, std::string_view character = {}) {
+    keyboard.focusKey(indexOf(kind, character, keyboard.language()));
     return keyboard.press();
 }
 
@@ -44,19 +47,19 @@ OnScreenKeyboard opened(KeyboardStyle style) {
 void gridKeysType() {
     OnScreenKeyboard keyboard = opened(KeyboardStyle::Regular);
     expect(keyboard.isOpen() && !keyboard.shifted(), "opens without capitals");
-    expect(pressKey(keyboard, KeyKind::Character, 'h').typed == "h", "a letter key types it");
-    expect(pressKey(keyboard, KeyKind::Character, '/').typed == "/", "the slash types, for paths");
+    expect(pressKey(keyboard, KeyKind::Character, "h").typed == "h", "a letter key types it");
+    expect(pressKey(keyboard, KeyKind::Character, "/").typed == "/", "the slash types, for paths");
     expect(pressKey(keyboard, KeyKind::Space).typed == " ", "space types a space");
     const KeyPress erase = pressKey(keyboard, KeyKind::Backspace);
     expect(erase.erase && erase.typed.empty() && !erase.done, "Delete erases");
-    expect(pressKey(keyboard, KeyKind::Character, ':').typed == ":" &&
-               pressKey(keyboard, KeyKind::Character, '\\').typed == "\\",
+    expect(pressKey(keyboard, KeyKind::Character, ":").typed == ":" &&
+               pressKey(keyboard, KeyKind::Character, "\\").typed == "\\",
            "the colon and backslash type, for Windows paths");
     expect(pressKey(keyboard, KeyKind::Paste).paste, "Paste pastes");
     expect(pressKey(keyboard, KeyKind::Done).done, "Done is done");
     keyboard.toggleShift();
-    expect(pressKey(keyboard, KeyKind::Character, 'b').typed == "B" &&
-               pressKey(keyboard, KeyKind::Character, '1').typed == "1",
+    expect(pressKey(keyboard, KeyKind::Character, "b").typed == "B" &&
+               pressKey(keyboard, KeyKind::Character, "1").typed == "1",
            "capitals apply to letters only");
     keyboard.close();
     keyboard.open(false);
@@ -68,19 +71,21 @@ void dpadWalksTheGrid() {
     expect(keyboard.keyFocus() == 0, "starts on the first key");
     expect(!keyboard.move(Direction::Left) && !keyboard.move(Direction::Up), "edges stop the walk");
     expect(keyboard.move(Direction::Right) && keyboard.keyFocus() == 1, "right steps");
-    expect(keyboard.move(Direction::Down) && gridKeys()[keyboard.keyFocus()].row == 1,
+    expect(keyboard.move(Direction::Down) &&
+               gridKeys(KeyboardLanguage::English)[keyboard.keyFocus()].row == 1,
            "down a row");
     for (int i = 0; i < 3; ++i) {
         keyboard.move(Direction::Down);
     }
-    expect(gridKeys()[keyboard.keyFocus()].row == 4, "the bottom row");
+    expect(gridKeys(KeyboardLanguage::English)[keyboard.keyFocus()].row == 4, "the bottom row");
     expect(!keyboard.move(Direction::Down), "no row below the last");
     const std::size_t space = indexOf(KeyKind::Space);
     keyboard.focusKey(space);
     keyboard.move(Direction::Up);
     const std::size_t above = keyboard.keyFocus();
     keyboard.move(Direction::Down);
-    expect(keyboard.keyFocus() == space || gridKeys()[keyboard.keyFocus()].row == 4,
+    expect(keyboard.keyFocus() == space ||
+               gridKeys(KeyboardLanguage::English)[keyboard.keyFocus()].row == 4,
            "down returns to the bottom row");
     expect(above < space, "up goes to an earlier key");
 }
@@ -169,8 +174,9 @@ void layoutsHitTest() {
         const float dp = std::min(frame.width / 853.0f, frame.height / 480.0f);
         for (const KeyboardStyle style : opensu::input::allKeyboardStyles) {
             const KeyboardLayout layout = layoutKeyboard(frame, dp, style);
-            const std::size_t keys =
-                style == KeyboardStyle::Regular ? gridKeys().size() : daisyKeys;
+            const std::size_t keys = style == KeyboardStyle::Regular
+                                         ? gridKeys(KeyboardLanguage::English).size()
+                                         : daisyKeys;
             expect(layout.keys.size() == keys, "a rectangle per key");
             expect(layout.panel.x >= 0.0f && layout.panel.right() <= frame.width &&
                        layout.panel.bottom() <= frame.height,
@@ -276,6 +282,53 @@ void theSizeStopsWhereTheRoomEnds() {
     expect(keyboard.size() == opensu::input::minKeyboardSize, "down to the smallest");
 }
 
+void turkishHasItsLetters() {
+    OnScreenKeyboard grid = opened(KeyboardStyle::Regular);
+    expect(grid.speak(KeyboardLanguage::Turkish) && !grid.speak(KeyboardLanguage::Turkish) &&
+               grid.choice().language == KeyboardLanguage::Turkish,
+           "the language is chosen once");
+    std::string typed;
+    for (const std::string_view letter : {"ı", "i", "ğ", "ü", "ş", "ö", "ç"}) {
+        typed += pressKey(grid, KeyKind::Character, letter).typed;
+    }
+    grid.toggleShift();
+    for (const std::string_view letter : {"ı", "i", "ğ", "ü", "ş", "ö", "ç"}) {
+        typed += pressKey(grid, KeyKind::Character, letter).typed;
+    }
+    expect(typed == "ıiğüşöçIİĞÜŞÖÇ", "the grid types Turkish letters, small and capital");
+    for (const Direction direction : {Direction::Up, Direction::Right, Direction::Down}) {
+        while (grid.move(direction)) {
+        }
+    }
+    expect(grid.keyFocus() == gridKeys(KeyboardLanguage::Turkish).size() - 1,
+           "and the D-pad reaches its last key");
+
+    OnScreenKeyboard wheel = opened(KeyboardStyle::DaisyWheel);
+    wheel.setLanguage({}, KeyboardLanguage::Turkish);
+    typed.clear();
+    for (std::size_t key = 0; key < daisyPetals; ++key) {
+        for (std::size_t face = 0; face < daisyFaces; ++face) {
+            wheel.focusKey(key);
+            typed += wheel.typeFace(static_cast<DaisyFace>(face));
+        }
+    }
+    expect(typed == "abcçdefgğhıijklmnoöpqrsştuüvwxyz",
+           "a system in Turkish has its alphabet on the wheel");
+
+    OnScreenKeyboard over;
+    over.openOverGame(false);
+    over.echo("aş");
+    over.echoErase();
+    expect(over.preview() == std::optional<std::string>{"a"}, "Delete takes a whole letter");
+    const Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
+    const KeyboardLayout wide =
+        layoutKeyboard(frame, 1.5f, KeyboardStyle::Regular, false, opensu::input::maxKeyboardSize,
+                       KeyboardLanguage::Turkish);
+    expect(wide.keys.size() == gridKeys(KeyboardLanguage::Turkish).size() && wide.panel.x >= 0.0f &&
+               wide.panel.right() <= frame.width,
+           "its wider grid fits");
+}
+
 } // namespace
 
 int main() try {
@@ -289,6 +342,7 @@ int main() try {
     overAGameThePreviewLineEchoes();
     theSizeGrowsTheDock();
     theSizeStopsWhereTheRoomEnds();
+    turkishHasItsLetters();
     std::printf("on_screen_keyboard: all checks passed\n");
     return 0;
 } catch (...) {

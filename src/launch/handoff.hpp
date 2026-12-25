@@ -95,6 +95,9 @@ class Handoff {
     /// launcher that stays alive without ever running the game must not hold the
     /// launch open for the whole watch timeout.
     static constexpr std::chrono::seconds startTimeout{std::chrono::minutes{3}};
+    /// How long a running game may show no picture before `Hooks::blank`: a game that makes its
+    /// window anew takes less.
+    static constexpr std::chrono::milliseconds blankAfter{1000};
 
     /// `executablePath` is where a launch's program is looked up; `session` names
     /// the scopes (`<session>-game-N.scope`); `steam` is the client Steam games wait for;
@@ -126,6 +129,13 @@ class Handoff {
         /// Whether a game drawing in the shell's own window has shown itself, asked in place of
         /// the display; empty otherwise.
         std::function<bool()> shown;
+        /// Whether the game `hide` announced shows a picture now, where every one is reported;
+        /// empty otherwise. Any thread.
+        std::function<bool()> pictured;
+        /// That game has shown no picture for `blankAfter`, or shows one again (false).
+        std::function<void(bool)> blank;
+        /// The file such a game's log goes to; empty for none.
+        std::filesystem::path log{};
         /// Whether a game shown inside the shell's window through another channel than the
         /// display (macOS's embedded Wine windows) has reported a window, asked besides the
         /// display; empty otherwise. Any thread.
@@ -189,6 +199,9 @@ class Handoff {
     /// (`requested`: this launch asked it to run the game), has no action of it pending, does not
     /// run the game and none of its processes remain.
     void endSteamLaunch(const library::Game& game, int baseline, bool requested);
+    /// Phase two: waits for the game to leave, telling `hooks` when it shows no picture. Whether
+    /// only Proton is left.
+    bool awaitEnd(Run& run, const library::Game& game, bool viaSteam, const Hooks& hooks);
     /// Phase two: whether the game is still there. A game in a ProcessLauncher is there while its
     /// started process runs, then while the group holds a process matching the hint.
     [[nodiscard]] bool stillRunning(Run& run, const library::Game& game, bool viaSteam);

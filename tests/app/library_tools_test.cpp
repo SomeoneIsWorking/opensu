@@ -182,8 +182,9 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                    }}};
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
     const input::LastDevice device;
-    app::KeyboardPad pad{keyboard, ui.navigator, device, rig.sounds};
+    app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, rig.sounds};
     app::FolderController folders{{.navigator = ui.navigator,
                                    .chrome = chrome,
                                    .images = rig.images,
@@ -386,8 +387,9 @@ void foldersFromTheMenu(const fs::path& root) {
     test::InterfaceRig ui;
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
     const input::LastDevice device;
-    app::KeyboardPad pad{keyboard, ui.navigator, device, rig.sounds};
+    app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, rig.sounds};
     std::vector<std::string> log;
     app::FolderController folders{{.navigator = ui.navigator,
                                    .chrome = chrome,
@@ -527,9 +529,10 @@ void searchTypesAndCloses(const fs::path& root) {
     test::InterfaceRig ui;
     const ui::Chrome chrome{.width = 1280.0f};
     ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
     keyboard.setStyle(input::KeyboardStyle::Regular);
     const input::LastDevice device;
-    app::KeyboardPad pad{keyboard, ui.navigator, device, rig.sounds};
+    app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, rig.sounds};
     ui.navigator.setKeyboard([&pad] {
         pad.open();
     });

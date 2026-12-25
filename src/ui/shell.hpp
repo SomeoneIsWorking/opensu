@@ -55,6 +55,7 @@
 #include "stream_meter_painter.hpp"
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
+#include "touch_keyboard.hpp"
 #include "unlock_notice.hpp"
 #include "unlock_notice_painter.hpp"
 #include "vector_icon.hpp"
@@ -132,10 +133,13 @@ class Shell {
     /// Pixels in from each window edge the interface keeps clear of: a display cutout, rounded
     /// corners. The ground and backdrops still fill the window.
     void setSafeArea(const gpu2d::ui::Insets& safe);
-    /// The on-screen keyboard every field opens with from now on, and its size.
-    void setKeyboard(const input::KeyboardChoice& choice) noexcept {
+    /// The on-screen keyboard every field and game opens with from now on, on a system in `system`.
+    void setKeyboard(const input::KeyboardChoice& choice, input::KeyboardLanguage system) noexcept {
         keyboard_.setStyle(choice.style);
         keyboard_.setSize(choice.size);
+        keyboard_.setLanguage(choice.language, system);
+        keyboard_.setSeeThrough(choice.seeThrough);
+        touchKeyboard_.setChoice(choice, system);
     }
     /// Whether prompts draw A, B, X and Y as where they sit on the pad.
     void setFacePositions(bool positions) noexcept {
@@ -259,6 +263,10 @@ class Shell {
     /// and takes the place of the nav dock and the corner hints while it is up.
     [[nodiscard]] OnScreenKeyboard& keyboard() noexcept {
         return keyboard_;
+    }
+    /// Its form for fingers over a game.
+    [[nodiscard]] TouchKeyboard& touchKeyboard() noexcept {
+        return touchKeyboard_;
     }
     [[nodiscard]] const OnScreenKeyboard& keyboard() const noexcept {
         return keyboard_;
@@ -477,6 +485,7 @@ class Shell {
     /// Before the screens, whose prompts give way to it.
     OnScreenKeyboard keyboard_;
     ConsoleArt consoleArt_{icons_, images_};
+    TouchKeyboard touchKeyboard_;
     ScreenStack screens_{prompts_, text_, keyboard_, images_, icons_, consoleArt_};
     /// The unlock notice's picture, which outlives the screens' over a game.
     ScreenImages unlockImages_{images_, icons_};
@@ -495,7 +504,7 @@ class Shell {
     std::vector<DockTab> tabs_;
     TopBarChrome topBar_{hud_};
     CornerHintsChrome cornerHints_{hud_};
-    KeyboardChrome keyboardChrome_{keyboard_, prompts_, text_};
+    KeyboardChrome keyboardChrome_{keyboard_, touchKeyboard_, prompts_, text_};
     MappingChrome mappingChrome_{mapping_, prompts_, text_, icons_};
     EdgeGuideChrome edgeGuide_;
 

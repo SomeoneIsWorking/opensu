@@ -975,8 +975,6 @@ json documentOf(const Settings& settings) {
                   {powerWattsOnBatteryKey, settings.powerCeilingOnBattery.watts},
                   {powerCelsiusOnBatteryKey, settings.powerCeilingOnBattery.celsius},
                   {screenOffAfterKey, settings.screenOffAfter},
-                  {std::string{keyboardStyleKey}, std::string{input::key(settings.keyboard.style)}},
-                  {std::string{keyboardSizeKey}, settings.keyboard.size},
                   {realWiiRemotesKey, settings.realWiiRemotes},
                   {ringLightColourKey, settings.ringLightColour},
                   {ringLightBrightnessKey, settings.ringLightBrightness},
@@ -1007,6 +1005,7 @@ json documentOf(const Settings& settings) {
                   {screenSinksKey, settings.screenSinks},
                   {keepGeProtonKey, settings.keepGeProtonCurrent},
                   {shortcutsKey, shortcuts}};
+    putKeyboardChoice(document, settings.keyboard);
     json plugins = json::object();
     for (const auto& [id, choice] : settings.plugins) {
         plugins[id] = {{enabledKey, choice.enabled}, {grantedKey, choice.granted}};
@@ -1229,6 +1228,8 @@ struct OfferedSizes {
 constexpr OfferedSizes uiScales{.low = minUiScale, .high = maxUiScale, .step = uiScaleStep};
 constexpr OfferedSizes keyboardSizes{
     .low = input::minKeyboardSize, .high = input::maxKeyboardSize, .step = input::keyboardSizeStep};
+constexpr OfferedSizes seeThroughs{
+    .low = input::minSeeThrough, .high = input::maxSeeThrough, .step = input::seeThroughStep};
 
 } // namespace
 
@@ -1242,6 +1243,10 @@ int offeredUiScale(int percent) noexcept {
 
 int offeredKeyboardSize(int percent) noexcept {
     return keyboardSizes.nearest(percent);
+}
+
+int offeredSeeThrough(int percent) noexcept {
+    return seeThroughs.nearest(percent);
 }
 
 } // namespace opensu::settings

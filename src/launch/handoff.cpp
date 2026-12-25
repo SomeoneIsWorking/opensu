@@ -30,6 +30,10 @@ constexpr auto pollInterval = std::chrono::milliseconds{750};
 /// How often a game in the shell's window is asked for its first frame.
 constexpr auto firstFrameInterval = std::chrono::milliseconds{50};
 
+std::chrono::milliseconds since(Clock::time_point then) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - then);
+}
+
 /// A launch that ended before its window: a launcher that failed says why where `launch` knows its
 /// status, else with what status.
 std::string endedEarly(std::string failure, const library::LaunchSpec& launch, int status) {
@@ -288,10 +292,14 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
     // emptying out means nothing will appear.
     Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
+    Clock::time_point quiet = Clock::now();
     while (!run.forced_.load()) {
+        const bool shown = hooks.shown && hooks.shown();
         // A launcher at work before the game has no window and ends within its own time.
-        if (std::string words = step(run, game); !words.empty() && run.instance_.startedRunning()) {
-            deadline = Clock::now() + Handoff::startTimeout;
+        if (std::string words = step(run, game);
+            !shown && !words.empty() && run.instance_.startedRunning()) {
+            quiet = Clock::now();
+            deadline = quiet + Handoff::startTimeout;
             report(LaunchProgress{.stage = LaunchProgress::Stage::Preparing,
                                   .task = std::move(words)});
             run.pause(pollInterval);
@@ -307,16 +315,18 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
             !hooks.shown && windows_ != nullptr &&
             ((hooks.embedded && hooks.embedded()) || windows_->anyOwnedBy(owners));
         // Without a process table the started program is all there is to watch.
-        if (windowed || hinted || (!ProcessTree::available() && run.instance_.startedRunning())) {
+        if (shown || windowed || hinted ||
+            (!ProcessTree::available() && run.instance_.startedRunning())) {
             if (!appeared) {
                 lucent::info("launch", "{} is running", game.title);
             }
             appeared = true;
-            if (hooks.shown ? hooks.shown() : windows_ == nullptr || windowed) {
+            if (hooks.shown ? shown : windows_ == nullptr || windowed) {
                 return Shown::Window;
             }
-            report(LaunchProgress{.stage = hooks.shown ? LaunchProgress::Stage::Starting
-                                                       : LaunchProgress::Stage::Loading});
+            report(hooks.shown
+                       ? awaitedPicture(since(quiet), hooks.log, LaunchProgress::Stage::Starting)
+                       : LaunchProgress{.stage = LaunchProgress::Stage::Loading});
             run.pause(hooks.shown ? firstFrameInterval : pollInterval);
             continue;
         }
@@ -345,6 +355,43 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
         run.pause(pollInterval);
     }
     return Shown::Forced;
+}
+
+bool Handoff::awaitEnd(Run& run, const library::Game& game, bool viaSteam, const Hooks& hooks) {
+    bool left = false;
+    bool blank = false;
+    bool told = false;
+    Clock::time_point pictured = Clock::now();
+    Clock::time_point looked = pictured;
+    while (!run.forced_.load() && !left) {
+        const Clock::time_point now = Clock::now();
+        if (hooks.pictured && hooks.blank) {
+            if (hooks.pictured()) {
+                pictured = now;
+            }
+            if (const bool nothing = now - pictured >= blankAfter; nothing != blank) {
+                blank = nothing;
+                lucent::info("launch", "{} shows {}", game.title,
+                             blank ? "no picture" : "a picture again");
+                hooks.blank(blank);
+            }
+            if (blank && now - pictured >= quietAfter && !told) {
+                told = true;
+                hooks.progress(awaitedPicture(since(pictured), hooks.log,
+                                              LaunchProgress::Stage::BetweenWindows));
+            }
+            told = told && blank;
+        }
+        if (!blank || now - looked >= pollInterval) {
+            looked = now;
+            if (!stillRunning(run, game, viaSteam)) {
+                break;
+            }
+            left = !viaSteam && game.launch.shared && run.leftToProton();
+        }
+        run.pause(blank ? firstFrameInterval : pollInterval);
+    }
+    return left;
 }
 
 void Handoff::endSteamLaunch(const library::Game& game, int baseline, bool requested) {
@@ -513,12 +560,8 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         hooks.hide();
     }
 
-    // Phase two: the game leaves. No time bound: the player can always force-close from
-    // the pad.
-    while (!run.forced_.load() && !left && stillRunning(run, game, viaSteam)) {
-        run.pause(pollInterval);
-        left = !viaSteam && game.launch.shared && run.leftToProton();
-    }
+    // No time bound: the player can always force-close from the pad.
+    left = awaitEnd(run, game, viaSteam, hooks);
     if (left) {
         lucent::info("launch", "{} has ended; Proton still waits for its prefix", game.title);
     }

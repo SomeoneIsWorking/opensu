@@ -21,4 +21,4 @@ its middle, and shows the menu button where the shell has it, with a keyboard bu
 Seen on the MatePad on 2026-12-25 with an injected swipe over Zuma's Revenge: both buttons show, and the keyboard button opens
 the keyboard. A finger's swipe is still to be tried.
 
-The same on the phone on 2026-12-25 (0.7.2-935). The buttons become the shell's own with plan 556.
+The same on the phone on 2026-12-25 (0.7.2-935). Since plan 556 the buttons are the shell's own (`ui::EdgeGuideChrome`), seen on the phone on 2026-12-26 with an injected swipe.

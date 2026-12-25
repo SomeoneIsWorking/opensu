@@ -15,6 +15,10 @@ import android.os.Messenger;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.PointerIcon;
+import android.view.SurfaceControl;
+import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
@@ -54,6 +58,14 @@ public final class ShellActivity extends LandscapeActivity {
     /** The shell comes over the game by itself, with something to show other than the Guide menu. */
     private volatile boolean comesItself;
     private volatile String endReason;
+    /** The game in this window asked for the keyboard; taken once. */
+    private boolean keyboardRequested;
+    /** Where that text field is: 1 in the window's lower half, -1 in the upper, 0 for none. */
+    private int textHalf;
+    private final GameInput gameInput = new GameInput(this::requestMenu);
+    private PointerIcon gamePointer;
+    /** Whether the shell has something to show over the game in its window. */
+    private boolean layerShown = true;
     /** Pixels from the left edge whose touches are the shell's rather than the Back gesture's. */
     private int edgeTouch;
     private final Messenger runnerInbox = new Messenger(new Handler(Looper.getMainLooper(), message -> {
@@ -145,13 +157,14 @@ public final class ShellActivity extends LandscapeActivity {
         onNativeKeyDown(KeyEvent.KEYCODE_BACK);
         onNativeKeyUp(KeyEvent.KEYCODE_BACK);
     }
-    /** Called from native code: touches that start within `pixels` of the left edge are the shell's. */
-    public void touchEdge(int pixels) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return;
-        }
+    /**
+     * Called from the Android game overlay: touches over the game that start within `edge` pixels
+     * of the left edge, or on the shell's keyboard, are the shell's.
+     */
+    public void shellTouches(int edge, int left, int top, int right, int bottom) {
         runOnUiThread(() -> {
-            edgeTouch = pixels;
+            gameInput.shellTouches(edge, new Rect(left, top, right, bottom));
+            edgeTouch = edge;
             excludeEdge(getContentView());
         });
     }
@@ -173,7 +186,107 @@ public final class ShellActivity extends LandscapeActivity {
         surface.getHolder().setFormat(PixelFormat.TRANSLUCENT);
         // Above the SurfaceView a game in this window draws on.
         surface.setZOrderMediaOverlay(true);
+        surface.getHolder().addCallback(new SurfaceHolder.Callback() {
+            @Override
+            public void surfaceCreated(SurfaceHolder holder) {
+            }
+
+            // A new surface comes shown.
+            @Override
+            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+                if (!layerShown) {
+                    showLayer();
+                }
+            }
+
+            @Override
+            public void surfaceDestroyed(SurfaceHolder holder) {
+            }
+        });
         return surface;
+    }
+
+    /**
+     * Called from the Android game overlay: `mode` (`display::OverlayMode`) is over the running
+     * game; false when the game has a screen of its own.
+     */
+    public boolean showOverGame(int mode) {
+        RunnerHost game = launches.inWindow();
+        if (game == null) {
+            return false;
+        }
+        runOnUiThread(() -> {
+            gameInput.follow(game.takesInput() ? game : null, mode);
+            layerShown = mode != GameInput.HIDDEN;
+            showLayer();
+            showPointer();
+        });
+        return true;
+    }
+
+    /** Called from the Android game overlay: whether the Windows game here shows a picture. */
+    public boolean gameShows() {
+        RunnerHost game = launches.inWindow();
+        return game != null && game.shows();
+    }
+
+    /** Called from the game typing: whether the game here takes what is typed. */
+    public boolean typesIntoGame() {
+        RunnerHost game = launches.inWindow();
+        return game != null && game.takesInput();
+    }
+
+    /** Called from the game typing. */
+    public void typeIntoGame(String text) {
+        runOnUiThread(() -> gameInput.type(text));
+    }
+
+    /** Called from the game typing: `key` is one of KeyEvent's codes. */
+    public void pressInGame(int key) {
+        runOnUiThread(() -> gameInput.press(key));
+    }
+
+    /** The compositor leaves a layer that shows nothing out, and the game may go straight to the screen. */
+    private void showLayer() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !mSurface.getHolder().getSurface().isValid()) {
+            return;
+        }
+        try (SurfaceControl.Transaction change = new SurfaceControl.Transaction()) {
+            change.setVisibility(mSurface.getSurfaceControl(), layerShown).apply();
+        }
+    }
+
+    /** The game in this window has ended. */
+    void gameLeft() {
+        gameInput.follow(null, GameInput.INTERACTIVE);
+        layerShown = true;
+        showLayer();
+        gamePointer(null);
+    }
+
+    /** The pointer the game in this window shows; null for the shell's own. */
+    void gamePointer(PointerIcon icon) {
+        gamePointer = icon;
+        showPointer();
+    }
+
+    private void showPointer() {
+        mSurface.setPointerIcon(gameInput.games() ? gamePointer : null);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        return gameInput.touch(event) || super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        return gameInput.motion(event) || super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        return gameInput.key(event) || super.dispatchKeyEvent(event);
     }
 
     /** Where the runner's process tells the shell what it cannot hear; every message is oneway. */
@@ -245,8 +358,37 @@ public final class ShellActivity extends LandscapeActivity {
     }
 
     /** The game in this window asked for the Guide menu. */
-    synchronized void requestMenu() {
-        menuRequested = true;
+    void requestMenu() {
+        synchronized (this) {
+            menuRequested = true;
+        }
+        askShell();
+    }
+
+    /** libmain's: has the shell's loop ask for what was requested here. */
+    private static native void askShell();
+
+    /** The game in this window has a text field the player touched. */
+    void requestKeyboard() {
+        synchronized (this) {
+            keyboardRequested = true;
+            textHalf = 2 * gameInput.lastTouch() > getWindow().getDecorView().getHeight() ? 1 : -1;
+        }
+        askShell();
+    }
+
+    /** Called from the Android game overlay: whether the keyboard was asked for since last time. */
+    public synchronized boolean takeKeyboardRequest() {
+        boolean requested = keyboardRequested;
+        keyboardRequested = false;
+        return requested;
+    }
+
+    /** Called from the Android game overlay: {@link #textHalf}, once. */
+    public synchronized int textHalf() {
+        int half = textHalf;
+        textHalf = 0;
+        return half;
     }
 
     /** Called from the Android game overlay: whether the Guide menu was asked for since last time. */

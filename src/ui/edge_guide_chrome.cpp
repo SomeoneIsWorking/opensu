@@ -8,9 +8,10 @@ namespace opensu::ui {
 
 namespace {
 
-/// The room between the button and the edge, in finger dp.
+/// The room between the buttons and the edge, and between the two, in finger dp.
 constexpr float edgeGapDp = 8.0F;
 constexpr const char* buttonId = "edge-guide/menu";
+constexpr const char* keyboardId = "edge-guide/keyboard";
 
 } // namespace
 
@@ -33,51 +34,67 @@ bool EdgeGuideChrome::visible() const noexcept {
     return until_.has_value();
 }
 
-Rect EdgeGuideChrome::body() const noexcept {
+Rect EdgeGuideChrome::body(TouchButton button) const noexcept {
     const float size = touchButtonDp * fingerDp_;
-    return Rect{safeLeft_ + (edgeGapDp * fingerDp_), (frame_.height - size) * 0.5F, size, size};
+    const float gap = edgeGapDp * fingerDp_;
+    const float below = button == TouchButton::Keyboard ? size + gap : 0.0F;
+    return Rect{safeLeft_ + gap, ((frame_.height - size) * 0.5F) + below, size, size};
 }
 
 float EdgeGuideChrome::band() const noexcept {
     if (!visible()) {
         return input::edgeSwipeStartDp * fingerDp_;
     }
-    const Rect button = body();
+    const Rect button = body(TouchButton::Menu);
     return button.x + button.width + (edgeGapDp * fingerDp_);
 }
 
 std::optional<std::uint64_t> EdgeGuideChrome::revision() const {
     gpu2d::Fingerprint out;
     out.add(visible());
-    out.add(body());
+    out.add(keyboard_);
+    out.add(body(TouchButton::Menu));
     return out.value();
+}
+
+std::unique_ptr<ChromePart> EdgeGuideChrome::part(const char* id,
+                                                  const std::function<void()>& pressed) {
+    return std::make_unique<ChromePart>(id, [this, &pressed](gpu2d::ui::ActContext& /*context*/) {
+        until_.reset();
+        if (pressed) {
+            pressed();
+        }
+    });
 }
 
 std::unique_ptr<gpu2d::ui::Widget> EdgeGuideChrome::build(const gpu2d::ui::Theme& /*theme*/) {
     auto root = std::make_unique<ChromePanel>(
         [this](gpu2d::ui::Painter& painter) {
-            if (visible()) {
-                // Over a running game the button keeps the default theme's glass.
-                painter_.paint(painter.canvas, TouchButton::Menu, body(), frame_.dp,
-                               glassLook(theme::Palette{}), painter.hovered == buttonId);
+            if (!visible()) {
+                return;
+            }
+            // Over a running game the buttons keep the default theme's glass.
+            const GlassLook look = glassLook(theme::Palette{});
+            painter_.paint(painter.canvas, TouchButton::Menu, body(TouchButton::Menu), frame_.dp,
+                           look, painter.hovered == buttonId);
+            if (keyboard_) {
+                painter_.paint(painter.canvas, TouchButton::Keyboard, body(TouchButton::Keyboard),
+                               frame_.dp, look, painter.hovered == keyboardId);
             }
         },
         [this](gpu2d::ui::PrintContext& context) {
             context.out.add(visible());
-            context.out.add(body());
+            context.out.add(keyboard_);
+            context.out.add(body(TouchButton::Menu));
             context.out.add(frame_.dp);
         });
     if (!visible()) {
         return root;
     }
-    root->part(std::make_unique<ChromePart>(buttonId,
-                                            [this](gpu2d::ui::ActContext& /*context*/) {
-                                                until_.reset();
-                                                if (pressed_) {
-                                                    pressed_();
-                                                }
-                                            }),
-               onCanvas(body()));
+    root->part(part(buttonId, pressed_), onCanvas(body(TouchButton::Menu)));
+    if (keyboard_) {
+        root->part(part(keyboardId, keyboardPressed_), onCanvas(body(TouchButton::Keyboard)));
+    }
     return root;
 }
 

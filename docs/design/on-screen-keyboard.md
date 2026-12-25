@@ -13,9 +13,11 @@ in front (any program launched from the library, a browser among them), which ke
 | The style, capitals, the grid's keys and walk, the wheel's petals and sets, layout and hit tests | `ui/on_screen_keyboard` (`OnScreenKeyboard`, `layoutKeyboard`) |
 | Opening, closing and the pad buttons, both styles | `app/keyboard_pad` (`KeyboardPad`) |
 | Drawing | `ui/on_screen_keyboard_painter` |
-| The style and size chosen | `input/keyboard_style` (`KeyboardChoice`), saved as `keyboard` (`daisy`, `regular`) and `keyboardSize` (percent) in `settings.json` by `settings/keyboard_setting`; Settings › Controls › Keyboard and Keyboard size, and the keyboard's own settings |
+| The letters of each language, for every form | `ui/keyboard_letters`; the system's language, or Turkish for English in Turkey, `ui/keyboard_language` |
+| The form for fingers over a game: keys, fingers, Shift, repeat, its place, layout | `ui/touch_keyboard` (`TouchKeyboard`), drawn by `ui/touch_keyboard_painter` |
+| What is chosen | `input/keyboard_style` (`KeyboardChoice`), saved as `keyboard` (`daisy`, `regular`), `keyboardSize` and `keyboardSeeThrough` (percent) and `keyboardLanguage` (`en`, `tr`, absent for the system's) in `settings.json` by `settings/keyboard_setting`; Settings › Controls › Keyboard and the rows under it, and the keyboard's own settings |
 | Docking it under the screens, pointer on its keys | `ui/shell` (`keyboard`, `aboveKeyboard`) |
-| Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside openSU's window on macOS, none elsewhere) |
+| Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside openSU's window on macOS, key events to the Windows game in it on Android, none elsewhere) |
 | What the overlay is while it types into a game | `app/game_screen` (`display::OverlayMode::Typing`) |
 | Opening it over a game | `app/guide_menu_controller` (Keyboard), `input/shortcuts` (`Action::Keyboard`, Guide + X), `ShellApp::openGameKeyboard` |
 
@@ -74,14 +76,14 @@ the field it types into is always on a card above it.
 ## Its settings
 
 R3, or a tap on the Settings button over the strip, opens the keyboard's settings on either style: a
-card on top of the dock, over what is typed into, with Size and Layout (daisy wheel or regular). They
+card on top of the dock, over what is typed into, with Size, Layout (daisy wheel or regular) and Language. They
 take every button and the left stick's directions until B, Start, R3 or a tap on Back closes them; the
 field stays edited and its text is untouched. A change shows on the keyboard at once and is saved as it
 is made. A step that would not show, the frame having no more room, is not taken, and a size kept from
 a larger screen reads as the largest that shows here.
 
 The size is kept per machine: `settings.json` is this machine's. `opensu-input-method` opens the same
-card in its own window, which grows to hold it, and writes only its two keys (`writeKeyboardChoice`).
+card in its own window, which grows to hold it, and writes only the keyboard's keys (`writeKeyboardChoice`).
 Two programs share the file, so the shell takes over a choice it finds there when the keyboard or
 Settings opens and before it saves (`Preferences::adoptKeyboard`), and the input method reads the file
 again when a field is focused.
@@ -89,7 +91,8 @@ again when a field is focused.
 ## Daisy wheel (default)
 
 Eight petals clockwise from the top, four characters each at the face positions X left, Y top,
-B right, A bottom. Sets: letters, capitals, numbers, symbols (`daisyCharacter`); English only.
+B right, A bottom. Sets: letters, capitals, numbers, symbols (`daisyCharacter`). Turkish has its 32 letters on
+the wheel, so its signs are in the symbol set alone.
 
 Drawn left to right: the ring of petals (each a dot with its four characters in miniature, the
 picked one filled in ink, L3 in the middle), the set strip (LT, abc ABC 123 #+=, RT, LB Delete,
@@ -116,8 +119,8 @@ The right stick is not read for the cursor; the shell has no right stick events.
 
 ## Regular grid
 
-Docked as a phone-style bottom keyboard, its hints in two lines beside the keys. Ten columns, five
-rows (digits, three of letters with `' - . &`, then `/`, Space, Delete, Done). D-pad walks, A types, B deletes and closes the
+Docked as a phone-style bottom keyboard, its hints in two lines beside the keys. Ten columns (twelve
+in Turkish, a Q keyboard), five rows (digits, three of letters with `' - . &`, then `/`, Space, Delete, Done). D-pad walks, A types, B deletes and closes the
 keyboard when the field is empty, X turns capitals on and off, Y types a space, Start is done, R3 opens its settings.
 The D-pad is the keys', so the caret moves only with a physical keyboard's arrows.
 
@@ -161,6 +164,25 @@ game and openSU outside Gamescope are refused with a toast.
 - A Wayland-native client inside Gamescope gets the keys but not Shift: the fork's `wlserver_key`
   sends a key without updating the keyboard's modifiers, which Xwayland tracks from the keys
   itself.
+
+## Fingers over a game
+
+With a finger leading, the keyboard over a game is `TouchKeyboard`: outlined see-through keys along
+the bottom of the screen, the game neither moved nor resized. `KeyboardPad::fingers` hands it the window's
+fingers each frame and does what its keys say.
+
+- A letter types as its finger lifts, or as the next finger lands, so a slip is put right by sliding.
+  Backspace and the arrows act at once and repeat. A pressed key fills in and shows its letter above the
+  finger.
+- Touches that go down on it are the shell's until they lift, all others the game's
+  (`GameOverlay::shellTouches`, `EdgeTouch`), and so are the pads: the overlay is only `Passive`.
+- The handle moves it to the top half and back, where it opens the next time. A text field that asked for it
+  (`GameOverlay::textIsLow`) opens it in the other half.
+- The line on it echoes what it typed; Enter empties it, Hide typing covers it. The sliders key puts size and
+  see-through keys there.
+- Its colours are fixed, light on a dark tint with a dark edge round every letter, so they read on any picture.
+- The language key takes the next language. Other hands over to the system's keyboard (`systemTyping`),
+  whose text goes to the game. Back or Guide closes it before it opens the menu.
 
 ## Invariants
 
