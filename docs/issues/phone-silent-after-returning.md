@@ -21,3 +21,8 @@ Fix: the failed start is handed to the device thread as that error, which rebuil
 
 It was first made only in the SDL openSU uses on the PC. The Android app takes its SDL from android-port, so the phone
 stayed silent until the fix went there too (SDL 40a92f0c5, the same day).
+
+Next step (2026-12-25, before a restart of the Fedora PC): `scratch/eng/phonewait.sh` waits until 19:00 for openSU to be in
+front on the phone, then runs wine-android's `scratch/phonethird.py`: the Wine download's dialog and progress (533, 534), its
+notification (535) and the sound's return. It was waiting, nothing had run; start it again after the restart, output in
+`scratch/eng/phone2.out`.
