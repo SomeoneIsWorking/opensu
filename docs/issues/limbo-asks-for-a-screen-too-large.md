@@ -1,7 +1,7 @@
 ---
 id: 539
 title: LIMBO closes at its start on the tablet
-status: investigating
+status: resolved
 symptom: LIMBO on the MatePad ends in Wine's crash dialog; DXVK logs "Setting display mode 7200x4050"
 state_items: []
 tags: [android, wine, display]
@@ -17,4 +17,5 @@ large and asked for that as its mode.
 Fix: a desktop of its own size runs at 100% scale (`desktop_dpi` in Wine's activity, 96 in `WindowsGameActivity`), and the
 two Wine changes are gone. `tests/desktop-scale` in wine-android compares the screen with the mode for every awareness.
 
-A prefix made before the fix keeps 360 dpi until its next start has stored the new value.
+Shown on the tablet the same day: the test program sees the mode's size in all six cases (7200x4050 and 3000x2250 before),
+LIMBO reaches its title and stays there, and Zuma's Revenge fills the screen in Hi-Res.

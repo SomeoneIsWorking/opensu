@@ -75,6 +75,12 @@ public final class WindowsGameActivity extends WineActivity {
         return (height * 16 / 9 & ~1) + "x" + (height & ~1);
     }
 
+    /** Games expect 100%: at the screen's own scale they ask for modes larger than the desktop. */
+    @Override
+    protected int desktop_dpi() {
+        return 96;
+    }
+
     /** `fumarole launch …` as openSU gave it, on this activity's desktop. */
     @Override
     protected String[] start_command(String loader, String desktop) {

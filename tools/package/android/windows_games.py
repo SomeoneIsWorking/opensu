@@ -13,12 +13,12 @@ ABI = "arm64-v8a"
 PROGRAM = "libfumarole.so"
 
 # LGPL 2.1 or later: fetched into the staged project, never kept here.
-WINE_COMMIT = "547cf34391c98289cebdd105fd6387fa12cd7592"
+WINE_COMMIT = "cbb678ed172c9edcf6a3f495109960f8e0ecfee2"
 WINE_ACTIVITY = (
     "https://raw.githubusercontent.com/SomeoneIsWorking/wine/"
     f"{WINE_COMMIT}/dlls/wineandroid.drv/WineActivity.java"
 )
-WINE_ACTIVITY_SHA256 = "ab46aa3ec69578efb7331c7058072375c39b9abd2c837e9fc9f84473c93d2560"
+WINE_ACTIVITY_SHA256 = "5a0d48f0641ad1854fbbe93e59eea897a5354dd21e7dcee35c52aad947cdc804"
 
 
 def stage(layout: config.Layout, project: Path) -> None:
