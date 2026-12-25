@@ -23,8 +23,10 @@ the game keeps its whole size and the text stays visible behind the keys.
 - It can be dragged to the top half by its handle, and opens there by itself when the game says that its text cursor is in
   the lower half (Wine does; other games do not).
 - A touch beside the keyboard goes to the game. A touch on it never does.
-- Letters, digits and signs in the layouts openSU's keyboard has, Turkish among them, with Shift, Backspace, Enter,
-  Escape, Tab and the arrows. A key hands over to the system's keyboard, for languages this one cannot write.
+- Letters, digits and signs, with Shift, Backspace, Enter, Escape, Tab and the arrows. openSU's keyboard has only English
+  letters now (`src/ui/on_screen_keyboard.cpp`): a Turkish layout is added to it, for touch and pad alike, chosen by the
+  system's language and changed by a key. Another key hands over to the system's keyboard, for languages this one
+  cannot write.
 - How see-through it is, is a setting beside the keyboard's style and size, with a default that needs no change.
 - It opens from the keyboard button of the left swipe (546), and where a text box is recognised (545).
 
