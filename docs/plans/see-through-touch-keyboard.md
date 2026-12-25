@@ -48,8 +48,10 @@ Turkish letters.
 
 Seen on the phone on 2026-12-26 over Zuma's Revenge's name box: the box is readable above and through the keys, the game keeps
 its size, a pressed key's letter shows above the finger, Shift, Backspace, the keyboard's own settings and dragging it to
-the top work, and "Çağrı şöü" stands in its line as typed. The game's box showed "Agri s": whether that is the game's own limit is
-to be checked with a program that takes every letter.
+the top work, and "Çağrı şöü" stands in its line as typed. The game's box showed "Agri s". That is the
+game's: it reads one-byte letters, and Windows gives such a program the nearest letter its code page 1252 has. A small program
+of that kind under Wine got g, i and s for ğ, ı and ş, and Ç, Ö, Ü, ö and ü as they are (2026-12-26); those, which Zuma was
+given too, its box leaves out.
 
 On Linux, letters no key of the stage's map types go through Gamescope's input method (`session::StageText`). On 2026-12-26 a GTK
 window and a Windows program under Wine in a hidden Gamescope each got "Çağrı ışığı ÖŞÜİ öşüiğ az" letter for letter.
