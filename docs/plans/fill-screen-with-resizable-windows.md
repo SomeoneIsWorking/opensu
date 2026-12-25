@@ -1,9 +1,9 @@
 ---
 id: 393
 title: Resizable game windows are made the size of the screen
-status: in-progress
+status: done
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Resizable game windows are made the size of the screen
@@ -39,3 +39,9 @@ LF2's setup screen is sharp and readable in openSU on Fedora, and a fixed-size w
 now resized too (Gamescope fork 08effd41), also when SDL marks them transient for the root. In a hidden run a
 resizable 640x360 X11 window became 1280x800 and a fixed one stayed 640x360. Left is one look: LF2's setup
 screen in openSU on Fedora, sharp and readable from the couch.
+
+2026-12-25, a hidden run on a 3840x2160 screen: the setup screen was sharp and a fifth of the screen wide, too small to read
+from the couch, as feared above. A game now starts with the scale openSU itself draws at on that screen
+(`GamePresentation::launchEnvironment`, `SDL_VIDEO_X11_SCALING_FACTOR`), smaller in step with a lower game resolution
+and left out where windows keep their size. The same screen then reads well and fills two fifths of the width. SDL 3
+programs take it; a setup window of another toolkit is made the screen's size at its own scale. Done.
