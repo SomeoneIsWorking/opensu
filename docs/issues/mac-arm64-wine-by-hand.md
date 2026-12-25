@@ -17,7 +17,7 @@ Reported 2026-12-25 by the Mac's Wine session, after moving the player's M2 Mac 
 
 Cause: `src/library/ge_proton.cpp` knows one kind of macOS release, `GE-Proton<n>-<n>-macos-<n>` for x86_64.
 
-## Fixed 2026-12-25, not yet run on a Mac
+## Fixed 2026-12-25, shown on a Mac 2026-12-26
 
 - `library/ge_proton` has a second line of releases, the arm64 Wine, beside this machine's own. Settings ›
   Wine has Get the arm64 Wine, or on an older macOS what it needs (told by the kernel's version, which macOS
@@ -88,3 +88,8 @@ saves in it stay readable as files. So a switch or a fallback to Rosetta needs a
 the saves carried over (fumarole's issue above).
 
 The other direction, geproton-mac issue 12, is fixed in the release above.
+
+Shown on the player's M2 Mac on 2026-12-26 (ada3816f6), with the real release list: an older copy moves to the
+current release with updates left on and no Rosetta build taken, a copy newer than the list is left alone, and one
+named as the release is recognised. Two Windows programs switched between Rosetta and arm64 kept their
+files and registry values each time, on a prefix per kind of Wine. LIMBO reaches its title; Dust does too, but see 570.
