@@ -47,6 +47,8 @@ unsigned heldBit(std::uint8_t button) {
 /// The layout is computed from the window's size, but a window on a display smaller than this
 /// crowds it, in dp.
 constexpr display::Size minimumSize{.width = 960, .height = 600};
+/// How long a game waits at most until the shell behind it hears it.
+constexpr std::int32_t listensEveryMs = 250;
 
 /// Sizes a window on a display in dp, so a scaled desktop gives the layouts the room a plain one
 /// does: `dp` and the minimum by the display's content scale, inside its usable area.
@@ -325,7 +327,17 @@ void ShellWindow::lower() {
     SDL_MinimizeWindow(window_.window());
 }
 
-bool ShellWindow::pollEvents(bool pauses) {
+bool ShellWindow::firstEvent(Behind behind, SDL_Event& event) const {
+    if (background_ && behind == Behind::Stops) {
+        return SDL_WaitEvent(&event);
+    }
+    if (background_ && behind == Behind::Listens) {
+        return SDL_WaitEventTimeout(&event, listensEveryMs);
+    }
+    return SDL_PollEvent(&event);
+}
+
+bool ShellWindow::pollEvents(Behind behind) {
     closeAsked_ = false;
     keys_.nextFrame();
     pointer_ = PointerFrame{};
@@ -336,8 +348,7 @@ bool ShellWindow::pollEvents(bool pauses) {
     screenKeyboardHidden_ = false;
     touched_ = false;
     SDL_Event event;
-    for (bool more = pauses && background_ ? SDL_WaitEvent(&event) : SDL_PollEvent(&event); more;
-         more = SDL_PollEvent(&event)) {
+    for (bool more = firstEvent(behind, event); more; more = SDL_PollEvent(&event)) {
         touched_ = touched_ || isTouch(event);
         handle(event);
     }

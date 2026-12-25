@@ -3433,7 +3433,9 @@ int ShellApp::run() {
     // Steam comes up in the background, in its mode, while the shell is already usable.
     integrationSwitch_.begin();
 
-    while (stillOpen(window_->pollEvents(!downloadHold_.held()))) {
+    while (stillOpen(window_->pollEvents(downloadHold_.held()  ? ShellWindow::Behind::Turns
+                                         : launches_.running() ? ShellWindow::Behind::Listens
+                                                               : ShellWindow::Behind::Stops))) {
         frameTiming_.start(std::chrono::steady_clock::now());
         const std::string_view stretch = rest_.resting()            ? "at rest"
                                          : !shell_.inGame()         ? "out of game"

@@ -78,6 +78,10 @@ class ShellWindow {
         bool waylandDesktop{false};
     };
 
+    /// The loop while Android has the app in the background: it goes on, turns a few times a second
+    /// to hear a game in front, or stops until the next event.
+    enum class Behind : std::uint8_t { Turns, Listens, Stops };
+
     /// Records a frame into a target on the canvas.
     using Draw = std::function<void(gpu2d::Canvas& canvas, const gpu2d::Surface& target)>;
 
@@ -130,9 +134,9 @@ class ShellWindow {
     void lower();
 
     /// Takes the window's events since the last call; true when the OS asked openSU to quit
-    /// among them (⌘Q, a stop signal). With `pauses` it waits for one while Android has the app in
-    /// the background, so the loop stops there.
-    [[nodiscard]] bool pollEvents(bool pauses);
+    /// among them (⌘Q, a stop signal). `behind` is how the loop goes on while Android has the app
+    /// in the background.
+    [[nodiscard]] bool pollEvents(Behind behind);
     /// Whether the player touched the machine this frame through the window: a key, a finger or the
     /// mouse, but nothing posted here.
     [[nodiscard]] bool touched() const noexcept {
@@ -321,6 +325,8 @@ class ShellWindow {
     void handle(const SDL_Event& event);
     /// Whether `event` is the player's own touch: a key or button going down, a finger, a move.
     [[nodiscard]] static bool isTouch(const SDL_Event& event);
+    /// The first event of a turn, after the wait `behind` asks for.
+    [[nodiscard]] bool firstEvent(Behind behind, SDL_Event& event) const;
     /// Takes `event`, a key's on a television, when it is one only a remote has; `Back` is
     /// `systemBack`.
     bool takeRemoteKey(const SDL_KeyboardEvent& event);

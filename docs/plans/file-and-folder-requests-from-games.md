@@ -84,6 +84,11 @@ Java call is needed, so Wine holds one implementation.
 - Wine's own dialog shows as before when a game puts controls of its own in it (a template, `IFileDialogCustomize`), when it
   asks for a computer or a printer, and when no socket answers: at once without one, after 3 s when one is silent.
 - On Android the shell comes to the front with the chooser and the game returns after it, as with the Guide menu.
+- While a game is in front there, openSU's loop turns four times a second to hear it. Before, `ShellWindow::pollEvents` slept
+  until the next Android event, so no request was ever answered.
+- Seen on the tablet on 2026-12-25 with the test program on LIMBO's desktop: the chooser came up over the game in about 1.5 s,
+  came back over it after a trip to the launcher, and the program got the right path. LIMBO ended as the program did, and the
+  cause is not known yet. Cancel, a file and the return to a running game are still to be shown there.
 - The change is on the branches `android` and `geproton-opensu` of the Wine fork. A player gets it with the next build of the
   APK and of `wine-opensu`.
 - `uv run --frozen python -m tools.file_requests --wine WINE --mingw LLVM_MINGW` runs a 32 and a 64 bit Windows program
