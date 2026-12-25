@@ -23,7 +23,9 @@ Cause: `src/library/ge_proton.cpp` knows one kind of macOS release, `GE-Proton<n
    by hand.
 2. It becomes the default there only once these are settled, since each would break a player's games:
    - saves stay behind when a prefix moves from Proton's Wine (`users/steamuser`) to another
-     (`users/<login>`): fumarole `docs/issues/saves-stranded-by-runner-change.md`;
+     (`users/<login>`). Steam games: done in fumarole 22466a6 (`docs/issues/saves-stranded-by-runner-change.md`), which
+     also gives a Wine that cannot open the prefix its own, `<data>/prefix-arm64` or `-x86_64`, with the same saves;
+     not yet run on a Mac. openSU's own prefixes (GOG, Epic, added games) still need the same;
    - a prefix GE-Proton made breaks LIMBO on the arm64 Wine, and .NET Framework 4 does not install, so
      .NET and XNA games do not start: geproton-mac issue 12.
 
