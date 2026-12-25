@@ -1355,7 +1355,7 @@ tested with real processes and a fake `steam`; a real Steam launch is not yet ex
 ### S023 — Guide menu, S024 — Devices, S025 — Guide + A
 
 Guide (a tap on the pad's Guide button, which comes out on release so Guide + A can be a chord, or
-Shift+Tab, Steam's overlay key, read by `session::GameKeys` over a game) opens one menu down the
+Shift+Tab, Steam's overlay key, read from the window's keys over a game) opens one menu down the
 left edge, on the `gpu2d::ui` toolkit (`GuideMenuScreen`). Its places: Home, Library and, straight over either, Search outside a
 game; Resume, Close game, Game settings, and for a game on `opensu-retro` Save state, Load state and
 Reset game over one; then Devices, Downloads, Settings and Power. Beside them stand the changes
@@ -2597,7 +2597,7 @@ callers have no `#ifdef`. Linux backends are the previous code moved:
 | --- | --- | --- |
 | `launch::ProcessLauncher` (was `Instance`) | `process_launcher_systemd_scope.cpp` | `process_launcher_unavailable.cpp`: `start` fails with "<program> cannot be started: launching is not available on <OS>" |
 | `gamepad::PadSource`, `openPadSource` | `EvdevPads` (was `Pads`): grabs, virtual pads | `SdlPads`: SDL gamepad events, no grab, no virtual pads; `PadOwner`'s claims collapse to Free and Away |
-| `app::GameOverlay`, `openGameOverlay` | Gamescope overlay atoms and XInput2 game keys | Windows, macOS: the raised window (macOS see-through, Windows a `GameBackdrop`); Android: the translucent `ShellActivity` over the runner's |
+| `app::GameOverlay`, `openGameOverlay` | the window itself, whose keys carry a stage game's shortcuts | Windows, macOS: the raised window (macOS see-through, Windows a `GameBackdrop`); Android: the translucent `ShellActivity` over the runner's |
 | `steam::clientModes` | Normal, Managed, Isolated | Normal; the Steam mode row is hidden |
 | `config::Locations` on `lucent::platform` | `$XDG_*_HOME/opensu`, `/run/user/<uid>/opensu`, as before | APPDATA/LOCALAPPDATA, Application Support/Caches/TMPDIR as `openSU` |
 | `library::coreTarget` | `nightly/linux/x86_64/latest/`, `.so` | `windows/x86_64` `.dll`, `apple/osx/arm64` `.dylib`, `android/latest/<abi>` `_android.so`; any other OS/arch refuses to configure |
@@ -2608,8 +2608,7 @@ callers have no `#ifdef`. Linux backends are the previous code moved:
 | `fileio::InstanceLock` | `instance_lock_posix.cpp` (`flock`) | `instance_lock_win32.cpp` (an unshared handle) |
 | gpu2d `window_platform` | the 32-bit X11 visual for translucency | none |
 
-The top-level `find_package(X11)` is gone; `src/session` and `tests/session` require X11 themselves
-and Gamescope is built only on Linux. Verified on this machine against the pre-change tree
+No part of openSU links X11 itself, and Gamescope is built only on Linux. Verified on this machine against the pre-change tree
 (`c49f8b2` built in `build/agent-seams-baseline`) with hidden runs on scratch HOME and XDG dirs
 (`scratch/platform-seams/tools/{start,proof,stop}.py`, logs and frames in `runs/{baseline,new-3}`):
 a GBA ROM runs in `opensu-<pid>-game-0.scope`, a uinput test pad is grabbed (our `EVIOCGRAB` gets

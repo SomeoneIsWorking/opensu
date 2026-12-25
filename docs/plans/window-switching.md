@@ -1,7 +1,7 @@
 ---
 id: 398
 title: Switching between the windows of a running game
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -32,19 +32,13 @@ game running beside others, or for the browser; a second window of the same game
   pick sets it aside while it shows: nothing is held then, so Gamescope puts the new window in
   front as it does without a pick, and the pick holds again when it closes. Among several games the
   first window of the game in front, the newest in Gamescope's order, is named instead.
-- An X window's title is read from the window over X (`session::WindowTitles`). That is one more X
-  connection for [no-x11-with-gamescope](no-x11-with-gamescope.md) to remove, which the fork change
-  below does.
+- The fork's `gamescope_windows` version 3 sends each focusable window's title in UTF-8, an X11 one's from `get_win_title`
+  and a Wayland one's from its toplevel; `session::GamescopeWindows` keeps them.
 - A Wayland (xdg) window is picked by its id with the top bit set, which the fork's
   `pick_primary_focus_and_override` compares as it does an X id.
 - Seen 2026-12-23 on a hidden run's stage, with a program of two windows, once on X11 and once on Wayland: each pick
   brings its window and the keyboard to the front, a dialog opened over a pick shows within a second or two, and
   closing it brings the pick back.
-
-## Left
-
-- Titles of Wayland windows, listed as "Window N" by their place until then. The fork never sets an
-  xdg window's `steamcompmgr_win_t::title`. It needs `gamescope_windows` version 3 with an event
-  `title(window: uint, title: string)`, sent on bind and on change for every focusable window: an
-  X one's from `get_win_title`, an xdg one's from its `wlr_xdg_toplevel` `title` and `set_title`
-  signal. openSU then reads titles from `session::GamescopeWindows`, and `WindowTitles` goes.
+- Seen 2026-12-25 on a hidden run's stage with a program of two windows, on Wayland and on X11: Guide > Windows names both by
+  their titles ("Erstes Fenster äöü", "日本語の窓"), where the build before said "Window 1" and "Window 2" for Wayland ones, and
+  picks them by title; the program closed and started again on the same stage, and Shift+Tab over it opened the Guide once.

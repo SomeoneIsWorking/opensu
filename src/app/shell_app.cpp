@@ -1082,8 +1082,8 @@ void ShellApp::handleKeyboard() {
         handleEvents(guide);
         return;
     }
-    // The keys go to the stage; a game's shortcuts come through `handleGameKeys`, which hears
-    // these same keys there, and over Steam's page only Guide stays here.
+    // The keys go to the stage; a game's shortcuts among them are `handleGameKeys`'s, and over
+    // Steam's page only Guide stays here.
     if (stageHasControls()) {
         if (!shell_.inGame()) {
             router_.act(keys.actions);
@@ -1411,7 +1411,9 @@ void ShellApp::handleGameKeys() {
         // The watcher is for a game that has the keyboard; otherwise the shell's window keys are
         // the ones to act on, and acting on both would fire every shortcut twice.
         const bool gameHasKeyboard =
-            shell_.inGame() && gameScreen_.mode() != display::OverlayMode::Interactive;
+            shell_.inGame() &&
+            (hostsGames_ ? stageHasControls()
+                         : gameScreen_.mode() != display::OverlayMode::Interactive);
         const bool backOpensMenu =
             gameHasKeyboard && builtInOf(launches_.front(), emulatorSettings_.catalog()) != nullptr;
         handleEvents(router_.fromGame(*overlay, gameHasKeyboard, backOpensMenu));

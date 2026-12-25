@@ -1,7 +1,6 @@
 // shortcut_chord — key edges turned into the shortcut combinations they complete, for a watcher
-// that sees a game's keys rather than the shell's window's: XInput2's raw keys inside Gamescope
-// (`session::GameKeys`) and the keys forwarded to a game embedded on macOS
-// (`game_overlay_layer_host.mm`).
+// that sees a game's keys rather than the shell's window's: those forwarded to a game embedded on
+// macOS (`game_overlay_layer_host.mm`).
 #pragma once
 
 #include <optional>

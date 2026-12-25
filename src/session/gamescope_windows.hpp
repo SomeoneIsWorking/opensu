@@ -3,8 +3,8 @@
 //
 // The fork's gamescope_windows Wayland protocol, on the stage's own socket, sends the focusable
 // windows as (window, app id, pid) triples, Xwayland or xdg (an xdg id has the top bit set), the
-// pid found by Gamescope itself, the focused window, its size, and whether the cursor shown has no
-// visible pixel; each on bind and on every change.
+// pid found by Gamescope itself, each one's title, the focused window, its size, and whether the
+// cursor shown has no visible pixel; each on bind and on every change.
 #pragma once
 
 #include <memory>
@@ -37,6 +37,8 @@ class GamescopeWindows final : public launch::GameWindows, public display::Focus
     [[nodiscard]] const std::vector<FocusableWindow>& focusable();
     /// The window it has focused, 0 for none.
     [[nodiscard]] std::uint64_t focused();
+    /// The title of one of the `focusable` windows in UTF-8; empty when it has none.
+    [[nodiscard]] std::string titleOf(std::uint64_t window);
 
     /// The first call answers with the focus as it is; later calls only when it or the list
     /// changed.

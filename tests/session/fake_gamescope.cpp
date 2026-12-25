@@ -31,8 +31,8 @@ struct RootRequests {
 };
 
 /// gamescope_windows' version and its events, in the protocol's order.
-constexpr int windowsVersion = 2;
-enum WindowsEvent : std::uint8_t { Focusable, Focused, FocusedSize, CursorEmpty };
+constexpr int windowsVersion = 3;
+enum WindowsEvent : std::uint8_t { Focusable, Focused, FocusedSize, CursorEmpty, Title };
 
 std::filesystem::path runtimeFile(const char* stem, unsigned number) {
     return std::filesystem::path{std::getenv("XDG_RUNTIME_DIR")} / (stem + std::to_string(number));
@@ -115,6 +115,8 @@ class FakeGamescope {
         const std::uint32_t window = fakeWindow(number);
         std::array<std::uint32_t, 3> triple{window, window, static_cast<std::uint32_t>(getpid())};
         wl_array list{.size = sizeof triple, .alloc = sizeof triple, .data = triple.data()};
+        const std::string title = fakeTitle(number);
+        wl_resource_post_event(resource, Title, window, title.c_str());
         wl_resource_post_event(resource, Focusable, &list);
         wl_resource_post_event(resource, Focused, window);
         wl_resource_post_event(resource, FocusedSize, 640U, 480U);

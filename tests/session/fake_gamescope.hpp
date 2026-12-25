@@ -15,6 +15,10 @@ namespace opensu::test {
 inline constexpr unsigned fakeWindow(unsigned number) {
     return 100 + number;
 }
+/// That window's title.
+inline std::string fakeTitle(unsigned number) {
+    return "Oyun " + std::to_string(number) + " \xc4\x9f";
+}
 
 /// Where the fake called `gamescope-<number>` writes, under XDG_RUNTIME_DIR: its process once it
 /// is up, a line for each client that asks for its windows, one for each key it is given, and one

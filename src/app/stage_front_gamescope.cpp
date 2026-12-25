@@ -8,7 +8,6 @@
 #include "session/gamescope_windows.hpp"
 #include "session/root_properties.hpp"
 #include "session/window_picks.hpp"
-#include "session/window_titles.hpp"
 #include "stage_front.hpp"
 
 namespace opensu::app {
@@ -65,15 +64,7 @@ class GamescopeStageFront final : public StageFront {
     }
 
     std::string title(std::uint64_t window) override {
-        if (!titles_ && !titlesRefused_) {
-            try {
-                titles_ = std::make_unique<session::WindowTitles>(stage_);
-            } catch (const std::runtime_error& refused) {
-                titlesRefused_ = true;
-                lucent::warn("stage", "windows have no titles: {}", refused.what());
-            }
-        }
-        return titles_ ? titles_->of(window) : std::string{};
+        return connected() ? windows_->titleOf(window) : std::string{};
     }
 
     void service() override {
@@ -166,9 +157,6 @@ class GamescopeStageFront final : public StageFront {
     session::WindowPicks picks_;
     std::unique_ptr<session::GamescopeWindows> windows_;
     std::unique_ptr<session::RootProperties> root_;
-    /// Opened the first time a title is read.
-    std::unique_ptr<session::WindowTitles> titles_;
-    bool titlesRefused_{false};
     std::optional<std::uint64_t> front_;
 };
 

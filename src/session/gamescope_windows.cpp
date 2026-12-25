@@ -1,5 +1,7 @@
 #include "gamescope_windows.hpp"
 
+#include <algorithm>
+#include <map>
 #include <span>
 
 #include <wayland-client.h>
@@ -23,6 +25,7 @@ struct GamescopeWindows::Connection {
 
     WaylandLink stage;
     std::vector<FocusableWindow> focusable;
+    std::map<std::uint64_t, std::string> titles;
     std::uint64_t focused{0};
     std::pair<std::uint32_t, std::uint32_t> size;
     bool cursorEmpty{false};
@@ -34,6 +37,11 @@ struct GamescopeWindows::Connection {
         const std::span<const std::uint32_t> values{static_cast<const std::uint32_t*>(list->data),
                                                     list->size / sizeof(std::uint32_t)};
         self->focusable = parseFocusable(values);
+        // A window that joins the list has its title sent first.
+        std::erase_if(self->titles, [self](const auto& titled) {
+            return std::ranges::find(self->focusable, titled.first, &FocusableWindow::window) ==
+                   self->focusable.end();
+        });
         self->changed = true;
     }
 
@@ -52,10 +60,16 @@ struct GamescopeWindows::Connection {
         static_cast<Connection*>(data)->cursorEmpty = empty != 0;
     }
 
+    static void onTitle(void* data, gamescope_windows* /*windows*/, std::uint32_t window,
+                        const char* title) {
+        static_cast<Connection*>(data)->titles.insert_or_assign(window, title);
+    }
+
     static constexpr gamescope_windows_listener listener{.focusable = onFocusable,
                                                          .focused = onFocused,
                                                          .focused_size = onFocusedSize,
-                                                         .cursor_empty = onCursorEmpty};
+                                                         .cursor_empty = onCursorEmpty,
+                                                         .title = onTitle};
 };
 
 GamescopeWindows::GamescopeWindows(const display::GameDisplaySource& display)
@@ -74,6 +88,13 @@ std::uint64_t GamescopeWindows::focused() {
     Connection& connection = connection_.get();
     connection.stage.dispatch();
     return connection.focused;
+}
+
+std::string GamescopeWindows::titleOf(std::uint64_t window) {
+    Connection& connection = connection_.get();
+    connection.stage.dispatch();
+    const auto title = connection.titles.find(window);
+    return title == connection.titles.end() ? std::string{} : title->second;
 }
 
 bool GamescopeWindows::anyOwnedBy(const std::vector<launch::ProcessId>& pids) {

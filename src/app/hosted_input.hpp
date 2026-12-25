@@ -2,8 +2,8 @@
 // controls: the window's keys held and its pointer over the stage's picture, which fills the
 // window, through `stream::ScreenInput`, as motion while the game hides its cursor (one that locks
 // the mouse); everything let go while a menu is up. The pads are the
-// game's own virtual pads (`PadOwner`) and the shortcuts come through `GameKeys`, as in the shared
-// Gamescope (docs/plans/opensu-hosts-game-view.md).
+// game's own virtual pads (`PadOwner`) and the shortcuts are the window's keys, read by the
+// `GameOverlay` (docs/plans/opensu-hosts-game-view.md).
 #pragma once
 
 #include <cstdint>

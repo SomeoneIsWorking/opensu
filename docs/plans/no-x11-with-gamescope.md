@@ -19,7 +19,7 @@ connections to the stage's display:
   game shows a window, what has focus).
 - `session::RootProperties` (night mode, frame generation, scaling, `GAMESCOPE_HIDE_STEAM_CLIENT`):
   writes on the root (now through the fork's Wayland protocol).
-- `session::GameKeys`: shortcuts over a game from XInput2 raw keys on the desktop's own display.
+- `session::GameKeys` (gone): shortcuts over a game from XInput2 raw keys on the desktop's own display.
 
 The pointer and keys go through libei (`session::EiInput`), not X.
 
@@ -44,9 +44,9 @@ and the settings as requests. openSU talks it on the stage's `gamescope-0` socke
 4. Remote play's window size and cursor come from the protocol.
    Done: gamescope_windows v2 (53baf8bf) sends the focused window's size and whether the cursor
    has no visible pixel; `stream::GameWindow` reads them through `session::GamescopeWindows`.
-5. Shortcuts over a game come from the pads and keyboards openSU already reads, or the
-   fork's `gamescope-action-binding` inside the stage; XInput2 goes.
-   The titles in Guide › Windows (`session::WindowTitles`) come over X until the fork sends them
-   ([window-switching](window-switching.md)).
+5. Shortcuts over a game come from the pads and keyboards openSU already reads; XInput2 goes.
+   Done: openSU's window keeps the keyboard over a stage game and forwards its keys, so `HostedGameOverlay` reads the
+   shortcuts among them; `session::GameKeys` is gone.
+   The titles in Guide › Windows come with the window list ([window-switching](window-switching.md)).
 6. `session::XDisplay` is deleted with the last X owner; games keep
-   Xwayland, openSU has no X connection.
+   Xwayland, openSU has no X connection of its own. Done.

@@ -1,9 +1,8 @@
 // game_overlay — openSU's window composited over a running game, where the platform has such
 // an overlay, and the shortcuts pressed while the game has the keyboard. One backend per OS, picked
-// in CMakeLists.txt: Gamescope's overlay and XInput2 game keys on Linux, or with the games on the
-// shell's stage only the game keys, the window staying in front (`game_overlay_gamescope.cpp`); on
-// Windows and macOS the window itself, lowered behind the game and raised over it, see-through
-// where the window is translucent
+// in CMakeLists.txt: on Linux the games are on the shell's stage, the window stays in front and
+// their shortcuts are its own keys (`game_overlay_gamescope.cpp`); on Windows and macOS the window
+// itself, lowered behind the game and raised over it, see-through where the window is translucent
 // (`game_overlay_raised_window.cpp`); on Android the shell's translucent Activity brought over the
 // runner's, or a hosted game under the shell's own surface (`game_overlay_activity_task.cpp`). On
 // macOS a Wine game's windows are hosted under the shell's own interface instead, their pictures

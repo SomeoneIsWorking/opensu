@@ -41,6 +41,7 @@ namespace {
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
 using opensu::test::expect;
+using opensu::test::fakeTitle;
 using opensu::test::fakeWindow;
 
 constexpr const char* otherRole = "--other-gamescope";
@@ -238,6 +239,8 @@ int followsTheStage(const std::string& self) {
                                     opensu::launch::Containment::keeper,
                                     stage.source()};
     expect(windows.focused() == fakeWindow(0), "the stage's window is listed");
+    expect(windows.titleOf(fakeWindow(0)) == fakeTitle(0) && windows.titleOf(1).empty(),
+           "it has its title, and one not listed has none");
     expect(keyReaches(input, 0), "a key reaches the stage");
     expect(launch(handoff).display == ":90 gamescope-0 gamescope-0-ei\n",
            "a game is launched on the stage");
@@ -286,6 +289,8 @@ int followsTheStage(const std::string& self) {
                return windows.focused() == fakeWindow(1);
            }),
            "the window list is the returned stage's");
+    expect(windows.titleOf(fakeWindow(1)) == fakeTitle(1) && windows.titleOf(fakeWindow(0)).empty(),
+           "so are the titles");
     expect(keyReaches(input, 1), "a key reaches the returned stage");
     expect(launch(handoff).display == ":91 gamescope-1 gamescope-1-ei\n",
            "a game is launched on the returned stage");
