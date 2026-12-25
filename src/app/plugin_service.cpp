@@ -15,7 +15,15 @@ plugin::PluginHost::Locations locationsFor(const config::Config& environment) {
                        .xdgData = environment.xdgDataHome,
                        .xdgConfig = environment.xdgConfigHome,
                        .xdgCache = environment.xdgCacheHome},
-            .limits = {}};
+            .limits = {},
+            .programData = environment.dataDir / "plugin-data",
+            .programLogs = environment.stateDir / "plugins"};
+}
+
+bool hasPrograms(const std::vector<plugin::PluginInfo>& plugins) {
+    return std::ranges::any_of(plugins, [](const plugin::PluginInfo& info) {
+        return info.manifest.program.has_value();
+    });
 }
 
 } // namespace
@@ -24,7 +32,7 @@ PluginService::PluginService(const config::Config& environment, Preferences& pre
                              bool active, Hooks hooks)
     : locations_{locationsFor(environment)}, preferences_{preferences}, hooks_{std::move(hooks)} {
     if (active) {
-        host_ = std::make_unique<plugin::PluginHost>(locations_);
+        host_ = std::make_unique<plugin::PluginHost>(locations_, programs_);
         startChosen();
         publish();
     }
@@ -38,8 +46,9 @@ void PluginService::setActive(bool active) {
     if (active == (host_ != nullptr)) {
         return;
     }
+    const bool hadPrograms = hasPrograms(plugins_.get());
     if (active) {
-        host_ = std::make_unique<plugin::PluginHost>(locations_);
+        host_ = std::make_unique<plugin::PluginHost>(locations_, programs_);
         startChosen();
     } else {
         for (const plugin::PluginInfo& info : host_->plugins()) {
@@ -48,8 +57,11 @@ void PluginService::setActive(bool active) {
         host_.reset();
         turnedOff_ = true;
     }
-    lucent::info("plugins", "Lua plugins {}", active ? "on" : "off");
+    lucent::info("plugins", "plugins {}", active ? "on" : "off");
     publish();
+    if (hadPrograms || hasPrograms(plugins_.get())) {
+        hooks_.programsChanged();
+    }
 }
 
 void PluginService::startChosen() {
@@ -106,6 +118,34 @@ void PluginService::setEnabled(const std::string& id, bool on) {
         host_->stop(id);
         reports_.erase(id);
         turnedOff_ = true;
+    }
+    const bool program = info->manifest.program.has_value();
+    publish();
+    if (program) {
+        hooks_.programsChanged();
+    }
+}
+
+void PluginService::listed(const library::CatalogSnapshot& snapshot) {
+    if (!host_) {
+        return;
+    }
+    for (const plugin::PluginInfo& info : plugins_.get()) {
+        const std::optional<library::Source> source = programs_.sourceOf(info.manifest.id);
+        const auto status = std::ranges::find_if(snapshot.sources, [&source](const auto& each) {
+            return source == each.source;
+        });
+        if (!source || status == snapshot.sources.end() ||
+            status->availability == library::Availability::Loading) {
+            continue;
+        }
+        const auto games = std::ranges::count(snapshot.games, *source, &library::Game::source);
+        // The shell tells of one whose earlier games stand.
+        if (status->availability != library::Availability::Ready &&
+            status->detail != info.problem) {
+            hooks_.say(status->detail, true);
+        }
+        host_->listed(info.manifest.id, static_cast<std::size_t>(games), status->detail);
     }
     publish();
 }

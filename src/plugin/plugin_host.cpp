@@ -14,6 +14,8 @@ namespace fs = std::filesystem;
 
 /// The largest `plugin.json` read.
 constexpr std::size_t manifestLimit = std::size_t{64} << 10U;
+/// The plugin's own folder in a program's arguments.
+constexpr std::string_view dataToken = "{data}";
 
 std::optional<std::string> readSmallFile(const fs::path& file) {
     std::ifstream in{file, std::ios::binary};
@@ -31,12 +33,37 @@ std::optional<std::string> readSmallFile(const fs::path& file) {
 
 } // namespace
 
-PluginHost::PluginHost(Locations locations) : locations_{std::move(locations)} {
+PluginHost::PluginHost(Locations locations, program::Programs& programs)
+    : locations_{std::move(locations)}, programs_{programs} {
     discover(locations_.bundled, true);
     discover(locations_.user, false);
 }
 
-PluginHost::~PluginHost() = default;
+PluginHost::~PluginHost() {
+    for (const PluginInfo& info : plugins_) {
+        if (info.manifest.program) {
+            programs_.turnOff(info.manifest.id);
+        }
+    }
+}
+
+std::string PluginHost::refusalOf(const ProgramPart& program, const fs::path& dir) {
+    if (program.contract != program::contractVersion) {
+        return "it speaks version " + std::to_string(program.contract) +
+               " of the plugin contract; this " OPENSU_DISPLAY_NAME " speaks version " +
+               std::to_string(program::contractVersion);
+    }
+    if (!OPENSU_RUNS_PROGRAM_PLUGINS) {
+        return OPENSU_DISPLAY_NAME " can't run program plugins on this system yet";
+    }
+    if (program.command.empty()) {
+        return "it has no program for this system";
+    }
+    std::error_code error;
+    return fs::is_regular_file(dir / program.command.front(), error)
+               ? std::string{}
+               : "its program " + program.command.front() + " is missing";
+}
 
 void PluginHost::discover(const fs::path& root, bool bundled) {
     std::error_code ec;
@@ -58,11 +85,14 @@ void PluginHost::discover(const fs::path& root, bool bundled) {
             text ? parseManifest(*text) : ManifestRead{std::nullopt, "plugin.json cannot be read"};
         if (read.manifest) {
             info.manifest = std::move(*read.manifest);
-            if (info.manifest.api != apiVersion) {
+            if (info.manifest.program) {
+                read.error = refusalOf(*info.manifest.program, dir);
+            } else if (info.manifest.api != apiVersion) {
                 read.error = "written for API " + std::to_string(info.manifest.api) +
                              "; this " OPENSU_DISPLAY_NAME " runs API " +
                              std::to_string(apiVersion);
-            } else if (find(info.manifest.id) != nullptr) {
+            }
+            if (read.error.empty() && find(info.manifest.id) != nullptr) {
                 read.error = bundled ? "another bundled plugin has this id"
                                      : "a bundled plugin has this id, and cannot be replaced";
             }
@@ -92,6 +122,10 @@ void PluginHost::start(const std::string& id) {
     if (info == nullptr || info->state != PluginInfo::State::Off) {
         return;
     }
+    if (info->manifest.program) {
+        startProgram(*info, *info->manifest.program);
+        return;
+    }
     info->state = PluginInfo::State::Loading;
     info->problem.clear();
     info->faults = 0;
@@ -106,8 +140,58 @@ void PluginHost::start(const std::string& id) {
     workers_[id] = std::move(worker);
 }
 
+void PluginHost::startProgram(PluginInfo& info, const ProgramPart& part) {
+    const std::string& id = info.manifest.id;
+    for (const std::vector<std::string>& group : part.needs) {
+        if (std::ranges::any_of(group, [this](const std::string& needed) {
+                return find(needed) != nullptr;
+            })) {
+            continue;
+        }
+        std::string names;
+        for (const std::string& needed : group) {
+            names += (names.empty() ? "" : " or ") + needed;
+        }
+        info.state = PluginInfo::State::Stopped;
+        info.problem = "it needs the plugin " + names;
+        return;
+    }
+    const fs::path data = locations_.programData / id;
+    std::error_code error;
+    fs::create_directories(data, error);
+    if (error) {
+        info.state = PluginInfo::State::Stopped;
+        info.problem = "its folder cannot be made: " + error.message();
+        return;
+    }
+    std::vector<std::string> args{part.command.begin() + 1, part.command.end()};
+    for (std::string& arg : args) {
+        if (const std::size_t at = arg.find(dataToken); at != std::string::npos) {
+            arg.replace(at, dataToken.size(), data.string());
+        }
+    }
+    lucent::info("plugins", "turning on the program {} {}", id, info.manifest.version);
+    programs_.turnOn({.id = id,
+                      .name = info.manifest.name,
+                      .setup = {.id = id,
+                                .program = (info.dir / part.command.front()).string(),
+                                .args = std::move(args),
+                                .capabilities = part.capabilities,
+                                .log = locations_.programLogs / (id + ".log")}});
+    info.state = PluginInfo::State::Running;
+    info.problem.clear();
+}
+
+void PluginHost::listed(const std::string& id, std::size_t games, std::string problem) {
+    if (PluginInfo* info = find(id); info != nullptr && info->state == PluginInfo::State::Running) {
+        info->listed = games;
+        info->problem = std::move(problem);
+    }
+}
+
 void PluginHost::stop(const std::string& id) {
     workers_.erase(id);
+    programs_.turnOff(id);
     if (PluginInfo* info = find(id); info != nullptr) {
         info->state = PluginInfo::State::Off;
         info->problem.clear();

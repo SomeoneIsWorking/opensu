@@ -8,13 +8,13 @@ downloads its games.
 ## Integrations
 
 Only the ROM library and the built-in libretro runner are on by default. Steam, Epic, GOG,
-standalone emulators, Lua plugins and LAN ([lan.md](lan.md)) are each added from Library's Add
+standalone emulators, plugins and LAN ([lan.md](lan.md)) are each added from Library's Add
 tile, which runs that integration's wizard (Steam: fumarole or the client, the client's mode, then
 the sign-in); one not added starts nothing, reads nothing and shows nothing (no client, no
 `legendary`, no tiles, no Settings pages). A fresh start goes straight to Home with all of them
 off. An added one's tile menu (Start) configures it, removes it or puts it on Home; integrations
 with no tile (standalone emulators, plugins, LAN) have Remove at the top of their Settings page.
-On Android standalone emulators, Lua plugins and LAN are offered, and Steam through
+On Android standalone emulators, plugins and LAN are offered, and Steam through
 [fumarole](#windows-games-on-android) on a 64-bit ARM device with Android 12 or newer.
 
 ## Steam modes

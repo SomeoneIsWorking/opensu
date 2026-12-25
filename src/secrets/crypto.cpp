@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 
@@ -16,6 +17,8 @@ namespace opensu::secrets::crypto {
 namespace {
 
 constexpr std::size_t sha256Bytes = 32;
+/// How much of a file is read at once while it is hashed.
+constexpr std::size_t filePiece = std::size_t{1} << 20U;
 constexpr std::uint64_t scryptCost = std::uint64_t{1} << 15U;
 constexpr std::uint64_t scryptBlock = 8;
 constexpr std::uint64_t scryptParallel = 1;
@@ -114,6 +117,24 @@ Bytes Sha256::finish() {
         throw std::runtime_error{"libcrypto cannot hash with SHA-256"};
     }
     return out;
+}
+
+std::optional<FileDigest> fileSha256(const std::filesystem::path& file,
+                                     const std::stop_token& stop) {
+    std::ifstream in{file, std::ios::binary};
+    std::vector<char> piece(filePiece);
+    Sha256 hash;
+    std::uint64_t bytes = 0;
+    while (in && !stop.stop_requested()) {
+        in.read(piece.data(), static_cast<std::streamsize>(piece.size()));
+        const auto got = static_cast<std::size_t>(in.gcount());
+        hash.add(std::string_view{piece.data(), got});
+        bytes += got;
+    }
+    if (!in.eof()) {
+        return std::nullopt;
+    }
+    return FileDigest{.sha256 = hexText(hash.finish()), .bytes = bytes};
 }
 
 Bytes hmacSha256(std::span<const std::uint8_t> key, std::string_view message) {

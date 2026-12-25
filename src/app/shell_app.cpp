@@ -579,7 +579,20 @@ library::Catalog ShellApp::catalogOf(const library::CatalogStores& stores) {
     if (stores.lan && stream::playingMissing().empty()) {
         catalog.add(lan::remoteProvider(remoteGames_));
     }
+    for (std::unique_ptr<library::Provider>& provider : plugins_.programs().providers()) {
+        catalog.add(std::move(provider));
+    }
     return catalog;
+}
+
+std::vector<std::filesystem::path> ShellApp::romFiles() const {
+    std::vector<std::filesystem::path> files;
+    for (const library::Game& game : library_.games()) {
+        if (game.source == library::Source::Rom && !game.file.empty()) {
+            files.push_back(game.file);
+        }
+    }
+    return files;
 }
 
 void ShellApp::applyVersions() {
@@ -658,6 +671,7 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
             shell_.setToast(source.detail, true);
         }
     }
+    plugins_.listed(snapshot);
     library_.list(std::move(snapshot));
     prefixUpdates_.look();
     plugins_.request(library_.games());
@@ -3356,6 +3370,7 @@ void ShellApp::serviceRequests() {
         relay_.close();
     }
     panels_.service();
+    installQuestions_.service();
     if (const std::optional<std::string> reload = bridge_.takeReload()) {
         if (!reload->empty()) {
             shell_.setToast(*reload);

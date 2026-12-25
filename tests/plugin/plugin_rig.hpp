@@ -76,7 +76,8 @@ class PluginRig {
             plugin::PluginHost::Locations{.bundled = bundled,
                                           .user = root_ / "user",
                                           .tokens = tokens(),
-                                          .limits = testLimits()});
+                                          .limits = testLimits()},
+            programs_);
         for (const plugin::PluginInfo& info : host_->plugins()) {
             host_->start(info.manifest.id);
         }
@@ -113,6 +114,7 @@ class PluginRig {
 
   private:
     std::filesystem::path root_;
+    plugin::program::Programs programs_;
     std::unique_ptr<plugin::PluginHost> host_;
 };
 

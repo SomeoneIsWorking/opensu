@@ -153,6 +153,11 @@ class GameLaunch {
     /// Has the player pick one of `game`'s ways to start (`Game::routes`) and makes it start so;
     /// false when they cancelled or closed it instead.
     bool pickRoute(Slot& slot, library::Game& game);
+    /// Has `game`'s plugin say what starts it (`LaunchSpec::ask`) and makes it start so, its
+    /// variables before those in `environment`; false with `failure`, or when the player closed it
+    /// instead.
+    bool askCommand(Slot& slot, library::Game& game, std::vector<std::string>& environment,
+                    std::string& failure);
     /// Runs `slot`'s launch to its end; on its thread.
     void run(Slot& slot, const std::vector<std::string>& environment, const Convert& convert,
              const std::optional<library::LaunchSetup>& setup);

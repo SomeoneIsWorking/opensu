@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -75,6 +76,15 @@ struct LaunchSteps {
     bool operator==(const LaunchSteps&) const = default;
 };
 
+/// What a game's program plugin says starts it.
+struct AskedCommand {
+    std::string program;
+    std::vector<std::string> args;
+    std::filesystem::path workingDirectory;
+    std::vector<std::string> environment;
+    std::string processHint;
+};
+
 struct LaunchSpec {
     std::string program;
     std::vector<std::string> args;
@@ -91,9 +101,12 @@ struct LaunchSpec {
     std::map<int, std::string> refusals{};
     std::optional<LaunchConsent> consent{};
     std::optional<LaunchSteps> steps{};
+    /// Asks for the command once the game starts, on the launch's thread, until `stopped`; throws a
+    /// std::runtime_error with why there is none. Empty for a command known already.
+    std::function<AskedCommand(const std::function<bool()>& stopped)> ask{};
 
     [[nodiscard]] bool empty() const noexcept {
-        return program.empty();
+        return program.empty() && !ask;
     }
 };
 
@@ -190,6 +203,9 @@ struct Game {
     /// The source's own name when the player renamed the game, which emulators and copies know it
     /// by; empty when not renamed (`sourceTitleOf`).
     std::string sourceTitle;
+    /// The title of the game this is another version of, as its source says; empty when it says
+    /// none.
+    std::string versionOf;
     /// A ROM's game file, the one its emulator starts, or the file of a game the player added;
     /// empty for a game of a store.
     std::filesystem::path file;

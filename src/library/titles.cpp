@@ -27,6 +27,9 @@ bool isStore(Source source) noexcept {
 /// What holds at most one version of a game: its store, or a store on the openSU it is on;
 /// empty for a source that may hold several.
 std::string holderOf(const Game& game) {
+    if (!game.versionOf.empty()) {
+        return {};
+    }
     if (isStore(game.source)) {
         return key(game.source);
     }
@@ -129,6 +132,11 @@ class Grouping {
     std::vector<std::vector<std::size_t>> groups_;
 };
 
+/// The title that says which game it is: a version's own name is not it.
+const std::string& gameTitle(const Game& game) noexcept {
+    return game.versionOf.empty() ? game.title : game.versionOf;
+}
+
 } // namespace
 
 std::string titleKey(std::string_view title) {
@@ -180,7 +188,7 @@ std::string baseKey(std::string_view title) {
 
 std::string choiceKey(const Game& game) {
     if (game.source != Source::Rom) {
-        if (const std::string title = titleKey(game.title); !title.empty()) {
+        if (const std::string title = titleKey(gameTitle(game)); !title.empty()) {
             return "title:" + title;
         }
     }
@@ -234,7 +242,7 @@ std::vector<Title> gameTitles(const std::vector<Game>& games) {
         if (!reachable(game)) {
             continue;
         }
-        keys[at] = titleKey(game.title);
+        keys[at] = titleKey(gameTitle(game));
         std::vector<std::size_t>& candidates = byKey[keys[at]];
         const std::string holder = holderOf(game);
         const std::optional<std::uint32_t> app = steamAppOf(game);
@@ -257,7 +265,7 @@ std::vector<Title> gameTitles(const std::vector<Game>& games) {
     std::unordered_map<std::string, std::set<std::string>> subtitled;
     for (std::size_t at = 0; at < games.size(); ++at) {
         if (!keys[at].empty()) {
-            const std::string base = baseKey(games[at].title);
+            const std::string base = baseKey(gameTitle(games[at]));
             if (!base.empty() && base != keys[at]) {
                 subtitled[base].insert(keys[at]);
             }

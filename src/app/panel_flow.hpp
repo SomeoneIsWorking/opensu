@@ -43,6 +43,8 @@ class PanelFlow {
         NearbyCopy::Finder nearby;
         /// The Wine a Windows game's install and start need.
         Installs::Wine wine;
+        /// The program plugins, whose games they install themselves.
+        Installs::Plugins plugins;
         /// Shows the Wine `game` waits for on its way.
         std::function<void(const library::Game& game)> awaitWine;
         /// Tells the player something; `error` marks a refusal.

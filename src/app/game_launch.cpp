@@ -6,6 +6,7 @@
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 
 #include "game_end.hpp"
@@ -233,6 +234,34 @@ bool GameLaunch::pickRoute(Slot& slot, library::Game& game) {
     return true;
 }
 
+bool GameLaunch::askCommand(Slot& slot, library::Game& game, std::vector<std::string>& environment,
+                            std::string& failure) {
+    if (!game.launch.ask) {
+        return true;
+    }
+    library::AskedCommand command;
+    try {
+        command = game.launch.ask([&slot] {
+            return slot.run.closing();
+        });
+    } catch (const std::runtime_error& error) {
+        if (!slot.run.closing()) {
+            failure = error.what();
+        }
+        return false;
+    }
+    // What the player adds follows what the plugin says.
+    game.launch.program = std::move(command.program);
+    game.launch.args.insert(game.launch.args.begin(), command.args.begin(), command.args.end());
+    game.launch.workingDirectory = std::move(command.workingDirectory);
+    environment.insert(environment.begin(), command.environment.begin(), command.environment.end());
+    game.processHint = std::move(command.processHint);
+    game.launch.ask = {};
+    const std::lock_guard lock{mutex_};
+    slot.game = game;
+    return true;
+}
+
 void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                      const Convert& convert, const std::optional<library::LaunchSetup>& setup) {
     library::Game copy = slot.game;
@@ -273,7 +302,8 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                                return embed_.sawWindow();
                                            }};
     bool picked = pickRoute(slot, copy);
-    bool ready = picked;
+    std::vector<std::string> given = environment;
+    bool ready = picked && askCommand(slot, copy, given, failure);
     if (ready && copy.launch.conversion) {
         const library::RomConversion conversion = *copy.launch.conversion;
         copy.launch.conversion.reset();
@@ -289,7 +319,7 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
         if (setup) {
             library::writeLaunchSettings(*setup);
         }
-        handoff_.start(slot.run, copy, hooks, environment, failure);
+        handoff_.start(slot.run, copy, hooks, given, failure);
         mailbox_.withdrawQuestion(copy.id);
         if (const std::optional<library::LaunchConsent>& consent = copy.launch.consent;
             consent && exitStatus == consent->status) {
@@ -301,7 +331,7 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                          .has_value();
             if (picked) {
                 std::ranges::copy(consent->args, std::back_inserter(copy.launch.args));
-                handoff_.start(slot.run, copy, hooks, environment, failure);
+                handoff_.start(slot.run, copy, hooks, given, failure);
             }
         }
     }

@@ -663,6 +663,8 @@ void SettingsController::configure(const library::Folder& folder) {
     const library::Source source = std::get<library::Launcher>(folder).source;
     if (source == library::Source::Remote) {
         show(std::string{LanSettings::categoryId}, {});
+    } else if (source.info().plugin) {
+        show(std::string{PluginSettings::categoryId}, {});
     } else if (source == library::Source::Steam) {
         openAlone(std::string{SteamLibrarySettings::categoryId});
     } else if (source == library::Source::Epic || source == library::Source::Gog) {

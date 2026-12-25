@@ -39,7 +39,7 @@ std::string removalOf(std::string_view entry) {
             " stops using standalone emulators, and ROMs only they play no longer start.";
     }
     if (entry == "plugins") {
-        return "Lua plugins stop running, and what they add goes.";
+        return "Plugins stop running, and what they add goes.";
     }
     if (entry == "lan") {
         return OPENSU_DISPLAY_NAME " stops finding other " OPENSU_DISPLAY_NAME "s"

@@ -45,7 +45,8 @@ PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
                hooks.playing,
                hooks.copying,
                hooks.nearby,
-               hooks.wine},
+               hooks.wine,
+               hooks.plugins},
       hooks_{std::move(hooks)} {
 }
 

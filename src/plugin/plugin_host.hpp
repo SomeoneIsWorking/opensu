@@ -1,7 +1,8 @@
 // plugin_host — every plugin openSU knows: the bundled ones (`<assets>/plugins/<id>/`) and
-// the player's (`<data dir>/plugins/<id>/`), read from their manifests without running them; a
-// worker for each one started; refreshes posted to them; and what they report taken on the loop as
-// plain C++. Which plugins run is the caller's choice; the frame loop never runs Lua.
+// the player's (`<data dir>/plugins/<id>/`), read from their manifests without running them. A Lua
+// plugin that is started gets a worker, refreshes posted to it, and what it reports taken on the
+// loop as plain C++; a program is turned on in `program::Programs`, whose clients run it. Which
+// plugins run is the caller's choice; the frame loop never runs Lua.
 #pragma once
 
 #include <chrono>
@@ -21,6 +22,7 @@
 #include "net/web_client.hpp"
 #include "permissions.hpp"
 #include "plugin_worker.hpp"
+#include "program/programs.hpp"
 
 namespace opensu::plugin {
 
@@ -65,6 +67,9 @@ class PluginHost {
         std::filesystem::path user;
         PathTokens tokens;
         Limits limits;
+        /// Holds a folder for each program plugin's own files (`{data}`), and each one's stderr.
+        std::filesystem::path programData{};
+        std::filesystem::path programLogs{};
     };
 
     /// What the workers said since the last `take`.
@@ -75,8 +80,8 @@ class PluginHost {
         std::vector<std::pair<std::string, std::string>> stopped;
     };
 
-    /// Reads every manifest; starts nothing.
-    explicit PluginHost(Locations locations);
+    /// Reads every manifest; starts nothing. The program plugins started are on in `programs`.
+    PluginHost(Locations locations, program::Programs& programs);
     ~PluginHost();
     PluginHost(const PluginHost&) = delete;
     PluginHost& operator=(const PluginHost&) = delete;
@@ -92,6 +97,8 @@ class PluginHost {
     /// Stops the plugin with `id`, waiting for a callback in progress to reach its next check. It
     /// is off afterwards, so `start` runs it afresh even after the fault limit stopped it.
     void stop(const std::string& id);
+    /// How the last listing of the program plugin `id` went: how many games, or why there are none.
+    void listed(const std::string& id, std::size_t games, std::string problem);
 
     /// Asks every running plugin to refresh over `games`.
     void refresh(const std::vector<library::Game>& games);
@@ -105,8 +112,13 @@ class PluginHost {
   private:
     void discover(const std::filesystem::path& root, bool bundled);
     PluginInfo* find(const std::string& id);
+    /// Why the program plugin `manifest` is of, in `dir`, cannot run here; empty when it can.
+    [[nodiscard]] static std::string refusalOf(const ProgramPart& program,
+                                               const std::filesystem::path& dir);
+    void startProgram(PluginInfo& info, const ProgramPart& part);
 
     Locations locations_;
+    program::Programs& programs_;
     std::vector<PluginInfo> plugins_;
     std::vector<library::Game> games_;
     bool haveGames_{false};

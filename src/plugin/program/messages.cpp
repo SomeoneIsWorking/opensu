@@ -1,0 +1,214 @@
+#include "messages.hpp"
+
+#include <algorithm>
+#include <set>
+#include <string_view>
+
+#include <nlohmann/json.hpp>
+
+namespace opensu::plugin::program {
+namespace {
+
+using nlohmann::json;
+
+constexpr std::size_t longestId = 128;
+
+[[noreturn]] void broken(const std::string& what) {
+    throw Broken{"it sent " + what};
+}
+
+const json& objectOf(const json* value, const char* what) {
+    if (!value->is_object()) {
+        broken(std::string{what} + " that is not an object");
+    }
+    return *value;
+}
+
+/// The field `name`, or null when `value` lacks it.
+const json* field(const json& value, const char* name) {
+    const auto found = value.find(name);
+    return found == value.end() ? nullptr : &*found;
+}
+
+std::string optionalText(const json& value, const char* name) {
+    const json* found = field(value, name);
+    if (found == nullptr) {
+        return {};
+    }
+    if (!found->is_string()) {
+        broken(std::string{"a \""} + name + "\" that is not text");
+    }
+    return found->get<std::string>();
+}
+
+std::string text(const json& value, const char* name) {
+    std::string found = optionalText(value, name);
+    if (found.empty()) {
+        broken(std::string{"no \""} + name + '"');
+    }
+    return found;
+}
+
+std::uint64_t count(const json& value, const char* name) {
+    const json* found = field(value, name);
+    if (found == nullptr) {
+        return 0;
+    }
+    if (!found->is_number_unsigned()) {
+        broken(std::string{"a \""} + name + "\" that is not a whole number");
+    }
+    return found->get<std::uint64_t>();
+}
+
+std::vector<std::string> texts(const json& value, const char* name) {
+    std::vector<std::string> list;
+    const json* found = field(value, name);
+    if (found == nullptr) {
+        return list;
+    }
+    if (!found->is_array()) {
+        broken(std::string{"a \""} + name + "\" that is not a list");
+    }
+    for (const json& each : *found) {
+        if (!each.is_string()) {
+            broken(std::string{"a \""} + name + "\" that holds something other than text");
+        }
+        list.push_back(each.get<std::string>());
+    }
+    return list;
+}
+
+/// Whether `id` can name a file: covers and settings are kept under it.
+bool nameable(std::string_view id) {
+    return id.size() <= longestId && !id.starts_with('.') && std::ranges::all_of(id, [](char c) {
+               return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                      c == '.' || c == '_' || c == '-';
+           });
+}
+
+ListedGame readGame(const json& value) {
+    const json& game = objectOf(&value, "a game");
+    ListedGame out;
+    out.id = text(game, "id");
+    if (!nameable(out.id)) {
+        broken("a game id that is not letters, digits, dots, dashes and underscores");
+    }
+    out.title = text(game, "title");
+    const json* installed = field(game, "installed");
+    if (installed == nullptr || !installed->is_boolean()) {
+        broken(out.title + " without saying whether it is installed");
+    }
+    out.installed = installed->get<bool>();
+    out.version = optionalText(game, "version");
+    out.update = optionalText(game, "update");
+    out.cover = optionalText(game, "cover");
+    if (!out.cover.empty() && !out.cover.starts_with("https://")) {
+        broken("a cover for " + out.title + " that is no https address");
+    }
+    if (const json* of = field(game, "version_of")) {
+        out.versionOf = text(objectOf(of, "a \"version_of\""), "title");
+    }
+    return out;
+}
+
+} // namespace
+
+Hello readHello(const json& result) {
+    Hello hello;
+    const json* contract = field(objectOf(&result, "a hello"), "contract");
+    if (contract == nullptr || !contract->is_number_integer()) {
+        broken("a hello without its contract's version");
+    }
+    hello.contract = contract->get<int>();
+    hello.id = text(result, "id");
+    hello.version = optionalText(result, "version");
+    hello.capabilities = texts(result, "capabilities");
+    return hello;
+}
+
+std::vector<ListedGame> readList(const json& result) {
+    const json* games = field(objectOf(&result, "a list"), "games");
+    if (games == nullptr || !games->is_array()) {
+        broken("a list without games");
+    }
+    std::vector<ListedGame> list;
+    std::set<std::string> ids;
+    for (const json& game : *games) {
+        list.push_back(readGame(game));
+        if (!ids.insert(list.back().id).second) {
+            broken("two games with the id " + list.back().id);
+        }
+    }
+    return list;
+}
+
+ListedGame readChanged(const json& result) {
+    const json* game = field(objectOf(&result, "a result"), "game");
+    if (game == nullptr) {
+        broken("a result without its game");
+    }
+    return readGame(*game);
+}
+
+StartCommand readStart(const json& result) {
+    StartCommand start;
+    start.program = text(objectOf(&result, "a start"), "program");
+    start.args = texts(result, "args");
+    start.folder = optionalText(result, "folder");
+    if (!std::filesystem::path{start.program}.is_absolute()) {
+        broken("a program without its full path");
+    }
+    if (const json* environment = field(result, "environment")) {
+        for (const auto& [name, value] : objectOf(environment, "an environment").items()) {
+            if (name.empty() || name.find('=') != std::string::npos || !value.is_string()) {
+                broken("an environment that is not names with text");
+            }
+            start.environment.push_back(name + "=" + value.get<std::string>());
+        }
+    }
+    return start;
+}
+
+Progress readProgress(const json& progress) {
+    return Progress{.text = optionalText(objectOf(&progress, "a progress"), "text"),
+                    .done = count(progress, "done"),
+                    .total = count(progress, "total")};
+}
+
+Question readQuestion(const json& value) {
+    Question question;
+    const std::string kind = text(objectOf(&value, "a question"), "kind");
+    question.text = text(value, "text");
+    if (kind == "file") {
+        question.kind = Question::Kind::File;
+        question.extensions = texts(value, "extensions");
+        question.sha256 = texts(value, "sha256");
+        return question;
+    }
+    if (kind != "choice") {
+        broken("a question of a kind openSU does not know");
+    }
+    const json* choices = field(value, "choices");
+    if (choices == nullptr || !choices->is_array() || choices->empty()) {
+        broken("a question without choices");
+    }
+    for (const json& choice : *choices) {
+        question.choices.push_back(
+            {.id = text(objectOf(&choice, "a choice"), "id"), .label = text(choice, "label")});
+    }
+    return question;
+}
+
+void throwError(const json& error) {
+    const std::string code = text(objectOf(&error, "an error"), "code");
+    std::string message = text(error, "message");
+    if (code == "cancelled") {
+        throw Cancelled{message};
+    }
+    if (code == "unknown_request") {
+        throw Broken{"it does not know a request it says it answers"};
+    }
+    throw Refused{message};
+}
+
+} // namespace opensu::plugin::program

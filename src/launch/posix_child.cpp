@@ -19,6 +19,7 @@
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -42,6 +43,11 @@ int exitCode(int status) {
 }
 
 constexpr auto readSlice = std::chrono::milliseconds{100};
+
+/// How much a conversation takes in at once, so a child that never stops writing holds nothing up.
+constexpr std::size_t heardAtOnce = std::size_t{1} << 20U;
+/// A line longer than this is no answer.
+constexpr std::size_t longestLine = std::size_t{32} << 20U;
 
 /// One of a child's outputs, cut into lines for its callback; `fd` is -1 once it ends.
 struct LineSplit {
@@ -331,7 +337,8 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
 }
 
 std::unique_ptr<Conversation> Conversation::start(const std::string& program,
-                                                  const std::vector<std::string>& args) {
+                                                  const std::vector<std::string>& args,
+                                                  const std::filesystem::path& errors) {
     std::array<int, 2> inEnds{};
     if (!openChildPipe(inEnds)) {
         lucent::warn("launch", "cannot make a pipe for {}: {}", program, std::strerror(errno));
@@ -353,7 +360,9 @@ std::unique_ptr<Conversation> Conversation::start(const std::string& program,
     posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_adddup2(&actions, inReader.get(), STDIN_FILENO);
     posix_spawn_file_actions_adddup2(&actions, outWriter.get(), STDOUT_FILENO);
-    posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    posix_spawn_file_actions_addopen(&actions, STDERR_FILENO,
+                                     errors.empty() ? "/dev/null" : errors.c_str(),
+                                     O_WRONLY | O_CREAT | O_APPEND, S_IRUSR | S_IWUSR);
     posix_spawnattr_t attributes;
     posix_spawnattr_init(&attributes);
     posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP);
@@ -415,10 +424,12 @@ bool Conversation::say(std::string_view line) {
 
 std::vector<std::string> Conversation::heard() {
     std::array<char, 4096> chunk{};
-    for (;;) {
+    std::size_t taken = 0;
+    while (taken < heardAtOnce) {
         const ssize_t got = read(output_, chunk.data(), chunk.size());
         if (got > 0) {
             pending_.append(chunk.data(), static_cast<std::size_t>(got));
+            taken += static_cast<std::size_t>(got);
             continue;
         }
         if (got < 0 && errno == EINTR) {
@@ -428,10 +439,17 @@ std::vector<std::string> Conversation::heard() {
         break;
     }
     std::vector<std::string> lines;
+    std::size_t start = 0;
     for (std::size_t end = pending_.find('\n'); end != std::string::npos;
-         end = pending_.find('\n')) {
-        lines.push_back(pending_.substr(0, end));
-        pending_.erase(0, end + 1);
+         end = pending_.find('\n', start)) {
+        lines.push_back(pending_.substr(start, end - start));
+        start = end + 1;
+    }
+    pending_.erase(0, start);
+    if (pending_.size() > longestLine) {
+        lucent::warn("launch", "process {} wrote a line with no end; leaving it", pid_);
+        pending_.clear();
+        ended_ = true;
     }
     if (ended_ && !pending_.empty()) {
         lines.push_back(std::exchange(pending_, std::string{}));

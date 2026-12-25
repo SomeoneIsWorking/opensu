@@ -34,6 +34,8 @@ class PluginSettings {
 
   private:
     void ask(const plugin::PluginInfo& info);
+    [[nodiscard]] std::string luaConsent(const plugin::PluginInfo& info) const;
+    void confirm(const plugin::PluginInfo& info, std::string body);
 
     PluginService& plugins_;
     gpu2d::ui::Navigator& navigator_;

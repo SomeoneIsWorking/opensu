@@ -1,7 +1,8 @@
 # Program plugins
 
-Status: design of 2026-12-25 for plan 211. Steps 1 and 2 of the order below are built, in `sdk/plugin/`,
-`tools/plugin_check/` and `src/library/source.hpp`; openSU loads no program plugin yet. The recomp plugin (550) is its first new user.
+Status: design of 2026-12-25 for plan 211. Steps 1 to 3 of the order below are built: openSU lists, installs,
+starts, updates and uninstalls the games of a program plugin the player adds. The recomp plugin (550) is
+its first new user.
 
 ## What a plugin is
 
@@ -21,9 +22,13 @@ Lua plugins (`lua-plugins.md`) stay for small sandboxed readers, in the same Set
 
 ## Contract, version 1
 
-One process per plugin, started when first needed and ended when idle. Requests on its stdin and answers
-on its stdout are one JSON object a line with an `id`; stderr is its log. A long request sends `progress`
-lines before its `result` or `error`, and `cancel` ends it. `hello` comes first: openSU names the contract
+openSU runs the plugin's program for each thing it asks: `hello`, the request, then its stdin closes and it
+ends. So a long install holds up neither a listing nor a start, and a plugin that hangs takes only that one
+request with it. It also means that several runs of a plugin can be at work at once, and that what one run
+installs has to be on disk for the next. Requests on its stdin and answers on its stdout are one JSON object
+a line with an `id`; stderr goes to its log, `plugins/<id>.log` in openSU's state folder. A long request sends `progress`
+lines before its `result` or `error`, and `cancel` ends it. A plugin that writes nothing for 60 s, or does not end
+a cancelled request in 10 s, is ended; the time the player takes over a question does not count. `hello` comes first: openSU names the contract
 versions it speaks, the plugin answers with one. Unknown fields are ignored, unknown requests answered
 with an error. `sdk/plugin/contract.schema.json` states what is settled; the table is the whole aim.
 
@@ -38,7 +43,9 @@ with an error. `sdk/plugin/contract.schema.json` states what is settled; the tab
 | `settings` | `settings`: typed rows, and `set` |
 
 A plugin may answer any request with a `question` (text and choices, or a file wanted with its kinds and
-hashes). openSU asks the player, or finds the file in the library, and sends the answer.
+hashes). openSU asks the player, or finds the file in the library, and sends the answer. Only a file with known
+hashes is looked for, among the ROM files as they lie on disk, not inside archives. Leaving a question stops the
+install.
 
 ## Manifest
 
@@ -46,19 +53,28 @@ hashes). openSU asks the player, or finds the file in the library, and sends the
 the player reads (sites it contacts, folders it uses). `needs` holds groups of plugin ids of which one is
 enough, so a sign-in can come from the browser plugin or from a launcher already signed in.
 
+`program` maps a system (`linux`, `macos`, `windows`, `android`, or one processor of it, `linux-x86_64`,
+`linux-arm64`) to a list: a program in the plugin's folder, then its arguments. `{data}` in an argument is the
+folder openSU makes for the plugin, `plugin-data/<id>` beside its other data. `sdk/plugin/example/plugin.json`
+is a whole one. A manifest with `contract` is a program plugin's; one with `api` is a Lua plugin's.
+
 ## Trust
 
 A program plugin runs with the player's rights: unlike Lua it is not sandboxed, and `access` is a
 statement, not a barrier. The consent page says so. Plugins openSU lists are pinned by SHA-256 and offered
-as downloads; one the player adds from a file or address starts off until they turn it on. A plugin never
+as downloads (not built yet); one the player adds, for now by putting its folder in `plugins/` in openSU's data
+folder, starts off until they turn it on, and again after an update that changes its `access`. A plugin never
 gets openSU's stored secrets or its control token, and keeps its own sign-in.
 
 ## In openSU
 
-- `Source` is an enum that code branches on by store. It becomes a descriptor (key, label, icon,
-  capabilities) first, in commits of its own; `Source::Plugin` beside the branches would be a second way.
-- `src/plugin/program/` owns the process, the lines, versions and time limits. One `library::Provider`
-  and one install job speak the contract for every plugin.
+- `library::Source` is a value that points to its descriptor (`SourceInfo`: key, label, icon, what openSU can do
+  with its games). A plugin's has the key `plugin-<id>` and is made by `plugin::program::Programs`.
+- `src/plugin/program/` owns the process, the lines, versions and time limits (`Client`, on
+  `launch::Conversation`) and the plugins' `library::Provider`. `app::PluginInstallJob` is the one install job and
+  `app::InstallQuestions` shows what it asks. `launch` is asked on the launch's own thread, so none of it runs on
+  the frame loop.
+- A game of a plugin is not offered for install to paired openSUs, since its questions are answered here.
 - Settings › Plugins lists Lua and program plugins together.
 
 ## Order
@@ -74,7 +90,13 @@ gets openSU's stored secrets or its control token, and keeps its own sign-in.
 
 ## Open
 
-- Android: a downloaded program cannot simply be started from app storage there. To be checked against how
-  openSU's Wine download starts before step 3 is called done on Android.
+- Android, read from the code on 2026-12-25 and not tried on a device: an app that targets Android 10 or later may
+  not execute a file in its data folder, and openSU targets later ones. openSU's own helpers (fumarole, the runner)
+  start because they are installed with the app, in its native library folder. The downloaded Wine is not: it starts
+  its programs through the system's own loader, `/system/bin/linker64 PROGRAM ARGS`, when the system refuses them. A
+  downloaded plugin built for Android could start the same way, as a dynamically linked program, in the build openSU
+  offers itself; Google Play's rules leave it no downloaded programs, so there a plugin would have to come with the
+  app. Until that is built, openSU refuses program plugins on Android and says so.
+- Windows: `launch::Conversation` has no Windows half, so openSU refuses program plugins there too.
 - iOS cannot start other programs, so program plugins do not exist there.
 - The Android-apps plugin (211) and its runtime are not covered yet.

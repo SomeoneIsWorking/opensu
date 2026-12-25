@@ -4,7 +4,8 @@
 namespace opensu::launch {
 
 std::unique_ptr<Conversation> Conversation::start(const std::string& /*program*/,
-                                                  const std::vector<std::string>& /*args*/) {
+                                                  const std::vector<std::string>& /*args*/,
+                                                  const std::filesystem::path& /*errors*/) {
     return nullptr;
 }
 

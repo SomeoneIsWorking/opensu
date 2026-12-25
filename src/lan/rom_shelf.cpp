@@ -19,28 +19,17 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// How much of a file is read at once while it is hashed.
-constexpr std::size_t hashPiece = std::size_t{1} << 20;
 /// Files up to this size are hashed when asked about, so a copy never waits on the hasher.
 constexpr std::uint64_t hashedAtOnce = std::uint64_t{16} << 20;
 
 /// The SHA-256 of `file` read whole at `bytes`; nothing when it cannot be, or `stop` asks.
 std::optional<std::string> hashOf(const fs::path& file, std::uint64_t bytes,
                                   const std::stop_token& stop) {
-    std::ifstream in{file, std::ios::binary};
-    std::vector<char> piece(hashPiece);
-    secrets::crypto::Sha256 hash;
-    std::uint64_t read = 0;
-    while (in && !stop.stop_requested()) {
-        in.read(piece.data(), static_cast<std::streamsize>(piece.size()));
-        const auto got = static_cast<std::size_t>(in.gcount());
-        hash.add(std::string_view{piece.data(), got});
-        read += got;
-    }
-    if (read != bytes || !in.eof()) {
+    std::optional<secrets::crypto::FileDigest> digest = secrets::crypto::fileSha256(file, stop);
+    if (!digest || digest->bytes != bytes) {
         return std::nullopt;
     }
-    return secrets::hexText(hash.finish());
+    return std::move(digest->sha256);
 }
 
 /// Whether openSU here can hand a copy of `game`'s install folder to another openSU to

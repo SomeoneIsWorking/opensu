@@ -47,6 +47,8 @@ struct SourceInfo {
     bool installs{false};
     /// An installed game's files can be checked and mended.
     bool verifies{false};
+    /// A program plugin's games (`plugin::program::Programs`).
+    bool plugin{false};
     /// A switch of its own in Integrations, under `key`.
     bool integration{false};
 };

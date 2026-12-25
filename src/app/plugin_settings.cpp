@@ -18,6 +18,14 @@ std::string rowId(const PluginInfo& info) {
     return std::string{rowPrefix} + info.manifest.id;
 }
 
+/// How a program plugin that is on is doing.
+std::string programStateOf(const PluginInfo& info) {
+    if (!info.problem.empty()) {
+        return info.problem;
+    }
+    return info.listed ? lucent::text::counted(*info.listed, "game") : std::string{"On"};
+}
+
 /// How the plugin is doing, for its switch's note.
 std::string stateOf(const PluginInfo& info, bool consent) {
     switch (info.state) {
@@ -32,6 +40,9 @@ std::string stateOf(const PluginInfo& info, bool consent) {
     case PluginInfo::State::Running:
         break;
     }
+    if (info.manifest.program) {
+        return programStateOf(info);
+    }
     if (info.faults > 0) {
         return "Fault " + std::to_string(info.faults) + " of " +
                std::to_string(plugin::faultLimit) + ": " + info.problem;
@@ -44,6 +55,39 @@ std::string stateOf(const PluginInfo& info, bool consent) {
                 std::to_string(info.matched) + " matched";
     }
     return text;
+}
+
+/// What a program plugin says it uses, on one line.
+std::string accessText(const plugin::ProgramPart& program) {
+    std::string text = "Not in a sandbox";
+    if (!program.access.empty()) {
+        text += ". It says it uses: ";
+        const char* between = "";
+        for (const std::string& line : program.access) {
+            text += between + line;
+            between = "; ";
+        }
+    }
+    return text;
+}
+
+/// What turning a program plugin on means, for the player to accept.
+std::string programConsent(const plugin::Manifest& manifest, const plugin::ProgramPart& program,
+                           const std::string& folder) {
+    std::string body = manifest.name + " " + manifest.version + " is a plugin you added, from " +
+                       folder +
+                       ".\n\nIt is a program that runs with your full rights and is not in a "
+                       "sandbox: it can read, change and delete your files, use the network and "
+                       "start other programs. " OPENSU_DISPLAY_NAME " does not limit it.\n\n";
+    if (program.access.empty()) {
+        body += "It does not say what it uses.\n";
+    } else {
+        body += "Its author says it uses:\n";
+        for (const std::string& line : program.access) {
+            body += "- " + line + "\n";
+        }
+    }
+    return body + "\nTurn it on only if you trust where it came from.";
 }
 
 } // namespace
@@ -61,6 +105,12 @@ ui::SettingsCategory PluginSettings::page() const {
                                            origin + " · " + info.manifest.version + " · " +
                                                stateOf(info, plugins_.needsConsent(info)),
                                            plugins_.enabled(info)));
+        if (info.manifest.program) {
+            page.rows.push_back(ui::makeRow(rowId(info) + std::string{accessSuffix}, RowKind::Info,
+                                            "What it can use", accessText(*info.manifest.program),
+                                            "Runs with your full rights"));
+            continue;
+        }
         std::string access;
         for (const std::filesystem::path& path : info.readPaths) {
             access += (access.empty() ? "" : ", ") + config::shownPath(path, home_);
@@ -106,6 +156,13 @@ void PluginSettings::run(const std::string& id, int step) {
 }
 
 void PluginSettings::ask(const PluginInfo& info) {
+    const std::string folder = config::shownPath(info.dir, home_);
+    confirm(info, info.manifest.program
+                      ? programConsent(info.manifest, *info.manifest.program, folder)
+                      : luaConsent(info));
+}
+
+std::string PluginSettings::luaConsent(const PluginInfo& info) const {
     std::string body = info.manifest.name + " " + info.manifest.version +
                        " is a plugin you added, from " + config::shownPath(info.dir, home_) +
                        ". It runs in a sandbox and can use only what is listed here.\n\n";
@@ -121,7 +178,10 @@ void PluginSettings::ask(const PluginInfo& info) {
     for (const std::string& host : info.hosts) {
         body += "It can download from " + host + " over HTTPS.\n";
     }
-    body += "\nTurn it on only if you trust where it came from.";
+    return body + "\nTurn it on only if you trust where it came from.";
+}
+
+void PluginSettings::confirm(const PluginInfo& info, std::string body) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     navigator_.push(gpu2d::ui::confirm("Turn on " + info.manifest.name + "?", std::move(body),

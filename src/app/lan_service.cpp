@@ -163,7 +163,9 @@ void LanService::offerGames() {
         std::vector<library::Game> installable;
         std::ranges::copy_if(shared_, std::back_inserter(installable),
                              [](const library::Game& game) {
-                                 return !game.installed && Installs::supports(game.source);
+                                 // A plugin asks its questions here, where nobody may be.
+                                 return !game.installed && Installs::supports(game.source) &&
+                                        !game.source.info().plugin;
                              });
         node_->shareInstallable(installable);
     } else {

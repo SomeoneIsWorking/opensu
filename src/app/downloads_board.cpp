@@ -423,7 +423,8 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
     const InstallJob::Status& job = install.job;
     const bool removing = install.work == Installs::Work::Uninstall;
     const std::string key = keyOf(install.store, job.appId);
-    const bool running = job.phase == Phase::Running || job.phase == Phase::Licence;
+    const bool running =
+        job.phase == Phase::Running || job.phase == Phase::Licence || job.phase == Phase::Question;
     if (job.phase == Phase::Paused) {
         return;
     }
@@ -452,6 +453,7 @@ void DownloadsBoard::applyInstall(const Installs::Status& install, std::set<std:
     switch (job.phase) {
     case Phase::Running:
     case Phase::Licence:
+    case Phase::Question:
         if (removing) {
             row.state = DownloadState::Uninstalling;
             row.fraction.reset();

@@ -87,6 +87,7 @@
 #include "input/keyboard_bindings.hpp"
 #include "install_elsewhere.hpp"
 #include "install_games_controller.hpp"
+#include "install_questions.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
 #include "integration_switch.hpp"
@@ -315,6 +316,8 @@ class ShellApp final {
     /// The catalog of `stores`: the stores' providers, and the paired openSUs' games with LAN
     /// on.
     [[nodiscard]] library::Catalog catalogOf(const library::CatalogStores& stores);
+    /// The files of the ROMs in the library.
+    [[nodiscard]] std::vector<std::filesystem::path> romFiles() const;
     void applyCatalog(library::CatalogSnapshot snapshot);
     /// Shows the chosen console art and asks the fetcher for what the store still wants.
     void requestArtwork();
@@ -750,6 +753,24 @@ class ShellApp final {
     /// catalog.
     std::shared_ptr<lan::RemoteLibrary> remoteGames_{
         std::make_shared<lan::RemoteLibrary>(environment_.cacheDir / "lan-library.json")};
+    /// The plugins and their play time; before the catalog, which lists the program plugins' games.
+    PluginService plugins_{
+        environment_, preferences_, integrations_.current().plugins,
+        PluginService::Hooks{.say =
+                                 [this](const std::string& text, bool isError) {
+                                     shell_.setToast(text, isError);
+                                 },
+                             .playTimeChanged =
+                                 [this] {
+                                     library_.amend([this](std::vector<library::Game>& games) {
+                                         plugins_.apply(games);
+                                     });
+                                 },
+                             .programsChanged =
+                                 [this] {
+                                     catalogLoader_.replace(
+                                         catalogOf(integrations_.catalogStores()));
+                                 }}};
     /// Lists every store off the loop; the loop takes what has arrived.
     library::CatalogLoader catalogLoader_;
     /// A Flatpak installed or removed while openSU runs has the player's own games listed
@@ -2176,17 +2197,7 @@ class ShellApp final {
                               [this](const std::string& text) {
                                   window_->setClipboard(text);
                               }}};
-    /// The plugins, their play time and the Settings screen's Plugins category.
-    PluginService plugins_{environment_, preferences_, integrations_.current().plugins,
-                           PluginService::Hooks{[this](const std::string& text, bool isError) {
-                                                    shell_.setToast(text, isError);
-                                                },
-                                                [this] {
-                                                    library_.amend(
-                                                        [this](std::vector<library::Game>& games) {
-                                                            plugins_.apply(games);
-                                                        });
-                                                }}};
+    /// The Settings screen's Plugins category.
     PluginSettings pluginSettings_{plugins_, shell_.screens().navigator(), sounds_,
                                    environment_.home};
     /// GE-Proton and umu-launcher kept current under the data dir, off the loop; read only in a
@@ -3275,6 +3286,14 @@ class ShellApp final {
                                            return now &&
                                                   now->stage != library::ArchiveStage::Downloading;
                                        }},
+            .plugins = Installs::Plugins{.clientOf =
+                                             [this](library::Source source) {
+                                                 return plugins_.programs().clientOf(source);
+                                             },
+                                         .files =
+                                             [this] {
+                                                 return romFiles();
+                                             }},
             .awaitWine =
                 [this](const library::Game& game) {
                     downloadWait_.open(game);
@@ -3299,6 +3318,11 @@ class ShellApp final {
                 [this](const std::string& gameId, launch::SteamLaunchReply reply) {
                     mailbox_.answer(gameId, std::move(reply));
                 }}};
+    /// What a plugin's install asks the player.
+    InstallQuestions installQuestions_{
+        panels_.installs(), shell_.screens().navigator(), paths_, sounds_, resolved_.home, [this] {
+            return shell_.inGame();
+        }};
     /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
     /// from paired openSUs and the romset lists. After the sources it reads.
     DownloadsController downloadsScreen_{

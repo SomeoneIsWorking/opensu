@@ -52,6 +52,33 @@ void refusesWhatItCannotTrust() {
            "a host that is not a host name");
 }
 
+void readsAProgram() {
+    const std::string start = R"({"id": "p", "name": "P", "version": "2", "contract": 1,
+        "capabilities": ["library"], )";
+    const ManifestRead read = parseManifest(start + R"("program": {")" + systemNames().back() +
+                                            R"(": ["bin/p", "--data", "{data}"],
+                   "elsewhere": ["q"]},
+                   "needs": [["browser", "heroic"]], "access": ["example.com", "its folder"]})");
+    const Manifest& manifest = opensu::test::need(read.manifest, "a program's manifest is read");
+    const ProgramPart& program = opensu::test::need(manifest.program, "it is a program's");
+    expect(program.contract == 1 &&
+               program.command == std::vector<std::string>{"bin/p", "--data", "{data}"} &&
+               program.needs == std::vector<std::vector<std::string>>{{"browser", "heroic"}},
+           "its command here and what it needs");
+    expect(manifest.permissions() ==
+               std::vector<std::string>{"access:example.com", "access:its folder", "program"},
+           "what the player accepts names the program and what it says it uses");
+    const auto refused = [&start](const std::string& program) {
+        return !parseManifest(start + R"("program": {")" + systemNames().back() + "\": " + program +
+                              "}}")
+                    .manifest.has_value();
+    };
+    expect(refused(R"(["../p"])") && refused(R"(["/bin/p"])") && refused(R"([])") &&
+               refused(R"("p")"),
+           "a program outside the plugin's folder");
+    expect(!refused(R"(["p"])"), "one in it is read");
+}
+
 void expandsTokens() {
     // Absolute on this OS: "/home/p" has no drive on Windows.
     const std::filesystem::path home = std::filesystem::absolute("/home/p");
@@ -77,6 +104,7 @@ void expandsTokens() {
 
 int main() try {
     readsAWholeManifest();
+    readsAProgram();
     refusesWhatItCannotTrust();
     expandsTokens();
     std::printf("manifest: all checks passed\n");

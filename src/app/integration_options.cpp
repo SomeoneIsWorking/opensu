@@ -15,7 +15,7 @@ constexpr std::array entries{
     IntegrationEntry{"gog", "GOG", "GOG games through gogdl, with a sign-in", "Set up GOG"},
     IntegrationEntry{"emulators", "Standalone emulators", "Plays ROMs with PCSX2, Dolphin and more",
                      "Set up emulators"},
-    IntegrationEntry{"plugins", "Lua plugins", "Play time and extras from Lua plugins",
+    IntegrationEntry{"plugins", "Plugins", "More games, play time and extras from plugins",
                      "Set up plugins"},
     IntegrationEntry{"lan", "LAN",
                      "Finds other " OPENSU_DISPLAY_NAME "s"

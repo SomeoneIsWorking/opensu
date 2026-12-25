@@ -444,3 +444,22 @@ add_executable(background_games_test background_games_test.cpp)
 target_link_libraries(background_games_test PRIVATE opensu::app)
 opensu_warnings(background_games_test)
 add_test(NAME background_games COMMAND background_games_test)
+
+# The example plugin's folder, and the one that breaks the contract where there is a Python for it.
+if(TARGET example_plugin AND NOT WIN32)
+    add_executable(plugin_install_job_test plugin_install_job_test.cpp)
+    target_link_libraries(plugin_install_job_test PRIVATE opensu::app)
+    opensu_warnings(plugin_install_job_test)
+    add_dependencies(plugin_install_job_test example_plugin example_game)
+    target_compile_definitions(plugin_install_job_test PRIVATE
+        OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
+        OPENSU_EXAMPLE_PLUGIN="$<TARGET_FILE_DIR:example_plugin>")
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        target_compile_definitions(plugin_install_job_test PRIVATE
+            OPENSU_PYTHON="${Python3_EXECUTABLE}"
+            OPENSU_FAULTY_PLUGIN="${CMAKE_SOURCE_DIR}/tools/plugin_check/tests/faulty_plugin.py")
+    endif()
+    add_test(NAME plugin_installs COMMAND plugin_install_job_test)
+    set_tests_properties(plugin_installs PROPERTIES TIMEOUT 120)
+endif()

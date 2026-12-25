@@ -162,6 +162,7 @@ InstallStatus PeerInstalls::standing(const std::string& id, const Job& job) cons
         status.stage = InstallStage::Licence;
         return status;
     case Phase::Running:
+    case Phase::Question:
     case Phase::Paused:
         break;
     }

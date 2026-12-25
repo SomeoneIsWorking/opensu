@@ -8,7 +8,7 @@ namespace opensu::ui {
 static_assert(folderIcons.front().name == library::defaultFolderIcon);
 
 /// The icons a source can name.
-constexpr std::array sourceIcons{Icon::Steam, Icon::Epic, Icon::Gog};
+constexpr std::array sourceIcons{Icon::Steam, Icon::Epic, Icon::Gog, Icon::Puzzle};
 
 std::optional<Icon> iconFor(library::Source source) noexcept {
     for (const Icon icon : sourceIcons) {

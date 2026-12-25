@@ -425,7 +425,8 @@ void DownloadsController::cancelInstall(const DownloadRow& row) {
     const std::optional<Installs::Status> install = sources_.installs.status();
     if (install && row.store == install->store && install->job.appId == row.id &&
         (install->job.phase == InstallJob::Phase::Running ||
-         install->job.phase == InstallJob::Phase::Licence)) {
+         install->job.phase == InstallJob::Phase::Licence ||
+         install->job.phase == InstallJob::Phase::Question)) {
         sources_.installs.cancel();
     }
 }

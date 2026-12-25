@@ -12,6 +12,7 @@
 #include <thread>
 
 #include "library/transfer.hpp"
+#include "plugin/program/messages.hpp"
 
 namespace opensu::app {
 
@@ -29,6 +30,8 @@ class InstallJob {
         std::string from{};
         /// A licence agreement waits on the player; answer with decide().
         bool licence{false};
+        /// What the job asks the player; answer with answer().
+        std::optional<plugin::program::Question> question{};
         /// The job is over: done, or `failure` says why not, or the player cancelled it.
         bool finished{false};
         std::string failure;
@@ -38,7 +41,7 @@ class InstallJob {
     };
 
     /// `Done` is the job's success: the game installed, or uninstalled.
-    enum class Phase : std::uint8_t { Running, Licence, Done, Failed, Cancelled, Paused };
+    enum class Phase : std::uint8_t { Running, Licence, Question, Done, Failed, Cancelled, Paused };
 
     /// Where the job stands, kept after it ends until the next start.
     struct Status {
@@ -53,6 +56,8 @@ class InstallJob {
         library::Transfer transfer{};
         std::string from{};
         std::string failure{};
+        /// While the phase is Question.
+        std::optional<plugin::program::Question> question{};
     };
 
     InstallJob(const InstallJob&) = delete;
@@ -83,6 +88,8 @@ class InstallJob {
 
     /// The player's answer to the licence agreement a report asked about.
     void decide(bool accepted);
+    /// The player's answer to the question a report asked: a choice's id or a file's path.
+    void answer(std::string text);
 
   protected:
     InstallJob() = default;
@@ -102,6 +109,8 @@ class InstallJob {
     void post(Report report);
     /// Waits for decide(); nothing when the job is stopped first.
     std::optional<bool> awaitDecision(const std::stop_token& stop);
+    /// Waits for answer(); nothing when the job is stopped first.
+    std::optional<std::string> awaitAnswer(const std::stop_token& stop);
 
   private:
     enum class Stopping : std::uint8_t { No, Cancel, Pause };
@@ -114,6 +123,7 @@ class InstallJob {
     mutable std::mutex mutex_;
     std::condition_variable_any decided_;
     std::optional<bool> decision_;
+    std::optional<std::string> answer_;
     std::optional<Report> pending_;
     std::optional<Status> status_;
     std::string title_;

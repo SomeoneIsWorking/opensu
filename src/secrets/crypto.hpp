@@ -5,9 +5,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -57,6 +59,16 @@ class Sha256 {
 };
 
 [[nodiscard]] Bytes hmacSha256(std::span<const std::uint8_t> key, std::string_view message);
+
+/// A whole file's SHA-256 in lower-case hex, and how many bytes were read.
+struct FileDigest {
+    std::string sha256;
+    std::uint64_t bytes{0};
+};
+
+/// The digest of `file`; nothing when it cannot be read, or `stop` asks.
+[[nodiscard]] std::optional<FileDigest> fileSha256(const std::filesystem::path& file,
+                                                   const std::stop_token& stop = {});
 
 /// RFC 5869 with SHA-256: `length` bytes of key from `secret`, `salt` and `info`.
 [[nodiscard]] Bytes hkdfSha256(std::span<const std::uint8_t> secret,

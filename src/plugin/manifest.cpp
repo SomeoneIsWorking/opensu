@@ -103,10 +103,104 @@ std::string httpPermissions(const json& permissions, Manifest& manifest) {
     return {};
 }
 
+/// The list of texts `value` is; nothing when it is none.
+std::optional<std::vector<std::string>> textList(const json& value) {
+    if (!value.is_array()) {
+        return std::nullopt;
+    }
+    std::vector<std::string> list;
+    for (const json& each : value) {
+        if (!each.is_string() || each.get<std::string>().empty()) {
+            return std::nullopt;
+        }
+        list.push_back(each.get<std::string>());
+    }
+    return list;
+}
+
+/// Whether `program` names a file below the folder it is in.
+bool staysBelow(const std::filesystem::path& program) {
+    return program.is_relative() && std::ranges::none_of(program, [](const auto& part) {
+               return part == "..";
+           });
+}
+
+/// Reads `program`'s command for this system; why not, or empty.
+std::string programCommand(const json& document, ProgramPart& part) {
+    const auto program = document.find("program");
+    if (program == document.end() || !program->is_object()) {
+        return "\"program\" must map systems to commands";
+    }
+    for (const std::string& system : systemNames()) {
+        const auto command = program->find(system);
+        if (command == program->end()) {
+            continue;
+        }
+        std::optional<std::vector<std::string>> words = textList(*command);
+        if (!words || words->empty() || !staysBelow(words->front())) {
+            return "\"program\" for " + system +
+                   " must be a program in the plugin's folder and its arguments";
+        }
+        part.command = std::move(*words);
+        break;
+    }
+    return {};
+}
+
+/// Reads what `document` says of a program plugin; why not, or empty.
+std::string programPart(const json& document, Manifest& manifest) {
+    ProgramPart part;
+    const json& contract = document.at("contract");
+    if (!contract.is_number_integer()) {
+        return "\"contract\" must be an integer";
+    }
+    part.contract = contract.get<int>();
+    if (std::string refused = programCommand(document, part); !refused.empty()) {
+        return refused;
+    }
+    const std::optional<std::vector<std::string>> capabilities =
+        textList(document.value("capabilities", json::array()));
+    if (!capabilities || capabilities->empty()) {
+        return "\"capabilities\" must list what it does";
+    }
+    part.capabilities = *capabilities;
+    const std::optional<std::vector<std::string>> access =
+        textList(document.value("access", json::array()));
+    if (!access) {
+        return "\"access\" must be a list of lines";
+    }
+    part.access = *access;
+    const json needs = document.value("needs", json::array());
+    if (!needs.is_array()) {
+        return "\"needs\" must be a list of groups of plugin ids";
+    }
+    for (const json& group : needs) {
+        std::optional<std::vector<std::string>> ids = textList(group);
+        if (!ids || ids->empty() || !std::ranges::all_of(*ids, [](const std::string& id) {
+                return spelledWith(id, isIdCharacter);
+            })) {
+            return "\"needs\" must be a list of groups of plugin ids";
+        }
+        part.needs.push_back(std::move(*ids));
+    }
+    manifest.program = std::move(part);
+    return {};
+}
+
 } // namespace
+
+std::vector<std::string> systemNames() {
+    return {OPENSU_PLUGIN_SYSTEM "-" OPENSU_PLUGIN_CPU, OPENSU_PLUGIN_SYSTEM};
+}
 
 std::vector<std::string> Manifest::permissions() const {
     std::vector<std::string> all;
+    if (program) {
+        all.emplace_back("program");
+        for (const std::string& line : program->access) {
+            all.push_back("access:" + line);
+        }
+    }
     for (const auto& [group, paths] : read) {
         for (const std::string& path : paths) {
             all.push_back("read:" + path);
@@ -139,6 +233,11 @@ ManifestRead parseManifest(std::string_view text) {
     }
     if (!error.empty()) {
         return {std::nullopt, error};
+    }
+    if (document.contains("contract")) {
+        error = programPart(document, manifest);
+        return error.empty() ? ManifestRead{std::move(manifest), {}}
+                             : ManifestRead{std::nullopt, error};
     }
     const auto api = document.find("api");
     if (api == document.end() || !api->is_number_integer()) {

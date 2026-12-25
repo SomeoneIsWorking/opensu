@@ -30,7 +30,7 @@ SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
                    WindowsBuild windowsBuild, Playing playing, Copying copying,
-                   NearbyCopy::Finder nearby, Wine wine)
+                   NearbyCopy::Finder nearby, Wine wine, Plugins plugins)
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
@@ -48,7 +48,7 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
       hasFumarole_{!fumarole.empty()}, uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)},
-      copying_{std::move(copying)}, wine_{std::move(wine)} {
+      copying_{std::move(copying)}, wine_{std::move(wine)}, plugins_{std::move(plugins)} {
 }
 
 bool Installs::supports(library::Source source) noexcept {
@@ -202,6 +202,24 @@ std::string Installs::runUpdate(const library::Game& game) {
     if (job == nullptr || !begin(*job, game, Work::Update)) {
         return OPENSU_DISPLAY_NAME " can't update " + game.title + " yet.";
     }
+    return {};
+}
+
+std::string Installs::runPlugin(const library::Game& game, Work work) {
+    std::shared_ptr<const plugin::program::Client> client = plugins_.clientOf(game.source);
+    if (client == nullptr) {
+        return std::string{library::label(game.source)} + " is off in Settings > Plugins.";
+    }
+    if (plugin_.running()) {
+        return OPENSU_DISPLAY_NAME " can't do that to " + game.title + " yet.";
+    }
+    const PluginInstallJob::Task task = work == Work::Install  ? PluginInstallJob::Task::Install
+                                        : work == Work::Update ? PluginInstallJob::Task::Update
+                                                               : PluginInstallJob::Task::Uninstall;
+    plugin_.set(std::move(client), task,
+                task == PluginInstallJob::Task::Uninstall ? std::vector<std::filesystem::path>{}
+                                                          : plugins_.files());
+    static_cast<void>(begin(plugin_, game, work));
     return {};
 }
 
@@ -380,6 +398,9 @@ std::string Installs::run(const Request& asked) {
     if (std::string refused = check(game, work); !refused.empty()) {
         return refused;
     }
+    if (game.source.info().plugin) {
+        return runPlugin(game, work);
+    }
     switch (work) {
     case Work::Install:
         return runInstall(game, false);
@@ -466,6 +487,9 @@ bool Installs::underWay(const library::Game& game) {
 }
 
 std::string Installs::refusal(const library::Game& game, Work work) {
+    if (game.source.info().plugin && !supports(game.source)) {
+        return std::string{library::label(game.source)} + " doesn't install or remove games.";
+    }
     if (!supports(game.source)) {
         return work == Work::Uninstall ? OPENSU_DISPLAY_NAME " never deletes ROMs."
                                        : OPENSU_DISPLAY_NAME " doesn't update ROMs.";
@@ -482,6 +506,9 @@ std::string Installs::refusal(const library::Game& game, Work work) {
 Removal Installs::removal(const library::Game& game) {
     if (std::string refused = refusal(game, Work::Uninstall); !refused.empty()) {
         return Removal{.refusal = std::move(refused)};
+    }
+    if (game.source.info().plugin) {
+        return Removal{.what = std::string{library::label(game.source)} + " uninstalls it"};
     }
     return uninstall_.removal(game, folders_(game.source));
 }
@@ -501,8 +528,9 @@ std::optional<Installs::Status> Installs::status() const {
     if (!job) {
         return std::nullopt;
     }
-    // Steam pauses its own downloads, and a check or an uninstall is not stopped half way.
-    const bool pausable = last_ != &steam_ && last_ != &steamUpdate_ &&
+    // Steam pauses its own downloads, a plugin has no pause, and a check or an uninstall is not
+    // stopped half way.
+    const bool pausable = last_ != &steam_ && last_ != &steamUpdate_ && last_ != &plugin_ &&
                           (lastWork_ == Work::Install || lastWork_ == Work::Update);
     return Status{
         .store = lastStore_, .work = lastWork_, .job = std::move(*job), .pausable = pausable};
@@ -536,6 +564,9 @@ InstallJob* Installs::current() {
     if (fumarole_.running()) {
         return &fumarole_;
     }
+    if (plugin_.running()) {
+        return &plugin_;
+    }
     return uninstall_.running() ? &uninstall_ : nullptr;
 }
 
@@ -568,6 +599,12 @@ std::optional<InstallJob::Report> Installs::take() {
 void Installs::decide(bool accepted) {
     if (InstallJob* job = current()) {
         job->decide(accepted);
+    }
+}
+
+void Installs::answer(std::string text) {
+    if (InstallJob* job = current()) {
+        job->answer(std::move(text));
     }
 }
 

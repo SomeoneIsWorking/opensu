@@ -17,7 +17,7 @@ Visible deltas from the baseline:
   own Lossless Scaling from Steam (its `Lossless.dll`, read in place); Big Picture has nothing like
   it.
 - Only ROMs and the libretro runner are on out of the box; Steam, Epic, GOG, standalone emulators
-  and Lua plugins are each opted into, from Library's Add page, each through its wizard, and removed from its
+  and plugins are each opted into, from Library's Add page, each through its wizard, and removed from its
   tile's menu or its own settings page (S039). Steam comes through fumarole (no Steam client; signed in by QR
   code or this PC's Steam login) or the Steam client.
   Steam Big Picture has no such choice. Steam can be the player's own desktop Steam (Normal),
@@ -219,7 +219,7 @@ same day: 397, 402, 398, 400, 393.
 | S025 | Guide + A opens the Guide menu on Volume, over the home screen and a running game | partial | S024 | G002, G003 |
 | S026 | Emulator catalog, official AppImage download, update and removal, emulator per system | partial | S008, S020 | G001 |
 | S027 | Steam libraries page: list, add, make default, remove an empty library | partial | S020, S016 | G001 |
-| S028 | Sandboxed Lua plugins (API v1: play-time sources, emulator game lists), Settings › Plugins, bundled Eden play time | partial | S008, S020 | G001 |
+| S028 | Plugins, listed together in Settings › Plugins: sandboxed Lua plugins (API v1: play-time sources, emulator game lists; bundled Eden play time) and program plugins, whose games openSU lists, installs, starts and uninstalls (`docs/design/plugin-programs.md`; Linux) | partial | S008, S020 | G001 |
 | S029 | CI: pinned sources, Clang build, clang-tidy, clang-format, ruff, ctest on each release tag and on demand; local gates before every commit | partial | — | — |
 | S030 | Linux AppImage release, signed, tested on clean Fedora 44 and Ubuntu 24.04 | partial | S029 | G004 |
 | S031 | Built-in emulators: libretro cores found or downloaded from the buildbot, updated, removed, started on `opensu-retro`; an arcade zip's core picked by its romset; a core's pinned system files with it (Dolphin's `Sys` at its core's commit, `docs/design/libretro.md` System files); LRPS2's memory card per game in the profile's saves, one of the game's save slots, so sharing and backups carry it | partial | S026 | G001 |
@@ -2343,7 +2343,7 @@ Steam's own UI does. Steam also exposes `MoveInstallFolderForApp`, `SetFolderLab
 the page lists `libraryfolders.vdf` read-only and says Steam is not running. Verified against a
 fake DevTools Steam in tests; not against a live Steam.
 
-### S028 — Lua plugins and Eden play time
+### S028 — Plugins: Lua, program plugins and Eden play time
 
 `src/plugin/` runs sandboxed Lua 5.4 plugins (`docs/design/lua-plugins.md`): one state per plugin
 on its own worker, I/O on a shared pool, memory, instruction and run-time limits, three faults in a
@@ -2365,6 +2365,21 @@ from the dump (NSP ticket names in the PFS0 header). Unverified: Flatpak Eden pa
 real server (tests use a loopback host), a user plugin's consent flow on screen, and a C-side
 pattern stall (it would wedge only that plugin's worker). Settings › Plugins notes are truncated at
 the row width.
+
+Program plugins (`src/plugin/program/`, `docs/design/plugin-programs.md`; Linux, built for macOS too): a
+folder with a `plugin.json` in `plugins/` of the data folder is listed with the Lua ones, off until the player
+accepts that it runs with their full rights. Its games get a tile in Library, install with progress, a stop and
+its questions (choices and files, a file with known hashes taken from the library first), start and uninstall.
+
+Verified: `program_plugins` and `plugin_installs` run the SDK's example and a plugin that hangs, dies or talks
+nonsense through the shipping code; in a hidden openSU (`tools.plugin_run`) the example was turned on
+after its question, listed, and both games installed, Ferry with its file and its language; starting, closing
+and uninstalling them there is still to be shown. The Library, Steam, Epic, ROM and added-game tiles are as they were
+before sources became descriptors (hidden runs of both builds side by side; GOG needs a sign-in and was not shown).
+
+Gaps: no plugin is offered for download yet; a plugin added while openSU runs shows at its next start; no pause;
+the install folder setting is not passed to a plugin; plugin games are not offered to paired openSUs; Windows
+and Android refuse program plugins (design, Open). macOS was not run.
 
 ### S029 — CI
 

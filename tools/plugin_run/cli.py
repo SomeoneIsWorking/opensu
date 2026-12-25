@@ -1,0 +1,73 @@
+"""Runs the SDK's example plugin in a hidden, silent openSU as a player would.
+
+openSU gets a throwaway home with the plugin added to it and its games on a stage of its own. The
+plugin is turned on in Settings after its question, its Lantern and Ferry are installed (Ferry asks
+for a file and a language), started, closed and uninstalled, each through openSU's own screens.
+Pictures of each step and openSU's log go to OUT. Prints a line for each step; exits 1 at the first
+that does not come out as it should.
+"""
+
+import argparse
+import json
+import shutil
+from dataclasses import replace
+from pathlib import Path
+
+from tools.file_requests.private_bus import PrivateBus
+from tools.file_requests.session import NOTHING_ON, PrivateHome, private_home
+from tools.plugin_run.steps import play
+from tools.screenshots.shell import HiddenShell
+
+REPO = Path(__file__).resolve().parents[2]
+BUILD = REPO / "build" / "check" / "cmake"
+PLUGINS_ON = {"integrations": NOTHING_ON["integrations"] | {"plugins": True}}
+
+
+def _prepare(home: PrivateHome, plugin: Path) -> None:
+    home.prepare()
+    config = home.home / ".config" / "opensu"
+    (config / "settings.json").write_text(json.dumps(PLUGINS_ON))
+    shutil.copytree(plugin, home.home / ".local/share/opensu/plugins" / plugin.name)
+    game = home.home / "Games" / "Ferry (Europe).gba"
+    game.parent.mkdir(parents=True)
+    game.write_text("not a real game")
+
+
+class PluginHome(PrivateHome):
+    """The throwaway home, whose settings `_prepare` wrote."""
+
+    def prepare(self) -> None:
+        self.runtime().mkdir(parents=True, exist_ok=True, mode=0o700)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m tools.plugin_run", description=__doc__)
+    parser.add_argument("--opensu", type=Path, default=BUILD / "src" / "opensu")
+    parser.add_argument(
+        "--plugin",
+        type=Path,
+        default=BUILD / "sdk" / "plugin" / "example",
+        help="the example plugin's folder (default: the build tree's)",
+    )
+    parser.add_argument("--out", type=Path, default=REPO / "scratch" / "plugins" / "run")
+    options = parser.parse_args(argv)
+    out = options.out.resolve()
+    root = out / "home"
+    shutil.rmtree(out, ignore_errors=True)
+    with PrivateBus(root / "run" / "bus") as bus:
+        made = private_home(root, bus.address)
+        _prepare(made, options.plugin.resolve())
+        home = replace(
+            PluginHome(home=made.home, steam_root=made.steam_root, rom_root=made.rom_root),
+            bus=bus.address,
+        )
+        arguments = ("--hidden", "--stage")
+        with HiddenShell(options.opensu, home, out / "opensu.log", arguments=arguments) as shell:
+            try:
+                play(shell, root, out)
+            except RuntimeError as wrong:
+                print(f"FAILED: {wrong}", flush=True)
+                (out / "failed.png").write_bytes(shell.frame())
+                return 1
+    shutil.rmtree(root)
+    return 0

@@ -19,6 +19,7 @@
 #include "install_job.hpp"
 #include "library/game.hpp"
 #include "library/gog_installs.hpp"
+#include "plugin_install_job.hpp"
 #include "settings/install_folders.hpp"
 #include "settings/integrations.hpp"
 #include "steam_install_job.hpp"
@@ -49,14 +50,24 @@ class Installs {
         std::function<bool()> arrived;
     };
 
+    /// The program plugins, whose games they install themselves.
+    struct Plugins {
+        /// The client of the plugin a source is; null while it is off.
+        std::function<std::shared_ptr<const plugin::program::Client>(library::Source source)>
+            clientOf;
+        /// The library's own files, among which a wanted one may be.
+        std::function<std::vector<std::filesystem::path>()> files;
+    };
+
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
     /// each into the folder `folders` names for its store, the build `windowsBuild` picks.
     /// `playing` says which game runs, and `copying` which one is being copied here; `nearby`
     /// finds a Steam game on a paired openSU. A Windows build whose `wine` is missing fetches that
-    /// first.
+    /// first. A plugin's games go through `plugins`.
     Installs(steam::Client& steam, const std::string& legendary, const GogInstallJob::Options& gog,
              const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
-             Playing playing, Copying copying, NearbyCopy::Finder nearby = {}, Wine wine = {});
+             Playing playing, Copying copying, NearbyCopy::Finder nearby = {}, Wine wine = {},
+             Plugins plugins = {});
 
     /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
     /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
@@ -157,6 +168,8 @@ class Installs {
 
     /// The player's answer to the licence agreement the install asked about.
     void decide(bool accepted);
+    /// The player's answer to the question the job asks (`InstallJob::Status::question`).
+    void answer(std::string text);
 
     /// The job started last and where it stands, kept after it ends; nothing before the first. A
     /// queued job refused when its turn came stands as failed.
@@ -214,6 +227,8 @@ class Installs {
     [[nodiscard]] std::string runInstall(const library::Game& game, bool discard);
     [[nodiscard]] std::string runUpdate(const library::Game& game);
     [[nodiscard]] std::string runVerify(const library::Game& game);
+    /// Has the plugin `game` is from do `work` now; empty when it started, else why not.
+    [[nodiscard]] std::string runPlugin(const library::Game& game, Work work);
     /// Starts the first job waiting, if any; one refused then ends failed with the reason.
     void advance();
     /// Starts `job` on `game` as `work`, or its deletion with `discard`; false while it runs.
@@ -232,12 +247,14 @@ class Installs {
     /// Whether fumarole is here, to stand in for a Steam client that does not run.
     bool hasFumarole_;
     UninstallJob uninstall_;
+    PluginInstallJob plugin_;
     library::gog::InstallRecords gogRecords_;
     Folders folders_;
     WindowsBuild windowsBuild_;
     Playing playing_;
     Copying copying_;
     Wine wine_;
+    Plugins plugins_;
     /// The first job waiting waits for Wine; `wineAsked_` once its download was started for it.
     bool wineWaits_{false};
     bool wineAsked_{false};

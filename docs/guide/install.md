@@ -15,6 +15,7 @@ installer, an Android APK and an early macOS app.
 | Steam | Normal, Managed, Isolated | Normal | Normal | no |
 | Epic (Legendary), GOG (gogdl) | yes, Windows builds under Wine | yes, native builds | yes, Mac builds | no |
 | Lua plugins | yes | yes | yes | yes |
+| Program plugins | yes | no | yes | no |
 | LAN: pairing, shared games, ROMs and saves | yes | yes | yes | yes |
 | Remote play | host and guest | guest | guest | guest |
 | Netplay for the built-in runner, on the LAN or online | yes | yes | yes | yes |

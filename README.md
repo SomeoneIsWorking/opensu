@@ -14,7 +14,7 @@ It was first inspired by [iiSU](https://github.com/iisu-network/iiSU) and has si
   virtual pads; Bluetooth, brightness and power from the Guide menu.
 - **Windows** (released): Home, Library, search and details; ROMs on the built-in libretro cores
   with shader presets, setting layers and save states; standalone emulators; your desktop Steam;
-  Epic and GOG native builds; Lua plugins.
+  Epic and GOG native builds; plugins.
 - **Android** (released): the same shell with touch; ROMs from folders you pick, on the built-in
   cores with on-screen controls; installed emulator apps started with the game.
 - **macOS** (early, little tested): an Apple silicon app with the Windows feature set and stores' Mac
@@ -96,7 +96,7 @@ Checksums, signatures and requirements: [docs/guide/install.md](docs/guide/insta
 - [Controls](docs/guide/controls.md): pad and keyboard, Guide chords, button mappings
 - [Profiles](docs/guide/profiles.md): players with saves of their own on one openSU
 - [Console art and sounds](docs/guide/console-art.md)
-- [Lua plugins](docs/guide/plugins.md)
+- [Plugins](docs/guide/plugins.md)
 - [LAN](docs/guide/lan.md): other openSUs on your network, pairing, their games in your library
 - [Command line, environment and control channel](docs/guide/environment.md)
 - [Building from source](docs/guide/building.md)

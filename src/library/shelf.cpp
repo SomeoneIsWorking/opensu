@@ -20,11 +20,9 @@
 namespace opensu::library {
 namespace {
 
-/// The order the launchers sit in in Library, as the top bar's badges do, the player's own last.
+/// The launchers another openSU has, in the order they sit in.
 constexpr std::array<Source, 4> launcherOrder{Source::Steam, Source::Epic, Source::Gog,
                                               Source::Own};
-/// The order store icons are drawn in.
-constexpr std::array<Source, 3> iconOrder{Source::Steam, Source::Gog, Source::Epic};
 
 bool isRomOf(const Game& game, std::string_view system) {
     return game.source == Source::Rom && game.sourceId == system;
@@ -106,18 +104,30 @@ std::vector<Launcher> hostLaunchers(const std::vector<Game>& games, bool ready) 
     return hosts;
 }
 
-/// The stores of `title`, in icon order.
+/// The stores of `title`, in the order their icons are drawn in.
 std::vector<Source> storesOf(const Title& title) {
     std::vector<Source> stores;
-    for (const Source source : iconOrder) {
-        const bool owned = std::ranges::any_of(title.copies, [source](const Game* copy) {
-            return copy->source == source;
-        });
-        if (owned) {
-            stores.push_back(source);
+    for (const Game* copy : title.copies) {
+        if (copy->source.info().store && std::ranges::find(stores, copy->source) == stores.end()) {
+            stores.push_back(copy->source);
         }
     }
+    std::ranges::sort(stores, {}, [](Source source) {
+        return std::pair{source.info().versionPlace, source};
+    });
     return stores;
+}
+
+/// The sources with a launcher in Library, in the order they sit in, as the top bar's badges do.
+std::vector<Source> launcherSources(const std::vector<SourceStatus>& sources) {
+    std::vector<Source> launchers;
+    for (const SourceStatus& status : sources) {
+        if (status.source.info().store || status.source == Source::Own) {
+            launchers.push_back(status.source);
+        }
+    }
+    std::ranges::sort(launchers);
+    return launchers;
 }
 
 /// `copy` as an entry standing for `title` across stores, listing the stores it is owned in.
@@ -529,7 +539,7 @@ std::vector<ShelfItem> libraryShelf(const std::vector<Game>& games,
     for (FolderTile& folder : folderTiles(games, folders, {})) {
         shelf.emplace_back(std::move(folder));
     }
-    for (const Source source : launcherOrder) {
+    for (const Source source : launcherSources(sources)) {
         const auto status = std::ranges::find(sources, source, &SourceStatus::source);
         // A store that needs the player first is offered on the Add page, not shown as added.
         if (status == sources.end() || status->availability == Availability::Absent ||

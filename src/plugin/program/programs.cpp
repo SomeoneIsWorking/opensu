@@ -1,0 +1,162 @@
+#include "programs.hpp"
+
+#include <algorithm>
+#include <utility>
+
+#include "lucent/log.h"
+
+namespace opensu::plugin::program {
+namespace {
+
+/// The command line a process started with `start` has, which tells the game apart from any other.
+std::string hintOf(const StartCommand& start) {
+    std::string line = start.program;
+    for (const std::string& arg : start.args) {
+        line += " " + arg;
+    }
+    return line;
+}
+
+library::Game gameOf(library::Source source, const ListedGame& listed,
+                     const std::shared_ptr<const Client>& client) {
+    library::Game game;
+    game.id = library::key(source) + ":" + listed.id;
+    game.source = source;
+    game.sourceId = listed.id;
+    game.title = listed.title;
+    game.versionOf = listed.versionOf;
+    game.installed = listed.installed;
+    game.updateAvailable = listed.installed && !listed.update.empty();
+    game.artworkUrl = listed.cover;
+    if (!listed.installed || !client->can("launch")) {
+        return game;
+    }
+    game.launch.ask = [client, id = listed.id](const std::function<bool()>& stopped) {
+        StartCommand start = client->launch(id, stopped);
+        library::AskedCommand command{.program = start.program,
+                                      .args = start.args,
+                                      .workingDirectory = start.folder,
+                                      .environment = start.environment,
+                                      .processHint = hintOf(start)};
+        return command;
+    };
+    return game;
+}
+
+/// Lists one plugin's games. A listing that fails keeps the one before it, with why.
+class PluginLibrary final : public library::Provider {
+  public:
+    PluginLibrary(library::Source source, std::shared_ptr<const Client> client)
+        : source_{source}, client_{std::move(client)} {
+    }
+
+    [[nodiscard]] library::Source source() const override {
+        return source_;
+    }
+
+    [[nodiscard]] std::vector<library::Game> list(const std::stop_token& stop) override {
+        notice_.reset();
+        try {
+            std::vector<library::Game> games;
+            for (const ListedGame& listed : client_->list([&stop] {
+                     return stop.stop_requested();
+                 })) {
+                games.push_back(gameOf(source_, listed, client_));
+            }
+            lucent::info("plugins", "{} lists {} games", library::label(source_), games.size());
+            last_ = std::move(games);
+        } catch (const std::runtime_error& error) {
+            if (stop.stop_requested()) {
+                throw library::RequestStopped{};
+            }
+            const std::string why =
+                std::string{library::label(source_)} + " couldn't list its games: " + error.what();
+            if (!last_) {
+                throw std::runtime_error{why};
+            }
+            notice_ = library::Notice{.text = why};
+        }
+        return *last_;
+    }
+
+    [[nodiscard]] std::optional<library::Notice> notice() const override {
+        return notice_;
+    }
+
+  private:
+    library::Source source_;
+    std::shared_ptr<const Client> client_;
+    std::optional<std::vector<library::Game>> last_;
+    std::optional<library::Notice> notice_;
+};
+
+} // namespace
+
+/// A plugin's descriptor with the words it points into.
+struct Programs::Named {
+    Named(const std::string& id, std::string name, bool installs)
+        : key{"plugin-" + id}, label{std::move(name)}, info{.key = key,
+                                                            .label = label,
+                                                            .icon = "icons/menu/puzzle.svg",
+                                                            .place = library::pluginPlace,
+                                                            .versionPlace = library::pluginPlace,
+                                                            .cover = library::CoverFrom::Address,
+                                                            .store = true,
+                                                            .installs = installs,
+                                                            .plugin = true} {
+    }
+    ~Named() = default;
+    Named(const Named&) = delete;
+    Named& operator=(const Named&) = delete;
+    Named(Named&&) = delete;
+    Named& operator=(Named&&) = delete;
+
+    std::string key;
+    std::string label;
+    library::SourceInfo info;
+};
+
+Programs::Programs() = default;
+Programs::~Programs() = default;
+
+void Programs::turnOn(Plugin plugin) {
+    const std::string id = plugin.id;
+    auto client = std::make_shared<const Client>(std::move(plugin.setup));
+    if (!named_.contains(id)) {
+        named_.emplace(id,
+                       std::make_unique<Named>(id, std::move(plugin.name), client->can("install")));
+    }
+    on_[id] = std::move(client);
+}
+
+void Programs::turnOff(const std::string& id) {
+    on_.erase(id);
+}
+
+std::vector<std::unique_ptr<library::Provider>> Programs::providers() const {
+    std::vector<std::unique_ptr<library::Provider>> all;
+    for (const auto& [id, client] : on_) {
+        if (client->can("library")) {
+            all.push_back(
+                std::make_unique<PluginLibrary>(library::Source{named_.at(id)->info}, client));
+        }
+    }
+    return all;
+}
+
+std::optional<library::Source> Programs::sourceOf(const std::string& id) const {
+    const auto found = named_.find(id);
+    return found == named_.end() ? std::nullopt
+                                 : std::optional{library::Source{found->second->info}};
+}
+
+std::shared_ptr<const Client> Programs::clientOf(library::Source source) const {
+    for (const auto& [id, client] : on_) {
+        if (library::Source{named_.at(id)->info} == source) {
+            return client;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace opensu::plugin::program
