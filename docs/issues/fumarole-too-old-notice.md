@@ -31,10 +31,10 @@ Done:
   goes on with the one on `PATH`. Its data and account stay where they are.
 - The notice, now possible only for a fumarole from `PATH`, says what fumarole is and which program is the old one
   (`fumarole_installs.cpp:olderWords`), the same in the library, Friends and the Workshop.
+- fumarole 0.1.0 is published (2026-12-25, built from its 05b1a95) and `tools/package/fumarole.py` names both packages
+  with their checksums; both were fetched from the release and unpacked by it. An AppImage with an earlier build of it
+  starts, and its fumarole runs, on Fedora 44 and Ubuntu 24.04 (2026-12-24).
 
 Left:
-- fumarole's first release (0.1.0, both packages built from its 1a45f33): `tools/package/fumarole.py` names it with its
-  checksums, and a package built elsewhere fails until it is there. The AppImage built with it here starts, and its
-  fumarole runs, on Fedora 44 and Ubuntu 24.04 (2026-12-24).
 - The macOS app, which needs fumarole's own macOS package.
 - Until a package with it is installed, an agent that updates openSU on a machine updates its fumarole in the same go.
