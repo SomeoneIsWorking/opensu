@@ -1,0 +1,16 @@
+---
+id: 571
+title: A plugin's update shows only after the library is read again
+status: open
+symptom: a program plugin's game has a newer version, and openSU offers no Update until it restarts, comes back to the front or the player picks Refresh library
+state_items: [S028]
+tags: [plugins, updates]
+created: 2026-12-26
+updated: 2026-12-26
+---
+
+Found 2026-12-26 in a hidden openSU with the recomps plugin's made-up game (550): the new version was out, and
+nothing on the game's page said so until Refresh library.
+
+`plugin::program::PluginLibrary` never asks to list again (`Provider::listAgainIn` stays empty), so its games are those
+of the last whole reading of the library.
