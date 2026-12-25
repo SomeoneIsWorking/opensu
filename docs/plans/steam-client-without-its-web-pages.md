@@ -62,3 +62,7 @@ from Steam's install.
 - To tell the player before this ships: the module Steam sends looks at `C:\\windows`, the drives, `system32` and Steam's folder
   inside the prefix, as Steam does for these games everywhere, and sends about 22 KB back.
 - Never call `InvalidateCredentials`, `DestroyCachedCredentials` or `SetLoginInformation`: they end the sign-in at Steam.
+
+Signed in, the made program opened the game's own Setup window and read its licence and achievements (Fedora, 2026-12-25,
+03:25). Next: the product version in fumarole; then openSU asks the player once before the first such start and shows the
+wait; then the tablet.
