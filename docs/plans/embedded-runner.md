@@ -11,7 +11,9 @@ Requested 2026-11-06: a game on a built-in core draws inside openSU's own window
 still in a process of its own, so starting one is no visible switch and a core crash leaves the
 shell up with its toast. Android first, behind Settings › Emulators "Embedded", off until it is
 proven on the tablet. `docs/design/libretro.md` §2 is the arrangement this replaces in that mode.
-Built behind the setting; not yet run on a device.
+Built behind the setting. On the tablet on 2026-12-25 a Game Boy Color game drew inside openSU's window, with no
+activity of the runner's own, at 59.7/s plain and under crt-1tap-bloom (frame p99 17.6 ms); a pad's button and
+touch reached it. The desktop routes below are not built.
 
 ## Android
 

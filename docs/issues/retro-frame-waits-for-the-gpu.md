@@ -1,12 +1,12 @@
 ---
 id: 56
-title: The runner's frame waits for the GPU (fixed on the PC; tablet not yet checked)
-status: open
+title: The runner's frame waits for the GPU
+status: resolved
 created: 2026-11-06
-updated: 2026-12-01
+updated: 2026-12-25
 ---
 
-# The runner's frame waits for the GPU (fixed on the PC; tablet not yet checked)
+# The runner's frame waits for the GPU
 
 Observed on the Huawei tablet (Kirin T90A, 2800x1840) with 0.6.0 and crt-1tap-bloom: Auto settles at
 50% and 49/s where the core wants 59.7/s. The shader takes 12.7 ms, inside the 16.7 ms budget, but
@@ -45,4 +45,5 @@ frame shrinks from 640x480 to 512x240 at frame 27 and remakes the texture) ran 1
 runs without validation ended cleanly. Mupen64Plus-Next (ParaLLEl-RDP and RSP) on Ocarina of Time,
 one frame slot, reached the title screen at frame 1500 with validation clean.
 
-Left: the tablet check with crt-1tap-bloom (`frames in` lines in logcat), which is the player's.
+On the tablet, 2026-12-25 (0.7.2-883, a Game Boy Color ROM at 2800x1840): crt-1tap-bloom takes 12.3 ms of the
+chip and every five seconds of 45 held 59.7/s, frame 16.7 ms (p99 17.6), fence 0.0, sleep 8.

@@ -2057,7 +2057,7 @@ A game file directly in a ROM root is placed by an extension only one console us
 (`RomSystem::loose`, `roms::readRoot`); a loose `.iso`, `.chd`, `.cue`, `.rvz` or `.zip` is left
 out and counted, as `dump_info` reads only a Wii disc's header. Adding a folder that holds no games
 says so and where they go; one with discs left out says how many need a console folder
-(`docs/issues/rom-folder-loose-files.md`). Seen in a hidden run on 2026-11-11 by pad
+(`docs/issues/rom-folder-loose-files.md`; a loose `.gbc` listed and played on the tablet on 2026-12-25). Seen in a hidden run on 2026-11-11 by pad
 (`scratch/rom-loose/`): a folder of `.gba`, `.gb`, `.nes` and `.sfc` files gave four console tiles
 on Home, an empty folder the no-games toast, wrapped onto three lines. Unverified: the tablet.
 
@@ -2566,7 +2566,8 @@ touch on the editor, the panel over a game nested in Gamescope. Missing: options
 A shader preset no longer pays the CPU's part of the frame on top of the GPU's: software cores keep
 two frames in flight (`docs/issues/retro-frame-waits-for-the-gpu.md`). On the PC, crt-1tap-bloom
 whose GPU time is 16.3 ms went from 56.0/s to 59.7/s; Crash Bandicoot on PCSX ReARMed and
-Mupen64Plus-Next (still one frame in flight) ran clean with validation. Unverified: the tablet.
+Mupen64Plus-Next (still one frame in flight) ran clean with validation. The tablet holds 59.7/s under the same shader at
+2800x1840 (2026-12-25).
 
 ### S039 — Opt-in integrations and Steam modes
 

@@ -1,14 +1,14 @@
 ---
 id: 57
 title: A ROM folder with loose files shows nothing
-status: open
+status: resolved
 created: 2026-11-06
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # A ROM folder with loose files shows nothing
 
-Status: fixed on the desktop; the tablet re-check is the player's.
+Status: fixed, shown on the desktop and the tablet.
 
 Observed on the tablet with 0.6.0: picking a folder that holds `link_clock.gba` directly adds nothing
 to Home, and no message was on screen 5 s later. Moved into `gba/` inside that folder, the
@@ -46,5 +46,7 @@ an empty folder (a `readme.txt` only) toasted the no-games message on three line
 (`c01-empty-picked.png`), and "ROM folder removed" kept its one-line toast (`c08-removed.png`).
 Focused test: `roms` (`looseFilesArePlaced`).
 
-2026-12-23: only the tablet is left, and its cover was closed. With openSU in front there: Settings › Library
-› Add a ROM folder on a folder holding one loose .gba says it was added, and the game shows on Home.
+2026-12-25, on the tablet (0.7.2-883): a `.gbc` lying loose at the top of the player's ROM folder, read through
+Android's documents, was in the library after a start and played at 59.7/s. wine-android's `session --only opensu`
+checks it. Not repeated there: the words shown right after a folder is added, which are the desktop's code; adding
+one asks the player for access, which no check answers.
