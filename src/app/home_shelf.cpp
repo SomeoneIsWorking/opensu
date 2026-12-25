@@ -34,17 +34,16 @@ library::FlatPages HomeShelf::flatPages() const {
     return flat;
 }
 
-bool HomeShelf::listSorted() const {
-    const library::ShelfBrowser& browser = parts_.browser;
+bool HomeShelf::listSorted(const library::ShelfBrowser& browser) const {
     const bool home = browser.section() == library::Section::Home && !browser.folder();
     return parts_.options.listed() && !home && !hooks_.searching();
 }
 
-library::RowedShelf HomeShelf::shelf() const {
+library::RowedShelf HomeShelf::shelf(library::ShelfBrowser& browser) const {
     const settings::Settings& chosen = parts_.preferences.values();
     library::ViewOptions view = chosen.view;
     view.flat = flatPages();
-    if (listSorted()) {
+    if (listSorted(browser)) {
         view.sort = chosen.listSort;
         // By name every game stands under its letter.
         if (view.sort == library::SortKey::Name) {
@@ -63,8 +62,8 @@ library::RowedShelf HomeShelf::shelf() const {
         }
     }
     const auto shown = [&](auto query) {
-        return query(parts_.browser, games, parts_.library.sources(), hooks_.adds(), view,
-                     chosen.hidden, chosen.home, chosen.folders, running);
+        return query(browser, games, parts_.library.sources(), hooks_.adds(), view, chosen.hidden,
+                     chosen.home, chosen.folders, running);
     };
     library::RowedShelf shelf =
         parts_.shell.home().showsRows()
@@ -74,8 +73,26 @@ library::RowedShelf HomeShelf::shelf() const {
     return shelf;
 }
 
+std::vector<library::Game> HomeShelf::inside(const library::Folder& folder) const {
+    library::ShelfBrowser there = parts_.browser;
+    there.open(folder, 0);
+    library::RowedShelf shown = shelf(there);
+    std::vector<library::Game> games;
+    // A folder with nothing in it leads back out.
+    if (const std::optional<library::Folder> open = there.folder();
+        !open || library::key(*open) != library::key(folder)) {
+        return games;
+    }
+    for (library::ShelfItem& item : shown.items) {
+        if (auto* game = std::get_if<library::Game>(&item)) {
+            games.push_back(std::move(*game));
+        }
+    }
+    return games;
+}
+
 void HomeShelf::show(std::size_t focus) {
-    library::RowedShelf next = shelf();
+    library::RowedShelf next = shelf(parts_.browser);
     parts_.shell.setShelf(std::move(next), parts_.browser.takeReturn().value_or(focus));
     finish();
 }
@@ -84,7 +101,7 @@ void HomeShelf::catchUp() {
     if (!madeOf_.stale() || parts_.library.listings() == 0) {
         return;
     }
-    library::RowedShelf next = shelf();
+    library::RowedShelf next = shelf(parts_.browser);
     if (const std::optional<std::size_t> slot = parts_.browser.takeReturn()) {
         parts_.shell.setShelf(std::move(next), *slot);
     } else {
@@ -127,10 +144,11 @@ void HomeShelf::finish() {
 
 ui::HomeStyle::Places HomeShelf::places() const {
     const settings::Settings& chosen = parts_.preferences.values();
-    const library::SortKey sort = listSorted() ? chosen.listSort : chosen.view.sort;
+    const library::SortKey sort = listSorted(parts_.browser) ? chosen.listSort : chosen.view.sort;
     ui::HomeStyle::Places places{.open = parts_.browser.path(),
                                  .sort = std::string{library::label(sort)},
-                                 .byName = listSorted() && sort == library::SortKey::Name};
+                                 .byName =
+                                     listSorted(parts_.browser) && sort == library::SortKey::Name};
     const library::LibraryView view = library::applyOptions(
         parts_.library.games(), parts_.library.sources(), chosen.view, chosen.hidden);
     for (const library::ShelfItem& item :

@@ -6,6 +6,7 @@
 #include <variant>
 
 #include "gpu2d/ui/text_fit.hpp"
+#include "lucent/text.h"
 
 #include "control_mark.hpp"
 #include "empty_shelf.hpp"
@@ -62,6 +63,18 @@ constexpr float chipPad = 18.0f;
 constexpr float chipSize = 15.0f;
 constexpr float chipGap = 8.0f;
 constexpr float labelSize = 13.0f;
+/// A folder's page: the line over its covers, the covers and the room round them.
+constexpr float insideHeadDrop = 48.0f;
+constexpr float insideTop = 46.0f;
+constexpr float insideFoot = 22.0f;
+constexpr float insideGap = 16.0f;
+constexpr float insideRadius = 10.0f;
+constexpr float insideMark = 42.0f;
+constexpr float insideTitleRise = 13.0f;
+constexpr float insideFactDrop = 19.0f;
+constexpr float insideLeast = 150.0f;
+constexpr float insideMost = 280.0f;
+constexpr float insideName = 16.0f;
 constexpr float ringGap = 3.0f;
 constexpr float ringWidth = 3.0f;
 constexpr float wordShadow = 1.0f;
@@ -120,12 +133,19 @@ HomePlace markOf(const Tile& tile) {
 Split::Split(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
              ConsoleArt& consoleArt, gpu2d::ImageLoader& images)
     : HomeStyle{shelf}, text_{text}, icons_{icons}, consoleArt_{consoleArt},
-      covers_{icons, consoleArt, text}, ground_{images}, art_{images}, thumbs_{images, icons} {
+      covers_{icons, consoleArt, text}, ground_{images}, art_{images}, thumbs_{images, icons},
+      insides_{images, icons} {
 }
 
 void Split::follow(const observe::Observable<GamePageFacts>& facts) {
     following_ = facts.subscribe([this](const GamePageFacts& next) {
+        if (facts_.folder != next.folder || facts_.inside.size() != next.inside.size()) {
+            insides_.clear();
+            inside_ = 0;
+            insideScroll_.snap(0.0f);
+        }
         facts_ = next;
+        wantInside();
         stayOnPage();
         ++revision_;
     });
@@ -233,8 +253,9 @@ void Split::relayout() {
 void Split::ask() {
     const library::Game* game = focusedGame();
     const std::string id = game == nullptr ? std::string{} : game->id;
-    asks_.set({.gameId = id, .shelf = shelfShown_});
-    if (facts_.gameId != id) {
+    const std::optional<library::Folder> folder = focusedFolder();
+    asks_.set({.gameId = id, .folder = folder, .shelf = shelfShown_});
+    if (facts_.gameId != id || facts_.folder != folder) {
         facts_ = {};
     }
     ++revision_;
@@ -271,7 +292,7 @@ void Split::shelfUpdated(std::size_t focus, bool /*first*/) {
 }
 
 void Split::stayOnPage() {
-    if ((zone_ == Zone::Buttons || zone_ == Zone::Versions) && indexIn(zone_) >= countIn(zone_)) {
+    if (zone_ != Zone::List && zone_ != Zone::Header && indexIn(zone_) >= countIn(zone_)) {
         enter(Zone::List);
     }
 }
@@ -327,6 +348,8 @@ std::size_t& Split::indexIn(Zone zone) noexcept {
         return button_;
     case Zone::Versions:
         return version_;
+    case Zone::Inside:
+        return inside_;
     }
     return focus_;
 }
@@ -341,6 +364,8 @@ std::size_t Split::countIn(Zone zone) const {
         return splitButtons(focusedTile(), facts_).size();
     case Zone::Versions:
         return placedVersions().size();
+    case Zone::Inside:
+        return facts_.inside.size();
     }
     return 0;
 }
@@ -349,6 +374,9 @@ void Split::enter(Zone zone, std::size_t index) {
     zone_ = zone;
     if (zone != Zone::List) {
         indexIn(zone) = index;
+    }
+    if (zone == Zone::Inside) {
+        insideScroll_.retarget(insideWall().keepInView(inside_, insideScroll_.target()));
     }
 }
 
@@ -381,6 +409,8 @@ bool Split::move(Direction direction) {
     case Zone::Buttons:
     case Zone::Versions:
         return moveOnPage(direction);
+    case Zone::Inside:
+        return moveInside(direction);
     }
     return false;
 }
@@ -394,7 +424,7 @@ bool Split::moveInList(Direction direction) {
         if (count == 0) {
             return false;
         }
-        enter(Zone::Buttons);
+        enter(showsInside() ? Zone::Inside : Zone::Buttons);
         return true;
     case Direction::Up:
         if (focus_ == 0) {
@@ -432,7 +462,9 @@ bool Split::moveInHeader(Direction direction) {
         if (!layout_.tall() || tiles().empty()) {
             return false;
         }
-        enter(countIn(Zone::Versions) > 0 ? Zone::Versions : Zone::Buttons);
+        enter(showsInside()                 ? Zone::Inside
+              : countIn(Zone::Versions) > 0 ? Zone::Versions
+                                            : Zone::Buttons);
         return true;
     }
     return false;
@@ -454,6 +486,10 @@ bool Split::moveOnPage(Direction direction) {
         enter(Zone::Buttons);
         return true;
     case Direction::Down:
+        if (showsInside()) {
+            enter(Zone::Inside, inside_);
+            return true;
+        }
         if (zone_ == Zone::Buttons && countIn(Zone::Versions) > 0) {
             enter(Zone::Versions);
             return true;
@@ -465,6 +501,46 @@ bool Split::moveOnPage(Direction direction) {
         return true;
     }
     return false;
+}
+
+bool Split::moveInside(Direction direction) {
+    const std::size_t columns = insideWall().columns();
+    const std::size_t count = facts_.inside.size();
+    std::size_t to = inside_;
+    switch (direction) {
+    case Direction::Left:
+        if (inside_ % columns == 0) {
+            enter(Zone::List);
+            return true;
+        }
+        --to;
+        break;
+    case Direction::Right:
+        if (inside_ % columns + 1 == columns || inside_ + 1 >= count) {
+            return false;
+        }
+        ++to;
+        break;
+    case Direction::Up:
+        if (inside_ < columns) {
+            enter(Zone::Buttons);
+            return true;
+        }
+        to -= columns;
+        break;
+    case Direction::Down:
+        if (inside_ / columns == (count - 1) / columns) {
+            if (layout_.tall()) {
+                enter(Zone::List);
+            }
+            return layout_.tall();
+        }
+        to = std::min(to + columns, count - 1);
+        break;
+    }
+    inside_ = to;
+    insideScroll_.retarget(insideWall().keepInView(inside_, insideScroll_.target()));
+    return true;
 }
 
 bool Split::leap(int by) {
@@ -502,6 +578,7 @@ std::vector<Split::Control> Split::controls() const {
     add(Zone::Header);
     add(Zone::Buttons);
     add(Zone::Versions);
+    add(Zone::Inside);
     return out;
 }
 
@@ -532,6 +609,12 @@ bool Split::step(int steps) {
     const bool on = steps > 0;
     if (tiles().empty()) {
         return false;
+    }
+    if (zone_ == Zone::Inside) {
+        const float before = insideScroll_.target();
+        insideScroll_.retarget(
+            std::clamp(before + (on ? 1.0f : -1.0f), 0.0f, insideWall().mostScroll()));
+        return insideScroll_.target() != before;
     }
     enter(Zone::List);
     const auto last = static_cast<std::ptrdiff_t>(tiles().size()) - 1;
@@ -571,6 +654,11 @@ HomeStyle::Press Split::pressed() const {
         const std::vector<PlacedVersion> all = placedVersions();
         return version_ < all.size() ? all[version_].press : Press{Kind::Nothing};
     }
+    case Zone::Inside:
+        return inside_ < facts_.inside.size() ? Press{.kind = Kind::Inside,
+                                                      .folder = facts_.folder,
+                                                      .gameId = facts_.inside[inside_].gameId}
+                                              : Press{Kind::Nothing};
     }
     return {Kind::Nothing};
 }
@@ -595,8 +683,10 @@ bool Split::menuAtLeft() const {
 }
 
 void Split::holdAt(Point at) {
-    if (!holdsList_) {
-        holdsList_ = layout_.rows().contains(at.x, at.y);
+    if (!held_) {
+        held_ = layout_.rows().contains(at.x, at.y)                   ? Zone::List
+                : showsInside() && insidePlace().contains(at.x, at.y) ? Zone::Inside
+                                                                      : Zone::Header;
     }
 }
 
@@ -605,18 +695,27 @@ bool Split::takesDrag(Point by) const {
 }
 
 bool Split::drag(Point by) {
-    if (holdsList_.value_or(false)) {
+    if (held_ == Zone::List) {
         const float most = layout_.mostScroll(tiles().size());
         scroll_.snap(std::clamp(scroll_.value() - by.y / layout_.pitch(), 0.0f, most));
+    } else if (held_ == Zone::Inside && showsInside()) {
+        const CoverWall wall = insideWall();
+        insideScroll_.snap(
+            std::clamp(insideScroll_.value() - by.y / wall.pitch(), 0.0f, wall.mostScroll()));
     }
     return false;
 }
 
 bool Split::release(Point velocity) {
-    if (std::exchange(holdsList_, std::nullopt).value_or(false)) {
+    const std::optional<Zone> held = std::exchange(held_, std::nullopt);
+    const float thrown = velocity.y * frame_.flingSeconds;
+    if (held == Zone::List) {
         const float most = layout_.mostScroll(tiles().size());
-        const float thrown = velocity.y * frame_.flingSeconds / layout_.pitch();
-        scroll_.retarget(std::clamp(scroll_.value() - thrown, 0.0f, most));
+        scroll_.retarget(std::clamp(scroll_.value() - thrown / layout_.pitch(), 0.0f, most));
+    } else if (held == Zone::Inside && showsInside()) {
+        const CoverWall wall = insideWall();
+        insideScroll_.retarget(
+            std::clamp(insideScroll_.value() - thrown / wall.pitch(), 0.0f, wall.mostScroll()));
     }
     return false;
 }
@@ -640,6 +739,12 @@ std::optional<gpu2d::ui::CellGrid::Spot> Split::at(Point at) const {
     look(Zone::Header, placedHeader(), headerReach * layout_.unit());
     look(Zone::Buttons, placedButtons(), 0.0f);
     look(Zone::Versions, placedVersions(), 0.0f);
+    if (!under && showsInside()) {
+        if (const std::optional<std::size_t> cover =
+                insideWall().at(at.x, at.y, insideScroll_.value())) {
+            under = Control{Zone::Inside, *cover};
+        }
+    }
     if (!under) {
         return std::nullopt;
     }
@@ -676,7 +781,9 @@ void Split::tick(Clock::time_point now) {
     lastTick_ = now;
     now_ = now;
     scroll_.step(dt);
+    insideScroll_.step(dt);
     wantThumbs();
+    wantInside();
     const auto tileAt = [this](std::size_t index) {
         return index < tiles().size() ? &tiles()[index] : nullptr;
     };
@@ -688,6 +795,7 @@ void Split::tick(Clock::time_point now) {
 
 void Split::settle() {
     scroll_.snap(scroll_.target());
+    insideScroll_.snap(insideScroll_.target());
     ground_.settle();
     art_.settle();
     ++revision_;
@@ -695,8 +803,9 @@ void Split::settle() {
 
 bool Split::animating() const {
     const Tile* tile = focusedTile();
-    return !scroll_.settled() || ground_.moving(now_) || art_.moving(now_) ||
-           shelf().showsLibraryLoading() || (tile != nullptr && tile->awaitingArt());
+    return !scroll_.settled() || !insideScroll_.settled() || ground_.moving(now_) ||
+           art_.moving(now_) || shelf().showsLibraryLoading() ||
+           (tile != nullptr && tile->awaitingArt());
 }
 
 void Split::print(gpu2d::ui::PrintContext& context) const {
@@ -706,6 +815,8 @@ void Split::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(header_);
     context.out.add(button_);
     context.out.add(version_);
+    context.out.add(inside_);
+    context.out.add(insideScroll_.value());
     context.out.add(pointed_.value_or(tiles().size()));
     context.out.add(scroll_.value());
     if (animating()) {
@@ -771,7 +882,52 @@ std::vector<Split::PlacedButton> Split::placedButtons() const {
         out.push_back({std::move(control), Rect{x, layout_.buttonsTop(), width, height}});
         x += width + SplitLayout::gap * unit;
     }
+    if (showsInside() && !out.empty()) {
+        // On the line over the covers, at its end.
+        const float by = layout_.pageRight() - out.back().rect.right();
+        for (PlacedButton& each : out) {
+            each.rect.x += by;
+            each.rect.y = insideHead() - height * 0.5f;
+        }
+    }
     return out;
+}
+
+float Split::insideHead() const noexcept {
+    return layout_.statusY() + insideHeadDrop * layout_.unit();
+}
+
+Rect Split::insidePlace() const noexcept {
+    const float unit = layout_.unit();
+    const float left = layout_.cover().x;
+    const float top = insideHead() + insideTop * unit;
+    const float foot =
+        layout_.tall() ? layout_.panel().y : static_cast<float>(frame_.height) - frame_.safeBottom;
+    return Rect{left, top, std::max(layout_.pageRight() - left, 1.0f),
+                std::max(foot - insideFoot * unit - top, 1.0f)};
+}
+
+CoverWall Split::insideWall() const {
+    const float unit = layout_.unit();
+    return CoverWall{{.place = insidePlace(),
+                      .count = facts_.inside.size(),
+                      .gap = insideGap * unit,
+                      .leastHeight = insideLeast * unit,
+                      .mostWidth = insideMost * unit}};
+}
+
+void Split::wantInside() {
+    if (!showsInside()) {
+        return;
+    }
+    const CoverWall wall = insideWall();
+    const auto side = static_cast<int>(std::lround(wall.coverHeight()));
+    const SlotRange seen = wall.inView(insideScroll_.value());
+    // A row more, so a scroll finds them there.
+    const std::size_t last = std::min(seen.last + wall.columns(), facts_.inside.size());
+    for (std::size_t index = seen.first; index < last; ++index) {
+        insides_.want(facts_.inside[index].art, side);
+    }
 }
 
 std::vector<Split::PlacedVersion> Split::placedVersions() const {
@@ -970,6 +1126,12 @@ void Split::paintPage(Canvas& canvas, float alpha) {
                         alpha);
         return;
     }
+    if (showsInside()) {
+        paintInsideHead(canvas, *tile, alpha);
+        paintButtons(canvas, alpha);
+        paintInside(canvas, alpha);
+        return;
+    }
     const RoundRect cover{layout_.cover(), coverRadius * unit};
     RoundRect shadow = cover;
     shadow.rect.y += shadowDrop * unit;
@@ -1021,6 +1183,70 @@ void Split::paintTitle(Canvas& canvas, const Tile& tile, float alpha) const {
                 notice ? withAlpha(mix(colours_.accent, white, 0.25f), alpha)
                        : withAlpha(white, alpha * factShare));
         x += width + factGap * unit;
+    }
+}
+
+void Split::paintInsideHead(Canvas& canvas, const Tile& tile, float alpha) const {
+    const float unit = layout_.unit();
+    const float middle = insideHead();
+    const float mark = insideMark * unit;
+    float x = layout_.cover().x;
+    paintPlaceMark(canvas, {icons_, consoleArt_}, markOf(tile), Point{x + mark * 0.5f, middle},
+                   mark, withAlpha(white, alpha));
+    x += mark + insideGap * unit;
+    const std::vector<PlacedButton> buttons = placedButtons();
+    const float end = buttons.empty() ? layout_.pageRight() : buttons.front().rect.x;
+    const float room = std::max(end - insideGap * unit - x, 0.0f);
+    const float size = titleSize * unit;
+    wordsAt(canvas, text_, gpu2d::ui::fitted(text_, focusedTitle(), room, size),
+            Point{x, middle - insideTitleRise * unit}, size, withAlpha(white, alpha));
+    // The chosen cover's name, which a cover does not always say, else how many there are.
+    const float small = factSize * unit;
+    const bool chosen = zone_ == Zone::Inside && inside_ < facts_.inside.size();
+    const std::string words =
+        chosen ? facts_.inside[inside_].title : lucent::text::counted(facts_.inside.size(), "game");
+    wordsAt(canvas, text_, gpu2d::ui::fitted(text_, words, room, small),
+            Point{x, middle + insideFactDrop * unit}, small,
+            withAlpha(white, alpha * (chosen ? 1.0f : factShare)));
+}
+
+void Split::paintInside(Canvas& canvas, float alpha) const {
+    const float unit = layout_.unit();
+    const CoverWall wall = insideWall();
+    const auto side = static_cast<int>(std::lround(wall.coverHeight()));
+    const Rect place = insidePlace();
+    // The ring round a cover at an edge reaches past the place, and a row cut by the foot runs off
+    // it.
+    const float reach = (ringGap + ringWidth) * unit;
+    const ScopedClip clip{canvas, Rect{place.x - reach, place.y - reach, place.width + 2.0f * reach,
+                                       place.height + reach + insideFoot * unit}};
+    const SlotRange seen = wall.inView(insideScroll_.value());
+    for (std::size_t index = seen.first; index < seen.last; ++index) {
+        const PageCover& each = facts_.inside[index];
+        const Rect box = wall.cover(index, insideScroll_.value());
+        const RoundRect shape{box, insideRadius * unit};
+        const gpu2d::Texture* picture = insides_.find(each.art, side);
+        canvas.fillRoundRect(onCanvas(box), shape.radius, withAlpha(white, alpha * boxFill));
+        if (picture != nullptr) {
+            const auto width = static_cast<float>(picture->width());
+            const auto height = static_cast<float>(picture->height());
+            const Rect shown = coverBox(width / height, box);
+            drawTextureRound(canvas, RoundRect{shown, shape.radius}, picture->view(),
+                             coverSource(width, height, shown), withAlpha(white, alpha));
+        } else {
+            const float size = insideName * unit;
+            const float room = box.width - 2.0f * insideName * unit;
+            float y = box.centreY();
+            for (const std::string& line : gpu2d::ui::wrapped(text_, each.title, room, size)) {
+                wordsAt(canvas, text_, line,
+                        Point{box.centreX() - text_.measure(line, size) * 0.5f, y}, size,
+                        withAlpha(white, alpha * factShare));
+                y += text_.lineHeight(size);
+            }
+        }
+        if (zone_ == Zone::Inside && index == inside_) {
+            paintRing(canvas, shape, alpha);
+        }
     }
 }
 

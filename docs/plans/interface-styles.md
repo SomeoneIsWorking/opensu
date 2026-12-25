@@ -216,6 +216,8 @@ The drawing's parts, all of them, and where real content made it differ:
   a third smaller, too small on a 7 inch screen. The rows, their small covers and letters follow it, so 17
   names show at 1280 x 800 in place of 21; the list is 400 wide in place of 340, and its heading is larger.
 - Over a game's picture the clock and battery stand on a little shade, since bright art hid them.
+- A folder's page is its games' covers, with its name, how many there are and Open on one line over them;
+  the drawing has no folder (567).
 - A tall window has the page over the list. A finger gets rows at least 50 apart, three lines before
   the place's name, Back and the sort.
 

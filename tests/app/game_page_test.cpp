@@ -91,6 +91,10 @@ struct Rig {
                                                 [this](const Game&) {
                                                     ++reads;
                                                     return app::GamePage::SavesRead{twoSlots};
+                                                },
+                                            .inside =
+                                                [this](const library::Folder&) {
+                                                    return games;
                                                 }}};
 
     explicit Rig(std::vector<Game> listed) : games{std::move(listed)} {
@@ -177,6 +181,22 @@ void aGameLeftIsForgotten() {
     expect(rig.facts() == ui::GamePageFacts{}, "nothing said of no game");
 }
 
+void aFolderIsAnsweredWithItsGames() {
+    Game game;
+    game.id = "rom:one";
+    game.title = "One";
+    game.artworkWide = "one.png";
+    Rig rig{{game}};
+    const library::Folder folder{
+        library::Console{.system = "arcade", .label = "Arcade", .games = 1}};
+    rig.asks.set({.folder = folder});
+    expect(rig.facts().folder == folder && rig.facts().inside.size() == 1 &&
+               rig.facts().inside[0].gameId == "rom:one" && rig.facts().inside[0].art == "one.png",
+           "its games, with the art there is");
+    rig.asks.set({});
+    expect(!rig.facts().folder && rig.facts().inside.empty(), "gone with the folder");
+}
+
 } // namespace
 
 int main() try {
@@ -185,6 +205,7 @@ int main() try {
     aStoreGameIsMeasuredOnce(root);
     aRomHasItsFileAndItsSaves(root);
     aGameLeftIsForgotten();
+    aFolderIsAnsweredWithItsGames();
     std::printf("game_page: all checks passed\n");
     return 0;
 } catch (...) {

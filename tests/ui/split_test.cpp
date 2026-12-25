@@ -234,6 +234,40 @@ void anEmptyPlaceLeavesTheControls() {
            "another place can be chosen");
 }
 
+void aFoldersPageIsItsGames() {
+    Rig rig;
+    library::RowedShelf shelf;
+    const library::Console arcade{.system = "arcade", .label = "Arcade", .games = 12};
+    shelf.items.emplace_back(arcade);
+    shelf.items.emplace_back(named("Hades"));
+    rig.show(std::move(shelf));
+    expect(rig.style.asks().get().folder == library::Folder{arcade},
+           "the page asks for the folder");
+    ui::GamePageFacts next{.folder = library::Folder{arcade}};
+    for (int i = 0; i < 30; ++i) {
+        next.inside.push_back({.gameId = "rom:" + std::to_string(i), .title = "Game"});
+    }
+    rig.facts.set(next);
+    rig.frame();
+    expect(rig.press() == Kind::Tile, "A on its name opens it");
+    expect(rig.move(Direction::Right) && rig.press() == Kind::Inside &&
+               rig.style.pressed().gameId == "rom:0" && rig.style.pressed().folder,
+           "right of the names is its first game");
+    expect(rig.move(Direction::Right) && rig.style.pressed().gameId == "rom:1", "then the next");
+    expect(rig.move(Direction::Up) && rig.press() == Kind::Tile, "Open is over them");
+    expect(rig.move(Direction::Down) && rig.style.pressed().gameId == "rom:1", "and back down");
+    while (rig.move(Direction::Down)) {
+    }
+    const int low = std::stoi(rig.style.pressed().gameId.substr(4));
+    expect(low > 20 && low < 30, "down to the last row");
+    while (rig.press() == Kind::Inside && rig.move(Direction::Left)) {
+    }
+    expect(rig.press() == Kind::Tile && !rig.move(Direction::Left), "left goes back to the names");
+    rig.move(Direction::Down);
+    expect(rig.press() == Kind::Play && rig.move(Direction::Right) && rig.press() == Kind::Play,
+           "a game's page is as it was");
+}
+
 void aTallWindowHasThePageOverTheNames() {
     Rig rig{800, 1280};
     rig.move(Direction::Up);
@@ -292,6 +326,7 @@ int main() try {
     thePointerShowsThenPlays();
     aFingerScrollsTheNames();
     anEmptyPlaceLeavesTheControls();
+    aFoldersPageIsItsGames();
     aTallWindowHasThePageOverTheNames();
     thePageSaysWhatIsKnown();
     aVersionSaysHowItDiffers();

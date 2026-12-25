@@ -1,4 +1,4 @@
-foreach(name home_layout grid_focus tile_motion tile_geometry list_layout showcase_layout wall_layout split_layout)
+foreach(name home_layout grid_focus tile_motion tile_geometry list_layout showcase_layout wall_layout split_layout cover_wall)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE opensu::grid)
     opensu_warnings(${name}_test)

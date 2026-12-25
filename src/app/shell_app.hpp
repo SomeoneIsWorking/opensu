@@ -429,6 +429,8 @@ class ShellApp final {
     void applyVersions();
     /// Opens a console, a launcher or the combined library on its games.
     void openFolder(const library::Folder& folder);
+    /// Focuses game `gameId` on the page shown, when it is there.
+    void focusGame(const std::string& gameId);
     /// Shows the player's folder `id` open in Library, inside the folders above it, with the game
     /// `gameId` focused when it is there.
     void showPlayerFolder(const std::string& id, const std::string& gameId);
@@ -1276,6 +1278,10 @@ class ShellApp final {
                                        .saves =
                                            [this](const library::Game& game) {
                                                return saveCopy_.reader(game);
+                                           },
+                                       .inside =
+                                           [this](const library::Folder& folder) {
+                                               return homeShelf_.inside(folder);
                                            }}};
     /// A version a game's page made its default; the library is marked again at once.
     GameVersions versions_{preferences_, library_.games(), [this] {

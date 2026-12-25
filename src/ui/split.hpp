@@ -24,6 +24,7 @@
 
 #include "console_art.hpp"
 #include "cover_painter.hpp"
+#include "cover_wall.hpp"
 #include "game_page_facts.hpp"
 #include "home_places.hpp"
 #include "home_style.hpp"
@@ -133,7 +134,7 @@ class Split final : public HomeStyle {
     }
 
   private:
-    enum class Zone : std::uint8_t { List, Header, Buttons, Versions };
+    enum class Zone : std::uint8_t { List, Header, Buttons, Versions, Inside };
     enum class HeaderControl : std::uint8_t { Back, Place, Sort, Search };
     /// A spot past the tiles.
     struct Control {
@@ -176,6 +177,16 @@ class Split final : public HomeStyle {
     bool moveInList(gpu2d::ui::Direction direction);
     bool moveInHeader(gpu2d::ui::Direction direction);
     bool moveOnPage(gpu2d::ui::Direction direction);
+    bool moveInside(gpu2d::ui::Direction direction);
+    /// Whether the page is a folder's, its games' covers filling it.
+    [[nodiscard]] bool showsInside() const noexcept {
+        return !facts_.inside.empty();
+    }
+    /// The middle of the line over the covers, and where they stand.
+    [[nodiscard]] float insideHead() const noexcept;
+    [[nodiscard]] Rect insidePlace() const noexcept;
+    [[nodiscard]] CoverWall insideWall() const;
+    void wantInside();
     /// Every control on the screen, in the order `at` counts them.
     [[nodiscard]] std::vector<Control> controls() const;
     /// The name the pointer's press under way is on; nothing for a button's.
@@ -203,6 +214,8 @@ class Split final : public HomeStyle {
     void paintButtons(Canvas& canvas, float alpha) const;
     void paintStats(Canvas& canvas, const Tile& tile, float alpha) const;
     void paintVersions(Canvas& canvas, float alpha) const;
+    void paintInsideHead(Canvas& canvas, const Tile& tile, float alpha) const;
+    void paintInside(Canvas& canvas, float alpha) const;
     void paintRing(Canvas& canvas, const RoundRect& shape, float alpha) const;
     void paintStatus(Canvas& canvas, float alpha) const;
 
@@ -214,6 +227,8 @@ class Split final : public HomeStyle {
     SceneArt ground_;
     SceneArt art_;
     ScreenImages thumbs_;
+    /// The covers of a folder's games.
+    ScreenImages insides_;
     std::vector<std::filesystem::path> thumbsWanted_;
     SplitLayout layout_{SplitLayout::Input{}};
 
@@ -222,13 +237,15 @@ class Split final : public HomeStyle {
     std::size_t header_{};
     std::size_t button_{};
     std::size_t version_{};
+    std::size_t inside_{};
     /// The name under the pointer, and when it last moved or pressed there.
     std::optional<std::size_t> pointed_;
     Clock::time_point pointedAt_{};
     /// In rows.
     motion::VisualIndexEaser scroll_;
-    /// Whether the finger down began on the list.
-    std::optional<bool> holdsList_;
+    motion::VisualIndexEaser insideScroll_;
+    /// What the finger down began on: the list, a folder's covers, or neither.
+    std::optional<Zone> held_;
 
     Clock::time_point now_{Clock::now()};
     Clock::time_point lastTick_{now_};

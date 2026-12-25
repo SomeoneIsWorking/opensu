@@ -95,6 +95,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
             Favourite,
             /// Starts version `gameId` of the focused game.
             Version,
+            /// Opens `folder` on its game `gameId`.
+            Inside,
             Nothing,
         };
         Kind kind{Kind::Tile};

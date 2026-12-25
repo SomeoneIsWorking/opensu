@@ -96,7 +96,14 @@ void GamePage::answer(const ui::PageAsk& ask) {
         done_.reset();
     }
     due_.reset();
-    ui::GamePageFacts next{.gameId = ask.gameId};
+    ui::GamePageFacts next{.gameId = ask.gameId, .folder = ask.folder};
+    if (ask.folder) {
+        for (library::Game& game : hooks_.inside(*ask.folder)) {
+            next.inside.push_back({.gameId = std::move(game.id),
+                                   .title = std::move(game.title),
+                                   .art = game.artwork.empty() ? game.artworkWide : game.artwork});
+        }
+    }
     const library::Game* game = ask.gameId.empty() ? nullptr : hooks_.game(ask.gameId);
     if (game == nullptr) {
         facts_.set(std::move(next));

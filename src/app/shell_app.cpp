@@ -504,6 +504,13 @@ void ShellApp::pressHome() {
     case Kind::Version:
         details_.launch(press.gameId);
         break;
+    case Kind::Inside:
+        home.pressFocused();
+        if (press.folder) {
+            openFolder(*press.folder);
+            focusGame(press.gameId);
+        }
+        break;
     case Kind::Tab:
         goToSection(press.tab);
         break;
@@ -731,6 +738,17 @@ void ShellApp::requestArtwork() {
 void ShellApp::resumeGame() {
     closePages();
     shell_.setLibraryOverGame(false);
+}
+
+void ShellApp::focusGame(const std::string& gameId) {
+    const auto& tiles = shell_.shelf().tiles();
+    const auto there = std::ranges::find_if(tiles, [&gameId](const ui::Tile& tile) {
+        const auto* game = std::get_if<library::Game>(&tile.item);
+        return game != nullptr && game->id == gameId;
+    });
+    if (there != tiles.end()) {
+        shell_.home().focusTile(static_cast<std::size_t>(there - tiles.begin()));
+    }
 }
 
 void ShellApp::openFolder(const library::Folder& folder) {

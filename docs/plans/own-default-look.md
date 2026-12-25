@@ -34,3 +34,17 @@ blurred copies filling the gaps round a picture (408, 294).
    All four are folders of their own, which 566 lets carry a script.
 3. The style called iiSU gets a name of its own, and the README's pictures and the trailer show the new
    default.
+
+## Backlit
+
+Two folders, `backlit` (dark, the default, since the dark Showcase is what was liked most) and
+`backlit-light`. What `theme.json` cannot say yet and gets:
+
+- `home.style`: the interface style the theme starts in, here Showcase, until the player picks one. A
+  player who picked a theme or a style by hand keeps both through the update.
+- `gameColours: "full"`: every ground, surface, ink and line of the theme takes the hue of the chosen
+  game's art and keeps its own lightness and contrast, so menus and Settings are in its colour too, not
+  only the accent and a faint wash. With no art, or that setting off, the theme's own hue stands: openSU's
+  violet, never grey.
+- `home.lightArt`: Showcase in a light theme gets light shades and dark words. Today it is dark in
+  every theme.

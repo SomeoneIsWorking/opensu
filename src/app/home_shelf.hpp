@@ -62,6 +62,8 @@ class HomeShelf {
 
     /// The pages shown flat: the player's, and Library where the style lists its folders.
     [[nodiscard]] library::FlatPages flatPages() const;
+    /// The games `folder` lists when it is opened from here, with the covers on disk.
+    [[nodiscard]] std::vector<library::Game> inside(const library::Folder& folder) const;
     /// Every tab, as the dock and the places show it.
     [[nodiscard]] std::vector<ui::DockTab> tabs() const;
     /// Library's folders as the filters leave them, and which are open.
@@ -73,9 +75,9 @@ class HomeShelf {
                               library::HomeChoices, library::PlayerFolders, artwork::CoverShape>;
     [[nodiscard]] Chosen chosen() const;
     /// Whether the page shown is ordered by Split's own sort.
-    [[nodiscard]] bool listSorted() const;
-    /// The shelf the browser is on, in rows for a style that shows it so, with the covers on disk.
-    [[nodiscard]] library::RowedShelf shelf() const;
+    [[nodiscard]] bool listSorted(const library::ShelfBrowser& browser) const;
+    /// The shelf `browser` is on, in rows for a style that shows it so, with the covers on disk.
+    [[nodiscard]] library::RowedShelf shelf(library::ShelfBrowser& browser) const;
     /// The chrome the shelf's title and status show.
     void finish();
 

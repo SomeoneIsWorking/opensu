@@ -39,6 +39,8 @@ class GamePage {
         /// Whether openSU finds the game's saves here.
         std::function<bool(const library::Game&)> keepsSaves;
         std::function<SavesRead(const library::Game&)> saves;
+        /// The games a folder lists, with the covers on disk.
+        std::function<std::vector<library::Game>(const library::Folder&)> inside;
     };
 
     /// How long the focus rests on a game before the rest of its page is found out.
