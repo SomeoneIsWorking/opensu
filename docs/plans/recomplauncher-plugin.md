@@ -9,6 +9,8 @@ created: 2026-12-25
 
 Asked 2026-12-25 (device not stated): add a RecompLauncher plugin to openSU. Made clear the same day:
 the plugin takes RecompLauncher's place; RecompLauncher is not installed and openSU does not call it.
+Then: it should have RecompLauncher's features too, and can be a program of its own, as legendary is for
+Epic and fumarole for Steam.
 
 Also that day, the one worry: most recomps extract their assets, so the ROM and the assets together
 take at least twice the space. Two ways out, chosen per game: change the recomp to read from the ROM
@@ -27,11 +29,28 @@ Read in RecompLauncher's source and docs on 2026-12-25; nothing was run.
   does not read it unless its author agrees.
 - openSU has the download side for emulators: `src/library/emulator_release.*` (GitHub releases, checked
   against a SHA-256) and `src/library/release_index.*` (one published file instead of GitHub's hourly
-  limit). Recomps extend these owners.
+  limit). The program reads the same published index.
+
+## Shape
+
+A command-line program with no window, in its own MIT repository, that any launcher can use. It owns the
+recomp list, setup files, downloads, setup, starting, updates, saves and space, and answers in JSON with
+progress. openSU downloads it like its other tools, and the plugin only shows what it reports and asks
+the player. "To build" below says what the two do together; everything but the screens, finding the ROM
+in openSU's library and the emulator's saves is the program's.
+
+Not a fork of RecompLauncher: its logic sits in a 1 MB source file written around its window toolkit, a
+fork would be GPL-3.0 and would have to follow a fast-moving beta, and it would not bring the right to
+use the catalogue either.
+
+RecompLauncher's features to match, in order: setup from the player's files, play, update and uninstall;
+freeing space; save backups; a recomp's own settings; Windows recomps through openSU's Wine; mods.
+Cloud saves use openSU's own. Left out: achievements (RecompAchievements must not be built in),
+usage statistics and its plugins.
 
 ## To build
 
-1. The recomp list: openSU's own data file naming each recomp's repository, the game it is and the
+1. The recomp list: a data file of its own naming each recomp's repository, the game it is and the
    systems it runs on. Its releases join the published release index.
 2. The setup file: a reader for `recomplauncher.json` covering files wanted, checks, setup step, start and
    saves. An unknown or unsupported field refuses that recomp with a reason, never half a setup.
@@ -57,6 +76,7 @@ Read in RecompLauncher's source and docs on 2026-12-25; nothing was run.
    - A recomp that reads from the ROM is shown as taking no double space. Changing one that extracts is
      the better fix, and is work in that recomp's repository.
 
-First step: 1 to 4 for one recomp that has a setup file and a Linux build, end to end.
+First step: the program doing 1 to 4 from the command line for one recomp that has a setup file and a
+Linux build, then openSU's screens over it.
 
 Progress: none.
