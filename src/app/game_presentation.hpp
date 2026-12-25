@@ -21,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "display/game_display.hpp"
 #include "display/output.hpp"
@@ -136,6 +137,10 @@ class GamePresentation {
     /// upscaling), each null when there is none. Applies only what changed, and all of it again
     /// to a stage that came back. Each turn of the loop.
     void follow(const library::Game* inFront, const library::Game* running);
+    /// What the game followed as running is started with: the scale its window's text reads at
+    /// once the window is the size of the screen the game sees, where openSU draws `pixelsPerDp`
+    /// on this screen. SDL 3 takes it; empty where nothing is to be scaled.
+    [[nodiscard]] std::vector<std::string> launchEnvironment(float pixelsPerDp) const;
     /// A value of the layers changed: frame generation reaches the game in front, the filter and
     /// sharpness the running game.
     void changed();
@@ -181,6 +186,9 @@ class GamePresentation {
         }
         [[nodiscard]] bool written() const noexcept {
             return value_.has_value();
+        }
+        [[nodiscard]] const std::optional<T>& value() const noexcept {
+            return value_;
         }
         void wrote(T next) {
             value_ = std::move(next);

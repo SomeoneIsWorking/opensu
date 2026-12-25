@@ -1,7 +1,9 @@
 #include "game_presentation.hpp"
 
 #include <algorithm>
+#include <format>
 
+#include "display/recommended_scale.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/lossless_scaling.hpp"
 #include "lucent/log.h"
@@ -231,6 +233,25 @@ void GamePresentation::applyScaling(bool resize) {
                      settings::scalingFilterChoices[static_cast<std::size_t>(upscale.filter)].key,
                      upscale.sharpness);
     }
+}
+
+std::vector<std::string> GamePresentation::launchEnvironment(float pixelsPerDp) const {
+    if (!active() || !screen_ || !size_.value() || keepsWindowSizes_.value() == true) {
+        return {};
+    }
+    const display::Output& seen = *size_.value();
+    const auto shortSide = [](int width, int height) {
+        return static_cast<float>(std::min(width, height));
+    };
+    // How far away a guest's screen is seen from is not known here.
+    const float onScreen =
+        remote_ ? display::recommendedScale({.width = seen.width, .height = seen.height}, {})
+                : pixelsPerDp * shortSide(seen.width, seen.height) /
+                      shortSide(screen_->width, screen_->height);
+    if (onScreen <= 1.0F) {
+        return {};
+    }
+    return {std::format("SDL_VIDEO_X11_SCALING_FACTOR={:.2f}", onScreen)};
 }
 
 std::string GamePresentation::noted(std::string text) const {

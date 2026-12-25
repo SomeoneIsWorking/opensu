@@ -164,6 +164,34 @@ void theGameSeesThePlayersScreen(const fs::path& root) {
     expect(writes.empty(), "the same screen writes nothing");
 }
 
+void aGamesTextReadsAtTheScreensScale(const fs::path& root) {
+    app::GameSettings gameSettings{settings::GameSettingsStore{root / "scale.json"},
+                                   root / "scale-settings.json", [](const std::string&) {
+                                   }};
+    settings::SettingLayers& layers = gameSettings.layers();
+    layers.set({settings::Layer::Kind::Game, "half"}, settings::scalingResolutionKey, "50");
+    std::vector<std::string> writes;
+    app::GamePresentation presentation{gameSettings, std::make_unique<RecordingOutput>(writes), [] {
+                                           return std::optional<fs::path>{};
+                                       }};
+    using Environment = std::vector<std::string>;
+    presentation.setScreen({.width = 3840, .height = 2160, .refreshHz = 60});
+    const library::Game full = gameNamed("full");
+    presentation.follow(nullptr, &full);
+    expect(presentation.launchEnvironment(2.5F) == Environment{"SDL_VIDEO_X11_SCALING_FACTOR=2.50"},
+           "a window made the screen's size draws at the screen's scale");
+    expect(presentation.launchEnvironment(1.0F).empty(), "a screen at 1 scales nothing");
+    presentation.follow(nullptr, nullptr);
+    const library::Game half = gameNamed("half");
+    presentation.follow(nullptr, &half);
+    expect(presentation.launchEnvironment(2.5F) == Environment{"SDL_VIDEO_X11_SCALING_FACTOR=1.25"},
+           "at half the resolution, half the scale");
+    presentation.follow(nullptr, nullptr);
+    presentation.showOn(settings::ScreenSize{1280, 720});
+    presentation.follow(nullptr, &full);
+    expect(presentation.launchEnvironment(2.5F).empty(), "a guest's small screen has its own");
+}
+
 void aChangedScreenWaitsForTheNextGame(const fs::path& root) {
     app::GameSettings gameSettings{settings::GameSettingsStore{root / "changed-screen.json"},
                                    root / "changed-screen-settings.json", [](const std::string&) {
@@ -356,6 +384,7 @@ int main() try {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "game_presentation"};
     followsAndWritesChangesOnly(scratch.path());
     theGameSeesThePlayersScreen(scratch.path());
+    aGamesTextReadsAtTheScreensScale(scratch.path());
     aChangedScreenWaitsForTheNextGame(scratch.path());
     aGuestsGameKeepsTheStage(scratch.path());
     fourKDrawsMoreThanTheScreen(scratch.path());

@@ -1774,6 +1774,8 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     // Before the game starts, so it reads the screen it is played on as its own.
     presentation_.showOn(request.screen);
     presentation_.follow(gameInFront(), &started);
+    std::ranges::move(presentation_.launchEnvironment(window_->displayDp()),
+                      std::back_inserter(environment));
     GameLaunch::Convert convert;
     if (started.launch.conversion) {
         if (builtIn != nullptr) {
