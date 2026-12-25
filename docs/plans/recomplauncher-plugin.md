@@ -1,7 +1,7 @@
 ---
 id: 550
 title: A recomp plugin that does RecompLauncher's job, and no double space for recomps
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -94,4 +94,4 @@ treated as RecompLauncher's is: only with its author's agreement.
 First step: the program doing 1 to 4 from the command line for one recomp that has a setup file and a
 Linux build, then openSU's screens over it.
 
-Progress: none.
+Progress: the go-ahead came on 2026-12-25; the program is being started.
