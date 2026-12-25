@@ -82,8 +82,6 @@ display::ScaleSource scaleSource(const ShellWindow::Options& options) {
 }
 
 gpu2d::WindowOptions windowOptions(const ShellWindow::Options& options) {
-    // Read once as video starts: `pollEvents` decides whether the loop stops in the background.
-    SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
     return gpu2d::WindowOptions{.title = options.title,
                                 .width = options.width,
                                 .height = options.height,
@@ -107,6 +105,10 @@ SDL_GPUCommandBuffer* acquireCommands(SDL_GPUDevice& device) {
 }
 
 } // namespace
+
+void ShellWindow::keepTurningInBackground() {
+    SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
+}
 
 ShellWindow::ShellWindow(const Options& options)
     : window_{windowOptions(options)}, canvas_{window_.device()}, hidden_{options.hidden},

@@ -6,7 +6,7 @@ symptom: Wine's download stays at the same size from the moment the phone's scre
 state_items: [S077]
 tags: [android, downloads, install]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Downloads on Android stop while the screen is off or openSU is in the background
@@ -26,3 +26,9 @@ opens openSU. The Play build has no such service yet (`docs/caveats.md`). Not ye
 Also there: the phone lost its network and Wine's download failed ("Could not resolve hostname") and began again from
 zero. A download that has begun now waits up to five minutes for the network and goes on from what came
 (`src/net/web_client.cpp:WebClient::download`).
+
+Seen on the phone on 2026-12-25 (0.7.2-861): a download that has begun does finish with the screen off, but Zuma Deluxe,
+queued behind Wine, never began and the notification stood at 72%. The loop's thread slept on one lock without a single
+wake: SDL still stopped it. SDL reads `SDL_ANDROID_BLOCK_ON_PAUSE` as its first subsystem starts, which is the gamepads',
+with `ShellApp`; `ShellWindow` set it later. `main` now sets it first (`ShellWindow::keepTurningInBackground`). To be
+seen on the phone.

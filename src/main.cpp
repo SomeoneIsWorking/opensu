@@ -23,6 +23,7 @@
 #include "app/sdl_log.hpp"
 #include "app/shell_app.hpp"
 #include "app/shell_session.hpp"
+#include "app/shell_window.hpp"
 #include "config/arguments.hpp"
 #include "config/config.hpp"
 #include "fileio/instance_lock.hpp"
@@ -215,6 +216,7 @@ int main(int argc, char** argv) try {
         .play = arguments.play,
         .add = arguments.add ? std::optional{absolutePath(*arguments.add)} : std::nullopt,
     };
+    opensu::app::ShellWindow::keepTurningInBackground();
     opensu::app::ShellApp shell{settings, config};
 
     // Rendering one frame to a file needs no window, which is how the layout can

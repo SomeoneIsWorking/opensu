@@ -81,6 +81,10 @@ class ShellWindow {
     /// Records a frame into a target on the canvas.
     using Draw = std::function<void(gpu2d::Canvas& canvas, const gpu2d::Surface& target)>;
 
+    /// Leaves it to `pollEvents` whether the loop stops while Android has openSU in the background.
+    /// SDL reads it once, as its first subsystem starts: call it before anything starts one.
+    static void keepTurningInBackground();
+
     /// Opens the window, its GPU device and the canvas; throws gpu2d::GpuError when it cannot.
     explicit ShellWindow(const Options& options);
     ~ShellWindow();
