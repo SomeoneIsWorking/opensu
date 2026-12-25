@@ -1,7 +1,7 @@
 ---
 id: 143
 title: Remote play adapts resolution, frame rate and bitrate together
-status: in-progress
+status: done
 created: 2026-12-02
 ---
 
@@ -114,3 +114,6 @@ dropped frames or a game that runs at a steady 30 fps on the host, the guest fil
 display rate, turned on from the guest with nothing to change on the host. Today the guest fills
 only when the stream's rate was lowered; a game that never reaches the display rate gets no
 in-betweens.
+
+2026-12-25: done. Rate, size and frame rate adapt together as designed, and the guest fills up to its display's rate by
+itself (plan 65, whose macOS part is left there).

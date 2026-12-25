@@ -1,9 +1,9 @@
 ---
 id: 188
 title: The hosted view never draws about one game frame in six
-status: open
+status: resolved
 created: 2026-12-03
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # The hosted view never draws about one game frame in six
@@ -80,3 +80,6 @@ times over on a stream's host. The trailer's takes between the two fixes of the 
 (2026-12-24, 0.7.2 main at da5449a73 with uncommitted work, Hades to a hidden tablet, the PC busy with other builds): the stall
 every second is gone from the PC's picture, which before stood still for 50 to 67 ms once a second for the whole clip. What is
 left, 5 short stalls in the first 3 s, the tablet's picture has too.
+
+2026-12-25: closed. The stall every second was the process listing on the frame loop, gone since 9f3dd311a, and the frames
+never drawn fell from 33 % to at most 3.9 %. The stalls of a stream's first seconds are its start, on both sides.
