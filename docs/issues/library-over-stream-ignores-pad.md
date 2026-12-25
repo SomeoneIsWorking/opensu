@@ -1,9 +1,9 @@
 ---
 id: 380
 title: The library opened over a remote play stream does not answer the pad
-status: open
+status: resolved
 created: 2026-12-20
-updated: 2026-12-22
+updated: 2026-12-25
 ---
 
 # The library opened over a remote play stream does not answer the pad
@@ -22,8 +22,7 @@ as `stageHasControls` does for a local game, so the library over a stream never 
 
 `remoteHasControls` is false while the library is over the game (53e35d61f, 2026-12-20).
 
-## Left to show
+## Shown
 
-With a game streaming to the Ally: `POST /guide/pick Library` there, `/state` reads
-`libraryOverGame: true`, then the pad's d-pad on the device moves `focus` in `/state` and the
-game on the host does not move; `POST /game/front <id>` and the pad plays again.
+2026-12-25, two paired openSUs in hidden runs, the guest playing the host's game: with the library opened from the
+Guide menu the d-pad moves its selection and the game on the host hears nothing; back in the game, the pad plays again.

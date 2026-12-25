@@ -3,7 +3,7 @@ id: 9
 title: Custom button mappings per game and per emulator, with chords
 status: open
 created: 2026-10-14
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Custom button mappings per game and per emulator, with chords
@@ -112,10 +112,6 @@ Requested: custom button mappings for games and emulators (emulated games sharin
 
 - **Page look**: the board is not settled with the player. Options to revisit: labels only on
   changed buttons, a two-step chord picker, a changes-only page with press-to-pick.
-- **A single button doing a system function.** Only a chord performs a shell action
-  (`ChordSet::actionFor`); a button's picker has no System functions tab. It needs `ButtonOutput` to
-  carry an `Action`, `ChordSet` to hold the game's button actions and `PadChords` to perform them
-  and keep the button from the shell's own controls while a game runs.
 - **How the switch reaches Steam.** openSU stores the switch and applies its own side (no mapping
   while on). Still to measure on a running client: whether Steam honours the per-app
   `UseSteamControllerConfig` in `localconfig.vdf` or needs a `SteamClient` call, and whether
@@ -187,3 +183,8 @@ in the picker's System functions tab and performed by the shell while the game h
 
 Left, and only a pad in hand shows it: map a button in a native game and in one standalone emulator,
 press it, and see the game do the mapped thing.
+
+Shown 2026-12-25 in hidden runs with kernel test pads: in a native SDL game a button mapped to the wheel turns it and one
+mapped to a click clicks, and the game gets neither as a pad button. A key goes out on a uinput keyboard, which the
+desktop gives to its own focused window and not to a hidden run's stage, so a hidden run now presses none and keys are
+still to be seen in a game.

@@ -1,14 +1,12 @@
 ---
 id: 245
 title: A host's game with its own cover shows a blank tile on the guest
-status: open
+status: resolved
 created: 2026-12-07
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # A host's game with its own cover shows a blank tile on the guest
-
-Status: fixed in code 2026-12-07; the Mac's tile not yet seen.
 
 The player, 2026-12-07 (MacBook Air guest, Fedora host), with a screenshot of the Mac's shelf for
 "Nebula Reset · On fedora": a grey tile with an "N" and the Linux badge: "iirc Nebula Reset shows its
@@ -26,5 +24,5 @@ like a cover; the guest caches it beside the covers, sets `Game::icon` and keeps
 the change, lists Fedora's Nebula Reset with `icon` set to a cached PNG; Fedora logs
 `sharing 163 installed games, 165 covers and icons`.
 
-2026-12-23: left is one look: the Library on the Ally, or another guest, with Fedora's Nebula Reset in view,
-its tile showing the game's own icon.
+2026-12-25, two paired openSUs in hidden runs: a host's game with only its desktop entry's icon, no cover, shows that
+icon on the guest's Library tile.

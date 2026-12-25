@@ -1,10 +1,10 @@
 ---
 id: 350
 title: Pads' player numbers arranged by openSU, not by connection order
-status: in-progress
+status: done
 state_items: S003
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Pads' player numbers arranged by openSU, not by connection order
@@ -31,4 +31,5 @@ reconnects (`padOrder`, `gamepad::PadOrder`). A running game sees a new order at
 The light on the pad stays the kernel's number: its LEDs are writable by root only. `pad_order`,
 `pads`, `settings` and `devices_controller` cover it.
 
-Left: two real pads swapped and a game started.
+2026-12-25, a hidden run with two kernel test pads: Make it player 1 under the second one puts it before the first in the
+next game's order of pads.

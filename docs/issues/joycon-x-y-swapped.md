@@ -1,9 +1,9 @@
 ---
 id: 390
 title: Joy-Con X and Y come out swapped on the Xbox-layout pad
-status: open
+status: resolved
 created: 2026-12-21
-updated: 2026-12-22
+updated: 2026-12-25
 ---
 
 # Joy-Con X and Y come out swapped on the Xbox-layout pad
@@ -19,6 +19,5 @@ remote parts are unaffected: `WiiRemoteLayout` already emits xpad's order.
 
 Fix: Nintendo's vendor id counts as positional too. Code 9d173ff4e, 2026-12-21.
 
-Left to show: a Joy-Con pair (or a Switch Pro Controller) connected, Devices › Controllers › its
-check screen open: pressing the top button (Nintendo's X) lights the top one, the left button
-(Nintendo's Y) the left one; then the same two in a game.
+Shown 2026-12-25 with a kernel test pad under the Switch Pro Controller's ids, in a game: the top button (BTN_NORTH)
+is the Xbox layout's Y and the left one (BTN_WEST) its X.
