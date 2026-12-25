@@ -1,8 +1,8 @@
 // wall — the Wall home style: covers from edge to edge, scrolling down, over the focused game's
-// colours. A sidebar of icons at the left (`WallSidebar`) lists the places and opens to names when
-// Left goes into it; one thin line over the covers says where they are from, how many games there
-// are, the sort, the battery and the time, and scrolls away with them. The words are white on a
-// dark ground in every theme.
+// colours. A rail of icons at the left (`WallRail`) leads to the places for a pointer, and Left
+// goes to the Guide menu, which names them; one thin line over the covers says where they are from,
+// how many games there are, the sort, the battery and the time, and scrolls away with them. The
+// words are white on a dark ground in every theme.
 #pragma once
 
 #include <chrono>
@@ -26,7 +26,7 @@
 #include "tile_motion.hpp"
 #include "vector_icon.hpp"
 #include "wall_layout.hpp"
-#include "wall_sidebar.hpp"
+#include "wall_rail.hpp"
 
 namespace opensu::ui {
 
@@ -60,6 +60,7 @@ class Wall final : public HomeStyle {
     [[nodiscard]] bool listsFolders() const override {
         return true;
     }
+    [[nodiscard]] bool menuAtLeft() const override;
     void shelfSet(std::size_t focus) override;
     void shelfUpdated(std::size_t focus, bool first) override;
     void picturesLanded() override {
@@ -100,7 +101,7 @@ class Wall final : public HomeStyle {
     bool turn(std::size_t /*page*/) override {
         return false;
     }
-    /// The wheel moves a row at a time, or a place in the open sidebar.
+    /// The wheel moves a row at a time.
     bool step(int steps) override;
     [[nodiscard]] bool takesDrag(Point by) const override;
     bool drag(Point by) override;
@@ -114,9 +115,9 @@ class Wall final : public HomeStyle {
     }
 
   private:
-    enum class Zone : std::uint8_t { Tiles, Line, Sidebar };
+    enum class Zone : std::uint8_t { Tiles, Line, Rail };
     /// What the line over the covers offers.
-    enum class LineControl : std::uint8_t { Back, Sidebar, Search, Sort };
+    enum class LineControl : std::uint8_t { Back, Menu, Search, Sort };
     struct Placed {
         LineControl control{};
         /// Its words; none for a mark alone.
@@ -159,7 +160,7 @@ class Wall final : public HomeStyle {
     IconAtlas& icons_;
     CoverPainter covers_;
     SceneArt art_;
-    WallSidebar sidebar_;
+    WallRail rail_;
     WallLayout layout_{WallLayout::Input{}};
 
     Zone zone_{Zone::Tiles};
@@ -174,10 +175,10 @@ class Wall final : public HomeStyle {
     Clock::time_point lastTick_{now_};
     Clock::time_point focusAt_{};
     std::optional<Clock::time_point> pressAt_;
-    /// When a press on the covers closed the sidebar.
-    Clock::time_point closedAt_{};
-    /// Whether the finger down moves the sidebar's list.
-    std::optional<bool> holdsSidebar_;
+    /// The rail's entry the pointer chose.
+    std::size_t railAt_{};
+    /// Whether the finger down moves the rail's list.
+    std::optional<bool> holdsRail_;
 
     Frame frame_;
     int iconLevel_{defaultIconLevel};
@@ -186,8 +187,6 @@ class Wall final : public HomeStyle {
     library::Tab tab_{};
     Places places_;
     PlaceTitle title_;
-    /// Whether a search's results show.
-    bool searching_{false};
     std::string count_;
     Status status_;
     Touch touch_;

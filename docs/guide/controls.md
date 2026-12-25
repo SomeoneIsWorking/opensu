@@ -13,17 +13,18 @@ mouse there too; on Android that strip is kept from the Back gesture).
 ## In the shell
 
 Settings › Appearance › Interface style chooses how Home and Library look. In **Showcase**, A on a game
-opens its details, and Up from the first row reaches Home, Library and Settings along the top. In **Wall**, Left from the first column opens the sidebar's names (Home, Library, folders,
-consoles, stores, Settings; A on Consoles or Stores shows them under it), Right or B closes it, and Up
-from the first row reaches Search and the sort. A narrow window has the sidebar behind a button on
-that line. Library shows every game, since its folders are in the sidebar, so X does nothing there.
+opens its details, and Up from the first row reaches Home, Library and Settings along the top. In **Wall**, Left from the first column
+opens the Guide menu, which has the places, and Up from the first row reaches Search and the sort. The
+icons at the left go straight to a place with a mouse or a finger; on a narrow window a menu button on
+that line stands for them. Library is every game there, named All games, since its folders are in the
+menu, so X does nothing there.
 
 In **Split**, Up and Down go through the names and A plays the one with the focus. L2 and R2 jump a
 letter while the list is by name, a screenful otherwise. Right goes to the game's page: Play, its
 settings, the star for Favourites, and its other versions under them, where A plays or installs that
-version. Left, or A on the place's name over the list, shows Home, Library, folders, consoles, stores and
-Settings in the list's stead; B goes back to the names. A click or tap on a name shows its game and the
-next one plays it. The list is ordered by its own Sort by, by name at first, and Home keeps the shared one.
+version. Left, or A on the place's name over the list,
+opens the Guide menu. A click or tap on a name shows its game and the next one plays it. The list is
+ordered by its own Sort by, by name at first, and Home keeps the shared one.
 
 In Showcase and Wall, a cover of another shape than its tile is cut to fill it, or stands
 whole on a plain card when too much would be lost. Settings › Appearance › Behind covers that do
@@ -41,7 +42,7 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | Start | E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
-| Guide | Shift+Tab | The Guide menu: Home, Library, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
+| Guide | Shift+Tab | The Guide menu: Home, Library, the folders, Consoles and Stores, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
 | Hold Start and Select together | | Guide, for a pad whose Guide button stops answering: held 0.7 s or more, letting go opens the Guide menu, and a button pressed while still holding them plays Guide's chord with it (Y sends Guide to the game, as Guide + Y does); both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
 | Guide + Y | | A Guide press for the game in front, whose own menu opens on Guide (a psxport port's RmlUi menu) |
@@ -166,8 +167,8 @@ the choice is this machine's.
 ## The Guide menu on Home and Library
 
 Guide opens the menu, and so does B on Home with nothing to go back to, for pads with no usable
-Guide button; Guide, B or Start closes it. Over Home and Library it holds Search among
-the places. What you change in place is in Quick settings.
+Guide button; Guide, B, Start, Right or a press beside it closes it. It opens on the place shown.
+Consoles and Stores each open a list of theirs, and Search follows the places. What you change in place is in Quick settings.
 
 ## Quick settings
 

@@ -13,6 +13,8 @@ struct PlaceMarks {
     ConsoleArt& consoles;
 };
 
+/// Draws `glyph`, a console's, to fit `size` square about `centre`.
+void paintGlyph(Canvas& canvas, const gpu2d::Texture& glyph, Point centre, float size, Colour ink);
 /// Draws the mark of `place` `size` square about `centre`; nothing while it loads.
 void paintPlaceMark(Canvas& canvas, const PlaceMarks& marks, const HomePlace& place, Point centre,
                     float size, Colour ink);

@@ -2825,6 +2825,10 @@ class ShellApp final {
                     const bool inGame = shell_.inGame();
                     const bool remote = remotePlay_.streaming();
                     const bool here = inGame && !remote;
+                    const ui::HomeStyle::Places folders = homeShelf_.places();
+                    std::vector<ui::HomePlace> places =
+                        ui::homePlaces(homeShelf_.tabs(), folders, shell_.home().listsFolders());
+                    std::string place = ui::homePlaceShown(places, browser_.tab(), folders);
                     return GuideContext{
                         .inGame = inGame,
                         .backLeaves = window_->television() &&
@@ -2832,6 +2836,8 @@ class ShellApp final {
                         .remote = remote,
                         .joined = remote && remotePlay_.joined(),
                         .title = remote ? remotePlay_.game().title : launches_.front().title,
+                        .places = std::move(places),
+                        .place = std::move(place),
                         .gameSettings = inGame,
                         .typesIntoGame = here && typesIntoGames(hostsGames_, embed_),
                         .turnsScreenOff = screenOff_.offered(),
@@ -2847,9 +2853,13 @@ class ShellApp final {
                         .windows = here ? stageFront_->windows() : std::vector<StageWindow>{},
                         .otherScreen = otherScreen()};
                 },
-            .showSection =
-                [this](library::Section section) {
-                    goToSection(library::Tab{section});
+            .goTo =
+                [this](const ui::HomeStyle::Press& to) {
+                    if (to.folder) {
+                        goToFolder(*to.folder);
+                    } else {
+                        goToSection(to.tab);
+                    }
                     shell_.setLibraryOverGame(true);
                 },
             .resume =

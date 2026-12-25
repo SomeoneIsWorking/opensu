@@ -475,12 +475,12 @@ class Shell {
     ChordHint chordHint_;
     /// Before the screens, whose prompts give way to it.
     OnScreenKeyboard keyboard_;
-    ScreenStack screens_{prompts_, text_, keyboard_, images_, icons_};
+    ConsoleArt consoleArt_{icons_, images_};
+    ScreenStack screens_{prompts_, text_, keyboard_, images_, icons_, consoleArt_};
     /// The unlock notice's picture, which outlives the screens' over a game.
     ScreenImages unlockImages_{images_, icons_};
     MappingPage mapping_;
     Hud hud_{prompts_, text_, icons_};
-    ConsoleArt consoleArt_{icons_, images_};
     ShelfTiles shelf_{images_};
     HomeGrid grid_;
     Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_};

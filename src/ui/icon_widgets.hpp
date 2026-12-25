@@ -60,6 +60,9 @@ class IconButton final : public gpu2d::ui::Button {
 /// mark's identity.
 [[nodiscard]] gpu2d::ui::Mark iconMark(ScreenImages& images, Icon icon);
 
+/// The glyph of the console `system` the same way, or a gamepad where it has none.
+[[nodiscard]] gpu2d::ui::Mark consoleMark(ScreenImages& images, std::string system);
+
 /// A tab of a strip with `icon` before its label, on a chip of the icon's own colour.
 [[nodiscard]] gpu2d::ui::Tabs::Tab markedTab(std::string key, std::string label,
                                              ScreenImages& images, Icon icon);

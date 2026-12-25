@@ -38,6 +38,8 @@ class HomeScreen final : public gpu2d::ui::Screen {
         std::function<void()> search;
         /// B: out of the search or the folder.
         std::function<void()> back;
+        /// Left at the edge of a style the Guide menu stands beside.
+        std::function<void()> guide{};
         /// LB and RB where the style shows no dock: `by` sections along.
         std::function<void(int by)> turn{};
     };

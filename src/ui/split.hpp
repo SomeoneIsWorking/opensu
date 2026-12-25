@@ -3,7 +3,7 @@
 // and its other versions. On a tall window the page stands over the list. The words are white on a
 // dark ground in every theme.
 //
-// Left from the list, or A on the place's name over it, shows the places in the list's stead.
+// Left from the list, or A on the place's name over it, opens the Guide menu, which has the places.
 // What a page says beyond its tile is asked for through `asks` and taken from the facts it
 // follows.
 #pragma once
@@ -61,8 +61,8 @@ class Split final : public HomeStyle {
     void setTheme(const theme::InterfaceTheme& tokens) override;
     void setCoverBehind(config::CoverBehind behind) override;
     void recolour(const theme::Palette& palette) override;
-    void setSection(const library::Tab& tab) override;
-    void setTabs(const std::vector<DockTab>& tabs) override;
+    void setSection(const library::Tab& /*tab*/) override {
+    }
     void setPlaces(const Places& places) override;
     void setTrail(const Trail& trail) override;
     void setStatus(const Status& status) override;
@@ -73,6 +73,7 @@ class Split final : public HomeStyle {
     [[nodiscard]] bool listsFolders() const override {
         return true;
     }
+    [[nodiscard]] bool menuAtLeft() const override;
     void shelfSet(std::size_t focus) override;
     void shelfUpdated(std::size_t focus, bool first) override;
     void picturesLanded() override {
@@ -132,7 +133,7 @@ class Split final : public HomeStyle {
     }
 
   private:
-    enum class Zone : std::uint8_t { List, Header, Places, Buttons, Versions };
+    enum class Zone : std::uint8_t { List, Header, Buttons, Versions };
     enum class HeaderControl : std::uint8_t { Back, Place, Sort, Search };
     /// A spot past the tiles.
     struct Control {
@@ -159,7 +160,6 @@ class Split final : public HomeStyle {
     };
 
     void relayout();
-    void placesChanged();
     void lettersChanged();
     void restOn(std::size_t index);
     void focusOn(std::size_t index);
@@ -174,7 +174,6 @@ class Split final : public HomeStyle {
     /// Along the page's or the header's controls; false past their last.
     bool along(int by);
     bool moveInList(gpu2d::ui::Direction direction);
-    bool moveInPlaces(gpu2d::ui::Direction direction);
     bool moveInHeader(gpu2d::ui::Direction direction);
     bool moveOnPage(gpu2d::ui::Direction direction);
     /// Every control on the screen, in the order `at` counts them.
@@ -199,7 +198,6 @@ class Split final : public HomeStyle {
     void paintRow(Canvas& canvas, const Rect& row, bool focused, bool chosen, float alpha) const;
     void paintNames(Canvas& canvas, float alpha) const;
     void paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, float alpha) const;
-    void paintPlaces(Canvas& canvas, float alpha) const;
     void paintPage(Canvas& canvas, float alpha);
     void paintTitle(Canvas& canvas, const Tile& tile, float alpha) const;
     void paintButtons(Canvas& canvas, float alpha) const;
@@ -222,7 +220,6 @@ class Split final : public HomeStyle {
     Zone zone_{Zone::List};
     std::size_t focus_{};
     std::size_t header_{};
-    std::size_t place_{};
     std::size_t button_{};
     std::size_t version_{};
     /// The name under the pointer, and when it last moved or pressed there.
@@ -230,7 +227,6 @@ class Split final : public HomeStyle {
     Clock::time_point pointedAt_{};
     /// In rows.
     motion::VisualIndexEaser scroll_;
-    motion::VisualIndexEaser placesScroll_;
     /// Whether the finger down began on the list.
     std::optional<bool> holdsList_;
 
@@ -244,13 +240,8 @@ class Split final : public HomeStyle {
 
     Frame frame_;
     NightColours colours_;
-    std::vector<DockTab> tabs_;
-    library::Tab tab_{};
     Places places_;
-    std::vector<HomePlace> listed_;
-    std::string placeShown_;
     PlaceTitle title_;
-    bool searching_{false};
     std::string count_;
     std::vector<std::string> letters_;
     Status status_;

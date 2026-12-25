@@ -90,7 +90,6 @@ constexpr float shadowShare = 0.65f;
 /// The shade the clock and the battery are read on over a bright picture.
 constexpr float statusShade = 0.55f;
 constexpr float statusShadeDrop = 42.0f;
-constexpr const char* placesName = "Places";
 
 constexpr std::size_t titleLines = 2;
 /// How many names a notch of the wheel passes.
@@ -158,39 +157,11 @@ void Split::recolour(const theme::Palette& palette) {
     ++revision_;
 }
 
-void Split::setSection(const library::Tab& tab) {
-    if (tab != tab_) {
-        tab_ = tab;
-        placesChanged();
-    }
-}
-
-void Split::setTabs(const std::vector<DockTab>& tabs) {
-    if (tabs != tabs_) {
-        tabs_ = tabs;
-        placesChanged();
-    }
-}
-
 void Split::setPlaces(const Places& places) {
     if (places != places_) {
         places_ = places;
-        placesChanged();
         lettersChanged();
     }
-}
-
-void Split::placesChanged() {
-    const std::string held = place_ < listed_.size() ? listed_[place_].id : std::string{};
-    listed_ = homePlaces(tabs_, places_, touch_.touching);
-    // All of them stand in the list, so none needs a group to open.
-    std::erase_if(listed_, [](const HomePlace& place) {
-        return place.group;
-    });
-    placeShown_ = homePlaceShown(listed_, tab_, places_);
-    const auto at = std::ranges::find(listed_, held, &HomePlace::id);
-    place_ = at == listed_.end() ? 0 : static_cast<std::size_t>(at - listed_.begin());
-    ++revision_;
 }
 
 void Split::lettersChanged() {
@@ -203,10 +174,8 @@ void Split::setTrail(const Trail& trail) {
     if (!title) {
         return;
     }
-    const bool searching = std::ranges::find(trail, CrumbKind::Search, &Crumb::kind) != trail.end();
-    if (*title != title_ || searching != searching_) {
+    if (*title != title_) {
         title_ = std::move(*title);
-        searching_ = searching;
         ++revision_;
     }
 }
@@ -228,7 +197,7 @@ void Split::setTouch(const Touch& touch) {
     const float scrolled = scroll_.value();
     const float pitch = layout_.pitch();
     touch_ = touch;
-    placesChanged();
+    ++revision_;
     const std::vector<HeaderControl> now = headerControls();
     const auto same = std::ranges::find(now, held);
     header_ = same == now.end() ? 0 : static_cast<std::size_t>(same - now.begin());
@@ -241,7 +210,6 @@ void Split::setTouch(const Touch& touch) {
         const float scroll =
             seen ? static_cast<float>(focus_) - (before - rows.y) / layout_.pitch() : scrolled;
         scroll_.snap(std::clamp(scroll, 0.0f, layout_.mostScroll(tiles().size())));
-        placesScroll_.snap(layout_.keepInView(place_, listed_.size(), placesScroll_.value()));
     }
 }
 
@@ -355,8 +323,6 @@ std::size_t& Split::indexIn(Zone zone) noexcept {
         break;
     case Zone::Header:
         return header_;
-    case Zone::Places:
-        return place_;
     case Zone::Buttons:
         return button_;
     case Zone::Versions:
@@ -371,8 +337,6 @@ std::size_t Split::countIn(Zone zone) const {
         return tiles().size();
     case Zone::Header:
         return headerControls().size();
-    case Zone::Places:
-        return listed_.size();
     case Zone::Buttons:
         return splitButtons(focusedTile(), facts_).size();
     case Zone::Versions:
@@ -382,20 +346,9 @@ std::size_t Split::countIn(Zone zone) const {
 }
 
 void Split::enter(Zone zone, std::size_t index) {
-    const bool fromPlaces = zone_ == Zone::Places;
     zone_ = zone;
-    if (zone == Zone::List) {
-        return;
-    }
-    indexIn(zone) = index;
-    if (zone == Zone::Places) {
-        const float from = fromPlaces ? placesScroll_.target() : 0.0f;
-        const float to = layout_.keepInView(index, listed_.size(), from);
-        if (fromPlaces) {
-            placesScroll_.retarget(to);
-        } else {
-            placesScroll_.snap(to);
-        }
+    if (zone != Zone::List) {
+        indexIn(zone) = index;
     }
 }
 
@@ -423,8 +376,6 @@ bool Split::move(Direction direction) {
     switch (zone_) {
     case Zone::List:
         return moveInList(direction);
-    case Zone::Places:
-        return moveInPlaces(direction);
     case Zone::Header:
         return moveInHeader(direction);
     case Zone::Buttons:
@@ -437,12 +388,8 @@ bool Split::move(Direction direction) {
 bool Split::moveInList(Direction direction) {
     const std::size_t count = tiles().size();
     switch (direction) {
-    case Direction::Left: {
-        const auto shown = std::ranges::find(listed_, placeShown_, &HomePlace::id);
-        enter(Zone::Places,
-              shown == listed_.end() ? 0 : static_cast<std::size_t>(shown - listed_.begin()));
-        return true;
-    }
+    case Direction::Left:
+        return false;
     case Direction::Right:
         if (count == 0) {
             return false;
@@ -468,22 +415,10 @@ bool Split::moveInList(Direction direction) {
     return false;
 }
 
-bool Split::moveInPlaces(Direction direction) {
-    if (direction == Direction::Right) {
-        enter(Zone::List);
-        return true;
-    }
-    if (direction == Direction::Left || !along(direction == Direction::Down ? 1 : -1)) {
-        return false;
-    }
-    enter(Zone::Places, place_);
-    return true;
-}
-
 bool Split::moveInHeader(Direction direction) {
     switch (direction) {
     case Direction::Left:
-        return along(-1) || moveInList(Direction::Left);
+        return along(-1);
     case Direction::Right:
         return along(1) || (!layout_.tall() && moveInList(Direction::Right));
     case Direction::Down:
@@ -534,7 +469,7 @@ bool Split::moveOnPage(Direction direction) {
 
 bool Split::leap(int by) {
     pointed_.reset();
-    const std::size_t count = countIn(zone_ == Zone::Places ? Zone::Places : Zone::List);
+    const std::size_t count = countIn(Zone::List);
     if (count == 0) {
         return false;
     }
@@ -542,12 +477,6 @@ bool Split::leap(int by) {
     const auto along = [&](std::size_t from) {
         return by < 0 ? from - std::min(from, screenful) : std::min(from + screenful, count - 1);
     };
-    if (zone_ == Zone::Places) {
-        const std::size_t to = along(place_);
-        const bool moved = to != place_;
-        enter(Zone::Places, to);
-        return moved;
-    }
     enter(Zone::List);
     const std::size_t to = letters_.empty() ? along(focus_) : letterJump(letters_, focus_, by);
     if (to == focus_) {
@@ -571,9 +500,6 @@ std::vector<Split::Control> Split::controls() const {
         }
     };
     add(Zone::Header);
-    if (zone_ == Zone::Places) {
-        add(Zone::Places);
-    }
     add(Zone::Buttons);
     add(Zone::Versions);
     return out;
@@ -597,7 +523,6 @@ bool Split::focus(std::size_t index) {
         return false;
     }
     zone_ = to.zone;
-    // The places stay under the pointer.
     indexIn(zone_) = to.index;
     return true;
 }
@@ -605,9 +530,6 @@ bool Split::focus(std::size_t index) {
 bool Split::step(int steps) {
     pointed_.reset();
     const bool on = steps > 0;
-    if (zone_ == Zone::Places) {
-        return moveInPlaces(on ? Direction::Down : Direction::Up);
-    }
     if (tiles().empty()) {
         return false;
     }
@@ -635,7 +557,7 @@ HomeStyle::Press Split::pressed() const {
         case HeaderControl::Back:
             return {Kind::Back};
         case HeaderControl::Place:
-            return {Kind::Nothing};
+            return {Kind::Guide};
         case HeaderControl::Sort:
             return {Kind::Sort};
         case HeaderControl::Search:
@@ -643,12 +565,6 @@ HomeStyle::Press Split::pressed() const {
         }
         break;
     }
-    case Zone::Places:
-        // The place shown already only takes the focus back to its names.
-        return place_ >= listed_.size() || (listed_[place_].id == placeShown_ &&
-                                            atTopOf(listed_[place_], tab_, places_, searching_))
-                   ? Press{Kind::Nothing}
-                   : listed_[place_].press;
     case Zone::Buttons:
         return button_ < buttons.size() ? buttons[button_].press : Press{Kind::Nothing};
     case Zone::Versions: {
@@ -663,10 +579,6 @@ void Split::pressFocused() {
     if (const std::optional<std::size_t> name = pressedName()) {
         enter(Zone::List);
         focusOn(*name);
-    } else if (zone_ == Zone::Places) {
-        enter(Zone::List);
-    } else if (zone_ == Zone::Header && headerControls()[header_] == HeaderControl::Place) {
-        static_cast<void>(moveInList(Direction::Left));
     }
 }
 
@@ -676,6 +588,10 @@ bool Split::back() {
     }
     enter(Zone::List);
     return true;
+}
+
+bool Split::menuAtLeft() const {
+    return zone_ == Zone::List || (zone_ == Zone::Header && header_ == 0);
 }
 
 void Split::holdAt(Point at) {
@@ -690,38 +606,28 @@ bool Split::takesDrag(Point by) const {
 
 bool Split::drag(Point by) {
     if (holdsList_.value_or(false)) {
-        const bool places = zone_ == Zone::Places;
-        motion::VisualIndexEaser& scroll = places ? placesScroll_ : scroll_;
-        const float most = layout_.mostScroll(places ? listed_.size() : tiles().size());
-        scroll.snap(std::clamp(scroll.value() - by.y / layout_.pitch(), 0.0f, most));
+        const float most = layout_.mostScroll(tiles().size());
+        scroll_.snap(std::clamp(scroll_.value() - by.y / layout_.pitch(), 0.0f, most));
     }
     return false;
 }
 
 bool Split::release(Point velocity) {
     if (std::exchange(holdsList_, std::nullopt).value_or(false)) {
-        const bool places = zone_ == Zone::Places;
-        motion::VisualIndexEaser& scroll = places ? placesScroll_ : scroll_;
-        const float most = layout_.mostScroll(places ? listed_.size() : tiles().size());
+        const float most = layout_.mostScroll(tiles().size());
         const float thrown = velocity.y * frame_.flingSeconds / layout_.pitch();
-        scroll.retarget(std::clamp(scroll.value() - thrown, 0.0f, most));
+        scroll_.retarget(std::clamp(scroll_.value() - thrown, 0.0f, most));
     }
     return false;
 }
 
 std::optional<gpu2d::ui::CellGrid::Spot> Split::at(Point at) const {
     using Spot = gpu2d::ui::CellGrid::Spot;
-    const bool places = zone_ == Zone::Places;
-    const std::optional<std::size_t> row =
-        layout_.rowAt(places ? listed_.size() : tiles().size(), at.x, at.y,
-                      (places ? placesScroll_ : scroll_).value());
-    if (row && !places) {
+    if (const std::optional<std::size_t> row =
+            layout_.rowAt(tiles().size(), at.x, at.y, scroll_.value())) {
         return Spot{Spot::Kind::Cell, *row};
     }
     std::optional<Control> under;
-    if (row) {
-        under = Control{Zone::Places, *row};
-    }
     const auto look = [&](Zone zone, const auto& placed, float reach) {
         for (std::size_t i = 0; i < placed.size() && !under; ++i) {
             const Rect& rect = placed[i].rect;
@@ -770,7 +676,6 @@ void Split::tick(Clock::time_point now) {
     lastTick_ = now;
     now_ = now;
     scroll_.step(dt);
-    placesScroll_.step(dt);
     wantThumbs();
     const auto tileAt = [this](std::size_t index) {
         return index < tiles().size() ? &tiles()[index] : nullptr;
@@ -783,7 +688,6 @@ void Split::tick(Clock::time_point now) {
 
 void Split::settle() {
     scroll_.snap(scroll_.target());
-    placesScroll_.snap(placesScroll_.target());
     ground_.settle();
     art_.settle();
     ++revision_;
@@ -791,9 +695,8 @@ void Split::settle() {
 
 bool Split::animating() const {
     const Tile* tile = focusedTile();
-    return !scroll_.settled() || !placesScroll_.settled() || ground_.moving(now_) ||
-           art_.moving(now_) || shelf().showsLibraryLoading() ||
-           (tile != nullptr && tile->awaitingArt());
+    return !scroll_.settled() || ground_.moving(now_) || art_.moving(now_) ||
+           shelf().showsLibraryLoading() || (tile != nullptr && tile->awaitingArt());
 }
 
 void Split::print(gpu2d::ui::PrintContext& context) const {
@@ -801,12 +704,10 @@ void Split::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(zone_);
     context.out.add(focus_);
     context.out.add(header_);
-    context.out.add(place_);
     context.out.add(button_);
     context.out.add(version_);
     context.out.add(pointed_.value_or(tiles().size()));
     context.out.add(scroll_.value());
-    context.out.add(placesScroll_.value());
     if (animating()) {
         context.out.add(now_);
     }
@@ -933,11 +834,7 @@ void Split::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     paintStatus(canvas, alpha);
     paintHeader(canvas, alpha);
     const ScopedClip clip{canvas, layout_.rows()};
-    if (zone_ == Zone::Places) {
-        paintPlaces(canvas, alpha);
-    } else {
-        paintNames(canvas, alpha);
-    }
+    paintNames(canvas, alpha);
 }
 
 void Split::paintHeader(Canvas& canvas, float alpha) const {
@@ -971,18 +868,12 @@ void Split::paintHeader(Canvas& canvas, float alpha) const {
                           ink);
             continue;
         }
-        // The name opens the places: Left's angle says so, or three lines to a finger.
-        const bool open = zone_ == Zone::Places;
-        const float mark = (touch_.touching ? headerSize + headerGap
-                            : open          ? 0.0f
-                                            : headerAngle) *
-                           unit;
-        const std::string name =
-            gpu2d::ui::fitted(text_, open ? placesName : title_.place, rect.width - mark, size);
+        // The name opens the Guide menu: Left's angle says so, or three lines to a finger.
+        const float mark = (touch_.touching ? headerSize + headerGap : headerAngle) * unit;
+        const std::string name = gpu2d::ui::fitted(text_, title_.place, rect.width - mark, size);
         const float nameWidth = text_.measure(name, size);
         const std::string more =
-            open ? std::string{}
-                 : count_ + (count_.empty() || title_.filter.empty() ? "" : " · ") + title_.filter;
+            count_ + (count_.empty() || title_.filter.empty() ? "" : " · ") + title_.filter;
         const float moreX = mark + nameWidth + headerGap * unit;
         const std::string shown = rect.width - moreX > small
                                       ? gpu2d::ui::fitted(text_, more, rect.width - moreX, small)
@@ -990,7 +881,7 @@ void Split::paintHeader(Canvas& canvas, float alpha) const {
         pill(shown.empty() ? mark + nameWidth : moreX + text_.measure(shown, small));
         if (touch_.touching) {
             paintMenuLines(canvas, Point{rect.x + size * 0.5f, rect.centreY()}, size, ink);
-        } else if (!open) {
+        } else {
             paintLeftAngle(canvas, Point{rect.x + headerAngle * 0.25f * unit, rect.centreY()}, size,
                            ink);
         }
@@ -1062,30 +953,6 @@ void Split::paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, float 
                          withAlpha(white, alpha));
     } else {
         canvas.fillRoundRect(onCanvas(box), shape.radius, withAlpha(white, alpha * thumbFill));
-    }
-}
-
-void Split::paintPlaces(Canvas& canvas, float alpha) const {
-    const float unit = layout_.unit();
-    const float size = layout_.rowText();
-    const float small = layout_.rowSmallText();
-    const SlotRange seen = layout_.inView(listed_.size(), placesScroll_.value());
-    for (std::size_t index = seen.first; index < seen.last; ++index) {
-        const HomePlace& place = listed_[index];
-        const Rect row = layout_.row(index, placesScroll_.value());
-        paintRow(canvas, row, index == place_, place.id == placeShown_, alpha);
-        const Colour ink = withAlpha(index == place_ ? white : rowInk, alpha);
-        const Rect mark = layout_.thumb(row);
-        paintPlaceMark(canvas, {icons_, consoleArt_}, place, Point{mark.centreX(), mark.centreY()},
-                       placeMark * mark.height, ink);
-        const float end = layout_.nameRight(row);
-        const float count = text_.measure(place.count, small);
-        wordsAt(canvas, text_, place.count, Point{end - count, row.centreY()}, small,
-                withAlpha(ink, faint));
-        const float x = layout_.nameLeft(row);
-        wordsAt(canvas, text_,
-                gpu2d::ui::fitted(text_, place.label, end - count - headerGap * unit - x, size),
-                Point{x, row.centreY()}, size, ink);
     }
 }
 

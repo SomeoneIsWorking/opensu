@@ -604,6 +604,9 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             guideMenu_.toggle();
         }
         std::vector<ui::SettingsRow> rows = guideMenu_.places();
+        for (const char* group : {"consoles", "stores"}) {
+            std::ranges::move(guideMenu_.placesUnder(group), std::back_inserter(rows));
+        }
         std::ranges::move(guideMenu_.power(), std::back_inserter(rows));
         // Players' rows, Continue here and Kick, as that page shows them.
         std::ranges::move(guideMenu_.players(), std::back_inserter(rows));

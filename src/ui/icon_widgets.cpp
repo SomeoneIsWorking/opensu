@@ -7,8 +7,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include "paint.hpp"
+
+#include "place_mark.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -132,6 +135,22 @@ tk::Mark iconMark(ScreenImages& images, Icon icon) {
                      ink);
         },
         static_cast<std::uint64_t>(icon)};
+}
+
+tk::Mark consoleMark(ScreenImages& images, std::string system) {
+    const std::uint64_t identity = std::hash<std::string>{}(system);
+    return tk::Mark{
+        [&images, system = std::move(system)](tk::Painter& painter, const gpu2d::Rect& box,
+                                              gpu2d::Colour ink) {
+            const gpu2d::Point centre{box.x + box.width * 0.5f, box.y + box.height * 0.5f};
+            if (const gpu2d::Texture* glyph =
+                    images.consoleGlyph(system, static_cast<int>(std::lround(box.width)))) {
+                paintGlyph(painter.canvas, *glyph, centre, box.width, painter.fade(ink));
+            } else {
+                drawIcon(painter, images, Icon::QuickGamepad, centre, box.width, ink);
+            }
+        },
+        identity};
 }
 
 tk::Tabs::Tab markedTab(std::string key, std::string label, ScreenImages& images, Icon icon) {

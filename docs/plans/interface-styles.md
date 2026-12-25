@@ -278,3 +278,5 @@ with Wall and Showcase.
   finger): Wall's four columns, its button that opens the places over the covers, Split's page over its list and
   Showcase's rows all read well and nothing is cut. Every style asked for is shown, so this is done; how hard
   Showcase's buttons are to reach is 478.
+- 2026-12-25: plan 564 takes Wall's opened names and Split's list of places away: both are the Guide menu, and
+  Wall keeps the rail of icons.

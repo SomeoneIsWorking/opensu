@@ -1,4 +1,4 @@
-// Split's focus: down the names and by letter, into the places, the header and the page's controls;
+// Split's focus: down the names and by letter, into the header and the page's controls;
 // what a press does on each; the pointer and a finger; and what the page asks for and says.
 #include "split.hpp"
 
@@ -137,30 +137,18 @@ void aLetterAtATime() {
     expect(rig.style.leap(-1) && rig.style.focusIndex() == 5, "a screenful in another order");
 }
 
-void leftShowsThePlaces() {
+void leftOfTheNamesIsTheGuideMenu() {
     Rig rig;
-    rig.move(Direction::Down);
-    rig.move(Direction::Left);
-    expect(rig.press() == Kind::Nothing, "on the place shown, which is there already");
-    rig.move(Direction::Up);
-    expect(rig.style.pressed().kind == Kind::Tab &&
-               rig.style.pressed().tab.section == Section::Home,
-           "Home over Library");
-    rig.move(Direction::Down);
-    rig.move(Direction::Down);
-    expect(rig.press() == Kind::Folder, "then the folders");
-    expect(rig.style.back() && rig.press() == Kind::Play && rig.style.focusIndex() == 1,
-           "B goes back to the names");
+    expect(rig.style.menuAtLeft(), "nothing of its own is left of the names");
+    rig.move(Direction::Right);
+    expect(!rig.style.menuAtLeft(), "the names are left of the page");
 }
 
 void upReachesTheHeader() {
     Rig rig;
     rig.move(Direction::Up);
-    expect(rig.press() == Kind::Nothing, "the place's name");
-    rig.style.pressFocused();
-    expect(rig.move(Direction::Up) && rig.press() == Kind::Tab, "A there shows the places");
-    rig.style.back();
-    rig.move(Direction::Up);
+    expect(rig.press() == Kind::Guide && rig.style.menuAtLeft(),
+           "the place's name opens the Guide menu");
     rig.move(Direction::Right);
     expect(rig.press() == Kind::Search, "the search beside it");
     rig.move(Direction::Down);
@@ -242,7 +230,7 @@ void anEmptyPlaceLeavesTheControls() {
     expect(rig.press() == Kind::Nothing && !rig.move(Direction::Right) && !rig.style.leap(1),
            "nothing to play");
     expect(rig.style.asks().get().gameId.empty(), "nor to ask of");
-    expect(rig.move(Direction::Left) && rig.move(Direction::Up) && rig.press() == Kind::Tab,
+    expect(rig.style.menuAtLeft() && rig.move(Direction::Up) && rig.press() == Kind::Guide,
            "another place can be chosen");
 }
 
@@ -296,7 +284,7 @@ void aVersionSaysHowItDiffers() {
 int main() try {
     theDpadGoesDownTheNames();
     aLetterAtATime();
-    leftShowsThePlaces();
+    leftOfTheNamesIsTheGuideMenu();
     upReachesTheHeader();
     rightReachesThePage();
     whatDoesNotFitIsOnTheGamesPage();

@@ -87,7 +87,7 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
             Settings,
             Search,
             Back,
-            /// Opens the Guide menu.
+            /// Opens the Guide menu, on the places of `group` when it names one.
             Guide,
             /// Opens the focused game's settings.
             GameSettings,
@@ -101,6 +101,7 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         library::Tab tab{};
         std::optional<library::Folder> folder{};
         std::string gameId{};
+        std::string group{};
     };
     /// Library's folders, for a style that lists them beside the tiles, those open from the tab
     /// inwards, and what the games are sorted by.
@@ -164,6 +165,10 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     /// Whether it lists Library's folders beside the tiles (`setPlaces`), so Library shows its
     /// games alone.
     [[nodiscard]] virtual bool listsFolders() const {
+        return false;
+    }
+    /// Whether Left from the focus leads to the Guide menu, which stands at the left.
+    [[nodiscard]] virtual bool menuAtLeft() const {
         return false;
     }
     /// The shelf was replaced: focuses tile `focus` and plays the entrance.

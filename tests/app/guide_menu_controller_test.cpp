@@ -37,10 +37,10 @@ struct Rig {
                              [this] {
                                  return current;
                              },
-                         .showSection =
-                             [this](library::Section section) {
-                                 calls.emplace_back(section == library::Section::Home ? "home"
-                                                                                      : "library");
+                         .goTo =
+                             [this](const ui::HomeStyle::Press& to) {
+                                 calls.push_back("go to " + (to.folder ? library::key(*to.folder)
+                                                                       : library::key(to.tab)));
                              },
                          .resume =
                              [this] {
@@ -111,6 +111,14 @@ struct Rig {
                                  calls.push_back("show on " + id);
                              }}},
           current{context} {
+        current.places = ui::homePlaces(
+            {{.tab = {library::Section::Home}, .label = "Home"},
+             {.tab = {library::Section::Library}, .label = "Library"}},
+            {.folders = {library::Launcher{.source = library::Source::Steam, .games = 1062},
+                         library::Launcher{.source = library::Source::Gog, .games = 9},
+                         library::Console{.system = "gb", .label = "Game Boy", .games = 3}}},
+            true);
+        current.place = "home";
     }
 
     /// `name` is a literal: a closure copied from it cannot throw.
@@ -222,12 +230,13 @@ void rowsAreReadAgainWhenAPageLeaves() {
 void homePlacesReachTheirHooks() {
     Rig rig;
     rig.open();
-    expect(rig.controller.isOpen() && rig.ui.navigator.focused() == "guide.home",
+    expect(rig.controller.isOpen() && rig.ui.navigator.focused() == "guide.place/home",
            "the menu opens on its first place");
-    expect(rig.places() == std::vector<std::string>{"guide.home", "guide.library", "guide.search",
-                                                    "guide.nowPlaying", "guide.devices",
-                                                    "guide.downloads", "guide.settings",
-                                                    "guide.power"},
+    expect(rig.places() == std::vector<std::string>{"guide.place/home", "guide.place/library",
+                                                    "guide.place/consoles", "guide.place/stores",
+                                                    "guide.search", "guide.nowPlaying",
+                                                    "guide.devices", "guide.downloads",
+                                                    "guide.settings", "guide.power"},
            "over the home screen: the sections, the pages, then Power");
     rig.choose("guide.downloads");
     expect(rig.calls == std::vector<std::string>{"downloads"} && rig.controller.isOpen(),
@@ -252,15 +261,57 @@ void homePlacesReachTheirHooks() {
     expect(!rig.controller.isOpen(), "Guide again closes it");
 }
 
+void thePlacesAreInTheMenu() {
+    Rig rig;
+    rig.current.place = library::key(
+        library::Folder{library::Launcher{.source = library::Source::Steam, .games = 1062}});
+    rig.open();
+    expect(rig.ui.navigator.focused() == "guide.place/stores",
+           "it opens on the stores when one is shown");
+    const std::vector<ui::SettingsRow> rows = rig.controller.places();
+    const auto named = [&rows](std::string_view label) {
+        return std::ranges::find(rows, label, &ui::SettingsRow::label);
+    };
+    expect(named("All games") != rows.end() && named("Library") == rows.end(),
+           "Library is All games where its folders are not in it");
+    expect(named("Stores")->value == "Steam" && named("Consoles")->value.empty(),
+           "the stores say which");
+    rig.press(Action::Accept);
+    expect(rig.ui.navigator.focused() == "guide.place/" + rig.current.place,
+           "their page opens on it");
+    rig.press(Action::Down);
+    rig.press(Action::Accept);
+    expect(rig.calls == std::vector<std::string>{"go to launcher:gog"} && !rig.controller.isOpen(),
+           "a store chosen closes the menu and goes there");
+    rig.open();
+    rig.controller.openGroup("consoles");
+    rig.ui.frame(1.0);
+    expect(rig.ui.navigator.focused() == "guide.place/gb", "the consoles open by name");
+    rig.press(Action::Back);
+    expect(rig.controller.inFront(), "Back is the menu again");
+    rig.press(Action::Right);
+    expect(!rig.controller.isOpen(), "Right goes back to Home beside it");
+}
+
+void aPressBesideItClosesIt() {
+    Rig rig;
+    rig.open();
+    const gpu2d::Point beside{rig.ui.viewport.right() - 10.0f, rig.ui.viewport.bottom() - 10.0f};
+    rig.ui.navigator.pointer({gpu2d::ui::PointerKind::Press, beside, 0.0f});
+    rig.ui.frame(1.0);
+    expect(!rig.controller.isOpen() && rig.calls.empty(), "a press beside the menu only closes it");
+}
+
 void gameStepsAskFirst() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .gameSettings = true}};
     rig.open();
     expect(rig.controller.title() == "Roboquest", "the game's title heads the menu");
     expect(rig.places() ==
                std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.gameSettings",
-                                        "guide.home", "guide.library", "guide.search",
-                                        "guide.nowPlaying", "guide.devices", "guide.downloads",
-                                        "guide.settings", "guide.power"},
+                                        "guide.place/home", "guide.place/library",
+                                        "guide.place/consoles", "guide.place/stores",
+                                        "guide.search", "guide.nowPlaying", "guide.devices",
+                                        "guide.downloads", "guide.settings", "guide.power"},
            "over a game: Resume, Close game, its settings, then the places and pages");
     rig.choose("guide.closeGame");
     rig.press(Action::Back);
@@ -278,8 +329,8 @@ void gameStepsAskFirst() {
 void theLibraryOpensOverAGameAndResumeLeavesIt() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest"}};
     rig.open();
-    rig.choose("guide.library");
-    expect(rig.calls == std::vector<std::string>{"library"} && !rig.controller.isOpen(),
+    rig.choose("guide.place/library");
+    expect(rig.calls == std::vector<std::string>{"go to library"} && !rig.controller.isOpen(),
            "in a game, Library closes the menu and shows the library");
     rig.open();
     expect(rig.ui.navigator.focused() == "guide.resume", "Resume is the menu's first row");
@@ -307,7 +358,8 @@ void togetherPagesInviteAndKick() {
     rig.open();
     expect(rig.places() ==
                std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.invite",
-                                        "guide.players", "guide.home", "guide.library",
+                                        "guide.players", "guide.place/home", "guide.place/library",
+                                        "guide.place/consoles", "guide.place/stores",
                                         "guide.search", "guide.nowPlaying", "guide.devices",
                                         "guide.downloads", "guide.settings", "guide.power"},
            "over a game that takes guests: Invite to play, and Players with guests in it");
@@ -380,8 +432,8 @@ void aClosedWindowIsSaid() {
 void theGuideHoldsPlacesAndActionsOnly() {
     Rig rig;
     rig.open();
-    rig.press(Action::Right);
-    expect(rig.ui.navigator.focused() == "guide.home",
+    rig.press(Action::Left);
+    expect(rig.ui.navigator.focused() == "guide.place/home",
            "beside the places there is nothing to move to: changes live in Quick settings");
     expect(std::ranges::all_of(rig.places(),
                                [](const std::string& id) {
@@ -494,6 +546,8 @@ void withoutPowerOrSessionPowerOnlyLeaves() {
 
 int main() try {
     homePlacesReachTheirHooks();
+    thePlacesAreInTheMenu();
+    aPressBesideItClosesIt();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();
     theLibraryOpensOverAGameAndResumeLeavesIt();

@@ -33,6 +33,9 @@ class GuideMenuScreen final : public gpu2d::ui::Screen {
         return true;
     }
     void paintBackdrop(gpu2d::ui::Painter& painter, const gpu2d::Rect& viewport) const override;
+    [[nodiscard]] std::string initialFocus() const override {
+        return controller_.firstFocus();
+    }
     bool act(gpu2d::ui::Action action, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
@@ -55,6 +58,8 @@ class GuideListScreen final : public gpu2d::ui::Screen {
         return true;
     }
     void paintBackdrop(gpu2d::ui::Painter& painter, const gpu2d::Rect& viewport) const override;
+    /// Among places, the one shown.
+    [[nodiscard]] std::string initialFocus() const override;
 
   private:
     gpu2d::ui::ModelRevision<std::vector<ui::SettingsRow>> seen_;

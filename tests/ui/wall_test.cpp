@@ -1,5 +1,5 @@
-// Wall's focus: through the covers, into the sidebar and its groups and up to the line; what a
-// press does on each; the pointer and a finger; and what the sidebar and the line say.
+// Wall's focus: through the covers and up to the line, and where Left leads to the Guide menu; what
+// a press does on each and on the rail; the pointer and a finger; and what the line says.
 #include "wall.hpp"
 
 #include <algorithm>
@@ -90,12 +90,6 @@ struct Rig {
         frame();
         return moved;
     }
-    /// Down the sidebar until A would do `kind` there.
-    void downTo(Kind kind) {
-        while (style.pressed().kind != kind) {
-            expect(move(Direction::Down), "the sidebar has it");
-        }
-    }
     [[nodiscard]] std::optional<gpu2d::Point> spot(std::size_t index) const {
         for (int y = 1; y < 800; y += 5) {
             for (int x = 1; x < 1280; x += 5) {
@@ -129,73 +123,19 @@ void theDpadMovesThroughTheCovers() {
     expect(rig.style.artWindow().front().contains(32), "the art follows the scroll");
 }
 
-void leftOpensTheSidebar() {
+void leftOfTheCoversIsTheGuideMenu() {
     Rig rig;
-    rig.move(Direction::Down);
+    rig.move(Direction::Right);
+    expect(!rig.style.menuAtLeft(), "a cover is left of the second");
     rig.move(Direction::Left);
-    expect(rig.style.pressed().kind == Kind::Nothing, "on the place shown, which is there already");
-    rig.style.pressFocused();
-    rig.frame();
-    expect(rig.style.pressed().kind == Kind::Tile && rig.style.focusIndex() == 7,
-           "A there goes back to the covers");
-    rig.move(Direction::Left);
-    rig.move(Direction::Up);
-    expect(rig.style.pressed().tab.section == Section::Home, "Home above Library");
     rig.move(Direction::Down);
-    rig.move(Direction::Down);
-    expect(rig.style.pressed().tab.folder == "favourites", "a folder that is a tab once, as one");
-    rig.move(Direction::Down);
-    const ui::HomeStyle::Press party = rig.style.pressed();
-    expect(party.kind == Kind::Folder && party.folder && library::name(*party.folder) == "Party",
-           "then the other folders");
-    rig.downTo(Kind::Settings);
-    expect(!rig.move(Direction::Down), "Settings is the last");
-    expect(rig.style.back() && !rig.style.back() && rig.style.focusIndex() == 7,
-           "Back closes it, once");
-}
-
-void aGroupOpensInPlace() {
-    Rig rig;
-    rig.move(Direction::Left);
-    for (int i = 0; i < 3; ++i) {
-        rig.move(Direction::Down);
-    }
-    expect(rig.style.pressed().kind == Kind::Nothing, "the consoles stand under one entry");
-    rig.move(Direction::Down);
-    rig.style.pressFocused();
-    rig.frame();
-    rig.move(Direction::Down);
-    const ui::HomeStyle::Press store = rig.style.pressed();
-    expect(store.kind == Kind::Folder && store.folder &&
-               library::key(*store.folder) == library::key(steam()),
-           "A on the stores shows them under it");
-    rig.move(Direction::Up);
-    rig.style.pressFocused();
-    rig.frame();
-    rig.move(Direction::Down);
-    expect(rig.style.pressed().kind == Kind::Settings, "and again hides them");
-}
-
-void theSidebarOpensOnTheFolderShown() {
-    Rig rig;
-    ui::HomeStyle::Places within = places();
-    within.open = {gameBoy()};
-    rig.style.setPlaces(within);
-    rig.show(3);
-    rig.move(Direction::Left);
-    expect(rig.style.pressed().kind == Kind::Nothing, "on the console open now");
-    rig.move(Direction::Up);
-    expect(rig.style.pressed().kind == Kind::Nothing, "under the consoles");
+    expect(rig.style.menuAtLeft() && rig.style.focusIndex() == 7,
+           "nothing of its own is left of a row");
     rig.move(Direction::Up);
     rig.move(Direction::Up);
-    rig.move(Direction::Up);
-    expect(rig.style.pressed().kind == Kind::Tab, "and Library leads out of it");
-    rig.style.setTrail({{.label = "Library", .tab = {Section::Library}},
-                        {.label = "Search \"had\"", .kind = ui::CrumbKind::Search}});
-    rig.style.setPlaces(places());
-    rig.style.shelfSet(0);
-    rig.move(Direction::Left);
-    expect(rig.style.pressed().kind == Kind::Tab, "from a search's results too");
+    expect(rig.style.menuAtLeft(), "nor of the line's first");
+    rig.move(Direction::Right);
+    expect(!rig.style.menuAtLeft(), "the line's second has the first");
 }
 
 void upReachesTheLine() {
@@ -210,18 +150,6 @@ void upReachesTheLine() {
            "Down goes back to the cover");
 }
 
-void aNewShelfTakesTheFocus() {
-    Rig rig;
-    rig.move(Direction::Left);
-    rig.style.setSection({Section::Home});
-    rig.show(5);
-    expect(rig.style.pressed().kind == Kind::Tile && rig.style.focusIndex() == 0,
-           "a place chosen closes the sidebar on its first cover");
-    rig.move(Direction::Left);
-    rig.style.shelfUpdated(0, false);
-    expect(rig.style.back(), "a refresh leaves the sidebar open");
-}
-
 void anEmptyShelfLeavesTheControls() {
     Rig rig{0};
     expect(rig.style.pressed().kind == Kind::Nothing && !rig.move(Direction::Down) &&
@@ -229,50 +157,44 @@ void anEmptyShelfLeavesTheControls() {
            "nothing to press or move to among no covers");
     expect(rig.move(Direction::Up) && rig.style.pressed().kind == Kind::Search,
            "the line is there");
-    rig.move(Direction::Left);
-    expect(rig.style.back(), "and the sidebar left of it");
+    expect(rig.style.menuAtLeft(), "and the menu left of it");
 }
 
-void aNarrowWindowOpensTheSidebarFromTheLine() {
+void aNarrowWindowHasTheMenuOnItsLine() {
     Rig rig{40, 540, 800};
     expect(rig.style.layout().narrow() && rig.style.layout().columns() == 3, "three across");
     rig.move(Direction::Up);
     rig.move(Direction::Left);
-    expect(rig.style.pressed().kind == Kind::Nothing, "left of the search is the sidebar's button");
-    rig.style.pressFocused();
-    rig.frame();
-    rig.move(Direction::Up);
-    expect(rig.style.pressed().tab.section == Section::Home &&
-               rig.style.pressed().kind == Kind::Tab,
-           "which opens it");
+    expect(rig.style.pressed().kind == Kind::Guide, "left of the search are the menu's lines");
 }
 
 void thePointerReachesEverySpot() {
     Rig rig;
     const std::size_t count = rig.tiles.tiles().size();
-    // The search, the sort, then Home, Library, Favourites, Party, the two groups and Settings.
-    for (std::size_t index = count; index < count + 9; ++index) {
+    // The search, the sort, then the menu's lines, Home, Library, Favourites, Party, the consoles,
+    // the stores and Settings.
+    for (std::size_t index = count; index < count + 10; ++index) {
         expect(rig.spot(index).has_value(), "each control is under some point");
     }
-    expect(rig.spot(8).has_value() && !rig.spot(count + 9), "and nothing past them");
+    expect(rig.spot(8).has_value() && !rig.spot(count + 10), "and nothing past them");
     rig.style.focus(count + 2);
-    expect(rig.style.pressed().tab.section == Section::Home, "a click on an icon goes there");
+    expect(rig.style.pressed().kind == Kind::Guide && rig.style.pressed().group.empty(),
+           "a click on the lines opens the menu");
+    rig.style.focus(count + 3);
+    expect(rig.style.pressed().tab.section == Section::Home, "one on an icon goes there");
+    rig.style.focus(count + 7);
+    expect(rig.style.pressed().kind == Kind::Guide && rig.style.pressed().group == "consoles",
+           "the consoles are in the menu");
+    expect(!rig.style.back(), "nothing opened for Back to close");
     expect(rig.style.isTile(0) && !rig.style.isTile(count), "only a tile has a menu of its own");
 }
 
-void aFingerClosesTheSidebarBesideIt() {
+void aFingerHasBackOnTheLine() {
     Rig rig;
     rig.style.setTouch({.touching = true, .back = true});
     rig.style.setFinger(true);
-    const std::size_t count = rig.tiles.tiles().size();
-    rig.style.focus(count);
+    rig.style.focus(rig.tiles.tiles().size());
     expect(rig.style.pressed().kind == Kind::Back, "Back is first on the line for a finger");
-    rig.style.focus(count + 3);
-    rig.frame();
-    rig.style.focus(5);
-    expect(rig.style.pressed().kind == Kind::Nothing, "a press on the covers closes the sidebar");
-    rig.frame();
-    expect(rig.style.pressed().kind == Kind::Tile, "the next one opens the game");
 }
 
 void aDragScrollsTheCovers() {
@@ -317,10 +239,7 @@ void thePlacesFollowTheLibrary() {
     expect(named("Steam")->under == named("Stores")->id && named("Steam")->count == "1,062",
            "a store under the stores, with its games");
     expect(named("Game Boy")->under == named("Consoles")->id, "a console under the consoles");
-    expect(named("Guide menu") != all.end() && named("Guide menu")->foot, "the Guide for a finger");
-    const std::vector<ui::HomePlace> bare = ui::homePlaces({}, {}, false);
-    expect(bare.size() == 1 && bare.front().press.kind == Kind::Settings,
-           "no group without anything in it");
+    expect(ui::homePlaces({}, {}, false).empty(), "no group without anything in it");
 }
 
 /// What shows a game's page follows the tiles: the shelf replaced, or a picture given to one.
@@ -341,15 +260,12 @@ void theTilesSayWhatChanged() {
 
 int main() try {
     theDpadMovesThroughTheCovers();
-    leftOpensTheSidebar();
-    aGroupOpensInPlace();
-    theSidebarOpensOnTheFolderShown();
+    leftOfTheCoversIsTheGuideMenu();
     upReachesTheLine();
-    aNewShelfTakesTheFocus();
     anEmptyShelfLeavesTheControls();
-    aNarrowWindowOpensTheSidebarFromTheLine();
+    aNarrowWindowHasTheMenuOnItsLine();
     thePointerReachesEverySpot();
-    aFingerClosesTheSidebarBesideIt();
+    aFingerHasBackOnTheLine();
     aDragScrollsTheCovers();
     theLineSaysWhereTheGamesAreFrom();
     thePlacesFollowTheLibrary();

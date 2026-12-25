@@ -85,6 +85,11 @@ struct SettingsRow {
     std::optional<RunnerMark> runner;
     /// Drawn before the label, on a screen that has icons.
     std::optional<Icon> icon{};
+    /// A console whose glyph is drawn there instead, by its system.
+    std::string console{};
+    /// For an action that goes to a place: whether the player is there, which marks it. Its value
+    /// is a fact about the place and no button.
+    std::optional<bool> here{};
 
     bool operator==(const SettingsRow&) const = default;
 };

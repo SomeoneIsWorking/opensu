@@ -7,6 +7,8 @@ namespace opensu::theme {
 
 /// The least contrast body text keeps with what it stands on.
 inline constexpr float textContrast = 4.5f;
+/// The least a chosen tab keeps from the ground behind it, to be seen as chosen.
+inline constexpr float tabContrast = 1.2f;
 
 /// Relative luminance, 0 to 1, from sRGB.
 [[nodiscard]] float luminance(Colour colour) noexcept;

@@ -62,6 +62,10 @@ class HomeShelf {
 
     /// The pages shown flat: the player's, and Library where the style lists its folders.
     [[nodiscard]] library::FlatPages flatPages() const;
+    /// Every tab, as the dock and the places show it.
+    [[nodiscard]] std::vector<ui::DockTab> tabs() const;
+    /// Library's folders as the filters leave them, and which are open.
+    [[nodiscard]] ui::HomeStyle::Places places() const;
 
   private:
     /// The preferences the shelf is made of, and the shape its covers are chosen for.
@@ -74,9 +78,6 @@ class HomeShelf {
     [[nodiscard]] library::RowedShelf shelf() const;
     /// The chrome the shelf's title and status show.
     void finish();
-    /// Library's folders as the filters leave them, and which are open, for a style that lists
-    /// them.
-    [[nodiscard]] ui::HomeStyle::Places placesListed() const;
 
     Parts parts_;
     Hooks hooks_;

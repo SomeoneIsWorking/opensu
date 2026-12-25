@@ -1,6 +1,5 @@
-// home_places — the places a home style lists itself: Home, Library, the folders, the consoles and
-// the stores each under one entry that opens them, and Settings at the foot; and what is said of
-// the place shown. Pure.
+// home_places — the places the Guide menu and Wall's rail list: Home, Library, the folders, and the
+// consoles and the stores each under one entry; and what is said of the place shown. Pure.
 #pragma once
 
 #include <optional>
@@ -25,7 +24,7 @@ struct HomePlace {
     std::string console{};
     /// Marked with a menu's three lines.
     bool lines{false};
-    /// Opens the places under it.
+    /// Stands for the places under it, which the Guide menu shows.
     bool group{false};
     /// The group it is under; empty for one of its own.
     std::string under{};
@@ -33,18 +32,14 @@ struct HomePlace {
     bool foot{false};
 };
 
-/// Every place, those under a group after it; with a finger the Guide menu too.
+/// Every place, those under a group after it. Library says it is every game where the style shows
+/// no folders in it (`HomeStyle::listsFolders`).
 [[nodiscard]] std::vector<HomePlace> homePlaces(const std::vector<DockTab>& tabs,
-                                                const HomeStyle::Places& places, bool touching);
+                                                const HomeStyle::Places& places, bool everyGame);
 /// The id of the place shown: the outermost folder open in Home or Library when it is listed, else
 /// the tab.
 [[nodiscard]] std::string homePlaceShown(const std::vector<HomePlace>& all, const library::Tab& tab,
                                          const HomeStyle::Places& places);
-
-/// Whether the games shown are those of `place`, the place shown, itself: no folder in it open and
-/// no search.
-[[nodiscard]] bool atTopOf(const HomePlace& place, const library::Tab& tab,
-                           const HomeStyle::Places& places, bool searching);
 
 /// What is said of where the games shown are from.
 struct PlaceTitle {

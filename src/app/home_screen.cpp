@@ -12,7 +12,16 @@ using gpu2d::ui::Action;
 /// The shelf's tiles, whose menu a right click asks for as Start does.
 class Tiles final : public gpu2d::ui::CellGrid {
   public:
-    explicit Tiles(ui::HomeStyle& style) : CellGrid{HomeScreen::tilesId, style}, style_{style} {
+    Tiles(ui::HomeStyle& style, const std::function<void()>& guide)
+        : CellGrid{HomeScreen::tilesId, style}, style_{style}, guide_{guide} {
+    }
+
+    bool act(Action action, gpu2d::ui::ActContext& context) override {
+        if (action == Action::Left && guide_ && style_.menuAtLeft()) {
+            guide_();
+            return true;
+        }
+        return CellGrid::act(action, context);
     }
 
     bool context(gpu2d::Point at, gpu2d::ui::ActContext& context) override {
@@ -33,6 +42,7 @@ class Tiles final : public gpu2d::ui::CellGrid {
 
   private:
     ui::HomeStyle& style_;
+    const std::function<void()>& guide_;
 };
 
 void call(const std::function<void()>& hook) {
@@ -59,7 +69,7 @@ std::unique_ptr<gpu2d::ui::Widget> HomeScreen::build(const gpu2d::ui::Theme& /*t
     if (inGame()) {
         return std::make_unique<gpu2d::ui::Column>();
     }
-    return std::make_unique<Tiles>(style_());
+    return std::make_unique<Tiles>(style_(), hooks_.guide);
 }
 
 gpu2d::ui::Screen::BackReply HomeScreen::back(gpu2d::ui::ActContext& /*context*/) {

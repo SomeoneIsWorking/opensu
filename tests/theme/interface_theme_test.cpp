@@ -29,6 +29,7 @@ using opensu::theme::InterfaceThemes;
 using opensu::theme::luminance;
 using opensu::theme::Palette;
 using opensu::theme::parseTheme;
+using opensu::theme::tabContrast;
 using opensu::theme::textContrast;
 
 void expect(bool condition, const std::string& what) {
@@ -113,6 +114,13 @@ void readsWell(const Palette& palette, const std::string& name) {
         const float found = contrast(pair.words, pair.under);
         expect(found >= textContrast,
                name + ": " + pair.what + " has contrast " + std::to_string(found));
+    }
+    const float tab = contrast(palette.selected, palette.ground);
+    expect(tab >= tabContrast, name + ": a chosen tab on the ground has " + std::to_string(tab));
+    if (palette.washStart != opensu::theme::none) {
+        const float washed = contrast(palette.selected, palette.washStart);
+        expect(washed >= tabContrast,
+               name + ": a chosen tab on the wash has " + std::to_string(washed));
     }
 }
 

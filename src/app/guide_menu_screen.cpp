@@ -47,7 +47,8 @@ void GuideMenuScreen::paintBackdrop(tk::Painter& painter, const gpu2d::Rect& vie
 }
 
 bool GuideMenuScreen::act(tk::Action action, tk::ActContext& /*context*/) {
-    if (action != tk::Action::Menu) {
+    // Left opened it from Home, so Right goes back there.
+    if (action != tk::Action::Menu && (action != tk::Action::Right || controller_.inGame())) {
         return false;
     }
     controller_.close();
@@ -76,6 +77,12 @@ std::unique_ptr<tk::Widget> GuideListScreen::build(const tk::Theme& theme) {
         ui::addRow(rows, row, controller_, controller_.images());
     }
     return root;
+}
+
+std::string GuideListScreen::initialFocus() const {
+    const std::vector<ui::SettingsRow> rows = rows_();
+    const auto here = std::ranges::find(rows, std::optional{true}, &ui::SettingsRow::here);
+    return here == rows.end() ? std::string{} : here->id;
 }
 
 void GuideListScreen::paintBackdrop(tk::Painter& painter, const gpu2d::Rect& viewport) const {

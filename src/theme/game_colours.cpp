@@ -24,7 +24,10 @@ constexpr float green = 110.0f / 360.0f;
 constexpr float groundShare = 0.05f;
 constexpr float lightWashShare = 0.3f;
 constexpr float darkWashShare = 0.38f;
-constexpr float selectedShare = 0.18f;
+constexpr float selectedShare = 0.4f;
+/// How much of the ink a chosen tab takes at a time, and how often at most.
+constexpr float inkStep = 0.03f;
+constexpr int inkSteps = 12;
 /// Above `textContrast`, for words on a tint of their own colour.
 constexpr float tintedContrast = 5.7f;
 
@@ -91,6 +94,19 @@ Colour tinted(Colour ground, Colour accent, float share, const Palette& palette)
     return readable(readable(mixed(ground, accent, share), palette.inkFaint), palette.inkMuted);
 }
 
+/// A chosen tab: the surface tinted by `accent`, then by the ink until it stands apart from what is
+/// behind it, which an accent as light as the ground does not.
+Colour chosenTab(const Palette& tinted, Colour accent) noexcept {
+    const Colour tint = mixed(tinted.surface, accent, selectedShare);
+    Colour tab = readable(tint, tinted.ink);
+    for (int step = 1; step <= inkSteps && (contrast(tab, tinted.ground) < tabContrast ||
+                                            contrast(tab, tinted.washStart) < tabContrast);
+         ++step) {
+        tab = readable(mixed(tint, tinted.ink, inkStep * static_cast<float>(step)), tinted.ink);
+    }
+    return tab;
+}
+
 } // namespace
 
 Palette inGameColours(const Palette& palette, const GameColours& game) noexcept {
@@ -105,12 +121,12 @@ Palette inGameColours(const Palette& palette, const GameColours& game) noexcept 
     out.focusFill = readable(first, palette.onFocus);
     out.focusFillEnd = readable(second, palette.onFocus);
     out.accentInk = readable(second, palette.surface, tintedContrast);
-    out.selected = readable(mixed(palette.surface, first, selectedShare), palette.ink);
     out.ground = tinted(palette.ground, first, groundShare, palette);
     out.groundTop = tinted(palette.groundTop, first, groundShare, palette);
     out.groundBottom = tinted(palette.groundBottom, second, groundShare, palette);
     out.washStart = tinted(palette.ground, first, wash, palette);
     out.washEnd = tinted(palette.ground, second, wash, palette);
+    out.selected = chosenTab(out, first);
     return out;
 }
 

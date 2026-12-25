@@ -1,24 +1,28 @@
 // screen_images — the pictures interface-toolkit screens show, by file: a widget asks for a file
 // as it lays out (a hidden window lays out but never paints), the image loader brings it in, again
 // when the file was written since (a cover fitted anew in its place), and every picture goes when
-// no screen is drawn; and the shipped icons a widget draws, as the shell's `IconAtlas` has them.
+// no screen is drawn; and the shipped icons and the consoles' glyphs a widget draws, as the shell's
+// `IconAtlas` and `ConsoleArt` have them.
 #pragma once
 
 #include <cstddef>
 #include <filesystem>
 #include <map>
+#include <string_view>
 #include <utility>
 
 #include "gpu2d/image_loader.hpp"
 #include "gpu2d/texture.hpp"
 
+#include "console_art.hpp"
 #include "vector_icon.hpp"
 
 namespace opensu::ui {
 
 class ScreenImages {
   public:
-    ScreenImages(gpu2d::ImageLoader& loader, IconAtlas& icons) : loader_{loader}, icons_{icons} {
+    ScreenImages(gpu2d::ImageLoader& loader, IconAtlas& icons, ConsoleArt* consoles = nullptr)
+        : loader_{loader}, icons_{icons}, consoles_{consoles} {
     }
 
     /// Asks for `file` when it was not, or was written since; an empty path asks for nothing.
@@ -34,6 +38,10 @@ class ScreenImages {
     [[nodiscard]] const gpu2d::Texture* icon(Icon icon, int pixels) {
         return icons_.mask(icon, pixels);
     }
+    /// The glyph of `system`, a mask `pixels` high or a picture; null when there is none.
+    [[nodiscard]] const gpu2d::Texture* consoleGlyph(std::string_view system, int pixels) {
+        return consoles_ == nullptr ? nullptr : consoles_->glyph(system, pixels);
+    }
     /// Lets every picture go, cancelling those still loading.
     void clear() noexcept {
         images_.clear();
@@ -48,6 +56,7 @@ class ScreenImages {
 
     gpu2d::ImageLoader& loader_;
     IconAtlas& icons_;
+    ConsoleArt* consoles_;
     /// By file and the size it is decoded to fit in.
     std::map<std::pair<std::filesystem::path, int>, Image> images_;
 };

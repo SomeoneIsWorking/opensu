@@ -93,21 +93,26 @@ void HomeShelf::catchUp() {
     finish();
 }
 
-void HomeShelf::finish() {
-    ui::Shell& shell = parts_.shell;
-    const library::ShelfBrowser& browser = parts_.browser;
+std::vector<ui::DockTab> HomeShelf::tabs() const {
     const settings::Settings& chosen = parts_.preferences.values();
     std::vector<ui::DockTab> tabs;
-    for (const library::Tab& tab : browser.tabs()) {
+    for (const library::Tab& tab : parts_.browser.tabs()) {
         const library::PlayerFolder* folder = chosen.folders.find(tab.folder);
         tabs.push_back(ui::DockTab{
             .tab = tab,
             .icon = folder == nullptr ? "" : folder->icon,
             .label = folder == nullptr ? std::string{library::label(tab.section)} : folder->name});
     }
-    shell.setTabs(std::move(tabs));
+    return tabs;
+}
+
+void HomeShelf::finish() {
+    ui::Shell& shell = parts_.shell;
+    const library::ShelfBrowser& browser = parts_.browser;
+    const settings::Settings& chosen = parts_.preferences.values();
+    shell.setTabs(tabs());
     if (shell.home().listsFolders()) {
-        shell.home().setPlaces(placesListed());
+        shell.home().setPlaces(places());
     }
     if (shell.dock().section() != browser.tab()) {
         shell.setSection(browser.tab(), false);
@@ -120,7 +125,7 @@ void HomeShelf::finish() {
     madeOf_.built();
 }
 
-ui::HomeStyle::Places HomeShelf::placesListed() const {
+ui::HomeStyle::Places HomeShelf::places() const {
     const settings::Settings& chosen = parts_.preferences.values();
     const library::SortKey sort = listSorted() ? chosen.listSort : chosen.view.sort;
     ui::HomeStyle::Places places{.open = parts_.browser.path(),

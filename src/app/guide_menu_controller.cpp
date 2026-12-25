@@ -35,8 +35,7 @@ constexpr const char* saveStateId = "guide.saveState";
 constexpr const char* loadStateId = "guide.loadState";
 constexpr const char* resetGameId = "guide.resetGame";
 constexpr const char* rotateScreenId = "guide.rotateScreen";
-constexpr const char* homeId = "guide.home";
-constexpr const char* libraryId = "guide.library";
+constexpr std::string_view placePrefix = "guide.place/";
 constexpr const char* searchId = "guide.search";
 constexpr const char* nowPlayingId = "guide.nowPlaying";
 constexpr const char* devicesId = "guide.devices";
@@ -64,6 +63,10 @@ SettingsRow asking(std::string id, std::string label, std::string what, std::str
     row.confirm = std::move(what);
     row.confirmVerb = std::move(verb);
     return row;
+}
+
+std::string rowOf(const ui::HomePlace& place) {
+    return std::string{placePrefix} + place.id;
 }
 
 std::string idOf(const StageWindow& window) {
@@ -224,11 +227,10 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         }
         rows.push_back(ui::makeHeading(OPENSU_DISPLAY_NAME));
     }
-    rows.push_back(ui::withIcon(action(homeId, "Home"), ui::Icon::House));
-    rows.push_back(ui::withIcon(action(libraryId, "Library"), ui::Icon::Books));
+    std::ranges::move(placesUnder({}), std::back_inserter(rows));
     rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     rows.push_back(ui::withIcon(action(nowPlayingId, "Now playing"), ui::Icon::Monitor));
-    rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::QuickGamepad));
+    rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::Chip));
     if (context_.otherScreen) {
         rows.push_back(ui::withIcon(action(otherScreenId, context_.otherScreen->builtIn
                                                               ? "Show on the built-in screen"
@@ -241,6 +243,41 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         rows.push_back(ui::withIcon(ui::makePage(powerId, "Power", {}, {}), ui::Icon::PowerButton));
     }
     return rows;
+}
+
+std::vector<SettingsRow> GuideMenuController::placesUnder(std::string_view group) const {
+    const auto shown = std::ranges::find(context_.places, context_.place, &ui::HomePlace::id);
+    std::vector<SettingsRow> rows;
+    for (const ui::HomePlace& place : context_.places) {
+        if (place.under != group) {
+            continue;
+        }
+        if (place.group) {
+            const bool within = shown != context_.places.end() && shown->under == place.id;
+            rows.push_back(ui::makePage(rowOf(place), place.label, {}, within ? shown->label : ""));
+        } else {
+            rows.push_back(action(rowOf(place), place.label));
+            rows.back().value = place.count;
+            rows.back().here = place.id == context_.place;
+        }
+        rows.back().icon = place.icon;
+        rows.back().console = place.console;
+    }
+    return rows;
+}
+
+const ui::HomePlace* GuideMenuController::placeShown() const {
+    const auto at = [this](std::string_view id) {
+        const auto found = std::ranges::find(context_.places, id, &ui::HomePlace::id);
+        return found == context_.places.end() ? nullptr : &*found;
+    };
+    const ui::HomePlace* place = at(context_.place);
+    return place == nullptr || place->under.empty() ? place : at(place->under);
+}
+
+std::string GuideMenuController::firstFocus() const {
+    const ui::HomePlace* place = context_.inGame ? nullptr : placeShown();
+    return place == nullptr ? std::string{} : rowOf(*place);
 }
 
 std::vector<SettingsRow> GuideMenuController::power() const {
@@ -379,14 +416,15 @@ void GuideMenuController::run(const std::string& id, int step) {
     } else if (id == closeGameId || id == saveAndCloseId || id == saveStateId ||
                id == loadStateId || id == resetGameId || id == rotateScreenId) {
         runGame(id);
-    } else if (id == homeId) {
-        leave([this] {
-            hooks_.showSection(library::Section::Home);
+    } else if (id.starts_with(placePrefix)) {
+        const auto place = std::ranges::find_if(context_.places, [&id](const ui::HomePlace& each) {
+            return rowOf(each) == id;
         });
-    } else if (id == libraryId) {
-        leave([this] {
-            hooks_.showSection(library::Section::Library);
-        });
+        if (place != context_.places.end()) {
+            leave([this, to = place->press] {
+                hooks_.goTo(to);
+            });
+        }
     } else if (id == searchId) {
         leave(hooks_.openSearch);
     } else if (id == nowPlayingId) {
@@ -489,8 +527,24 @@ void GuideMenuController::runPower(const std::string& id) {
     }
 }
 
+void GuideMenuController::openGroup(const std::string& group) {
+    const auto place = std::ranges::find(context_.places, group, &ui::HomePlace::id);
+    if (isOpen() && place != context_.places.end()) {
+        openPage(rowOf(*place));
+    }
+}
+
 void GuideMenuController::openPage(const std::string& id) {
-    if (id == gameSettingsId) {
+    if (const auto group = std::ranges::find_if(context_.places,
+                                                [&id](const ui::HomePlace& each) {
+                                                    return each.group && rowOf(each) == id;
+                                                });
+        group != context_.places.end()) {
+        navigator_.push(
+            std::make_unique<GuideListScreen>(*this, id, group->label, [this, under = group->id] {
+                return placesUnder(under);
+            }));
+    } else if (id == gameSettingsId) {
         // The game's Game settings, a panel beside it in the Guide's place.
         close();
         hooks_.openGameSettings();

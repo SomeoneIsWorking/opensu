@@ -35,11 +35,13 @@ class ScreenStack {
   public:
     using Clock = std::chrono::steady_clock;
 
-    /// The screens' pictures come through `images`, their icons from `icons`.
+    /// The screens' pictures come through `images`, their icons from `icons` and the
+    /// consoles' glyphs from `consoles`.
     ScreenStack(const input::Prompts& prompts, InterfaceText& text,
-                const OnScreenKeyboard& keyboard, gpu2d::ImageLoader& images, IconAtlas& icons)
+                const OnScreenKeyboard& keyboard, gpu2d::ImageLoader& images, IconAtlas& icons,
+                ConsoleArt& consoles)
         : glyphs_{prompts, text}, prompts_{glyphs_, keyboard}, navigator_{text, prompts_, {}},
-          images_{images, icons} {
+          images_{images, icons, &consoles} {
     }
 
     [[nodiscard]] gpu2d::ui::Navigator& navigator() noexcept {

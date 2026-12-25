@@ -1,10 +1,10 @@
 // guide_menu_controller — what the Guide menu holds and does: one menu over the home screen or a
 // running game, with places and actions only (the running game's actions, Keyboard among them
-// where it can type into the game, then Home, Library and Search (over a game they cover it while
-// it keeps running, and Resume brings it back); Now playing, Devices, Downloads, Settings and
-// Power). What is
-// changed in place is Quick settings'. A game's state commands go through `RetroSession`, power
-// through `host::Power` and the session switch through `host::SessionMode`. Every step that throws
+// where it can type into the game, then the places the games are in, the consoles and the stores
+// each on a page of theirs, and Search (over a game they cover it while it keeps running, and
+// Resume brings it back); Now playing, Devices, Downloads, Settings and Power). What is changed in
+// place is Quick settings'. A game's state commands go through `RetroSession`, power through
+// `host::Power` and the session switch through `host::SessionMode`. Every step that throws
 // something away (Close game, Load state, Reset game, Restart, Shut down, the session switch) asks
 // first, one rule. Save and close keeps the game where it is for its next start, and the menu says
 // when a game resumed. Over a game here, Invite to play and Players hold who may join and who has,
@@ -30,6 +30,7 @@
 #include "library/sections.hpp"
 #include "retro_session.hpp"
 #include "stage_front.hpp"
+#include "ui/home_places.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
 #include "ui/setting_row.hpp"
@@ -47,6 +48,9 @@ struct GuideContext {
     /// That game was running there before this one joined, and goes on when it leaves.
     bool joined{false};
     std::string title{};
+    /// Where the games are, and the id of the place shown.
+    std::vector<ui::HomePlace> places{};
+    std::string place{};
     /// The running game runs here, so its Game settings open beside it.
     bool gameSettings{false};
     /// The on-screen keyboard can type into the game: Keyboard.
@@ -86,8 +90,8 @@ class GuideMenuController final : public ui::RowActions {
     struct Hooks {
         /// What the menu opens over: a running game, or the home screen.
         std::function<GuideContext()> context;
-        /// Shows Home or Library; over a running game, which keeps running behind it.
-        std::function<void(library::Section)> showSection;
+        /// Goes to a place's tab or folder; over a running game, which keeps running behind it.
+        std::function<void(const ui::HomeStyle::Press&)> goTo;
         /// Brings the running game back into view and gives it the input.
         std::function<void()> resume;
         Page nowPlaying;
@@ -151,6 +155,8 @@ class GuideMenuController final : public ui::RowActions {
 
     /// Opens the menu over what the hooks say it is over, or closes it when open.
     void toggle();
+    /// Opens the page of the places under `group` over the open menu.
+    void openGroup(const std::string& group);
     /// Closes the menu and what it opened over itself, with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;
@@ -172,6 +178,10 @@ class GuideMenuController final : public ui::RowActions {
     }
     /// The running game's actions and the places, under their headings.
     [[nodiscard]] std::vector<ui::SettingsRow> places() const;
+    /// The places under `group`.
+    [[nodiscard]] std::vector<ui::SettingsRow> placesUnder(std::string_view group) const;
+    /// The row the menu opens on: the place shown, or the game's first.
+    [[nodiscard]] std::string firstFocus() const;
     /// Sleep, Restart, Shut down and the way out of openSU.
     [[nodiscard]] std::vector<ui::SettingsRow> power() const;
     /// The paired openSUs on the LAN that are not in the game here.
@@ -194,6 +204,8 @@ class GuideMenuController final : public ui::RowActions {
     void leave(const std::function<void()>& then);
     /// Opens `page` over the menu; a page already open under it is shown by closing the menu.
     void show(const Page& page);
+    /// The place shown, or the group it is under.
+    [[nodiscard]] const ui::HomePlace* placeShown() const;
     void runGame(const std::string& id);
     void runPower(const std::string& id);
     void runTogether(const std::string& id);

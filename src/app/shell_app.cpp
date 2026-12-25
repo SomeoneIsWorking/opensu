@@ -328,6 +328,10 @@ void ShellApp::buildHome() {
                               [this] {
                                   backOnHome();
                               },
+                          .guide =
+                              [this] {
+                                  toggleGuide();
+                              },
                           .turn =
                               [this](int by) {
                                   cycleSection(by);
@@ -522,6 +526,9 @@ void ShellApp::pressHome() {
         break;
     case Kind::Guide:
         toggleGuide();
+        if (!press.group.empty()) {
+            guideMenu_.openGroup(press.group);
+        }
         break;
     case Kind::Nothing:
         home.pressFocused();

@@ -45,8 +45,6 @@ constexpr float focusFill = 0.20f;
 constexpr float shadowShare = 0.67f;
 constexpr float captionShade = 0.87f;
 constexpr float playedShare = 0.80f;
-/// The covers under the open sidebar.
-constexpr float openScrim = 0.35f;
 constexpr std::size_t captionLines = 2;
 
 /// What stands under a game's name: what is in its way, else when it was played.
@@ -63,7 +61,7 @@ std::string captionOf(const Tile& tile) {
 Wall::Wall(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
            ConsoleArt& consoleArt, gpu2d::ImageLoader& images)
     : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images},
-      sidebar_{text, icons, consoleArt} {
+      rail_{icons, consoleArt} {
 }
 
 void Wall::setIconSize(int level) {
@@ -118,9 +116,8 @@ void Wall::setPlaces(const Places& places) {
 }
 
 void Wall::placesChanged() {
-    std::vector<HomePlace> all = homePlaces(tabs_, places_, touch_.touching);
-    std::string shown = homePlaceShown(all, tab_, places_);
-    sidebar_.setPlaces(std::move(all), std::move(shown));
+    const std::vector<HomePlace> all = homePlaces(tabs_, places_, listsFolders());
+    rail_.setPlaces(all, homePlaceShown(all, tab_, places_));
     ++revision_;
 }
 
@@ -129,10 +126,8 @@ void Wall::setTrail(const Trail& trail) {
     if (!title) {
         return;
     }
-    const bool searching = std::ranges::find(trail, CrumbKind::Search, &Crumb::kind) != trail.end();
-    if (*title != title_ || searching != searching_) {
+    if (*title != title_) {
         title_ = std::move(*title);
-        searching_ = searching;
         ++revision_;
     }
 }
@@ -149,7 +144,7 @@ void Wall::setTouch(const Touch& touch) {
         return;
     }
     touch_ = touch;
-    placesChanged();
+    ++revision_;
     const std::vector<LineControl> all = controls();
     if (std::ranges::find(all, control_) == all.end()) {
         control_ = LineControl::Search;
@@ -166,12 +161,12 @@ void Wall::relayout() {
                           .bottom = frame_.safeBottom,
                           .iconLevel = iconLevel_,
                           .count = tiles().size()}};
-    sidebar_.setFrame({.height = static_cast<float>(frame_.height),
-                       .left = frame_.leftInset,
-                       .top = frame_.safeTop,
-                       .bottom = frame_.safeBottom,
-                       .unit = layout_.unit(),
-                       .narrow = layout_.narrow()});
+    rail_.setFrame({.height = static_cast<float>(frame_.height),
+                    .left = frame_.leftInset,
+                    .top = frame_.safeTop,
+                    .bottom = frame_.safeBottom,
+                    .unit = layout_.unit(),
+                    .narrow = layout_.narrow()});
     art_.setPlaces({.art = Rect{0.0f, 0.0f, static_cast<float>(frame_.width),
                                 static_cast<float>(frame_.height)},
                     .blurred = true});
@@ -222,11 +217,6 @@ void Wall::focusOn(std::size_t index, bool still) {
 
 void Wall::enter(Zone zone) {
     zone_ = zone;
-    if (zone == Zone::Sidebar) {
-        sidebar_.enter();
-    } else {
-        sidebar_.leave();
-    }
     if (zone == Zone::Line) {
         scroll_.retarget(0.0f);
     }
@@ -247,7 +237,7 @@ std::vector<Wall::LineControl> Wall::controls() const {
         out.push_back(LineControl::Back);
     }
     if (layout_.narrow()) {
-        out.push_back(LineControl::Sidebar);
+        out.push_back(LineControl::Menu);
     }
     out.push_back(LineControl::Search);
     out.push_back(LineControl::Sort);
@@ -257,24 +247,21 @@ std::vector<Wall::LineControl> Wall::controls() const {
 bool Wall::move(gpu2d::ui::Direction direction) {
     using gpu2d::ui::Direction;
     const std::size_t count = tiles().size();
-    if (zone_ == Zone::Sidebar) {
-        if (direction == Direction::Right) {
-            enter(Zone::Tiles);
-            focusOn(focus_, false);
-            return true;
-        }
-        return direction != Direction::Left && sidebar_.move(direction == Direction::Down ? 1 : -1);
+    if (zone_ == Zone::Rail) {
+        // Only a pointer stands there.
+        enter(Zone::Tiles);
+        focusOn(focus_, false);
+        return true;
     }
     if (zone_ == Zone::Line) {
         const std::vector<LineControl> all = controls();
         const auto at = std::ranges::find(all, control_);
         switch (direction) {
         case Direction::Left:
-            if (at == all.begin()) {
-                enter(Zone::Sidebar);
-            } else {
-                control_ = *std::prev(at);
+            if (at == all.begin() || at == all.end()) {
+                return false;
             }
+            control_ = *std::prev(at);
             return true;
         case Direction::Right:
             if (at == all.end() || std::next(at) == all.end()) {
@@ -298,10 +285,9 @@ bool Wall::move(gpu2d::ui::Direction direction) {
     switch (direction) {
     case Direction::Left:
         if (focus_ % columns == 0) {
-            enter(Zone::Sidebar);
-        } else {
-            focusOn(focus_ - 1, false);
+            return false;
         }
+        focusOn(focus_ - 1, false);
         return true;
     case Direction::Right:
         if (focus_ % columns + 1 == columns || focus_ + 1 >= count) {
@@ -332,9 +318,6 @@ bool Wall::focus(std::size_t index) {
         if (index == focus_ && zone_ == Zone::Tiles) {
             return false;
         }
-        if (zone_ == Zone::Sidebar) {
-            closedAt_ = now_;
-        }
         enter(Zone::Tiles);
         // The covers stay under the pointer.
         focusOn(index, true);
@@ -350,15 +333,16 @@ bool Wall::focus(std::size_t index) {
         control_ = all[past];
         return true;
     }
-    const bool moved = sidebar_.focus(past - all.size());
-    zone_ = Zone::Sidebar;
-    return moved;
+    const std::size_t entry = past - all.size();
+    if (entry >= rail_.listed().size() || (zone_ == Zone::Rail && railAt_ == entry)) {
+        return false;
+    }
+    enter(Zone::Rail);
+    railAt_ = entry;
+    return true;
 }
 
 bool Wall::step(int steps) {
-    if (zone_ == Zone::Sidebar) {
-        return sidebar_.move(steps > 0 ? 1 : -1);
-    }
     if (tiles().empty()) {
         return false;
     }
@@ -371,60 +355,53 @@ bool Wall::step(int steps) {
 }
 
 HomeStyle::Press Wall::pressed() const {
-    if (zone_ == Zone::Sidebar) {
-        const HomePlace* place = sidebar_.focused();
-        // The place shown already only takes the focus back to its covers.
-        const bool there = place != nullptr && sidebar_.focusedIsShown() &&
-                           atTopOf(*place, tab_, places_, searching_);
-        return place == nullptr || there ? Press{Kind::Nothing} : place->press;
+    if (zone_ == Zone::Rail) {
+        return railAt_ < rail_.listed().size() ? rail_.listed()[railAt_].press
+                                               : Press{Kind::Nothing};
     }
     if (zone_ == Zone::Line) {
         switch (control_) {
         case LineControl::Back:
             return {Kind::Back};
-        case LineControl::Sidebar:
-            return {Kind::Nothing};
+        case LineControl::Menu:
+            return {Kind::Guide};
         case LineControl::Search:
             return {Kind::Search};
         case LineControl::Sort:
             return {Kind::Sort};
         }
     }
-    // A finger's press beside the open sidebar closes it and no more.
-    const bool closing = finger() && closedAt_ == now_;
-    return {tiles().empty() || closing ? Kind::Nothing : Kind::Tile};
+    return {tiles().empty() ? Kind::Nothing : Kind::Tile};
 }
 
 void Wall::pressFocused() {
-    if (zone_ == Zone::Sidebar) {
-        const HomePlace* place = sidebar_.focused();
-        if (place != nullptr && place->group) {
-            sidebar_.toggleGroup();
-            ++revision_;
-        } else {
-            enter(Zone::Tiles);
-        }
-    } else if (zone_ == Zone::Line) {
-        if (control_ == LineControl::Sidebar) {
-            enter(Zone::Sidebar);
-        }
-    } else if (!tiles().empty() && closedAt_ != now_) {
+    if (zone_ == Zone::Tiles && !tiles().empty()) {
         pressAt_ = now_;
         focusOn(focus_, false);
     }
 }
 
 bool Wall::back() {
-    if (zone_ == Zone::Tiles) {
-        return false;
-    }
+    const bool held = zone_ == Zone::Line;
     enter(Zone::Tiles);
+    return held;
+}
+
+bool Wall::menuAtLeft() const {
+    switch (zone_) {
+    case Zone::Tiles:
+        return tiles().empty() || focus_ % layout_.columns() == 0;
+    case Zone::Line:
+        return control_ == controls().front();
+    case Zone::Rail:
+        break;
+    }
     return true;
 }
 
 void Wall::holdAt(Point at) {
-    if (!holdsSidebar_) {
-        holdsSidebar_ = sidebar_.covers(at);
+    if (!holdsRail_) {
+        holdsRail_ = rail_.covers(at);
     }
 }
 
@@ -433,8 +410,8 @@ bool Wall::takesDrag(Point by) const {
 }
 
 bool Wall::drag(Point by) {
-    if (holdsSidebar_.value_or(false)) {
-        sidebar_.drag(by.y);
+    if (holdsRail_.value_or(false)) {
+        rail_.drag(by.y);
     } else {
         scroll_.snap(
             std::clamp(scroll_.value() - by.y / layout_.pitch(), 0.0f, layout_.mostScroll()));
@@ -444,8 +421,8 @@ bool Wall::drag(Point by) {
 
 bool Wall::release(Point velocity) {
     const float thrown = velocity.y * frame_.flingSeconds;
-    if (std::exchange(holdsSidebar_, std::nullopt).value_or(false)) {
-        sidebar_.release(thrown);
+    if (std::exchange(holdsRail_, std::nullopt).value_or(false)) {
+        rail_.release(thrown);
     } else {
         scroll_.retarget(
             std::clamp(scroll_.value() - thrown / layout_.pitch(), 0.0f, layout_.mostScroll()));
@@ -457,8 +434,8 @@ std::optional<gpu2d::ui::CellGrid::Spot> Wall::at(Point at) const {
     using Spot = gpu2d::ui::CellGrid::Spot;
     const std::vector<Placed> controls = line().controls;
     std::size_t index = tiles().size();
-    if (sidebar_.covers(at)) {
-        const std::optional<std::size_t> place = sidebar_.at(at);
+    if (rail_.covers(at)) {
+        const std::optional<std::size_t> place = rail_.at(at);
         return place ? std::optional{Spot{Spot::Kind::Cell, index + controls.size() + *place}}
                      : std::nullopt;
     }
@@ -485,7 +462,7 @@ void Wall::tick(Clock::time_point now) {
     lastTick_ = now;
     now_ = now;
     scroll_.step(dt);
-    sidebar_.step(dt);
+    rail_.step(dt);
     if (pressAt_ && sinceMs(*pressAt_) >= motion::pulseMs) {
         pressAt_.reset();
     }
@@ -500,13 +477,13 @@ void Wall::settle() {
     pressAt_.reset();
     focusAt_ = {};
     scroll_.snap(scroll_.target());
-    sidebar_.settle();
+    rail_.settle();
     art_.settle();
     ++revision_;
 }
 
 bool Wall::animating() const {
-    if (!scroll_.settled() || sidebar_.moving() || pressAt_ || art_.moving(now_) ||
+    if (!scroll_.settled() || rail_.moving() || pressAt_ || art_.moving(now_) ||
         sinceMs(focusAt_) < motion::growMs || shelf().showsLibraryLoading()) {
         return true;
     }
@@ -525,11 +502,9 @@ void Wall::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(zone_);
     context.out.add(control_);
     context.out.add(scroll_.value());
-    context.out.add(sidebar_.openness());
-    context.out.add(sidebar_.scroll());
-    if (const HomePlace* place = sidebar_.focused()) {
-        context.out.add(std::string_view{place->id});
-    }
+    context.out.add(rail_.scroll());
+    context.out.add(railAt_);
+    context.out.add(finger());
     if (animating()) {
         context.out.add(now_);
     }
@@ -573,7 +548,7 @@ Wall::Line Wall::line() const {
     for (const LineControl control : controls()) {
         switch (control) {
         case LineControl::Back:
-        case LineControl::Sidebar:
+        case LineControl::Menu:
             place(control, {}, left, titleSize * unit);
             left += (titleSize + lineGap) * unit;
             break;
@@ -614,10 +589,9 @@ void Wall::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     } else {
         paintCovers(canvas, alpha);
     }
-    if (sidebar_.openness() > 0.0f) {
-        canvas.fillRect(window, withAlpha(black, alpha * openScrim * sidebar_.openness()));
-    }
-    sidebar_.paint(canvas, colours_, alpha);
+    // A finger leaves nothing lit where it was.
+    const bool pointed = zone_ == Zone::Rail && !finger();
+    rail_.paint(canvas, colours_, pointed ? std::optional{railAt_} : std::nullopt, alpha);
 }
 
 void Wall::paintLine(Canvas& canvas, float alpha) const {
@@ -664,7 +638,7 @@ void Wall::paintControl(Canvas& canvas, const Placed& placed, float alpha) const
         paintIconMark(canvas, icons_, Icon::Back, Point{rect.centreX(), rect.centreY()},
                       titleSize * unit, ink);
         break;
-    case LineControl::Sidebar:
+    case LineControl::Menu:
         paintMenuLines(canvas, Point{rect.centreX(), rect.centreY()}, titleSize * unit, ink);
         break;
     case LineControl::Search:
@@ -734,7 +708,7 @@ void Wall::paintFocused(Canvas& canvas, float alpha) {
     if (std::holds_alternative<library::Game>(tile.item)) {
         paintCaption(canvas, tile, shape, alpha * by);
     }
-    if (zone_ != Zone::Tiles) {
+    if (zone_ == Zone::Line) {
         return;
     }
     const auto ring = [&](float from, float width, Colour colour) {
