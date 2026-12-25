@@ -82,4 +82,7 @@ openSU's side, built and tested against a stand-in launcher:
 - 76 tells that the program was not made.
 - A Windows game is watched by its install folder's name, as a made program runs from a folder of that name elsewhere.
 
-Left: fumarole writing that file; the question and the wait seen on Fedora; the tablet under FEX.
+Lara Croft then reached its title and level list with no key pressed (fumarole's issue has why it had ended: checks of the
+Steam folder the program was made with, which fumarole now keeps, empty, in the prefix). A level is still to be played.
+
+Left: a level played on Fedora; the question and the wait seen in openSU; the tablet under FEX; packages with that fix.
