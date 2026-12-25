@@ -1,12 +1,12 @@
 ---
 id: 493
 title: openSU fills the graphics memory while the screen is off during a game, until it or Gamescope crashes
-status: investigating
+status: resolved
 symptom: the login session restarts while a game runs with the screen off; the kernel says Not enough memory for command submission, or amdgpu_dm_plane_helper_prepare_fb bind failed, -ENOSPC
 state_items: []
 tags: [gamescope, sdl, ally, crash, memory]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # openSU fills the graphics memory while the screen is off during a game
@@ -32,3 +32,9 @@ What crashed then is whoever asked next:
 - SDL fork 2efa4763: a submission also frees finished work once 16 submissions wait for it, presented or not.
 - `ShellApp::run` takes no game picture while the screen is off; a remote stream's are still taken.
 - Gamescope fork 986354f6: a frame that does not fit is dropped and painted again, its modeset kept.
+
+## Shown
+
+On the Ally, 2026-12-24, with openSU 0.7.2-801 and the same game: I Am Fish ran six times with the screen off from its
+start to its end, one to five minutes each, where the memory had been full after half a minute. No crash, no restart of
+the session, and since the fix no ENOSPC or "Not enough memory" in the kernel's log.
