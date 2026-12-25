@@ -209,6 +209,8 @@ void UninstallJob::uninstallGog(const std::string& gameId) {
                 title() + " is forgotten, and its files in " + record->path.string() + " are kept.";
         }
         records_.remove(gameId);
+        std::error_code unlisted;
+        fs::remove(paths_.fileList(gameId), unlisted);
         lucent::info("gog", "{}", line);
         post(Report{.line = std::move(line), .finished = true});
     } catch (const std::runtime_error& error) {

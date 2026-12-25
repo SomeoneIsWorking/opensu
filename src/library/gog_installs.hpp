@@ -26,6 +26,8 @@ struct Paths {
     /// gogdl downloads game `<id>` into `<games>/<id>/<folder gogdl names>` when no install folder
     /// is set.
     std::filesystem::path games;
+    /// The file lists of finished Windows installs (`ContentDownload`).
+    std::filesystem::path lists;
     /// The transient file the token is handed to gogdl in.
     std::filesystem::path gogdlAuth;
 
@@ -34,6 +36,8 @@ struct Paths {
     /// The folder gogdl is given for game `id`: `<folder>/<id>`, or `<games>/<id>` with none.
     [[nodiscard]] std::filesystem::path gameRoot(const std::optional<std::filesystem::path>& folder,
                                                  std::string_view id) const;
+    /// The file list of game `id`.
+    [[nodiscard]] std::filesystem::path fileList(std::string_view id) const;
 };
 
 /// One finished install.

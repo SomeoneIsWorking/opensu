@@ -60,6 +60,12 @@ target_link_libraries(gog_install_test PRIVATE opensu::library)
 opensu_warnings(gog_install_test)
 add_test(NAME gog_install COMMAND gog_install_test)
 
+add_executable(gog_download_test gog_download_test.cpp)
+target_link_libraries(gog_download_test PRIVATE opensu::library nlohmann_json::nlohmann_json ZLIB::ZLIB lucent::lucent)
+target_compile_definitions(gog_download_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(gog_download_test)
+add_test(NAME gog_download COMMAND gog_download_test)
+
 add_executable(install_log_test install_log_test.cpp)
 target_link_libraries(install_log_test PRIVATE opensu::library)
 opensu_warnings(install_log_test)

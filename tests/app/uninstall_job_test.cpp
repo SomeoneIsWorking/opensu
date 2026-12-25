@@ -147,6 +147,8 @@ void testGog(const fs::path& dir) {
     fs::create_directories(inside / "bin");
     std::ofstream{inside / "bin" / "game"} << "x";
     records.add("1", Installed{.path = inside, .platform = "windows"});
+    fs::create_directories(paths.lists);
+    std::ofstream{paths.fileList("1")} << "{}";
     UninstallJob job{steam, "legendary", "fumarole", data};
     const Game one = game(Source::Gog, "1", "One");
     const fs::path shared = opensu::library::wine::sharedPrefix(data) / "drive_c";
@@ -162,7 +164,8 @@ void testGog(const fs::path& dir) {
            "it ends uninstalled");
     expect(!fs::exists(inside) && !fs::exists(paths.gameRoot(folder, "1")),
            "the game's folder and its emptied root are deleted");
-    expect(!records.find("1"), "the record is forgotten");
+    expect(!records.find("1") && !fs::exists(paths.fileList("1")),
+           "the record and the file list are forgotten");
     expect(fs::exists(shared) && fs::exists(ownPrefix),
            "the shared and the game's own Wine prefix stay");
 

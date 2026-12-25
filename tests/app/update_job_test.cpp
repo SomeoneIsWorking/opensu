@@ -283,7 +283,7 @@ download)
     ;;
 update)
     echo "$all" > "$path/../../../update-args"
-    echo '{"buildId":"NEW","gameId":"'"$id"'","rootGameId":"'"$id"'"}' > "$path/goggame-$id.info"
+    printf 'Game %s\nNEW\n' "$id" > "$path/gameinfo"
     ;;
 *) exit 9 ;;
 esac
@@ -327,15 +327,14 @@ void testGog(const fs::path& dir) {
            "a GOG game with no record is not updated");
     const fs::path seven = data / "gog-games/7/Seven";
     fs::create_directories(seven);
-    std::ofstream{seven / "goggame-7.info"} << R"({"buildId":"OLD","gameId":"7"})";
-    records.add("7", Installed{.path = seven, .platform = "windows", .build = "OLD"});
+    records.add("7", Installed{.path = seven, .platform = "linux", .build = "OLD"});
     expect(installs.update(updatable(Source::Gog, "7", "Seven")).empty(), "the update starts");
     const InstallJob::Report end = finish(installs);
     expect(end.failure.empty(), "the update ends done");
-    expect(line(data / "update-args", 0) == "update 7 --platform windows --path " + seven.string(),
+    expect(line(data / "update-args", 0) == "update 7 --platform linux --path " + seven.string(),
            "it runs `gogdl update` on the recorded folder and platform");
     const std::optional<Installed> updated = records.find("7");
-    expect(updated && updated->path == seven && updated->platform == "windows" &&
+    expect(updated && updated->path == seven && updated->platform == "linux" &&
                updated->build == "NEW",
            "the record keeps its folder and takes the new build");
     expect(!fs::exists(data / "gogdl-auth.json"), "the token file is gone afterwards");

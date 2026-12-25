@@ -41,6 +41,10 @@ run by Wine with FEX emulating x86. Today Android has no Steam, Epic or GOG at a
    content-system v2 manifests and Epic's chunked manifests, signed in with the tokens openSU
    already holds (`gog-token.json`, Legendary's). It replaces `gogdl` and `legendary` on every
    platform, so the desktop drops its Python dependency too and Android gets the same code.
+   - GOG's Windows builds, 2026-12-25: `gog::ContentDownload` installs, updates and repairs them, on every
+     system; gogdl is no longer asked for one.
+   - Left: a GOG game started without gogdl; GOG on Android; Epic's downloads, launch and cloud saves, which
+     Legendary still does; Linux builds, which are installers and stay gogdl's.
 3. **The Android runtime.** A Wine build for Android (bionic) running natively on ARM64, with
    FEX's ARM64EC and WoW64 DLLs (`libarm64ecfex.dll`, `libwow64fex.dll`) emulating the game's
    x86-64 and x86 code inside it; DXVK and VKD3D-Proton over the device's Vulkan driver (Turnip

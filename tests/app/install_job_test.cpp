@@ -22,6 +22,7 @@
 #include "library/gog_installs.hpp"
 #include "library/gog_token.hpp"
 #include "library/store_builds.hpp"
+#include "support/gog_content_server.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -407,33 +408,37 @@ void testGog(const fs::path& dir) {
     expect(placedRecord && placedRecord->path == placedFolder / "native/Game Folder",
            "the install is recorded where gogdl put it");
 
+    opensu::test::GogContentServer content{"winonly"};
+    content.offer("B-1", {{"Game.exe", "the program"}});
     const fs::path windowsData = gogData(dir, "gog-windows");
-    GogInstallJob windows{GogInstallJob::Options{.dataDir = windowsData, .gogdl = gogdl.string()}};
+    GogInstallJob windows{GogInstallJob::Options{
+        .dataDir = windowsData, .gogdl = gogdl.string(), .endpoints = content.endpoints()}};
     windows.setBuilds({.windows = true, .linuxNative = false}, false);
     expect(windows.start("winonly", "Win"), "a Windows-only install starts");
     if (opensu::library::windowsBuildsRun) {
         expect(drain(windows).back().failure.empty(), "it finishes installed");
-        expect(firstLine(windowsData / "download-args").find("--platform windows") !=
-                   std::string::npos,
-               "a game without this OS's build downloads the Windows build");
         const auto windowsRecord =
             opensu::library::gog::InstallRecords{windowsData / "gog-installs.json"}.find("winonly");
-        expect(windowsRecord && windowsRecord->platform == "windows", "and is recorded as Windows");
+        expect(windowsRecord && windowsRecord->platform == "windows" &&
+                   windowsRecord->build == "B-1" &&
+                   firstLine(windowsRecord->path / "Game.exe") == "the program",
+               "a game without this OS's build gets the Windows build, recorded as one");
     } else {
         expect(drain(windows).back().failure == noGogBuild(),
                "where Windows builds do not run, a Windows-only game is refused");
-        expect(!fs::exists(windowsData / "download-args"), "gogdl was not run");
     }
+    expect(!fs::exists(windowsData / "download-args"), "gogdl is not run for a Windows build");
 
     const fs::path pickedData = gogData(dir, "gog-picked");
-    GogInstallJob picked{GogInstallJob::Options{.dataDir = pickedData, .gogdl = gogdl.string()}};
+    GogInstallJob picked{GogInstallJob::Options{
+        .dataDir = pickedData, .gogdl = gogdl.string(), .endpoints = content.endpoints()}};
     picked.setBuilds(everyBuild, true);
-    expect(picked.start("native", "Native"), "an install of the picked Windows build starts");
+    expect(picked.start("winonly", "Native"), "an install of the picked Windows build starts");
     expect(drain(picked).back().failure.empty(), "it finishes installed");
-    expect(firstLine(pickedData / "download-args")
-                   .find("--platform " + std::string{opensu::library::offersBuildChoice(everyBuild)
-                                                         ? "windows"
-                                                         : own}) != std::string::npos,
+    const auto pickedRecord =
+        opensu::library::gog::InstallRecords{pickedData / "gog-installs.json"}.find("winonly");
+    expect(pickedRecord && pickedRecord->platform ==
+                               (opensu::library::offersBuildChoice(everyBuild) ? "windows" : own),
            "the Windows build is taken where the player can pick it, this OS's own elsewhere");
 
     // gogdl refreshed the token while it downloaded; opensu keeps the new one.

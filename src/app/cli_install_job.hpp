@@ -41,6 +41,9 @@ class CliInstallJob : public InstallJob {
     /// Why the install failed, from one line of the downloader's output.
     virtual std::optional<std::string> failureIn(std::string_view line) const = 0;
 
+    /// Reports how far the install is.
+    void postProgress(const library::InstallProgress& progress);
+
     /// Runs the downloader with `arguments` to its end, logging why when it fails.
     void runTool(const std::vector<std::string>& arguments) const;
     /// Deletes the folder a stopped install was filling; a symlink is left alone.
@@ -50,9 +53,9 @@ class CliInstallJob : public InstallJob {
     /// store takes its own records here. A returned text fails the install.
     virtual std::optional<std::string> ended(const std::string& appId, bool installed);
 
-  private:
-    void run(const std::stop_token& stop, const std::string& appId) final;
+    void run(const std::stop_token& stop, const std::string& appId) override;
 
+  private:
     std::string program_;
     std::string tool_;
     std::string logTag_;

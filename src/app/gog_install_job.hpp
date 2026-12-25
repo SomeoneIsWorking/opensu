@@ -1,7 +1,8 @@
-// gog_install_job — one GOG install or update: runs `gogdl download`, or `gogdl update` over a
-// recorded install, and shows the progress it logs.
+// gog_install_job — one GOG install or update: a Windows build through openSU's own downloader
+// (`gog::ContentDownload`), a Linux one, which GOG offers only as an installer, through `gogdl
+// download`, or `gogdl update` over a recorded install, with the progress it logs.
 //
-// Authentication: openSU's TokenStore is the one saved token. Before the download the token
+// gogdl's sign-in: openSU's TokenStore is the one saved token. Before the download the token
 // is refreshed through `gog::Auth` (openSU's own refresh) and handed to gogdl in a transient
 // owner-only file; whatever gogdl refreshed meanwhile is saved back and the file deleted. The
 // download takes the Linux build when the library listing says GOG has one, else the Windows
@@ -17,6 +18,7 @@
 #include "cli_install_job.hpp"
 #include "library/game.hpp"
 #include "library/gog_auth.hpp"
+#include "library/gog_download.hpp"
 #include "library/gog_installs.hpp"
 #include "library/gogdl_auth.hpp"
 #include "library/install_log.hpp"
@@ -59,6 +61,9 @@ class GogInstallJob final : public CliInstallJob {
   private:
     /// Where gogdl is told to put game `gameId`.
     [[nodiscard]] std::filesystem::path gameRoot(const std::string& gameId) const;
+    void run(const std::stop_token& stop, const std::string& gameId) override;
+    /// The platform of the build the job is on. Throws when GOG lists none.
+    [[nodiscard]] std::string platform() const;
     std::vector<std::string> arguments(const std::stop_token& stop,
                                        const std::string& gameId) override;
     std::optional<library::InstallProgress> progressIn(std::string_view line) override;
@@ -72,6 +77,7 @@ class GogInstallJob final : public CliInstallJob {
     library::gog::Auth auth_;
     library::gog::GogdlAuthFile authFile_;
     library::gog::InstallRecords records_;
+    library::gog::ContentDownload content_;
     /// The token handed to gogdl, to tell whether it refreshed it. Job thread only.
     std::string handedRefreshToken_;
     /// The builds the listing gave for the install being started. Set while idle.

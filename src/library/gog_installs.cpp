@@ -88,11 +88,16 @@ std::vector<StartRoute> startRoutes(const Installed& installed, std::string_view
 Paths Paths::under(const fs::path& dataDir) {
     return Paths{.records = dataDir / "gog-installs.json",
                  .games = dataDir / "gog-games",
+                 .lists = dataDir / "gog-files",
                  .gogdlAuth = dataDir / "gogdl-auth.json"};
 }
 
 fs::path Paths::gameRoot(const std::optional<fs::path>& folder, std::string_view id) const {
     return (folder ? *folder : games) / id;
+}
+
+fs::path Paths::fileList(std::string_view id) const {
+    return lists / (std::string{id} + ".json");
 }
 
 InstallRecords::InstallRecords(fs::path file) : file_{std::move(file)} {

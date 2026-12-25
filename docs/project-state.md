@@ -199,7 +199,7 @@ same day: 397, 402, 398, 400, 393.
 | S005 | Home grid: Standard (scrolling), Pages, Dense, List with details and Covers layouts (plan 294), top bar, prompts | partial | S001 | G002 |
 | S012 | Loopback control channel: state, injected input, frame capture | verified | S001 | G003 |
 | S006 | Epic source via Legendary: owned titles (`list --json`), install state (`list-installed --json`) | verified | — | G001 |
-| S007 | GOG source: openSU's own sign-in, token, owned-games listing, installs through gogdl | partial | S018 | G001 |
+| S007 | GOG source: openSU's own sign-in, token, owned-games listing, installs by itself (Linux builds through gogdl) | partial | S018 | G001 |
 | S018 | Store sign-in from the player's browser via the opensu-signin extension (GOG, Epic) | partial | S012 | G001 |
 | S008 | ROM source with per-system emulator launch, found without configuration | verified | — | G001 |
 | S009 | Haptic rumble | partial | S003 | G003 |
@@ -841,7 +841,15 @@ to which `_<size>.jpg` is appended; minigalaxy uses `_196.jpg`), the fetcher's f
 No token, or a refresh GOG refuses, is `Attention` on the GOG badge. Tested against a local
 server (`tests/library/gog_test.cpp`); no real GOG account has been used.
 
-GOG installs (`app::GogInstallJob`, a `CliInstallJob` like Epic's) run `gogdl --auth-config-path
+GOG installs (`app::GogInstallJob`) take a Windows build from GOG's content system themselves
+(`gog::ContentDownload`, 2026-12-25): the build's depots for every language or English and 64 bits, the shared
+parts that belong in the game's folder, no DLC, as gogdl does. One routine installs, goes on after a stop,
+updates and repairs: it reads the folder piece by piece and fetches what differs. The list of the last finished
+run is kept (`<data dir>/gog-files/<id>.json`), so an update reads only the files that changed and deletes the
+ones the new build lacks. Tested against a made-up GOG on loopback (`tests/library/gog_download_test.cpp`); the
+formats are read from the public lists of three real games.
+
+A Linux build goes through gogdl, a `CliInstallJob` like Epic's: it runs `gogdl --auth-config-path
 <file> download <id> --platform linux|windows --path <data dir>/gog-games/<id>`; gogdl is
 Heroic's `heroic-gogdl` 1.3.1, installed with `uv tool install` pinned to a revision (`docs/guide/stores.md`).
 Decisions:
@@ -1888,8 +1896,8 @@ and also with no update known, Steam not running, or a GOG game without a record
   asks one request per installed game: the content system's builds for Windows (the build on no
   branch), `api.gog.com/products/<id>?expand=downloads`'s Linux installer version for Linux, as
   gogdl 1.3.1 downloads each (`gog_builds`). A failed request is logged and shows no update. The
-  update runs `gogdl update <id> --platform <recorded> --path <recorded folder>` in
-  `GogInstallJob` and records the new build.
+  update runs `ContentDownload::update` for a Windows build and `gogdl update <id> --platform linux --path
+  <recorded folder>` for a Linux one, in `GogInstallJob`, and records the new build.
 - Steam: a manifest's StateFlags with StateUpdateRequired (2) on an installed app (this machine's
   `appmanifest_1628350.acf` reads 6 with `TargetBuildID` past `buildid`). Update asks
   `SteamClient.Downloads.ResumeAppUpdate(<app>, "0")`, as Steam's library Update button does

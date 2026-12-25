@@ -15,7 +15,7 @@ opensu_warnings(sign_in_test)
 add_test(NAME sign_in COMMAND sign_in_test)
 
 add_executable(install_job_test install_job_test.cpp)
-target_link_libraries(install_job_test PRIVATE opensu::app)
+target_link_libraries(install_job_test PRIVATE opensu::app nlohmann_json::nlohmann_json ZLIB::ZLIB lucent::lucent)
 opensu_warnings(install_job_test)
 add_test(NAME install_job COMMAND install_job_test)
 set_tests_properties(install_job PROPERTIES TIMEOUT 120)

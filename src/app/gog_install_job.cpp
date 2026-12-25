@@ -10,6 +10,7 @@
 
 #include "library/install_log.hpp"
 #include "library/store_builds.hpp"
+#include "lucent/log.h"
 
 namespace opensu::app {
 namespace {
@@ -32,7 +33,7 @@ GogInstallJob::GogInstallJob(Options options)
       paths_{library::gog::Paths::under(options.dataDir)},
       store_{library::gog::TokenStore::under(options.dataDir)},
       auth_{store_, std::move(options.endpoints), web_}, authFile_{paths_.gogdlAuth},
-      records_{paths_.records} {
+      records_{paths_.records}, content_{{.web = web_, .auth = auth_, .paths = paths_}} {
 }
 
 GogInstallJob::~GogInstallJob() {
@@ -43,19 +44,43 @@ fs::path GogInstallJob::gameRoot(const std::string& gameId) const {
     return paths_.gameRoot(folder_, gameId);
 }
 
-std::vector<std::string> GogInstallJob::arguments(const std::stop_token& stop,
-                                                  const std::string& gameId) {
-    meter_ = {};
+std::string GogInstallJob::platform() const {
     if (updating_) {
-        platform_ = updating_->platform;
-    } else if (const std::string_view platform =
-                   library::gogInstallPlatform(builds_, windowsPicked_);
-               !platform.empty()) {
-        platform_ = platform;
-    } else {
+        return updating_->platform;
+    }
+    const std::string_view platform = library::gogInstallPlatform(builds_, windowsPicked_);
+    if (platform.empty()) {
         throw std::runtime_error{"GOG lists no " + std::string{library::gogPlatformsText} +
                                  " build of this game"};
     }
+    return std::string{platform};
+}
+
+void GogInstallJob::run(const std::stop_token& stop, const std::string& gameId) {
+    try {
+        if (platform() != "windows") {
+            CliInstallJob::run(stop, gameId);
+            return;
+        }
+        post(Report{.line = "Starting the download"});
+        const auto report = [this](const library::InstallProgress& progress) {
+            postProgress(progress);
+        };
+        records_.add(gameId, updating_ ? content_.update(stop, gameId, *updating_, report)
+                                       : content_.install(stop, gameId, gameRoot(gameId), report));
+        lucent::info("gog", "{} is installed", title());
+        post(Report{.finished = true});
+    } catch (const library::RequestStopped&) {
+        return;
+    } catch (const std::runtime_error& error) {
+        post(Report{.finished = true, .failure = error.what()});
+    }
+}
+
+std::vector<std::string> GogInstallJob::arguments(const std::stop_token& stop,
+                                                  const std::string& gameId) {
+    meter_ = {};
+    platform_ = platform();
     // Refreshes the token when it is about to expire; NotSignedIn is a runtime_error.
     (void)auth_.accessToken(stop);
     const std::optional<library::gog::Token> token = store_.load();

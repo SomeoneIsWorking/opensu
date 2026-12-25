@@ -88,8 +88,9 @@ is the same one on both sides, so signing out on GOG's site ends both.
 
 ## Installing GOG games
 
-GOG downloads go through `gogdl`, Heroic's standalone GOG downloader (no Heroic launcher). Install
-it once, without root, pinned to the revision openSU was written against:
+openSU downloads a game's Windows build itself: Install goes on after a stop, an update fetches only the
+parts that changed, and either mends files that are damaged. A Linux build, and starting a GOG game, go
+through `gogdl`, Heroic's standalone GOG downloader (no Heroic launcher). Install it once, without root, pinned to the revision openSU was written against:
 
 ```sh
 uv tool install "git+https://github.com/Heroic-Games-Launcher/heroic-gogdl@ac1580aeb004dda75557c97be9cc3105d50eeecb"
@@ -207,8 +208,8 @@ Downloads.
 When the library loads, openSU checks which installed Steam, Epic and GOG games have an update: a
 small arrow on the tile marks them, and their details page and tile menu offer Update. Nothing
 updates by itself, and launching a game with an update starts the installed version. Epic games
-update through `legendary update`, GOG games through `gogdl update` in the folder they were
-installed to, and a Steam game's update is put on Steam's own queue. An update is refused while the
+update through `legendary update`, GOG games in the folder they were installed to
+(a Linux build through `gogdl update`), and a Steam game's update is put on Steam's own queue. An update is refused while the
 game runs or another install, update or uninstall is under way, and shows on the Downloads page.
 
 ## Epic cloud saves
