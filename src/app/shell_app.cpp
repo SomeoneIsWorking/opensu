@@ -1739,6 +1739,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     applyRumble(&game);
     if (setup) {
         setup->padGuid = held.padGuid;
+        setup->padMotion = held.motion;
     }
     if (started.launch.shared) {
         // Wine's device service starts with the shared session and reads the pads by these.

@@ -455,6 +455,8 @@ class EvdevPads final : public PadSource {
     std::condition_variable appliedChanged_;
     Wanted wanted_;
     std::uint64_t appliedSerial_{0};
+    /// Whether the first pad's virtual pad is an Xbox one with motion.
+    bool appliedMotion_{false};
     bool appliedMissed_{false};
     std::vector<Event> events_;
     std::vector<PadInfo> connected_;

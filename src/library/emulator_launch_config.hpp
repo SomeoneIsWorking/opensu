@@ -26,6 +26,8 @@ struct LaunchSetup {
     std::filesystem::path data;
     /// The SDL GUID of the virtual pads the game reads; empty when it reads the pads themselves.
     std::string padGuid;
+    /// Whether the first of those pads has motion sensors.
+    bool padMotion{false};
     /// The emulated Wii Remote a Wii game is played with; none for another game.
     std::optional<WiiRemote> wiiRemote{};
     /// Whether real Wii Remotes are here for a Wii game: a DolphinBar in its Wii Remote mode, or a

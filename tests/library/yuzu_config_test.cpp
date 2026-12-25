@@ -155,6 +155,28 @@ void testHandheld() {
            "the handheld's SDL bindings play the first virtual pad");
 }
 
+void testMotion() {
+    const std::string bound = "\"engine:sdl,guid:" + std::string{guid} + ",port:0,motion:0\"";
+    const auto motionOf = [](std::string_view ini, const char* controller) {
+        return value(ini, {"Controls", controller + std::string{"_motionleft"}}) + " " +
+               value(ini, {"Controls", controller + std::string{"_motionright"}});
+    };
+    const std::string run = yuzuLaunchSettings(player, sdlGuid, true);
+    expect(motionOf(run, "player_0") == bound + " " + bound,
+           "a pad with motion sensors turns player 1");
+    expect(motionOf(run, "player_1") == "<none> <none>", "another player's motion is left alone");
+    expect(motionOf(yuzuLaunchSettings(run, sdlGuid, false), "player_0") == "[empty] [empty]",
+           "a pad without them is not read as a controller in free fall");
+    expect(motionOf(yuzuLaunchSettings(handheldPlayer, sdlGuid, true), "player_8") ==
+               bound + " " + bound,
+           "a connected handheld turns with it");
+    const std::string phone =
+        withIniValue(run, {"Controls", "player_0_motionleft"}, "\"engine:cemuhookudp,motion:0\"");
+    expect(value(yuzuLaunchSettings(phone, sdlGuid, true), {"Controls", "player_0_motionleft"}) ==
+               "\"engine:cemuhookudp,motion:0\"",
+           "a motion source set up beside a pad's bindings stays");
+}
+
 void testWrites() {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "yuzu-config"};
     const LaunchSetup setup{.emulatorId = std::string{"eden"},
@@ -175,6 +197,7 @@ int main() try {
     testPads();
     testLayout();
     testHandheld();
+    testMotion();
     testWrites();
     std::printf("yuzu_config: all checks passed\n");
     return 0;

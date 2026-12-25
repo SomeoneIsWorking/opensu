@@ -1005,6 +1005,7 @@ int main() try {
            "Proton reads the virtual DualShock 4 through SDL, not hidraw");
     expect(held.padGuid == VirtualPad::sdlGuid(VirtualPad::Kind::Xbox360),
            "the game is told the virtual pads' GUID");
+    expect(!held.motion, "a DualShock 4 is not said to give an Xbox pad's motion");
     std::vector<EvdevDevice> virtualPads = openAll(ownUinputNodes(fakes));
     expect(!virtualPads.empty(), "holding gives the pad a virtual pad");
     std::optional<EvdevDevice> other{std::in_place, physical->node()};

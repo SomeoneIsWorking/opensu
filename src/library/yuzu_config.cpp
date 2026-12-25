@@ -54,6 +54,9 @@ constexpr std::array defaults{
     DefaultBinding{"motionright", ""},
 };
 
+/// Both hands of a controller move with the one pad, as Eden maps a pad with sensors.
+constexpr std::array<std::string_view, 2> motionKeys{"motionleft", "motionright"};
+constexpr std::string_view motionBinding{"motion:0"};
 constexpr std::string_view emptyBinding{"[empty]"};
 /// Eden's `ControllerType::ProController` and `ControllerType::Handheld`.
 constexpr std::string_view proController{"0"};
@@ -97,6 +100,20 @@ struct Slot {
     bool connects;
 };
 
+/// A pad without sensors bound as motion would hold the controller in free fall.
+std::string withMotion(std::string ini, const Slot& slot, std::string_view guid, bool motion) {
+    for (const std::string_view name : motionKeys) {
+        const std::string key = playerPrefix(slot.index) + std::string{name};
+        const std::string value = qtUnquoted(control(ini, key));
+        const bool unbound = value.empty() || value == emptyBinding;
+        if (motion ? unbound : isSdlBinding(value)) {
+            ini = withQtSetting(ini, {controls, key},
+                                defaultBinding(motion ? motionBinding : "", guid, slot.port));
+        }
+    }
+    return ini;
+}
+
 std::string withSlot(std::string ini, const Slot& slot, std::string_view guid) {
     const std::string prefix = playerPrefix(slot.index);
     const std::string connected = prefix + "connected";
@@ -139,7 +156,7 @@ std::string yuzuGuid(std::string_view sdlGuid) {
     return guid;
 }
 
-std::string yuzuLaunchSettings(std::string_view ini, std::string_view padGuid) {
+std::string yuzuLaunchSettings(std::string_view ini, std::string_view padGuid, bool motion) {
     std::string out = withQtSetting(ini, {"UI", "check_for_updates"}, "false");
     if (padGuid.empty()) {
         return out;
@@ -167,13 +184,19 @@ std::string yuzuLaunchSettings(std::string_view ini, std::string_view padGuid) {
                             .connects = !first || !handheld},
                        guid);
     }
-    return out;
+    const Slot first{.shown = {},
+                     .index = handheld ? yuzuHandheld : 0,
+                     .port = 0,
+                     .type = {},
+                     .given = false,
+                     .connects = false};
+    return withMotion(std::move(out), first, guid, motion);
 }
 
 std::vector<SettingsWrite> yuzuWrites(const LaunchSetup& setup) {
     std::optional<SettingsWrite> run =
         settingsWriteOf(setup.config / yuzuSettingsFile, [&](std::string_view player) {
-            return yuzuLaunchSettings(player, setup.padGuid);
+            return yuzuLaunchSettings(player, setup.padGuid, setup.padMotion);
         });
     if (!run) {
         return {};

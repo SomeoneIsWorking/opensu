@@ -32,8 +32,10 @@ inline constexpr int yuzuHandheld{8};
 [[nodiscard]] std::string yuzuGuid(std::string_view sdlGuid);
 
 /// The settings file `ini` as a launch reads it with the virtual pads of `padGuid`, the update
-/// check off; with `padGuid` empty only the update check is changed.
-[[nodiscard]] std::string yuzuLaunchSettings(std::string_view ini, std::string_view padGuid);
+/// check off; with `padGuid` empty only the update check is changed. The controller on the first
+/// pad takes its motion from it when it has `motion` sensors, and from no pad when it has none.
+[[nodiscard]] std::string yuzuLaunchSettings(std::string_view ini, std::string_view padGuid,
+                                             bool motion = false);
 
 /// `qt-config.ini` under the settings folder as the launch reads it; made when the player has
 /// none.

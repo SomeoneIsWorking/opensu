@@ -280,7 +280,9 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
     if (appliedMissed_ && !foreign_) {
         return {};
     }
-    return {.environment = environmentWith(xbox, lock), .padGuid = VirtualPad::sdlGuid(xbox)};
+    return {.environment = environmentWith(xbox, lock),
+            .padGuid = VirtualPad::sdlGuid(xbox),
+            .motion = appliedMotion_};
 }
 
 std::vector<std::string> EvdevPads::gameEnvironment() const {
@@ -1821,6 +1823,9 @@ void EvdevPads::run(const std::stop_token& stop) {
             const std::lock_guard lock{mutex_};
             appliedSerial_ = wanted.serial;
             appliedMissed_ = missed_;
+            const VirtualPad* first = pads_.empty() ? nullptr : pads_.front()->output;
+            appliedMotion_ =
+                first != nullptr && VirtualPad::isXbox(first->kind()) && first->hasMotion();
         }
         appliedChanged_.notify_all();
 

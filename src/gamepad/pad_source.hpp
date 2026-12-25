@@ -98,6 +98,8 @@ struct HeldPads {
     /// The SDL GUID every virtual pad shows it (`sdlGuid`); empty when it reads the pads
     /// themselves.
     std::string padGuid;
+    /// Whether the first of them has motion sensors under that GUID.
+    bool motion{false};
 };
 
 class PadSource {
