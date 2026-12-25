@@ -2,7 +2,7 @@
 
 Status: design of 2026-12-25 for plan 211. Steps 1 to 3 of the order below are built: openSU lists, installs,
 starts, updates and uninstalls the games of a program plugin the player adds. The recomp plugin (550) is
-its first new user.
+its first new user, shown so far with a made-up recomp.
 
 ## What a plugin is
 

@@ -100,6 +100,17 @@ Order, decided 2026-12-25: the player wants it as a plugin, so the plugin SDK
 Progress: started 2026-12-26 with what the plugin contract lacked. A plugin that wants a game's file can name
 the game: openSU gives it the library's copies one by one, and asks the player when none was right.
 
+The program is written (2026-12-26; a repository of its own named recomps, MIT, not published yet) and does 1 to 4
+from the terminal and as a plugin. In a hidden openSU (`tools.plugin_run --recomps`) a made-up recomp was installed
+from the library's disc (the European one was refused, the American one taken), played, updated with its save kept,
+played again and uninstalled. No developer's recomp has been set up or played: that runs someone else's program and
+waits for the player's yes. Crash Bandicoot (Matteo842), the one recomp on the list, has its setup file read, its
+newest release found and its disc recognised.
+
+Left in 1 to 4: that real run; the recomp list's releases in the published index, which needs the repository public;
+a build to download; the files most other recomps want (folders, console keys, other checks, several games, AppImages),
+refused with a reason today. An update shows once the library is read again, not by itself.
+
 Survey of 2026-12-25 of 97 public repositories' `recomplauncher.json`:
 75 list `inputs`, 68 have a setup step (`prepare`), 90 list `saves`. In 40 the file itself says the ROM
 is not needed after setup (`prepare.done` with no `{input:...}` in `start`), so the space flag can mostly

@@ -2377,6 +2377,9 @@ after its question and listed, and both games were installed (Ferry with its fil
 closed and uninstalled. The Library, Steam, Epic, ROM and added-game tiles are as they were
 before sources became descriptors (hidden runs of both builds side by side; GOG needs a sign-in and was not shown).
 
+The recomp plugin (550, a repository of its own) went through install, play, update and uninstall in a hidden openSU
+with a made-up recomp (`tools.plugin_run --recomps`); no developer's recomp was run.
+
 Gaps: no plugin is offered for download yet; a plugin added while openSU runs shows at its next start; no pause;
 the install folder setting is not passed to a plugin; plugin games are not offered to paired openSUs; Windows
 and Android refuse program plugins (design, Open). macOS was not run.

@@ -5,6 +5,10 @@ plugin is turned on in Settings after its question, its Lantern and Ferry are in
 for a file and a language), started, closed and uninstalled, each through openSU's own screens.
 Pictures of each step and openSU's log go to OUT. Prints a line for each step; exits 1 at the first
 that does not come out as it should.
+
+With --recomps, the recomps plugin goes through it instead, with the made-up recomp and disc that
+its repository makes (build/agent/stand-in): the disc comes from the ROM folder, and the recomp is
+updated between two starts.
 """
 
 import argparse
@@ -15,22 +19,38 @@ from pathlib import Path
 
 from tools.file_requests.private_bus import PrivateBus
 from tools.file_requests.session import NOTHING_ON, PrivateHome, private_home
-from tools.plugin_run.steps import play
+from tools.plugin_run import recomp_steps, steps
 from tools.screenshots.shell import HiddenShell
 
 REPO = Path(__file__).resolve().parents[2]
 BUILD = REPO / "build" / "check" / "cmake"
 PLUGINS_ON = {"integrations": NOTHING_ON["integrations"] | {"plugins": True}}
+ROMS_ON = {"integrations": PLUGINS_ON["integrations"] | {"emulators": True}}
+
+
+def _add_plugin(home: PrivateHome, plugin: Path, settings: dict) -> None:
+    home.prepare()
+    config = home.home / ".config" / "opensu"
+    (config / "settings.json").write_text(json.dumps(settings))
+    shutil.copytree(plugin, home.home / ".local/share/opensu/plugins" / plugin.name)
 
 
 def _prepare(home: PrivateHome, plugin: Path) -> None:
-    home.prepare()
-    config = home.home / ".config" / "opensu"
-    (config / "settings.json").write_text(json.dumps(PLUGINS_ON))
-    shutil.copytree(plugin, home.home / ".local/share/opensu/plugins" / plugin.name)
+    _add_plugin(home, plugin, PLUGINS_ON)
     game = home.home / "Games" / "Ferry (Europe).gba"
     game.parent.mkdir(parents=True)
     game.write_text("not a real game")
+
+
+def _prepare_recomps(home: PrivateHome, stand_in: Path) -> Path:
+    """The home with the stand-in's plugin and disc; what its web serves, which is changed."""
+    _add_plugin(home, stand_in / "recomps", ROMS_ON)
+    shutil.copytree(stand_in / "roms", home.rom_root)
+    served = home.home / "stand-in"
+    shutil.copytree(stand_in, served, ignore=shutil.ignore_patterns("roms", "recomps"))
+    manifest = home.home / ".local/share/opensu/plugins/recomps/plugin.json"
+    manifest.write_text(manifest.read_text().replace(str(stand_in), str(served)))
+    return served / "web"
 
 
 class PluginHome(PrivateHome):
@@ -50,13 +70,19 @@ def main(argv: list[str] | None = None) -> int:
         help="the example plugin's folder (default: the build tree's)",
     )
     parser.add_argument("--out", type=Path, default=REPO / "scratch" / "plugins" / "run")
+    parser.add_argument(
+        "--recomps", type=Path, help="the recomps repository's stand-in folder, run instead"
+    )
     options = parser.parse_args(argv)
     out = options.out.resolve()
     root = out / "home"
     shutil.rmtree(out, ignore_errors=True)
     with PrivateBus(root / "run" / "bus") as bus:
         made = private_home(root, bus.address)
-        _prepare(made, options.plugin.resolve())
+        if options.recomps is not None:
+            web = _prepare_recomps(made, options.recomps.resolve())
+        else:
+            _prepare(made, options.plugin.resolve())
         home = replace(
             PluginHome(home=made.home, steam_root=made.steam_root, rom_root=made.rom_root),
             bus=bus.address,
@@ -64,7 +90,10 @@ def main(argv: list[str] | None = None) -> int:
         arguments = ("--hidden", "--stage")
         with HiddenShell(options.opensu, home, out / "opensu.log", arguments=arguments) as shell:
             try:
-                play(shell, root, out)
+                if options.recomps is not None:
+                    recomp_steps.play(shell, root, out, web)
+                else:
+                    steps.play(shell, root, out)
             except RuntimeError as wrong:
                 print(f"FAILED: {wrong}", flush=True)
                 (out / "failed.png").write_bytes(shell.frame())

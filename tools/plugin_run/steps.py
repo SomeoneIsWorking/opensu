@@ -10,21 +10,22 @@ from pathlib import Path
 
 from tools.screenshots.shell import HiddenShell
 
-PLUGIN = "example"
-
-
-def _id(game: str) -> str:
-    return f"plugin-{PLUGIN}:{game}"
+EXAMPLE = "example"
 
 
 class Player:
     """What a player does on the screens, by name, with a picture of each step."""
 
-    def __init__(self, shell: HiddenShell, runtime: Path, out: Path) -> None:
+    def __init__(self, shell: HiddenShell, runtime: Path, out: Path, plugin: str) -> None:
         self._shell = shell
+        self._plugin = plugin
         self._runtime = runtime
         self._out = out
         self._pictures = 0
+
+    def id(self, game: str) -> str:
+        """The library's id of the plugin's `game`."""
+        return f"plugin-{self._plugin}:{game}"
 
     def do(self, probe: str, what: str) -> dict:
         request = urllib.request.Request(self._shell.url + probe, data=what.encode())
@@ -71,7 +72,8 @@ class Player:
         """Until the Downloads page has `game` in the state `wanted`."""
         self._shell.wait_until(
             lambda state: any(
-                line["key"] == _id(game) and line["state"] == wanted for line in state["downloads"]
+                line["key"] == self.id(game) and line["state"] == wanted
+                for line in state["downloads"]
             ),
             f"{game} {wanted}",
         )
@@ -80,14 +82,17 @@ class Player:
         self._shell.wait_for("screen", name)
 
 
-def _turn_on(shell: HiddenShell, player: Player) -> None:
+def turn_on(player: Player, plugin: str, name: str) -> None:
     player.do("/settings/open", "Plugins")
     player.picture("settings-off")
-    player.do("/settings/open", "Plugins/Example games")
-    player.do("/screen/pick", f"plugins.{PLUGIN}")
+    player.do("/settings/open", f"Plugins/{name}")
+    player.do("/screen/pick", f"plugins.{plugin}")
     player.wait_screen("dialog")
     player.picture("consent")
     player.do("/screen/pick", "dialog/1")
+
+
+def _show_library(shell: HiddenShell, player: Player) -> None:
     shell.wait_for("games", 2)
     player.picture("settings-on")
     player.do("/tab", "library")
@@ -97,7 +102,7 @@ def _turn_on(shell: HiddenShell, player: Player) -> None:
 
 
 def _install_lantern(player: Player) -> None:
-    player.do("/details/open", _id("lantern"))
+    player.do("/details/open", player.id("lantern"))
     player.picture("lantern")
     player.do("/screen/pick", "details.launch")
     player.wait_download("lantern", "downloading")
@@ -107,7 +112,7 @@ def _install_lantern(player: Player) -> None:
 
 
 def _install_ferry(player: Player) -> None:
-    player.do("/details/open", _id("ferry"))
+    player.do("/details/open", player.id("ferry"))
     player.do("/screen/pick", "details.launch")
     player.wait_screen("folders")
     player.picture("ferry-file")
@@ -124,10 +129,9 @@ def _install_ferry(player: Player) -> None:
     player.picture("downloads-finished")
 
 
-def _play(shell: HiddenShell, player: Player, game: str) -> None:
-    whole = _id(game)
-    player.do("/details/open", whole)
-    player.do("/screen/pick", "details.launch")
+def start_and_close(shell: HiddenShell, player: Player, game: str) -> None:
+    whole = player.id(game)
+    player.do("/details/row", f"{whole} > details.launch")
     shell.wait_for("gameId", whole)
     time.sleep(3)
     player.stage_picture(f"{game}-running")
@@ -136,24 +140,29 @@ def _play(shell: HiddenShell, player: Player, game: str) -> None:
     player.picture(f"{game}-closed")
 
 
-def _uninstall(player: Player, game: str) -> None:
-    player.do("/details/row", f"{_id(game)} > details.more")
+def ask_uninstall(player: Player, game: str) -> None:
+    player.do("/details/row", f"{player.id(game)} > details.more")
     player.picture(f"{game}-more")
-    player.do("/details/row", f"{_id(game)} > details.uninstall")
+    player.do("/details/row", f"{player.id(game)} > details.uninstall")
     player.wait_screen("dialog")
     player.picture(f"{game}-uninstall")
     player.do("/screen/pick", "dialog/1")
+
+
+def uninstall(player: Player, game: str) -> None:
+    ask_uninstall(player, game)
     player.wait_download(game, "uninstalled")
     player.picture(f"{game}-uninstalled")
 
 
 def play(shell: HiddenShell, home: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    player = Player(shell, home / "run", out)
-    _turn_on(shell, player)
+    player = Player(shell, home / "run", out, EXAMPLE)
+    turn_on(player, EXAMPLE, "Example games")
+    _show_library(shell, player)
     _install_lantern(player)
     _install_ferry(player)
     for game in ("lantern", "ferry"):
-        _play(shell, player, game)
+        start_and_close(shell, player, game)
     for game in ("lantern", "ferry"):
-        _uninstall(player, game)
+        uninstall(player, game)
