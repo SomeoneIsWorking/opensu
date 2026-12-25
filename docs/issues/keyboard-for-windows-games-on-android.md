@@ -20,7 +20,7 @@ Fix: Wine's activity opens the system's keyboard for a touch that leaves the tex
 the whole game above the keyboard (moving the picture up by the last touch pushed the box off the top, seen on the phone). The text cursor is the only sign of a
 field that a program drawing its own controls gives Windows; Zuma's Revenge sets it unless its own drawn
 cursors are on. For programs that never set it, the swipe from the left edge brings a keyboard button (546).
-Letters no key types go to the game as Unicode input, which needs Wine for Android 11.22-4.
+Letters no key types go to the game as Unicode input, which needs Wine for Android 11.22-5.
 
 On 2026-12-25 the user settled what is needed: the keyboard button from the left swipe is enough, and opening by itself
 in a text box is a bonus. The automatic part stays while it does no harm; games it misses are not a defect.

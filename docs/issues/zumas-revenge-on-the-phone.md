@@ -26,4 +26,4 @@ Sound: DirectSound kept less queued than the phone's mixer takes at once, so it 
 driver now reports the latency that makes it keep enough. Shown by a test program on the phone, not yet heard in the
 game.
 
-Details: wine-android `docs/issues/zuma-on-adreno.md`. The fixes ship in Wine for Android 11.22-4.
+Details: wine-android `docs/issues/zuma-on-adreno.md`. The fixes ship in Wine for Android 11.22-5.

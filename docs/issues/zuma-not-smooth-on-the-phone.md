@@ -9,7 +9,7 @@ created: 2026-12-25
 updated: 2026-12-25
 ---
 
-Reported on the phone (HONOR 600, openSU 0.7.2-866, Wine for Android 11.22-3 with the fixes of 11.22-4) on 2026-12-25: the
+Reported on the phone (HONOR 600, openSU 0.7.2-866, Wine for Android 11.22-3 with the fixes of 11.22-5) on 2026-12-25: the
 loading screen runs badly, and a level is not bad but not as smooth as it should be.
 
 The aim, as the user put it the same day: no frame rate is the goal, and neither is this game. The compatibility layer
@@ -26,7 +26,8 @@ Two parts, the frame rate and how long it lasts.
   counter) both show 20.0; once the loader is done the same screen runs at 84 to 100 on Fedora. So the first
   note here, that calls to Wine's server made the 20, was wrong: the faster calls (wine-android plan 0026) left it at 50.0 ms.
 - The loader takes about 70 s on the MatePad and about 10 s on Fedora. That is the part the layer can shorten: the time is the translated
-  image decoder (x87, wine-android plan 0025; memory order on HiSilicon cores).
+  image decoder (mostly 16-bit whole-number work and what x86's memory order costs on HiSilicon cores; the faster x87 of
+  wine-android plan 0025 took 3 % off it).
 
 The user says that the game has no limit of 20 fps. That holds for the game, which runs at 100; the 20 is only while it loads.
 
