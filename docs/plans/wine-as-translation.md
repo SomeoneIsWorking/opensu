@@ -37,3 +37,10 @@ launchers) holds that step back.
 On the Ally: Play on a Windows game logs no `wineserver`, `services.exe` or `explorer.exe` process;
 the time from Play to the game's process is below the 0.85 s measured here; a launcher that starts
 its game, and a game with helper processes, run as before.
+
+## Wished again
+
+2026-12-25 (Android at hand): the player dislikes that Wine brings a desktop of its own and would have it only run the
+game, as a translation layer does. What is seen of it goes with 556 on Android; this plan is the part behind it, the
+server, `services.exe` and `explorer.exe`. wine-android already answers waits, signals and some window questions
+from shared memory without the server (its plan 0014 and 0026), which are the first steps of the table above.
