@@ -127,7 +127,7 @@ target_link_libraries(opensu_library
         opensu::config
         opensu::net
         opensu::secrets
-    PRIVATE opensu::rcheevos opensu::clock opensu::command opensu::fileio opensu::zip lucent::lucent OpenSSL::Crypto
+    PRIVATE opensu::rcheevos opensu::clock opensu::command opensu::fileio opensu::zip lucent::lucent lucent::wine_prefix OpenSSL::Crypto
         PkgConfig::SQLITE3
 )
 target_compile_features(opensu_library PUBLIC cxx_std_20)

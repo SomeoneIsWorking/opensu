@@ -65,7 +65,8 @@ int main() try {
                                            .url = "https://github.com/o/r/releases/download/v3/"
                                                   "r-3.tar.gz",
                                            .size = 5,
-                                           .sha256 = "ab"},
+                                           .sha256 = "ab",
+                                           .published = {}},
            "the project's release is the index's");
     expect(releases.latest(stop.get_token(), source) && asked == 1,
            "and the same copy answers the next question");

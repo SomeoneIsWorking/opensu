@@ -290,6 +290,12 @@ opensu_warnings(wine_runners_test)
 target_compile_definitions(wine_runners_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME wine_runners COMMAND wine_runners_test)
 
+add_executable(mac_wine_test mac_wine_test.cpp)
+target_link_libraries(mac_wine_test PRIVATE opensu::app)
+opensu_warnings(mac_wine_test)
+target_compile_definitions(mac_wine_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME mac_wine COMMAND mac_wine_test)
+
 add_executable(player_files_test player_files_test.cpp)
 target_link_libraries(player_files_test PRIVATE opensu::app)
 opensu_warnings(player_files_test)

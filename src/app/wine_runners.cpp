@@ -8,7 +8,6 @@
 #include "fileio/folder_size.hpp"
 #include "host_services.hpp"
 #include "launch/command.hpp"
-#include "library/emulator_release.hpp"
 #include "library/umu_database.hpp"
 #include "library/umu_launcher.hpp"
 #include "lucent/log.h"
@@ -17,7 +16,7 @@ namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
-using library::ge_proton::product;
+using library::ge_proton::Line;
 using Outcome = WineRunners::Finished::Outcome;
 
 constexpr auto checkEvery = std::chrono::hours{24};
@@ -51,9 +50,9 @@ bool discard(const fs::path& dataDir, const fs::path& dir, const std::string& na
 } // namespace
 
 WineRunners::WineRunners(fs::path dataDir, fs::path cacheDir, std::string geApi, bool hidden,
-                         Hooks hooks)
+                         Hooks hooks, std::optional<library::ge_proton::MacVersion> mac)
     : dataDir_{std::move(dataDir)}, cacheDir_{std::move(cacheDir)}, geApi_{std::move(geApi)},
-      hidden_{hidden}, hooks_{std::move(hooks)} {
+      hidden_{hidden}, hooks_{std::move(hooks)}, mac_{mac} {
     // Sizes are measured off the loop; a build is many thousand files.
     static_cast<void>(start([this](const std::stop_token&) {
         measure();
@@ -100,7 +99,39 @@ std::string WineRunners::checkNow() {
     if (hidden_) {
         return std::string{hiddenRunRefusal};
     }
-    return check(CheckMode::Asked);
+    return check(CheckMode::Asked, order());
+}
+
+std::string WineRunners::getArm64() {
+    if (hidden_) {
+        return std::string{hiddenRunRefusal};
+    }
+    if (!mac_) {
+        return "The arm64 Wine runs on Apple silicon only";
+    }
+    return check(CheckMode::Asked, Order{.lines = {Line::MacArm64}, .chosen = {}});
+}
+
+Line WineRunners::lineOf(const fs::path& wine) const {
+    return mac_ && !wine.empty() ? library::ge_proton::lineOf(wine) : Line::Own;
+}
+
+Line WineRunners::line() const {
+    return lineOf(hooks_.chosen ? hooks_.chosen() : fs::path{});
+}
+
+WineRunners::Order WineRunners::order() const {
+    const fs::path runners = library::ge_proton::runnersDir(dataDir_);
+    Order order{.lines = {line()}, .chosen = {}};
+    if (order.lines.front() == Line::MacArm64) {
+        order.chosen = hooks_.chosen();
+        order.byHand = library::ge_proton::placedByHand(runners, order.chosen);
+    } else if (mac_ && library::ge_proton::arm64Refusal(*mac_).empty() &&
+               !library::ge_proton::ofLine(library::ge_proton::installed(runners), Line::MacArm64)
+                    .empty()) {
+        order.lines.push_back(Line::MacArm64);
+    }
+    return order;
 }
 
 std::string WineRunners::fetch() {
@@ -114,10 +145,19 @@ std::string WineRunners::fetch() {
     return checkNow();
 }
 
-std::string WineRunners::check(CheckMode mode) {
+std::string WineRunners::check(CheckMode mode, const Order& order) {
+    if (order.lines.front() == Line::MacArm64 && mac_) {
+        if (std::string refusal = library::ge_proton::arm64Refusal(*mac_); !refusal.empty()) {
+            lucent::info("wine", "{}", refusal);
+            const std::lock_guard lock{mutex_};
+            look_.lastCheck = refusal;
+            lookMoved_ = true;
+            return refusal;
+        }
+    }
     if (!start(
-            [this](const std::stop_token& stop) {
-                runCheck(stop);
+            [this, order](const std::stop_token& stop) {
+                runCheck(stop, order);
             },
             mode)) {
         return "Wait for the current Wine download or test to finish";
@@ -188,23 +228,31 @@ fs::path WineRunners::umuRun() const {
     return installs.empty() ? fs::path{} : installs.front().umuRun;
 }
 
-void WineRunners::runCheck(const std::stop_token& stop) {
+void WineRunners::runCheck(const std::stop_token& stop, const Order& order) {
     {
         const std::lock_guard lock{mutex_};
         look_.checking = true;
         lookMoved_ = true;
     }
-    const bool ge = updateGeProton(stop);
-    const bool umu = !library::umu::neededHere || (!stop.stop_requested() && updateUmu(stop));
-    const bool ids = !library::umu::neededHere || (!stop.stop_requested() && updateDatabase(stop));
+    bool ge = true;
+    for (const Line line : order.lines) {
+        ge = !stop.stop_requested() && update(stop, line, order) && ge;
+    }
+    const bool proton = library::umu::neededHere && !mac_;
+    const bool umu = !proton || (!stop.stop_requested() && updateUmu(stop));
+    const bool ids = !proton || (!stop.stop_requested() && updateDatabase(stop));
     measure();
+    const std::vector<library::ge_proton::Build> builds = library::ge_proton::ofLine(
+        library::ge_proton::installed(library::ge_proton::runnersDir(dataDir_)),
+        order.lines.front());
     const std::lock_guard lock{mutex_};
     look_.checking = false;
     lookMoved_ = true;
     checked_ = ge && umu && ids;
     if (checked_) {
-        look_.lastCheck =
-            look_.builds.empty() ? "Checked" : "Up to date: " + look_.builds.front().name;
+        look_.lastCheck = builds.empty()
+                              ? "Checked"
+                              : "Up to date: " + library::wine::displayName(builds.front().name);
     } else if (!checkFailure_.empty()) {
         look_.lastCheck = checkFailure_;
     } else if (finished_ && finished_->outcome == Outcome::Failed) {
@@ -243,72 +291,113 @@ bool WineRunners::updateDatabase(const std::stop_token& stop) {
     return true;
 }
 
-bool WineRunners::updateGeProton(const std::stop_token& stop) {
+bool WineRunners::update(const std::stop_token& stop, Line line, const Order& order) {
+    const std::string product{library::ge_proton::productOf(line)};
     const library::roms::EmulatorRelease releases{web_, cacheDir_};
     const net::Result<library::roms::ReleaseAsset> tarball =
-        releases.latest(stop, library::ge_proton::tarballSource(geApi_));
+        releases.latest(stop, library::ge_proton::tarballSource(line, geApi_));
     if (tarball.stopped()) {
         return false;
     }
     if (!tarball) {
         lucent::warn("wine", "{}'s release cannot be read: {}", product, tarball.error());
-        checkFailed(geId, std::string{product},
-                    "Could not download " + std::string{product} + ": " + tarball.error());
+        checkFailed(geId, product, "Could not download " + product + ": " + tarball.error());
         return false;
     }
     const std::string tag = tarball->version;
     const std::string name = library::wine::displayName(tag);
-    if (!library::ge_proton::versionOf(tag)) {
-        checkFailed(geId, name,
-                    "The latest " + std::string{product} + " has an unexpected name: " + tag);
+    const fs::path runners = library::ge_proton::runnersDir(dataDir_);
+    if (!library::ge_proton::managed(runners, runners / tag)) {
+        checkFailed(geId, name, "The latest " + product + " has an unexpected name: " + tag);
         return false;
     }
-    const fs::path runners = library::ge_proton::runnersDir(dataDir_);
-    const std::vector<library::ge_proton::Build> builds = library::ge_proton::installed(runners);
+    const std::vector<library::ge_proton::Build> builds =
+        library::ge_proton::ofLine(library::ge_proton::installed(runners), line);
+    const fs::path newestBefore = builds.empty() ? fs::path{} : builds.front().wine;
     if (std::ranges::find(builds, tag, &library::ge_proton::Build::name) != builds.end()) {
         lucent::info("wine", "{} is the latest {} and installed", tag, product);
+        if (line == Line::MacArm64) {
+            arrived(runners / tag, tarball->published, order, newestBefore);
+        }
         return true;
     }
+    std::optional<library::RuntimeArchive> archive;
+    if (line == Line::Own) {
+        archive = checkedArchive(stop, releases, *tarball);
+    } else if (!tarball->sha256.empty()) {
+        archive = library::RuntimeArchive{.url = tarball->url,
+                                          .name = tarball->name,
+                                          .size = tarball->size,
+                                          .digest = library::RuntimeArchive::Digest::Sha256,
+                                          .hex = tarball->sha256,
+                                          .folder = {},
+                                          .installAs = tag};
+    }
+    if (stop.stop_requested()) {
+        return false;
+    }
+    if (!archive) {
+        checkFailed(geId, name,
+                    name + " has no checksum to check it against, so it was not installed");
+        return false;
+    }
+    archive->folder = archive->name.substr(0, archive->name.size() - tarSuffix.size());
+    if (!install(stop, geId, name, *archive, runners)) {
+        return false;
+    }
+    if (line == Line::MacArm64) {
+        arrived(runners / tag, tarball->published, order, newestBefore);
+    }
+    return true;
+}
+
+void WineRunners::arrived(const fs::path& dir, const std::string& published, const Order& order,
+                          const fs::path& newestBefore) {
+    std::string error;
+    if (!library::ge_proton::notePublished(dir, published, error)) {
+        lucent::warn("wine", "cannot note when {} was published: {}", dir.string(), error);
+    }
+    const fs::path wine = dir / "bin" / "wine";
+    if (!order.byHand &&
+        (order.chosen.empty() || order.chosen != newestBefore || order.chosen == wine)) {
+        return;
+    }
+    const std::lock_guard lock{mutex_};
+    moves_.push_back(Moved{.from = order.chosen, .to = wine, .byHand = order.byHand});
+}
+
+std::optional<library::RuntimeArchive>
+WineRunners::checkedArchive(const std::stop_token& stop,
+                            const library::roms::EmulatorRelease& releases,
+                            const library::roms::ReleaseAsset& release) {
     const net::Result<library::roms::ReleaseAsset> sums =
         releases.latest(stop, library::ge_proton::checksumSource(geApi_));
-    if (sums.stopped()) {
-        return false;
-    }
     if (!sums) {
-        lucent::warn("wine", "{}'s checksum file cannot be read: {}", product, sums.error());
-        checkFailed(geId, name, "Could not download " + name + ": " + sums.error());
-        return false;
+        lucent::warn("wine", "{}'s checksum file cannot be read: {}", release.version,
+                     sums.error());
+        return std::nullopt;
     }
     // Every geproton-mac revision names its tarball alike, so the sums must be the same release's.
-    if (sums->version != tag) {
-        lucent::warn("wine", "{} has no checksum file; the newest is {}'s", tag, sums->version);
-        checkFailed(geId, name,
-                    name + " has no checksum to check it against, so it was not installed");
-        return false;
+    if (sums->version != release.version) {
+        lucent::warn("wine", "{} has no checksum file; the newest is {}'s", release.version,
+                     sums->version);
+        return std::nullopt;
     }
     const net::Result<std::string> listing = web_.get(stop, sums->url);
-    if (listing.stopped()) {
-        return false;
-    }
     const std::optional<std::string> sha512 =
-        listing ? library::ge_proton::sha512Listed(*listing, tarball->name) : std::nullopt;
+        listing ? library::ge_proton::sha512Listed(*listing, release.name) : std::nullopt;
     if (!sha512) {
-        lucent::warn("wine", "no SHA-512 for {} from {}: {}", tarball->name, sums->url,
+        lucent::warn("wine", "no SHA-512 for {} from {}: {}", release.name, sums->url,
                      listing.error());
-        checkFailed(geId, name,
-                    name + " has no checksum to check it against, so it was not installed");
-        return false;
+        return std::nullopt;
     }
-    return install(stop, geId, name,
-                   library::RuntimeArchive{
-                       .url = tarball->url,
-                       .name = tarball->name,
-                       .size = tarball->size,
-                       .digest = library::RuntimeArchive::Digest::Sha512,
-                       .hex = *sha512,
-                       .folder = tarball->name.substr(0, tarball->name.size() - tarSuffix.size()),
-                       .installAs = tag},
-                   runners);
+    return library::RuntimeArchive{.url = release.url,
+                                   .name = release.name,
+                                   .size = release.size,
+                                   .digest = library::RuntimeArchive::Digest::Sha512,
+                                   .hex = *sha512,
+                                   .folder = {},
+                                   .installAs = release.version};
 }
 
 bool WineRunners::updateUmu(const std::stop_token& stop) {
@@ -473,12 +562,14 @@ void WineRunners::ended(Outcome outcome, const std::string& id, const std::strin
 
 void WineRunners::service(Clock::time_point now) {
     std::vector<Finished> news;
+    std::vector<Moved> moves;
     bool checked = false;
     bool busyNow = false;
     bool measured = false;
     {
         const std::lock_guard lock{mutex_};
         news = std::exchange(news_, {});
+        moves = std::exchange(moves_, {});
         checked = std::exchange(checked_, false);
         measured = std::exchange(measured_, false);
         busyNow = running_;
@@ -486,11 +577,14 @@ void WineRunners::service(Clock::time_point now) {
     for (const Finished& finished : news) {
         hooks_.say(finished.text, finished.outcome == Outcome::Failed);
     }
+    for (const Moved& moved : moves) {
+        hooks_.moved(moved);
+    }
     const bool keepCurrent = !hidden_ && hooks_.keepCurrent();
     if (checked && keepCurrent) {
         rotate();
     }
-    if (!news.empty() || checked || measured) {
+    if (!news.empty() || !moves.empty() || checked || measured) {
         hooks_.changed();
     }
     const bool gameRunning = hooks_.gameRunning();
@@ -504,9 +598,16 @@ void WineRunners::service(Clock::time_point now) {
     if (!nextCheck_) {
         nextCheck_ = now;
     }
-    if (now >= *nextCheck_ && !busyNow && keepCurrent && hooks_.wanted()) {
-        lucent::info("wine", "checking for a newer {}", product);
-        nextCheck_ = now + (check(CheckMode::Scheduled).empty() ? checkEvery : retryFailedAfter);
+    if (now < *nextCheck_ || busyNow || hidden_ || !hooks_.wanted()) {
+        return;
+    }
+    const Order due = order();
+    // An arm64 Wine unpacked by hand is taken over even where updates were turned off to place it.
+    if (keepCurrent || due.byHand) {
+        lucent::info("wine", "checking for a newer {}",
+                     library::ge_proton::productOf(due.lines.front()));
+        nextCheck_ =
+            now + (check(CheckMode::Scheduled, due).empty() ? checkEvery : retryFailedAfter);
     }
 }
 
@@ -543,16 +644,15 @@ void WineRunners::rotate() {
         keep.insert(dir);
     }
     std::map<std::string, std::string> kept;
-    for (std::size_t at = library::ge_proton::kept; at < builds.size(); ++at) {
-        if (const auto used = inUse.find(builds[at].dir); used != inUse.end()) {
-            kept[builds[at].name] = used->second;
-            lucent::info("wine", "{} stays past the newest two: {}", builds[at].name, used->second);
+    for (const library::ge_proton::Build& build : library::ge_proton::rotation(builds, {})) {
+        if (const auto used = inUse.find(build.dir); used != inUse.end()) {
+            kept[build.name] = used->second;
+            lucent::info("wine", "{} stays past the newest two: {}", build.name, used->second);
         }
     }
     bool removed = false;
     for (const library::ge_proton::Build& build : library::ge_proton::rotation(builds, keep)) {
-        lucent::info("wine", "rotation removes {} (keeping {} and {})", build.name, builds[0].name,
-                     builds[1].name);
+        lucent::info("wine", "rotation removes {}, older than the newest two", build.name);
         removed = discard(dataDir_, build.dir, build.name) || removed;
     }
     if (!hooks_.gameRunning()) {

@@ -102,6 +102,19 @@ void listsGiveTheNewestTaggedRelease() {
     const ReleaseAsset asset = need(releaseAssetOf(listing, source, error), "a listed release");
     expect(asset.version == "wine-5" && asset.assetId == "3",
            "the newest published release with the tag is taken, not another kind or a draft");
+    constexpr std::string_view unordered = R"([
+        {"tag_name":"wine-1","published_at":"2026-12-25T12:29:16Z","assets":[{"id":1,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/wine-1/Wine-x86_64.tar.gz"}]},
+        {"tag_name":"wine-2","published_at":"2026-12-25T19:02:44Z","prerelease":true,"assets":[{"id":2,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/wine-2/Wine-x86_64.tar.gz"}]},
+        {"tag_name":"wine-3","published_at":"2026-12-25T13:03:02Z","assets":[{"id":3,"name":"Wine-x86_64.tar.gz",
+         "browser_download_url":"https://github.com/w/w/releases/download/wine-3/Wine-x86_64.tar.gz"}]}])";
+    expect(need(releaseAssetOf(unordered, source, error), "a release").version == "wine-3",
+           "the last published is taken wherever the list has it, a prerelease left out");
+    source.prereleases = true;
+    const ReleaseAsset early = need(releaseAssetOf(unordered, source, error), "a prerelease");
+    expect(early.version == "wine-2" && early.published == "2026-12-25T19:02:44Z",
+           "and taken where the project ships them so");
     source.tag = "none-[0-9]+";
     expect(!releaseAssetOf(listing, source, error) && error.find("no release") != std::string::npos,
            "a list without the tag says so");

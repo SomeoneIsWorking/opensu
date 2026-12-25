@@ -23,12 +23,12 @@ namespace opensu::app {
 namespace {
 
 namespace fs = std::filesystem;
-using library::ge_proton::product;
 using ui::RowKind;
 
 constexpr const char* runnerId = "wine.runner";
 constexpr const char* keepId = "wine.keep";
 constexpr const char* checkId = "wine.check";
+constexpr const char* arm64Id = "wine.arm64";
 constexpr const char* testId = "wine.test";
 constexpr const char* prefixId = "wine.prefix";
 constexpr const char* ownId = "wine.own";
@@ -204,13 +204,8 @@ std::vector<library::Game> WineSettings::steamGamesOn(const library::wine::Runne
 }
 
 WineRunners::InUse WineSettings::inUse() const {
-    const fs::path runners = library::ge_proton::runnersDir(config_.dataDir);
     WineRunners::InUse inUse;
     const settings::Settings& v = preferences_.values();
-    const auto buildOf = [&runners](const fs::path& wine) {
-        const fs::path build = wine.parent_path().parent_path().parent_path();
-        return library::ge_proton::managed(runners, build) ? build : fs::path{};
-    };
     if (const fs::path picked = buildOf(v.wineRunner); !picked.empty()) {
         inUse[picked] = "Kept because it runs every game";
     }
@@ -228,6 +223,31 @@ WineRunners::InUse WineSettings::inUse() const {
         inUse[launched_] = "Kept because a game is running on it";
     }
     return inUse;
+}
+
+fs::path WineSettings::buildOf(const fs::path& wine) const {
+    return library::ge_proton::buildOf(library::ge_proton::runnersDir(config_.dataDir), wine);
+}
+
+fs::path WineSettings::chosen() const {
+    if (const fs::path& picked = preferences_.values().wineRunner; !picked.empty()) {
+        return picked;
+    }
+    const std::optional<library::wine::Runner> automatic = library::wine::runnerOf(choice(), {});
+    return automatic && isManaged(*automatic) ? automatic->wine : fs::path{};
+}
+
+void WineSettings::follow(const WineRunners::Moved& moved) {
+    settings::Settings& v = preferences_.values();
+    if (v.wineRunner == moved.from) {
+        v.wineRunner = moved.to;
+    }
+    if (moved.byHand) {
+        v.keepGeProtonCurrent = true;
+    }
+    lucent::info("wine", "games move from {} to {}{}", moved.from.string(), moved.to.string(),
+                 moved.byHand ? ", which openSU keeps up to date from now on" : "");
+    preferences_.save();
 }
 
 ui::SettingsCategory WineSettings::page() const {
@@ -275,15 +295,26 @@ ui::SettingsCategory WineSettings::page() const {
     } else if (look.checking) {
         status = "Checking for updates…";
     }
-    page.rows.push_back(ui::makeToggle(keepId, "Keep " + std::string{product} + " up to date",
+    const std::string product{library::ge_proton::productOf(runners_.line())};
+    page.rows.push_back(ui::makeToggle(keepId, "Keep " + product + " up to date",
                                        "Downloads the newest in the background and removes "
                                        "all but the newest two",
                                        v.keepGeProtonCurrent));
-    page.rows.push_back(ui::makeRow(checkId, RowKind::Action,
-                                    "Check for " + std::string{product} + " now",
+    page.rows.push_back(ui::makeRow(checkId, RowKind::Action, "Check for " + product + " now",
                                     v.keepGeProtonCurrent ? "Also checked at start and every day"
                                                           : "Downloads only when pressed",
                                     status));
+    if (runners_.mac() && std::ranges::none_of(found, [this](const library::wine::Runner& runner) {
+            return runners_.lineOf(runner.wine) == library::ge_proton::Line::MacArm64;
+        })) {
+        const std::string refusal = library::ge_proton::arm64Refusal(*runners_.mac());
+        page.rows.push_back(ui::makeRow(
+            arm64Id, refusal.empty() ? RowKind::Action : RowKind::Info, "Get the arm64 Wine",
+            refusal.empty() ? "Runs Windows games without Rosetta. Pick it above once "
+                              "it's here"
+                            : refusal,
+            refusal.empty() ? "" : "Not on this Mac"));
+    }
     page.rows.push_back(ui::makeRow(testId, RowKind::Action, "Test the runner",
                                     "Starts a small Windows program with the runner",
                                     look.testing            ? "Running…"
@@ -297,7 +328,7 @@ ui::SettingsCategory WineSettings::page() const {
                                                               : std::string{};
     };
     for (const library::wine::Runner& runner : found) {
-        std::string note = whereOf(runner) + sizeOf(runner.proton);
+        std::string note = whereOf(runner) + sizeOf(buildOf(runner.wine));
         if (const auto kept = look.kept.find(runner.name);
             isManaged(runner) && kept != look.kept.end()) {
             note = kept->second;
@@ -383,7 +414,8 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
     page.rows.push_back(
         ui::makeRow("wine.where", RowKind::Info, "Where", whereOf(*runner),
                     (runner->proton.empty() ? runner->wine : runner->proton).string()));
-    if (const auto piece = std::ranges::find(look.builds, runner->proton, &WineRunners::Piece::dir);
+    if (const auto piece =
+            std::ranges::find(look.builds, buildOf(runner->wine), &WineRunners::Piece::dir);
         piece != look.builds.end()) {
         page.rows.push_back(
             ui::makeRow("wine.size", RowKind::Info, "Size", "On disk",
@@ -391,10 +423,12 @@ std::optional<ui::SettingsCategory> WineSettings::subPage(const std::string& id)
     }
     if (const auto kept = look.kept.find(runner->name);
         isManaged(*runner) && kept != look.kept.end()) {
-        page.rows.push_back(ui::makeRow("wine.kept", RowKind::Info, "Not removed",
-                                        OPENSU_DISPLAY_NAME " keeps only the newest two " +
-                                            std::string{product} + " builds",
-                                        kept->second));
+        page.rows.push_back(ui::makeRow(
+            "wine.kept", RowKind::Info, "Not removed",
+            OPENSU_DISPLAY_NAME " keeps only the newest two " +
+                std::string{library::ge_proton::productOf(runners_.lineOf(runner->wine))} +
+                " builds",
+            kept->second));
     }
     const std::vector<library::Game> fromSteam = steamGamesOn(*runner);
     if (!fromSteam.empty()) {
@@ -461,10 +495,15 @@ void WineSettings::run(const std::string& id, int step) {
     } else if (id == keepId) {
         bool& keep = preferences_.values().keepGeProtonCurrent;
         keep = !keep;
-        lucent::info("wine", "keeping {} up to date {}", product, keep ? "on" : "off");
+        lucent::info("wine", "keeping {} up to date {}",
+                     library::ge_proton::productOf(runners_.line()), keep ? "on" : "off");
         preferences_.save();
     } else if (id == checkId) {
         if (const std::string refused = runners_.checkNow(); !refused.empty()) {
+            hooks_.say(refused, true);
+        }
+    } else if (id == arm64Id) {
+        if (const std::string refused = runners_.getArm64(); !refused.empty()) {
             hooks_.say(refused, true);
         }
     } else if (id == testId) {
@@ -557,7 +596,7 @@ library::wine::Prepared WineSettings::prepare(library::Game& game) {
     if (const std::optional<library::wine::Runner> runner =
             library::wine::runnerOf(resolved, game.id);
         prepared.refusal.empty() && runner) {
-        launched_ = runner->proton;
+        launched_ = buildOf(runner->wine);
     }
     return prepared;
 }

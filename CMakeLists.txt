@@ -70,7 +70,8 @@ include(Wayland)
 include(ShellDependencies)
 
 set(LUCENT_BUILD_ONLINE OFF CACHE BOOL "openSU plays online over Lucent's transport")
-# Lucent is the project logger and, in the shell, owns the online transport (`lucent::online`).
+set(LUCENT_BUILD_WINE_PREFIX ON)
+# Lucent is the project logger, keeps saves in place in a Wine prefix and, in the shell, owns the online transport (`lucent::online`).
 # Shared, not vendored.
 set(LUCENT_ROOT "$ENV{HOME}/repo/lucent" CACHE PATH "Shared Lucent checkout")
 

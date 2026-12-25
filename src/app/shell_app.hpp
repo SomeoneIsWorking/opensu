@@ -2233,6 +2233,14 @@ class ShellApp final {
                            .gameRunning =
                                [this] {
                                    return launches_.running() || prefixUpdates_.running();
+                               },
+                           .chosen =
+                               [this] {
+                                   return wineSettings_.chosen();
+                               },
+                           .moved =
+                               [this](const WineRunners::Moved& moved) {
+                                   wineSettings_.follow(moved);
                                }}};
     /// Settings › Wine, and the runner and prefix a Windows launch gets.
     WineSettings wineSettings_{

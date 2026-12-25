@@ -89,10 +89,18 @@ class WineSettings {
     /// the games pinned to one.
     [[nodiscard]] WineRunners::InUse inUse() const;
 
+    /// The Wine binary every game runs under when the player picked it or openSU downloaded it.
+    [[nodiscard]] std::filesystem::path chosen() const;
+    /// Moves the pick along with an arm64 Wine's update; one unpacked by hand is kept up to date
+    /// from now on.
+    void follow(const WineRunners::Moved& moved);
+
   private:
     /// Where runners are, with Steam's folders from `steam` when Steam is in force.
     [[nodiscard]] library::wine::Search search(const library::steam::Library* steam) const;
     [[nodiscard]] library::wine::Choice choice() const;
+    /// openSU's build that the Wine binary `wine` belongs to; empty for another's.
+    [[nodiscard]] std::filesystem::path buildOf(const std::filesystem::path& wine) const;
     /// The Windows GOG and Epic installs.
     [[nodiscard]] std::vector<library::Game> windowsGames() const;
     /// The games whose runner resolves to one with `wine`; with an empty `wine`, those on any
@@ -114,7 +122,7 @@ class WineSettings {
     library::umu::Database umu_;
     /// The installed Steam games by the folder of the tool Steam runs them under.
     std::map<std::filesystem::path, std::vector<library::Game>> steamOn_;
-    /// The Proton build the last launch ran under.
+    /// The build the last launch ran under.
     std::filesystem::path launched_;
 };
 

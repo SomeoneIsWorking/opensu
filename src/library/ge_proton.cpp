@@ -3,9 +3,19 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <fstream>
+#include <iterator>
+#include <regex>
 #include <system_error>
+#include <tuple>
+
+#ifdef __APPLE__
+#include <sys/utsname.h>
+#endif
 
 #include "android_wine.hpp"
+#include "fileio/atomic_write.hpp"
+#include "lucent/wine_prefix.h"
 
 namespace opensu::library::ge_proton {
 namespace {
@@ -41,6 +51,39 @@ constexpr const char* tagPattern = "";
 constexpr const char* tarballPattern = R"(GE-Proton[0-9]+-[0-9]+(-x86_64)?\.tar\.gz)";
 constexpr const char* checksumPattern = R"(GE-Proton[0-9]+-[0-9]+(-x86_64)?\.sha512sum)";
 #endif
+
+constexpr std::string_view arm64Api =
+    "https://api.github.com/repos/SomeoneIsWorking/geproton-mac/releases";
+constexpr std::string_view arm64Downloads =
+    "https://github.com/SomeoneIsWorking/geproton-mac/releases/download/";
+/// Releases from before FEX was in them have no `-fex-` and run no games.
+constexpr const char* arm64Tag = "wine-arm64-[0-9a-f]+-fex-[0-9a-f]+";
+constexpr const char* arm64Tarball = R"(wine-arm64\.tar\.gz)";
+/// In an arm64 build openSU downloaded: when its release was published.
+constexpr const char* publishedNote = ".opensu-published";
+
+bool isArm64Release(const std::string& name) {
+    return std::regex_match(name, std::regex{arm64Tag});
+}
+
+/// Where the assets of a release listed at `api` must be: `project`'s own downloads, or with a
+/// stand-in for GitHub (`Config::geProtonRelease`) that server.
+std::string downloadsBeside(std::string_view api, std::string_view project) {
+    constexpr std::string_view github = "https://api.github.com/";
+    if (api.empty() || api.starts_with(github)) {
+        return std::string{project};
+    }
+    const std::size_t host = api.find("://");
+    const std::size_t path = host == std::string_view::npos ? host : api.find('/', host + 3);
+    return std::string{api.substr(0, path)} + "/";
+}
+
+std::string publishedNoted(const fs::path& build) {
+    std::ifstream in{build / publishedNote};
+    std::string published;
+    std::getline(in, published);
+    return published;
+}
 
 std::optional<int> numberAt(std::string_view& text) {
     int value = 0;
@@ -121,17 +164,64 @@ fs::path runnersDir(const fs::path& dataDir) {
     return dataDir / "wine" / "runners";
 }
 
-roms::ReleaseSource tarballSource(std::string_view api) {
+std::string_view productOf(Line line) {
+    return line == Line::MacArm64 ? "arm64 Wine" : product;
+}
+
+std::optional<MacVersion> macVersionOf(std::string_view release) {
+    // macOS 11 to 15 ran Darwin 20 to 24; macOS 26 runs Darwin 25.
+    constexpr int firstByYear = 25;
+    constexpr int behindBefore = 9;
+    const std::optional<int> darwin = numberAt(release);
+    if (!darwin || !release.starts_with('.')) {
+        return std::nullopt;
+    }
+    release.remove_prefix(1);
+    const std::optional<int> minor = numberAt(release);
+    if (!minor) {
+        return std::nullopt;
+    }
+    return MacVersion{.major = *darwin >= firstByYear ? *darwin + 1 : *darwin - behindBefore,
+                      .minor = *minor};
+}
+
+std::optional<MacVersion> thisMac() {
+#ifdef __APPLE__
+    utsname names{};
+    if (uname(&names) == 0 && std::string_view{names.machine} == "arm64") {
+        return macVersionOf(names.release);
+    }
+#endif
+    return std::nullopt;
+}
+
+std::string arm64Refusal(MacVersion version) {
+    const auto words = [](MacVersion of) {
+        return std::to_string(of.major) + "." + std::to_string(of.minor);
+    };
+    return version >= arm64Needs ? std::string{}
+                                 : "The arm64 Wine needs macOS " + words(arm64Needs) +
+                                       " or later, and this Mac has " + words(version);
+}
+
+roms::ReleaseSource tarballSource(Line line, std::string_view api) {
+    if (line == Line::MacArm64) {
+        return roms::ReleaseSource{.api = std::string{api.empty() ? arm64Api : api},
+                                   .asset = arm64Tarball,
+                                   .downloads = downloadsBeside(api, arm64Downloads),
+                                   .tag = arm64Tag,
+                                   .prereleases = true};
+    }
     return roms::ReleaseSource{.api = std::string{api.empty() ? latestApi : api},
                                .asset = tarballPattern,
-                               .downloads = std::string{downloads},
+                               .downloads = downloadsBeside(api, downloads),
                                .tag = tagPattern};
 }
 
 roms::ReleaseSource checksumSource(std::string_view api) {
     return roms::ReleaseSource{.api = std::string{api.empty() ? latestApi : api},
                                .asset = checksumPattern,
-                               .downloads = std::string{downloads},
+                               .downloads = downloadsBeside(api, downloads),
                                .tag = tagPattern};
 }
 
@@ -168,11 +258,22 @@ std::vector<Build> installed(const fs::path& runners) {
     for (const fs::directory_entry& entry : fs::directory_iterator{runners, error}) {
         const std::string name = entry.path().filename().string();
         const std::optional<Version> version = versionOf(name);
+        const bool arm64 = isArm64Release(name);
         std::error_code ec;
-        if (!version || !entry.is_directory(ec)) {
+        if ((!version && !arm64) || !entry.is_directory(ec)) {
             continue;
         }
         const fs::path& dir = entry.path();
+        if (arm64) {
+            if (fs::is_regular_file(dir / "bin" / "wine", ec)) {
+                builds.push_back(Build{.name = name,
+                                       .line = Line::MacArm64,
+                                       .published = publishedNoted(dir),
+                                       .dir = dir,
+                                       .wine = dir / "bin" / "wine"});
+            }
+            continue;
+        }
         if (fs::is_regular_file(dir / "proton", ec) &&
             fs::is_regular_file(dir / "files" / "bin" / "wine", ec)) {
             builds.push_back(Build{.name = name,
@@ -189,20 +290,63 @@ std::vector<Build> installed(const fs::path& runners) {
             }
         }
     }
-    std::ranges::sort(builds, std::greater{}, &Build::version);
+    std::ranges::sort(builds, [](const Build& a, const Build& b) {
+        return a.line != b.line ? a.line < b.line
+                                : std::tie(a.version, a.published, a.name) >
+                                      std::tie(b.version, b.published, b.name);
+    });
     return builds;
 }
 
 bool managed(const fs::path& runners, const fs::path& dir) {
-    return !runners.empty() && dir.parent_path() == runners && versionOf(dir.filename().string());
+    const std::string name = dir.filename().string();
+    return !runners.empty() && dir.parent_path() == runners &&
+           (versionOf(name) || isArm64Release(name));
+}
+
+std::vector<Build> ofLine(const std::vector<Build>& builds, Line line) {
+    std::vector<Build> found;
+    std::ranges::copy_if(builds, std::back_inserter(found), [line](const Build& build) {
+        return build.line == line;
+    });
+    return found;
+}
+
+fs::path buildOf(const fs::path& runners, const fs::path& wine) {
+    for (fs::path dir = wine.parent_path(); dir != dir.parent_path(); dir = dir.parent_path()) {
+        if (managed(runners, dir)) {
+            return dir;
+        }
+    }
+    return {};
+}
+
+Line lineOf(const fs::path& wine) {
+    const bool arm64 = isArm64Release(wine.parent_path().parent_path().filename().string()) ||
+                       !lucent::wine_prefix::builtin_file(wine, "aarch64", "kernel32.dll").empty();
+    return arm64 ? Line::MacArm64 : Line::Own;
+}
+
+bool placedByHand(const fs::path& runners, const fs::path& wine) {
+    const fs::path build = wine.parent_path().parent_path();
+    return lineOf(wine) == Line::MacArm64 &&
+           (build.parent_path() == runners || isArm64Release(build.filename().string())) &&
+           publishedNoted(build).empty();
+}
+
+bool notePublished(const fs::path& dir, const std::string& published, std::string& error) {
+    return fileio::writeWhole(dir / publishedNote, published + "\n", error);
 }
 
 std::vector<Build> rotation(const std::vector<Build>& newestFirst,
                             const std::set<fs::path>& inUse) {
     std::vector<Build> removed;
-    for (std::size_t at = kept; at < newestFirst.size(); ++at) {
-        if (!inUse.contains(newestFirst[at].dir)) {
-            removed.push_back(newestFirst[at]);
+    for (const Line line : {Line::Own, Line::MacArm64}) {
+        const std::vector<Build> builds = ofLine(newestFirst, line);
+        for (std::size_t at = kept; at < builds.size(); ++at) {
+            if (!inUse.contains(builds[at].dir)) {
+                removed.push_back(builds[at]);
+            }
         }
     }
     return removed;

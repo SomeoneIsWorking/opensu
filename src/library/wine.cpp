@@ -14,6 +14,7 @@
 #include "ge_proton.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
+#include "lucent/wine_prefix.h"
 #include "lutris_wine.hpp"
 #include "proton_prefix.hpp"
 #include "shell_word.hpp"
@@ -376,6 +377,35 @@ const Game* gameIn(const fs::path& prefix, const std::vector<Game>& games, const
 
 } // namespace
 
+namespace {
+
+/// `prefix`, or the one beside it when Proton made it and `runner` is another's plain Wine.
+fs::path besideProtons(const fs::path& prefix, const Runner& runner) {
+    // A prefix openSU's own build runs in is its own, whoever made it.
+    const bool stays = !runner.proton.empty() || isOwnBuild(runner.wine);
+    return stays || !proton_prefix::made(prefix) ? prefix : plainWinePrefix(prefix);
+}
+
+/// Has every Wine find the player's saves and the games' settings in `root`, `home` itself or the
+/// prefix beside it for another processor's Wine.
+void keepPlayersFiles(const fs::path& home, const fs::path& root) {
+    namespace shared = lucent::wine_prefix;
+    // A running game's folders stay as they are.
+    if (shared::is_in_use(home) || shared::is_in_use(root)) {
+        return;
+    }
+    const std::string login = shared::login();
+    shared::make_user_folders(home / "drive_c" / "users", login);
+    if (root != home) {
+        shared::share_folders(home, root, login);
+    }
+    for (const fs::path& other : shared::other_prefixes(home, root)) {
+        shared::carry_game_keys(other, root);
+    }
+}
+
+} // namespace
+
 bool isOwnBuild(const fs::path& wine) {
     return wine.parent_path().parent_path().filename().string().starts_with(ownBuildName);
 }
@@ -386,6 +416,12 @@ std::string displayName(std::string_view name) {
     }
     if (name.starts_with(android::buildName)) {
         return "Wine " + std::string{name.substr(android::buildName.size())};
+    }
+    if (constexpr std::string_view arm64 = "wine-arm64-"; name.starts_with(arm64)) {
+        name.remove_prefix(arm64.size());
+        const std::size_t fex = name.find("-fex-");
+        return "Wine arm64 " + std::string{name.substr(0, fex)} +
+               (fex == std::string_view::npos ? "" : "-" + std::string{name.substr(fex + 5)});
     }
     for (const std::string_view cpu : {"-x86_64", "-aarch64"}) {
         if (name.ends_with(cpu)) {
@@ -604,9 +640,7 @@ fs::path plainWinePrefix(const fs::path& prefix) {
 }
 
 fs::path prefixUnder(const fs::path& prefix, const Runner& runner) {
-    // A prefix openSU's own build runs in is its own, whoever made it.
-    const bool stays = !runner.proton.empty() || isOwnBuild(runner.wine);
-    return stays || !proton_prefix::made(prefix) ? prefix : plainWinePrefix(prefix);
+    return lucent::wine_prefix::prefix_for(besideProtons(prefix, runner), runner.wine);
 }
 
 fs::path prefixInUse(const Choice& choice, const Game& game) {
@@ -617,7 +651,7 @@ fs::path prefixInUse(const Choice& choice, const Game& game) {
 ReadyPrefix readyPrefix(const fs::path& prefix, const Runner& runner) {
     const bool proton = !runner.proton.empty();
     const bool madeByProton = proton_prefix::made(prefix);
-    const fs::path runsIn = prefixUnder(prefix, runner);
+    const fs::path runsIn = besideProtons(prefix, runner);
     const fs::path into = proton ? wineSavesCopy(prefix) : plainWinePrefix(prefix);
     const bool copy = proton ? hasEntry(prefix / "system.reg") && !madeByProton && !hasEntry(into)
                              : runsIn == into && !hasEntry(into / "drive_c" / "users");
@@ -642,12 +676,21 @@ ReadyPrefix readyPrefix(const fs::path& prefix, const Runner& runner) {
                          runner.name);
         }
     }
-    if (error) {
-        return {.prefix = runsIn,
-                .refusal = "Could not prepare the Wine prefix for " + displayName(runner.name) +
-                           ": " + error.message()};
+    std::string failure = error ? error.message() : "";
+    fs::path root = runsIn;
+    // Android has the one Wine.
+    if (failure.empty() && android::buildOf(runner.wine).empty()) {
+        try {
+            root = lucent::wine_prefix::prefix_for(runsIn, runner.wine);
+            keepPlayersFiles(runsIn, root);
+        } catch (const std::runtime_error& refused) {
+            failure = refused.what();
+        }
     }
-    return {.prefix = runsIn, .refusal = {}};
+    return {.prefix = std::move(root),
+            .refusal = failure.empty() ? ""
+                                       : "Could not prepare the Wine prefix for " +
+                                             displayName(runner.name) + ": " + failure};
 }
 
 Prepared prepare(Game& game, const Choice& choice) {
@@ -691,7 +734,13 @@ Prepared prepare(Game& game, const Choice& choice) {
                         .environment = {}};
             }
             environment = plainEnvironment(*runner, gameId);
-            if (!build.empty()) {
+            // fumarole itself keeps Wine from asking for Mono and Gecko, and leaves .NET on for the
+            // games that brought it.
+            if (build.empty()) {
+                std::erase_if(environment, [](const std::string& entry) {
+                    return entry.starts_with("WINEDLLOVERRIDES=");
+                });
+            } else {
                 // The Activity joins the prefix before fumarole starts anything in it.
                 environment.push_back("WINEPREFIX=" + choice.fumarolePrefix.string());
             }

@@ -4,7 +4,9 @@ On Linux, the Windows builds of GOG and Epic games (and Windows `.exe` files add
 run under a Wine runner openSU picks. Steam games keep the compatibility tool chosen in Steam. On
 Windows openSU runs a store's Windows builds itself. On macOS a game's Windows build runs under
 openSU's own Wine, the newest GE-Proton build for macOS from `SomeoneIsWorking/geproton-mac`, and
-neither umu-launcher nor its database is fetched there.
+neither umu-launcher nor its database is fetched there. That build runs under Rosetta. On macOS 26.4 or
+later Settings › Wine › Get the arm64 Wine downloads one that does not need it, to pick as the Wine runner;
+openSU then keeps it up to date in place of the Rosetta build.
 
 ![Settings › Wine](../screenshots/settings-wine.webp)
 
@@ -51,6 +53,11 @@ Every such game shares one prefix, `$XDG_DATA_HOME/opensu/wine-prefix`. A game's
 Wine prefix: switch it to Own and that game gets
 `$XDG_DATA_HOME/opensu/wine-prefixes/<store>-<id>` instead. Plain Wine never runs in a prefix
 Proton made (Proton links its own DLLs into it); it gets the same path with `.plain-wine` added.
+Whichever Wine runs a game, its saves are in one folder: `users/steamuser` and `users/<your login>` in the
+prefix are the same. A prefix that had one of each keeps the newer of two files, the older beside it as
+`<name>.older-<login>`, and what is left of the second folder as `<login>.before-joined`. A Wine for another
+processor cannot open the prefix (on a Mac the arm64 Wine and the Rosetta build); it gets the same path
+with `-arm64` or `-x86_64` added, with the same saves and the games' registry settings.
 openSU's own Wine build runs in the same prefix as GE-Proton: its
 first game there takes Proton's files out of the prefix's Windows folder and writes its own, which takes
 several seconds once. The saves, the registry and what was installed there stay. GE-Proton picked again sets

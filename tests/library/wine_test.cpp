@@ -17,6 +17,7 @@
 #include "library/android_wine.hpp"
 #include "library/ge_proton.hpp"
 #include "library/umu_database.hpp"
+#include "lucent/wine_prefix.h"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
@@ -202,31 +203,75 @@ void prefixesAreReadiedForTheRunner(const fs::path& dir) {
     expect(wine::readyPrefix(prefix, proton).prefix == prefix && fs::is_directory(prefix) &&
                !fs::exists(dir / "wine-prefix.system-wine-saves"),
            "a new prefix is made, with nothing to keep");
-    fs::create_directories(prefix / "drive_c/users/me");
-    std::ofstream{prefix / "drive_c/users/me/save.dat"} << "1";
+    const std::string me = lucent::wine_prefix::login();
+    expect(fs::is_directory(prefix / "drive_c/users" / me / "Documents") &&
+               !fs::is_symlink(prefix / "drive_c/users/steamuser/Documents"),
+           "with the user's folders in it, under the name either Wine gives the user");
+    std::ofstream{prefix / "drive_c/users" / me / "save.dat"} << "1";
     std::ofstream{prefix / "system.reg"} << "WINE REGISTRY Version 2\n";
     expect(wine::readyPrefix(prefix, plain).prefix == prefix &&
                !fs::exists(dir / "wine-prefix.plain-wine"),
            "plain Wine runs in a prefix plain Wine made");
     const wine::ReadyPrefix toProton = wine::readyPrefix(prefix, proton);
     expect(toProton.refusal.empty() && toProton.prefix == prefix &&
-               fs::exists(dir / "wine-prefix.system-wine-saves/drive_c/users/me/save.dat") &&
+               fs::exists(dir / "wine-prefix.system-wine-saves/drive_c/users/steamuser/save.dat") &&
                fs::exists(dir / "wine-prefix.system-wine-saves/system.reg"),
            "Proton runs in it too, its saves copied first");
     fs::create_directory_symlink(".", prefix / "pfx");
-    fs::create_directory_symlink("me", prefix / "drive_c/users/steamuser");
     const wine::ReadyPrefix toWine = wine::readyPrefix(prefix, plain);
     expect(toWine.refusal.empty() && toWine.prefix == dir / "wine-prefix.plain-wine" &&
-               fs::exists(dir / "wine-prefix.plain-wine/drive_c/users/me/save.dat") &&
-               fs::is_symlink(dir / "wine-prefix.plain-wine/drive_c/users/steamuser") &&
+               fs::exists(dir / "wine-prefix.plain-wine/drive_c/users/steamuser/save.dat") &&
+               fs::is_symlink(dir / "wine-prefix.plain-wine/drive_c/users" / me) &&
                !fs::exists(dir / "wine-prefix.plain-wine/system.reg"),
            "plain Wine never runs in a Proton prefix: it gets its own, starting from its saves");
-    std::ofstream{prefix / "drive_c/users/me/save.dat"} << "2";
+    std::ofstream{prefix / "drive_c/users/steamuser/save.dat"} << "2";
     static_cast<void>(wine::readyPrefix(prefix, plain));
-    std::ifstream kept{dir / "wine-prefix.plain-wine/drive_c/users/me/save.dat"};
+    std::ifstream kept{dir / "wine-prefix.plain-wine/drive_c/users/steamuser/save.dat"};
     std::string line;
     std::getline(kept, line);
     expect(line == "1", "and copies them only the first time");
+}
+
+/// The start of a PE file for `machine`, as Wine's kernel32 has it.
+void systemFile(const fs::path& file, unsigned machine) {
+    std::string bytes(0x40, '\0');
+    bytes[0x3c] = 0x40;
+    bytes += std::string("PE\0\0", 4);
+    bytes += static_cast<char>(machine & 0xff);
+    bytes += static_cast<char>(machine >> 8);
+    fs::create_directories(file.parent_path());
+    std::ofstream{file, std::ios::binary} << bytes;
+}
+
+/// A Mac's Rosetta build and its arm64 Wine, which cannot open each other's prefixes.
+void savesFollowAMacsRunner(const fs::path& dir) {
+    constexpr unsigned x64 = 0x8664;
+    constexpr unsigned arm64 = 0xaa64;
+    const wine::Runner rosetta{.name = "GE-Proton11-12-macos-14",
+                               .wine = binary(dir / "rosetta/bin/wine")};
+    const wine::Runner arm{.name = "wine-arm64-df571d4-fex-829c048",
+                           .wine = binary(dir / "arm/bin/wine")};
+    systemFile(dir / "rosetta/lib/wine/x86_64-windows/kernel32.dll", x64);
+    systemFile(dir / "arm/lib/wine/aarch64-windows/kernel32.dll", arm64);
+    const fs::path prefix = dir / "wine-prefix";
+    expect(wine::readyPrefix(prefix, rosetta).prefix == prefix, "a new prefix serves any Wine");
+    systemFile(prefix / "drive_c/windows/system32/kernel32.dll", x64);
+    std::ofstream{prefix / "drive_c/users/steamuser/Documents/a.sav"} << "from Rosetta";
+    std::ofstream{prefix / "user.reg"} << "WINE REGISTRY Version 2\n\n[Software\\\\Studio] 100\n"
+                                          "\"level\"=\"7\"\n\n";
+
+    const wine::ReadyPrefix ready = wine::readyPrefix(prefix, arm);
+    const std::string me = lucent::wine_prefix::login();
+    expect(ready.refusal.empty() && ready.prefix == dir / "wine-prefix-arm64" &&
+               wine::prefixUnder(prefix, arm) == ready.prefix,
+           "the arm64 Wine gets a prefix of its own beside the Rosetta build's");
+    expect(textOf(ready.prefix / "drive_c/users" / me / "Documents/a.sav") == "from Rosetta" &&
+               textOf(ready.prefix / "user.reg").find("\"7\"") != std::string::npos,
+           "with the player's saves and the games' settings");
+    std::ofstream{ready.prefix / "drive_c/users" / me / "Documents/b.sav"} << "from arm64";
+    expect(wine::readyPrefix(prefix, rosetta).prefix == prefix &&
+               textOf(prefix / "drive_c/users/steamuser/Documents/b.sav") == "from arm64",
+           "and back on the Rosetta build, the saves made since are there");
 }
 
 void prefixesAreSharedUnlessOwn(const fs::path& dir) {
@@ -374,7 +419,48 @@ void macRevisionsAreVersions() {
            "a tarball's folder name is no release");
 }
 
+void aMacHasTwoLinesOfWine(const fs::path& dir) {
+    namespace ge = opensu::library::ge_proton;
+    expect(ge::macVersionOf("25.4.0") == ge::MacVersion{.major = 26, .minor = 4} &&
+               ge::macVersionOf("24.6.0") == ge::MacVersion{.major = 15, .minor = 6} &&
+               !ge::macVersionOf("generic"),
+           "the macOS is told by its kernel's version");
+    expect(ge::arm64Refusal({.major = 26, .minor = 4}).empty() &&
+               ge::arm64Refusal({.major = 27, .minor = 0}).empty() &&
+               ge::arm64Refusal({.major = 15, .minor = 6}) ==
+                   "The arm64 Wine needs macOS 26.4 or later, and this Mac has 15.6",
+           "an older Mac is told what the arm64 Wine needs");
+
+    const fs::path runners = dir / "runners";
+    const auto place = [&runners](const std::string& name, const std::string& published) {
+        const fs::path wine = binary(runners / name / "bin/wine");
+        std::string error;
+        expect(published.empty() || ge::notePublished(runners / name, published, error),
+               "a build is put there");
+        return wine;
+    };
+    const fs::path placed = place("wine-arm64-1a76d2f-fex-abc1333", "");
+    const fs::path older = place("wine-arm64-ffffff0-fex-1111111", "2026-12-25T10:37:01Z");
+    const fs::path middle = place("wine-arm64-aaaaaa0-fex-1111111", "2026-12-25T12:29:16Z");
+    const fs::path newest = place("wine-arm64-0000001-fex-1111111", "2026-12-25T19:02:44Z");
+    binary(runners / "wine-arm64-53d7a28" / "bin/wine");
+    const std::vector<ge::Build> builds = ge::ofLine(ge::installed(runners), ge::Line::MacArm64);
+    expect(builds.size() == 4 && builds[0].wine == newest && builds[1].wine == middle &&
+               builds[2].wine == older && builds[3].wine == placed,
+           "arm64 builds go by when they were published, one unpacked by hand last");
+    expect(ge::placedByHand(runners, placed) && !ge::placedByHand(runners, newest),
+           "one unpacked by hand is told by the missing note");
+    const std::vector<ge::Build> removed = ge::rotation(builds, {builds[2].dir});
+    expect(removed.size() == 1 && removed[0].wine == placed,
+           "a rotation leaves the newest two of the line and the one in use");
+    expect(ge::buildOf(runners, newest) == newest.parent_path().parent_path() &&
+               ge::buildOf(runners, dir / "elsewhere/bin/wine").empty(),
+           "a build is told by the Wine in it");
+}
+
 void namesReadAsWords() {
+    expect(wine::displayName("wine-arm64-df571d4-fex-829c048") == "Wine arm64 df571d4-829c048",
+           "an arm64 Wine is named for its commits");
     expect(wine::displayName("GE-Proton11-5-x86_64") == "GE-Proton 11-5", "CPU suffix dropped");
     expect(wine::displayName("GE-Proton11-11") == "GE-Proton 11-11", "a space before the version");
     expect(wine::displayName("Proton 9.0 (Beta)") == "Proton 9.0 Beta", "no parentheses");
@@ -758,6 +844,8 @@ int main() try {
     lutrisDefaultIsRead(scratch.path() / "lutris");
     prefixesAreReadiedForTheRunner(scratch.path() / "saves");
     prefixesAreSharedUnlessOwn(scratch.path() / "prefixes");
+    savesFollowAMacsRunner(scratch.path() / "mac-saves");
+    aMacHasTwoLinesOfWine(scratch.path() / "mac-lines");
     launchesGetTheRunnerAndPrefix(scratch.path() / "launch");
     plainWineIsStoppedAndAsksForNothing(scratch.path() / "plain");
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");

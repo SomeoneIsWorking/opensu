@@ -123,8 +123,12 @@ int main() try {
     background.service(app::WineRunners::Clock::now());
     expect(background.busy() && background.fetch().empty(),
            "Get Wine joins the check openSU started by itself");
-    settle(background);
-    const std::optional<app::WineRunners::Finished> failed = background.lastFinished();
+    // Read as it comes: umu-launcher's own end may follow it in the same check.
+    std::optional<app::WineRunners::Finished> failed;
+    while (!failed && background.busy()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{5});
+        failed = background.lastFinished();
+    }
     expect(failed && failed->outcome == app::WineRunners::Finished::Outcome::Failed,
            "its failure is then told, as the player waits for it");
 

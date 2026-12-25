@@ -1,7 +1,7 @@
 ---
 id: 553
 title: The Mac's arm64 Wine has to be put in place by hand
-status: open
+status: resolved
 symptom: openSU on Apple silicon downloads only the Rosetta GE-Proton build; the arm64 Wine releases are neither offered nor updated
 state_items: []
 tags: [macos, wine]
@@ -17,7 +17,29 @@ Reported 2026-12-25 by the Mac's Wine session, after moving the player's M2 Mac 
 
 Cause: `src/library/ge_proton.cpp` knows one kind of macOS release, `GE-Proton<n>-<n>-macos-<n>` for x86_64.
 
-## To do
+## Fixed 2026-12-25, not yet run on a Mac
+
+- `library/ge_proton` has a second line of releases, the arm64 Wine, beside this machine's own. Settings ›
+  Wine has Get the arm64 Wine, or on an older macOS what it needs (told by the kernel's version, which macOS
+  does not alter for older programs). It is then a runner to pick; Automatic stays with the Rosetta build.
+- A check follows the line the games' runner is on. On the arm64 one a newer release is downloaded and the
+  pick moves to it, unless the player picked an older build; the Rosetta line is not asked for. A Mac on the
+  Rosetta build stays there, and its arm64 build is updated too if it has one.
+- A copy unpacked by hand (in the runners folder, or in a folder named as the release) that is the pick is
+  taken over at the next check, also with updates turned off, and updates are on from then. A copy elsewhere
+  under another name keeps the Mac on the arm64 line but is left to whoever built it.
+- Each line keeps its newest two builds. The release index and the API's answer are read by publishing date,
+  and the index keeps the newest of each kind, so that many arm64 releases never push the Rosetta one out.
+- openSU's own prefixes keep the saves with the rules fumarole has, now in Lucent (`wine_prefix`), on Linux
+  too: Proton's and another Wine's user name lead to one folder, and a Wine for another processor has
+  `<prefix>-arm64` or `-x86_64` with the same saves and the games' registry settings.
+- fumarole's games no longer get Mono turned off by openSU: fumarole decides that itself, and .NET Framework
+  games need it on.
+
+Shown by tests on made release lists and archives (`mac_wine`, `wine`, `emulator_release`). Left: a .NET game
+from GOG or Epic on the arm64 Wine, issue 565.
+
+## As it was planned
 
 1. openSU lists, downloads and updates the arm64 releases on Apple silicon, and takes over the copy placed
    by hand.

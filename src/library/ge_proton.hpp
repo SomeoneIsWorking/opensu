@@ -4,6 +4,9 @@
 // builds openSU unpacked under `<data>/wine/runners/<tag>` (`GE-Proton<major>-<minor>`, on macOS
 // `GE-Proton<major>-<minor>-macos-<revision>`), their order by version, and which of them a
 // rotation removes: the newest two stay, and any build a running game or the player's pick uses.
+// geproton-mac's arm64 Wine, which runs without Rosetta, is a line of its own beside them: a player
+// asks for it or picks it, its releases are named for commits and ordered by when they were
+// published, and each line keeps its own newest two.
 // Nothing outside openSU's runners folder is ever listed or removed.
 #pragma once
 
@@ -47,7 +50,30 @@ inline constexpr std::string_view product = "Wine";
 #else
 inline constexpr std::string_view product = "GE-Proton";
 #endif
-/// How many builds a rotation keeps: the newest and the one before it.
+/// The two lines of releases: this machine's own, and on a Mac also the Wine built for arm64.
+enum class Line : std::uint8_t { Own, MacArm64 };
+
+/// What the player reads the runners of `line` as.
+[[nodiscard]] std::string_view productOf(Line line);
+
+struct MacVersion {
+    int major{0};
+    int minor{0};
+
+    auto operator<=>(const MacVersion&) const = default;
+};
+/// The oldest macOS the arm64 Wine starts on.
+inline constexpr MacVersion arm64Needs{.major = 26, .minor = 4};
+
+/// The macOS whose kernel says it is `release` (`uname -r`, "25.4.0" for 26.4); nothing for text
+/// that is no version. The kernel's word is the one macOS does not change for older programs.
+[[nodiscard]] std::optional<MacVersion> macVersionOf(std::string_view release);
+/// This Mac's; nothing on an Intel one or another system.
+[[nodiscard]] std::optional<MacVersion> thisMac();
+/// Why the arm64 Wine does not start on a Mac with `version`; empty when it does.
+[[nodiscard]] std::string arm64Refusal(MacVersion version);
+
+/// How many builds of a line a rotation keeps: the newest and the one before it.
 inline constexpr std::size_t kept = 2;
 
 /// `GE-Proton<major>-<minor>`, and geproton-mac's `-macos-<revision>` of it.
@@ -69,10 +95,11 @@ struct Version {
 /// openSU's runners folder under its data dir.
 [[nodiscard]] std::filesystem::path runnersDir(const std::filesystem::path& dataDir);
 
-/// The release source of the tarball for this machine (`-x86_64` or `-aarch64`, or a release from
-/// before GE published both) from `api` (empty for the latest release).
-[[nodiscard]] roms::ReleaseSource tarballSource(std::string_view api);
-/// The release source of the tarball's `.sha512sum`.
+/// The release source of `line`'s tarball, for this machine (`-x86_64` or `-aarch64`, or a release
+/// from before GE published both), from `api` (empty for the latest release).
+[[nodiscard]] roms::ReleaseSource tarballSource(Line line, std::string_view api);
+/// The release source of the `.sha512sum` of this machine's own line; an arm64 release is checked
+/// against the SHA-256 GitHub gives for its tarball.
 [[nodiscard]] roms::ReleaseSource checksumSource(std::string_view api);
 
 /// The SHA-512 that `listing` (`sha512sum` output) gives for `file`, lower-case; nothing when it
@@ -83,25 +110,49 @@ struct Version {
 /// One build openSU installed.
 struct Build {
     std::string name;
-    Version version;
+    Line line{Line::Own};
+    /// By the name; nothing in it for an arm64 build.
+    Version version{};
+    /// When an arm64 build's release was published; empty for one openSU did not download.
+    std::string published{};
     std::filesystem::path dir;
     /// `files/bin/wine` beside a `proton` script, or a plain Wine build's `bin/wine` (macOS's).
     std::filesystem::path wine;
     /// The build when it is Proton; empty for plain Wine.
-    std::filesystem::path proton;
+    std::filesystem::path proton{};
 
     bool operator==(const Build&) const = default;
 };
 
 /// The builds in `runners` that are Proton (a `proton` script and `files/bin/wine`) or plain Wine
-/// (`bin/wine`), newest first.
+/// (`bin/wine`), this machine's own line first, each newest first.
 [[nodiscard]] std::vector<Build> installed(const std::filesystem::path& runners);
 
 /// Whether `dir` is one of openSU's builds under `runners`.
 [[nodiscard]] bool managed(const std::filesystem::path& runners, const std::filesystem::path& dir);
 
-/// The builds of `newestFirst` a rotation removes: all past the newest `kept`, except those in
-/// `inUse`.
+/// The builds of `line` in `builds`, in their order.
+[[nodiscard]] std::vector<Build> ofLine(const std::vector<Build>& builds, Line line);
+
+/// The build under `runners` that the Wine binary `wine` belongs to; empty when it is in none.
+[[nodiscard]] std::filesystem::path buildOf(const std::filesystem::path& runners,
+                                            const std::filesystem::path& wine);
+
+/// On a Mac, the line of the runner `wine`, wherever it is: arm64 by its folder's name or its
+/// Windows files.
+[[nodiscard]] Line lineOf(const std::filesystem::path& wine);
+
+/// Whether `wine` is an arm64 release someone unpacked by hand: in `runners`, or in a folder named
+/// as a release, without openSU's note of when it was published.
+[[nodiscard]] bool placedByHand(const std::filesystem::path& runners,
+                                const std::filesystem::path& wine);
+
+/// Notes in the arm64 build `dir` when its release was `published`; false with `error`.
+[[nodiscard]] bool notePublished(const std::filesystem::path& dir, const std::string& published,
+                                 std::string& error);
+
+/// The builds of `newestFirst` a rotation removes: all of a line past its newest `kept`, except
+/// those in `inUse`.
 [[nodiscard]] std::vector<Build> rotation(const std::vector<Build>& newestFirst,
                                           const std::set<std::filesystem::path>& inUse);
 

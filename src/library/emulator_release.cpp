@@ -23,6 +23,8 @@ namespace fs = std::filesystem;
 constexpr std::string_view digestPrefix = "sha256:";
 constexpr std::size_t dateLength = 10;
 constexpr std::string_view githubApi = "https://api.github.com/";
+/// GitHub gives 30 releases of a list unless asked for more.
+constexpr const char* wholePage = "?per_page=100";
 
 /// The string at `key`, or empty when it is absent, null or not a string: release APIs send null.
 std::string textOf(const json& object, const char* key) {
@@ -120,24 +122,31 @@ std::optional<fs::path> unpackMember(const fs::path& archive, const std::string&
     return part;
 }
 
-/// Of a listing (`/releases`), the newest published release whose tag matches `source.tag` and
-/// that has an asset matching `source.asset`; nothing when none does.
+/// Of a listing (`/releases`), the last published release whose tag matches `source.tag` and
+/// that has an asset matching `source.asset`; nothing when none does. GitHub does not list them in
+/// the order they were published; releases without a date keep the listing's.
 const json* listedRelease(const json& listing, const ReleaseSource& source) {
     const std::regex tag{source.tag.empty() ? std::string{".*"} : source.tag};
     const std::regex asset{source.asset};
+    const json* newest = nullptr;
     for (const json& release : listing) {
         if (!release.is_object() || release.value("draft", false) ||
-            release.value("prerelease", false) || !release.contains("assets") ||
-            !release["assets"].is_array() || !std::regex_match(textOf(release, "tag_name"), tag)) {
+            (!source.prereleases && release.value("prerelease", false)) ||
+            !release.contains("assets") || !release["assets"].is_array() ||
+            !std::regex_match(textOf(release, "tag_name"), tag)) {
             continue;
         }
-        if (std::ranges::any_of(release["assets"], [&asset](const json& file) {
-                return file.is_object() && std::regex_match(textOf(file, "name"), asset);
-            })) {
-            return &release;
+        if (std::ranges::any_of(release["assets"],
+                                [&asset](const json& file) {
+                                    return file.is_object() &&
+                                           std::regex_match(textOf(file, "name"), asset);
+                                }) &&
+            (newest == nullptr ||
+             textOf(release, "published_at") > textOf(*newest, "published_at"))) {
+            newest = &release;
         }
     }
-    return nullptr;
+    return newest;
 }
 
 } // namespace
@@ -174,6 +183,7 @@ std::optional<ReleaseAsset> releaseAssetOf(std::string_view body, const ReleaseS
     }
     ReleaseAsset asset;
     asset.version = versionOf(release);
+    asset.published = textOf(release, "published_at");
     asset.assetId = idOf(*chosen);
     asset.name = textOf(*chosen, "name");
     asset.url = textOf(*chosen, "browser_download_url");
@@ -214,8 +224,9 @@ net::Result<ReleaseAsset> EmulatorRelease::latest(const std::stop_token& stop,
         body = publishedRelease(stop, listings_, index_, source.api);
     }
     if (!body) {
-        net::Result<std::string> listing =
-            listings_.get(stop, source.api, {"Accept: application/json"});
+        const bool list = source.api.starts_with(githubApi) && source.api.ends_with("/releases");
+        net::Result<std::string> listing = listings_.get(
+            stop, list ? source.api + wholePage : source.api, {"Accept: application/json"});
         if (!listing) {
             return listing.as<ReleaseAsset>();
         }

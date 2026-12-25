@@ -29,7 +29,9 @@ ADDRESS = re.compile(r"https://api\.github\.com/repos/[\w.-]+/[\w.-]+/releases[\
 RELEASE_FIELDS = ("tag_name", "published_at", "draft", "prerelease")
 ASSET_FIELDS = ("id", "name", "size", "browser_download_url", "digest")
 NEWEST = 10
-"""Releases kept of an address that lists them all."""
+"""Releases kept of an address that lists them all, beside the newest of each kind."""
+NUMBER = re.compile(r"\b[0-9a-f]{7,40}\b|\d+")
+"""What differs between the tags of one kind of release: a version's numbers, a commit."""
 BRANCH = "release-index"
 FILE = "releases.json"
 
@@ -44,10 +46,25 @@ def addresses(repo: Path) -> list[str]:
     return sorted({found for file in files for found in ADDRESS.findall(file.read_text())})
 
 
+def newest(listed: list[dict[str, object]]) -> list[dict[str, object]]:
+    """The published releases to keep, last published first: a project that publishes several kinds
+    (wine-arm64-<commit>, GE-Proton11-12-macos-14) keeps the newest of each."""
+    published = [release for release in listed if not release.get("draft")]
+    published.sort(key=lambda release: str(release.get("published_at") or ""), reverse=True)
+    kinds: set[str] = set()
+    kept = []
+    for at, release in enumerate(published):
+        kind = NUMBER.sub("#", str(release.get("tag_name")))
+        if at < NEWEST or kind not in kinds:
+            kept.append(release)
+        kinds.add(kind)
+    return kept
+
+
 def trimmed(answer: object) -> object:
     """The API's answer with only the fields openSU reads."""
     if isinstance(answer, list):
-        return [trimmed(release) for release in answer[:NEWEST]]
+        return [trimmed(release) for release in newest(answer)]
     if not isinstance(answer, dict) or not isinstance(answer.get("assets"), list):
         raise ValueError("the answer is not a release")
     release = {field: answer[field] for field in RELEASE_FIELDS if field in answer}
@@ -67,8 +84,9 @@ def token() -> str:
 
 
 def ask(address: str, account: str) -> object:
+    # GitHub gives 30 releases of a list unless asked for more.
     request = urllib.request.Request(
-        address,
+        address + "?per_page=100" if address.endswith("/releases") else address,
         headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {account}"},
     )
     with urllib.request.urlopen(request, timeout=30) as answer:

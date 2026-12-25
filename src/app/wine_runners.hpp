@@ -3,9 +3,11 @@
 // `umu`, `runtime_archive`), and the umu database's listing kept beside them (`umu_database`),
 // checked in the background at start and daily while GOG or Epic is signed in and the player keeps
 // GE-Proton up to date, and on "Check now"; a launch never waits for it and picks a build up once
-// installed. After a check, while the player keeps GE-Proton up to date, the builds past the newest
-// two are removed unless a game runs on one or is set to it, which keeps it with the reason. Also
-// runs a Windows program through a runner for Settings' "Test" row. One job at a time, with
+// installed. On a Mac it checks along the line of releases the player's games run on, the Rosetta
+// builds or the arm64 Wine (`ge_proton::Line`), and an arm64 Wine that runs them is followed by the
+// next release. After a check, while the player keeps GE-Proton up to date, the builds past the
+// newest two are removed unless a game runs on one or is set to it, which keeps it with the reason.
+// Also runs a Windows program through a runner for Settings' "Test" row. One job at a time, with
 // progress and cancel for the Downloads page. A hidden run reads what is installed and changes
 // nothing: no check, download, removal or test.
 #pragma once
@@ -22,6 +24,7 @@
 #include <thread>
 #include <vector>
 
+#include "library/emulator_release.hpp"
 #include "library/ge_proton.hpp"
 #include "library/runtime_archive.hpp"
 #include "library/wine.hpp"
@@ -39,6 +42,15 @@ class WineRunners {
     /// pinned to it, the player picked it.
     using InUse = std::map<std::filesystem::path, std::string>;
 
+    /// The arm64 Wine that ran the player's games gave way to its next release.
+    struct Moved {
+        /// The Wine binaries.
+        std::filesystem::path from;
+        std::filesystem::path to;
+        /// Someone had unpacked `from` by hand; openSU keeps it from now on.
+        bool byHand{false};
+    };
+
     struct Hooks {
         /// Tells the player something; `error` marks a failure.
         std::function<void(const std::string& text, bool error)> say;
@@ -53,6 +65,10 @@ class WineRunners {
         std::function<InUse()> inUse;
         /// Whether a game runs or a prefix is updated now, which keeps every umu-launcher install.
         std::function<bool()> gameRunning;
+        /// The Wine binary games run under when the player picked it or openSU downloaded it; empty
+        /// for another. Main loop only.
+        std::function<std::filesystem::path()> chosen{};
+        std::function<void(const Moved&)> moved{};
     };
 
     /// The job running now.
@@ -124,9 +140,10 @@ class WineRunners {
     };
 
     /// `geApi` is the GE-Proton release JSON (`Config::geProtonRelease`; empty for the latest);
-    /// `hidden` makes it read only.
+    /// `hidden` makes it read only; `mac` is the macOS it runs on, nothing elsewhere.
     WineRunners(std::filesystem::path dataDir, std::filesystem::path cacheDir, std::string geApi,
-                bool hidden, Hooks hooks);
+                bool hidden, Hooks hooks,
+                std::optional<library::ge_proton::MacVersion> mac = library::ge_proton::thisMac());
     ~WineRunners();
     WineRunners(const WineRunners&) = delete;
     WineRunners& operator=(const WineRunners&) = delete;
@@ -142,6 +159,9 @@ class WineRunners {
     /// Gets the Wine a game waits for: a check that runs already becomes the player's, else as
     /// `checkNow`. Empty when Wine is on its way.
     [[nodiscard]] std::string fetch();
+    /// Downloads the newest arm64 Wine, the player asking; refused as `checkNow`, off a Mac and on
+    /// one it does not start on.
+    [[nodiscard]] std::string getArm64();
     /// Stops the running download; what is installed stays.
     void cancel();
     /// Pauses the running download, or lets it go on.
@@ -164,18 +184,44 @@ class WineRunners {
     [[nodiscard]] const std::filesystem::path& dataDir() const noexcept {
         return dataDir_;
     }
+    [[nodiscard]] const std::optional<library::ge_proton::MacVersion>& mac() const noexcept {
+        return mac_;
+    }
+    /// The line of releases the runner `wine` is of.
+    [[nodiscard]] library::ge_proton::Line lineOf(const std::filesystem::path& wine) const;
+    /// The line of releases a check follows. Main loop only.
+    [[nodiscard]] library::ge_proton::Line line() const;
 
   private:
     using Job = std::function<void(const std::stop_token&)>;
     /// Who started a check: a `Scheduled` check's failures are logged, not shown.
     enum class CheckMode : std::uint8_t { Scheduled, Asked };
 
+    /// What a check looks up, set on the main loop.
+    struct Order {
+        /// The line games run on first.
+        std::vector<library::ge_proton::Line> lines;
+        std::filesystem::path chosen;
+        /// `chosen` is an arm64 Wine someone unpacked by hand.
+        bool byHand{false};
+    };
+
     /// Starts `job`, a check if `check` says whose, on the job thread; false while one runs.
     bool start(Job job, std::optional<CheckMode> check = {});
-    [[nodiscard]] std::string check(CheckMode mode);
-    void runCheck(const std::stop_token& stop);
-    /// Looks up the latest GE-Proton and installs it unless it is installed; false when it failed.
-    bool updateGeProton(const std::stop_token& stop);
+    [[nodiscard]] Order order() const;
+    [[nodiscard]] std::string check(CheckMode mode, const Order& order);
+    void runCheck(const std::stop_token& stop, const Order& order);
+    /// Looks up the latest release of `line` and installs it unless it is installed; false when it
+    /// failed.
+    bool update(const std::stop_token& stop, library::ge_proton::Line line, const Order& order);
+    /// The tarball of this machine's own line `release` with its published SHA-512; nothing when it
+    /// has none.
+    std::optional<library::RuntimeArchive>
+    checkedArchive(const std::stop_token& stop, const library::roms::EmulatorRelease& releases,
+                   const library::roms::ReleaseAsset& release);
+    /// The arm64 release `published` is in `dir`: notes it, and has the runner games run on follow.
+    void arrived(const std::filesystem::path& dir, const std::string& published, const Order& order,
+                 const std::filesystem::path& newestBefore);
     /// Installs the latest umu-launcher unless it is installed; false when it failed.
     bool updateUmu(const std::stop_token& stop);
     /// Keeps the umu database's listing (`library::umu`); false when it failed.
@@ -205,12 +251,14 @@ class WineRunners {
     std::string geApi_;
     bool hidden_;
     Hooks hooks_;
+    std::optional<library::ge_proton::MacVersion> mac_;
     net::WebClient web_;
 
     mutable std::mutex mutex_;
     std::optional<Progress> progress_;
     std::optional<Finished> finished_;
     std::vector<Finished> news_;
+    std::vector<Moved> moves_;
     Look look_;
     /// `look_` changed since the loop last took it.
     bool lookMoved_{false};

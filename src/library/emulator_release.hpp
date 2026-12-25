@@ -31,6 +31,8 @@ struct ReleaseAsset {
     std::uint64_t size{0};
     /// The SHA-256 the release publishes, lower-case hex; empty when it publishes none.
     std::string sha256;
+    /// When the release was published, as `2026-12-25T19:02:44Z`; empty when it does not say.
+    std::string published;
 
     bool operator==(const ReleaseAsset&) const = default;
 };
