@@ -20,12 +20,19 @@ inline constexpr std::uint64_t readyHeadroomNs = 1'000'000;
 inline constexpr std::uint64_t readyLowerStepNs = 2'000'000;
 /// The least need: a generator never has its frame the moment the real one arrives.
 inline constexpr std::uint64_t readyFloorNs = 1'000'000;
+/// A frame slower than this many times the window's median was held up by something other than the
+/// generator, such as a stall of the whole process.
+inline constexpr std::uint64_t stallOverMedian = 3;
+/// The most such frames a window leaves out: planning every picture for them would show real frames
+/// later than they are kept. With more of them the generator is that slow.
+inline constexpr std::size_t stallsLeftOut = readyWindow / 16;
 
 class ReadyNeed {
   public:
     /// A real frame whose first generated frame was ready `sampleNs` after it arrived, on a display
-    /// refreshing every `refreshNs`. A slower frame than the need raises it at once; the need falls
-    /// only after a whole window under it, by at most `readyLowerStepNs`.
+    /// refreshing every `refreshNs`. A slower frame than the need raises it at once, unless it is
+    /// one of a few stalls; the need falls only after a whole window under it, by at most
+    /// `readyLowerStepNs`.
     void add(std::uint64_t sampleNs, std::uint64_t refreshNs);
     /// The ready time to plan for: a whole refresh until the window is full.
     [[nodiscard]] std::uint64_t needNs(std::uint64_t refreshNs) const noexcept;
@@ -33,6 +40,7 @@ class ReadyNeed {
     void reset() noexcept;
 
   private:
+    /// The full window's slowest frame, a few stalls left out.
     [[nodiscard]] std::uint64_t slowest() const noexcept;
 
     std::array<std::uint64_t, readyWindow> samples_{};

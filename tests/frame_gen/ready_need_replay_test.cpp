@@ -6,6 +6,9 @@
 // holds, short of the saving that steps it down, unless that run's delay sits within the margin a
 // step keeps above the need.
 //
+// Then the same pace with the process held still a few times, which makes one frame look slow to
+// be ready: the pictures come back within half a second.
+//
 //   frame_gen_ready_need_replay_test <ready times, ns per line>
 #include <algorithm>
 #include <cstdint>
@@ -142,6 +145,79 @@ Run replay(const Pace& pace, std::uint64_t phaseNs, const std::vector<std::uint6
     return run;
 }
 
+/// 30 to 60 fps over a link that delays every eighth frame by 15 ms, the frames `phaseNs` after the
+/// vblanks and the process held for `stallNs` at each of `stalls`: how many pictures came in the
+/// two seconds from half a second after the last one. Real frames older than the pacer's caller
+/// keeps are dropped, as `PacedFrames::enter` drops them.
+std::uint64_t shownAfterStalls(const std::vector<std::uint64_t>& times,
+                               const std::vector<std::uint64_t>& stalls, std::uint64_t stallNs,
+                               std::uint64_t phaseNs) {
+    constexpr std::uint64_t intervalNs = 33'333'333;
+    constexpr std::uint64_t framesASecond = 30;
+    constexpr std::uint64_t lateNs = 15'000'000;
+    framegen::CFramePacer pacer;
+    pacer.Configure({.eMode = framegen::PacingMode::Adaptive, .uMaxGenerated = 3});
+    ReadyNeed need;
+    std::vector<std::uint64_t> readyAt;
+    std::uint64_t nextVBlank = startNs;
+    std::uint64_t shown = 0;
+    const std::uint64_t from = stalls.back() + (framesASecond / 2);
+    const std::uint64_t until = from + (2 * framesASecond);
+    std::optional<std::uint64_t> took;
+    for (std::uint64_t frame = 0; frame < until; ++frame) {
+        const std::uint64_t content = startNs + phaseNs + (frame * intervalNs);
+        const std::uint64_t heldNs = std::ranges::find(stalls, frame) != stalls.end() ? stallNs : 0;
+        const std::uint64_t arrival = content + (frame % 8 == 0 ? lateNs : 0) + heldNs;
+        for (; nextVBlank <= arrival; nextVBlank += refreshNs) {
+            // Nothing is shown while the process is held.
+            if (nextVBlank + heldNs > arrival) {
+                continue;
+            }
+            const auto picture =
+                pacer.OnVBlank(nextVBlank, refreshNs, [&](const framegen::PacedOutput_t& output) {
+                    return !output.oGenerated || nextVBlank >= readyAt[output.ulInterval];
+                });
+            shown += picture && frame > from ? 1 : 0;
+        }
+        if (frame > 2) {
+            pacer.DropOlderThan(frame - 2, frame - 2);
+        }
+        if (took) {
+            need.add(*took, refreshNs);
+        }
+        took = times[frame % times.size()] + heldNs;
+        readyAt.push_back(arrival + *took);
+        pacer.SetReadyNeededNs(need.needNs(refreshNs));
+        if (pacer.OnRealFrame(frame, content, arrival, refreshNs).flTimestamps.empty()) {
+            took.reset();
+        }
+    }
+    return shown;
+}
+
+bool stallsPass(const std::vector<std::uint64_t>& times) {
+    constexpr std::uint64_t stallNs = 38'000'000;
+    // Two seconds at 60 a second, less the refreshes at either end.
+    constexpr std::uint64_t enough = 114;
+    const auto fewest = [&times](const std::vector<std::uint64_t>& stalls, std::uint64_t heldNs) {
+        std::uint64_t least = shownAfterStalls(times, stalls, heldNs, 0);
+        for (std::uint64_t phase = 1; phase < phases; ++phase) {
+            least = std::min(least,
+                             shownAfterStalls(times, stalls, heldNs, phase * refreshNs / phases));
+        }
+        return least;
+    };
+    const std::uint64_t none = fewest({300}, 0);
+    const std::uint64_t one = fewest({300}, stallNs);
+    const std::uint64_t apart = fewest({300, 400, 500}, stallNs);
+    const std::uint64_t close = fewest({300, 320}, stallNs);
+    std::printf("least pictures in the two seconds after: no stall %llu, one %llu, three apart "
+                "%llu, two close together %llu\n",
+                static_cast<unsigned long long>(none), static_cast<unsigned long long>(one),
+                static_cast<unsigned long long>(apart), static_cast<unsigned long long>(close));
+    return std::min({none, one, apart, close}) >= enough;
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -172,7 +248,7 @@ int main(int argc, char** argv) try {
          3'000'000},
         {"fixed 3x at 20 fps", {.eMode = PacingMode::Fixed, .flRatio = 3.0}, 20.0, 0},
     };
-    bool passed = true;
+    bool passed = stallsPass(times);
     for (const std::uint32_t scale : {1U, 2U}) {
         for (const Pace& pace : paces) {
             std::uint64_t generated = 0;
@@ -232,7 +308,8 @@ int main(int argc, char** argv) try {
             passed = passed && ok;
         }
     }
-    expect(passed, "every phase shows every generated frame, the held delay as steady");
+    expect(passed,
+           "every phase shows every generated frame, the held delay as steady, and a stall passes");
     return 0;
 } catch (...) {
     return opensu::test::escaped();

@@ -1,6 +1,7 @@
 #include "frame_gen/ready_need.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 namespace opensu::frame_gen {
 
@@ -15,15 +16,16 @@ void ReadyNeed::add(std::uint64_t sampleNs, std::uint64_t refreshNs) {
         need_ = refreshNs;
         sinceChange_ = 0;
     }
-    if (sampleNs + readyHeadroomNs > *need_) {
-        need_ = sampleNs + readyHeadroomNs;
+    const std::uint64_t slowestNs = slowest();
+    if (std::min(sampleNs, slowestNs) + readyHeadroomNs > *need_) {
+        need_ = std::min(sampleNs, slowestNs) + readyHeadroomNs;
         sinceChange_ = 0;
         return;
     }
     if (++sinceChange_ < samples_.size()) {
         return;
     }
-    const std::uint64_t wanted = std::max(slowest() + readyHeadroomNs, readyFloorNs);
+    const std::uint64_t wanted = std::max(slowestNs + readyHeadroomNs, readyFloorNs);
     if (wanted < *need_) {
         need_ = std::max(wanted, *need_ > readyLowerStepNs ? *need_ - readyLowerStepNs : 0);
     }
@@ -42,8 +44,12 @@ void ReadyNeed::reset() noexcept {
 }
 
 std::uint64_t ReadyNeed::slowest() const noexcept {
-    return *std::max_element(samples_.begin(),
-                             samples_.begin() + static_cast<std::ptrdiff_t>(count_));
+    std::array<std::uint64_t, readyWindow> sorted = samples_;
+    std::ranges::sort(sorted);
+    const std::uint64_t stallNs = sorted[readyWindow / 2] * stallOverMedian;
+    const auto stalled = std::ranges::upper_bound(sorted, stallNs);
+    const auto stalls = static_cast<std::size_t>(sorted.end() - stalled);
+    return stalls > stallsLeftOut ? sorted.back() : *std::prev(stalled);
 }
 
 } // namespace opensu::frame_gen
