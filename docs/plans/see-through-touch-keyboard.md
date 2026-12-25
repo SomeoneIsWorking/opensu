@@ -1,0 +1,40 @@
+---
+id: 555
+title: A see-through touch keyboard over the game
+status: planned
+created: 2026-12-25
+---
+
+# A see-through touch keyboard over the game
+
+Raised by the player on 2026-12-25, after a day of trying the phone's keyboard over Windows games (device not
+stated). The system's keyboard is a problem either way: laid over the game it can hide the text box, and shrinking the
+game to fit above it, as now (545), is not good either. Proposed: openSU's own touch keyboard, partly transparent, so
+the game keeps its whole size and the text stays visible behind the keys.
+
+## To build
+
+- The game is neither moved nor resized while the keyboard is up.
+- Keys are drawn as thin outlines with clear letters over a light tint, readable on bright and dark pictures alike. A
+  pressed key fills in for a moment and shows its letter above the finger.
+- What was typed shows in a small line on top of the keyboard, so typing works even where a key covers the text box.
+  It is only what this keyboard typed: openSU cannot read the game's own text. "Hide typing" on the line blanks it for
+  passwords, which openSU cannot recognise by itself.
+- It can be dragged to the top half by its handle, and opens there by itself when the game says that its text cursor is in
+  the lower half (Wine does; other games do not).
+- A touch beside the keyboard goes to the game. A touch on it never does.
+- Letters, digits and signs in the layouts openSU's keyboard has, Turkish among them, with Shift, Backspace, Enter,
+  Escape, Tab and the arrows. A key hands over to the system's keyboard, for languages this one cannot write.
+- How see-through it is, is a setting beside the keyboard's style and size, with a default that needs no change.
+- It opens from the keyboard button of the left swipe (546), and where a text box is recognised (545).
+
+The keyboard with a pad keeps its styles; this is the touch form of the same keyboard, with the same layouts and way
+of typing, not a second one. Android's Windows games come first, then the Ally's touch screen.
+
+## Checked before it is called done
+
+Zuma's Revenge's name box on the phone and on the Ally: the box readable through the keys, a name with Turkish letters
+typed without a wrong key, and the game's own picture unchanged in size. The interface is judged on pictures over a bright and a
+dark game.
+
+Progress: none.
