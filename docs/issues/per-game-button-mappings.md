@@ -94,6 +94,10 @@ Requested: custom button mappings for games and emulators (emulated games sharin
   the pads are held: it is not a pad, the test's own grab of it succeeds, and its events stay
   readable.
 
+- **Mouse and touch** (`MappingPage::press`, `scroll`; `MappingChrome::Surface`): a press on a button or on what it sends
+  shows its bindings, one on a binding opens its picker, one on a tab or tile takes it, one beside the picker closes the
+  picker and one beside the card closes the page. A drag and the wheel scroll the picker and the bindings.
+
 ### Decisions
 
 - The layered config UI (reported 2026-12-08, device not stated: button mapping shows no layers; a
@@ -110,7 +114,6 @@ Requested: custom button mappings for games and emulators (emulated games sharin
 
 ## Not built
 
-
 - **Page look**: the board is not settled with the player. Options to revisit: labels only on
   changed buttons, a two-step chord picker, a changes-only page with press-to-pick.
 - **How the switch reaches Steam.** openSU stores the switch and applies its own side (no mapping
@@ -118,7 +121,6 @@ Requested: custom button mappings for games and emulators (emulated games sharin
   `UseSteamControllerConfig` in `localconfig.vdf` or needs a `SteamClient` call, and whether
   handing Steam openSU's virtual pad is workable (Steam would also see the hidraw pad: doubled
   input).
-- Pointer input on the mapping page (pad and keyboard only).
 - A `runner_test` run of `opensu-retro` against a remapped virtual pad; `pads_test` covers the
   virtual pad it reads.
 
@@ -188,3 +190,7 @@ Shown 2026-12-25 in hidden runs with kernel test pads: in a native SDL game a bu
 mapped to a click clicks, and the game gets neither as a pad button. A key goes out on a uinput keyboard, which the
 desktop gives to its own focused window and not to a hidden run's stage, so a hidden run now presses none and keys are
 still to be seen in a game.
+
+Shown 2026-12-25 in a hidden run by finger alone: Y, its binding, the Keyboard keys tab, back to Controller buttons, the A
+tile (Y sends A, set for this game) and a tap beside the card; the mouse the same as far as the picker. Every list fitted at
+that size, so scrolling is covered by `mapping_page_test` only.

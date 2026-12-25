@@ -121,6 +121,8 @@ class MappingEditor {
 
     /// A button while the page is up and not listening.
     void act(gamepad::Button button);
+    /// A press on the page, which has focused what it was on.
+    void follow(ui::MappingPress pressed);
     /// The next tab of a list being picked from, round to the first.
     void nextTab();
     /// Pad events while listening: the chord, or B alone to cancel.
@@ -151,6 +153,8 @@ class MappingEditor {
         bool steamGame{false};
         /// The Guide chords, the shell's, rather than a mapping.
         bool guideChords{false};
+        /// A game of a host, which moves its mouse there.
+        bool streamed{false};
     };
     /// Picking the button the chords on the board are held on.
     struct Held {
@@ -220,6 +224,8 @@ class MappingEditor {
     [[nodiscard]] int gyroSpeed() const;
     /// What the page adds about the gyro mouse when no controller connected has a gyro.
     [[nodiscard]] std::string gyroCaveat() const;
+    /// Whether the mouse of the game the page is on can be moved.
+    [[nodiscard]] bool movesMouse() const;
     /// What the page adds about a stick or button that is the mouse where no game's mouse can be
     /// moved.
     [[nodiscard]] std::string mouseCaveat() const;

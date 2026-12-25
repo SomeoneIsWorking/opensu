@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <deque>
 #include <set>
@@ -453,6 +454,93 @@ void thePickerHasTabsAndShowsMoreBelow() {
     expect(page.tabName().empty(), "back on the board no tab is named");
 }
 
+Point centreOf(const Rect& box) {
+    return Point{box.centreX(), box.centreY()};
+}
+
+void aPressWorksWhatIsUnderIt() {
+    const Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
+    const float dp = 1.5f;
+    MappingPage page;
+    page.open("Controls · Kirby", gameItems(0), "This game's own mapping", true);
+    page.showPanel(aRows());
+    const auto slotOf = [&page, &frame, dp](std::string_view id) {
+        const auto at = std::ranges::find(page.items(), id, &MappingItem::id);
+        return page.layout(frame, dp).slots[static_cast<std::size_t>(at - page.items().begin())];
+    };
+    expect(page.press(centreOf(slotOf("button.b").chip), frame, dp) == MappingPress::Focused &&
+               page.state() == "board" && page.focusName() == "button.b",
+           "a press on a button shows its bindings");
+    expect(page.press(centreOf(slotOf("button.x").callout), frame, dp) == MappingPress::Focused &&
+               page.focusName() == "button.x",
+           "and so does one on what it sends");
+    const std::vector<Rect> rows =
+        need(page.layout(frame, dp).panel, "the bindings are beside the board").rows;
+    expect(page.press(centreOf(rows[0]), frame, dp) == MappingPress::Nothing,
+           "a level's heading is nothing to press");
+    expect(page.press(centreOf(rows[1]), frame, dp) == MappingPress::Accept &&
+               page.focusName() == "game:button.a",
+           "a binding pressed is chosen");
+    expect(page.press(centreOf(slotOf("steam").chip), frame, dp) == MappingPress::Accept &&
+               page.state() == "board" && page.focusName() == "steam",
+           "and so is a setting of the strip");
+
+    MappingPick pick = tabbedPick();
+    pick.current = 1;
+    page.pick(pick);
+    const MappingPopover buttons = need(page.layout(frame, dp).popover, "the picker is up");
+    expect(page.press(centreOf(buttons.tiles[2]), frame, dp) == MappingPress::Accept &&
+               page.choice() == 2,
+           "a tile pressed is picked");
+    expect(page.press(centreOf(buttons.tabs[1]), frame, dp) == MappingPress::Focused &&
+               page.tabName() == "Keyboard keys",
+           "a tab pressed shows");
+    const MappingPopover keys = need(page.layout(frame, dp).popover, "the picker is up");
+    const auto cut = std::ranges::find_if(keys.tiles, [&keys](const Rect& tile) {
+        return tile.width > 0.0f && tile.y < keys.body.bottom() &&
+               tile.bottom() > keys.body.bottom() + 1.0f;
+    });
+    expect(cut != keys.tiles.end() &&
+               page.press(Point{cut->centreX(), cut->y + 2.0f}, frame, dp) ==
+                   MappingPress::Focused &&
+               need(page.layout(frame, dp).popover, "the picker is up").scroll.offset > 0.0f,
+           "a line cut by the edge comes into view first");
+    expect(page.press(Point{2.0f, 2.0f}, frame, dp) == MappingPress::Back &&
+               page.press(centreOf(buttons.header), frame, dp) == MappingPress::Nothing,
+           "beside the picker is Back, its heading nothing");
+    page.back("note");
+    expect(page.press(Point{2.0f, 2.0f}, frame, dp) == MappingPress::Back,
+           "and beside the card, too");
+    page.listen("Hold a button");
+    expect(page.press(centreOf(slotOf("button.b").chip), frame, dp) == MappingPress::Back,
+           "any press leaves a chord being listened for");
+}
+
+void aDragScrollsThePicker() {
+    const Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
+    const float dp = 1.5f;
+    MappingPage page = openPage(0);
+    page.pick(tabbedPick());
+    expect(!page.scroll(Direction::Down, frame, dp), "a list that fits does not scroll");
+    page.showTab("Keyboard keys");
+    const auto offset = [&page, &frame, dp] {
+        return need(page.layout(frame, dp).popover, "the picker is up").scroll.offset;
+    };
+    expect(offset() == 0.0f && page.scroll(Direction::Down, frame, dp), "it scrolls down a line");
+    const float line = offset();
+    expect(line > 0.0f && page.scroll(Direction::Down, frame, dp) && offset() > line,
+           "and on by another");
+    expect(page.scroll(Direction::Up, frame, dp) && std::abs(offset() - line) < 1.0f,
+           "and back by one");
+    while (page.scroll(Direction::Down, frame, dp)) {
+    }
+    const MappingPopover end = need(page.layout(frame, dp).popover, "the picker is up");
+    expect(end.scroll.offset >= end.scroll.limit - 1.0f, "down to its end");
+    while (page.scroll(Direction::Up, frame, dp)) {
+    }
+    expect(offset() == 0.0f, "and up to its start");
+}
+
 void aHandheldHasItsOwnBoard() {
     std::vector<MappingItem> items = gameItems(0);
     std::erase_if(items, [](const MappingItem& item) {
@@ -482,6 +570,8 @@ int main() try {
     focusMovesOverTheBoard();
     theStripScrollsToTheFocusedChord();
     theBoardFitsTheCard();
+    aPressWorksWhatIsUnderIt();
+    aDragScrollsThePicker();
     aHandheldHasItsOwnBoard();
     thePickerIsAGrid();
     theBindingsPanelSitsRightOfTheBoard();

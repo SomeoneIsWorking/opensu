@@ -37,6 +37,18 @@ enum class MappingMode : std::uint8_t {
     Panel,
 };
 
+/// What a press on the page asks for.
+enum class MappingPress : std::uint8_t {
+    /// Nothing is there to press.
+    Nothing,
+    /// The focus moved there, or the tab showed; no more.
+    Focused,
+    /// The focus moved there and A on it is asked for.
+    Accept,
+    /// Beside the card or the picker, or while a chord is listened for: B.
+    Back,
+};
+
 class MappingPage {
   public:
     /// Opens focused on the first board button, with the bindings panel when `panel` is set.
@@ -94,6 +106,13 @@ class MappingPage {
     /// Moves focus to the nearest item, or tile while picking, `direction`'s way; reports whether
     /// it moved.
     bool move(Direction direction);
+
+    /// A press at `at` of the page laid out in `frame` at `dp`: focuses what is there. A row or
+    /// tile cut by its window's edge only comes into view.
+    MappingPress press(gpu2d::Point at, const Rect& frame, float dp);
+    /// Scrolls the picker's tiles, or the bindings under the board, a line up or down, the focus
+    /// going along; false at the end.
+    bool scroll(Direction direction, const Rect& frame, float dp);
 
     /// Focuses the item `id`, as a probe goes to it; false when the page has none.
     bool focusItem(std::string_view id);
@@ -157,6 +176,8 @@ class MappingPage {
     /// The board item a diamond (the d-pad's or the face buttons') reaches from the focused one
     /// `direction`'s way: the one at that point of it.
     [[nodiscard]] std::optional<std::size_t> diamondStep(Direction direction) const;
+    /// A press at `at` while the picker is up, laid out as `popover`.
+    MappingPress pressPicker(gpu2d::Point at, const MappingPopover& popover);
     /// Shows tab `tab`, focused on its first tile.
     void showTabAt(std::size_t tab);
 

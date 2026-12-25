@@ -369,6 +369,9 @@ void ShellApp::buildHome() {
     shell_.keyboardChrome().onSettings([this](ui::KeyboardSettingsPart part) {
         keyboardPad_.press(part);
     });
+    shell_.mappingChrome().onPress([this](ui::MappingPress pressed) {
+        mappings_.follow(pressed);
+    });
     keyboardPad_.onOpening([this] {
         if (preferences_.adoptKeyboard()) {
             shell_.setKeyboard(preferences_.values().keyboard);

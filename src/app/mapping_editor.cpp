@@ -140,7 +140,7 @@ void MappingEditor::openGame(const library::Game& game) {
         }
     }
     open(Target{std::move(levels), "Controls · " + game.title, 0,
-                game.source == library::Source::Steam});
+                game.source == library::Source::Steam, false, library::playsStreamed(game)});
 }
 
 void MappingEditor::openEmulator(const std::string& id, const std::string& name) {
@@ -296,7 +296,7 @@ std::vector<ui::MappingItem> MappingEditor::items() const {
     }
     input::ButtonMap preset = map;
     preset.overlay(input::mouseGamePreset());
-    if (preset != map && (!hooks_.mouse || hooks_.mouse())) {
+    if (preset != map && movesMouse()) {
         ui::MappingItem mouse;
         mouse.id = mousePresetRow;
         mouse.label = "Mouse game preset";
@@ -506,6 +506,30 @@ void MappingEditor::nextTab() {
     }
 }
 
+void MappingEditor::follow(ui::MappingPress pressed) {
+    if (page_.mode() == ui::MappingMode::Board) {
+        showPanel();
+    }
+    switch (pressed) {
+    case ui::MappingPress::Accept:
+        act(Button::A);
+        break;
+    case ui::MappingPress::Back:
+        if (capturing()) {
+            page_.back(note());
+        } else {
+            act(Button::B);
+        }
+        break;
+    case ui::MappingPress::Focused:
+        // input-sound.md 3.4 Navigation: a focus move.
+        sounds_.play(audio::Effect::Navigation);
+        break;
+    case ui::MappingPress::Nothing:
+        break;
+    }
+}
+
 void MappingEditor::act(Button button) {
     if (!page_.isOpen() || page_.mode() == ui::MappingMode::Listening) {
         return;
@@ -689,8 +713,12 @@ std::string MappingEditor::gyroCaveat() const {
     return " · no controller connected has a gyro, so it moves nothing";
 }
 
+bool MappingEditor::movesMouse() const {
+    return target_.streamed || !hooks_.mouse || hooks_.mouse();
+}
+
 std::string MappingEditor::mouseCaveat() const {
-    if (!hooks_.mouse || hooks_.mouse()) {
+    if (movesMouse()) {
         return {};
     }
     return " · a game's mouse cannot be moved on this device, so it stays itself";

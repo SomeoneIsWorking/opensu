@@ -248,6 +248,9 @@ class Shell {
     [[nodiscard]] KeyboardChrome& keyboardChrome() noexcept {
         return keyboardChrome_;
     }
+    [[nodiscard]] MappingChrome& mappingChrome() noexcept {
+        return mappingChrome_;
+    }
     /// The button a swipe in from the left edge shows.
     [[nodiscard]] EdgeGuideChrome& edgeGuide() noexcept {
         return edgeGuide_;

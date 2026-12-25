@@ -276,6 +276,8 @@ struct Rig {
     bool gyro{true};
     /// The game being played; none out of a game.
     const library::Game* playing{nullptr};
+    /// Whether a game's mouse can be moved here.
+    bool mouse{true};
     int chordChanges{0};
     app::Preferences preferences;
     app::ShortcutEditor shellChords{shortcuts, preferences,
@@ -324,6 +326,9 @@ struct Rig {
                                   },
                                   [this] {
                                       return playing;
+                                  },
+                                  [this] {
+                                      return mouse;
                                   }},
         back};
 };
@@ -1108,6 +1113,54 @@ void thePresetMakesAMouseGame(const fs::path& dir) {
            "kept for the game alone");
 }
 
+void aHostsGameHasItsMouse(const fs::path& dir) {
+    Rig rig{dir};
+    rig.mouse = false;
+    library::Game game = romGame("rom:/r/Kirby.gba");
+    const auto says = [&rig, &game] {
+        rig.editor.openGame(game);
+        expect(rig.editor.runItem("button.r1") && rig.editor.runItem("game:button.r1"),
+               "R1 is on the page");
+        rig.choose("Left click");
+        const bool caveat =
+            rig.row("button.r1").source.find("cannot be moved") != std::string::npos;
+        rig.editor.close();
+        return caveat;
+    };
+    expect(says(), "where no game's mouse can be moved, the page says a click stays a button");
+    game.source = library::Source::Remote;
+    expect(!says(), "but a host's game takes its mouse with its other controls");
+}
+
+void aPressWorksThePage(const fs::path& dir) {
+    Rig rig{dir};
+    const ui::Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
+    const float dp = 1.5f;
+    const auto press = [&rig, &frame, dp](const ui::Rect& on) {
+        rig.editor.follow(rig.page.press(gpu2d::Point{on.centreX(), on.centreY()}, frame, dp));
+    };
+    const auto itemAt = [&rig](std::string_view id) {
+        const auto& items = rig.page.items();
+        return static_cast<std::size_t>(std::ranges::find(items, id, &ui::MappingItem::id) -
+                                        items.begin());
+    };
+    const library::Game game = romGame("rom:/r/Kirby.gba");
+    rig.editor.openGame(game);
+    press(rig.page.layout(frame, dp).slots[itemAt("button.y")].chip);
+    expect(rig.page.focusName() == "button.y" && rig.page.panelRows().at(1).id == "game:button.y",
+           "a press on Y shows Y's bindings");
+    press(rig.page.layout(frame, dp).panel.value().rows.at(1));
+    expect(rig.page.mode() == ui::MappingMode::Picking, "a press on a binding opens its picker");
+    const std::vector<ui::MappingChoice>& choices = rig.page.picker().choices;
+    const auto lt = static_cast<std::size_t>(
+        std::ranges::find(choices, "LT", &ui::MappingChoice::label) - choices.begin());
+    press(rig.page.layout(frame, dp).popover.value().tiles.at(lt < choices.size() ? lt : 0));
+    expect(rig.page.mode() == ui::MappingMode::Panel && !rig.editor.forGame(game).empty(),
+           "a press on a tile picks it");
+    rig.editor.follow(rig.page.press(gpu2d::Point{1.0f, 1.0f}, frame, dp));
+    expect(!rig.page.isOpen(), "and a press beside the card closes it");
+}
+
 void mouseModeIsForTheGamePlayed(const fs::path& dir) {
     Rig rig{dir};
     std::optional<bool> on;
@@ -1251,6 +1304,8 @@ int main() try {
         anAllyNamesItsTwoBackButtons(scratch.path() / "ally");
         theLeftStickIsTheMouse(scratch.path() / "stick");
         thePresetMakesAMouseGame(scratch.path() / "preset");
+        aHostsGameHasItsMouse(scratch.path() / "hosts-mouse");
+        aPressWorksThePage(scratch.path() / "press");
         mouseModeIsForTheGamePlayed(scratch.path() / "mode");
         m1AimsWithTheGyro(scratch.path() / "gyro");
         guideChordsAreSetOnTheSameCard(scratch.path() / "guide");

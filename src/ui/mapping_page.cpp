@@ -9,6 +9,18 @@
 #include "paint.hpp"
 
 namespace opensu::ui {
+namespace {
+
+bool holds(const Rect& area, Point at) noexcept {
+    return at.x >= area.x && at.x < area.right() && at.y >= area.y && at.y < area.bottom();
+}
+
+/// Whether `line` lies whole in `body`, a pixel of rounding aside.
+bool within(const Rect& body, const Rect& line) noexcept {
+    return line.y >= body.y - 1.0f && line.bottom() <= body.bottom() + 1.0f;
+}
+
+} // namespace
 
 void MappingPage::open(std::string title, std::vector<MappingItem> items, std::string note,
                        bool panel) {
@@ -199,6 +211,103 @@ bool MappingPage::move(Direction direction) {
     }
     at = shown[*next];
     return true;
+}
+
+MappingPress MappingPage::press(Point at, const Rect& frame, float dp) {
+    if (!open_) {
+        return MappingPress::Nothing;
+    }
+    if (mode_ == MappingMode::Listening) {
+        return MappingPress::Back;
+    }
+    const MappingLayout laid = layout(frame, dp);
+    if (laid.popover) {
+        return pressPicker(at, *laid.popover);
+    }
+    if (!holds(laid.card, at)) {
+        closePanel();
+        return MappingPress::Back;
+    }
+    if (laid.panel && holds(laid.panel->body, at)) {
+        for (std::size_t i = 0; i < laid.panel->rows.size(); ++i) {
+            if (!panelRows_[i].heading && holds(laid.panel->rows[i], at)) {
+                panelFocus_ = i;
+                mode_ = MappingMode::Panel;
+                return within(laid.panel->body, laid.panel->rows[i]) ? MappingPress::Accept
+                                                                     : MappingPress::Focused;
+            }
+        }
+        return MappingPress::Nothing;
+    }
+    for (std::size_t i = 0; i < laid.slots.size(); ++i) {
+        const MappingSlot& slot = laid.slots[i];
+        const bool callout = slot.side != CalloutSide::Inside && holds(slot.callout, at);
+        if (callout || holds(slot.chip, at)) {
+            closePanel();
+            focus_ = i;
+            // A button's bindings show beside the board: a press there goes on in them.
+            const bool bindings = panel_ && items_[i].button != gamepad::Button::None;
+            return bindings ? MappingPress::Focused : MappingPress::Accept;
+        }
+    }
+    return MappingPress::Nothing;
+}
+
+MappingPress MappingPage::pressPicker(Point at, const MappingPopover& popover) {
+    if (!holds(popover.box, at)) {
+        return MappingPress::Back;
+    }
+    for (std::size_t i = 0; i < popover.tabs.size(); ++i) {
+        if (holds(popover.tabs[i], at)) {
+            showTabAt(i);
+            return MappingPress::Focused;
+        }
+    }
+    if (!holds(popover.body, at)) {
+        return MappingPress::Nothing;
+    }
+    for (std::size_t i = 0; i < popover.tiles.size(); ++i) {
+        if (holds(popover.tiles[i], at)) {
+            choice_ = i;
+            return within(popover.body, popover.tiles[i]) ? MappingPress::Accept
+                                                          : MappingPress::Focused;
+        }
+    }
+    return MappingPress::Nothing;
+}
+
+bool MappingPage::scroll(Direction direction, const Rect& frame, float dp) {
+    const bool picking = mode_ == MappingMode::Picking;
+    const MappingLayout laid = layout(frame, dp);
+    if (!open_ || mode_ == MappingMode::Listening || (picking ? !laid.popover : !laid.panel)) {
+        return false;
+    }
+    const std::vector<Rect>& lines = picking ? laid.popover->tiles : laid.panel->rows;
+    const Rect& body = picking ? laid.popover->body : laid.panel->body;
+    const bool down = direction == Direction::Down;
+    // The lists scroll as far as shows the focus, which stands on the last line of a scrolled one:
+    // down starts from that line.
+    std::optional<std::size_t> last;
+    bool cut = false;
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        if (lines[i].width <= 0.0f || (!picking && panelRows_[i].heading)) {
+            continue;
+        }
+        cut = cut || (down ? lines[i].bottom() > body.bottom() + 1.0f : lines[i].y < body.y - 1.0f);
+        if (within(body, lines[i]) && (!last || lines[i].y > lines[*last].y)) {
+            last = i;
+        }
+    }
+    if (!cut || !last) {
+        return false;
+    }
+    if (!picking) {
+        mode_ = MappingMode::Panel;
+    }
+    if (down) {
+        (picking ? choice_ : panelFocus_) = *last;
+    }
+    return move(direction);
 }
 
 std::optional<std::size_t> MappingPage::diamondStep(Direction direction) const {

@@ -100,8 +100,7 @@ std::optional<settings::ScreenSize> GamePresentation::shownOn() const {
     if (!screen_ || !remote_ || remote_->width <= 0 || remote_->height <= 0) {
         return screen_;
     }
-    const double fit =
-        std::min(1.0, longestGuestSide / std::max(remote_->width, remote_->height));
+    const double fit = std::min(1.0, longestGuestSide / std::max(remote_->width, remote_->height));
     return settings::ScreenSize{.width = static_cast<int>(remote_->width * fit),
                                 .height = static_cast<int>(remote_->height * fit)};
 }
