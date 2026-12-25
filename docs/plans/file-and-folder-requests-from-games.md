@@ -86,9 +86,10 @@ Java call is needed, so Wine holds one implementation.
 - On Android the shell comes to the front with the chooser and the game returns after it, as with the Guide menu.
 - While a game is in front there, openSU's loop turns four times a second to hear it. Before, `ShellWindow::pollEvents` slept
   until the next Android event, so no request was ever answered.
-- Seen on the tablet on 2026-12-25 with the test program on LIMBO's desktop: the chooser came up over the game in about 1.5 s,
-  came back over it after a trip to the launcher, and the program got the right path. LIMBO ended as the program did, and the
-  cause is not known yet. Cancel, a file and the return to a running game are still to be shown there.
+- Shown on the tablet on 2026-12-25 (Wine for Android 11.22-5), the test program running beside LIMBO on its desktop: a folder
+  (64 bit), a cancel with B and a file (32 bit). The chooser came up after about 1.5 s, the program got the right answer and
+  answered its messages all the while, and the game's screen was in front again. The chooser also came back after a trip to
+  the launcher. The folder was picked through `/files/request`. Not shown there: a game that asks by itself.
 - The change is on the branches `android` and `geproton-opensu` of the Wine fork. A player gets it with the next build of the
   APK and of `wine-opensu`.
 - `uv run --frozen python -m tools.file_requests --wine WINE --mingw LLVM_MINGW` runs a 32 and a 64 bit Windows program
@@ -99,8 +100,13 @@ Limits:
 - A hook procedure is not called, so a game that checks the file there (`CDN_FILEOK`) is not asked. `IFileDialogEvents` are.
 - Several files from different drives in one choice fail with `FNERR_INVALIDFILENAME`. `IFileDialog::Close` does nothing
   while the player chooses.
-- Android has been compiled, not run. There the chooser reaches only what the app may read. A player who leaves openSU for the
-  launcher while the chooser is up gets the game and the chooser over it again when openSU comes back.
+- On Android the chooser reaches only what the app may read. A player who leaves openSU for the launcher while the chooser is up
+  gets the game and the chooser over it again when openSU comes back.
+- On Android the item dialogs do not start in a folder the game names by its `Z:` path, but in the game's own. Probably because
+  Wine's shell looks each part of the path up in its parent, and an app may not list `/data`. `GetOpenFileName` starts where
+  it was asked to.
+- When the program that asks is not the game itself, a full-screen Direct3D 9 game may stay minimised after it: wine-android's
+  issue 0029.
 - Step 4 remains for Proton, other Wines, and dialogs a game draws itself.
 
 ## openSU on a desktop
