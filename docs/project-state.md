@@ -1580,7 +1580,9 @@ For a title two stores own a row names its copy, "Play (Epic)", "Uninstall (Stea
 alone; there is no current copy, a row carries its own (`ui::copyRowId`). The copies keep the order
 they had when the page opened, so no row moves under a pointer; a new order shows when it opens
 again. Add to Home and Hide game are the title's. The cover and title are the top copy's.
-The facts are the version Play starts, with "Other versions" naming the rest, whose plays are on More.
+The facts are the version Play starts, with "Other versions" naming the rest, whose plays are on More. An
+install or update of one of the rest is on the page while it runs. Two of one console say their dump's
+tags ("PlayStation · USA").
 One Game settings row serves the title, with no store in its label. Its page holds, after the
 settings, Match a different game, Choose artwork and Controls, then Rename and Change file
 of the player's own game, so the row exists wherever those do, also with no setting to change. What

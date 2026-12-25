@@ -17,6 +17,10 @@ namespace opensu::library::roms {
 /// that is nothing but tags is returned as it is.
 [[nodiscard]] std::string cleanTitle(std::string_view name);
 
+/// The tags of a dump name, without their brackets: "USA, Rev 1" of "Harbour (USA) (Rev 1)"; empty
+/// for a name without any.
+[[nodiscard]] std::string dumpTags(std::string_view name);
+
 /// `title` without the trademark signs (™, ®) a game's own metadata carries.
 [[nodiscard]] std::string withoutTrademarks(std::string title);
 

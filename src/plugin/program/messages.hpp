@@ -3,6 +3,7 @@
 // what the contract does not allow.
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -57,6 +58,12 @@ struct ListedGame {
     std::string versionOf{};
 };
 
+struct Listing {
+    std::vector<ListedGame> games;
+    /// When the plugin says it is worth reading again; nothing when it does not say.
+    std::optional<std::chrono::seconds> againAfter{};
+};
+
 /// What starts a game.
 struct StartCommand {
     std::string program;
@@ -98,7 +105,7 @@ struct Question {
 
 // Each throws `Broken` for what the contract does not allow.
 [[nodiscard]] Hello readHello(const nlohmann::json& result);
-[[nodiscard]] std::vector<ListedGame> readList(const nlohmann::json& result);
+[[nodiscard]] Listing readList(const nlohmann::json& result);
 /// The game an install, update or uninstall left.
 [[nodiscard]] ListedGame readChanged(const nlohmann::json& result);
 [[nodiscard]] StartCommand readStart(const nlohmann::json& result);

@@ -1,12 +1,18 @@
 #include "programs.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 #include "lucent/log.h"
 
 namespace opensu::plugin::program {
 namespace {
+
+/// How long a listing stands: when its plugin does not say, at least, and when it failed.
+constexpr std::chrono::seconds listedFor = std::chrono::hours{6};
+constexpr std::chrono::seconds listedAtLeast = std::chrono::minutes{1};
+constexpr std::chrono::seconds failedFor = std::chrono::minutes{10};
 
 /// The command line a process started with `start` has, which tells the game apart from any other.
 std::string hintOf(const StartCommand& start) {
@@ -56,15 +62,19 @@ class PluginLibrary final : public library::Provider {
 
     [[nodiscard]] std::vector<library::Game> list(const std::stop_token& stop) override {
         notice_.reset();
+        again_ = failedFor;
         try {
             std::vector<library::Game> games;
-            for (const ListedGame& listed : client_->list([&stop] {
-                     return stop.stop_requested();
-                 })) {
+            const Listing listing = client_->list([&stop] {
+                return stop.stop_requested();
+            });
+            games.reserve(listing.games.size());
+            for (const ListedGame& listed : listing.games) {
                 games.push_back(gameOf(source_, listed, client_));
             }
             lucent::info("plugins", "{} lists {} games", library::label(source_), games.size());
             last_ = std::move(games);
+            again_ = std::max(listing.againAfter.value_or(listedFor), listedAtLeast);
         } catch (const std::runtime_error& error) {
             if (stop.stop_requested()) {
                 throw library::RequestStopped{};
@@ -83,11 +93,17 @@ class PluginLibrary final : public library::Provider {
         return notice_;
     }
 
+    /// Updates and new games come out while openSU runs.
+    [[nodiscard]] std::optional<std::chrono::seconds> listAgainIn() const override {
+        return again_;
+    }
+
   private:
     library::Source source_;
     std::shared_ptr<const Client> client_;
     std::optional<std::vector<library::Game>> last_;
     std::optional<library::Notice> notice_;
+    std::chrono::seconds again_{listedFor};
 };
 
 } // namespace

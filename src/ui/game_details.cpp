@@ -17,6 +17,7 @@
 #include "library/wine.hpp"
 #include "lucent/text.h"
 #include "settings/setting_schema.hpp"
+#include "version_names.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -28,17 +29,6 @@ std::string ago(long long count, const char* unit) {
 }
 
 } // namespace
-
-std::string versionLabel(const library::Game& game) {
-    const std::string platform = library::versionPlatform(game);
-    const auto with = [](const std::string& text, const std::string& more) {
-        return more.empty() ? text : text + " \xC2\xB7 " + more;
-    };
-    if (game.source == library::Source::Remote) {
-        return with(with("On " + game.hostName, platform), game.remote.option);
-    }
-    return game.source == library::Source::Rom ? with(platform, game.emulator) : platform;
-}
 
 std::string launchVerb(const library::Game& game) {
     if (game.source == library::Source::Remote) {
@@ -160,15 +150,14 @@ struct PageCopy {
     const GameSettingsView& settings;
     bool ownWinePrefix;
     bool named;
+    /// What it is called beside the page's other copies.
+    std::string store;
 
-    [[nodiscard]] std::string store() const {
-        return versionLabel(game);
-    }
     /// `row` as this copy's row on the page.
     [[nodiscard]] SettingsRow asNamed(SettingsRow row) const {
         if (named) {
             row.id = copyRowId(game.id, row.id);
-            row.label += " (" + store() + ")";
+            row.label += " (" + store + ")";
         }
         return row;
     }
@@ -193,7 +182,7 @@ LaunchButton launchOf(const PageCopy& copy) {
                                  ? (copy.settings.continues ? "Continue here" : launchVerb(game))
                              : installing ? "Installing"
                                           : launchVerb(game);
-    std::string label = copy.named ? verb + " (" + copy.store() + ")" : verb;
+    std::string label = copy.named ? verb + " (" + copy.store + ")" : verb;
     if (!copy.game.installed && installing && !installing->empty()) {
         label += " · " + *installing;
     }
@@ -256,7 +245,7 @@ std::vector<SettingsRow> factsOf(const PageCopy& top, std::span<const PageCopy> 
     }
     std::string names;
     for (const PageCopy& copy : others) {
-        names += (names.empty() ? "" : ", ") + copy.store();
+        names += (names.empty() ? "" : ", ") + copy.store;
     }
     facts.push_back(detailsFact("Other versions", names));
     return facts;
@@ -297,6 +286,20 @@ std::vector<SettingsRow> updateRows(const library::Game& game,
         return {withIcon(action(detailsUpdateId, "Update"), Icon::Downloads)};
     }
     return {};
+}
+
+/// The install or update of a copy Play does not start, while it runs. Pressed, it shows it in
+/// Downloads.
+std::vector<SettingsRow> underWayRows(const PageCopy& copy) {
+    if (copy.game.installed) {
+        return copy.settings.updating ? updateRows(copy.game, copy.settings.updating)
+                                      : std::vector<SettingsRow>{};
+    }
+    const std::optional<std::string>& installing = copy.settings.installing;
+    if (!installing) {
+        return {};
+    }
+    return {withIcon(action(detailsInstallId, "Installing", *installing), Icon::Downloads)};
 }
 
 /// The other ways to play it.
@@ -386,7 +389,7 @@ std::vector<SettingsRow> perCopy(const std::vector<PageCopy>& page,
                 ? rowsOf(copy)
                 : std::vector<SettingsRow>{};
         if (!own.empty()) {
-            rows.push_back(makeHeading(copy.store()));
+            rows.push_back(makeHeading(copy.store));
             std::ranges::move(own, std::back_inserter(rows));
         }
     }
@@ -517,16 +520,21 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     // their own. A game only other openSUs have is theirs to show.
     std::vector<PageCopy> page;
     std::vector<PageCopy> elsewhere;
-    for (const CopyPart& copy : copies) {
+    std::vector<library::Game> games;
+    games.reserve(copies.size());
+    std::ranges::transform(copies, std::back_inserter(games), &CopyPart::game);
+    const std::vector<std::string> names = versionNames(games);
+    for (std::size_t at = 0; at < copies.size(); ++at) {
+        const CopyPart& copy = copies[at];
         (copy.game.source == library::Source::Remote ? elsewhere : page)
-            .push_back(PageCopy{copy.game, copy.settings, copy.ownWinePrefix, true});
+            .push_back(PageCopy{copy.game, copy.settings, copy.ownWinePrefix, true, names[at]});
     }
     if (page.empty()) {
         page = std::move(elsewhere);
         elsewhere.clear();
     }
     if (page.empty()) {
-        page.push_back(PageCopy{game, settings, ownWinePrefix, false});
+        page.push_back(PageCopy{game, settings, ownWinePrefix, false, versionLabel(game)});
     }
     if (page.size() == 1) {
         page.front().named = false;
@@ -561,6 +569,9 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     std::vector<SettingsRow>& actions = details.actions;
     add(actions, top, playRows(top));
     add(actions, top, updateRows(top.game, top.settings.updating));
+    for (const PageCopy& copy : others) {
+        add(actions, copy, underWayRows(copy));
+    }
     if (marks.needsSteamHere) {
         actions.push_back(withIcon(action(detailsInstallHereId, "Install here", "Sign in to Steam"),
                                    Icon::Downloads));

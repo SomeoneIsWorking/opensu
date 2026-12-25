@@ -12,6 +12,7 @@
 #include "fileio/folder_size.hpp"
 #include "library/text_fold.hpp"
 #include "ui/size_text.hpp"
+#include "ui/version_names.hpp"
 
 namespace opensu::app {
 namespace {
@@ -153,9 +154,11 @@ void GamePage::findOut() {
         return;
     }
     next.versions.clear();
-    for (const library::Game& version : hooks_.versions(*game)) {
-        if (version.id != game->id) {
-            next.versions.push_back(ui::pageVersionOf(version, *game));
+    const std::vector<library::Game> versions = hooks_.versions(*game);
+    const std::vector<std::string> names = ui::versionNames(versions);
+    for (std::size_t at = 0; at < versions.size(); ++at) {
+        if (versions[at].id != game->id) {
+            next.versions.push_back(ui::pageVersionOf(versions[at], *game, names[at]));
         }
     }
     Job job{.gameId = next.gameId, .measured = filesOf(*game), .sizeKey = {}, .saves = {}};

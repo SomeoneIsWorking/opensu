@@ -162,7 +162,14 @@
       "list": {
         "type": "object",
         "required": ["games"],
-        "properties": { "games": { "type": "array", "items": { "$ref": "#/$defs/game" } } }
+        "properties": {
+          "games": { "type": "array", "items": { "$ref": "#/$defs/game" } },
+          "again_after": {
+            "description": "Seconds until the list is worth reading again, as updates or new games may be out by then. openSU waits a minute at least, and six hours without it.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
       },
       "install": { "$ref": "#/$defs/changed" },
       "update": { "$ref": "#/$defs/changed" },

@@ -306,11 +306,11 @@ void aVersionSaysHowItDiffers() {
     same.id = "gog:doom";
     same.source = library::Source::Gog;
     same.installed = false;
-    expect(ui::pageVersionOf(same, shown).note == "Not installed", "another store's copy");
+    expect(ui::pageVersionOf(same, shown, "GOG").note == "Not installed", "another store's copy");
     library::Game other = named("Doom 64");
     other.releaseYear = 1997;
-    const ui::PageVersion edition = ui::pageVersionOf(other, shown);
-    expect(edition.name == "Doom 64" && edition.note.ends_with(", 1997"), "another edition");
+    const ui::PageVersion edition = ui::pageVersionOf(other, shown, "Steam");
+    expect(edition.name == "Doom 64" && edition.note == "Steam, 1997", "another edition");
 }
 
 } // namespace

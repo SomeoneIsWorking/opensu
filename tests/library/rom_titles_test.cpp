@@ -9,6 +9,7 @@
 namespace {
 
 using opensu::library::roms::cleanTitle;
+using opensu::library::roms::dumpTags;
 
 struct Row {
     const char* name;
@@ -59,6 +60,11 @@ int main() try {
                          row.title);
             ++failures;
         }
+    }
+    if (dumpTags("Harbour (USA) (Rev 1) [!]") != "USA, Rev 1, !" || !dumpTags("Harbour").empty() ||
+        dumpTags("Harbour (USA") != "USA") {
+        std::fprintf(stderr, "FAIL: the tags of a dump name\n");
+        ++failures;
     }
     if (failures != 0) {
         return EXIT_FAILURE;

@@ -30,7 +30,8 @@ a line with an `id`; stderr goes to its log, `plugins/<id>.log` in openSU's stat
 lines before its `result` or `error`, and `cancel` ends it. A plugin that writes nothing for 60 s, or does not end
 a cancelled request in 10 s, is ended; the time the player takes over a question does not count. `hello` comes first: openSU names the contract
 versions it speaks, the plugin answers with one. Unknown fields are ignored, unknown requests answered
-with an error. `sdk/plugin/contract.schema.json` states what is settled; the table is the whole aim.
+with an error. A `list` says with `again_after` when it is worth reading again, for updates and new games: openSU
+reads it again then, after six hours when it does not say, and after ten minutes when it failed. `sdk/plugin/contract.schema.json` states what is settled; the table is the whole aim.
 
 | Capability | Requests |
 | --- | --- |

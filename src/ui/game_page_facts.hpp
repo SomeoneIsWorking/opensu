@@ -34,7 +34,8 @@ struct PageVersion {
 
     bool operator==(const PageVersion&) const = default;
 };
-[[nodiscard]] PageVersion pageVersionOf(const library::Game& version, const library::Game& shown);
+[[nodiscard]] PageVersion pageVersionOf(const library::Game& version, const library::Game& shown,
+                                        const std::string& name);
 
 /// A game in the page's folder.
 struct PageCover {

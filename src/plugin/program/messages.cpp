@@ -126,18 +126,24 @@ Hello readHello(const json& result) {
     return hello;
 }
 
-std::vector<ListedGame> readList(const json& result) {
+Listing readList(const json& result) {
     const json* games = field(objectOf(&result, "a list"), "games");
     if (games == nullptr || !games->is_array()) {
         broken("a list without games");
     }
-    std::vector<ListedGame> list;
+    Listing list;
     std::set<std::string> ids;
     for (const json& game : *games) {
-        list.push_back(readGame(game));
-        if (!ids.insert(list.back().id).second) {
-            broken("two games with the id " + list.back().id);
+        list.games.push_back(readGame(game));
+        if (!ids.insert(list.games.back().id).second) {
+            broken("two games with the id " + list.games.back().id);
         }
+    }
+    if (const json* again = field(result, "again_after")) {
+        if (!again->is_number_unsigned() || *again == 0U) {
+            broken("an \"again_after\" that is no number of seconds");
+        }
+        list.againAfter = std::chrono::seconds{again->get<std::uint32_t>()};
     }
     return list;
 }

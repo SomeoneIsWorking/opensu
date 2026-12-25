@@ -40,7 +40,7 @@ opensu_shell_part()
 # The chrome's models: top bar sizing, clock text, battery icon choice, the chord list and the mapping editor. Pure, so tests link it alone.
 add_library(opensu_hud_model STATIC top_bar_metrics.cpp top_bar_layout.cpp corner_hints.cpp clock_text.cpp battery_icon.cpp
     section_view.cpp dock_metrics.cpp dock_motion.cpp
-    breadcrumbs.cpp game_details.cpp
+    breadcrumbs.cpp game_details.cpp version_names.cpp
     setting_row.cpp size_text.cpp moment_text.cpp message_text.cpp folder_chooser.cpp volume_osd.cpp unlock_notice.cpp chord_hint.cpp
     mapping_board_layout.cpp mapping_page.cpp icon_catalogue.cpp runner_mark.cpp)
 add_library(opensu::hud_model ALIAS opensu_hud_model)

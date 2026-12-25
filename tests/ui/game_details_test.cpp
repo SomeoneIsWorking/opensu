@@ -8,6 +8,7 @@
 #include "check.hpp"
 #include "library/store_builds.hpp"
 #include "support/test_main.hpp"
+#include "version_names.hpp"
 
 namespace {
 
@@ -513,10 +514,70 @@ void remoteBeside() {
     expect(valueOf(only, "Status") == "Installed on Desk", "and is installed there, not here");
 }
 
+Game disc(const char* file) {
+    Game rom;
+    rom.id = std::string{"rom:"} + file;
+    rom.source = Source::Rom;
+    rom.sourceId = "psx";
+    rom.title = "Harbour";
+    rom.installed = true;
+    rom.file = file;
+    return rom;
+}
+
+void versionsOfOneConsole() {
+    using opensu::ui::versionNames;
+    const Game usa = disc("/r/psx/Harbour (USA).cue");
+    const Game europe = disc("/r/psx/Harbour (Europe).cue");
+    Game steam = hades();
+    expect(versionNames({usa, steam, europe}) ==
+               std::vector<std::string>{"PlayStation \xC2\xB7 USA", "Steam",
+                                        "PlayStation \xC2\xB7 Europe"},
+           "two discs are told apart by their tags, and only they");
+    expect(versionNames({usa, steam}).front() == "PlayStation", "one alone needs none");
+    expect(versionNames({usa, disc("/r/psx/Harbour (USA).chd")}).back() ==
+               "PlayStation \xC2\xB7 Harbour (USA).chd",
+           "two of the same tags by their files");
+    expect(versionNames({usa, disc("/old/Harbour (USA).cue")}).back() == "PlayStation \xC2\xB7 old",
+           "two of the same file name by their folders");
+    const std::vector<CopyPart> copies{{usa, false, {}}, {europe, false, {}}};
+    const GameDetails details = detailsOf(usa, GameMarks{}, now, {}, false, {}, copies);
+    expect(details.more[1].label == "Play (PlayStation \xC2\xB7 Europe)" &&
+               valueOf(details, "Other versions") == "PlayStation \xC2\xB7 Europe",
+           "the page's rows say which");
+}
+
+void anotherVersionInstalls() {
+    const Game rom = disc("/r/psx/Harbour (USA).cue");
+    Game epic = hades();
+    epic.id = "epic:harbour";
+    epic.source = Source::Epic;
+    epic.installed = false;
+    GameSettingsView underWay;
+    underWay.installing = "40%";
+    std::vector<CopyPart> copies{{rom, false, {}}, {epic, false, underWay}};
+    const auto rowOf = [&copies, &rom] {
+        const GameDetails details = detailsOf(rom, GameMarks{}, now, {}, false, {}, copies);
+        return details.actions.front();
+    };
+    const SettingsRow row = rowOf();
+    expect(row.label == "Installing (Epic)" && row.value == "40%" &&
+               copyRowOf(row.id).gameId == epic.id && copyRowOf(row.id).id == detailsInstallId,
+           "the install of a version Play does not start is on the page");
+    copies[1].game.installed = true;
+    copies[1].game.updateAvailable = true;
+    copies[1].settings.installing.reset();
+    expect(rowOf().id == detailsHomeId, "its waiting update is More's");
+    copies[1].settings.updating = "7%";
+    expect(rowOf().label == "Updating \xC2\xB7 7% (Epic)", "one that runs is on the page");
+}
+
 } // namespace
 
 int main() try {
     versionLabels();
+    versionsOfOneConsole();
+    anotherVersionInstalls();
     ownGame();
     lastPlayed();
     storeGame();

@@ -92,6 +92,10 @@ void theExampleFromListToUninstall(const fs::path& root) {
            "they carry the plugin's source and what they are versions of");
     expect(!games[0].installed && games[0].launch.empty(), "neither is installed or starts");
 
+    const auto provider = std::move(programs.providers().front());
+    static_cast<void>(provider->list({}));
+    expect(provider->listAgainIn() == 1h, "it is listed again when the plugin says");
+
     const auto client = programs.clientOf(games[0].source);
     expect(client != nullptr, "the source leads to the plugin");
     int told = 0;
@@ -217,6 +221,7 @@ void faultsEndOnlyTheirCall(const fs::path& folder) {
                                                           {"silent", "stopped answering"},
                                                           {"ends", "ended in the middle"},
                                                           {"same-ids", "two games"},
+                                                          {"again-in-words", "again_after"},
                                                           {"no-title", "title"},
                                                           {"path-id", "game id"}}) {
         const std::string why = listFault(fault, folder);

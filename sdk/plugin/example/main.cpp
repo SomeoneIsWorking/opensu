@@ -26,7 +26,7 @@ class Games {
     }
 
     [[nodiscard]] json list() const {
-        return {{"games", json::array({game("lantern"), game("ferry")})}};
+        return {{"games", json::array({game("lantern"), game("ferry")})}, {"again_after", 3600}};
     }
 
     [[nodiscard]] json install(const Request& request) const {

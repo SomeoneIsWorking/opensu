@@ -200,11 +200,6 @@ struct CopyPart {
 /// The id of row `id` acting on copy `gameId`.
 [[nodiscard]] std::string copyRowId(std::string_view gameId, std::string_view id);
 
-/// Where a version comes from as its page names it: "PlayStation 2 · LRPS2", "Windows · Wine",
-/// "Linux · AppImage", "Linux", "Steam", "On Desk"; a Lutris game as what it is, as openSU
-/// runs it from Lutris's settings itself.
-[[nodiscard]] std::string versionLabel(const library::Game& game);
-
 /// A row's own id and the copy it acts on, empty for the page's game.
 struct CopyRow {
     std::string id;

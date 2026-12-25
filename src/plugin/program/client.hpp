@@ -53,7 +53,7 @@ class Client {
     }
 
     // Each throws `Refused`, `Cancelled` or `Broken`.
-    [[nodiscard]] std::vector<ListedGame> list(const Stopped& stopped) const;
+    [[nodiscard]] Listing list(const Stopped& stopped) const;
     [[nodiscard]] ListedGame install(const std::string& game, const Hooks& hooks,
                                      const Stopped& stopped) const;
     [[nodiscard]] ListedGame update(const std::string& game, const Hooks& hooks,

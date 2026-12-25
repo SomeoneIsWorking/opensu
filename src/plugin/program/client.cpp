@@ -171,11 +171,11 @@ bool Client::can(const std::string& capability) const {
     return says(setup_.capabilities, capability);
 }
 
-std::vector<ListedGame> Client::list(const Stopped& stopped) const {
+Listing Client::list(const Stopped& stopped) const {
     Session session{setup_, stopped};
-    std::vector<ListedGame> games = readList(session.ask("list", json::object(), {}));
+    Listing listing = readList(session.ask("list", json::object(), {}));
     session.leave();
-    return games;
+    return listing;
 }
 
 ListedGame Client::change(const char* request, const std::string& game, const Hooks& hooks,

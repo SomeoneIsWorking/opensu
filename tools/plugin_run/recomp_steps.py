@@ -29,9 +29,10 @@ def _install(player: Player) -> None:
 
 
 def _update(player: Player) -> None:
+    """The plugin's list stands for a minute, then openSU reads it again by itself."""
     player.do("/details/open", player.id(RECOMP))
-    player.picture("update-offered")
-    player.do("/details/row", f"{player.id(RECOMP)} > details.update")
+    row = f"details.of:{player.id(RECOMP)}#details.update"
+    player.do_once(row, "update-offered", within=90)
     player.wait_download(RECOMP, "downloading")
     player.wait_download(RECOMP, "finished")
     player.picture("updated")
@@ -58,10 +59,6 @@ def play(shell: HiddenShell, home: Path, out: Path, web: Path) -> None:
     _install(player)
     start_and_close(shell, player, RECOMP)
     shutil.copy(web / "next", web / "latest")
-    player.do("/tab", "library")
-    player.do("/menu/pick", "Recomps > Refresh library")
-    time.sleep(2)
-    shell.wait_until(lambda state: not state["libraryLoading"], "the library read again")
     _update(player)
     start_and_close(shell, player, RECOMP)
     _uninstall(player)

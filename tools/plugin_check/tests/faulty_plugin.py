@@ -91,7 +91,8 @@ while line := sys.stdin.readline():
     elif request == "list":
         if fault == "ends":
             sys.exit(0)
-        say(number, result={"games": [game()] * (2 if fault == "same-ids" else 1)})
+        again = {"again_after": "soon"} if fault == "again-in-words" else {}
+        say(number, result={"games": [game()] * (2 if fault == "same-ids" else 1), **again})
     elif request == "install":
         install(number)
         cancelled_once = True

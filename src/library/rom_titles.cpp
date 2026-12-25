@@ -84,6 +84,22 @@ std::string cleanTitle(std::string_view name) {
     return out;
 }
 
+std::string dumpTags(std::string_view name) {
+    std::string tags;
+    std::size_t open = name.find_first_of("([");
+    while (open != std::string_view::npos) {
+        const std::size_t close = name.find(name[open] == '(' ? ')' : ']', open);
+        const std::string_view tag = trimmed(
+            name.substr(open + 1, close == std::string_view::npos ? close : close - open - 1));
+        if (!tag.empty()) {
+            tags += tags.empty() ? "" : ", ";
+            tags += tag;
+        }
+        open = close == std::string_view::npos ? close : name.find_first_of("([", close);
+    }
+    return tags;
+}
+
 std::string withoutTrademarks(std::string title) {
     for (const std::string_view sign : trademarkSigns) {
         for (std::size_t at = title.find(sign); at != std::string::npos; at = title.find(sign)) {

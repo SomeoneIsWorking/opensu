@@ -39,11 +39,28 @@ class Player:
         except ValueError:
             return {}
 
+    def do_once(self, widget: str, name: str, within: float) -> None:
+        """Presses a widget of the screen once it is there; the picture is of just before."""
+        deadline = time.monotonic() + within
+        while True:
+            before = self._shell.frame()
+            try:
+                self.do("/screen/pick", widget)
+                self._keep(name, before)
+                return
+            except RuntimeError:
+                if time.monotonic() > deadline:
+                    raise
+            time.sleep(1)
+
     def picture(self, name: str, settle: float = 0.8) -> None:
         """The screen once its entrance is over."""
         time.sleep(settle)
+        self._keep(name, self._shell.frame())
+
+    def _keep(self, name: str, frame: bytes) -> None:
         self._pictures += 1
-        (self._out / f"{self._pictures:02}-{name}.png").write_bytes(self._shell.frame())
+        (self._out / f"{self._pictures:02}-{name}.png").write_bytes(frame)
         print(name, flush=True)
 
     def stage_picture(self, name: str) -> None:
