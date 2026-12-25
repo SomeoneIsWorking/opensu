@@ -62,6 +62,54 @@ A program that needs what a step left out still gets it, started when it asks.
 
 One Wine source holds the work for all systems, not a version of it per system.
 
+## Census
+
+Any Wine of the fork counts when `WINE_SERVER_CENSUS` names an existing folder: each process and the server keep a small
+file there. The fork's `tools/server_census.py` starts a program and names every process and request with its count and time
+(`run`), reads such a folder (`read`), or counts some seconds of play (`run --ready GAME --play`, `watch`). `prove` runs a
+program with known requests: every count came out exact, in 32 and 64 bit. Clients and server count apart and agree.
+
+A start of a program that ends at once, no server running before, prefix settled, 2026-12-25, both machines busy (load 13
+to 15), three runs each; the counts repeat to within 7 requests on Fedora and exactly on the Ally:
+
+| | Fedora | Ally |
+|---|---|---|
+| Processes started beside the program and the server | 7 | 7 |
+| Requests of all processes | 24,000 | 16,105 |
+| of which the program's own | 1,561 | 1,173 |
+| The program's own code runs after | 1.9 to 2.4 s | 1.6 to 1.9 s |
+| of which it waited for replies to its own requests | 24 to 34 ms | 42 to 63 ms |
+| The same start with a server and services already up | 0.13 to 0.15 s | 0.21 to 0.29 s |
+
+- The processes are `wineboot`, `services`, two `winedevice`, `plugplay`, `svchost` and `lsass`. `explorer` comes with the
+  first window.
+- By concept, Fedora and the Ally: registry 50 and 44 %, closing and copying handles 20 and 17 %, files and pipes 12 and
+  15 %, memory 7 and 10 %, waits and signals 9 and 10 %, windows under 1 %.
+- The longest single wait is not a request. The program waits for `wineboot`, that for `services`, that for the controller
+  driver, and `dlls/winebus.sys/bus_sdl.c:sdl_bus_init` waits 1.1 s in `SDL_Init` on Fedora: SDL opens and closes every
+  input device several times, and the kernel takes up to 26 ms to close one (22 of them: 0.35 s a round). SDL alone takes 1.0 to 1.1 s
+  there and 0.3 s on the Ally.
+- The Ally's kernel has ntsync as a module that nothing loads, so Wine there falls back to fsync.
+
+Twenty seconds of I Am Fish's third level on Fedora (ntsync in use, one run, load 33): 3,372 requests a second, 121 ms of
+waiting in each second over all its threads, and 11 ms of work in the server.
+
+| Concept | Share of requests | Waited in a second |
+|---|---|---|
+| waits and signals | 75 % | 103 ms |
+| files and pipes | 9 % | 8 ms |
+| registry | 10 % | 5 ms |
+| handles and names | 3 % | 1 ms |
+| windows and messages | 2 % | 1 ms |
+
+Nearly all of the first row is one request, `select`, 2,519 times a second, although ntsync is there. Which wait still goes
+that way is not known. The registry is read about 160 times a second during play.
+
+The start before it took a copy of the player's prefix over from GE-Proton: 37 processes and 214,676 requests until the game's own
+code ran, 36 s. A settled start of a game was not counted.
+
+Not measured yet: Android and the Mac.
+
 ## Held to
 
 - Saves and prefixes stay readable by an ordinary Wine, so a player can always go back.
