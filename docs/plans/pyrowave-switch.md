@@ -1,7 +1,7 @@
 ---
 id: 243
 title: PyroWave can be turned off
-status: in-progress
+status: done
 created: 2026-12-07
 ---
 
@@ -30,3 +30,5 @@ The player, 2026-12-07 (Fedora desktop):
   `--pyrowave off` (the binary links no `libpyrowave-shared`; the stale library and the Linux
   PyroWave prefixes are removed); the stream tests pass there, the PyroWave-only checks skipped.
   Not yet shown in a remote play session from this machine.
+- Shown 2026-12-25 between two hidden openSUs: the desktop's installed build (PyroWave off) hosted a guest built with
+  PyroWave, and the stream was coded in HEVC on the graphics card, 60 pictures a second with none dropped. Done.
