@@ -65,16 +65,17 @@ treated as RecompLauncher's is: only with its author's agreement.
 
 ## A port with a name of its own
 
-Raised 2026-12-26, left open: recomps and fan ports could show as versions of the game they come from, yet some, such
-as Dusklight, are known by a name of their own and have their own SteamGridDB entry.
+Raised and decided 2026-12-26: some ports, such as Dusklight, have a name and a SteamGridDB entry of their own, but
+Dusklight is the same game as Twilight Princess, so the two share one tile.
 
-Proposed, waiting for the player's word:
+- A recomp or port is a version of its game, whatever it is called, with its own name on the game's page
+  ("Play (Dusklight)"). There is no separate tile for it and no switch for one.
+- Its art is looked up under its own name first, then under the game's. The tile follows the default version
+  (`game-versions.md`), so it shows the port's name and cover only when the player makes the port the default.
+- Titles alone cannot match the two. A plugin's recomp names its game; for a port the player added by hand, the recomp
+  list says which game a known port is, and the player can say so for any other.
 
-- A recomp or port stays a version of its game, so there is one tile. It keeps its own name on the game's page
-  ("Play (Dusklight)").
-- Its art is looked up under its own name first, then under the game's. The tile already follows the default version
-  (`game-versions.md`), so making the port the default gives the tile the port's name and cover.
-- "Show as its own game" in More takes any version out of the group to a tile of its own, and puts it back.
+Not built yet: the port's name on its version, art by its own name, and joining a port added by hand.
 
 ## To build
 
