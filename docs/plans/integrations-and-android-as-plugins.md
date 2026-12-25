@@ -44,7 +44,7 @@ browser's cookies and keep an existing login. Asked for an opinion on it.
 
 - Which Android runtime the plugin drives on Linux (Waydroid, an emulator image) and on the
   Ally, and that no runtime ships inside openSU (downloads only).
-- Whether C++ plugins are built into openSU (one binary, each plugin a module it can turn
+- Decided 2026-12-25 (see Status); the earlier question was whether C++ plugins are built into openSU (one binary, each plugin a module it can turn
   off) or loaded as shared libraries at run time; the second needs a stable C ABI, one build per
   platform, and on iOS only what ships inside the signed app loads: a plugin there is a framework
   bundled at build time, as RetroArch bundles its cores, never one downloaded later. The player
@@ -58,7 +58,9 @@ Lua can stay for the work it suits. Lua stays: the bundled
 
 ## Status
 
-On hold until the user decides on plugins.
+Taken up again 2026-12-25. Neither built-in modules nor shared libraries: a plugin is a separate program
+speaking JSON, as the player suggested for recomps with legendary and fumarole as the examples. The design
+and the order of work are in `docs/design/plugin-programs.md`. Nothing is built.
 
 Priority, 2026-12-25: the plugin SDK comes before the recomp plugin (`recomplauncher-plugin.md`, 550),
 which is built on it.

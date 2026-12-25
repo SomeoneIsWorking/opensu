@@ -693,7 +693,7 @@ Design: `docs/design/libretro.md`. `opensu_retro` and the `opensu-retro` executa
 
 ## Plugins
 
-Design and API: `docs/design/lua-plugins.md`.
+Design and API: `docs/design/lua-plugins.md`; plugins that are programs of their own (design only): `docs/design/plugin-programs.md`.
 
 | Path | Owns |
 | --- | --- |
