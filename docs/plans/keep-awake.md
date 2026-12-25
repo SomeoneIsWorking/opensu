@@ -3,7 +3,7 @@ id: 404
 title: Keep awake: a switch that stops the machine sleeping by itself
 status: in-progress
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Keep awake: a switch that stops the machine sleeping by itself
@@ -35,4 +35,7 @@ sleeps.
 A row's description takes a second line where one does not hold it (gpu2d's `Item`), and Keep
 awake's is shorter.
 
-Left: the Ally's check.
+Seen 2026-12-25 on the Ally (0.7.2-880), with the switch the player had left on: `systemd-inhibit --list` names openSU's own
+sleep block, "Keep awake is on in Settings", with nothing hosted there.
+
+Left, by hand on the Ally: Sleep in the Guide's Power menu while the switch is on puts it to sleep.

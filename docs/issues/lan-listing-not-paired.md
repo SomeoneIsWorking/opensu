@@ -1,14 +1,14 @@
 ---
 id: 133
 title: A paired openSU's library is refused as not paired
-status: open
+status: resolved
 created: 2026-12-01
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # A paired openSU's library is refused as not paired
 
-Status: open (the pairing works; hidden runs still join the LAN as the player's machine).
+Status: fixed.
 
 Found 2026-12-01 on the Mac by mac-rc: since the Mac's build 0.6.0-688-g2a13c77f, every listing of
 fedora's library answers "it is not paired with this openSU". The Mac's `lan.json` is unchanged
@@ -44,4 +44,6 @@ itself under the player's name and refused them. `LanService::start` now keeps s
 LAN (`PeerBook::provesItself`); one that has the secrets, as the two-machine tests do, joins as
 before.
 
-Left: the log line of a hidden run on a home with pairings while the player's openSU is closed.
+Seen 2026-12-25 on Fedora (0.7.2-856): a hidden run on a home of its own with LAN on and a made-up pairing, so no other
+openSU held its profile, logs "this hidden run stays off the LAN: it has the player's paired openSUs but not their
+secrets" and never starts the LAN node.
