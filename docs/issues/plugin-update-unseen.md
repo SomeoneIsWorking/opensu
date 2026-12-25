@@ -1,7 +1,7 @@
 ---
 id: 571
 title: A plugin's update shows only after the library is read again
-status: fixed
+status: resolved
 symptom: a program plugin's game has a newer version, and openSU offers no Update until it restarts, comes back to the front or the player picks Refresh library
 state_items: [S028]
 tags: [plugins, updates]

@@ -1,7 +1,7 @@
 ---
 id: 572
 title: Two discs of one game give rows that read the same
-status: fixed
+status: resolved
 symptom: with a game's European and American disc in the library, More has two "Play (PlayStation)" and two "Make default (PlayStation)" rows, and Other versions says "PlayStation, PlayStation"
 state_items: []
 tags: [ui, details, versions]

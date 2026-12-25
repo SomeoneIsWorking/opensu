@@ -1,7 +1,7 @@
 ---
 id: 573
 title: A game's page does not show the install of a version that is not its default
-status: fixed
+status: resolved
 symptom: while a recomp installs, the page of its game, whose default is the disc, shows nothing of it; only the corner's download mark does
 state_items: [S028]
 tags: [ui, details, installs]
