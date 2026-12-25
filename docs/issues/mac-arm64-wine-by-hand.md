@@ -1,6 +1,6 @@
 ---
 id: 553
-title: The Mac is offered the Rosetta Wine, and its arm64 one has to be put in place by hand
+title: The Mac's arm64 Wine has to be put in place by hand
 status: open
 symptom: openSU on Apple silicon downloads only the Rosetta GE-Proton build; the arm64 Wine releases are neither offered nor updated
 state_items: []
@@ -9,7 +9,7 @@ created: 2026-12-25
 updated: 2026-12-25
 ---
 
-# The Mac is offered the Rosetta Wine, and its arm64 one has to be put in place by hand
+# The Mac's arm64 Wine has to be put in place by hand
 
 Reported 2026-12-25 by the Mac's Wine session, after moving the player's M2 Mac to release
 `wine-arm64-1a76d2f-fex-abc1333`: LIMBO ran from openSU there. The runner was unpacked by hand,
@@ -29,12 +29,11 @@ Cause: `src/library/ge_proton.cpp` knows one kind of macOS release, `GE-Proton<n
    - a prefix GE-Proton made breaks LIMBO on the arm64 Wine, and .NET Framework 4 does not install, so
      .NET and XNA games do not start: geproton-mac issue 12.
 
-## No Rosetta runner any more
+## The Rosetta runner stays
 
-Decided 2026-12-25, as told by the Mac's Wine session: no Rosetta runners. geproton-mac dropped that build
-(e108e39), so no `GE-Proton…-macos-…` release follows `-14`; those published stay up. openSU on a Mac offers,
-downloads and updates the arm64 releases alone, and a Mac with a Rosetta runner from before is moved to
-them. A Mac older than macOS 26.4 is told what it needs instead of being given a runner that will not start.
+2026-12-25, as told by the Mac's Wine session: the user wants no Rosetta runner on their own Mac. openSU
+keeps offering it to others beside the arm64 ones. A Mac whose chosen runner is an arm64 one is updated
+along the arm64 releases and never given a Rosetta runner instead.
 
 Release `wine-arm64-df571d4-fex-829c048` runs .NET and XNA games (Dust's Windows build to its title) and
 LIMBO, also through openSU on the player's own prefix, the saves unchanged; it is the one in use on the
