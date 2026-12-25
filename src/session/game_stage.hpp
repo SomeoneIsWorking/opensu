@@ -74,7 +74,8 @@ class GameStage {
     /// `display()` for whoever connects to the stage or starts a program on it. Outlived by this.
     [[nodiscard]] display::GameDisplaySource source() const;
 
-    /// The stage's display once its keeper has reported it, waiting at most `wait`.
+    /// The stage's display once its keeper has reported it, waiting at most `wait`; nothing at once
+    /// when the stage kept ending and is not started again.
     [[nodiscard]] std::optional<GameDisplay> waitForDisplay(std::chrono::milliseconds wait);
 
   private:
@@ -92,6 +93,8 @@ class GameStage {
     std::optional<GameDisplay> display_;
     /// A connection to the stage that is only watched for its end; set with `display_`.
     std::unique_ptr<WaylandLink> watched_;
+    /// The keeper starts it no more.
+    bool gaveUp_{false};
     /// How often a stage came up; the keeper's thread only.
     unsigned runs_{0};
     /// Last, so it stops the stage and everything in it before the rest goes.

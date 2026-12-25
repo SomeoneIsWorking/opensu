@@ -24,7 +24,9 @@
 namespace opensu::app {
 namespace {
 
-constexpr auto stageWait = std::chrono::seconds{10};
+/// A machine busy with something else takes this long to start it; one that keeps ending is told at
+/// once.
+constexpr auto stageWait = std::chrono::seconds{60};
 
 /// The stage games run on, up and reporting its display. Throws std::runtime_error when it cannot
 /// be started.

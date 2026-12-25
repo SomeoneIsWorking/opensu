@@ -169,7 +169,7 @@ display::GameDisplaySource GameStage::source() const {
 std::optional<GameDisplay> GameStage::waitForDisplay(std::chrono::milliseconds wait) {
     std::unique_lock lock{mutex_};
     reported_.wait_for(lock, wait, [this] {
-        return display_.has_value();
+        return display_.has_value() || gaveUp_;
     });
     return display_;
 }
@@ -183,10 +183,13 @@ void GameStage::keep(const std::stop_token& stop) {
         if (!budget.spend(RestartBudget::Clock::now())) {
             lucent::error("stage", "the stage ended {} times within {} s; giving up",
                           options_.restarts.restarts + 1, options_.restarts.window.count());
-            return;
+            break;
         }
         lucent::warn("stage", "the stage ended; starting it again");
     }
+    const std::scoped_lock lock{mutex_};
+    gaveUp_ = true;
+    reported_.notify_all();
 }
 
 bool GameStage::takeReport() {

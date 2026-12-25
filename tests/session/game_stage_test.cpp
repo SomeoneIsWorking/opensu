@@ -3,6 +3,7 @@
 #include "session/game_stage.hpp"
 #include "support/test_main.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -56,6 +57,21 @@ int main() try {
     for (const fs::path& file : {left, own, other}) {
         std::ofstream{file} << "DISPLAY=:3\n";
     }
+    {
+        // A Gamescope that cannot run is given up long before the wait is over.
+        const auto start = std::chrono::steady_clock::now();
+        opensu::session::GameStage broken{{.session = "opensu-" + std::to_string(::getpid()),
+                                           .gamescope = "/bin/false",
+                                           .logDir = dir,
+                                           .runtimeDir = dir / "none",
+                                           .containment = opensu::launch::Containment::keeper,
+                                           .output = {.width = 640, .height = 480},
+                                           .restarts = {}}};
+        expect(!broken.waitForDisplay(std::chrono::seconds{60}) &&
+                   std::chrono::steady_clock::now() - start < std::chrono::seconds{20},
+               "a stage that keeps ending is not waited for");
+    }
+
     expect(opensu::session::removeLeftReports(dir) == 1, "one report was left by a dead openSU");
     expect(!fs::exists(left), "a dead openSU's report goes");
     expect(fs::exists(own) && fs::exists(other), "a live openSU's report and others stay");
