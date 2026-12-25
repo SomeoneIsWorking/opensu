@@ -3,6 +3,7 @@
 #include <variant>
 
 #include "runner_mark.hpp"
+#include "tile_content.hpp"
 
 namespace opensu::ui {
 
@@ -34,11 +35,8 @@ const library::AddTile* HomeStyle::focusedAdd() const {
 }
 
 std::string HomeStyle::focusedTitle() const {
-    if (const library::Game* game = focusedGame()) {
-        return game->title;
-    }
     const Tile* tile = focusedTile();
-    return tile == nullptr ? std::string{} : tile->title;
+    return tile == nullptr ? std::string{} : nameOf(*tile);
 }
 
 std::string HomeStyle::focusedHeading() const {

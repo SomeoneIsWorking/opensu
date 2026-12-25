@@ -24,11 +24,17 @@ constexpr float wholeRise = 16.0f;
 // A cover at the default icon size, focused line and rest.
 constexpr float drawnCover = 132.0f;
 constexpr float drawnRest = 112.0f;
+constexpr float drawnSquare = 150.0f;
+constexpr float drawnBare = 240.0f;
+constexpr float artGrow = 1.12f;
+constexpr float bareGrow = 1.04f;
+constexpr float nameRoom = 34.0f;
 constexpr float leastAcross = 2.0f;
 
 // A line of covers at the focused size, and what parts it from the next one's covers: room for the
 // next row's title, or less where a row wraps.
-constexpr float coverAspect = 1.5f;
+constexpr float uprightAspect = 1.5f;
+constexpr float drawnHeight = drawnCover * uprightAspect;
 constexpr float toTitledLine = 94.0f;
 constexpr float toWrappedLine = 34.0f;
 
@@ -38,6 +44,8 @@ constexpr float rowsFromBottom = 408.0f;
 constexpr float oneLineFromBottom = 254.0f;
 constexpr float roomyRowsTop = 275.0f;
 constexpr float portraitShare = 0.42f;
+/// Without art the rows start under the sections.
+constexpr float bareRowsTop = 78.0f;
 /// How far a line rises, in lines, before it is gone.
 constexpr float fadeLines = 0.6f;
 
@@ -46,14 +54,14 @@ float leastRowsTop(float width, float height) noexcept {
     return height > width ? std::max(roomyRowsTop, height * portraitShare) : roomyRowsTop;
 }
 
-/// The width of a cover `scale` times the drawn one, kept to where a whole line of them and
-/// `leastAcross` side by side fit.
-float coverFitting(float scale, float width, float height, float across) noexcept {
-    constexpr float aroundLine = oneLineFromBottom - drawnCover * coverAspect;
-    const float tallest = (height - leastRowsTop(width, height) - aroundLine) / coverAspect;
+/// The width of a cover `drawn` wide, kept to where a whole line of them, `height` over its width
+/// and `extra`, fits in `tall` and `leastAcross` side by side in `across`.
+float coverFitting(float drawn, float tall, float aspect, float extra, float across) noexcept {
+    constexpr float aroundLine = oneLineFromBottom - drawnHeight;
+    const float tallest = (tall - aroundLine - extra) / aspect;
     const float widest =
         (across + ShowcaseLayout::coverGap) / leastAcross - ShowcaseLayout::coverGap;
-    return std::min(drawnCover * scale, std::max(std::min(tallest, widest), drawnCover));
+    return std::min(drawn, std::max(std::min(tallest, widest), drawnCover));
 }
 
 /// Where the rows start with covers `taller` than the drawn ones.
@@ -76,11 +84,16 @@ ShowcaseLayout::ShowcaseLayout(const Input& input)
     left_ = input.left + edge;
     right_ = input.right + edge;
     const float width = input.width / unit_;
-    cover_ = coverFitting(relativeIconScale(input.iconLevel), width, tall / unit_,
-                          (input.width - left_ - right_) / unit_);
+    const float height = tall / unit_;
+    art_ = input.art;
+    aspect_ = input.square ? 1.0f : uprightAspect;
+    name_ = input.names ? nameRoom : 0.0f;
+    const float drawn = !input.art ? drawnBare : (input.square ? drawnSquare : drawnCover);
+    cover_ = coverFitting(drawn * relativeIconScale(input.iconLevel),
+                          height - (art_ ? leastRowsTop(width, height) : bareRowsTop), aspect_,
+                          name_, (input.width - left_ - right_) / unit_);
     rest_ = cover_ * drawnRest / drawnCover;
-    rowsTop_ =
-        input.top + rowsTopOf(width, tall / unit_, (cover_ - drawnCover) * coverAspect) * unit_;
+    rowsTop_ = input.top + (art_ ? rowsTopOf(width, height, taller()) : bareRowsTop) * unit_;
 
     const auto across = static_cast<std::size_t>(std::max(std::floor(coversAcross()), 1.0f));
     std::size_t first = 0;
@@ -99,7 +112,8 @@ ShowcaseLayout::ShowcaseLayout(const Input& input)
     float top = 0.0f;
     for (const ShowcaseLine& line : lines_) {
         if (!tops_.empty()) {
-            top += (cover_ * coverAspect + (line.titled ? toTitledLine : toWrappedLine)) * unit_;
+            top +=
+                (cover_ * aspect_ + name_ + (line.titled ? toTitledLine : toWrappedLine)) * unit_;
         }
         tops_.push_back(top);
     }
@@ -110,13 +124,20 @@ float ShowcaseLayout::navY() const noexcept {
 }
 
 Rect ShowcaseLayout::art() const noexcept {
-    return Rect{
-        0.0f, 0.0f, width_,
-        std::min(rowsTop_ + (artBelowRows + (cover_ - drawnCover) * coverAspect) * unit_, height_)};
+    return Rect{0.0f, 0.0f, width_,
+                std::min(rowsTop_ + (artBelowRows + taller()) * unit_, height_)};
+}
+
+float ShowcaseLayout::taller() const noexcept {
+    return cover_ * aspect_ + name_ - drawnHeight;
+}
+
+float ShowcaseLayout::focusGrow() const noexcept {
+    return art_ ? artGrow : bareGrow;
 }
 
 Rect ShowcaseLayout::logo() const noexcept {
-    return Rect{left_, rowsTop_ - logoRise * unit_,
+    return Rect{left_, art_ ? rowsTop_ - logoRise * unit_ : rowsTop_,
                 std::min(logoWidth * unit_, width_ - left_ - right_), logoHeight * unit_};
 }
 
@@ -167,18 +188,18 @@ ShowcaseLayout::Place ShowcaseLayout::place(std::size_t line, float at) const no
     const auto topOf = [&](std::size_t each) {
         const float passed = (each > below ? 1.0f - part : 0.0f) + (each > above ? part : 0.0f);
         return tops_[each] -
-               (static_cast<float>(each) - passed) * (cover_ - rest_) * coverAspect * unit_;
+               (static_cast<float>(each) - passed) * (cover_ - rest_) * aspect_ * unit_;
     };
     const float scrolled = std::lerp(topOf(below), topOf(above), part);
     const float away = static_cast<float>(line) - clamped;
     out.near = std::max(1.0f - std::abs(away), 0.0f);
     out.coverWidth = std::lerp(rest_, cover_, out.near) * unit_;
-    out.coverHeight = out.coverWidth * coverAspect;
+    out.coverHeight = out.coverWidth * aspect_;
     out.pitch = out.coverWidth + coverGap * unit_;
     out.top = rowsTop_ + titleRise * unit_ + topOf(line) - scrolled;
     out.titleY = out.top - titleRise * unit_;
     // The focused cover grows about the line's middle, so the others stand a little lower.
-    out.top += out.near * cover_ * coverAspect * (focusGrow - 1.0f) * 0.5f * unit_;
+    out.top += out.near * cover_ * aspect_ * (focusGrow() - 1.0f) * 0.5f * unit_;
     out.alpha = std::clamp(1.0f + away / fadeLines, 0.0f, 1.0f);
     return out;
 }

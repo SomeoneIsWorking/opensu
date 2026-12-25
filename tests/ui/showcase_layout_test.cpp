@@ -30,7 +30,7 @@ void theDrawingsPlaces() {
     const ShowcaseLayout::Place first = layout.place(0, 0.0f);
     near(first.titleY, 392.0, "the first row's title");
     near(first.coverWidth, 132.0, "its covers are the larger ones");
-    near(first.top - first.coverHeight * (ShowcaseLayout::focusGrow - 1.0f) * 0.5f, 422.0,
+    near(first.top - first.coverHeight * (layout.focusGrow() - 1.0f) * 0.5f, 422.0,
          "the focused cover's top");
     const ShowcaseLayout::Place next = layout.place(1, 0.0f);
     near(next.titleY, 684.0, "the next row's title shows");
@@ -41,6 +41,31 @@ void theDrawingsPlaces() {
     near(moved.coverWidth, 132.0, "at its size");
     expect(layout.place(0, 1.0f).alpha == 0.0f && layout.linesInView(1.0f).first == 1,
            "the one passed is gone");
+}
+
+void withoutArtTheCoversAreLarge() {
+    for (const float height : {800.0f, 632.0f}) {
+        ShowcaseLayout::Input input{.width = 1280.0f, .height = height, .dp = 1.5f, .rows = {}};
+        input.art = false;
+        input.names = true;
+        input.rows = {{.count = 12}, {.count = 3}};
+        const ShowcaseLayout layout{input};
+        near(layout.rowsTop(), 78.0, "the rows start under the sections");
+        const ShowcaseLayout::Place first = layout.place(0, 0.0f);
+        near(first.coverWidth, 240.0, "large");
+        near(first.coverHeight, 360.0, "and upright");
+        expect(first.top + first.coverHeight + 34.0f < height, "the names are in view");
+    }
+}
+
+void squareCoversLeaveTheArtMoreRoom() {
+    ShowcaseLayout::Input input{.width = 1280.0f, .height = 800.0f, .dp = 1.5f, .rows = {}};
+    input.square = true;
+    input.rows = {{.count = 12}, {.count = 3}};
+    const ShowcaseLayout layout{input};
+    const ShowcaseLayout::Place first = layout.place(0, 0.0f);
+    near(first.coverHeight, first.coverWidth, "as tall as wide");
+    near(layout.rowsTop(), 440.0, "the rows stand lower");
 }
 
 void rowsAtRestStandAsCloseAsTheFirst() {
@@ -147,6 +172,8 @@ void aCutoutIsKeptClearOf() {
 
 int main() try {
     theDrawingsPlaces();
+    withoutArtTheCoversAreLarge();
+    squareCoversLeaveTheArtMoreRoom();
     rowsAtRestStandAsCloseAsTheFirst();
     aRowScrollsNoFurtherThanItTakes();
     aPageOfOneKindWraps();

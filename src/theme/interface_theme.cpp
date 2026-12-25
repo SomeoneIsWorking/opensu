@@ -151,7 +151,7 @@ class Reader {
             return true;
         }
         const std::optional<Colour> read =
-            value->is_string() ? parsedColour(value->get_ref<const std::string&>()) : std::nullopt;
+            value->is_string() ? colourFrom(value->get_ref<const std::string&>()) : std::nullopt;
         if (!read) {
             return fail(name(key) + " is not a colour, #RRGGBB or #RRGGBBAA");
         }
@@ -229,21 +229,6 @@ class Reader {
     }
 
   private:
-    static std::optional<Colour> parsedColour(std::string_view text) {
-        if ((text.size() != 7 && text.size() != 9) || text.front() != '#') {
-            return std::nullopt;
-        }
-        std::array<std::uint8_t, 4> parts{0, 0, 0, 255};
-        for (std::size_t i = 0; i * 2 + 1 < text.size(); ++i) {
-            const char* begin = text.data() + 1 + i * 2;
-            const auto [end, ec] = std::from_chars(begin, begin + 2, parts.at(i), 16);
-            if (ec != std::errc{} || end != begin + 2) {
-                return std::nullopt;
-            }
-        }
-        return Colour{parts[0], parts[1], parts[2], parts[3]};
-    }
-
     template <std::size_t N> static std::string joined(const std::array<const char*, N>& list) {
         std::string out;
         for (const char* item : list) {
@@ -381,14 +366,34 @@ bool readTiles(Reader& reader, Tiles& tiles) {
             tiles.style = TileStyle::Glass;
         } else if (style == "channel") {
             tiles.style = TileStyle::Channel;
+        } else if (style == "label") {
+            tiles.style = TileStyle::Label;
         } else {
-            return reader.fail(reader.name("style") + " is not glass or channel");
+            return reader.fail(reader.name("style") + " is not glass, channel or label");
         }
     }
     return reader.number("grow", tiles.grow, 1.0f, growMost) && reader.colour("body", tiles.body) &&
            reader.colour("edge", tiles.edge) && reader.colour("well", tiles.well) &&
            reader.colour("focus", tiles.focus) &&
            reader.number("aspect", tiles.aspect, 1.0f, aspectMost);
+}
+
+/// Whether `key` names `on` rather than `off`; left as it is when unset.
+bool readEither(Reader& reader, std::string_view key, std::string_view on, std::string_view off,
+                bool& value) {
+    std::string named;
+    if (!reader.text(key, named, nameLimit)) {
+        return false;
+    }
+    if (reader.find(key) == nullptr) {
+        return true;
+    }
+    if (named != on && named != off) {
+        return reader.fail(reader.name(key) + " is not " + std::string{on} + " or " +
+                           std::string{off});
+    }
+    value = named == on;
+    return true;
 }
 
 bool readHome(Reader& reader, Home& home) {
@@ -407,30 +412,19 @@ bool readHome(Reader& reader, Home& home) {
         }
         home.style = *named;
     }
-    std::string scroll;
-    if (!reader.text("scroll", scroll, nameLimit)) {
-        return false;
-    }
-    if (reader.find("scroll") != nullptr) {
-        if (scroll != "pages" && scroll != "scrolling") {
-            return reader.fail(reader.name("scroll") + " is not pages or scrolling");
-        }
-        home.pages = scroll == "pages";
-    }
-    std::string fill;
-    if (!reader.text("fill", fill, nameLimit)) {
-        return false;
-    }
-    if (reader.find("fill") != nullptr) {
-        if (fill != "rows" && fill != "columns") {
-            return reader.fail(reader.name("fill") + " is not rows or columns");
-        }
-        home.fillRows = fill == "rows";
-    }
-    return reader.flag("lightArt", home.lightArt) && reader.flag("clockBar", home.clockBar) &&
+    return readEither(reader, "scroll", "pages", "scrolling", home.pages) &&
+           readEither(reader, "fill", "rows", "columns", home.fillRows) &&
+           reader.flag("lightArt", home.lightArt) && reader.flag("clockBar", home.clockBar) &&
            reader.flag("pillClock", home.pillClock) &&
            reader.whole("columns", home.columns, 1, pageColumnsMost) &&
            reader.whole("rows", home.rows, 1, pageRowsMost);
+}
+
+bool readShowcase(Reader& reader, Showcase& showcase) {
+    return reader.only({"art", "covers", "names", "ring"}) && reader.flag("art", showcase.art) &&
+           readEither(reader, "covers", "square", "upright", showcase.square) &&
+           reader.flag("names", showcase.names) &&
+           readEither(reader, "ring", "accent", "ink", showcase.accentRing);
 }
 
 /// `true`, `false` or `"full"`; unset, a theme that names its accent keeps its colours.
@@ -488,6 +482,21 @@ bool nested(Reader& top, std::string_view key, const std::filesystem::path& fold
 
 } // namespace
 
+std::optional<Colour> colourFrom(std::string_view text) noexcept {
+    if ((text.size() != 7 && text.size() != 9) || text.front() != '#') {
+        return std::nullopt;
+    }
+    std::array<std::uint8_t, 4> parts{0, 0, 0, 255};
+    for (std::size_t i = 0; i * 2 + 1 < text.size(); ++i) {
+        const char* begin = text.data() + 1 + i * 2;
+        const auto [end, ec] = std::from_chars(begin, begin + 2, parts.at(i), 16);
+        if (ec != std::errc{} || end != begin + 2) {
+            return std::nullopt;
+        }
+    }
+    return Colour{parts[0], parts[1], parts[2], parts[3]};
+}
+
 std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
                                          const std::filesystem::path& folder, std::string id,
                                          std::string& error) {
@@ -506,7 +515,7 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
     theme.folder = folder;
     Reader top{document, {}, folder, error};
     if (!top.only({"format", "name", "author", "note", "palette", "type", "shape", "spacing",
-                   "tiles", "home", "sounds", "music", "gameColours"})) {
+                   "tiles", "home", "showcase", "sounds", "music", "gameColours"})) {
         return std::nullopt;
     }
     const Json* format = top.find("format");
@@ -528,6 +537,7 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
                       nested(top, "spacing", folder, error, theme.spacing, readSpacing) &&
                       nested(top, "tiles", folder, error, theme.tiles, readTiles) &&
                       nested(top, "home", folder, error, theme.home, readHome) &&
+                      nested(top, "showcase", folder, error, theme.showcase, readShowcase) &&
                       nested(top, "sounds", folder, error, theme.sounds, readSounds) &&
                       top.file("music", theme.music, soundExtensions, musicLimit);
     if (!read) {
@@ -554,6 +564,16 @@ std::optional<InterfaceTheme> readTheme(const std::filesystem::path& folder, std
     std::optional<InterfaceTheme> theme = parseTheme(manifest, folder, std::move(id), error);
     if (!theme) {
         error = file.string() + ": " + error;
+        return std::nullopt;
+    }
+    std::error_code ec;
+    if (std::filesystem::exists(std::filesystem::symlink_status(folder / scriptFile, ec))) {
+        const std::optional<std::filesystem::path> script = within(folder, scriptFile);
+        if (!script || !std::filesystem::is_regular_file(*script, ec)) {
+            error = (folder / scriptFile).string() + " is not a file of the folder";
+            return std::nullopt;
+        }
+        theme->script = *script;
     }
     return theme;
 }

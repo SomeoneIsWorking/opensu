@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "name": "Marquee",
+  "author": "openSU",
+  "note": "Cream and red; the chosen game's art over square covers",
+  "palette": {
+    "ground": "#FFF3E2",
+    "surface": "#FFE3C2",
+    "control": "#FFFFFF",
+    "controlFocused": "#FFFFFF",
+    "selected": "#FFC98C",
+    "ink": "#241539",
+    "inkMuted": "#54445F",
+    "inkFaint": "#54445F",
+    "accent": "#E8412A",
+    "accentEnd": "#E8412A",
+    "onAccent": "#FFFFFF",
+    "track": "#E9C79D",
+    "focusRing": "#E8412A",
+    "focusFill": "#241539",
+    "focusFillEnd": "#241539",
+    "onFocus": "#FFF3E2",
+    "accentInk": "#B52A16",
+    "divider": "#24153918",
+    "cardShadow": "#00000030",
+    "scrim": "#24153999",
+    "toast": "#241539F0",
+    "onToast": "#FFF3E2",
+    "groundTop": "#FFF3E2",
+    "groundBottom": "#FFF3E2",
+    "chromeInk": "#241539",
+    "groundDots": false
+  },
+  "type": {
+    "face": "Nunito-Bold.ttf"
+  },
+  "shape": {
+    "radius": 22,
+    "smallRadius": 16
+  },
+  "home": {
+    "style": "showcase",
+    "lightArt": true
+  },
+  "showcase": {
+    "covers": "square",
+    "ring": "accent"
+  },
+  "sounds": {
+    "set": "pluck"
+  }
+}

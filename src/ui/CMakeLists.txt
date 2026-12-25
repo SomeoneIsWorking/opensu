@@ -51,7 +51,7 @@ target_compile_features(opensu_hud_model PUBLIC cxx_std_20)
 opensu_warnings(opensu_hud_model)
 
 add_library(opensu_ui STATIC
-    shell.cpp home_style.cpp home_grid.cpp showcase.cpp showcase_words.cpp split.cpp split_words.cpp game_page_facts.cpp empty_shelf.cpp wall.cpp wall_rail.cpp home_places.cpp scene_art.cpp logo_light.cpp cover_painter.cpp night_colours.cpp status_line.cpp control_mark.cpp place_mark.cpp shelf_tiles.cpp tile_content.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp edge_guide_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp panel_inks.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp status_pill.cpp battery_painter.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
+    shell.cpp home_style.cpp home_grid.cpp showcase.cpp showcase_words.cpp split.cpp split_words.cpp game_page_facts.cpp empty_shelf.cpp wall.cpp wall_rail.cpp home_places.cpp scene_art.cpp logo_light.cpp cover_painter.cpp night_colours.cpp script_art.cpp status_line.cpp control_mark.cpp place_mark.cpp shelf_tiles.cpp tile_content.cpp home_dock.cpp chrome_panel.cpp top_bar_chrome.cpp corner_hints_chrome.cpp edge_guide_chrome.cpp touch_button.cpp keyboard_chrome.cpp mapping_chrome.cpp panel_inks.cpp hud.cpp breadcrumb_painter.cpp launcher_badges.cpp vector_icon.cpp status_pill.cpp battery_painter.cpp progress_spinner.cpp glass.cpp tile_painter.cpp console_art.cpp page_pill.cpp page_arrow.cpp
     tile_artwork.cpp dock_painter.cpp list_painter.cpp
     volume_osd_painter.cpp unlock_notice_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
     mapping_page_painter.cpp
@@ -61,7 +61,7 @@ add_library(opensu::ui ALIAS opensu_ui)
 target_include_directories(opensu_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_ui
     PUBLIC opensu::grid opensu::keyboard opensu::hud_model opensu::library opensu::device opensu::input opensu::artwork
-        opensu::config opensu::svg opensu::theme opensu::ui_theme opensu::stream_meter gpu2d::render gpu2d::ui
+        opensu::config opensu::svg opensu::theme opensu::theme_script opensu::ui_theme opensu::stream_meter gpu2d::render gpu2d::ui
     PRIVATE lucent::lucent
 )
 target_compile_features(opensu_ui PUBLIC cxx_std_20)

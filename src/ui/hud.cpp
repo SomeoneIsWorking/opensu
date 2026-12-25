@@ -175,6 +175,7 @@ void Hud::printGround(gpu2d::Fingerprint& print) const {
         print.add(each);
     }
     print.add(colours.groundDots);
+    print.add(scriptArt_.revision());
 }
 
 void Hud::drawGround(Canvas& canvas) {
@@ -194,6 +195,11 @@ void Hud::paintGround(Canvas& canvas) const {
         gpu2d::ui::Ground{colourOf(colours.groundTop), colourOf(colours.groundBottom),
                           colourOf(colours.washStart), colourOf(colours.washEnd)},
         1.0f);
+    scriptArt_.paint(canvas, theme::ScriptLayer::Ground,
+                     {.width = static_cast<float>(width_),
+                      .height = static_cast<float>(height_),
+                      .dp = dp_,
+                      .palette = colours});
     if (!colours.groundDots) {
         return;
     }

@@ -51,7 +51,8 @@ struct Rig {
     ui::IconAtlas icons{".", images};
     ui::ConsoleArt consoleArt{icons, images};
     ui::ShelfTiles tiles{images};
-    ui::Showcase style{tiles, text, icons, consoleArt, images};
+    ui::ScriptArt scriptArt;
+    ui::Showcase style{tiles, text, icons, consoleArt, images, scriptArt};
     ui::HomeStyle::Clock::time_point now{ui::HomeStyle::Clock::now()};
 
     explicit Rig(library::RowedShelf shelf = rows()) {

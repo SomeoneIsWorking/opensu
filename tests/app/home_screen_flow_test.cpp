@@ -64,10 +64,11 @@ struct Rig {
     ui::ConsoleArt consoleArt{icons, images};
     ui::ShelfTiles tiles{images};
     ui::HomeGrid grid{config::HomeMode::Pages, tiles, face, icons, consoleArt};
-    ui::Showcase showcase{tiles, ui.text, icons, consoleArt, images};
+    ui::ScriptArt scriptArt;
+    ui::Showcase showcase{tiles, ui.text, icons, consoleArt, images, scriptArt};
     /// The style in force.
     ui::HomeStyle* style{&grid};
-    ui::Hud hud{prompts, ui.text, icons};
+    ui::Hud hud{prompts, ui.text, icons, scriptArt};
     ui::TopBarChrome topBar{hud};
     ui::HomeDock dock{prompts, ui.text, icons};
     std::vector<std::string> calls;

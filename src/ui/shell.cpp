@@ -74,6 +74,7 @@ void Shell::setTheme(std::shared_ptr<const theme::InterfaceTheme> tokens) {
     }
     theme_ = std::move(tokens);
     text_.useFace(theme_->type.face);
+    scriptArt_.setTheme(*theme_);
     hud_.setTheme(*theme_);
     home().setTheme(*theme_);
     tinted_ = *theme_;
@@ -287,6 +288,9 @@ void Shell::tick(Clock::time_point now) {
         unlockImages_.clear();
     }
     hud_.tick(now);
+    if (std::string fault = scriptArt_.takeFault(); !fault.empty()) {
+        setToast(std::move(fault), true);
+    }
     const gpu2d::ui::Navigator& navigator = screens_.navigator();
     const auto width = static_cast<float>(width_);
     const auto height = static_cast<float>(height_);

@@ -1,9 +1,16 @@
+# The sandboxed Lua state on its own, which a theme's script runs in too.
+add_library(opensu_lua_runtime STATIC lua_runtime.cpp)
+add_library(opensu::lua_runtime ALIAS opensu_lua_runtime)
+target_include_directories(opensu_lua_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(opensu_lua_runtime PUBLIC opensu::lua)
+target_compile_features(opensu_lua_runtime PUBLIC cxx_std_20)
+opensu_warnings(opensu_lua_runtime)
+
 # The plugin host: the manifests, Lua plugins in sandboxed runtimes on their own threads with the
 # `opensu` API and the I/O pool, and program plugins (program/), run as children.
 add_library(opensu_plugin STATIC
     manifest.cpp
     permissions.cpp
-    lua_runtime.cpp
     lua_json.cpp
     sources.cpp
     host_api.cpp
@@ -17,7 +24,7 @@ add_library(opensu_plugin STATIC
 add_library(opensu::plugin ALIAS opensu_plugin)
 target_include_directories(opensu_plugin PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_plugin
-    PUBLIC opensu::library opensu::net opensu::lua nlohmann_json::nlohmann_json
+    PUBLIC opensu::library opensu::net opensu::lua_runtime nlohmann_json::nlohmann_json
     PRIVATE opensu::clock opensu::command lucent::lucent
 )
 # The names this system goes by in a plugin's manifest ("linux-x86_64"), and whether openSU can start

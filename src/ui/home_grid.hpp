@@ -133,7 +133,6 @@ class HomeGrid final : public HomeStyle {
     [[nodiscard]] ListLayout listLayout() const;
     /// A tile's name, and the line under it in a list row: a game's store and where else it is,
     /// a folder's caption.
-    [[nodiscard]] static std::string titleOf(const Tile& tile);
     [[nodiscard]] static std::string noteOf(const Tile& tile);
     /// The focused tile's lines in the list's details pane.
     [[nodiscard]] static std::vector<std::string> detailsOf(const Tile& tile);

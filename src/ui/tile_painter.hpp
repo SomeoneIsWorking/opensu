@@ -130,6 +130,8 @@ class TilePainter {
     void setTheme(const theme::InterfaceTheme& tokens) noexcept {
         tiles_ = tokens.tiles;
         accentInk_ = colourOf(tokens.palette.accentInk);
+        labelInk_ = colourOf(tokens.palette.ink);
+        labelFocusInk_ = colourOf(tokens.palette.onFocus);
     }
 
     void paint(Canvas& canvas, const TileVisual& tile);
@@ -141,6 +143,8 @@ class TilePainter {
   private:
     /// The `channel` style's body, well, edge and focus outline around the same content.
     void paintChannel(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry);
+    /// The `label` style's card: the content over the tile's name.
+    void paintLabel(Canvas& canvas, const TileVisual& tile, TileGeometry geometry);
     void paintShadow(Canvas& canvas, const TileGeometry& geometry, const ChromeVariant& variant,
                      float alpha) const;
     /// The `channel` style's focus: an accent outline just outside `body`, a soft glow round it.
@@ -185,6 +189,8 @@ class TilePainter {
     gpu2d::ui::Typesetter& text_;
     theme::Tiles tiles_;
     Colour accentInk_{white};
+    Colour labelInk_{};
+    Colour labelFocusInk_{white};
 };
 
 /// A cover crop of a `width` x `height` image for a `target` (iiSU e01.k, centred anchors).

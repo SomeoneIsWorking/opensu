@@ -490,10 +490,11 @@ class Shell {
     /// The unlock notice's picture, which outlives the screens' over a game.
     ScreenImages unlockImages_{images_, icons_};
     MappingPage mapping_;
-    Hud hud_{prompts_, text_, icons_};
+    ScriptArt scriptArt_;
+    Hud hud_{prompts_, text_, icons_, scriptArt_};
     ShelfTiles shelf_{images_};
     HomeGrid grid_;
-    Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_};
+    Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_, scriptArt_};
     Wall wall_{shelf_, text_, icons_, consoleArt_, images_};
     Split split_{shelf_, text_, icons_, consoleArt_, images_};
     /// The style in force: one of those above.

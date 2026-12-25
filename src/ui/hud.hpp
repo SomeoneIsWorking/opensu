@@ -25,6 +25,7 @@
 #include "interface_theme.hpp"
 #include "launcher_badges.hpp"
 #include "library/game.hpp"
+#include "script_art.hpp"
 #include "status_pill.hpp"
 #include "top_bar_layout.hpp"
 #include "top_bar_metrics.hpp"
@@ -46,8 +47,9 @@ class Hud {
     static constexpr std::chrono::milliseconds toastLifetime{4000};
 
     /// `device` is which prompts the corner hints draw.
-    Hud(const input::Prompts& prompts, gpu2d::ui::Typesetter& text, IconAtlas& icons)
-        : text_{text}, icons_{icons}, crumbs_{text}, glyphs_{prompts, text},
+    Hud(const input::Prompts& prompts, gpu2d::ui::Typesetter& text, IconAtlas& icons,
+        ScriptArt& scriptArt)
+        : scriptArt_{scriptArt}, text_{text}, icons_{icons}, crumbs_{text}, glyphs_{prompts, text},
           statusPill_{text, icons} {
     }
 
@@ -234,6 +236,7 @@ class Hud {
 
     Clock::time_point now_{};
     Clock::time_point toastUntil_{};
+    ScriptArt& scriptArt_;
     gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;
     BreadcrumbPainter crumbs_;

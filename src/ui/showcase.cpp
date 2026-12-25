@@ -12,6 +12,7 @@
 #include "progress_spinner.hpp"
 #include "round_shape.hpp"
 #include "theme/contrast.hpp"
+#include "tile_content.hpp"
 #include "words_at.hpp"
 
 namespace opensu::ui {
@@ -51,6 +52,11 @@ constexpr float shadeLowAt = 136.0f;
 constexpr float shadeFullAt = 232.0f;
 constexpr float shadeTop = 0.55f;
 constexpr float shadeTopHeight = 110.0f;
+
+constexpr float ringGap = 4.0f;
+constexpr float underDrop = 18.0f;
+constexpr float underSize = 15.0f;
+constexpr float underDot = 4.5f;
 
 constexpr float restWords = 0.65f;
 constexpr float restTitle = 0.75f;
@@ -96,8 +102,9 @@ Rect scaledAbout(const Rect& rect, float by) noexcept {
 } // namespace
 
 Showcase::Showcase(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
-                   ConsoleArt& consoleArt, gpu2d::ImageLoader& images)
-    : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images} {
+                   ConsoleArt& consoleArt, gpu2d::ImageLoader& images, ScriptArt& scriptArt)
+    : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images},
+      scriptArt_{scriptArt} {
 }
 
 void Showcase::setIconSize(int level) {
@@ -116,7 +123,13 @@ void Showcase::setFrame(const Frame& frame) {
 
 void Showcase::setTheme(const theme::InterfaceTheme& tokens) {
     covers_.setTheme(tokens);
-    lightArt_ = tokens.home.lightArt;
+    // Without art the theme's own ground is all there is.
+    lightArt_ = tokens.home.lightArt || !tokens.showcase.art;
+    if (look_ != tokens.showcase) {
+        look_ = tokens.showcase;
+        relayout();
+        restOn(focus_);
+    }
     recolour(tokens.palette);
 }
 
@@ -128,6 +141,8 @@ void Showcase::setCoverBehind(config::CoverBehind behind) {
 void Showcase::recolour(const theme::Palette& palette) {
     const bool wasDark = std::exchange(colours_, nightColours(palette, lightArt_)).dark;
     chosen_ = Pill{colourOf(palette.selected), colourOf(palette.ink)};
+    palette_ = palette;
+    ring_ = colourOf(palette.focusRing);
     focused_ = Pill{colourOf(palette.focusFill), colourOf(palette.onFocus)};
     if (colours_.dark != wasDark) {
         placeArt();
@@ -187,6 +202,9 @@ void Showcase::relayout() {
                                 .right = frame_.rightInset,
                                 .bottom = frame_.safeBottom,
                                 .iconLevel = iconLevel_,
+                                .art = look_.art,
+                                .square = look_.square,
+                                .names = look_.names,
                                 .rows = {}};
     const std::vector<library::ShelfRow>& rows = shelf().rows();
     for (const library::ShelfRow& row : rows) {
@@ -279,7 +297,7 @@ TileWindow Showcase::artWindow() const {
 
 std::vector<std::size_t> Showcase::wideArtWanted() const {
     std::vector<std::size_t> wanted;
-    if (tiles().empty()) {
+    if (tiles().empty() || !look_.art) {
         return wanted;
     }
     wanted.push_back(focus_);
@@ -553,6 +571,9 @@ void Showcase::tick(Clock::time_point now) {
     if (pressAt_ && sinceMs(*pressAt_) >= motion::pulseMs) {
         pressAt_.reset();
     }
+    if (!look_.art) {
+        return;
+    }
     const auto tileAt = [this](std::size_t index) {
         return index < tiles().size() ? &tiles()[index] : nullptr;
     };
@@ -592,6 +613,7 @@ bool Showcase::animating() const {
 
 void Showcase::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(revision_);
+    context.out.add(scriptArt_.revision());
     context.out.add(focus_);
     context.out.add(zone_);
     context.out.add(control_);
@@ -629,7 +651,7 @@ std::vector<Showcase::Cover> Showcase::coversOf(std::size_t line) const {
     const ShowcaseLine& shown = layout_.lines()[line];
     const ShowcaseLayout::Place place = layout_.place(line, at_.value());
     const float scroll = lines_[line].scroll.value();
-    const float wider = place.coverWidth * (ShowcaseLayout::focusGrow - 1.0f);
+    const float wider = place.coverWidth * (layout_.focusGrow() - 1.0f);
     const auto pushedBy = [&](std::size_t larger, std::size_t index) {
         return larger >= shown.first && larger < index ? grown(larger) * wider : 0.0f;
     };
@@ -638,7 +660,7 @@ std::vector<Showcase::Cover> Showcase::coversOf(std::size_t line) const {
     out.reserve(columns.size());
     for (std::size_t column = columns.first; column < columns.last; ++column) {
         const std::size_t index = shown.first + column;
-        const float larger = 1.0f + (ShowcaseLayout::focusGrow - 1.0f) * grown(index);
+        const float larger = 1.0f + (layout_.focusGrow() - 1.0f) * grown(index);
         // A larger cover takes the room it grows by, so its neighbours stand clear of it.
         const float x = layout_.left() + (static_cast<float>(column) - scroll) * place.pitch +
                         pushedBy(focus_, index) +
@@ -695,14 +717,32 @@ void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
                            gpu2d::Rect{0.0f, 0.0f, static_cast<float>(frame_.width),
                                        static_cast<float>(frame_.height)},
                            colours_.washed, alpha);
-    art_.paintGround(canvas, alpha, now_);
-    paintShades(canvas, alpha);
-    art_.paintCover(canvas, alpha, coverRadius * layout_.unit(), now_);
+    paintScript(canvas, theme::ScriptLayer::Ground, alpha);
+    if (look_.art) {
+        art_.paintGround(canvas, alpha, now_);
+        paintShades(canvas, alpha);
+        paintScript(canvas, theme::ScriptLayer::Edge, alpha);
+        art_.paintCover(canvas, alpha, coverRadius * layout_.unit(), now_);
+    }
     paintRows(canvas, alpha);
-    paintName(canvas, alpha);
-    paintFacts(canvas, alpha);
+    if (look_.art) {
+        paintName(canvas, alpha);
+        paintFacts(canvas, alpha);
+    } else if (tiles().empty()) {
+        paintName(canvas, alpha);
+    }
     paintSections(canvas, alpha);
     paintStatus(canvas, alpha);
+}
+
+void Showcase::paintScript(Canvas& canvas, theme::ScriptLayer layer, float alpha) {
+    scriptArt_.paint(canvas, layer,
+                     {.width = static_cast<float>(frame_.width),
+                      .height = static_cast<float>(frame_.height),
+                      .dp = frame_.dp,
+                      .rows = layout_.rowsTop(),
+                      .palette = palette_,
+                      .alpha = alpha});
 }
 
 void Showcase::paintShade(Canvas& canvas, const gpu2d::Rect& band,
@@ -756,6 +796,9 @@ void Showcase::paintShades(Canvas& canvas, float alpha) const {
     };
     const float rows = layout_.rowsTop();
     down({0.0f, shadeTop}, {shadeTopHeight * unit, 0.0f});
+    if (scriptArt_.draws(theme::ScriptLayer::Edge)) {
+        return;
+    }
     down({rows + shadeFrom * unit, 0.0f}, {rows + shadeLowAt * unit, shadeLow});
     down({rows + shadeLowAt * unit, shadeLow},
          {std::max(rows + shadeFullAt * unit, art.bottom()), 1.0f});
@@ -806,7 +849,8 @@ void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {
         rect = scaledAbout(rect, motion::pulseScale(sinceMs(*pressAt_)));
     }
     const RoundRect shape{rect, radius};
-    if (focused) {
+    // Where names stand under the covers a shadow would lie on them.
+    if (focused && !look_.names) {
         const float unit = layout_.unit();
         RoundRect shadow = shape;
         shadow.rect.y += 14.0f * unit;
@@ -823,13 +867,33 @@ void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {
     if (focused && zone_ == Zone::Rows) {
         paintOutline(canvas, shape, alpha);
     }
+    if (look_.names) {
+        paintUnder(canvas, cover, alpha);
+    }
+}
+
+void Showcase::paintUnder(Canvas& canvas, const Cover& cover, float alpha) const {
+    const float unit = layout_.unit();
+    const float size = underSize * unit;
+    const bool focused = cover.index == focus_;
+    float x = cover.rect.x;
+    const float y = cover.rect.bottom() + underDrop * unit;
+    if (focused) {
+        const float dot = underDot * unit;
+        canvas.fillCircle(Point{x + dot, y}, dot, withAlpha(ring_, alpha));
+        x += 3.5f * dot;
+    }
+    wordsAt(canvas, text_,
+            gpu2d::ui::fitted(text_, nameOf(tiles()[cover.index]), cover.rect.right() - x, size),
+            Point{x, y}, size, withAlpha(focused ? colours_.words : colours_.softWords, alpha));
 }
 
 void Showcase::paintOutline(Canvas& canvas, const RoundRect& shape, float alpha) const {
     const float width = std::max(outline * layout_.unit(), 1.0f);
-    const RoundRect outer = shape.grown(width);
+    const float gap = look_.accentRing ? std::round(ringGap * layout_.unit()) : 0.0f;
+    const RoundRect outer = shape.grown(gap + width);
     canvas.strokeRoundRect(onCanvas(outer.rect), outer.radius, width,
-                           withAlpha(colours_.words, alpha));
+                           withAlpha(look_.accentRing ? ring_ : colours_.words, alpha));
 }
 
 void Showcase::paintName(Canvas& canvas, float alpha) const {

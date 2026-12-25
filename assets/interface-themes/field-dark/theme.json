@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "name": "Field Dark",
+  "author": "openSU",
+  "note": "Forest green and orange; large upright covers",
+  "palette": {
+    "ground": "#10302A",
+    "surface": "#1A4038",
+    "control": "#275349",
+    "controlFocused": "#275349",
+    "selected": "#2F6155",
+    "ink": "#E5F2D8",
+    "inkMuted": "#B7CDB6",
+    "inkFaint": "#B7CDB6",
+    "accent": "#FF8A3D",
+    "accentEnd": "#FF8A3D",
+    "onAccent": "#10302A",
+    "track": "#3B6A5C",
+    "focusRing": "#FF8A3D",
+    "focusFill": "#E5F2D8",
+    "focusFillEnd": "#E5F2D8",
+    "onFocus": "#10302A",
+    "accentInk": "#FF9A58",
+    "divider": "#E5F2D818",
+    "cardShadow": "#00000030",
+    "scrim": "#04140FA0",
+    "toast": "#E5F2D8F0",
+    "onToast": "#10302A",
+    "groundTop": "#10302A",
+    "groundBottom": "#10302A",
+    "chromeInk": "#E5F2D8",
+    "groundDots": false
+  },
+  "shape": {
+    "radius": 6,
+    "smallRadius": 5,
+    "focusRing": 3
+  },
+  "home": {
+    "style": "showcase"
+  },
+  "showcase": {
+    "art": false,
+    "names": true,
+    "ring": "accent"
+  },
+  "sounds": {
+    "set": "glass"
+  }
+}

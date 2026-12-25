@@ -1,7 +1,7 @@
 ---
 id: 566
 title: Themes as separate files that can carry code, and a catalogue that keeps growing
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -30,5 +30,10 @@ The user holds the form loosely.
 
 1. Backlit, Marquee, Cartridge and Field (558) as folders like any other, noting what `theme.json`
    cannot say: those gaps decide the script's calls.
+   Done 2026-12-26. Data was enough for square covers, a Showcase without art, names under covers and
+   Cartridge's labelled cards; the slanted edge and the contours were not.
 2. The script's calls, on Marquee's slanted edge and Field's contours first.
+   Done 2026-12-26: `theme.lua` (`docs/design/interface-themes.md`), two layers and three calls. It records
+   shapes when the window or layout changes rather than drawing each frame. Pictures, text and layers for
+   the menus' cards come when a theme needs them.
 3. The catalogue, with how to make a theme.

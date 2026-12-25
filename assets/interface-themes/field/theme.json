@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "name": "Field",
+  "author": "openSU",
+  "note": "Sage and orange; large upright covers",
+  "palette": {
+    "ground": "#DDE8CF",
+    "surface": "#EDF4E1",
+    "control": "#FFFFFF",
+    "controlFocused": "#FFFFFF",
+    "selected": "#B9D0A5",
+    "ink": "#17352B",
+    "inkMuted": "#3C5A4D",
+    "inkFaint": "#3C5A4D",
+    "accent": "#E4570F",
+    "accentEnd": "#E4570F",
+    "onAccent": "#FFFFFF",
+    "track": "#B4CBA2",
+    "focusRing": "#E4570F",
+    "focusFill": "#17352B",
+    "focusFillEnd": "#17352B",
+    "onFocus": "#F2F7E8",
+    "accentInk": "#A83B05",
+    "divider": "#17352B18",
+    "cardShadow": "#00000030",
+    "scrim": "#17352B80",
+    "toast": "#17352BF0",
+    "onToast": "#DDE8CF",
+    "groundTop": "#DDE8CF",
+    "groundBottom": "#DDE8CF",
+    "chromeInk": "#17352B",
+    "groundDots": false
+  },
+  "shape": {
+    "radius": 6,
+    "smallRadius": 5,
+    "focusRing": 3
+  },
+  "home": {
+    "style": "showcase"
+  },
+  "showcase": {
+    "art": false,
+    "names": true,
+    "ring": "accent"
+  },
+  "sounds": {
+    "set": "glass"
+  }
+}

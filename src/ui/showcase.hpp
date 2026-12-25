@@ -24,6 +24,7 @@
 #include "home_style.hpp"
 #include "night_colours.hpp"
 #include "scene_art.hpp"
+#include "script_art.hpp"
 #include "showcase_layout.hpp"
 #include "showcase_words.hpp"
 #include "status_line.hpp"
@@ -35,7 +36,7 @@ namespace opensu::ui {
 class Showcase final : public HomeStyle {
   public:
     Showcase(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
-             ConsoleArt& consoleArt, gpu2d::ImageLoader& images);
+             ConsoleArt& consoleArt, gpu2d::ImageLoader& images, ScriptArt& scriptArt);
     ~Showcase() override = default;
     Showcase(const Showcase&) = delete;
     Showcase& operator=(const Showcase&) = delete;
@@ -177,9 +178,13 @@ class Showcase final : public HomeStyle {
     /// left to right, then the bottom ones.
     void paintShade(Canvas& canvas, const gpu2d::Rect& band,
                     const std::array<float, 4>& shares) const;
+    /// A layer of the theme's script.
+    void paintScript(Canvas& canvas, theme::ScriptLayer layer, float alpha);
     void paintShades(Canvas& canvas, float alpha) const;
     void paintRows(Canvas& canvas, float alpha);
     void paintCover(Canvas& canvas, const Cover& cover, float alpha);
+    /// The cover's name under it.
+    void paintUnder(Canvas& canvas, const Cover& cover, float alpha) const;
     void paintOutline(Canvas& canvas, const RoundRect& shape, float alpha) const;
     void paintName(Canvas& canvas, float alpha) const;
     void paintFacts(Canvas& canvas, float alpha) const;
@@ -193,6 +198,8 @@ class Showcase final : public HomeStyle {
     IconAtlas& icons_;
     CoverPainter covers_;
     SceneArt art_;
+    ScriptArt& scriptArt_;
+    theme::Palette palette_;
     int iconLevel_{defaultIconLevel};
     ShowcaseLayout layout_{ShowcaseLayout::Input{}};
     std::vector<LineState> lines_;
@@ -220,6 +227,9 @@ class Showcase final : public HomeStyle {
     Frame frame_;
     NightColours colours_;
     bool lightArt_{false};
+    theme::Showcase look_;
+    /// The focused cover's outline when the theme has it in its accent.
+    Colour ring_{};
     /// The section shown and the one with the focus.
     Pill chosen_;
     Pill focused_;

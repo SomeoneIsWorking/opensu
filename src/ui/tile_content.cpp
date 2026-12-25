@@ -23,6 +23,13 @@ TileKind kindOf(const library::ShelfItem& item) noexcept {
     return TileKind::Game;
 }
 
+std::string nameOf(const Tile& tile) {
+    if (const auto* game = std::get_if<library::Game>(&tile.item)) {
+        return game->title;
+    }
+    return tile.title;
+}
+
 void showTile(TileVisual& visual, const Tile& tile) {
     visual.art = tile.art();
     visual.icon = tile.icon.texture();

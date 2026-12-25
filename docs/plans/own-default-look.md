@@ -62,4 +62,11 @@ Built 2026-12-26 as designed. Decided on the way, from its pictures with real co
   chose a theme or a style starts in Backlit and Showcase, and anything else chosen stays. The style is now called
   Tiles (`"tiles"`), and the themes iiSU and iiSU Dark are called Glass and Glass Dark.
 
-Left: Marquee, Cartridge and Field; the README's pictures and the trailer, with the next release.
+Marquee, Cartridge and Field were built the same day, each light and dark: Marquee and Field in Showcase (square
+covers under a slanted edge; large covers without art over map contours), Cartridge in Tiles. They keep their own
+colours rather than the game's, since the colours are what each is.
+
+Left: the README's pictures and the trailer, with the next release.
+
+At phone size (2728x1264, 3 px per dp) all three were looked at on 2026-12-26: Cartridge starts from two rows, so
+its tiles stay large there, and a 1280x800 screen still lays out three.

@@ -12,7 +12,8 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 - Shipped: `assets/interface-themes/<id>/`. `backlit` (Backlit: dark, every
   colour the chosen game's, starting in Showcase; `docs/plans/own-default-look.md`) is the default, listed
-  first, and `backlit-light` its light counterpart; `glass` is the look openSU had before, and `channels`
+  first, and `backlit-light` its light counterpart; `marquee`, `cartridge` and `field`
+  (each with a `-dark`) are three looks of their own; `glass` is the look openSU had before, and `channels`
   (`docs/plans/channels-theme.md`) has pages of wide tiles; `glass-dark` and `channels-dark` are their dark
   counterparts (`docs/plans/dark-themes.md`). All are plain themes in the same format.
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
@@ -27,6 +28,8 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | Owner | Does |
 | --- | --- |
 | `src/theme/interface_theme.*` | The tokens with their defaults (`InterfaceTheme`) and the strict reader (`parseTheme`, `readTheme`) |
+| `src/theme/theme_script.*` | A theme's `theme.lua` in the plugins' sandbox: which layers it draws and the shapes it records |
+| `src/ui/script_art.*` | Those shapes as geometry, kept until the window or the layout changes; a script that fails is dropped with a toast |
 | `src/theme/contrast.*` | How readable one colour is on another, and the nearest shade that is |
 | `src/theme/game_colours.*` | A palette in the colours of a game's art, its accents (`inGameColours`) or all of it (`inGameHue`), and between two palettes |
 | `src/theme/interface_themes.*` | The themes there are (`list`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
@@ -58,8 +61,9 @@ changes; everything else keeps the tokens' defaults, which are Glass.
 | `type` | `face` (a `.ttf` or `.otf` in the folder, at most 16 MiB; openSU's Cal Sans when unset), and `title`, `heading`, `body`, `caption`, `value`, `hint`, `toast` in dp, 6 to 64 |
 | `shape` | `radius`, `smallRadius` (0 to 40 dp), `outline`, `focusRing`, `focusGap` (0 to 8 dp) |
 | `spacing` | `gap`, `pad`, `section` (0 to 64), `rowHeight`, `compactRowHeight` (to 160), `sidebarWidth`, `contentWidth`, `dialogWidth` (to 1200), `hintBarHeight` (20 to 120), in dp |
-| `tiles` | `style`: `glass` (iiSU's chrome and turning ring) or `channel` (a white glossy body, a thin edge, empty slots as wells, an accent outline on focus); `grow`, the focused tile's scale, 1 to 1.3; `body`, `edge`, `well`, `focus` colours; `aspect`, a tile's width over its height on a page of set columns, 1 to 2 |
+| `tiles` | `style`: `glass` (iiSU's chrome and turning ring) or `channel` (a white glossy body, a thin edge, empty slots as wells, an accent outline on focus) or `label` (a flat card with the picture on it and the name under that; focus colours the whole card `focus`); `grow`, the focused tile's scale, 1 to 1.3; `body`, `edge`, `well`, `focus` colours; `aspect`, a tile's width over its height on a page of set columns, 1 to 2 |
 | `home` | `style`: `tiles` (unset), `showcase`, `wall` or `split`, the interface style until the player picks one; `lightArt`: whether a light theme's Showcase is light, with dark words on art fading into its ground (unset, Showcase is dark in every theme); `scroll`: `scrolling` or `pages`, the scroll mode until the player picks one; `columns` (1 to 8, the fewest across), `rows` (1 to 6, 3 unset) and `fill` (`rows` or `columns`), the page of pages mode, below; `clockBar`: a band along the bottom edge the dock stands on, with the time and the date; `pillClock`: the time in the top bar's pill |
+| `showcase` | What the Showcase style draws: `art` (`true`; `false` leaves out the game's art and logo, and the covers are large), `covers`: `upright` or `square`, `names` under the covers, and `ring`, the focused cover's outline: `ink` or `accent` (`focusRing`, with a gap) |
 | `sounds` | `set`: `marimba`, `glass` or `pluck`; `folder`: a folder in the theme with the effects' files (`assets/sounds/README.md` names them), each Ogg Vorbis or WAV up to 4 MiB; an effect it lacks plays `set`'s |
 | `gameColours` | `true`, `false` or `"full"`: whether Colour from the game may tint the theme, and with `"full"` every colour of it; unset, a theme that names its `accent` keeps its colours |
 | `music` | An Ogg Vorbis or WAV loop in the folder, at most 16 MiB, played behind the menus when Settings › Audio › Menu music is on |
@@ -120,9 +124,42 @@ pill shows the time.
 Layout assumes a face whose capitals stand about 0.70 of the em (`ui::capHeightPerEm`), as Cal
 Sans's and Nunito's do.
 
+## `theme.lua`
+
+A theme that needs more than the keys above adds a script. It returns a table with a function for each
+layer it draws, called with a pen when the window or the layout changes, never per frame:
+
+```lua
+return {
+  edge = function(d)
+    d:fill({0, d.rows, d.width, d.rows - 60, d.width, d.height, 0, d.height}, "ground")
+  end,
+}
+```
+
+| Layer | Where |
+| --- | --- |
+| `ground` | Over the ground of Home, the menus and Showcase, under everything on it |
+| `edge` | Showcase's lower edge, over the art and under the covers; with it the art no longer fades out there |
+
+The pen has `width`, `height` and `rows` (where Showcase's covers start) and these calls. Lengths are dp from
+the window's top left; a colour is a `palette` key, which follows the game's colours, or `#RRGGBB[AA]`, with
+an opacity after it.
+
+| Call | Draws |
+| --- | --- |
+| `d:fill({x, y, ...}, colour, opacity)` | A convex shape |
+| `d:line({x, y, ...}, width, colour, opacity)` | A line through the points |
+| `d:box(x, y, width, height, radius, colour, opacity, to, toOpacity, across)` | A box, washed down or across to a second colour when there is one |
+
+It runs on the frame loop, so it has Lua's basics and `math` only: no `string`, `table`, `utf8` or `pcall`,
+whose loops the limits cannot reach. The limits are 256 KiB of source, 8 MiB of memory, 5 million
+instructions, 150 ms and 20,000 points a layer. A script that breaks one, or fails, is left out for the run:
+the theme shows without it and a toast says so.
+
 ## What a theme cannot do
 
-It is data: no scripts, no URLs, nothing fetched. Its files are opened only through the loaders
+It draws and nothing more: no files, no URLs, nothing fetched, no programs. Its files are opened only through the loaders
 openSU uses for its own (FreeType through gpu2d's `Text` for a face, `audio::decodeSound` for
 sounds, which refuses more than `audio::decodedLimit` of decoded sound), and only files inside its
 folder, links followed and checked: the sounds folder's files each time they are loaded.
@@ -151,7 +188,7 @@ folder, links followed and checked: the sounds folder's files each time they are
 
 ## Checking it
 
-`interface_theme_test` measures the contrast of every shipped palette, plain and in the colours of art of
+`theme_script_test` runs the shipped scripts at four window sizes and refuses the ones that never end; `interface_theme_test` measures the contrast of every shipped palette, plain and in the colours of art of
 every hue, checks what an older theme's missing colours follow, opens the shipped themes, refuses broken manifests and sound files outside
 the sounds folder; `settings_controller_test` (`interfaceThemeIsChosen`, `interfaceSoundsAreChosen`)
 steps the rows; `game_tint_test` the rest and the fade. In the running product, a hidden openSU in its own home with `"interfaceTheme"`

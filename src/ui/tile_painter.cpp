@@ -144,6 +144,14 @@ constexpr Colour photoEdge{0, 0, 0, 230};
 constexpr float blockMost = 0.86f;
 constexpr float markGap = 0.05f;
 constexpr float glyphTile = 0.44f;
+// A label tile's card, as shares of its short side: its corners, the shade under it, and the
+// picture's margin and the name's strip; the name's line as a share of the strip.
+constexpr float labelCorner = 0.10f;
+constexpr float labelDrop = 0.035f;
+constexpr float labelShade = 0.19f;
+constexpr float labelInset = 0.045f;
+constexpr float labelStrip = 0.19f;
+constexpr float labelLine = 0.72f;
 // A channel tile with no art reads its game's name: the line's height and the side inset as
 // shares of the cell's short side, the most lines, and how far the edge colour is darkened.
 constexpr float channelNameLine = 0.16f;
@@ -237,7 +245,7 @@ void TilePainter::paint(Canvas& canvas, const TileVisual& tile) {
 
 void TilePainter::paintRing(Canvas& canvas, const TileVisual& tile, bool over) const {
     if (tile.alpha <= 0.0f || !tile.focused || !tile.selectionRing ||
-        tiles_.style == theme::TileStyle::Channel) {
+        tiles_.style != theme::TileStyle::Glass) {
         return;
     }
     // iiSU nx2.j: the canvas is scaled about the tile centre.
@@ -263,6 +271,10 @@ void TilePainter::paintBody(Canvas& canvas, const TileVisual& tile) {
     }
     if (tiles_.style == theme::TileStyle::Channel) {
         paintChannel(canvas, tile, geometry);
+        return;
+    }
+    if (tiles_.style == theme::TileStyle::Label) {
+        paintLabel(canvas, tile, geometry);
         return;
     }
     const ChromeVariant& variant = tile.dark ? darkChrome : lightChrome;
@@ -327,6 +339,49 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
     }
 }
 
+void TilePainter::paintLabel(Canvas& canvas, const TileVisual& tile, TileGeometry geometry) {
+    if (tile.placeholder) {
+        return;
+    }
+    const Rect& card = geometry.outer;
+    const float side = std::min(card.width, card.height);
+    const RoundRect body{card, side * labelCorner};
+    RoundRect drop = body;
+    drop.rect.y += side * labelDrop;
+    const auto flat = [&canvas](const RoundRect& shape, Colour colour) {
+        fillRoundRect(canvas, shape, [colour](Point, float) {
+            return colour;
+        });
+    };
+    flat(drop, alphaColour(0, 0, 0, labelShade * tile.alpha));
+    flat(body, withAlpha(colourOf(tile.focused ? tiles_.focus : tiles_.body), tile.alpha));
+
+    const float inset = side * labelInset;
+    const float strip = side * labelStrip;
+    geometry.content = Rect{card.x + inset, card.y + inset, card.width - 2.0f * inset,
+                            card.height - inset - strip};
+    geometry.contentRadius = std::max(body.radius - inset, 0.0f);
+    // The name is the strip's, and the card itself is the frame.
+    TileVisual shown = tile;
+    shown.title = {};
+    shown.caption = {};
+    if (tile.kind == TileKind::Game) {
+        shown.platform = nullptr;
+        if (tile.art == nullptr) {
+            flat(RoundRect{geometry.content, geometry.contentRadius},
+                 withAlpha(colourOf(tiles_.well), tile.alpha));
+        }
+    }
+    paintContent(canvas, shown, geometry);
+
+    const float size = text_.sizeForLineHeight(strip * labelLine);
+    const Colour ink = withAlpha(tile.focused ? labelFocusInk_ : labelInk_, tile.alpha);
+    const float left = card.x + 1.6f * inset;
+    const float room = card.width - 3.2f * inset;
+    text_.drawCentred(canvas, gpu2d::ui::fitted(text_, tile.title, room, size),
+                      Point{left, card.bottom() - strip * 0.5f}, size, ink);
+}
+
 void TilePainter::paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry) {
     const RoundRect edge = tile.chrome ? RoundRect{geometry.outer, geometry.outerRadius}
                                        : RoundRect{geometry.content, geometry.contentRadius};
@@ -337,7 +392,7 @@ void TilePainter::paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeo
                  Dashes{.width = width, .dash = width * dashLength, .gap = width * dashGap},
                  withAlpha(ink, tile.alpha * dashAlpha));
     paintBlock(canvas, tile, geometry.content, ink);
-    if (tile.focused && tiles_.style == theme::TileStyle::Channel) {
+    if (tile.focused && tiles_.style != theme::TileStyle::Glass) {
         paintOutline(canvas, edge, std::max(geometry.outerStroke, 1.0f), outlineOf(tile));
     }
 }

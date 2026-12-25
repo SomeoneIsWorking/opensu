@@ -41,14 +41,18 @@ class ShowcaseLayout {
         float bottom{};
         /// iiSU's icon size level; the default one draws the drawing's covers.
         int iconLevel{defaultIconLevel};
+        /// Whether the focused game's art stands over the rows; without it the covers are large.
+        bool art{true};
+        /// Square covers, else upright ones.
+        bool square{false};
+        /// Whether a name stands under each cover.
+        bool names{false};
         std::vector<Row> rows;
     };
 
     /// Lengths in units (`unit`), as drawn at 1280 x 800.
     static constexpr float coverGap = 14.0f;
     static constexpr float titleRise = 30.0f;
-    /// How much larger the focused cover stands.
-    static constexpr float focusGrow = 1.12f;
 
     explicit ShowcaseLayout(const Input& input);
 
@@ -56,6 +60,8 @@ class ShowcaseLayout {
     [[nodiscard]] float unit() const noexcept {
         return unit_;
     }
+    /// How much larger the focused cover stands.
+    [[nodiscard]] float focusGrow() const noexcept;
     /// A cover's width on the line with the focus.
     [[nodiscard]] float coverWidth() const noexcept {
         return cover_ * unit_;
@@ -112,9 +118,17 @@ class ShowcaseLayout {
     [[nodiscard]] SlotRange linesInView(float at) const noexcept;
 
   private:
+    /// How much taller a line of covers is than the drawing's, in units.
+    [[nodiscard]] float taller() const noexcept;
+
     float width_{};
     float height_{};
     float unit_{1.0f};
+    bool art_{true};
+    /// A cover's height over its width.
+    float aspect_{1.5f};
+    /// The room for a name under each cover, in units.
+    float name_{};
     /// A cover's width in units: on the line with the focus, and on one at rest.
     float cover_{};
     float rest_{};

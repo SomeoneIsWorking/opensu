@@ -198,6 +198,7 @@ void aThemeStatesWhatItChanges(const fs::path& root) {
         parseTheme(R"({"format": 1, "name": "Small", "palette": {"accent": "#3CB4E580"},
                        "type": {"face": "face.ttf", "body": 16}, "tiles": {"style": "channel"},
                        "home": {"style": "wall", "lightArt": true, "scroll": "pages", "clockBar": true, "columns": 5, "fill": "rows"},
+                       "showcase": {"art": false, "covers": "square", "names": true, "ring": "accent"},
                        "sounds": {"set": "glass", "folder": "sounds"}, "music": "loop.ogg"})",
                    folder, "small", error);
     expect(theme.has_value(), "a small theme parses: " + error);
@@ -221,6 +222,9 @@ void aThemeStatesWhatItChanges(const fs::path& root) {
     expect(small.home.columns == 5 && small.home.rows == 3 && small.home.fillRows &&
                small.tiles.aspect == 1.0f && defaults.home.columns == 0 && !defaults.home.fillRows,
            "a page's columns and fill are set, its rows and the tiles' shape keep their defaults");
+    expect(!small.showcase.art && small.showcase.square && small.showcase.names &&
+               small.showcase.accentRing && defaults.showcase.art && !defaults.showcase.square,
+           "Showcase takes its options");
     expect(small.sounds.set == opensu::settings::SoundSet::Glass &&
                small.sounds.folder == fs::weakly_canonical(folder / "sounds") &&
                small.music == fs::weakly_canonical(folder / "loop.ogg"),
@@ -249,8 +253,10 @@ void brokenManifestsAreRefused(const fs::path& root) {
         {R"({"format": 1, "name": "X", "type": {"body": 900}})", "type.body is outside"},
         {R"({"format": 1, "name": "X", "type": {"body": "big"}})", "type.body is not a number"},
         {R"({"format": 1, "name": "X", "tiles": {"grow": 3}})", "tiles.grow is outside"},
-        {R"({"format": 1, "name": "X", "tiles": {"style": "neon"}})", "not glass or channel"},
+        {R"({"format": 1, "name": "X", "tiles": {"style": "neon"}})",
+         "not glass, channel or label"},
         {R"({"format": 1, "name": "X", "home": {"scroll": "both"}})", "not pages or scrolling"},
+        {R"({"format": 1, "name": "X", "showcase": {"covers": "round"}})", "not square or upright"},
         {R"({"format": 1, "name": "X", "home": {"clockBar": 1}})", "is not true or false"},
         {R"({"format": 1, "name": "X", "home": {"columns": 0}})", "home.columns is outside"},
         {R"({"format": 1, "name": "X", "home": {"rows": 2.5}})", "is not a whole number"},

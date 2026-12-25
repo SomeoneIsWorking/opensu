@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "name": "Marquee Dark",
+  "author": "openSU",
+  "note": "Aubergine and amber; the chosen game's art over square covers",
+  "palette": {
+    "ground": "#21123A",
+    "surface": "#341F55",
+    "control": "#472C70",
+    "controlFocused": "#472C70",
+    "selected": "#5A3B88",
+    "ink": "#FFEBD3",
+    "inkMuted": "#D9C3C6",
+    "inkFaint": "#D9C3C6",
+    "accent": "#FF6A4D",
+    "accentEnd": "#FF6A4D",
+    "onAccent": "#21123A",
+    "track": "#6A5296",
+    "focusRing": "#FF6A4D",
+    "focusFill": "#FFB84D",
+    "focusFillEnd": "#FFB84D",
+    "onFocus": "#21123A",
+    "accentInk": "#FFB84D",
+    "divider": "#FFEBD318",
+    "cardShadow": "#00000030",
+    "scrim": "#0E0620B0",
+    "toast": "#FFEBD3F0",
+    "onToast": "#21123A",
+    "groundTop": "#21123A",
+    "groundBottom": "#21123A",
+    "chromeInk": "#FFEBD3",
+    "groundDots": false
+  },
+  "type": {
+    "face": "Nunito-Bold.ttf"
+  },
+  "shape": {
+    "radius": 22,
+    "smallRadius": 16
+  },
+  "home": {
+    "style": "showcase"
+  },
+  "showcase": {
+    "covers": "square",
+    "ring": "accent"
+  },
+  "sounds": {
+    "set": "pluck"
+  }
+}

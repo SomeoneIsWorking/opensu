@@ -567,13 +567,6 @@ ListLayout HomeGrid::listLayout() const {
                                 .rightInset = frame_.rightInset}};
 }
 
-std::string HomeGrid::titleOf(const Tile& tile) {
-    if (const auto* game = std::get_if<library::Game>(&tile.item)) {
-        return game->title;
-    }
-    return tile.title;
-}
-
 std::string HomeGrid::noteOf(const Tile& tile) {
     const auto* game = std::get_if<library::Game>(&tile.item);
     if (game == nullptr) {
@@ -626,7 +619,7 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
         const ListStyle style{dark, visual.alpha};
         listPainter_.paintRow(canvas,
                               ListRow{.row = rows[i],
-                                      .title = titleOf(tile),
+                                      .title = nameOf(tile),
                                       .note = noteOf(tile),
                                       .focused = slot == focus_.index(),
                                       .dp = list.dp()},
@@ -652,7 +645,7 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
     listPainter_.paintDetails(canvas,
                               ListDetails{.pane = pane,
                                           .top = pane.y + side + (16.0f * list.dp()),
-                                          .title = titleOf(tile),
+                                          .title = nameOf(tile),
                                           .lines = detailsOf(tile),
                                           .dp = list.dp()},
                               ListStyle{dark, listAlpha(0)});

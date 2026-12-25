@@ -8,3 +8,10 @@ target_link_libraries(opensu_theme PUBLIC opensu::sound_set opensu::interface_st
     PRIVATE nlohmann_json::nlohmann_json lucent::lucent)
 target_compile_features(opensu_theme PUBLIC cxx_std_20)
 opensu_warnings(opensu_theme)
+
+# A theme's script, apart from the tokens so what only reads themes needs no Lua.
+add_library(opensu_theme_script STATIC theme_script.cpp)
+add_library(opensu::theme_script ALIAS opensu_theme_script)
+target_link_libraries(opensu_theme_script PUBLIC opensu::theme PRIVATE opensu::lua_runtime)
+target_compile_features(opensu_theme_script PUBLIC cxx_std_20)
+opensu_warnings(opensu_theme_script)

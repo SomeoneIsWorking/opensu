@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "name": "Cartridge Dark",
+  "author": "openSU",
+  "note": "Labelled cartridges on cobalt blue",
+  "palette": {
+    "ground": "#1A2A8C",
+    "surface": "#2A3CB0",
+    "control": "#3A4DC6",
+    "controlFocused": "#3A4DC6",
+    "selected": "#3F54D0",
+    "ink": "#FFF6D8",
+    "inkMuted": "#D5D6E4",
+    "inkFaint": "#D5D6E4",
+    "accent": "#FFD23F",
+    "accentEnd": "#FFD23F",
+    "onAccent": "#141B4D",
+    "track": "#6F80E0",
+    "focusRing": "#FFD23F",
+    "focusFill": "#FFD23F",
+    "focusFillEnd": "#FFD23F",
+    "onFocus": "#141B4D",
+    "accentInk": "#FFD23F",
+    "divider": "#FFF6D818",
+    "cardShadow": "#00000030",
+    "scrim": "#080D36A0",
+    "toast": "#FFF6D8F0",
+    "onToast": "#1A2A8C",
+    "groundTop": "#1A2A8C",
+    "groundBottom": "#1A2A8C",
+    "chromeInk": "#FFF6D8",
+    "groundDots": false
+  },
+  "type": {
+    "face": "Nunito-Bold.ttf"
+  },
+  "shape": {
+    "radius": 10,
+    "smallRadius": 9,
+    "focusRing": 3
+  },
+  "tiles": {
+    "style": "label",
+    "grow": 1.04,
+    "body": "#2A3CB0",
+    "edge": "#101C66",
+    "well": "#162479",
+    "focus": "#FFD23F",
+    "aspect": 1.15
+  },
+  "home": {
+    "style": "tiles",
+    "scroll": "pages",
+    "columns": 5,
+    "rows": 2,
+    "fill": "rows"
+  },
+  "sounds": {
+    "set": "marimba"
+  }
+}

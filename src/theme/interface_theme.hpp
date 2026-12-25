@@ -162,6 +162,8 @@ enum class TileStyle : std::uint8_t {
     Glass,
     /// A white glossy body with a thin edge, an empty slot a faint well, focus an accent outline.
     Channel,
+    /// A flat card with the picture on it and the name under that, focus the whole card's colour.
+    Label,
 };
 
 struct Tiles {
@@ -201,6 +203,20 @@ struct Home {
     bool operator==(const Home&) const = default;
 };
 
+/// What the Showcase style draws.
+struct Showcase {
+    /// The focused game's art and logo over the rows; without them the covers are large.
+    bool art{true};
+    /// Square covers, else upright ones.
+    bool square{false};
+    /// Each cover's name under it.
+    bool names{false};
+    /// The focused cover's outline in `focusRing` with a gap, else in the words' colour.
+    bool accentRing{false};
+
+    bool operator==(const Showcase&) const = default;
+};
+
 /// The interface sounds the theme brings: one of openSU's shipped sets, or a folder of the
 /// theme holding the effects' files (`audio::shippedFile`'s names).
 struct Sounds {
@@ -236,12 +252,21 @@ struct InterfaceTheme {
     Spacing spacing;
     Tiles tiles;
     Home home;
+    Showcase showcase;
     Sounds sounds;
     /// A loop played behind the menus, in the theme's folder; empty for none.
     std::filesystem::path music;
+    /// Its `theme.lua` (`ThemeScript`); empty without one.
+    std::filesystem::path script;
 
     bool operator==(const InterfaceTheme&) const = default;
 };
+
+/// The colour `text` writes, #RRGGBB or #RRGGBBAA.
+[[nodiscard]] std::optional<Colour> colourFrom(std::string_view text) noexcept;
+
+/// What a theme's script is called in its folder.
+inline constexpr const char* scriptFile = "theme.lua";
 
 /// The most a manifest may hold.
 inline constexpr std::size_t manifestLimit = std::size_t{64} << 10U;
