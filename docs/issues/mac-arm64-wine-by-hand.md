@@ -1,0 +1,40 @@
+---
+id: 553
+title: The Mac's arm64 Wine has to be put in place by hand
+status: open
+symptom: openSU on Apple silicon downloads only the Rosetta GE-Proton build; the arm64 Wine releases are neither offered nor updated
+state_items: []
+tags: [macos, wine]
+created: 2026-12-25
+updated: 2026-12-25
+---
+
+# The Mac's arm64 Wine has to be put in place by hand
+
+Reported 2026-12-25 by the Mac's Wine session, after moving the player's M2 Mac to release
+`wine-arm64-1a76d2f-fex-abc1333`: LIMBO ran from openSU there. The runner was unpacked by hand,
+`wineRunner` points at it and `keepGeProtonCurrent` is off, so that Mac gets no Wine updates.
+
+Cause: `src/library/ge_proton.cpp` knows one kind of macOS release, `GE-Proton<n>-<n>-macos-<n>` for x86_64.
+
+## To do
+
+1. openSU lists, downloads and updates the arm64 releases on Apple silicon, and takes over the copy placed
+   by hand.
+2. It becomes the default there only once these are settled, since each would break a player's games:
+   - saves stay behind when a prefix moves from Proton's Wine (`users/steamuser`) to another
+     (`users/<login>`): fumarole `docs/issues/saves-stranded-by-runner-change.md`;
+   - a prefix GE-Proton made breaks LIMBO on the arm64 Wine, and .NET Framework 4 does not install, so
+     .NET and XNA games do not start: geproton-mac issue 12.
+
+## The releases
+
+As the Mac's session settled them (geproton-mac ec71f24, `docs/plans/0007-arm64-fex.md`):
+
+- Tag `wine-arm64-<wine commit>-fex-<fex commit>`, a GitHub prerelease, so "latest release" never returns
+  it. Older `wine-arm64-*` tags without `-fex-` are skipped.
+- The runner is `wine-arm64.tar.gz`; `wine-arm64-sdk.tar.gz` is not for players.
+- Checked against the asset's SHA-256 digest in GitHub's release API. Ordered by `published_at`.
+- Needs macOS 26.4 or later, checked before it is offered.
+
+Nobody works on geproton-mac issue 12 now.
