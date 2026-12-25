@@ -61,6 +61,8 @@ class CopiedFumarole:
 
     def _copy_app(self, app: str) -> None:
         records = self.data / "installed" / app
+        if not records.is_dir():
+            return  # Steam's own install, which a launch only reads
         copy_tree(records, self.root / "installed" / app)
         for record in (self.root / "installed" / app).glob("*.vdf"):
             text = record.read_text()

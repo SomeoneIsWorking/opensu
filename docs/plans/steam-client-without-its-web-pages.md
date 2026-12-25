@@ -88,7 +88,9 @@ Steam folder the program was made with, which fumarole now keeps, empty, in the 
 Spider Tomb, one of the two levels with such a check, ran two minutes and quit with status 0. The making took 44 s, the title came
 76 s after the start; later starts take at most 45 s. Of the other marked games none is tried yet.
 
-Left: the question and the wait seen in openSU; the tablet under FEX.
+Started from a hidden openSU on Fedora (2026-12-25, fumarole e3aa195, GE-Proton11-19 through umu-run, a copy of the fumarole
+data): the question came, the answer started the launch again, the steps showed, Steam made the program in 49 s and the
+game showed its own Rendering Setup window, 98 s after the first start. Two faults in the way were fumarole's (its issues
+38, 39): the sign-in could not reach the program maker under umu-run, and packages carried an old one.
 
-Next step: start Lara Croft from openSU on Fedora (0.7.2-856, installed) and see the question and the wait; then on the tablet
-(856 installed), once it is charged, together with Hades in a room (529). fumarole's own work on this is finished and pushed.
+Left: the tablet under FEX.
