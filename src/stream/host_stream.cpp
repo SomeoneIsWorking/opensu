@@ -212,6 +212,15 @@ std::optional<std::uint64_t> HostStream::drainCap() {
 }
 
 void HostStream::end(std::string_view reason) {
+    {
+        const std::lock_guard lock{overMutex_};
+        if (!joined_) {
+            if (!ending_) {
+                ending_ = reason;
+            }
+            return;
+        }
+    }
     const std::string payload = wire::write(wire::End{std::string{reason}});
     for (int i = 0; i < endRepeats; ++i) {
         send(PacketKind::End, payload);
@@ -258,14 +267,27 @@ void HostStream::receive(const std::stop_token& stop) {
             continue;
         }
         if (!joined_) {
-            const std::lock_guard lock{sendMutex_};
-            guest_ = from;
-            joined_ = true;
-            lucent::info("stream", "{} joined remote play from UDP port {}", setup_.guest,
-                         from.port);
+            join(from);
         }
         heard = now;
         handle(*opened);
+    }
+}
+
+void HostStream::join(const UdpAddress& from) {
+    {
+        const std::lock_guard lock{sendMutex_};
+        guest_ = from;
+    }
+    lucent::info("stream", "{} joined remote play from UDP port {}", setup_.guest, from.port);
+    std::optional<std::string> ending;
+    {
+        const std::lock_guard lock{overMutex_};
+        joined_ = true;
+        ending = ending_;
+    }
+    if (ending) {
+        end(*ending);
     }
 }
 

@@ -69,7 +69,8 @@ class HostStream {
     /// Sends one video frame's payloads, paced behind any of the last frame's still waiting. Any
     /// thread.
     void sendFrame(std::vector<std::string> payloads);
-    /// Ends the session and tells the guest `reason`. Any thread.
+    /// Ends the session and tells the guest `reason`, once it comes when it has not yet. Any
+    /// thread.
     void end(std::string_view reason);
     /// Why the session is over; nothing while it runs. Any thread.
     [[nodiscard]] std::optional<std::string> over() const;
@@ -119,6 +120,8 @@ class HostStream {
     /// Sends what the link cap lets through by now; when the next waits, if any.
     std::optional<std::uint64_t> drainCap();
     void finish(std::string reason);
+    /// The guest is heard for the first time, from `from`.
+    void join(const UdpAddress& from);
 
     Setup setup_;
     UdpSocket socket_;
@@ -133,6 +136,8 @@ class HostStream {
     std::atomic<bool> dropped_{false};
     mutable std::mutex overMutex_;
     std::optional<std::string> over_;
+    /// Why the session ends as soon as the guest comes; under `overMutex_`.
+    std::optional<std::string> ending_;
     mutable std::mutex linkMutex_;
     LinkRate link_;
     PictureSize shownIn_;

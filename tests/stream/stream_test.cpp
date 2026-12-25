@@ -436,6 +436,37 @@ void theHostsEndReachesTheGuest() {
            "the host's end ends the guest's side, with its reason");
 }
 
+/// A game that ends at once is over before the guest's first packet has come.
+void anEndBeforeTheGuestCameIsToldAsItComes() {
+    stream::HostStream host{stream::HostStream::Setup{.keys = keysFor(6),
+                                                      .guest = "Desk",
+                                                      .pad = {},
+                                                      .motion = {},
+                                                      .keyboard = {},
+                                                      .mouse = {},
+                                                      .mapping = {},
+                                                      .encoders = 0}};
+    const std::optional<stream::UdpAddress> address = stream::udpAddress("127.0.0.1", host.port());
+    if (!address) {
+        fail("the host takes packets on a port of its own");
+    }
+    host.end("the game ended");
+    host.end("a later reason");
+    expect(!host.over(), "the host waits for the guest it has to tell");
+    stream::GuestStream guest{stream::GuestStream::Setup{
+        .host = *address, .keys = keysFor(6), .video = {}, .audio = {}, .decoders = 0}};
+    expect(waitFor([&guest] {
+               return guest.over().has_value();
+           }) &&
+               guest.over() == "the game ended",
+           "the guest hears why the game is over");
+    expect(waitFor([&host] {
+               return host.over().has_value();
+           }) &&
+               host.over() == "the game ended",
+           "and the host's side is over too");
+}
+
 void withdrawingKeepsTheLastCodec() {
     const std::optional<stream::UdpAddress> address = stream::udpAddress("127.0.0.1", 9);
     if (!address) {
@@ -1724,6 +1755,7 @@ int main(int argc, char** argv) try {
     lossAtAnyRateIsNotCongestion();
     aFilledLinkBoundsRaisesWithoutProbes();
     theHostsEndReachesTheGuest();
+    anEndBeforeTheGuestCameIsToldAsItComes();
     aPictureKeepsItsColoursInEveryCoding();
     // A tree built without PyroWave (`--pyrowave off`) codes with the hardware codecs alone.
     if (stream::holds(stream::decodableHere(), stream::VideoCodec::PyroWave)) {
