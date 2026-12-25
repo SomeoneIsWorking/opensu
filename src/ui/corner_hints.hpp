@@ -1,5 +1,5 @@
-// corner_hints — which prompts the two bottom corners name (iiSU mw5.h and mw5.k). A prompt shows
-// only while its button does something where the player is.
+// corner_hints — which prompts the two bottom corners name. A prompt shows only
+// while its button does something where the player is.
 #pragma once
 
 #include <vector>
@@ -46,10 +46,6 @@ struct Prompt {
 
     bool operator==(const Prompt&) const = default;
 };
-
-/// How many prompts of the bottom-left panel every page of Home keeps room for: Search, Flat and
-/// Layout. A folder's page with folders in it has Back too (`Hud::setStartPromptRoom`).
-inline constexpr int homeStartPrompts = 3;
 
 /// The bottom-left panel: B Back or Clear search, Search, Flat or Folders, Layout.
 [[nodiscard]] std::vector<Prompt> startPrompts(const HintContext& context);

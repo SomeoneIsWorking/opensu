@@ -20,6 +20,13 @@ constexpr float wiiSuPeekDp = 6.0f;
 constexpr float wiiSuMinPageCellScale = 0.92f;
 // iiSU zj2: a page has at least 3 columns.
 constexpr int wiiSuMinColumns = 3;
+// A page arrow: its width as a share of the screen's and within these, its height over its width,
+// and how far it stands from the edge.
+constexpr float arrowShare = 0.045f;
+constexpr float leastArrowDp = 28.0f;
+constexpr float mostArrowDp = 44.0f;
+constexpr float arrowShape = 1.52f;
+constexpr float arrowInsetDp = 16.0f;
 // A set page keeps this share of an arrow's width between the arrow and its first cell.
 constexpr float setPageArrowGap = 0.5f;
 // Rounding slack when counting the rows that fit, so an exact fit is not lost to float error.
@@ -27,7 +34,10 @@ constexpr float rowFitSlack = 0.001f;
 // A screen with room for more shows more tiles, not larger ones: past these a row or column joins.
 constexpr float mostCellDp = 220.0f;
 constexpr float mostSetCellDp = 360.0f;
-constexpr int mostSetColumns = 8;
+// A set page's cells are this much narrower or wider than the theme's shape at most, so that whole
+// columns fill the width.
+constexpr float leastSetWidth = 0.85f;
+constexpr float mostSetWidth = 1.2f;
 
 /// coerceIn, which is what iiSU's gk2.C is.
 float clampTo(float value, float low, float high) noexcept {
@@ -244,41 +254,51 @@ void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSi
     rowMajor_ = page.rowMajor;
     const float aspect = std::max(page.aspect, 1.0f);
     const bool tall = content > viewportWidth_;
-    columns_ = std::max(tall ? std::min(page.columns, rows_) : page.columns, 1);
     // The page stands between the arrows, clear of them.
     const Rect arrow = arrowRect(true);
-    const float side = arrow.right() + arrow.width * setPageArrowGap;
+    const float side = arrow.right() - viewportX_ + arrow.width * setPageArrowGap;
     const float across = std::max(viewportWidth_ - 2.0f * side, 1.0f);
-    const auto fit = [&](float gap) {
-        const auto columns = static_cast<float>(columns_);
-        const float wide = (across - (columns - 1.0f) * gap) / columns;
-        const float high =
-            (content - static_cast<float>(rows_ - 1) * gap) / static_cast<float>(rows_);
-        return std::max(tall ? wide : std::min(wide, high * aspect), 1.0f);
+    const auto share = [this](float room, int cells) {
+        const auto count = static_cast<float>(cells);
+        return std::max((room - (count - 1.0f) * gap_) / count, 1.0f);
     };
-    const auto size = [&] {
-        float gap = clampTo(shortSide * 0.018f, 10.0f, 28.0f);
+    gap_ = clampTo(shortSide * 0.018f, 10.0f, 28.0f);
+    if (tall) {
+        columns_ = std::max(std::min(page.columns, rows_), 1);
         for (int pass = 0; pass < 2; ++pass) {
-            gap = gapForCell(fit(gap) / aspect);
+            gap_ = gapForCell(share(across, columns_) / aspect);
         }
-        gap_ = gap;
-        cellWidth_ = fit(gap_);
-        cellHeight_ = cellWidth_ / aspect;
-    };
-    size();
-    while (!tall && cellWidth_ > mostSetCellDp * dp_ && columns_ < mostSetColumns) {
-        ++columns_;
-        size();
+        cellHeight_ = share(across, columns_) / aspect;
+    } else {
+        const auto fill = [&] {
+            for (int pass = 0; pass < 2; ++pass) {
+                gap_ = gapForCell(share(content, rows_));
+            }
+            cellHeight_ = share(content, rows_);
+        };
+        fill();
+        while (cellHeight_ * aspect > mostSetCellDp * dp_ && clampRows(rows_ + 1) != rows_) {
+            ++rows_;
+            fill();
+        }
     }
     const bool scaled = clampIconLevel(iconLevel) != defaultIconLevel;
     if (scaled) {
         // No larger than one cell the page can hold.
-        cellWidth_ = std::max(
-            std::min({cellWidth_ * relativeIconScale(iconLevel), across, content * aspect}), 1.0f);
-        cellHeight_ = cellWidth_ / aspect;
+        cellHeight_ = std::max(
+            std::min({cellHeight_ * relativeIconScale(iconLevel), across / aspect, content}), 1.0f);
         gap_ = gapForCell(cellHeight_);
-        const float acrossFits = (across + gap_) / (cellWidth_ + gap_);
-        columns_ = clampColumns(static_cast<int>(acrossFits));
+    }
+    if (!tall || scaled) {
+        const float natural = cellHeight_ * aspect;
+        const float fits = (across + gap_) / (natural + gap_);
+        columns_ = std::max(static_cast<int>(std::lround(fits)), scaled ? 1 : page.columns);
+        cellWidth_ = std::min(share(across, columns_), natural * mostSetWidth);
+        if (cellWidth_ < natural * leastSetWidth) {
+            cellHeight_ = cellWidth_ / aspect;
+        }
+    } else {
+        cellWidth_ = cellHeight_ * aspect;
     }
     const float fits = (content + gap_) / (cellHeight_ + gap_);
     const int rowsFit = clampRows(static_cast<int>(fits + rowFitSlack));
@@ -557,11 +577,13 @@ float HomeLayout::pillHeight() const noexcept {
 }
 
 Rect HomeLayout::arrowRect(bool previous) const noexcept {
-    // iiSU ys8.k, in pixels: vertically centred, inset from the canvas edge.
-    const float arrowWidth = clampTo((0.05f - 0.012f * compactness()) * width_, 30.0f, 64.0f);
-    const float arrowHeight = clampTo(1.52f * arrowWidth, 48.0f, 96.0f);
-    const float inset = clampTo(0.018f * width_, 8.0f, 26.0f);
-    const float x = previous ? inset : width_ - inset - arrowWidth;
+    // Vertically centred, in dp so that a dense screen's are as large and as far from its edge;
+    // clear of a camera or rounded corners, as the page is (Paged's viewport is the safe area).
+    const float arrowWidth = clampTo(arrowShare * width_, leastArrowDp * dp_, mostArrowDp * dp_);
+    const float arrowHeight = arrowShape * arrowWidth;
+    const float inset = arrowInsetDp * dp_;
+    const float x =
+        previous ? viewportX_ + inset : viewportX_ + viewportWidth_ - inset - arrowWidth;
     return Rect{x, height_ * 0.5f - arrowHeight * 0.5f, arrowWidth, arrowHeight};
 }
 

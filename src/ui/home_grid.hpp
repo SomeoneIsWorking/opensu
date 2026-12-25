@@ -54,7 +54,7 @@ class HomeGrid final : public HomeStyle {
     // HomeStyle.
     void setFrame(const Frame& frame) override;
     void setTheme(const theme::InterfaceTheme& tokens) override;
-    void setCoverBehind(config::CoverBehind behind) override;
+    [[nodiscard]] artwork::CoverShape coverShape() const override;
     /// Home fills its pages with empty slots, Library does not.
     void setSection(const library::Tab& tab) override;
     void shelfSet(std::size_t focus) override;
@@ -178,6 +178,8 @@ class HomeGrid final : public HomeStyle {
     /// let go to settle.
     float dragShift_{};
     bool dragging_{false};
+    /// How far the finger has gone in this drag.
+    float dragged_{};
     Clock::time_point settleAt_{};
     /// The drag along the list not yet a whole row.
     float listDrag_{};

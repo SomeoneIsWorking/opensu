@@ -29,7 +29,7 @@ constexpr float clockDockGapDp = 22.0f;
 // As wide as the time and date get, so the minute passing never moves them.
 constexpr std::string_view widestTime = "00:00 PM";
 constexpr std::string_view widestDate = "Wed 30 Mar";
-// Every prompt a page can have beside a finger's dock.
+// Every prompt a page can have beside the dock.
 constexpr HintContext everyHint{.back = true,
                                 .select = true,
                                 .details = true,
@@ -40,11 +40,6 @@ constexpr HintContext everyHint{.back = true,
                                 .flat = true};
 // The narrowest screen whose dock leaves the time and date room beside it, in dp.
 constexpr float clockBesideDockDp = 600.0f;
-// On a narrower one, their line above the prompt row, its sizes and the gap between the two.
-constexpr float clockRowDp = 26.0f;
-constexpr float clockRowTimeDp = 16.0f;
-constexpr float clockRowDateDp = 12.5f;
-constexpr float clockRowGapDp = 8.0f;
 /// How strong the clock bar's shadow and its rim are, by the ground's light.
 constexpr float clockShadeLight = 0.08f;
 constexpr float clockShadeDark = 0.3f;
@@ -112,16 +107,18 @@ float Hud::barHeight() const noexcept {
 }
 
 float Hud::bottomInset() const {
-    // The start corner's prompts stand taller than the dock on some screens. The room is the
-    // page's, not the prompts' shown, or the tiles would move as those come and go.
-    const HintPanelMetrics panel = metrics().hintPanels();
-    const float prompts = panel.leftBottom * dp_ + panel.stackHeight(startPromptRoom_, dp_);
-    return std::max(metrics().gridBottomInset() * dp_ + clockRow(), prompts) + safe_.bottom;
+    const float prompts = metrics().hintPanels().bottom * dp_ + promptRowHeight();
+    return std::max(metrics().gridBottomInset() * dp_, prompts) + safe_.bottom;
 }
 
-bool Hud::setStartPromptRoom(int prompts) noexcept {
-    const int room = std::max(prompts, homeStartPrompts);
-    return std::exchange(startPromptRoom_, room) != room;
+float Hud::promptRowHeight() const {
+    const float line = metrics().hintPanels().rowHeight(dp_);
+    if (!touchButtons_.prompts) {
+        return line;
+    }
+    const gpu2d::ui::Theme theme =
+        interfaceTheme(Density{.dp = dp_, .display = displayDp_}, tokens_);
+    return std::max(line, theme.px(theme.spacing.touchTarget));
 }
 
 DockLayout Hud::dockLayout() const {
@@ -134,10 +131,7 @@ bool Hud::clockBesideDock() const {
     if (static_cast<float>(width_) < clockBesideDockDp * dp_) {
         return false;
     }
-    if (!touchButtons_.prompts) {
-        return true;
-    }
-    // A finger's prompts stand side by side and can reach where the time or the date would be.
+    // The prompts can reach where the time or the date would be.
     const DockLayout dock = dockLayout();
     const float gap = clockDockGapDp * dp_;
     const float time = dock.leftBadge.x - gap - text_.measure(widestTime, clockTimeDp * dp_);
@@ -147,12 +141,9 @@ bool Hud::clockBesideDock() const {
     return (!start || start->body.right() <= time) && (!end || date <= end->body.x);
 }
 
-float Hud::clockRow() const {
-    return tokens_.home.clockBar && !clockBesideDock() ? clockRowDp * dp_ : 0.0f;
-}
-
 const std::string& Hud::pillClock() const noexcept {
-    return tokens_.home.pillClock ? clock_ : noClock_;
+    const bool moved = tokens_.home.clockBar && !clockBesideDock();
+    return tokens_.home.pillClock || moved ? clock_ : noClock_;
 }
 
 void Hud::setToast(std::string text, bool isError, Clock::time_point now) {
@@ -245,7 +236,6 @@ void Hud::drawClockBar(Canvas& canvas) const {
     canvas.fillRect(onCanvas(Rect{0.0f, top, width, std::max(1.5f * dp_, 1.0f)}),
                     withAlpha(white, night ? clockRimDark : 1.0f));
     const Colour ink = colourOf(colours.inkMuted);
-    const Colour faint = colourOf(colours.inkFaint);
     if (clockBesideDock()) {
         const DockLayout dock = dockLayout();
         const float gap = clockDockGapDp * dp_;
@@ -256,16 +246,7 @@ void Hud::drawClockBar(Canvas& canvas) const {
                           timeSize, ink);
         text_.drawCentred(canvas, date_, Point{dock.rightBadge.right() + gap, centre},
                           clockDateDp * dp_, ink);
-        return;
     }
-    const float timeSize = clockRowTimeDp * dp_;
-    const float dateSize = clockRowDateDp * dp_;
-    const float timeWidth = text_.measure(clock_, timeSize);
-    const float between = clockRowGapDp * dp_;
-    const float left = (width - timeWidth - between - text_.measure(date_, dateSize)) * 0.5f;
-    const float centre = top + clockRow() * 0.6f;
-    text_.drawCentred(canvas, clock_, Point{left, centre}, timeSize, ink);
-    text_.drawCentred(canvas, date_, Point{left + timeWidth + between, centre}, dateSize, faint);
 }
 
 TopBarLayout Hud::topBarLayout() const {
@@ -486,7 +467,6 @@ void Hud::print(gpu2d::Fingerprint& out) const {
 }
 
 void Hud::drawHints(Canvas& canvas) {
-    // iiSU mw5.h (BottomStart) and mw5.k (BottomEnd): jj2.b glass panels of a32.b entries.
     const std::vector<Prompt> start = startPrompts(hints_);
     const std::vector<Prompt> end = endPrompts(hints_);
     gpu2d::Fingerprint print;
@@ -519,52 +499,23 @@ std::optional<Hud::PromptPanel> Hud::promptPanel(const std::vector<Prompt>& prom
     const float text = panel.labelSize * dp;
     const float glyph = panel.glyphSize * dp;
     const float gap = panel.glyphGap * dp;
-    float labels = 0.0f;
-    PromptPanel placed;
-    placed.column = glyph;
-    for (const Prompt& prompt : prompts) {
-        labels = std::max(labels, text_.measure(prompt.label, text));
-        placed.column = std::max(placed.column, glyphs_.advance(prompt.key, glyph));
-    }
     const float padding = panel.paddingHorizontal * dp;
-    const float bottom = (atEnd ? panel.rightBottom : panel.leftBottom) * dp;
-    const float floor = static_cast<float>(height_) - safe_.bottom - bottom;
-    if (touchButtons_.prompts) {
-        // Side by side, each a finger's height, so the panel grows across rather than up the
-        // screen; iiSU stacks them for a pad.
-        const gpu2d::ui::Theme theme =
-            interfaceTheme(Density{.dp = dp_, .display = displayDp_}, tokens_);
-        const float tall = std::max(panel.height(dp) * dp, theme.px(theme.spacing.touchTarget));
-        float x = 0.0f;
-        for (const Prompt& prompt : prompts) {
-            const float wide =
-                2.0f * padding + placed.column + gap + text_.measure(prompt.label, text);
-            placed.rows.emplace_back(prompt, Rect{x, floor - tall, wide, tall});
-            x += wide;
-        }
-        const float start =
-            atEnd ? static_cast<float>(width_) - safe_.right - panel.rightInset * dp - x
-                  : safe_.left + panel.leftInset * dp;
-        for (auto& [prompt, row] : placed.rows) {
-            row.x += start;
-        }
-        placed.body = Rect{start, floor - tall, x, tall};
-        return placed;
-    }
-    // jj2.b: a Column of a32.b rows, centred vertically, rows centred on their tallest child.
-    const float row = std::max(glyph, std::ceil(panel.labelLineHeight * dp));
-    const auto count = static_cast<float>(prompts.size());
-    const float content = count * row + (count - 1.0f) * panel.entrySpacing * dp;
-    const float width = 2.0f * padding + placed.column + gap + labels;
-    const float height = panel.stackHeight(static_cast<int>(prompts.size()), dp);
-    const float x = atEnd ? static_cast<float>(width_) - safe_.right - panel.rightInset * dp - width
-                          : safe_.left + panel.leftInset * dp;
-    placed.body = Rect{x, floor - height, width, height};
-    float top = placed.body.centreY() - content * 0.5f;
+    const float tall = promptRowHeight();
+    const float top = static_cast<float>(height_) - safe_.bottom - panel.bottom * dp - tall;
+    PromptPanel placed;
+    float across = 0.0f;
     for (const Prompt& prompt : prompts) {
-        placed.rows.emplace_back(prompt, Rect{placed.body.x, top, placed.body.width, row});
-        top += row + panel.entrySpacing * dp;
+        const float key = std::max(glyph, glyphs_.advance(prompt.key, glyph));
+        const float wide = 2.0f * padding + key + gap + text_.measure(prompt.label, text);
+        placed.entries.push_back({prompt, Rect{across, top, wide, tall}, key});
+        across += wide;
     }
+    const float start = atEnd ? static_cast<float>(width_) - safe_.right - panel.inset * dp - across
+                              : safe_.left + panel.inset * dp;
+    for (PromptPanel::Entry& entry : placed.entries) {
+        entry.room.x += start;
+    }
+    placed.body = Rect{start, top, across, tall};
     return placed;
 }
 
@@ -577,17 +528,16 @@ void Hud::drawPromptPanel(Canvas& canvas, const std::vector<Prompt>& prompts, bo
     const float dp = dp_;
     const float text = panel.labelSize * dp;
     const float glyph = panel.glyphSize * dp;
-    const float gap = panel.glyphGap * dp;
+    const Colour ink = colourOf(tokens_.palette.chromeInk);
     glass_.paint(canvas, placed->body, panel.cornerRadius * dp, chromeDark(tokens_.palette));
-    for (const auto& [prompt, row] : placed->rows) {
-        const float left = row.x + panel.paddingHorizontal * dp;
-        const float centreY = row.centreY();
-        glyphs_.paint(canvas, prompt.key, Point{left + placed->column * 0.5f, centreY}, glyph,
-                      colourOf(tokens_.palette.chromeInk));
+    for (const auto& [prompt, room, key] : placed->entries) {
+        const float left = room.x + panel.paddingHorizontal * dp;
+        const float centreY = room.centreY();
+        glyphs_.paint(canvas, prompt.key, Point{left + key * 0.5f, centreY}, glyph, ink);
         text_.drawCentred(
             canvas, prompt.label,
-            Point{left + placed->column + gap, centreY + panel.labelShift(prompt.key) * dp}, text,
-            colourOf(tokens_.palette.chromeInk));
+            Point{left + key + panel.glyphGap * dp, centreY + panel.labelShift(prompt.key) * dp},
+            text, ink);
     }
 }
 
@@ -602,7 +552,7 @@ std::vector<Hud::PromptCell> Hud::promptCells() const {
         if (!placed) {
             continue;
         }
-        for (const auto& [prompt, row] : placed->rows) {
+        for (const auto& [prompt, row, key] : placed->entries) {
             const float width = std::max(row.width, least);
             const float x = atEnd ? row.right() - width : row.x;
             cells.push_back(PromptCell{prompt, Rect{x, row.y, width, row.height}});

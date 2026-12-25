@@ -127,17 +127,13 @@ StatusPillMetrics TopBarMetrics::statusPill(bool clockHasLetters) const noexcept
 
 HintPanelMetrics TopBarMetrics::hintPanels() const noexcept {
     HintPanelMetrics panel;
-    // iiSU mw5.h: BottomStart, start 8, bottom 2; mw5.i/j: BottomEnd, end 8, bottom 4.
-    panel.leftInset = 8.0f;
-    panel.leftBottom = 2.0f;
-    panel.rightInset = 8.0f;
-    panel.rightBottom = 4.0f;
+    panel.inset = 8.0f;
+    panel.bottom = 6.0f;
     // iiSU mw5.l hands jj2.b dl3.c(), dl3.a(), dl3.b(): the panel, text and glyph scales.
     const float f = clampTo(promptScale_, 0.65f, 1.1f);
     panel.paddingHorizontal = clampTo(10.0f * f, 6.0f, 10.0f);
     panel.paddingVertical =
         compact_ ? clampTo(6.0f * f, 3.0f, 5.0f) : clampTo(8.0f * f, 5.0f, 7.0f);
-    panel.entrySpacing = clampTo(2.0f * f, 1.0f, 3.0f);
     panel.glyphSize = clampTo(22.0f * clampTo(glyphScale_, 0.65f, 1.2f), 15.0f, 24.0f);
     const float text = clampTo(textScale_, 0.65f, 1.2f);
     panel.glyphGap = clampTo(4.0f * text, 2.0f, 6.0f);
@@ -146,30 +142,12 @@ HintPanelMetrics TopBarMetrics::hintPanels() const noexcept {
     panel.labelSize = labelSizeSp * textScale_;
     panel.labelLineHeight = labelLineSp * textScale_ * labelLineScale;
     panel.labelNudge = -clampTo(text, 0.5f, 1.6f) * calSansNudge;
-    const float floorScale = clampTo(f / 0.94f, 0.65f, 1.1f);
-    panel.minHeight = promptRowHeight(floorScale) - clampTo(4.0f * floorScale, 2.0f, 4.0f);
     return panel;
 }
 
-float HintPanelMetrics::stackHeight(int entries, float density) const noexcept {
-    const float row = std::max(glyphSize * density, std::ceil(labelLineHeight * density));
-    const auto count = static_cast<float>(entries);
-    const float content = count * row + (count - 1.0f) * entrySpacing * density;
-    // iiSU's two entries tall, taller for a third.
-    return std::max(height(density) * density, content + 2.0f * paddingVertical * density);
-}
-
-float HintPanelMetrics::height(float density) const noexcept {
-    // iiSU jj2.g0: spacing + 2 max(glyph, text offset + "Ag" height) + 2 vertical padding, in
-    // whole pixels; Compose rounds the line height up.
-    const auto px = [density](float dp) {
-        return std::round(dp * density);
-    };
-    const float text =
-        px(std::max(entryOffset + labelNudge, 0.0f)) + std::ceil(labelLineHeight * density);
-    const float content =
-        px(entrySpacing) + 2.0f * std::max(px(glyphSize), text) + 2.0f * px(paddingVertical);
-    return std::max(content / density, minHeight);
+float HintPanelMetrics::rowHeight(float density) const noexcept {
+    const float line = std::max(glyphSize, labelLineHeight) + 2.0f * paddingVertical;
+    return std::ceil(line * density);
 }
 
 float HintPanelMetrics::labelShift(std::string_view key) const noexcept {

@@ -264,8 +264,8 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     page.rows.push_back(shelf_.picturedStyle());
     page.rows.push_back(interfaceThemes_.row());
     page.rows.push_back(interfaceThemes_.gameColoursRow());
-    // The glass tiles cut every cover to their shape.
-    if (!shelf_.tiled() || interfaceThemes_.current()->tiles.style == theme::TileStyle::Channel) {
+    // The tiled Home cuts every cover to its tiles.
+    if (!shelf_.tiled()) {
         page.rows.push_back(
             shelf_.coverBehind("What fills the rest of a tile whose cover has another shape"));
     }

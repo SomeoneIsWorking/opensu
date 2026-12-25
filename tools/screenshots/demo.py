@@ -2,7 +2,7 @@
 
 Store titles are fake Steam installs (an app manifest and an install folder) whose cover is the
 project's own freely licensed art from Wikimedia Commons, never Steam's store art. ROM titles are
-empty placeholder files, so their tiles keep openSU's own fallback.
+placeholder files, so their tiles keep openSU's own fallback.
 """
 
 from dataclasses import dataclass
@@ -149,7 +149,9 @@ def build(root: Path, downloads: Path) -> tuple[Path, Path]:
     apps = steam / "steamapps"
     for game in STEAM_GAMES:
         install_dir = game.name.replace(" ", "")
+        # openSU counts a game as installed once its program is in its folder.
         (apps / "common" / install_dir).mkdir(parents=True, exist_ok=True)
+        (apps / "common" / install_dir / f"{install_dir}.exe").touch()
         (apps / f"appmanifest_{game.app_id}.acf").write_text(_manifest(game, install_dir))
         art = downloads / game.art.file_name
         if sha256_file(art) != game.art.sha256:
@@ -163,5 +165,6 @@ def build(root: Path, downloads: Path) -> tuple[Path, Path]:
     for rom in ROM_GAMES:
         folder = roms / rom.folder
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / rom.file_name).touch()
+        # An empty file is no game to openSU.
+        (folder / rom.file_name).write_bytes(bytes(1))
     return steam, roms

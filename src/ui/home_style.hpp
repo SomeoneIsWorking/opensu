@@ -128,7 +128,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     /// The interface theme everything is drawn in.
     virtual void setTheme(const theme::InterfaceTheme& tokens) = 0;
     /// What stands behind covers of another shape than their tile.
-    virtual void setCoverBehind(config::CoverBehind behind) = 0;
+    virtual void setCoverBehind(config::CoverBehind /*behind*/) {
+    }
     /// The theme's palette in the focused game's colours, as it changes.
     virtual void recolour(const theme::Palette& /*palette*/) {
     }

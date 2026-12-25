@@ -64,9 +64,9 @@ class HomeShelf {
     [[nodiscard]] library::FlatPages flatPages() const;
 
   private:
-    /// The preferences the shelf is made of.
+    /// The preferences the shelf is made of, and the shape its covers are chosen for.
     using Chosen = std::tuple<library::ViewOptions, library::SortKey, library::HiddenGames,
-                              library::HomeChoices, library::PlayerFolders>;
+                              library::HomeChoices, library::PlayerFolders, artwork::CoverShape>;
     [[nodiscard]] Chosen chosen() const;
     /// Whether the page shown is ordered by Split's own sort.
     [[nodiscard]] bool listSorted() const;

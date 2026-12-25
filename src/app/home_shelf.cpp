@@ -21,7 +21,8 @@ void HomeShelf::follow(const observe::Observable<std::vector<std::string>>& play
 
 HomeShelf::Chosen HomeShelf::chosen() const {
     const settings::Settings& chosen = parts_.preferences.values();
-    return {chosen.view, chosen.listSort, chosen.hidden, chosen.home, chosen.folders};
+    return {chosen.view, chosen.listSort, chosen.hidden,
+            chosen.home, chosen.folders,  parts_.shell.home().coverShape()};
 }
 
 library::FlatPages HomeShelf::flatPages() const {

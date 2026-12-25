@@ -23,6 +23,9 @@ constexpr float flipShare = 0.18f;
 /// How long a Paged grid takes to settle on its page once let go.
 constexpr float settleMs = 260.0f;
 
+/// A set page's tiles past this shape take landscape covers.
+constexpr float leastLandscape = 1.25f;
+
 std::optional<DenseCells> denseCellsOf(config::HomeMode mode) noexcept {
     switch (mode) {
     case config::HomeMode::Dense:
@@ -67,9 +70,9 @@ void HomeGrid::setTheme(const theme::InterfaceTheme& tokens) {
     relayout();
 }
 
-void HomeGrid::setCoverBehind(config::CoverBehind behind) {
-    tilePainter_.setCoverBehind(behind);
-    stillStale_ = true;
+artwork::CoverShape HomeGrid::coverShape() const {
+    const float shape = tokens_.home.columns > 0 ? tokens_.tiles.aspect : 1.0f;
+    return shape > leastLandscape ? artwork::CoverShape::Landscape : artwork::CoverShape::Square;
 }
 
 HomeLayout HomeGrid::computeLayout() const {
@@ -303,7 +306,13 @@ bool HomeGrid::drag(Point by) {
         return moved;
     }
     if (layout_.mode() == ScrollMode::Paged) {
-        dragging_ = true;
+        if (!dragging_) {
+            // Taken up where the page stands, which may still be sliding in.
+            dragShift_ = pageShift();
+            dragged_ = 0.0f;
+            dragging_ = true;
+        }
+        dragged_ += by.x;
         dragShift_ = std::clamp(dragShift_ + by.x, -layout_.pageStride(), layout_.pageStride());
         return false;
     }
@@ -321,15 +330,21 @@ bool HomeGrid::release(Point velocity) {
         scroller_.retarget(std::clamp(scroller_.offset() - carried, 0.0f, layout_.maxScroll()));
         return false;
     }
+    if (!dragging_) {
+        return false;
+    }
+    // The finger's own way decides, not where a page still sliding in stands.
     const float slop = frame_.slop;
     const float shift = dragShift_;
-    const bool flung = std::abs(velocity.x) >= minFlingDp * frame_.fingerDp &&
-                       std::abs(shift) >= 3.0f * slop && (velocity.x > 0.0f) == (shift > 0.0f);
-    const bool far = std::abs(shift) >= std::max(flipShare * layout_.pageStride(), 2.0f * slop);
+    const bool fast = std::abs(velocity.x) >= minFlingDp * frame_.fingerDp;
+    const bool onward = (velocity.x > 0.0f) == (dragged_ > 0.0f);
+    const bool flung = fast && onward && std::abs(dragged_) >= 3.0f * slop;
+    const bool far = (!fast || onward) &&
+                     std::abs(dragged_) >= std::max(flipShare * layout_.pageStride(), 2.0f * slop);
     bool moved = false;
     // A drag to the right brings the page before into view.
-    if ((flung || far) && focusPage(page_ + (shift > 0.0f ? -1 : 1))) {
-        dragShift_ = shift + (shift > 0.0f ? -layout_.pageStride() : layout_.pageStride());
+    if ((flung || far) && focusPage(page_ + (dragged_ > 0.0f ? -1 : 1))) {
+        dragShift_ = shift + (dragged_ > 0.0f ? -layout_.pageStride() : layout_.pageStride());
         moved = true;
     }
     dragging_ = false;

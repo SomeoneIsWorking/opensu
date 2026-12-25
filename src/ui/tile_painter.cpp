@@ -147,8 +147,6 @@ constexpr float channelNameLine = 0.16f;
 constexpr float channelNameInset = 0.12f;
 constexpr std::size_t channelNameLines = 3;
 constexpr float channelNameDepth = 0.45f;
-// How strongly the cell behind art standing whole shows the art's own crop.
-constexpr float channelBackdrop = 0.15f;
 
 struct Stop {
     float at;
@@ -476,15 +474,6 @@ void TilePainter::paintChrome(Canvas& canvas, const TileGeometry& geometry,
     }
 }
 
-Rect TilePainter::artBox(const TileVisual& tile, const Rect& content) const noexcept {
-    if (tiles_.style != theme::TileStyle::Channel || tile.art == nullptr ||
-        tile.art->height() <= 0) {
-        return content;
-    }
-    return ui::artBox(
-        static_cast<float>(tile.art->width()) / static_cast<float>(tile.art->height()), content);
-}
-
 void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
                                const TileGeometry& geometry) {
     const Rect& content = geometry.content;
@@ -534,36 +523,26 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
         paintCard(canvas, tile, content, folderFrom, folderTo);
         return;
     }
-    // A channel tile stands art it would crop too far whole on its body.
-    const Rect art = artBox(tile, content);
-    if (behind_ == config::CoverBehind::Blurred && tile.art != nullptr &&
-        art.width < content.width) {
-        // The cell behind it takes the art's colours, washed out.
+    if (tile.platform != nullptr) {
+        // iiSU g24.e: art clipped at the larger art radius, then the platform frame over it.
+        const FrameGeometry frame = frameGeometry(content);
+        if (tile.art != nullptr) {
+            drawTextureRound(canvas, RoundRect{content, frame.artRadius}, tile.art->view(),
+                             coverSource(static_cast<float>(tile.art->width()),
+                                         static_cast<float>(tile.art->height()), content),
+                             tint);
+        } else {
+            paintFallback(canvas, tile, content);
+        }
+        paintFrame(canvas, content, *tile.platform, tile.console, tile.alpha);
+    } else if (tile.art != nullptr) {
+        // iiSU nx2.l: a cover crop into the content rect at the content radius.
         drawTextureRound(canvas, RoundRect{content, geometry.contentRadius}, tile.art->view(),
                          coverSource(static_cast<float>(tile.art->width()),
                                      static_cast<float>(tile.art->height()), content),
-                         withAlpha(white, tile.alpha * channelBackdrop));
-    }
-    if (tile.platform != nullptr) {
-        // iiSU g24.e: art clipped at the larger art radius, then the platform frame over it.
-        const FrameGeometry frame = frameGeometry(art);
-        if (tile.art != nullptr) {
-            drawTextureRound(canvas, RoundRect{art, frame.artRadius}, tile.art->view(),
-                             coverSource(static_cast<float>(tile.art->width()),
-                                         static_cast<float>(tile.art->height()), art),
-                             tint);
-        } else {
-            paintFallback(canvas, tile, art);
-        }
-        paintFrame(canvas, art, *tile.platform, tile.console, tile.alpha);
-    } else if (tile.art != nullptr) {
-        // iiSU nx2.l: a cover crop into the content rect at the content radius.
-        drawTextureRound(canvas, RoundRect{art, geometry.contentRadius}, tile.art->view(),
-                         coverSource(static_cast<float>(tile.art->width()),
-                                     static_cast<float>(tile.art->height()), art),
                          tint);
     } else {
-        paintFallback(canvas, tile, art);
+        paintFallback(canvas, tile, content);
     }
     if (tile.greyed) {
         const RoundRect whole{content, geometry.contentRadius};
@@ -574,12 +553,12 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
     if (tile.installing) {
         paintInstalling(canvas, tile, RoundRect{content, geometry.contentRadius});
     }
-    paintRunner(canvas, tile, art);
+    paintRunner(canvas, tile, content);
     if (tile.update && !tile.installing) {
-        paintUpdate(canvas, tile, art);
+        paintUpdate(canvas, tile, content);
     }
     if (tile.playing) {
-        paintPlaying(canvas, tile, art);
+        paintPlaying(canvas, tile, content);
     }
 }
 

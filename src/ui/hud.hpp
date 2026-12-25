@@ -115,9 +115,6 @@ class Hud {
     void setHints(const HintContext& hints) noexcept {
         hints_ = hints;
     }
-    /// Keeps room under the grid for `prompts` in the start corner, at least `homeStartPrompts`;
-    /// reports whether that changed `bottomInset`'s number of them.
-    bool setStartPromptRoom(int prompts) noexcept;
     /// A launcher's badge where the top bar draws it, with the room a pointer takes it in.
     struct BadgeCell {
         LauncherBadge badge;
@@ -131,7 +128,7 @@ class Hud {
         Rect hit;
     };
     /// Which touch buttons the top bar shows: Back before the trail, the menu before the status;
-    /// `prompts` puts the corner prompts side by side, each a finger's height.
+    /// `prompts` makes the corner prompts a finger's height.
     struct TouchButtons {
         bool back{false};
         bool menu{false};
@@ -178,8 +175,7 @@ class Hud {
     /// The ground, kept in a layer and drawn again when the theme or the size changes.
     void drawGround(Canvas& canvas);
     /// The theme's clock bar: a band along the bottom edge the dock stands on, the time before the
-    /// dock and the date after it, or both on a line above it on a narrow screen; nothing for a
-    /// theme without one.
+    /// dock and the date after it where they have room; nothing for a theme without one.
     void drawClockBar(Canvas& canvas) const;
     /// The top bar, kept in a layer over its rows and drawn again when what it shows changes.
     void drawTopBar(Canvas& canvas, const TopBarHover& hover);
@@ -205,10 +201,7 @@ class Hud {
     void printGround(gpu2d::Fingerprint& print) const;
     [[nodiscard]] TopBarMetrics metrics() const noexcept;
     [[nodiscard]] DockLayout dockLayout() const;
-    /// The room the clock bar's time and date take above the prompt row, in pixels; none
-    /// without the bar or beside the dock.
-    [[nodiscard]] float clockRow() const;
-    /// The clock the status pill shows: none when the theme moves it to the clock bar.
+    /// The clock the status pill shows: none while the theme's clock bar has it.
     [[nodiscard]] const std::string& pillClock() const noexcept;
     void drawTitlePill(Canvas& canvas, const TopBarLayout& bar) const;
     /// The title pill's body in the row and the width its text is fitted to.
@@ -222,13 +215,18 @@ class Hud {
     [[nodiscard]] BreadcrumbFrame crumbFrame() const;
     /// Where the trail may stand before the title pill takes its share.
     [[nodiscard]] BreadcrumbFrame trailRoom(const TopBarLayout& bar) const;
-    /// One corner prompt panel of (glyph, label) entries (iiSU jj2.b): its glass body, the glyph
-    /// column's width and each entry's row.
+    /// One corner's prompts side by side: the glass body, and each prompt's room and glyph width.
     struct PromptPanel {
+        struct Entry {
+            Prompt prompt;
+            Rect room;
+            float glyph{};
+        };
         Rect body;
-        float column{};
-        std::vector<std::pair<Prompt, Rect>> rows;
+        std::vector<Entry> entries;
     };
+    /// The corner prompts' height in pixels: a line, or a finger's height for touch.
+    [[nodiscard]] float promptRowHeight() const;
     [[nodiscard]] std::optional<PromptPanel> promptPanel(const std::vector<Prompt>& prompts,
                                                          bool atEnd) const;
     void drawPromptPanel(Canvas& canvas, const std::vector<Prompt>& prompts, bool atEnd) const;
@@ -261,7 +259,6 @@ class Hud {
     TouchButtonPainter touchButtonPainter_;
     TouchButtons touchButtons_;
     HintContext hints_;
-    int startPromptRoom_{homeStartPrompts};
     theme::InterfaceTheme tokens_;
     /// Counts the themes set, so a layer knows the theme changed without comparing it.
     std::uint64_t themeRevision_{};

@@ -80,17 +80,16 @@ format doc lists them with ranges. Groups:
 
 All of it is tokens and options on the existing owners, not a second Home:
 - `HomeGrid` in Paged mode (the theme's scroll default) with a set page (`HomeLayout`'s
-  `SetPage`): 4 x 3 cells half again as wide as tall, filled row by row, centred between the page
-  arrows, one page to a screen with the page pill under it; empty slots as wells (`TilePainter`,
+  `SetPage`): three rows of cells about half again as wide as tall and as many columns as reach from one
+  page arrow to the other (559), filled row by row, one page to a screen with the page pill under it; empty slots as wells (`TilePainter`,
   `channel` style). A turn slides the page; Left or Right off its edge turns it. A tall screen
   takes three across and up to six rows.
-- Art in a wide cell (`TilePainter::artBox`): cropped while three quarters of it stay, else whole
-  on the tile's body, or over a faint crop of itself with Behind covers that do not fit on Blurred
-  cover; a game without art reads its name.
+- Art fills its cell, cut to its shape; games take landscape covers (`HomeGrid::coverShape`, 559). A game
+  without art reads its name.
 - The bottom bar (`Hud`): a pale band as tall as the dock's row with a soft top rim; the dock
   stands on it, the time before the dock and the date after it, from `MachineStatus`'s tick
-  (`ui::ClockText` and a date line). Under 600 dp of width both share a line above the dock's
-  row, and only then does the grid's bottom inset grow.
+  (`ui::ClockText` and a date line). Where the corner prompts leave them no
+  room, the top bar's pill shows the time instead (557).
 - Hover-grow: the pointer focuses the tile under it (`CellGrid::hover`, as today) and the focused
   tile eases up to the theme's grow; the press pulse dips it.
 

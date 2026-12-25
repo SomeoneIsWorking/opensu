@@ -98,8 +98,8 @@ struct PageInput {
     float peek{};
 };
 
-/// A page of a set size (an interface theme's): `columns` cells across of `aspect`, width over
-/// height, filled row by row when `rowMajor`.
+/// A page of a set size (an interface theme's): cells of about `aspect`, width over height, at
+/// least `columns` of them across, filled row by row when `rowMajor`.
 struct SetPage {
     int columns{4};
     float aspect{1.0f};
@@ -139,9 +139,10 @@ struct HomeLayoutInput {
     int iconLevel{defaultIconLevel};
     /// Flow only: these cells in as many rows as fill the band, up to 6.
     std::optional<DenseCells> dense{};
-    /// Paged only: the page is `page->columns` by `rows`, centred between the arrows, a page to a
-    /// screen; a tall screen takes the lesser of the two across and as many rows as fit. The icon
-    /// size does not apply. Unset, a page is sized by `pageColumns`.
+    /// Paged only: `rows` rows fill the height, more on a screen with room for them, and as many
+    /// columns the width between the arrows, a page to a screen; a tall screen takes the lesser of
+    /// `rows` and `page->columns` across and as many rows as fit. Unset, a page is sized by
+    /// `pageColumns`.
     std::optional<SetPage> page{};
 };
 

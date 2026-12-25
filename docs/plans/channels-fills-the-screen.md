@@ -16,4 +16,10 @@ should follow the screen; and the covers should fill their boxes where they can.
   four at least. A tile may be a little wider or narrower than the theme's shape so that the columns
   end at the page arrows instead of leaving a margin.
 - A game's picture fills its tile. A wide picture of the game is taken before an upright cover, since
-  less of it is lost to a wide tile. The cover-fit choice keeps the whole picture for who asks for it.
+  less of it is lost to a wide tile: `HomeGrid::coverShape` asks SteamGridDB for landscape covers, as Wall
+  asks for upright ones, and until one arrives the cover it has is cut to fill.
+
+## Left
+
+- Without a SteamGridDB key nothing wide is fetched. Steam has a wide picture of every game it sells
+  (`header.jpg`), GOG and Epic have wide key images: take those first, no key needed.

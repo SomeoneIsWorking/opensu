@@ -56,7 +56,7 @@ changes; everything else keeps the default, iiSU.
 | `shape` | `radius`, `smallRadius` (0 to 40 dp), `outline`, `focusRing`, `focusGap` (0 to 8 dp) |
 | `spacing` | `gap`, `pad`, `section` (0 to 64), `rowHeight`, `compactRowHeight` (to 160), `sidebarWidth`, `contentWidth`, `dialogWidth` (to 1200), `hintBarHeight` (20 to 120), in dp |
 | `tiles` | `style`: `glass` (iiSU's chrome and turning ring) or `channel` (a white glossy body, a thin edge, empty slots as wells, an accent outline on focus); `grow`, the focused tile's scale, 1 to 1.3; `body`, `edge`, `well`, `focus` colours; `aspect`, a tile's width over its height on a page of set columns, 1 to 2 |
-| `home` | `scroll`: `scrolling` or `pages`, the scroll mode until the player picks one; `columns` (1 to 8), `rows` (1 to 6, 3 unset) and `fill` (`rows` or `columns`), the page of pages mode, below; `clockBar`: a band along the bottom edge the dock stands on, with the time and the date; `pillClock`: the time in the top bar's pill |
+| `home` | `scroll`: `scrolling` or `pages`, the scroll mode until the player picks one; `columns` (1 to 8, the fewest across), `rows` (1 to 6, 3 unset) and `fill` (`rows` or `columns`), the page of pages mode, below; `clockBar`: a band along the bottom edge the dock stands on, with the time and the date; `pillClock`: the time in the top bar's pill |
 | `sounds` | `set`: `marimba`, `glass` or `pluck`; `folder`: a folder in the theme with the effects' files (`assets/sounds/README.md` names them), each Ogg Vorbis or WAV up to 4 MiB; an effect it lacks plays `set`'s |
 | `gameColours` | `true` or `false`: whether Colour from the game may tint the theme; unset, a theme that names its `accent` keeps its colours |
 | `music` | An Ogg Vorbis or WAV loop in the folder, at most 16 MiB, played behind the menus when Settings › Audio › Menu music is on |
@@ -94,22 +94,21 @@ text keeps 4.5:1 (`theme::readable`). Gray art, and tiles that are no game, take
 ### The page
 
 Without `home.columns` a page of Pages mode is the default's: as many square tiles across as fit, filled
-column by column, the next page peeking in. With it the page is set: `columns` by `rows` tiles of
-`tiles.aspect`, as large as fit between the page arrows and the bars, centred, one page to a
-screen. It fills in `fill` order, its cells past the last tile are drawn as empty slots (wells in
+column by column, the next page peeking in. With it the page is set: `rows` rows fill the
+height and as many columns of about `tiles.aspect` as reach from one page arrow to the other, `columns`
+at least, one page to a screen; a tile gives up to 15% of its shape for that. It fills in `fill` order, its cells past the last tile are drawn as empty slots (wells in
 the `channel` style), a turn slides the page, and Left or Right off its edge turns to the next
 page even where that page's row is empty. A screen taller than wide takes the lesser of `columns`
 and `rows` across and as many rows as fit, up to 6. A screen with room for more shows more
-tiles, not larger ones: a column joins while a cell would pass 360 dp across, up to 8, then the
-rows that fit. The icon size (Settings › Appearance) off its default scales a set page's cells,
-never past one the page can hold, and the page holds as many across and down as then fit. In the `channel` style a game's art is cropped to the cell while the crop
-keeps three quarters of it, and otherwise stands whole on the tile's body.
+tiles, not larger ones: a row joins while a cell would pass 360 dp across. The icon size (Settings › Appearance) off its default scales a set page's cells,
+never past one the page can hold, and the page holds as many across and down as then fit. In the `channel` style
+a game's art is cut to fill the cell.
 
 ### The clock bar
 
-`clockBar` draws a band as tall as the dock's row along the bottom edge. On a screen at least
-600 dp wide the time stands before the dock and the date after it; on a narrower one both share a
-line above the dock's row, which takes 26 dp more from the grid.
+`clockBar` draws a band as tall as the dock's row along the bottom edge. The time stands
+before the dock and the date after it where the corner prompts leave them room; elsewhere the top bar's
+pill shows the time.
 
 Layout assumes a face whose capitals stand about 0.70 of the em (`ui::capHeightPerEm`), as Cal
 Sans's and Nunito's do.

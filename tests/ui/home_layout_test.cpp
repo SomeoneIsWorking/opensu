@@ -2,6 +2,7 @@
 #include "home_layout.hpp"
 
 #include <cstdio>
+#include <utility>
 #include <vector>
 
 #include "check.hpp"
@@ -244,15 +245,36 @@ void largerScreen() {
     big.page = opensu::ui::SetPage{.columns = 4, .aspect = 1.5f};
     big.mode = ScrollMode::Paged;
     const HomeLayout channels{big};
-    expect(channels.columns() == 4 && channels.rows() == 3, "a set page of 4 by 3 stays there");
+    expect(channels.rows() == 3 && channels.columns() >= 4, "a set page keeps its rows");
     big.width = 1920.0f;
     big.height = 1080.0f;
     big.dp = 1.0f;
     big.topInset = 75.0f;
     big.bottomInset = 70.0f;
     const HomeLayout wide{big};
-    expect(wide.columns() == 5 && wide.cellWidth() <= 360.0f,
-           "1920 x 1080 dp takes a fifth column, no cell past 360 dp");
+    expect(wide.rows() == 4, "1920 x 1080 dp takes a fourth row rather than larger cells");
+    for (const auto& [across, tall] :
+         {std::pair{1280.0f, 720.0f}, std::pair{1280.0f, 800.0f}, std::pair{1920.0f, 1080.0f},
+          std::pair{2560.0f, 1080.0f}, std::pair{1024.0f, 768.0f}}) {
+        big.width = across;
+        big.height = tall;
+        const HomeLayout page{big};
+        const float used = static_cast<float>(page.columns()) * (page.cellWidth() + page.gap());
+        const float left = page.pageSidePadding();
+        expect(left < 0.12f * across && used + (2.0f * left) > across,
+               "the columns reach from arrow to arrow on any screen");
+        const float shape = page.cellWidth() / page.cellHeight();
+        expect(shape > 1.5f * 0.84f && shape < 1.5f * 1.21f, "in cells near the theme's shape");
+    }
+    big.width = 1920.0f;
+    big.height = 1080.0f;
+    HomeLayoutInput phone = big;
+    phone.leftInset = 90.0f;
+    const HomeLayout held{phone};
+    const opensu::ui::PageArrows arrows = held.pageArrows(1);
+    expect(arrows.previous && arrows.previous->x >= 90.0f &&
+               arrows.previous->right() < held.canvasRect(0, 0.0f).x,
+           "the left arrow stands between a phone's camera and the page");
     big.iconLevel = 20;
     const HomeLayout larger{big};
     expect(larger.cellWidth() > wide.cellWidth() && larger.columns() < wide.columns(),
@@ -330,23 +352,23 @@ void referenceCapture() {
 
 void arrows() {
     expect(!HomeLayout{window(37, ScrollMode::Flow)}.pageArrows(0).next, "no arrows in Flow");
-    // 1920 x 1080 at 2.25 px/dp, as iiSU's reference capture: 64 x 96 px, 26 px from the edge.
+    constexpr float dp = 1.5f;
     const HomeLayout layout{HomeLayoutInput{
-        .width = 1920.0f, .height = 1080.0f, .dp = 2.25f, .items = 84, .mode = ScrollMode::Paged}};
+        .width = 1920.0f, .height = 1080.0f, .dp = dp, .items = 84, .mode = ScrollMode::Paged}};
     const opensu::ui::PageArrows first = layout.pageArrows(0);
     expect(!first.previous, "the first page only points on");
     if (!first.next) {
         fail("the first page only points on");
     }
-    near(first.next->x, 1920.0f - 26.0f - 64.0f, "next arrow sits 26 px from the right edge");
-    near(first.next->y, 492.0f, "arrows are vertically centred");
-    near(first.next->width, 64.0f, "arrow width is capped at 64 px");
-    near(first.next->height, 96.0f, "arrow height is 1.52 x width, capped at 96 px");
+    near(first.next->x, 1920.0f - ((16.0f + 44.0f) * dp), "next arrow, 16 dp from its edge");
+    near(first.next->centreY(), 540.0f, "arrows are vertically centred");
+    near(first.next->width, 44.0f * dp, "arrow width is capped at 44 dp");
+    near(first.next->height, 1.52f * 44.0f * dp, "arrow height is 1.52 x width");
     const opensu::ui::PageArrows middle = layout.pageArrows(1);
     if (!middle.previous || !middle.next) {
         fail("a middle page points both ways");
     }
-    near(middle.previous->x, 26.0f, "previous arrow sits 26 px from the left edge");
+    near(middle.previous->x, 16.0f * dp, "previous arrow, as far from the left edge");
     const opensu::ui::PageArrows last = layout.pageArrows(layout.pageCount() - 1);
     expect(last.previous && !last.next, "the last page only points back");
 }
@@ -405,7 +427,7 @@ void slotOnPage() {
     expect(layout.slotOnPage(2, 0, false) == 30, "page 2 starts at slot 30");
 }
 
-/// The window with a theme's page: 4 x 3 cells half again as wide as tall, filled by rows.
+/// The window with a theme's page: three rows of cells half again as wide as tall, filled by rows.
 HomeLayoutInput setPage(std::size_t items) {
     HomeLayoutInput input = window(items, ScrollMode::Paged);
     input.page = opensu::ui::SetPage{.columns = 4, .aspect = 1.5f, .rowMajor = true};
@@ -416,7 +438,9 @@ void aSetPage() {
     const HomeLayout layout{setPage(30)};
     expect(layout.setPage() && layout.columns() == 4 && layout.rows() == 3,
            "the page is the columns and rows asked for");
-    near(layout.cellWidth(), layout.cellHeight() * 1.5f, "cells keep the shape asked for");
+    expect(layout.cellWidth() >= layout.cellHeight() * 1.5f * 0.85f &&
+               layout.cellWidth() <= layout.cellHeight() * 1.5f * 1.2f,
+           "cells are about the shape asked for");
     expect(layout.pageCount() == 3 && layout.slotCount() == 30, "30 items take three pages of 12");
     const opensu::ui::Rect first = layout.canvasRect(0, 0.0f);
     const opensu::ui::Rect last = layout.canvasRect(11, 0.0f);

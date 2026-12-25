@@ -410,6 +410,7 @@ void ShellApp::removeLibrary(const library::Launcher& launcher) {
 void ShellApp::applyLayout() {
     const settings::Settings& chosen = preferences_.values();
     ui::HomeGrid& grid = shell_.grid();
+    const artwork::CoverShape coversWere = shell_.home().coverShape();
     shell_.dock().setPinLibrary(chosen.pinLibraryDock);
     shell_.setIconSize(chosen.iconSize);
     shell_.setTheme(interfaceThemeSettings_.current());
@@ -426,10 +427,11 @@ void ShellApp::applyLayout() {
     sounds_.setMuted(!chosen.uiSounds);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     const bool pagesChanged = std::exchange(heroPages_, chosen.heroPages) != chosen.heroPages;
-    if (shell_.setStyle(chosen.interfaceStyle) && !library_.sources().empty()) {
+    const bool styled = shell_.setStyle(chosen.interfaceStyle);
+    if ((styled || shell_.home().coverShape() != coversWere) && !library_.sources().empty()) {
         covers_.catalogChanged(library_.games());
-        // This style has not seen the tiles, and its places among them are asked for before the
-        // turn is over.
+        // A new style has not seen the tiles, and its places among them are asked for before the
+        // turn is over; covers of another shape are chosen again.
         homeShelf_.catchUp();
         requestArtwork();
     } else if (pagesChanged && !library_.sources().empty()) {
@@ -2619,12 +2621,6 @@ std::optional<launch::SteamState> ShellApp::steamClientState() const {
 void ShellApp::syncChrome() {
     const ui::HintContext corner = hints();
     shell_.setHints(corner);
-    const std::vector<ui::Prompt> most =
-        ui::startPrompts(ui::HintContext{.back = browser_.canBack(),
-                                         .search = true,
-                                         .layout = true,
-                                         .flatten = browser_.hasFolders()});
-    shell_.setStartPromptRoom(static_cast<int>(most.size()));
     shell_.setLaunchers(
         launcherBadges(steamClientState(), downloadsScreen_.board().rows(), library_.sources(),
                        library_.pairedRunning() + launches_.count(), updatesScreen_.pending()));

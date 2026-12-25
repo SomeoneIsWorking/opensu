@@ -5,6 +5,7 @@
 // Home, and an empty shelf shows the spinner while the library loads.
 #include "home_screen.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -70,6 +71,7 @@ struct Rig {
     ui::TopBarChrome topBar{hud};
     ui::HomeDock dock{prompts, ui.text, icons};
     std::vector<std::string> calls;
+    ui::HomeGrid::Clock::time_point now{};
 
     Rig() {
         hud.setSize({.width = static_cast<int>(width),
@@ -332,28 +334,80 @@ void theTouchButtonsFillTheRowAndKeepAFingersRoom() {
 
 } // namespace
 
-void aFourthPromptGetsRoomUnderTheTiles() {
+void thePromptsStandSideBySide() {
     Rig rig;
-    const float usual = rig.hud.bottomInset();
-    expect(!rig.hud.setStartPromptRoom(2) && rig.hud.bottomInset() == usual,
-           "fewer prompts than Home's three leave the tiles where they are");
-    expect(rig.hud.setStartPromptRoom(4) && !rig.hud.setStartPromptRoom(4),
-           "a fourth is told once");
-    const ui::HintPanelMetrics panel = ui::TopBarMetrics{width / dp, height / dp}.hintPanels();
-    expect(rig.hud.bottomInset() >= (panel.leftBottom * dp) + panel.stackHeight(4, dp),
-           "and the tiles end above it");
+    rig.hud.setHints(ui::HintContext{.select = true,
+                                     .details = true,
+                                     .menu = true,
+                                     .search = true,
+                                     .layout = true,
+                                     .flatten = true,
+                                     .pad = true});
+    for (const bool finger : {false, true}) {
+        rig.hud.setTouchButtons(
+            ui::Hud::TouchButtons{.back = false, .menu = finger, .prompts = finger});
+        const std::vector<ui::Hud::PromptCell> cells = rig.hud.promptCells();
+        expect(cells.size() == 5, "Search, Flat and Layout, then Details and Menu");
+        for (const ui::Hud::PromptCell& cell : cells) {
+            expect(cell.hit.y == cells.front().hit.y && cell.hit.height == cells.front().hit.height,
+                   "both corners are one row");
+            expect(cell.hit.y >= height - rig.hud.bottomInset(), "under the tiles");
+        }
+        for (std::size_t at = 1; at < cells.size(); ++at) {
+            expect(cells[at].hit.x >= cells[at - 1].hit.right() - 0.01f, "each beside the last");
+        }
+    }
 }
 
-void aFingersPromptsStandClearOfTheClock() {
+void thePromptsStandClearOfTheClock() {
     Rig rig;
     opensu::theme::InterfaceTheme bar;
     bar.home.clockBar = true;
     rig.hud.setTheme(bar);
-    expect(rig.hud.clockBesideDock(), "with a pad the time stands beside the dock");
-    rig.hud.setTouchButtons(ui::Hud::TouchButtons{.back = false, .menu = true, .prompts = true});
-    expect(!rig.hud.clockBesideDock(), "a finger's prompts reach there, so it moves over them");
+    expect(!rig.hud.clockBesideDock(), "the prompts reach beside the dock, so it moves over them");
     rig.hud.setSize({.width = 3840, .height = 1080, .dp = dp, .displayDp = 1.0f, .safe = {}});
     expect(rig.hud.clockBesideDock(), "a wide screen has room for both");
+}
+
+/// A finger's swipe `by` pixels across, let go at `speed`, `after` the last thing the grid did.
+void swipe(Rig& rig, float by, float speed, std::chrono::milliseconds after) {
+    rig.now += after;
+    rig.grid.tick(rig.now);
+    constexpr int steps = 10;
+    for (int step = 0; step < steps; ++step) {
+        rig.grid.drag(gpu2d::Point{by / steps, 0.0f});
+    }
+    rig.grid.release(gpu2d::Point{speed, 0.0f});
+}
+
+void aSwipeTurnsOnePageTheWayItGoes() {
+    using std::chrono::milliseconds;
+    // A pause between swipes, a swipe while the page still slides, and one right behind the last.
+    for (const milliseconds after : {milliseconds{1000}, milliseconds{120}, milliseconds{0}}) {
+        Rig rig;
+        std::vector<library::ShelfItem> many;
+        while (many.size() < 100) {
+            for (library::ShelfItem& item : shelf()) {
+                many.push_back(std::move(item));
+            }
+        }
+        rig.show(std::move(many));
+        expect(rig.grid.pageCount() >= 4, "four pages to swipe through");
+        for (int page = 1; page <= 3; ++page) {
+            swipe(rig, -0.25f * width, -900.0f, after);
+            expect(rig.grid.page() == page, "a swipe to the left shows the next page");
+        }
+        for (int page = 2; page >= 0; --page) {
+            swipe(rig, 0.25f * width, 900.0f, after);
+            expect(rig.grid.page() == page, "one to the right the page before");
+        }
+        swipe(rig, 0.25f * width, 900.0f, after);
+        expect(rig.grid.page() == 0, "nothing stands before the first");
+        swipe(rig, -0.25f * width, -900.0f, after);
+        expect(rig.grid.page() == 1, "and a swipe against the edge leaves the next one whole");
+        swipe(rig, -0.3f * width, 900.0f, milliseconds{1000});
+        expect(rig.grid.page() == 1, "a finger thrown back lets the page stay");
+    }
 }
 
 void anEmptyShelfSpinsWhileTheLibraryLoads() {
@@ -382,8 +436,9 @@ int main() try {
     thePointerFocusesAndOpensTiles();
     aClickOnACrumbReachesTheTopBar();
     theTouchButtonsFillTheRowAndKeepAFingersRoom();
-    aFourthPromptGetsRoomUnderTheTiles();
-    aFingersPromptsStandClearOfTheClock();
+    thePromptsStandSideBySide();
+    aSwipeTurnsOnePageTheWayItGoes();
+    thePromptsStandClearOfTheClock();
     anEmptyShelfSpinsWhileTheLibraryLoads();
     std::printf("home screen flow: all checks passed\n");
     return 0;

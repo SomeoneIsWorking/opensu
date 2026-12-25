@@ -17,6 +17,9 @@ constexpr const char* separator = "|";
 } // namespace
 
 void StatusPillPainter::paint(Canvas& canvas, const StatusPillView& view) {
+    if (view.clock.empty() && !view.battery && view.badges.cells.empty()) {
+        return;
+    }
     const StatusPillMetrics& m = view.metrics;
     const float dp = view.dp;
     const Rect& body = view.body;

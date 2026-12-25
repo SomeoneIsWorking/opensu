@@ -25,8 +25,8 @@ version. Left, or A on the place's name over the list, shows Home, Library, fold
 Settings in the list's stead; B goes back to the names. A click or tap on a name shows its game and the
 next one plays it. The list is ordered by its own Sort by, by name at first, and Home keeps the shared one.
 
-In Showcase, Wall and the Channels themes, a cover of another shape than its tile is cut to fill it, or
-stands whole on a plain card when too much would be lost. Settings › Appearance › Behind covers that do
+In Showcase and Wall, a cover of another shape than its tile is cut to fill it, or stands
+whole on a plain card when too much would be lost. Settings › Appearance › Behind covers that do
 not fit puts a blurred copy of the cover there instead.
 
 The table is for the iiSU style; what it does not say otherwise holds in all four.

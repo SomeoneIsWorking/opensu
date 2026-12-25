@@ -401,15 +401,8 @@ class Shell {
     void setHints(const HintContext& hints) noexcept {
         hud_.setHints(hints);
     }
-    /// How many prompts the page in front can have in the start corner, which its tiles keep clear
-    /// of.
-    void setStartPromptRoom(int prompts) {
-        if (hud_.setStartPromptRoom(prompts)) {
-            frameGrid();
-        }
-    }
     void setTouchButtons(Hud::TouchButtons buttons) {
-        // A theme's clock can move over the prompts a finger gets.
+        // A finger's prompts are taller.
         const float room = hud_.bottomInset();
         hud_.setTouchButtons(buttons);
         if (hud_.bottomInset() != room) {
