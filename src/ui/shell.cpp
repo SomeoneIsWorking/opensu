@@ -77,16 +77,20 @@ void Shell::setTheme(std::shared_ptr<const theme::InterfaceTheme> tokens) {
     hud_.setTheme(*theme_);
     home().setTheme(*theme_);
     tinted_ = *theme_;
-    tint_.setTheme(theme_->palette, gameColours_);
+    tint_.setTheme(theme_->palette, gameColourUse());
     recolour();
     hud_.setSize(hudSize());
     frameGrid();
 }
 
+theme::GameColourUse Shell::gameColourUse() const noexcept {
+    return gameColours_ ? theme_->gameColours : theme::GameColourUse::None;
+}
+
 void Shell::setGameColours(bool follows) {
     if (follows != gameColours_) {
         gameColours_ = follows;
-        tint_.setTheme(theme_->palette, gameColours_);
+        tint_.setTheme(theme_->palette, gameColourUse());
         recolour();
     }
 }

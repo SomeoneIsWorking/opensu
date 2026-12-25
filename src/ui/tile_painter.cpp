@@ -37,6 +37,9 @@ struct ChromeVariant {
 
 namespace {
 
+/// The words of a bare tile on a light scene.
+constexpr Colour bareDarkInk = unpack(0x221a28);
+
 constexpr ChromeVariant darkChrome{0.92f, 0.82f, 0.72f, 0.56f, 0.14f,
                                    0.2f,  0.34f, 0.46f, 1.75f, 0.16f};
 constexpr ChromeVariant lightChrome{1.65f, 1.0f,  0.82f, 0.64f, 0.18f,
@@ -173,6 +176,11 @@ Colour sample(std::span<const Stop> stops, float t) noexcept {
 /// Position along the top-left to bottom-right diagonal of `rect`, 0 to 1.
 float diagonal(const Rect& rect, Point point) noexcept {
     return ((point.x - rect.x) + (point.y - rect.y)) / std::max(rect.width + rect.height, 1.0f);
+}
+
+/// What is written on a tile without a body, which stands on the scene.
+Colour bareInk(const TileVisual& tile) noexcept {
+    return tile.dark ? white : bareDarkInk;
 }
 
 } // namespace
@@ -322,7 +330,7 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
 void TilePainter::paintAdd(Canvas& canvas, const TileVisual& tile, const TileGeometry& geometry) {
     const RoundRect edge = tile.chrome ? RoundRect{geometry.outer, geometry.outerRadius}
                                        : RoundRect{geometry.content, geometry.contentRadius};
-    const Colour ink = tile.chrome ? accentInk_ : white;
+    const Colour ink = tile.chrome ? accentInk_ : bareInk(tile);
     const float width =
         std::max(std::min(edge.rect.width, edge.rect.height) * dashWidthShare, 1.0f);
     strokeDashed(canvas, edge.grown(-0.5f * width),
@@ -934,7 +942,7 @@ void TilePainter::paintName(Canvas& canvas, const TileVisual& tile, const Rect& 
     lines.resize(std::min(lines.size(), channelNameLines));
     const Colour ink =
         tile.chrome ? withAlpha(mix(colourOf(tiles_.edge), black, channelNameDepth), tile.alpha)
-                    : withAlpha(white, tile.alpha);
+                    : withAlpha(bareInk(tile), tile.alpha);
     float y = content.centreY() - box * static_cast<float>(lines.size() - 1) * 0.5f;
     for (const std::string_view line : lines) {
         text_.drawCentred(canvas, line,

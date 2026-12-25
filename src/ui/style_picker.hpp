@@ -54,7 +54,7 @@ class StylePicker final : public gpu2d::ui::Widget {
     void pick(std::size_t index);
     /// Looks at preview `index`, kept in the screen's state: the widget is built anew each frame.
     void lookAt(std::size_t index);
-    void paintIisu(gpu2d::ui::Painter& painter, const Rect& box) const;
+    void paintTiles(gpu2d::ui::Painter& painter, const Rect& box) const;
     void paintShowcase(gpu2d::ui::Painter& painter, const Rect& box) const;
     void paintWall(gpu2d::ui::Painter& painter, const Rect& box) const;
     void paintSplit(gpu2d::ui::Painter& painter, const Rect& box) const;

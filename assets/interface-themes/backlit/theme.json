@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "name": "Backlit",
+  "author": "openSU",
+  "note": "Every colour is the chosen game's, on a dark ground; the default",
+  "palette": {
+    "ground": "#291161",
+    "surface": "#39236D",
+    "control": "#48327B",
+    "controlFocused": "#5C4495",
+    "selected": "#5D3EA5",
+    "ink": "#F1EAFF",
+    "inkMuted": "#D5C7F3",
+    "inkFaint": "#C7B7EA",
+    "accent": "#B08EFF",
+    "accentEnd": "#D0BDFF",
+    "onAccent": "#16073B",
+    "track": "#6E599F",
+    "focusRing": "#D0BDFF",
+    "focusFill": "#D0BDFF",
+    "focusFillEnd": "#DFD1FF",
+    "onFocus": "#1F0A50",
+    "accentInk": "#D0BDFF",
+    "divider": "#FFFFFF18",
+    "cardShadow": "#00000040",
+    "scrim": "#05020CA6",
+    "toast": "#F3EEFFF0",
+    "onToast": "#1C0B45",
+    "groundTop": "#291161",
+    "groundBottom": "#291161",
+    "washStart": "#14082E",
+    "washEnd": "#5326BA",
+    "chromeInk": "#F1EAFF",
+    "groundDots": false
+  },
+  "gameColours": "full",
+  "type": {
+    "face": "Nunito-Bold.ttf"
+  },
+  "shape": {
+    "radius": 14,
+    "smallRadius": 10
+  },
+  "home": {
+    "style": "showcase"
+  },
+  "sounds": {
+    "set": "marimba"
+  }
+}

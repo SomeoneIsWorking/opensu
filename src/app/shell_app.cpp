@@ -431,7 +431,7 @@ void ShellApp::applyLayout() {
     sounds_.setMuted(!chosen.uiSounds);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     const bool pagesChanged = std::exchange(heroPages_, chosen.heroPages) != chosen.heroPages;
-    const bool styled = shell_.setStyle(chosen.interfaceStyle);
+    const bool styled = shell_.setStyle(interfaceThemeSettings_.style());
     if ((styled || shell_.home().coverShape() != coversWere) && !library_.sources().empty()) {
         covers_.catalogChanged(library_.games());
         // A new style has not seen the tiles, and its places among them are asked for before the
@@ -2714,7 +2714,7 @@ void ShellApp::publishSnapshot() {
     for (const library::Tab& tab : browser_.tabs()) {
         next.tabs += (next.tabs.empty() ? "" : ",") + library::key(tab);
     }
-    next.interfaceStyle = std::string{config::key(preferences_.values().interfaceStyle)};
+    next.interfaceStyle = std::string{config::key(interfaceThemeSettings_.style())};
     next.searchOpen = search_.isOpen();
     next.searchText = preferences_.values().view.search;
     next.contextMenuOpen = contextMenu_.isOpen();

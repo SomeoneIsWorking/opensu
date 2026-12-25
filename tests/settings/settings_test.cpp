@@ -392,7 +392,7 @@ void interfaceStyle(const fs::path& root) {
     using opensu::config::InterfaceStyle;
     const fs::path file = root / "style" / "settings.json";
     const Store store{file};
-    expect(store.load().interfaceStyle == InterfaceStyle::Iisu, "iiSU's style by default");
+    expect(!store.load().interfaceStyle, "the style is the theme's by default");
     Settings saved;
     saved.interfaceStyle = InterfaceStyle::Showcase;
     std::string error;
@@ -410,7 +410,12 @@ void interfaceStyle(const fs::path& root) {
                store.load().listSort == SortKey::Store && store.load().view.sort == SortKey::Recent,
            "Split is kept, and its own sort beside the shared one");
     write(file, R"({"interfaceStyle": "cinema"})");
-    expect(store.load().interfaceStyle == InterfaceStyle::Iisu, "an unknown one shows iiSU's");
+    expect(!store.load().interfaceStyle, "an unknown one is the theme's");
+    write(file, R"({"interfaceStyle": "iisu"})");
+    expect(!store.load().interfaceStyle, "so is the tiles' old name, written unpicked");
+    saved.interfaceStyle = InterfaceStyle::Tiles;
+    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Tiles,
+           "the tiles are kept once picked");
 }
 
 void interfaceSounds(const fs::path& root) {

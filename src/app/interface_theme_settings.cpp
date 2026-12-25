@@ -38,13 +38,15 @@ bool InterfaceThemeSettings::owns(const std::string& id) {
 ui::SettingsRow InterfaceThemeSettings::gameColoursRow() {
     const std::shared_ptr<const theme::InterfaceTheme> theme = current();
     return ui::makeToggle(gameColoursId, "Colour from the game",
-                          theme->gameColours ? "The screen takes the colours of the game in focus"
-                                             : theme->name + " keeps its own colours",
+                          theme->gameColours != theme::GameColourUse::None
+                              ? "The screen takes the colours of the game in focus"
+                              : theme->name + " keeps its own colours",
                           preferences_.values().gameColours);
 }
 
 bool InterfaceThemeSettings::gameColours() {
-    return preferences_.values().gameColours && current()->gameColours;
+    return preferences_.values().gameColours &&
+           current()->gameColours != theme::GameColourUse::None;
 }
 
 void InterfaceThemeSettings::run(const std::string& id, int step) {
@@ -77,6 +79,10 @@ std::shared_ptr<const theme::InterfaceTheme> InterfaceThemeSettings::current() {
         opened_ = chosen;
     }
     return current_;
+}
+
+config::InterfaceStyle InterfaceThemeSettings::style() {
+    return preferences_.values().interfaceStyle.value_or(current()->home.style);
 }
 
 config::HomeMode InterfaceThemeSettings::homeMode(std::optional<config::HomeMode> environment) {

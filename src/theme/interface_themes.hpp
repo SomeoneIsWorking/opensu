@@ -15,7 +15,7 @@
 namespace opensu::theme {
 
 /// The theme the shell shows when the player chose none.
-inline constexpr std::string_view defaultInterfaceTheme = "glass";
+inline constexpr std::string_view defaultInterfaceTheme = "backlit";
 
 class InterfaceThemes {
   public:

@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "name": "Backlit Light",
+  "author": "openSU",
+  "note": "Every colour is the chosen game's, on a light ground",
+  "palette": {
+    "ground": "#E5D9FF",
+    "surface": "#F8F5FF",
+    "control": "#FFFFFF",
+    "controlFocused": "#FFFFFF",
+    "selected": "#C0A9F5",
+    "ink": "#2A1262",
+    "inkMuted": "#493181",
+    "inkFaint": "#493181",
+    "accent": "#7348D7",
+    "accentEnd": "#9A77ED",
+    "onAccent": "#FFFFFF",
+    "track": "#C3B3E8",
+    "focusRing": "#581DE1",
+    "focusFill": "#581DE1",
+    "focusFillEnd": "#7246D6",
+    "onFocus": "#FFFFFF",
+    "accentInk": "#581DE1",
+    "divider": "#2A126218",
+    "cardShadow": "#2A126224",
+    "scrim": "#2A126278",
+    "toast": "#2A1262F0",
+    "onToast": "#FFFFFF",
+    "groundTop": "#E5D9FF",
+    "groundBottom": "#E5D9FF",
+    "washStart": "#F5F1FF",
+    "washEnd": "#C2AAFB",
+    "chromeInk": "#2A1262",
+    "groundDots": false
+  },
+  "gameColours": "full",
+  "type": {
+    "face": "Nunito-Bold.ttf"
+  },
+  "shape": {
+    "radius": 14,
+    "smallRadius": 10
+  },
+  "home": {
+    "style": "showcase",
+    "lightArt": true
+  },
+  "sounds": {
+    "set": "marimba"
+  }
+}

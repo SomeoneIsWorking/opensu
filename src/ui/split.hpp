@@ -208,7 +208,8 @@ class Split final : public HomeStyle {
     void paintHeader(Canvas& canvas, float alpha) const;
     void paintRow(Canvas& canvas, const Rect& row, bool focused, bool chosen, float alpha) const;
     void paintNames(Canvas& canvas, float alpha) const;
-    void paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, float alpha) const;
+    void paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, Colour ink,
+                    float alpha) const;
     void paintPage(Canvas& canvas, float alpha);
     void paintTitle(Canvas& canvas, const Tile& tile, float alpha) const;
     void paintButtons(Canvas& canvas, float alpha) const;

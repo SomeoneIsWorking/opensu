@@ -159,9 +159,10 @@ void WallRail::paint(Canvas& canvas, const NightColours& colours,
         } else if (pointed == index) {
             canvas.fillRoundRect(onCanvas(box), radius, withAlpha(white, alpha * pointedFill));
         }
+        const Colour pointedInk = pointed == index ? white : restInk;
         paintPlaceMark(canvas, PlaceMarks{icons_, consoleArt_}, place,
                        Point{box.centreX(), box.centreY()}, markSize * frame_.unit,
-                       withAlpha(chosen || pointed == index ? white : restInk, alpha));
+                       withAlpha(chosen ? colours.onAccent : pointedInk, alpha));
     };
     for (std::size_t i = 0; i < listed_.size(); ++i) {
         if (listed_[i].foot) {

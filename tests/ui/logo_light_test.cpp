@@ -17,6 +17,7 @@ using gpu2d::image::Bitmap;
 using opensu::test::expect;
 using opensu::theme::Colour;
 using opensu::ui::litForDark;
+using opensu::ui::shadedForLight;
 
 constexpr Colour dark{40, 40, 40, 255};
 
@@ -59,11 +60,23 @@ void darkLogosAreLit() {
            "a violet one takes some white and is still violet");
 }
 
+void paleLogosAreShaded() {
+    constexpr Colour light{235, 228, 240, 255};
+    const Bitmap dark = logoOf(Colour{40, 20, 60, 255});
+    expect(shadedForLight(dark).rgba == dark.rgba, "a dark logo stays on a light ground");
+    const Bitmap mixed =
+        shadedForLight(logoOf(Colour{250, 250, 250, 255}, Colour{200, 0, 0, 255}, 3));
+    expect(opensu::theme::contrast(pixelOf(mixed, 9), light) >= 4.5f, "its white words are dark");
+    expect(pixelOf(mixed, 0) == Colour{200, 0, 0, 255}, "and its red ones red");
+    expect(pixelOf(mixed, 10).a == 0, "what is clear stays clear");
+}
+
 } // namespace
 
 int main() try {
     readableLogosStay();
     darkLogosAreLit();
+    paleLogosAreShaded();
     std::printf("logo_light: all checks passed\n");
     return 0;
 } catch (...) {

@@ -64,8 +64,8 @@ class Hud {
     void setSize(const Size& size) noexcept;
     /// The interface theme the chrome is drawn in.
     void setTheme(const theme::InterfaceTheme& tokens);
-    /// The theme's palette in a game's colours (`theme::inGameColours`): the inks are the theme's
-    /// still, so of the chrome's layers only the ground is drawn again.
+    /// The theme's palette in a game's colours. While its inks are the theme's still, only the
+    /// ground of the chrome's layers is drawn again.
     void recolour(const theme::Palette& palette);
 
     /// Height the top bar takes from the grid, in pixels (iiSU dl3.i), the safe area's included.

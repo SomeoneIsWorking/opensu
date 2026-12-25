@@ -57,7 +57,15 @@ struct Rig {
     app::Preferences preferences;
     app::ListedLibrary library;
     ui::Shell shell{1280, 800, config::HomeMode::Standard, "."};
-    app::ShelfOptions options{preferences, {}};
+    app::ShelfOptions options{preferences,
+                              {.applyLayout = {},
+                               .sourceChoices = {},
+                               .style =
+                                   [] {
+                                       return config::InterfaceStyle::Tiles;
+                                   },
+                               .homeMode = {},
+                               .previews = {}}};
     library::ShelfBrowser browser;
     observe::Observable<std::vector<std::string>> playing;
     app::HomeShelf shelf{{.shell = shell,

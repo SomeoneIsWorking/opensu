@@ -1,8 +1,8 @@
 {
   "format": 1,
-  "name": "iiSU Dark",
+  "name": "Glass Dark",
   "author": "openSU",
-  "note": "iiSU's glass tiles on a dark dotted ground",
+  "note": "Glass tiles on a dark dotted ground",
   "palette": {
     "ground": "#14101F",
     "surface": "#221C33",

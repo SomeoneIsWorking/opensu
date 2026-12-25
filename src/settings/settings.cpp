@@ -842,12 +842,13 @@ Settings readDocument(const json& document, const std::string& file,
     read.soundSet(interfaceSoundsKey, settings.interfaceSounds, "playing the theme's");
     read.boolean(menuMusicKey, settings.menuMusic, "no menu music");
     read.boolean(gameColoursKey, settings.gameColours, "taking the games' colours");
-    std::string style{config::key(settings.interfaceStyle)};
-    read.text(interfaceStyleKey, style, "showing iiSU's");
-    if (const std::optional<config::InterfaceStyle> known = config::interfaceStyleOf(style)) {
-        settings.interfaceStyle = *known;
-    } else {
-        lucent::warn("settings", "{}: {} is not an interface style; showing iiSU's", file, style);
+    std::string style;
+    read.text(interfaceStyleKey, style, "showing the theme's interface style");
+    settings.interfaceStyle = config::interfaceStyleOf(style);
+    // "iisu" was written for the tiles whether or not they were picked.
+    if (!settings.interfaceStyle && !style.empty() && style != "iisu") {
+        lucent::warn("settings", "{}: {} is not an interface style; showing the theme's", file,
+                     style);
     }
     std::string behind{config::key(settings.coverBehind)};
     read.text(coverBehindKey, behind, "nothing behind covers");
@@ -996,7 +997,6 @@ json documentOf(const Settings& settings) {
                   {saveShareUserKey, settings.saveShareUser},
                   {menuMusicKey, settings.menuMusic},
                   {gameColoursKey, settings.gameColours},
-                  {interfaceStyleKey, std::string{config::key(settings.interfaceStyle)}},
                   {listSortKey, std::string{library::key(settings.listSort)}},
                   {coverBehindKey, std::string{config::key(settings.coverBehind)}},
                   {wineRunnerKey, settings.wineRunner.string()},
@@ -1054,6 +1054,9 @@ json documentOf(const Settings& settings) {
             kept.push_back(json{{"name", shortcut.name}, {"address", shortcut.address}});
         }
         document[browserShortcutsKey] = std::move(kept);
+    }
+    if (settings.interfaceStyle) {
+        document[interfaceStyleKey] = std::string{config::key(*settings.interfaceStyle)};
     }
     if (settings.homeMode) {
         document[homeModeKey] = std::string{config::key(*settings.homeMode)};

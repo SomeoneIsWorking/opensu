@@ -230,10 +230,12 @@ SceneArt::Scene SceneArt::sceneOf(const Tile& tile, bool wide) const {
                                return within(picture, place.width, place.height);
                            });
     }
-    scene.logo = load(images_, paths.logo, "scene logo", places_.logo,
-                      [place = places_.logo](const Bitmap& picture) {
-                          return litForDark(within(trimmed(picture), place.width, place.height));
-                      });
+    scene.logo =
+        load(images_, paths.logo, "scene logo", places_.logo,
+             [place = places_.logo, dark = places_.darkLogo](const Bitmap& picture) {
+                 Bitmap logo = within(trimmed(picture), place.width, place.height);
+                 return dark ? shadedForLight(std::move(logo)) : litForDark(std::move(logo));
+             });
     if (paths.cover.empty() && !scene.wide && tile.platform != nullptr) {
         scene.wash = {unpack(tile.platform->strokeFrom), unpack(tile.platform->strokeTo)};
     }
@@ -246,7 +248,8 @@ void SceneArt::setPlaces(const Places& places) {
     };
     if (!same(places.art, places_.art) || !same(places.cover, places_.cover) ||
         !same(places.logo, places_.logo) || places.blurred != places_.blurred ||
-        places.across != places_.across || places.fadeFrom != places_.fadeFrom) {
+        places.across != places_.across || places.fadeFrom != places_.fadeFrom ||
+        places.darkLogo != places_.darkLogo) {
         places_ = places;
         stale_ = true;
     }

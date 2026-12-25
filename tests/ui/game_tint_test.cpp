@@ -8,12 +8,14 @@
 
 #include "check.hpp"
 #include "support/test_main.hpp"
+#include "theme/contrast.hpp"
 
 namespace {
 
 using namespace std::chrono_literals;
 using opensu::test::expect;
 using opensu::theme::GameColours;
+using opensu::theme::GameColourUse;
 using opensu::theme::Palette;
 using opensu::ui::GameTint;
 
@@ -24,7 +26,7 @@ void fadesOnceTheFocusRests() {
     const Palette own;
     const Palette inRed = opensu::theme::inGameColours(own, red);
     GameTint tint;
-    tint.setTheme(own, true);
+    tint.setTheme(own, GameColourUse::Accents);
     const GameTint::Clock::time_point start{};
     tint.follow(red, start);
     expect(!tint.step(start) && tint.palette() == own, "a game just focused changes nothing");
@@ -52,7 +54,7 @@ void sepiaArtGivesNoOlive() {
 void passesTheGamesInBetween() {
     const Palette own;
     GameTint tint;
-    tint.setTheme(own, true);
+    tint.setTheme(own, GameColourUse::Accents);
     GameTint::Clock::time_point now{};
     for (int i = 0; i < 20; ++i) {
         tint.follow(i % 2 == 0 ? red : green, now);
@@ -64,7 +66,7 @@ void passesTheGamesInBetween() {
 void goesBackToTheTheme() {
     const Palette own;
     GameTint tint;
-    tint.setTheme(own, true);
+    tint.setTheme(own, GameColourUse::Accents);
     const GameTint::Clock::time_point now{};
     tint.follow(red, now);
     tint.settle();
@@ -75,10 +77,36 @@ void goesBackToTheTheme() {
            "what is no game takes the theme's own colours");
     tint.follow(red, now);
     tint.settle();
-    tint.setTheme(own, false);
+    tint.setTheme(own, GameColourUse::None);
     expect(tint.palette() == own, "a theme that keeps its colours has them at once");
     tint.follow(green, now + 1s);
     expect(!tint.step(now + 5s) && tint.palette() == own, "and no game changes them");
+}
+
+/// Every colour in the game's hue, as bright as it was, and back.
+void aThemeMayGoAllTheWay() {
+    using opensu::theme::Colour;
+    Palette own;
+    own.ground = Colour{0x29, 0x11, 0x61, 255};
+    own.surface = Colour{0x39, 0x23, 0x6D, 200};
+    GameTint tint;
+    tint.setTheme(own, GameColourUse::Full);
+    tint.follow(green, GameTint::Clock::time_point{});
+    tint.settle();
+    const Palette& shown = tint.palette();
+    expect(shown.ground.g > shown.ground.r && shown.ground.g > shown.ground.b &&
+               shown.ink.g > shown.ink.r,
+           "the ground and the ink are green");
+    for (const opensu::theme::PaletteColour& each : opensu::theme::paletteColours) {
+        const float was = opensu::theme::luminance(own.*each.colour);
+        const float now = opensu::theme::luminance(shown.*each.colour);
+        expect(now > was - 0.01f && now < was + 0.01f, "every colour is as bright as it was");
+    }
+    expect(shown.surface.a == 200 && shown.danger == own.danger && shown.onAccent == own.onAccent,
+           "what is see-through stays so, what warns stays red and white stays white");
+    tint.follow(std::nullopt, GameTint::Clock::time_point{});
+    tint.settle();
+    expect(tint.palette() == own, "and without a game all of it is the theme's");
 }
 
 } // namespace
@@ -88,6 +116,7 @@ int main() try {
     fadesOnceTheFocusRests();
     passesTheGamesInBetween();
     goesBackToTheTheme();
+    aThemeMayGoAllTheWay();
     std::printf("game_tint: all checks passed\n");
     return 0;
 } catch (...) {

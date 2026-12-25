@@ -38,6 +38,8 @@ class ShelfOptions {
         std::function<void()> applyLayout;
         /// The sources the source row steps through.
         std::function<std::vector<library::SourceChoice>()> sourceChoices;
+        /// The interface style in force: the player's, else the theme's.
+        std::function<config::InterfaceStyle()> style;
         /// Home's layout in force: the player's, else the environment's, else the theme's.
         std::function<config::HomeMode()> homeMode;
         /// The pictures the styles are shown with.

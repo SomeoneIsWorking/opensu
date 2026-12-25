@@ -42,6 +42,9 @@ class InterfaceThemeSettings {
     /// does not keep its own.
     [[nodiscard]] bool gameColours();
 
+    /// The interface style shown: the player's choice, else the theme's.
+    [[nodiscard]] config::InterfaceStyle style();
+
     /// How the home grid scrolls: the player's choice, else `environment`'s, else the theme's.
     [[nodiscard]] config::HomeMode homeMode(std::optional<config::HomeMode> environment);
 

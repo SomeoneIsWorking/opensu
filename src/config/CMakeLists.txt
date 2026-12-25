@@ -1,4 +1,11 @@
-add_library(opensu_config STATIC config.cpp cover_behind.cpp interface_style.cpp arguments.cpp locations_adopt.cpp)
+# The interface's styles alone: pure, so a theme can name one.
+add_library(opensu_interface_style STATIC interface_style.cpp)
+add_library(opensu::interface_style ALIAS opensu_interface_style)
+target_include_directories(opensu_interface_style PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_compile_features(opensu_interface_style PUBLIC cxx_std_20)
+opensu_warnings(opensu_interface_style)
+
+add_library(opensu_config STATIC config.cpp cover_behind.cpp arguments.cpp locations_adopt.cpp)
 add_library(opensu::config ALIAS opensu_config)
 # The user directories and openSU's own files: Lucent's resolvers and the executable's folder on the
 # desktop; the Activity's storage and the APK's native libraries on Android.
@@ -8,7 +15,7 @@ else()
     target_sources(opensu_config PRIVATE locations.cpp install_layout_beside.cpp)
 endif()
 target_include_directories(opensu_config PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
-target_link_libraries(opensu_config PUBLIC opensu::command opensu::device lucent::lucent PRIVATE opensu::clock PkgConfig::SDL3)
+target_link_libraries(opensu_config PUBLIC opensu::command opensu::device opensu::interface_style lucent::lucent PRIVATE opensu::clock PkgConfig::SDL3)
 target_compile_features(opensu_config PUBLIC cxx_std_20)
 target_compile_definitions(opensu_config PUBLIC OPENSU_GAMESCOPE_RELATIVE="${OPENSU_GAMESCOPE_RELATIVE}"
     OPENSU_DBUS_PROXY_RELATIVE="${OPENSU_DBUS_PROXY_RELATIVE}"

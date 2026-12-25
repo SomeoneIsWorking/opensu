@@ -10,8 +10,8 @@
 namespace opensu::config {
 
 enum class InterfaceStyle : std::uint8_t {
-    /// iiSU's: tiles in a grid or a list, a dock below, a bar above.
-    Iisu,
+    /// Tiles in a grid or a list, a dock below, a bar above.
+    Tiles,
     /// The focused game's wide art over the screen, the games in rows under it.
     Showcase,
     /// Covers from edge to edge, a sidebar of icons beside them.
@@ -20,10 +20,10 @@ enum class InterfaceStyle : std::uint8_t {
     Split,
 };
 
-inline constexpr std::array allInterfaceStyles{InterfaceStyle::Iisu, InterfaceStyle::Showcase,
+inline constexpr std::array allInterfaceStyles{InterfaceStyle::Tiles, InterfaceStyle::Showcase,
                                                InterfaceStyle::Wall, InterfaceStyle::Split};
 
-/// The style as the settings file spells it: "iisu", "showcase", "wall", "split".
+/// The style as the settings file spells it: "tiles", "showcase", "wall", "split".
 [[nodiscard]] std::string_view key(InterfaceStyle style) noexcept;
 [[nodiscard]] std::optional<InterfaceStyle> interfaceStyleOf(std::string_view text) noexcept;
 /// The style's name, and what it does in a few words.

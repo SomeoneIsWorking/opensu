@@ -18,9 +18,9 @@ class GameTint {
     static constexpr std::chrono::milliseconds rest{180};
     static constexpr std::chrono::milliseconds fade{280};
 
-    /// The theme's own palette, and whether it takes the games' colours. The palette is there at
+    /// The theme's own palette, and what of it takes the games' colours. The palette is there at
     /// once.
-    void setTheme(const theme::Palette& own, bool follows);
+    void setTheme(const theme::Palette& own, theme::GameColourUse use);
     /// The colours of what is focused at `now`; nothing for what has none.
     void follow(const std::optional<theme::GameColours>& game, Clock::time_point now);
     /// Moves the palette on to `now`; true when it changed.
@@ -36,7 +36,7 @@ class GameTint {
     [[nodiscard]] theme::Palette target() const;
 
     theme::Palette own_;
-    bool follows_{false};
+    theme::GameColourUse use_{theme::GameColourUse::None};
     /// What is focused, since when, and what the palette is in or going to.
     std::optional<theme::GameColours> wanted_;
     Clock::time_point wantedAt_{};

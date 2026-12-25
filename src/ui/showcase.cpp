@@ -8,8 +8,10 @@
 #include "gpu2d/ui/text_fit.hpp"
 
 #include "control_mark.hpp"
+#include "interface_theme.hpp"
 #include "progress_spinner.hpp"
 #include "round_shape.hpp"
+#include "theme/contrast.hpp"
 #include "words_at.hpp"
 
 namespace opensu::ui {
@@ -22,8 +24,9 @@ constexpr float sectionSize = 16.0f;
 constexpr float sectionGap = 28.0f;
 constexpr float sectionHeight = 44.0f;
 constexpr float sectionMark = 20.0f;
-constexpr float underlineDrop = 16.0f;
-constexpr float underline = 3.0f;
+constexpr float pillOut = 12.0f;
+constexpr float pillHeight = 34.0f;
+constexpr float statusGround = 0.78f;
 constexpr float statusGap = 12.0f;
 constexpr float statusOut = 16.0f;
 constexpr float batterySize = 26.0f;
@@ -51,9 +54,7 @@ constexpr float shadeTopHeight = 110.0f;
 
 constexpr float restWords = 0.65f;
 constexpr float restTitle = 0.75f;
-constexpr float focusFill = 0.20f;
 
-constexpr Colour factInk = unpack(0xdfe8f5);
 constexpr Colour favouriteInk = unpack(0xffd166);
 
 /// Steam's plain library hero, in pixels.
@@ -62,8 +63,30 @@ constexpr float plainHeroHeight = 620.0f;
 /// How far down, of a line's height, a drag steps to the next line.
 constexpr float dragStep = 100.0f;
 
+/// A shade's cells across and down, enough for the ground's wash to show no edge against it.
+constexpr std::size_t shadeCells = 12;
+constexpr auto shadeIndices = [] {
+    std::array<std::uint32_t, shadeCells * shadeCells * 6> out{};
+    std::size_t next = 0;
+    for (std::size_t row = 0; row < shadeCells; ++row) {
+        for (std::size_t column = 0; column < shadeCells; ++column) {
+            const auto corner = static_cast<std::uint32_t>(row * (shadeCells + 1) + column);
+            const auto below = static_cast<std::uint32_t>(corner + shadeCells + 1);
+            for (const std::uint32_t index :
+                 {corner, corner + 1, below + 1, corner, below + 1, below}) {
+                out[next++] = index;
+            }
+        }
+    }
+    return out;
+}();
+
 Rect about(Point centre, float width, float height) noexcept {
     return Rect{centre.x - width * 0.5f, centre.y - height * 0.5f, width, height};
+}
+
+Colour readableOn(Colour colour, Colour ground) noexcept {
+    return colourOf(theme::readable(tokenOf(colour), tokenOf(ground)));
 }
 
 Rect scaledAbout(const Rect& rect, float by) noexcept {
@@ -93,6 +116,7 @@ void Showcase::setFrame(const Frame& frame) {
 
 void Showcase::setTheme(const theme::InterfaceTheme& tokens) {
     covers_.setTheme(tokens);
+    lightArt_ = tokens.home.lightArt;
     recolour(tokens.palette);
 }
 
@@ -102,7 +126,12 @@ void Showcase::setCoverBehind(config::CoverBehind behind) {
 }
 
 void Showcase::recolour(const theme::Palette& palette) {
-    colours_ = nightColours(palette);
+    const bool wasDark = std::exchange(colours_, nightColours(palette, lightArt_)).dark;
+    chosen_ = Pill{colourOf(palette.selected), colourOf(palette.ink)};
+    focused_ = Pill{colourOf(palette.focusFill), colourOf(palette.onFocus)};
+    if (colours_.dark != wasDark) {
+        placeArt();
+    }
     ++revision_;
 }
 
@@ -183,8 +212,15 @@ void Showcase::relayout() {
         lines.push_back(std::move(state));
     }
     lines_ = std::move(lines);
-    art_.setPlaces({.art = layout_.art(), .cover = layout_.wholeCover(), .logo = layout_.logo()});
+    placeArt();
     ++revision_;
+}
+
+void Showcase::placeArt() {
+    art_.setPlaces({.art = layout_.art(),
+                    .cover = layout_.wholeCover(),
+                    .logo = layout_.logo(),
+                    .darkLogo = !colours_.dark});
 }
 
 std::size_t Showcase::columnOf(std::size_t index) const noexcept {
@@ -655,9 +691,10 @@ std::vector<Showcase::Placed> Showcase::placedSections() const {
 void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
     Canvas& canvas = painter.canvas;
     const float alpha = painter.alpha;
-    canvas.fillRect(gpu2d::Rect{0.0f, 0.0f, static_cast<float>(frame_.width),
-                                static_cast<float>(frame_.height)},
-                    withAlpha(colours_.ground, alpha));
+    gpu2d::ui::paintGround(canvas,
+                           gpu2d::Rect{0.0f, 0.0f, static_cast<float>(frame_.width),
+                                       static_cast<float>(frame_.height)},
+                           colours_.washed, alpha);
     art_.paintGround(canvas, alpha, now_);
     paintShades(canvas, alpha);
     art_.paintCover(canvas, alpha, coverRadius * layout_.unit(), now_);
@@ -668,32 +705,54 @@ void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
     paintStatus(canvas, alpha);
 }
 
+void Showcase::paintShade(Canvas& canvas, const gpu2d::Rect& band,
+                          const std::array<float, 4>& shares) const {
+    if (band.width <= 0.0f || band.height <= 0.0f) {
+        return;
+    }
+    std::array<gpu2d::Vertex, (shadeCells + 1) * (shadeCells + 1)> vertices{};
+    for (std::size_t row = 0; row <= shadeCells; ++row) {
+        for (std::size_t column = 0; column <= shadeCells; ++column) {
+            const float x = static_cast<float>(column) / static_cast<float>(shadeCells);
+            const float y = static_cast<float>(row) / static_cast<float>(shadeCells);
+            const Point at{band.x + band.width * x, band.y + band.height * y};
+            const Colour colour =
+                withAlpha(colours_.washed.at(at.x / static_cast<float>(std::max(frame_.width, 1)),
+                                             at.y / static_cast<float>(std::max(frame_.height, 1))),
+                          std::lerp(std::lerp(shares[0], shares[1], x),
+                                    std::lerp(shares[2], shares[3], x), y));
+            vertices[row * (shadeCells + 1) + column] = gpu2d::Vertex{.x = at.x,
+                                                                      .y = at.y,
+                                                                      .u = 0.0f,
+                                                                      .v = 0.0f,
+                                                                      .r = colour.r,
+                                                                      .g = colour.g,
+                                                                      .b = colour.b,
+                                                                      .a = colour.a};
+        }
+    }
+    canvas.mesh(gpu2d::TextureView{}, vertices, shadeIndices);
+}
+
 void Showcase::paintShades(Canvas& canvas, float alpha) const {
     const float unit = layout_.unit();
     const Rect art = layout_.art();
-    const auto shade = [&](float share) {
-        return withAlpha(colours_.ground, share * alpha);
-    };
     struct Stop {
         float at;
         float share;
     };
     const auto across = [&](const Stop& from, const Stop& to) {
         const float left = std::round(from.at * art.width);
-        const gpu2d::Rect band{left, art.y, std::round(to.at * art.width) - left, art.height};
-        canvas.fillRoundRect(band, 0.0f,
-                             gpu2d::Gradient::across(band, shade(from.share), shade(to.share)));
+        paintShade(canvas,
+                   gpu2d::Rect{left, art.y, std::round(to.at * art.width) - left, art.height},
+                   {from.share * alpha, to.share * alpha, from.share * alpha, to.share * alpha});
     };
     across({0.0f, shadeLeft}, {shadeMiddleAt, shadeMiddle});
     across({shadeMiddleAt, shadeMiddle}, {shadeEndAt, 0.0f});
     const auto down = [&](const Stop& from, const Stop& to) {
-        const gpu2d::Rect band{0.0f, std::round(from.at), art.width,
-                               std::round(to.at) - std::round(from.at)};
-        if (band.height > 0.0f) {
-            canvas.fillRoundRect(band, 0.0f,
-                                 gpu2d::Gradient{shade(from.share), shade(to.share),
-                                                 Point{0.0f, band.y}, Point{0.0f, band.bottom()}});
-        }
+        const float top = std::round(from.at);
+        paintShade(canvas, gpu2d::Rect{0.0f, top, art.width, std::round(to.at) - top},
+                   {from.share * alpha, from.share * alpha, to.share * alpha, to.share * alpha});
     };
     const float rows = layout_.rowsTop();
     down({0.0f, shadeTop}, {shadeTopHeight * unit, 0.0f});
@@ -722,7 +781,7 @@ void Showcase::paintRows(Canvas& canvas, float alpha) {
             const float size = titleSize * unit;
             wordsAt(canvas, text_, rows[line.row].title,
                     Point{layout_.left(), place.titleY + size * 0.65f}, size,
-                    withAlpha(white, shown * std::lerp(restTitle, 1.0f, place.near)));
+                    withAlpha(colours_.words, shown * std::lerp(restTitle, 1.0f, place.near)));
         }
         for (const Cover& cover : coversOf(each)) {
             if (cover.index == focus_) {
@@ -769,7 +828,8 @@ void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {
 void Showcase::paintOutline(Canvas& canvas, const RoundRect& shape, float alpha) const {
     const float width = std::max(outline * layout_.unit(), 1.0f);
     const RoundRect outer = shape.grown(width);
-    canvas.strokeRoundRect(onCanvas(outer.rect), outer.radius, width, withAlpha(white, alpha));
+    canvas.strokeRoundRect(onCanvas(outer.rect), outer.radius, width,
+                           withAlpha(colours_.words, alpha));
 }
 
 void Showcase::paintName(Canvas& canvas, float alpha) const {
@@ -806,7 +866,7 @@ void Showcase::paintName(Canvas& canvas, float alpha) const {
     const float pitch = size * 1.12f;
     float y = box.centreY() - pitch * static_cast<float>(lines.size() - 1) * 0.5f;
     for (const std::string& line : lines) {
-        wordsAt(canvas, text_, line, Point{box.x, y}, size, withAlpha(white, alpha));
+        wordsAt(canvas, text_, line, Point{box.x, y}, size, withAlpha(colours_.words, alpha));
         y += pitch;
     }
 }
@@ -828,13 +888,14 @@ void Showcase::paintFacts(Canvas& canvas, float alpha) const {
         if (x + width > end) {
             return;
         }
-        Colour ink = factInk;
+        Colour ink = colours_.softWords;
         if (favourite) {
-            ink = favouriteInk;
+            ink = colours_.dark ? favouriteInk : readableOn(favouriteInk, colours_.ground);
             paintIconMark(canvas, icons_, Icon::QuickStar, Point{x + size * 0.5f, y}, size,
                           withAlpha(ink, alpha));
         } else if (fact.tone == ShowcaseFact::Tone::Notice) {
-            ink = mix(colours_.accent, white, 0.25f);
+            ink = colours_.dark ? mix(colours_.accent, white, 0.25f)
+                                : readableOn(colours_.accent, colours_.ground);
         }
         wordsAt(canvas, text_, fact.text, Point{x + mark, y}, size, withAlpha(ink, alpha));
         x += width + factGap * unit;
@@ -860,18 +921,13 @@ void Showcase::paintSections(Canvas& canvas, float alpha) {
     for (const Placed& each : placedSections()) {
         const Rect& rect = each.rect;
         const bool focused = zone_ == Zone::Sections && index == control_;
-        const Colour ink =
-            withAlpha(white, alpha * (focused || index == chosen ? 1.0f : restWords));
-        if (focused) {
+        Colour ink = withAlpha(colours_.words, alpha * restWords);
+        if (focused || index == chosen) {
+            const Pill& look = focused ? focused_ : chosen_;
             const Rect pill = about(Point{rect.centreX(), rect.centreY()},
-                                    rect.width + 24.0f * unit, 34.0f * unit);
-            canvas.fillRoundRect(onCanvas(pill), pill.height * 0.5f,
-                                 withAlpha(white, alpha * focusFill));
-        } else if (index == chosen) {
-            canvas.fillRoundRect(gpu2d::Rect{rect.x,
-                                             rect.centreY() + (underlineDrop - underline) * unit,
-                                             rect.width, underline * unit},
-                                 underline * unit * 0.5f, withAlpha(colours_.accent, alpha));
+                                    rect.width + 2.0f * pillOut * unit, pillHeight * unit);
+            canvas.fillRoundRect(onCanvas(pill), pill.height * 0.5f, withAlpha(look.fill, alpha));
+            ink = withAlpha(look.words, alpha);
         }
         if (each.control.label.empty()) {
             paintMark(canvas, each.control, Point{rect.centreX(), rect.centreY()},
@@ -884,8 +940,17 @@ void Showcase::paintSections(Canvas& canvas, float alpha) {
 }
 
 void Showcase::paintStatus(Canvas& canvas, float alpha) const {
+    if (!colours_.dark) {
+        // The art's top right may be of any colour, which the light shade alone does not cover.
+        const float unit = layout_.unit();
+        const Rect pill{statusLeft() - pillOut * unit, layout_.navY() - pillHeight * 0.5f * unit,
+                        statusLine().width(text_, status_) + 2.0f * pillOut * unit,
+                        pillHeight * unit};
+        canvas.fillRoundRect(onCanvas(pill), pill.height * 0.5f,
+                             withAlpha(colours_.ground, alpha * statusGround));
+    }
     statusLine().paint(canvas, text_, status_, Point{statusLeft(), layout_.navY()},
-                       withAlpha(white, alpha));
+                       withAlpha(colours_.words, alpha));
 }
 
 } // namespace opensu::ui

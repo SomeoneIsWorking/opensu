@@ -465,6 +465,7 @@ class Shell {
     /// `theme_` with its palette in the focused game's colours: what the screens are drawn in.
     theme::InterfaceTheme tinted_{*theme_};
     GameTint tint_;
+    [[nodiscard]] theme::GameColourUse gameColourUse() const noexcept;
     bool gameColours_{false};
     config::CoverBehind coverBehind_{config::CoverBehind::Plain};
     float uiScale_{1.0f};
@@ -488,7 +489,7 @@ class Shell {
     Split split_{shelf_, text_, icons_, consoleArt_, images_};
     /// The style in force: one of those above.
     HomeStyle* home_{&grid_};
-    observe::Observable<config::InterfaceStyle> style_{config::InterfaceStyle::Iisu};
+    observe::Observable<config::InterfaceStyle> style_{config::InterfaceStyle::Tiles};
     HomeDock dock_{prompts_, text_, icons_};
     /// The tabs, for a style that comes in force.
     std::vector<DockTab> tabs_;

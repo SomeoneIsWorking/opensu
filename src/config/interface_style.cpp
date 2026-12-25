@@ -4,8 +4,8 @@ namespace opensu::config {
 
 std::string_view key(InterfaceStyle style) noexcept {
     switch (style) {
-    case InterfaceStyle::Iisu:
-        return "iisu";
+    case InterfaceStyle::Tiles:
+        return "tiles";
     case InterfaceStyle::Showcase:
         return "showcase";
     case InterfaceStyle::Wall:
@@ -13,7 +13,7 @@ std::string_view key(InterfaceStyle style) noexcept {
     case InterfaceStyle::Split:
         return "split";
     }
-    return "iisu";
+    return "tiles";
 }
 
 std::optional<InterfaceStyle> interfaceStyleOf(std::string_view text) noexcept {
@@ -27,8 +27,8 @@ std::optional<InterfaceStyle> interfaceStyleOf(std::string_view text) noexcept {
 
 std::string_view label(InterfaceStyle style) noexcept {
     switch (style) {
-    case InterfaceStyle::Iisu:
-        return "iiSU";
+    case InterfaceStyle::Tiles:
+        return "Tiles";
     case InterfaceStyle::Showcase:
         return "Showcase";
     case InterfaceStyle::Wall:
@@ -36,12 +36,12 @@ std::string_view label(InterfaceStyle style) noexcept {
     case InterfaceStyle::Split:
         return "Split";
     }
-    return "iiSU";
+    return "Tiles";
 }
 
 std::string_view summary(InterfaceStyle style) noexcept {
     switch (style) {
-    case InterfaceStyle::Iisu:
+    case InterfaceStyle::Tiles:
         return "tiles over a dock";
     case InterfaceStyle::Showcase:
         return "the game's art fills the screen";

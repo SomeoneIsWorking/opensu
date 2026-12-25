@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 #include "contrast.hpp"
 
@@ -30,6 +31,10 @@ constexpr float inkStep = 0.03f;
 constexpr int inkSteps = 12;
 /// Above `textContrast`, for words on a tint of their own colour.
 constexpr float tintedContrast = 5.7f;
+/// Below this saturation a colour is a gray, which stays one.
+constexpr float colourless = 0.02f;
+/// Enough halvings of the lightness for a channel's last step.
+constexpr int lightnessSteps = 12;
 
 struct Hsl {
     float hue{};
@@ -107,7 +112,44 @@ Colour chosenTab(const Palette& tinted, Colour accent) noexcept {
     return tab;
 }
 
+/// `colour` in `hue`, as saturated and as bright to the eye as it was, so that every contrast of
+/// its palette stays.
+Colour inHue(Colour colour, float hue) noexcept {
+    Hsl hsl = hslOf(colour);
+    if (hsl.saturation < colourless) {
+        return colour;
+    }
+    hsl.hue = hue;
+    const float bright = luminance(colour);
+    float low = 0.0f;
+    float high = 1.0f;
+    for (int step = 0; step < lightnessSteps; ++step) {
+        hsl.lightness = std::midpoint(low, high);
+        (luminance(colourOf(hsl)) < bright ? low : high) = hsl.lightness;
+    }
+    Colour out = colourOf(hsl);
+    out.a = colour.a;
+    return out;
+}
+
+/// What says that something is wrong is the same red in every game's colours.
+bool warns(Colour Palette::* colour) noexcept {
+    return colour == &Palette::danger || colour == &Palette::toastError ||
+           colour == &Palette::onToastError;
+}
+
 } // namespace
+
+Palette inGameHue(const Palette& palette, const GameColours& game) noexcept {
+    const float hue = hslOf(vivid(game.first, 0.0f)).hue;
+    Palette out = palette;
+    for (const PaletteColour& each : paletteColours) {
+        if (!warns(each.colour)) {
+            out.*each.colour = inHue(palette.*each.colour, hue);
+        }
+    }
+    return out;
+}
 
 Palette inGameColours(const Palette& palette, const GameColours& game) noexcept {
     const Colour first = vivid(game.first, 0.0f);
@@ -132,11 +174,8 @@ Palette inGameColours(const Palette& palette, const GameColours& game) noexcept 
 
 Palette between(const Palette& from, const Palette& to, float t) noexcept {
     Palette out = to;
-    for (const auto colour :
-         {&Palette::ground, &Palette::selected, &Palette::accent, &Palette::accentEnd,
-          &Palette::focusRing, &Palette::focusFill, &Palette::accentInk, &Palette::focusFillEnd,
-          &Palette::groundTop, &Palette::groundBottom, &Palette::washStart, &Palette::washEnd}) {
-        out.*colour = mixed(from.*colour, to.*colour, t);
+    for (const PaletteColour& each : paletteColours) {
+        out.*each.colour = mixed(from.*each.colour, to.*each.colour, t);
     }
     return out;
 }

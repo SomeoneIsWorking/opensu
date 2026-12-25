@@ -5,6 +5,7 @@
 // leading out of its folder.
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <string>
 #include <string_view>
 
+#include "config/interface_style.hpp"
 #include "settings/sound_set.hpp"
 #include "theme_folders.hpp"
 
@@ -72,6 +74,46 @@ struct Palette {
     Colour chromeInk{0x2B, 0x25, 0x40, 255};
 
     bool operator==(const Palette&) const = default;
+};
+
+/// A colour of a palette and what `theme.json` calls it.
+struct PaletteColour {
+    std::string_view key;
+    Colour Palette::* colour;
+};
+
+/// Every colour of a palette, under its key in `theme.json`.
+inline constexpr std::array paletteColours{
+    PaletteColour{"ground", &Palette::ground},
+    PaletteColour{"surface", &Palette::surface},
+    PaletteColour{"control", &Palette::control},
+    PaletteColour{"controlFocused", &Palette::controlFocused},
+    PaletteColour{"selected", &Palette::selected},
+    PaletteColour{"ink", &Palette::ink},
+    PaletteColour{"inkMuted", &Palette::inkMuted},
+    PaletteColour{"inkFaint", &Palette::inkFaint},
+    PaletteColour{"accent", &Palette::accent},
+    PaletteColour{"accentEnd", &Palette::accentEnd},
+    PaletteColour{"onAccent", &Palette::onAccent},
+    PaletteColour{"track", &Palette::track},
+    PaletteColour{"focusRing", &Palette::focusRing},
+    PaletteColour{"focusFill", &Palette::focusFill},
+    PaletteColour{"focusFillEnd", &Palette::focusFillEnd},
+    PaletteColour{"onFocus", &Palette::onFocus},
+    PaletteColour{"accentInk", &Palette::accentInk},
+    PaletteColour{"divider", &Palette::divider},
+    PaletteColour{"cardShadow", &Palette::cardShadow},
+    PaletteColour{"scrim", &Palette::scrim},
+    PaletteColour{"toast", &Palette::toast},
+    PaletteColour{"toastError", &Palette::toastError},
+    PaletteColour{"onToast", &Palette::onToast},
+    PaletteColour{"onToastError", &Palette::onToastError},
+    PaletteColour{"danger", &Palette::danger},
+    PaletteColour{"groundTop", &Palette::groundTop},
+    PaletteColour{"groundBottom", &Palette::groundBottom},
+    PaletteColour{"washStart", &Palette::washStart},
+    PaletteColour{"washEnd", &Palette::washEnd},
+    PaletteColour{"chromeInk", &Palette::chromeInk},
 };
 
 /// Ems in dp, and the face they are set in.
@@ -138,6 +180,11 @@ struct Tiles {
 };
 
 struct Home {
+    /// The interface style the theme starts in, until the player picks one.
+    config::InterfaceStyle style{config::InterfaceStyle::Tiles};
+    /// Whether a light theme's Showcase is light: dark words on art that fades into its ground. A
+    /// dark theme's is dark either way.
+    bool lightArt{false};
     /// The scroll mode the theme gives Home until the player picks one: pages, else scrolling.
     bool pages{false};
     /// A band along the bottom edge with the time large and the date under it.
@@ -164,6 +211,14 @@ struct Sounds {
     bool operator==(const Sounds&) const = default;
 };
 
+enum class GameColourUse : std::uint8_t {
+    None,
+    /// The accents, and a trace of them on the ground (`inGameColours`).
+    Accents,
+    /// Every colour (`inGameHue`).
+    Full,
+};
+
 struct InterfaceTheme {
     /// How the setting names it (the folder's name, or `user/<folder>`).
     std::string id;
@@ -173,9 +228,9 @@ struct InterfaceTheme {
     std::string note;
     std::filesystem::path folder;
     Palette palette;
-    /// Whether the palette takes the focused game's colours when the player has that on
-    /// (`inGameColours`); a theme with an accent of its own keeps it unless it says so.
-    bool gameColours{true};
+    /// What of the palette takes the focused game's colours when the player has that on; a theme
+    /// with an accent of its own keeps it unless it says so.
+    GameColourUse gameColours{GameColourUse::Accents};
     Type type;
     Shape shape;
     Spacing spacing;

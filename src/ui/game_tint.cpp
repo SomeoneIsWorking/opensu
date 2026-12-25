@@ -3,12 +3,16 @@
 namespace opensu::ui {
 
 theme::Palette GameTint::target() const {
-    return follows_ && taken_ ? theme::inGameColours(own_, *taken_) : own_;
+    if (!taken_ || use_ == theme::GameColourUse::None) {
+        return own_;
+    }
+    return use_ == theme::GameColourUse::Full ? theme::inGameHue(own_, *taken_)
+                                              : theme::inGameColours(own_, *taken_);
 }
 
-void GameTint::setTheme(const theme::Palette& own, bool follows) {
+void GameTint::setTheme(const theme::Palette& own, theme::GameColourUse use) {
     own_ = own;
-    follows_ = follows;
+    use_ = use;
     shown_ = target();
     moving_ = false;
 }
@@ -23,7 +27,7 @@ void GameTint::follow(const std::optional<theme::GameColours>& game, Clock::time
 bool GameTint::step(Clock::time_point now) {
     if (wanted_ != taken_ && now - wantedAt_ >= rest) {
         taken_ = wanted_;
-        if (follows_) {
+        if (use_ != theme::GameColourUse::None) {
             from_ = shown_;
             to_ = target();
             began_ = now;

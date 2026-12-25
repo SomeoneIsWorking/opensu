@@ -970,6 +970,9 @@ class ShellApp final {
                                 return library::sourceChoices(library_.games(), library_.sources());
                             },
                             [this] {
+                                return interfaceThemeSettings_.style();
+                            },
+                            [this] {
                                 return interfaceThemeSettings_.homeMode(settings_.homeMode);
                             },
                             [this] {

@@ -1,7 +1,7 @@
 // showcase — the Showcase home style: the focused game's wide art over the top of the screen with
 // its name and what is known of it on it, and the shelf in rows of covers under it.
-// The sections and the status stand along the top in place of the shell's bars. The words are
-// white on a dark scene in every theme.
+// The sections and the status stand along the top in place of the shell's bars. The scene is dark
+// in every theme but a light one that asks for light art (`theme::Home::lightArt`).
 //
 // The focus is on a cover, or above the rows on a section; the cover it came from stays the one
 // shown. A on a cover opens the game's details.
@@ -132,7 +132,14 @@ class Showcase final : public HomeStyle {
         Rect rect;
     };
 
+    /// A section's pill.
+    struct Pill {
+        Colour fill{};
+        Colour words{};
+    };
+
     void relayout();
+    void placeArt();
     [[nodiscard]] std::size_t line() const noexcept {
         return layout_.lineOf(focus_);
     }
@@ -166,6 +173,10 @@ class Showcase final : public HomeStyle {
     /// The columns of `line` in or near view.
     [[nodiscard]] SlotRange columnsInView(std::size_t line) const;
 
+    /// The ground over `band`, as much of it at the band's corners as `shares` says: the top ones
+    /// left to right, then the bottom ones.
+    void paintShade(Canvas& canvas, const gpu2d::Rect& band,
+                    const std::array<float, 4>& shares) const;
     void paintShades(Canvas& canvas, float alpha) const;
     void paintRows(Canvas& canvas, float alpha);
     void paintCover(Canvas& canvas, const Cover& cover, float alpha);
@@ -208,6 +219,10 @@ class Showcase final : public HomeStyle {
 
     Frame frame_;
     NightColours colours_;
+    bool lightArt_{false};
+    /// The section shown and the one with the focus.
+    Pill chosen_;
+    Pill focused_;
     std::vector<DockTab> tabs_;
     library::Tab tab_{};
     Status status_;

@@ -91,8 +91,8 @@ struct ShellSnapshot {
     std::string section{"home"};
     /// The dock's tabs in order, spelt as `section` is, joined by ",".
     std::string tabs{"home,library"};
-    /// The interface style: "iisu", "showcase", "wall" or "split".
-    std::string interfaceStyle{"iisu"};
+    /// The interface style: "tiles", "showcase", "wall" or "split".
+    std::string interfaceStyle{"tiles"};
     /// The text in the search panel, or the search still applied.
     std::string searchText;
     /// Whether the search panel is up.

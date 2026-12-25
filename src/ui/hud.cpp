@@ -65,6 +65,11 @@ void Hud::setTheme(const theme::InterfaceTheme& tokens) {
 }
 
 void Hud::recolour(const theme::Palette& palette) {
+    const theme::Palette& was = tokens_.palette;
+    if (palette.ink != was.ink || palette.chromeInk != was.chromeInk ||
+        palette.surface != was.surface) {
+        ++themeRevision_;
+    }
     tokens_.palette = palette;
 }
 

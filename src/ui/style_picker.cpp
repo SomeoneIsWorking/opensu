@@ -34,16 +34,16 @@ constexpr std::size_t narrowColumns = 2;
 /// A preview's own lengths, in parts of a picture this tall.
 constexpr float drawnHeight = 84.0f;
 constexpr float pictureRadius = 12.0f;
-constexpr std::size_t iisuColumns = 6;
-constexpr std::size_t iisuTiles = 12;
+constexpr std::size_t tileColumns = 6;
+constexpr std::size_t tileCount = 12;
 constexpr std::size_t showcaseCovers = 6;
 constexpr std::size_t wallColumns = 7;
 constexpr std::size_t wallCovers = 14;
 /// As many covers as any preview shows.
-constexpr std::size_t mostCovers = std::max({iisuTiles, showcaseCovers, wallCovers});
+constexpr std::size_t mostCovers = std::max({tileCount, showcaseCovers, wallCovers});
 
-constexpr Colour iisuGround = unpack(0xe9e7f2);
-constexpr Colour iisuBlock = unpack(0xc9c5dc);
+constexpr Colour tilesGround = unpack(0xe9e7f2);
+constexpr Colour tileBlock = unpack(0xc9c5dc);
 constexpr Colour showcaseGround = unpack(0x0a121e);
 constexpr Colour wallGround = unpack(0x120e1d);
 constexpr Colour splitGround = unpack(0x1b1030);
@@ -246,8 +246,8 @@ void StylePicker::paint(tk::Painter& painter) const {
     for (std::size_t i = 0; i < pictures_.size(); ++i) {
         const Rect& box = pictures_[i];
         switch (allInterfaceStyles[i]) {
-        case InterfaceStyle::Iisu:
-            paintIisu(painter, box);
+        case InterfaceStyle::Tiles:
+            paintTiles(painter, box);
             break;
         case InterfaceStyle::Showcase:
             paintShowcase(painter, box);
@@ -290,7 +290,7 @@ void StylePicker::paintCover(tk::Painter& painter, std::size_t index, const Rect
     const gpu2d::Texture* cover =
         index < art_.covers.size() ? images_.find(art_.covers[index], coverSide()) : nullptr;
     if (cover == nullptr) {
-        painter.canvas.fillRoundRect(onCanvas(box), radius, painter.fade(iisuBlock));
+        painter.canvas.fillRoundRect(onCanvas(box), radius, painter.fade(tileBlock));
         return;
     }
     drawTextureRound(
@@ -299,18 +299,18 @@ void StylePicker::paintCover(tk::Painter& painter, std::size_t index, const Rect
         painter.fade(white));
 }
 
-void StylePicker::paintIisu(tk::Painter& painter, const Rect& box) const {
+void StylePicker::paintTiles(tk::Painter& painter, const Rect& box) const {
     const float unit = box.height / drawnHeight;
-    painter.canvas.fillRoundRect(onCanvas(box), pictureRadius * unit, painter.fade(iisuGround));
+    painter.canvas.fillRoundRect(onCanvas(box), pictureRadius * unit, painter.fade(tilesGround));
     const float gap = 5.0f * unit;
     const float left = box.x + 10.0f * unit;
     const float top = box.y + 16.0f * unit;
-    const float width = (box.width - 20.0f * unit - gap * static_cast<float>(iisuColumns - 1)) /
-                        static_cast<float>(iisuColumns);
+    const float width = (box.width - 20.0f * unit - gap * static_cast<float>(tileColumns - 1)) /
+                        static_cast<float>(tileColumns);
     const float height = 23.5f * unit;
-    for (std::size_t i = 0; i < iisuTiles; ++i) {
-        const std::size_t row = i / iisuColumns;
-        const Rect tile{left + static_cast<float>(i % iisuColumns) * (width + gap),
+    for (std::size_t i = 0; i < tileCount; ++i) {
+        const std::size_t row = i / tileColumns;
+        const Rect tile{left + static_cast<float>(i % tileColumns) * (width + gap),
                         top + static_cast<float>(row) * (height + gap), width, height};
         paintCover(painter, i, tile, 4.0f * unit);
     }

@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <variant>
 
+#include "interface_theme.hpp"
 #include "progress_spinner.hpp"
+#include "theme/contrast.hpp"
 #include "tile_content.hpp"
 #include "tile_geometry.hpp"
 
@@ -13,11 +15,21 @@ namespace {
 constexpr float absentDim = 0.50f;
 constexpr float backdropShare = 0.35f;
 constexpr float placeholderFill = 0.08f;
+constexpr float lightPlaceholder = 0.45f;
 
 void fill(Canvas& canvas, const RoundRect& shape, Colour colour) {
     fillRoundRect(canvas, shape, [colour](Point, float) {
         return colour;
     });
+}
+
+bool darkUnder(const CoverPainter::Look& look) noexcept {
+    return theme::luminance(tokenOf(look.ground)) < 0.5f;
+}
+
+/// A card with no picture on it, seen against the ground.
+Colour raised(const CoverPainter::Look& look) noexcept {
+    return withAlpha(white, look.alpha * (darkUnder(look) ? placeholderFill : lightPlaceholder));
 }
 
 } // namespace
@@ -34,7 +46,7 @@ void CoverPainter::paint(Canvas& canvas, const Tile& tile, const Look& look) {
     visual.cell = std::min(visual.rect.width, visual.rect.height);
     visual.alpha = look.alpha;
     visual.selectionRing = false;
-    visual.dark = true;
+    visual.dark = darkUnder(look);
     visual.chrome = false;
     visual.corners = look.shape.radius;
     showTile(visual, tile);
@@ -45,7 +57,7 @@ void CoverPainter::paint(Canvas& canvas, const Tile& tile, const Look& look) {
         visual.runnerLetters = {};
         visual.update = false;
         visual.playing = false;
-        fill(canvas, look.shape, withAlpha(white, look.alpha * placeholderFill));
+        fill(canvas, look.shape, raised(look));
     }
     visual.seconds = look.seconds;
     tiles_.paint(canvas, visual);
@@ -55,7 +67,7 @@ void CoverPainter::paintArt(Canvas& canvas, const Tile& tile, const Look& look) 
     const RoundRect& shape = look.shape;
     const gpu2d::Texture* art = tile.art();
     if (art == nullptr) {
-        fill(canvas, shape, withAlpha(white, look.alpha * placeholderFill));
+        fill(canvas, shape, raised(look));
         drawCoverLoading(canvas, shape.rect, look.alpha, look.seconds);
         return;
     }
@@ -72,7 +84,7 @@ void CoverPainter::paintArt(Canvas& canvas, const Tile& tile, const Look& look) 
             drawTextureRound(canvas, shape, view, coverSource(width, height, shape.rect),
                              withAlpha(white, look.alpha * backdropShare));
         } else {
-            fill(canvas, shape, withAlpha(white, look.alpha * placeholderFill));
+            fill(canvas, shape, raised(look));
         }
         drawTextureRound(canvas, RoundRect{box, shape.radius * 0.5f}, view, wholeOf(*art),
                          withAlpha(white, look.alpha));

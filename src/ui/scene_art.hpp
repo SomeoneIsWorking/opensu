@@ -39,6 +39,8 @@ class SceneArt {
         float across{0.6f};
         /// How far down the art it starts to fade out, to nothing at its foot; 1 for not at all.
         float fadeFrom{1.0f};
+        /// Whether the logo stands on a light ground.
+        bool darkLogo{false};
     };
 
     explicit SceneArt(gpu2d::ImageLoader& images) noexcept : images_{images} {

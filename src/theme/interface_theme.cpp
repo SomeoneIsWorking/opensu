@@ -282,45 +282,6 @@ class Reader {
     std::string& error_;
 };
 
-/// A palette key and the token it sets.
-struct PaletteKey {
-    std::string_view key;
-    Colour Palette::* colour;
-};
-
-constexpr std::array paletteKeys{
-    PaletteKey{"ground", &Palette::ground},
-    PaletteKey{"surface", &Palette::surface},
-    PaletteKey{"control", &Palette::control},
-    PaletteKey{"controlFocused", &Palette::controlFocused},
-    PaletteKey{"selected", &Palette::selected},
-    PaletteKey{"ink", &Palette::ink},
-    PaletteKey{"inkMuted", &Palette::inkMuted},
-    PaletteKey{"inkFaint", &Palette::inkFaint},
-    PaletteKey{"accent", &Palette::accent},
-    PaletteKey{"accentEnd", &Palette::accentEnd},
-    PaletteKey{"onAccent", &Palette::onAccent},
-    PaletteKey{"track", &Palette::track},
-    PaletteKey{"focusRing", &Palette::focusRing},
-    PaletteKey{"focusFill", &Palette::focusFill},
-    PaletteKey{"focusFillEnd", &Palette::focusFillEnd},
-    PaletteKey{"onFocus", &Palette::onFocus},
-    PaletteKey{"accentInk", &Palette::accentInk},
-    PaletteKey{"divider", &Palette::divider},
-    PaletteKey{"cardShadow", &Palette::cardShadow},
-    PaletteKey{"scrim", &Palette::scrim},
-    PaletteKey{"toast", &Palette::toast},
-    PaletteKey{"toastError", &Palette::toastError},
-    PaletteKey{"onToast", &Palette::onToast},
-    PaletteKey{"onToastError", &Palette::onToastError},
-    PaletteKey{"danger", &Palette::danger},
-    PaletteKey{"groundTop", &Palette::groundTop},
-    PaletteKey{"groundBottom", &Palette::groundBottom},
-    PaletteKey{"washStart", &Palette::washStart},
-    PaletteKey{"washEnd", &Palette::washEnd},
-    PaletteKey{"chromeInk", &Palette::chromeInk},
-};
-
 /// Fills in what follows from the colours a theme names, so one that names its accent or its
 /// ground alone does not mix them with the defaults'.
 void derive(const Reader& reader, Palette& palette) {
@@ -358,11 +319,11 @@ void derive(const Reader& reader, Palette& palette) {
 
 bool readPalette(Reader& reader, Palette& palette) {
     std::vector<std::string_view> known{"groundDots"};
-    std::ranges::transform(paletteKeys, std::back_inserter(known), &PaletteKey::key);
+    std::ranges::transform(paletteColours, std::back_inserter(known), &PaletteColour::key);
     if (!reader.only(known) || !reader.flag("groundDots", palette.groundDots)) {
         return false;
     }
-    for (const PaletteKey& each : paletteKeys) {
+    for (const PaletteColour& each : paletteColours) {
         if (!reader.colour(each.key, palette.*each.colour)) {
             return false;
         }
@@ -431,8 +392,20 @@ bool readTiles(Reader& reader, Tiles& tiles) {
 }
 
 bool readHome(Reader& reader, Home& home) {
-    if (!reader.only({"scroll", "clockBar", "pillClock", "columns", "rows", "fill"})) {
+    if (!reader.only(
+            {"style", "lightArt", "scroll", "clockBar", "pillClock", "columns", "rows", "fill"})) {
         return false;
+    }
+    std::string style;
+    if (!reader.text("style", style, nameLimit)) {
+        return false;
+    }
+    if (reader.find("style") != nullptr) {
+        const std::optional<config::InterfaceStyle> named = config::interfaceStyleOf(style);
+        if (!named) {
+            return reader.fail(reader.name("style") + " is not tiles, showcase, wall or split");
+        }
+        home.style = *named;
     }
     std::string scroll;
     if (!reader.text("scroll", scroll, nameLimit)) {
@@ -454,9 +427,30 @@ bool readHome(Reader& reader, Home& home) {
         }
         home.fillRows = fill == "rows";
     }
-    return reader.flag("clockBar", home.clockBar) && reader.flag("pillClock", home.pillClock) &&
+    return reader.flag("lightArt", home.lightArt) && reader.flag("clockBar", home.clockBar) &&
+           reader.flag("pillClock", home.pillClock) &&
            reader.whole("columns", home.columns, 1, pageColumnsMost) &&
            reader.whole("rows", home.rows, 1, pageRowsMost);
+}
+
+/// `true`, `false` or `"full"`; unset, a theme that names its accent keeps its colours.
+bool readGameColours(Reader& top, GameColourUse& use) {
+    const Json* value = top.find("gameColours");
+    if (value == nullptr) {
+        const Json* palette = top.find("palette");
+        use = palette == nullptr || !palette->contains("accent") ? GameColourUse::Accents
+                                                                 : GameColourUse::None;
+        return true;
+    }
+    if (value->is_boolean()) {
+        use = value->get<bool>() ? GameColourUse::Accents : GameColourUse::None;
+        return true;
+    }
+    if (*value != "full") {
+        return top.fail(top.name("gameColours") + " is not true, false or \"full\"");
+    }
+    use = GameColourUse::Full;
+    return true;
 }
 
 bool readSounds(Reader& reader, Sounds& sounds) {
@@ -539,9 +533,7 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
     if (!read) {
         return std::nullopt;
     }
-    const Json* palette = top.find("palette");
-    theme.gameColours = palette == nullptr || !palette->contains("accent");
-    if (!top.flag("gameColours", theme.gameColours)) {
+    if (!readGameColours(top, theme.gameColours)) {
         return std::nullopt;
     }
     return theme;

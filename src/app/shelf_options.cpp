@@ -42,7 +42,7 @@ ui::Options sortsAt(library::SortKey chosen) {
 } // namespace
 
 bool ShelfOptions::tiled() const {
-    return preferences_.values().interfaceStyle == config::InterfaceStyle::Iisu;
+    return hooks_.style() == config::InterfaceStyle::Tiles;
 }
 
 bool ShelfOptions::sized() const {
@@ -50,16 +50,15 @@ bool ShelfOptions::sized() const {
 }
 
 bool ShelfOptions::listed() const {
-    return preferences_.values().interfaceStyle == config::InterfaceStyle::Split;
+    return hooks_.style() == config::InterfaceStyle::Split;
 }
 
 ui::SettingsRow ShelfOptions::style() const {
-    ui::SettingsRow row = ui::makeChoice(std::string{optionStyleId}, "Interface style", {},
-                                         ui::optionsOf(config::allInterfaceStyles,
-                                                       preferences_.values().interfaceStyle,
-                                                       [](config::InterfaceStyle style) {
-                                                           return std::string{config::label(style)};
-                                                       }));
+    ui::SettingsRow row = ui::makeChoice(
+        std::string{optionStyleId}, "Interface style", {},
+        ui::optionsOf(config::allInterfaceStyles, hooks_.style(), [](config::InterfaceStyle style) {
+            return std::string{config::label(style)};
+        }));
     row.pinnable = false;
     return row;
 }
@@ -164,7 +163,7 @@ bool ShelfOptions::run(const std::string& id, int step) {
     settings::Settings& values = preferences_.values();
     if (id == optionStyleId) {
         values.interfaceStyle =
-            ui::stepped(listOf(config::allInterfaceStyles), values.interfaceStyle, step);
+            ui::stepped(listOf(config::allInterfaceStyles), hooks_.style(), step);
         lookChanged();
     } else if (id == optionCoverBehindId) {
         values.coverBehind = ui::stepped(listOf(config::allCoverBehinds), values.coverBehind, step);

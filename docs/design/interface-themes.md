@@ -10,9 +10,11 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 ## Where themes live
 
-- Shipped: `assets/interface-themes/<id>/`. `glass` (named iiSU, which it was made to resemble) is the default; `channels` is the second
-  (`docs/plans/channels-theme.md`); `glass-dark` (iiSU Dark) and `channels-dark` (Channels Dark)
-  are their dark counterparts, plain themes in the same format (`docs/plans/dark-themes.md`).
+- Shipped: `assets/interface-themes/<id>/`. `backlit` (Backlit: dark, every
+  colour the chosen game's, starting in Showcase; `docs/plans/own-default-look.md`) is the default, listed
+  first, and `backlit-light` its light counterpart; `glass` is the look openSU had before, and `channels`
+  (`docs/plans/channels-theme.md`) has pages of wide tiles; `glass-dark` and `channels-dark` are their dark
+  counterparts (`docs/plans/dark-themes.md`). All are plain themes in the same format.
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
   `~/.local/share/opensu/interface-themes/`), listed after the shipped ones with the id
   `user/<folder>`. Installed under `~/.local`, the assets are that same folder, so its folders are
@@ -26,7 +28,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | --- | --- |
 | `src/theme/interface_theme.*` | The tokens with their defaults (`InterfaceTheme`) and the strict reader (`parseTheme`, `readTheme`) |
 | `src/theme/contrast.*` | How readable one colour is on another, and the nearest shade that is |
-| `src/theme/game_colours.*` | A palette in the colours of a game's art (`inGameColours`), and between two palettes |
+| `src/theme/game_colours.*` | A palette in the colours of a game's art, its accents (`inGameColours`) or all of it (`inGameHue`), and between two palettes |
 | `src/theme/interface_themes.*` | The themes there are (`list`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
 | `src/theme/theme_folders.*` | Shipped and player folders, ids, `user/` |
 | `src/app/interface_theme_settings.*` | The rows (the theme, Colour from the game), and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
@@ -34,6 +36,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTheme`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
 | `src/ui/game_tint.*` | When the palette goes to the focused game's colours and back (`GameTint`); `ui::Shell` hands it to the HUD, the screens and the keyboard |
 | `src/ui/home_layout.*` | A page of set columns (`SetPage`): its cells' size, the fill order, the wells (`emptyCells`) |
+| `InterfaceThemeSettings::style` | The interface style: the player's, else the theme's `home.style` |
 | `InterfaceThemeSettings::homeMode` | The Home layout (Scrolling, Pages, Dense): the player's, else `OPENSU_HOME_MODE`'s, else the theme's `home.scroll` |
 | `src/app/interface_sounds.*` | The interface sounds: the player's choice, else the theme's `sounds.set` with its folder's files over it (`theme::soundFile`) |
 | `src/app/menu_music.*` | The theme's `music`, looped while Settings › Audio › Menu music and the UI sounds are on and no game runs |
@@ -44,7 +47,7 @@ UTF-8 JSON, at most 64 KiB. Every key below is optional but `format` and `name`;
 does not know, a value of the wrong type or out of its range, a colour that is not `#RRGGBB` or
 `#RRGGBBAA`, or a path that is not inside the folder refuses the whole theme, with why in the log
 (`theme` tag), and the shell stays on (or falls back to) the default. A theme sets only what it
-changes; everything else keeps the default, iiSU.
+changes; everything else keeps the tokens' defaults, which are Glass.
 
 | Key | Value |
 | --- | --- |
@@ -56,9 +59,9 @@ changes; everything else keeps the default, iiSU.
 | `shape` | `radius`, `smallRadius` (0 to 40 dp), `outline`, `focusRing`, `focusGap` (0 to 8 dp) |
 | `spacing` | `gap`, `pad`, `section` (0 to 64), `rowHeight`, `compactRowHeight` (to 160), `sidebarWidth`, `contentWidth`, `dialogWidth` (to 1200), `hintBarHeight` (20 to 120), in dp |
 | `tiles` | `style`: `glass` (iiSU's chrome and turning ring) or `channel` (a white glossy body, a thin edge, empty slots as wells, an accent outline on focus); `grow`, the focused tile's scale, 1 to 1.3; `body`, `edge`, `well`, `focus` colours; `aspect`, a tile's width over its height on a page of set columns, 1 to 2 |
-| `home` | `scroll`: `scrolling` or `pages`, the scroll mode until the player picks one; `columns` (1 to 8, the fewest across), `rows` (1 to 6, 3 unset) and `fill` (`rows` or `columns`), the page of pages mode, below; `clockBar`: a band along the bottom edge the dock stands on, with the time and the date; `pillClock`: the time in the top bar's pill |
+| `home` | `style`: `tiles` (unset), `showcase`, `wall` or `split`, the interface style until the player picks one; `lightArt`: whether a light theme's Showcase is light, with dark words on art fading into its ground (unset, Showcase is dark in every theme); `scroll`: `scrolling` or `pages`, the scroll mode until the player picks one; `columns` (1 to 8, the fewest across), `rows` (1 to 6, 3 unset) and `fill` (`rows` or `columns`), the page of pages mode, below; `clockBar`: a band along the bottom edge the dock stands on, with the time and the date; `pillClock`: the time in the top bar's pill |
 | `sounds` | `set`: `marimba`, `glass` or `pluck`; `folder`: a folder in the theme with the effects' files (`assets/sounds/README.md` names them), each Ogg Vorbis or WAV up to 4 MiB; an effect it lacks plays `set`'s |
-| `gameColours` | `true` or `false`: whether Colour from the game may tint the theme; unset, a theme that names its `accent` keeps its colours |
+| `gameColours` | `true`, `false` or `"full"`: whether Colour from the game may tint the theme, and with `"full"` every colour of it; unset, a theme that names its `accent` keeps its colours |
 | `music` | An Ogg Vorbis or WAV loop in the folder, at most 16 MiB, played behind the menus when Settings › Audio › Menu music is on |
 
 `palette` keys: the toolkit's `ground`, `surface`, `control`, `controlFocused`, `selected`, `ink`,
@@ -88,8 +91,12 @@ The image loader reads two colours off each picture as it decodes it (gpu2d `ima
 frame never does. `ui::Shell::tint` gives `GameTint` those of the focused tile; once the focus has rested
 180 ms the palette fades there in 280 ms and is then still. The accent, focus fill, ring, value ink,
 chosen tab, ground and wash change; the inks, cards and tiles stay the theme's,
-but for the `channel` style's focus outline. All four shipped themes take part. Whatever the art, body
+but for the `channel` style's focus outline. Every shipped theme takes part. Whatever the art, body
 text keeps 4.5:1 (`theme::readable`). Gray art, and tiles that are no game, take the theme's own colours.
+
+A theme with `"gameColours": "full"` goes further (`theme::inGameHue`): every colour, the inks and cards included, takes
+the hue of the art's first colour and keeps its saturation and its luminance, so every contrast the theme was made with
+holds in any hue. Grays, and `danger`, `toastError` and `onToastError`, stay.
 
 ### The page
 

@@ -167,6 +167,9 @@ struct Rig {
                                                                {"launcher:epic", "Epic"}};
                  },
                  [this] {
+                     return interfaceThemeSettings.style();
+                 },
+                 [this] {
                      return interfaceThemeSettings.homeMode(std::nullopt);
                  },
                  [] {
@@ -254,6 +257,7 @@ struct Rig {
                           [] {
                               return std::optional<std::string>{"Connected to Home"};
                           }}} {
+        preferences.values().interfaceStyle = config::InterfaceStyle::Tiles;
         controller.follow(preferences.observed());
         controller.follow(inForce.observed());
         controller.follow(gameSettings.observed());
@@ -541,7 +545,8 @@ struct Rig {
                                       said.push_back({text, error});
                                   },
                                   [] {
-                                  }}};
+                                  },
+                                  {}}};
     app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home};
     app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
     /// The game in front, which the browser's shortcuts are filled for, and what they opened.
@@ -975,7 +980,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
            "A chooses it, kept and applied");
     expect(!listed("homeLayout") && !listed("pinDock") &&
                rig.rowOf("iconSize").label == "Cover size",
-           "the rows of iiSU's style go with it, the size staying for its covers");
+           "the rows of the tiles go with it, the size staying for its covers");
     expect(rig.focused() == "interfaceStyle", "the focus stays on the styles");
     rig.act(Button::Right);
     rig.act(Button::A);
@@ -1000,7 +1005,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     rig.act(Button::Left);
     rig.act(Button::Left);
     rig.act(Button::A);
-    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Iisu && listed("homeLayout"),
+    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Tiles && listed("homeLayout"),
            "and back");
     rig.act(Button::Left);
     expect(rig.focused() != "interfaceStyle", "Left off the first leaves the card");
@@ -2096,9 +2101,12 @@ void interfaceThemeIsChosen(const fs::path& root) {
     rig.controller.open();
     rig.enter("Appearance");
     const ui::SettingsRow themes = rig.rowOf("appearance.interfacetheme");
-    expect(!themes.choices.empty() && themes.choices.front() == "iiSU" &&
+    expect(!themes.choices.empty() && themes.choices.front() == "Backlit" &&
                themes.choices.back() == "Mine" && themes.chosen == 0,
-           "Glass leads and is chosen, the player's own theme is offered, a broken one not");
+           "Backlit leads and is chosen, the player's own theme is offered, a broken one not");
+    rig.preferences.values().interfaceStyle.reset();
+    expect(rig.interfaceThemeSettings.style() == config::InterfaceStyle::Showcase,
+           "Backlit starts in Showcase");
     rig.preferences.values().interfaceSounds = settings::SoundSet::Pluck;
     rig.focus("appearance.interfacetheme");
     rig.pick(-1);
@@ -2109,7 +2117,7 @@ void interfaceThemeIsChosen(const fs::path& root) {
            "Left wraps to the player's theme, which is the one in force");
     rig.pick(1);
     expect(rig.onDisk().interfaceTheme.empty() &&
-               rig.interfaceThemeSettings.current()->id == "glass",
+               rig.interfaceThemeSettings.current()->id == "backlit",
            "Right wraps back to the default, kept as no choice");
     expect(rig.rowOf("appearance.gamecolours").on && rig.interfaceThemeSettings.gameColours(),
            "the screen takes the games' colours at first");
@@ -2136,7 +2144,7 @@ void interfaceSoundsAreChosen(const fs::path& root) {
     rig.enter("Audio");
     const ui::SettingsRow sounds = rig.rowOf("audio.interfacesounds");
     expect(sounds.choices == std::vector<std::string>{"Theme's", "Marimba", "Glass", "Pluck"} &&
-               sounds.chosen == 0 && sounds.note == "As iiSU brings them",
+               sounds.chosen == 0 && sounds.note == "As Backlit brings them",
            "with no sounds placed the theme's and " OPENSU_DISPLAY_NAME
            "'s sets are offered, the theme's "
            "chosen");
@@ -2166,7 +2174,8 @@ void interfaceSoundsAreChosen(const fs::path& root) {
            "Left steps back to iiSU's");
 
     const ui::SettingsRow music = rig.rowOf("audio.menumusic");
-    expect(music.kind == ui::RowKind::Toggle && !music.on && music.note == "iiSU brings no music",
+    expect(music.kind == ui::RowKind::Toggle && !music.on &&
+               music.note == "Backlit brings no music",
            "Menu music is off, and the default theme brings none");
     rig.focus("audio.menumusic");
     rig.act(Button::A);

@@ -1074,13 +1074,14 @@ void Split::paintNames(Canvas& canvas, float alpha) const {
                                  withAlpha(white, alpha * pointedFill));
         }
         const float middle = row.centreY();
+        const Colour chosenInk = focused ? colours_.onAccent : white;
         // The first whole in sight has its letter too, so a long run is never without.
         if (index < letters_.size() && !letters_[index].empty() &&
             (index == top || index == 0 || letters_[index - 1] != letters_[index])) {
             wordsAt(canvas, text_, letters_[index], Point{row.x + letterX * unit, middle},
-                    layout_.rowSmallText(), withAlpha(focused ? white : rowInk, alpha * faint));
+                    layout_.rowSmallText(), withAlpha(focused ? chosenInk : rowInk, alpha * faint));
         }
-        paintThumb(canvas, tile, layout_.thumb(row), alpha);
+        paintThumb(canvas, tile, layout_.thumb(row), chosenInk, alpha);
         const auto* game = std::get_if<library::Game>(&tile.item);
         const bool absent =
             game != nullptr && !game->installed && game->source != library::Source::Remote;
@@ -1088,17 +1089,18 @@ void Split::paintNames(Canvas& canvas, float alpha) const {
         const std::string& name = game != nullptr ? game->title : tile.title;
         wordsAt(canvas, text_, gpu2d::ui::fitted(text_, name, layout_.nameRight(row) - x, size),
                 Point{x, middle}, size,
-                withAlpha(index == focus_ ? white : rowInk,
+                withAlpha(index == focus_ ? chosenInk : rowInk,
                           alpha * (absent && index != focus_ ? absentShare : 1.0f)));
     }
 }
 
-void Split::paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, float alpha) const {
+void Split::paintThumb(Canvas& canvas, const Tile& tile, const Rect& box, Colour ink,
+                       float alpha) const {
     const float unit = layout_.unit();
     if (!std::holds_alternative<library::Game>(tile.item)) {
         paintPlaceMark(canvas, {icons_, consoleArt_}, markOf(tile),
                        Point{box.centreX(), box.centreY()}, placeMark * box.height,
-                       withAlpha(white, alpha));
+                       withAlpha(ink, alpha));
         return;
     }
     const RoundRect shape{box, thumbRadius * unit};
@@ -1264,6 +1266,7 @@ void Split::paintButtons(Canvas& canvas, float alpha) const {
         const ShowcaseControl& control = each.control;
         const RoundRect body{each.rect, buttonRadius * unit};
         const gpu2d::Rect box = onCanvas(body.rect);
+        const Colour ink = control.primary ? colours_.onAccent : white;
         if (control.primary) {
             canvas.fillRoundRect(box, body.radius,
                                  gpu2d::Gradient::across(box, withAlpha(colours_.accent, alpha),
@@ -1278,11 +1281,11 @@ void Split::paintButtons(Canvas& canvas, float alpha) const {
         const Point centre{body.rect.centreX(), body.rect.centreY()};
         if (control.label.empty()) {
             if (control.lines) {
-                paintMenuLines(canvas, centre, loneMark * unit, withAlpha(white, alpha));
+                paintMenuLines(canvas, centre, loneMark * unit, withAlpha(ink, alpha));
             } else if (control.icon) {
                 const bool lit = control.press.kind == Kind::Favourite && facts_.favourite;
                 paintIconMark(canvas, icons_, *control.icon, centre, loneMark * unit,
-                              withAlpha(lit ? favouriteInk : white, alpha));
+                              withAlpha(lit ? favouriteInk : ink, alpha));
             }
             continue;
         }
@@ -1290,10 +1293,10 @@ void Split::paintButtons(Canvas& canvas, float alpha) const {
         if (control.icon) {
             paintIconMark(canvas, icons_, *control.icon,
                           Point{x + buttonMark * 0.5f * unit, centre.y}, buttonMark * unit,
-                          withAlpha(white, alpha));
+                          withAlpha(ink, alpha));
             x += (buttonMark + headerGap) * unit;
         }
-        wordsAt(canvas, text_, control.label, Point{x, centre.y}, size, withAlpha(white, alpha));
+        wordsAt(canvas, text_, control.label, Point{x, centre.y}, size, withAlpha(ink, alpha));
     }
 }
 
