@@ -96,4 +96,7 @@ game showed its own Rendering Setup window, 98 s after the first start. Two faul
 On the MatePad (openSU 0.7.2-876) it installed from Fedora over the network, 3.2 GB in two minutes, and Play brings the
 question; Cancel ends the start cleanly.
 
-Left: the player's answer there, then the making and the game under FEX.
+After the player's yes there (2026-12-25) the program was made in 78 s under FEX, and Lara Croft and the Guardian of
+Light runs: its movies and its menu at a steady 60 fps, once wine-android's 0027 (white movies) was fixed.
+
+Left: a level played on the tablet, and a Wine for Android release that carries that fix.
