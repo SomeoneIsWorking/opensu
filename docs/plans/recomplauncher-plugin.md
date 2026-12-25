@@ -11,6 +11,7 @@ Asked 2026-12-25 (device not stated): add a RecompLauncher plugin to openSU. Mad
 the plugin takes RecompLauncher's place; RecompLauncher is not installed and openSU does not call it.
 Then: it should have RecompLauncher's features too, and can be a program of its own, as legendary is for
 Epic and fumarole for Steam.
+Quiver Launcher's features may join it as well (floated the same day).
 
 Also that day, the one worry: most recomps extract their assets, so the ROM and the assets together
 take at least twice the space. Two ways out, chosen per game: change the recomp to read from the ROM
@@ -47,6 +48,20 @@ RecompLauncher's features to match, in order: setup from the player's files, pla
 freeing space; save backups; a recomp's own settings; Windows recomps through openSU's Wine; mods.
 Cloud saves use openSU's own. Left out: achievements (RecompAchievements must not be built in),
 usage statistics and its plugins.
+
+From Quiver Launcher (read 2026-12-25), which covers any app released on a forge, not only recomps:
+
+- Source ports, fan games and other projects beside recomps, so the program's scope is games released on
+  GitHub, GitLab, Codeberg and the like, or in a JSON release feed.
+- Any repository the player adds by address, without waiting for the list.
+- A chosen version, and an optional wait before a new release is taken (Quiver's is 48 hours).
+- Each download checked against the fingerprint recorded when its release first came out.
+- Mods from Thunderstore as well as GameBanana.
+
+Quiver reads the same `recomplauncher.json`, so one setup reader serves both. Quiver 4 is under the
+Business Source License until each version is a year old, so its code is not used; version 3 and earlier
+are MIT and may be, with attribution. No terms for others using its catalogue were found, so it is
+treated as RecompLauncher's is: only with its author's agreement.
 
 ## To build
 
