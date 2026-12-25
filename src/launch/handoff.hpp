@@ -84,6 +84,8 @@ class Handoff {
         std::condition_variable wake_;
         mutable std::mutex groupMutex_;
         std::string group_;
+        /// The file this launch's program tells its steps in (`LaunchSpec::steps`); empty for none.
+        std::filesystem::path steps_;
         /// A process of the scope held still, 0 for none; under `groupMutex_`.
         ProcessId frozen_{0};
     };
@@ -177,6 +179,8 @@ class Handoff {
     /// Phase one for a Steam game: Steam's launch, then the game's window.
     Shown awaitSteamWindow(Run& run, const library::Game& game, int baseline, const Hooks& hooks,
                            const Report& report, std::string& failure);
+    /// What the program of `run` says it is working at before the game; empty for nothing.
+    [[nodiscard]] static std::string step(const Run& run, const library::Game& game);
     /// Phase one for a game in a ProcessLauncher: it appears, then shows a window.
     Shown awaitScopeWindow(Run& run, const library::Game& game, const Hooks& hooks,
                            const Report& report, std::string& failure);

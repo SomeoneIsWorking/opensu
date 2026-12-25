@@ -203,8 +203,7 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                snakebird->fromFumarole && snakebird->launch.program == program.string() &&
                snakebird->launch.args ==
                    std::vector<std::string>{"launch", "357300", "--os", "windows"} &&
-               snakebird->processHint.starts_with("Z:\\") &&
-               snakebird->processHint.ends_with("\\fumarole\\apps\\Snakebird\\"),
+               snakebird->processHint == "\\Snakebird\\",
            "a Windows install fumarole made is a Steam game it launches, watched by its Wine path");
     const Game* portal = find(games, "steam:440");
     expect(portal != nullptr && portal->launch.program == "steam" && !portal->fromFumarole,
@@ -241,7 +240,7 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
         expect(portalHere != nullptr && portalHere->fromFumarole && portalHere->windowsInstall &&
                    portalHere->launch.program == program.string() &&
                    portalHere->launch.args == std::vector<std::string>{"launch", "440"} &&
-                   portalHere->processHint.starts_with("Z:\\"),
+                   portalHere->processHint == "\\Portal 2\\",
                "in a run with no Steam client, a Windows build Steam installed launches through "
                "fumarole");
         expect(native != nullptr && native->fromFumarole && !native->windowsInstall &&
@@ -337,6 +336,21 @@ void fumaroleOwnedWithoutSteam(const Fixture& fixture) {
     static_cast<void>(provider.list(std::stop_token{}));
     static_cast<void>(provider.list(std::stop_token{}));
     expect(timesAsked() == 2, "a refresh the player asks for asks for it again, once");
+
+    using opensu::library::fumarole::parseMakingStep;
+    expect(parseMakingStep(R"({"event":"making-program","app_id":1,"step":"client-files",)"
+                           R"("bytes_done":5,"bytes_total":10})") ==
+                   "Downloading Steam's files · 50%" &&
+               !parseMakingStep(R"({"event":"making-program","app_id":1,"step":"making",)"
+                                R"("bytes_done":0,"bytes_total":0})")
+                    .value_or("")
+                    .empty(),
+           "the steps of a program Steam makes are told");
+    expect(parseMakingStep(R"({"event":"making-program","step":"made"})") == "" &&
+               parseMakingStep(R"({"event":"program-not-made","reason":"x"})") == "",
+           "and end with it");
+    expect(!parseMakingStep("half a li") && !parseMakingStep(R"({"event":"plan"})"),
+           "other lines say nothing of it");
 
     using opensu::library::fumarole::installFailure;
     using opensu::library::fumarole::installProgress;

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -145,18 +146,26 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
     }
     const std::string name = session_ + "-game-" + std::to_string(launches_.fetch_add(1));
     std::filesystem::path output;
-    if (!ProcessLauncher::keepsOutput()) {
+    if (!ProcessLauncher::keepsOutput() || game.launch.steps) {
         std::error_code error;
         std::filesystem::create_directories(outputDir_, error);
         if (error) {
             failure = "cannot create " + outputDir_.string() + ": " + error.message();
             return Begun::Failed;
         }
+    }
+    if (!ProcessLauncher::keepsOutput()) {
         output = outputDir_ / (name + ".log");
         lucent::info("launch", "{} writes its output to {}", game.title, output.string());
     }
     std::vector<std::string> set = display->environment();
     set.insert(set.end(), environment.begin(), environment.end());
+    run.steps_.clear();
+    if (game.launch.steps) {
+        run.steps_ = outputDir_ / (name + ".steps");
+        const std::ofstream made{run.steps_, std::ios::trunc};
+        set.push_back(game.launch.steps->variable + "=" + run.steps_.string());
+    }
     {
         const std::lock_guard lock{run.groupMutex_};
         run.group_ = name + ".scope";
@@ -258,13 +267,36 @@ bool Handoff::Run::leftToProton() {
     return protonWait_.ended(programs, ProtonWait::Clock::now());
 }
 
+std::string Handoff::step(const Run& run, const library::Game& game) {
+    std::string words;
+    const std::optional<library::LaunchSteps>& steps = game.launch.steps;
+    if (!steps || run.steps_.empty()) {
+        return words;
+    }
+    std::ifstream lines{run.steps_};
+    for (std::string line; std::getline(lines, line);) {
+        if (std::optional<std::string> said = steps->read(line)) {
+            words = std::move(*said);
+        }
+    }
+    return words;
+}
+
 Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, const Hooks& hooks,
                                          const Report& report, std::string& failure) {
     // The started process says nothing useful about a successful launch, but the instance
     // emptying out means nothing will appear.
-    const Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
+    Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
     while (!run.forced_.load()) {
+        // A launcher at work before the game has no window and ends within its own time.
+        if (std::string words = step(run, game); !words.empty() && run.instance_.startedRunning()) {
+            deadline = Clock::now() + Handoff::startTimeout;
+            report(LaunchProgress{.stage = LaunchProgress::Stage::Preparing,
+                                  .task = std::move(words)});
+            run.pause(pollInterval);
+            continue;
+        }
         // The group holds the game whatever a wrapper exec'd into (`sh -c`, `env`), which the
         // hint may not name; only its window tells it from a launcher still waiting there.
         const std::vector<ProcessId> owners = run.processes(game);
@@ -432,6 +464,10 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         } else {
             // SIGTERM first so the game can save; the scope SIGKILLs what is left after 5 s.
             run.instance_.stop();
+            if (!run.steps_.empty()) {
+                std::error_code error;
+                std::filesystem::remove(run.steps_, error);
+            }
             if (game.launch.shared) {
                 shared_.leave(*game.launch.shared);
             }

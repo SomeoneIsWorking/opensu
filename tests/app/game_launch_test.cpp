@@ -4,6 +4,7 @@
 
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +13,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -216,6 +218,90 @@ void thePlayerPicksHowAGameStarts() {
            "cancelled, nothing starts");
 }
 
+/// A launcher that needs the player's agreement runs again with it, and its steps are told until
+/// the game is there; without it the game does not start.
+void aLauncherAsksThenTellsItsSteps() {
+    const Fixture fixture;
+    opensu::test::FakeSteamGate steam;
+    opensu::launch::Handoff handoff{{"/usr/bin", "/bin"},
+                                    "opensu-game-consent-test-" + std::to_string(getpid()),
+                                    steam,
+                                    nullptr,
+                                    fixture.base / "games",
+                                    opensu::launch::chooseContainment(),
+                                    {}};
+    opensu::app::LaunchMailbox mailbox;
+    opensu::app::RetroSession retro{fixture.base / "retro"};
+    const opensu::app::EmbedSocket embed{fixture.base / "embed", [] {
+                                             return std::string{};
+                                         }};
+    GameLaunch launches{handoff, mailbox, retro, embed};
+    Game game = fixture.game("consent");
+    const fs::path go = fixture.base / "go";
+    // Not named by the game's hint, as a launcher is not.
+    const fs::path launcher = fixture.base / "launcher.sh";
+    std::ofstream{launcher} << "#!/bin/sh\n[ \"$1\" = --agreed ] || exit 78\n"
+                            << "echo working > \"$STEPS\"\nwhile [ ! -e " << go.string()
+                            << " ]; do [ -d " << fixture.base.string()
+                            << " ] || exit 1; sleep 0.1; done\n"
+                            << "echo done >> \"$STEPS\"\nexec /bin/sh " << game.launch.args.front()
+                            << "\n";
+    game.launch.args = {launcher.string()};
+    game.launch.consent = opensu::library::LaunchConsent{
+        .status = 78, .text = "May it?", .agree = "Continue", .args = {"--agreed"}};
+    game.launch.steps = opensu::library::LaunchSteps{
+        .variable = "STEPS", .read = [](std::string_view line) -> std::optional<std::string> {
+            return line == "working" ? "Working" : "";
+        }};
+    const auto asked = [&] {
+        return mailbox.openQuestion().has_value();
+    };
+    std::optional<opensu::launch::LaunchProgress> progress;
+    const auto told = [&](opensu::launch::LaunchProgress::Stage stage, const std::string& task) {
+        return waitUntil(
+            [&] {
+                if (auto now = mailbox.takeProgress()) {
+                    progress = std::move(now);
+                }
+                return progress && progress->stage == stage && progress->task == task;
+            },
+            std::chrono::seconds{20});
+    };
+    const auto over = [&] {
+        return launches.takeEnded().has_value();
+    };
+
+    expect(launches.start(game, {}, false) && waitUntil(asked, std::chrono::seconds{20}),
+           "the player is asked once the launcher says it needs it");
+    const std::optional<opensu::app::LaunchMailbox::Question> question = mailbox.openQuestion();
+    expect(question && question->asked.text == "May it?", "in the launch's words");
+    mailbox.answer("consent", {});
+    expect(waitUntil(over, std::chrono::seconds{20}), "cancelled, the launch is over");
+    const auto toast = mailbox.takeToast();
+    expect(toast && !toast->error, "which is no failure");
+
+    expect(launches.start(game, {}, false) && waitUntil(asked, std::chrono::seconds{20}),
+           "the next start asks again");
+    mailbox.answer("consent", {.value = "yes"});
+    expect(told(opensu::launch::LaunchProgress::Stage::Preparing, "Working"),
+           "agreed, the launcher's work is told");
+    expect(!mailbox.gameRunning(), "with no game shown yet");
+    std::ofstream{go} << "go";
+    expect(waitUntil(
+               [&] {
+                   return mailbox.gameRunning();
+               },
+               std::chrono::seconds{20}),
+           "the game shows once that work is over");
+    launches.closeAll();
+    expect(waitUntil(over, std::chrono::seconds{20}), "and ends");
+    expect(std::ranges::none_of(fs::directory_iterator{fixture.base / "games"},
+                                [](const fs::directory_entry& entry) {
+                                    return entry.path().extension() == ".steps";
+                                }),
+           "its steps' file goes with it");
+}
+
 /// What a launch asks stands until answered, one launch's at a time.
 void questionsAreAskedOneAtATime() {
     using Question = opensu::app::LaunchMailbox::Question;
@@ -245,6 +331,7 @@ int main() {
     questionsAreAskedOneAtATime();
     twoGamesRunAndCloseApart();
     thePlayerPicksHowAGameStarts();
+    aLauncherAsksThenTellsItsSteps();
     std::printf("game launch: all checks passed\n");
     return 0;
 }

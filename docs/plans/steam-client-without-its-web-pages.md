@@ -66,3 +66,20 @@ from Steam's install.
 Signed in, the made program opened the game's own Setup window and read its licence and achievements (Fedora, 2026-12-25,
 03:25). Next: the product version in fumarole; then openSU asks the player once before the first such start and shows the
 wait; then the tablet.
+
+## The product version (2026-12-25)
+
+fumarole makes the program at the launch (its `docs/launch.md`, "Programs Steam makes"): 13.8 MB of Valve's files once,
+about 40 s a game, no Steam process while the game runs. On Fedora Lara Croft got to its publisher screen with it and
+then ended by itself; whether that was the test's key press is being checked.
+
+openSU's side, built and tested against a stand-in launcher:
+
+- `LaunchSpec::consent`: when `fumarole launch` exits with 78 the player is asked once, on openSU's own dialog, and the launch
+  runs again with `--make-program`. fumarole keeps the answer.
+- `LaunchSpec::steps`: the launcher is given a file (`FUMAROLE_LAUNCH_STEPS`) for its steps, which show as the launch's
+  progress and keep the start's time limit from running. On Android `WindowsGameActivity` shows them, as openSU is behind it.
+- 76 tells that the program was not made.
+- A Windows game is watched by its install folder's name, as a made program runs from a folder of that name elsewhere.
+
+Left: fumarole writing that file; the question and the wait seen on Fedora; the tablet under FEX.

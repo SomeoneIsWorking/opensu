@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
@@ -9,7 +10,6 @@
 #include "lucent/log.h"
 #include <nlohmann/json.hpp>
 
-#include "fileio/host_path.hpp"
 #include "launch/command.hpp"
 #include "library/store_builds.hpp"
 
@@ -291,6 +291,28 @@ std::optional<InstallProgress> installProgress(std::string_view line) {
     return progress;
 }
 
+std::optional<std::string> parseMakingStep(std::string_view line) {
+    const nlohmann::json event = nlohmann::json::parse(line, nullptr, false);
+    if (!event.is_object()) {
+        return std::nullopt;
+    }
+    const std::string name = event.value("event", "");
+    const std::string step = event.value("step", "");
+    if (name == "program-not-made" || (name == "making-program" && step == "made")) {
+        return "";
+    }
+    if (name != "making-program") {
+        return std::nullopt;
+    }
+    if (step != "client-files") {
+        return "Steam is making this game's program · about a minute";
+    }
+    const auto total = event.value("bytes_total", std::uint64_t{0});
+    const auto done = event.value("bytes_done", std::uint64_t{0});
+    return "Downloading Steam's files" +
+           (total == 0 ? std::string{} : std::format(" · {}%", done * 100 / total));
+}
+
 std::optional<std::string> installFailure(std::string_view line) {
     constexpr std::string_view marker = "[fumarole:error] ";
     const std::size_t at = line.find(marker);
@@ -352,11 +374,23 @@ void launchThrough(Game& game, const fs::path& program, bool windows) {
     game.launch = LaunchSpec{.program = program.string(),
                              .args = {"launch", game.sourceId},
                              .refusals = {{signInsRefusedStatus, signInsRefusedWords},
-                                          {signInEndedStatus, signInEndedWords}}};
+                                          {signInEndedStatus, signInEndedWords},
+                                          {programNotMadeStatus, programNotMadeWords}}};
+    if (!windows) {
+        game.processHint = (game.installFolder / "").string();
+        return;
+    }
+    game.launch.consent = LaunchConsent{
+        .status = makeConsentStatus,
+        .text = "Steam makes this game's program for each device. For that, about 14 MB of Steam's "
+                "own files are downloaded, and Steam checks the Windows folder the game runs in. "
+                "The Steam app isn't needed.",
+        .agree = "Continue",
+        .args = {"--make-program"}};
+    game.launch.steps = LaunchSteps{.variable = "FUMAROLE_LAUNCH_STEPS", .read = parseMakingStep};
     // Wine starts the game's programs outside fumarole's process group, named by their Windows
-    // path.
-    game.processHint =
-        windows ? fileio::pathInWine(game.installFolder / "") : (game.installFolder / "").string();
+    // path: in the install, or in the folder of its name that holds a program Steam made.
+    game.processHint = "\\" + game.installFolder.filename().string() + "\\";
 }
 
 } // namespace opensu::library::fumarole

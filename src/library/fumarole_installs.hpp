@@ -49,6 +49,17 @@ inline constexpr int signInEndedStatus{77};
 inline constexpr const char* signInsRefusedWords{
     "Steam is refusing sign-ins for now. Try again later."};
 
+/// The status `fumarole launch` exits with when Steam did not make the game's program.
+inline constexpr int programNotMadeStatus{76};
+inline constexpr const char* programNotMadeWords{
+    "Steam didn't make this game's program for this device. Try again later."};
+/// The status it exits with when the player has yet to agree to that making.
+inline constexpr int makeConsentStatus{78};
+
+/// What the player reads for a line `fumarole launch` writes of a program Steam makes; empty once
+/// it is made, nothing for any other line.
+[[nodiscard]] std::optional<std::string> parseMakingStep(std::string_view line);
+
 /// What the player is told when a launch finds the sign-in ended.
 inline constexpr const char* signInEndedWords{
     "The Steam sign-in no longer works. Sign in to Steam again in Library › Add."};
@@ -149,7 +160,7 @@ struct Installs {
 
 /// `game`, installed in its `installFolder`, launched by `fumarole launch` from `program`: a
 /// `windows` install under the player's Wine, whose processes are named by their Windows path. The
-/// launch knows `signInsRefusedStatus` and `signInEndedStatus`.
+/// launch knows the statuses above, and asks before Steam first makes a game's program.
 void launchThrough(Game& game, const std::filesystem::path& program, bool windows);
 
 /// Steam's shared redistributables, which fumarole installs as an app but is no game.

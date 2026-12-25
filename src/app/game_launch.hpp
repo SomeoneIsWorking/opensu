@@ -148,6 +148,8 @@ class GameLaunch {
     /// The player's answer to the `question` `slot`'s launch waits on.
     std::optional<launch::SteamLaunchReply> ask(Slot& slot,
                                                 const launch::SteamLaunchQuestion& question);
+    /// Waits for that answer: its value, or nothing when the player cancelled or closed the game.
+    std::optional<std::string> awaitAnswer(Slot& slot, const launch::SteamLaunchQuestion& question);
     /// Has the player pick one of `game`'s ways to start (`Game::routes`) and makes it start so;
     /// false when they cancelled or closed it instead.
     bool pickRoute(Slot& slot, library::Game& game);

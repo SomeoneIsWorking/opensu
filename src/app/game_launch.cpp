@@ -197,6 +197,19 @@ GameLaunch::ask(Slot& slot, const launch::SteamLaunchQuestion& question) {
     return answer;
 }
 
+std::optional<std::string> GameLaunch::awaitAnswer(Slot& slot,
+                                                   const launch::SteamLaunchQuestion& question) {
+    std::optional<launch::SteamLaunchReply> reply;
+    while (!reply && !slot.run.closing()) {
+        reply = ask(slot, question);
+        if (!reply) {
+            slot.run.pause(std::chrono::milliseconds{50});
+        }
+    }
+    mailbox_.withdrawQuestion(slot.game.id);
+    return reply ? reply->value : std::nullopt;
+}
+
 bool GameLaunch::pickRoute(Slot& slot, library::Game& game) {
     if (game.routes.empty()) {
         return true;
@@ -207,19 +220,12 @@ bool GameLaunch::pickRoute(Slot& slot, library::Game& game) {
         question.answers.push_back(
             {.label = game.routes[route].label, .value = std::to_string(route)});
     }
-    std::optional<launch::SteamLaunchReply> reply;
-    while (!reply && !slot.run.closing()) {
-        reply = ask(slot, question);
-        if (!reply) {
-            slot.run.pause(std::chrono::milliseconds{50});
-        }
-    }
-    mailbox_.withdrawQuestion(slot.game.id);
-    if (!reply || !reply->value) {
+    const std::optional<std::string> picked = awaitAnswer(slot, question);
+    if (!picked) {
         return false;
     }
     for (std::size_t route = 0; route < game.routes.size(); ++route) {
-        if (*reply->value == std::to_string(route)) {
+        if (*picked == std::to_string(route)) {
             lucent::info("launch", "{} starts by {}", game.title, game.routes[route].label);
             library::startBy(game.routes[route], game);
         }
@@ -266,7 +272,7 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                            [this] {
                                                return embed_.sawWindow();
                                            }};
-    const bool picked = pickRoute(slot, copy);
+    bool picked = pickRoute(slot, copy);
     bool ready = picked;
     if (ready && copy.launch.conversion) {
         const library::RomConversion conversion = *copy.launch.conversion;
@@ -285,6 +291,19 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
         }
         handoff_.start(slot.run, copy, hooks, environment, failure);
         mailbox_.withdrawQuestion(copy.id);
+        if (const std::optional<library::LaunchConsent>& consent = copy.launch.consent;
+            consent && exitStatus == consent->status) {
+            failure.clear();
+            exitStatus.reset();
+            picked = awaitAnswer(slot, {.request = "consent",
+                                        .text = consent->text,
+                                        .answers = {{.label = consent->agree, .value = "yes"}}})
+                         .has_value();
+            if (picked) {
+                std::ranges::copy(consent->args, std::back_inserter(copy.launch.args));
+                handoff_.start(slot.run, copy, hooks, environment, failure);
+            }
+        }
     }
     bool cancelled = false;
     std::string closedFor;

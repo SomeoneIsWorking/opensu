@@ -17,6 +17,8 @@ import android.widget.TextView;
 import org.winehq.wine.WineActivity;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +31,9 @@ import java.util.concurrent.TimeUnit;
 public final class WindowsGameActivity extends WineActivity {
     private static final String WINE = "--wine";
     private static final String OVERRIDES = "WINEDLLOVERRIDES";
+    // As library/fumarole_installs.cpp names it.
+    private static final String STEPS = "FUMAROLE_LAUNCH_STEPS";
+    private static final long STEP_MILLIS = 1000;
     private static final int DESKTOP_HEIGHT = 1080;
     private static final int WS_VISIBLE = 0x10000000;
     private static final int WS_CHILD = 0x40000000;
@@ -217,7 +222,30 @@ public final class WindowsGameActivity extends WineActivity {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             setContentView(content);
             loading = content;
+            tellSteps(text, text.getText());
         });
+    }
+
+    /** What fumarole works at before the game, while its file says so; `started` otherwise. */
+    private void tellSteps(TextView text, CharSequence started) {
+        String steps = Os.getenv(STEPS);
+        if (steps == null || loading == null) {
+            return;
+        }
+        text.setText(makingProgram(new File(steps)) ? "Steam is making this game's program" : started);
+        text.postDelayed(() -> tellSteps(text, started), STEP_MILLIS);
+    }
+
+    private static boolean makingProgram(File steps) {
+        boolean making = false;
+        try {
+            for (String line : Files.readAllLines(steps.toPath())) {
+                making = line.contains("\"making-program\"") && !line.contains("\"made\"");
+            }
+        } catch (IOException unread) {
+            return false;
+        }
+        return making;
     }
 
     @Override

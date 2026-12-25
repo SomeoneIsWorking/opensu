@@ -70,6 +70,29 @@ struct SharedSession {
     bool operator==(const SharedSession&) const = default;
 };
 
+/// What a program needs the player's agreement for before it starts the game.
+struct LaunchConsent {
+    /// The exit status that asks for it.
+    int status{0};
+    std::string text{};
+    /// The answer that agrees; the program then runs again with `args` added.
+    std::string agree{};
+    std::vector<std::string> args{};
+
+    bool operator==(const LaunchConsent&) const = default;
+};
+
+/// How a program tells of long work before the game: lines in a file named to it.
+struct LaunchSteps {
+    /// The environment variable that names the file.
+    std::string variable{};
+    /// What the player reads for a line, empty once the work is over; nothing for a line that says
+    /// nothing of it.
+    std::optional<std::string> (*read)(std::string_view line){nullptr};
+
+    bool operator==(const LaunchSteps&) const = default;
+};
+
 struct LaunchSpec {
     std::string program;
     std::vector<std::string> args;
@@ -84,6 +107,8 @@ struct LaunchSpec {
     std::optional<SharedSession> shared{};
     /// Why its program ends before the game shows, for the player, by the exit status that says so.
     std::map<int, std::string> refusals{};
+    std::optional<LaunchConsent> consent{};
+    std::optional<LaunchSteps> steps{};
 
     [[nodiscard]] bool empty() const noexcept {
         return program.empty();
