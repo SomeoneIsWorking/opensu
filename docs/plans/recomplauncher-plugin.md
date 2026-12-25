@@ -63,6 +63,19 @@ Business Source License until each version is a year old, so its code is not use
 are MIT and may be, with attribution. No terms for others using its catalogue were found, so it is
 treated as RecompLauncher's is: only with its author's agreement.
 
+## A port with a name of its own
+
+Raised 2026-12-26, left open: recomps and fan ports could show as versions of the game they come from, yet some, such
+as Dusklight, are known by a name of their own and have their own SteamGridDB entry.
+
+Proposed, waiting for the player's word:
+
+- A recomp or port stays a version of its game, so there is one tile. It keeps its own name on the game's page
+  ("Play (Dusklight)").
+- Its art is looked up under its own name first, then under the game's. The tile already follows the default version
+  (`game-versions.md`), so making the port the default gives the tile the port's name and cover.
+- "Show as its own game" in More takes any version out of the group to a tile of its own, and puts it back.
+
 ## To build
 
 1. The recomp list: a data file of its own naming each recomp's repository, the game it is and the
@@ -109,7 +122,7 @@ newest release found and its disc recognised.
 
 Left in 1 to 4: that real run; the recomp list's releases in the published index, which needs the repository public;
 a build to download; the files most other recomps want (folders, console keys, other checks, several games, AppImages),
-refused with a reason today. An update shows once the library is read again, not by itself.
+refused with a reason today.
 
 Survey of 2026-12-25 of 97 public repositories' `recomplauncher.json`:
 75 list `inputs`, 68 have a setup step (`prepare`), 90 list `saves`. In 40 the file itself says the ROM
