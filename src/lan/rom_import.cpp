@@ -1,7 +1,11 @@
 #include "rom_import.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <deque>
 #include <fstream>
+#include <functional>
+#include <future>
 #include <system_error>
 #include <utility>
 
@@ -22,6 +26,10 @@ constexpr std::chrono::milliseconds firstWait = 1s;
 /// How often a host still hashing a file is asked again.
 constexpr std::chrono::milliseconds hashPoll = 500ms;
 constexpr std::size_t readPiece = std::size_t{1} << 20;
+/// How many files of an item come at once, and how many chunks of them in all: each is a connection
+/// of its own, which spends most of a small file's time on round trips. A host takes 8 at once.
+constexpr std::size_t filesAtOnce = 4;
+constexpr std::size_t chunksAtOnce = 4;
 
 /// A refusal's text without its line end, or the status when it has none.
 std::string refusalOf(const net::WebClient::Answer& answer) {
@@ -48,6 +56,74 @@ bool hashPart(const fs::path& file, std::uint64_t bytes, secrets::crypto::Sha256
     }
     return true;
 }
+
+/// A pairing's secret, wiped once no request signs with it.
+class HeldSecret {
+  public:
+    explicit HeldSecret(secrets::crypto::Bytes secret) : secret_{std::move(secret)} {
+    }
+    ~HeldSecret() {
+        secrets::wipeBytes(secret_.data(), secret_.size());
+    }
+    HeldSecret(const HeldSecret&) = delete;
+    HeldSecret& operator=(const HeldSecret&) = delete;
+    HeldSecret(HeldSecret&&) = delete;
+    HeldSecret& operator=(HeldSecret&&) = delete;
+
+    [[nodiscard]] const secrets::crypto::Bytes& get() const noexcept {
+        return secret_;
+    }
+
+  private:
+    secrets::crypto::Bytes secret_;
+};
+
+/// A file's chunks in order, the next few asked for ahead. Those still on their way are given up
+/// when it goes.
+class ChunksAhead {
+  public:
+    using Answer = net::Result<net::WebClient::Answer>;
+
+    ChunksAhead(std::uint64_t from, std::uint64_t end, std::size_t most,
+                std::function<Answer(std::uint64_t offset, const std::stop_token& stop)> ask,
+                const std::stop_token& stop)
+        : asked_{from}, end_{end}, most_{most}, ask_{std::move(ask)},
+          follow_{stop, [this] {
+                      giveUp_.request_stop();
+                  }} {
+    }
+    ~ChunksAhead() {
+        giveUp_.request_stop();
+    }
+    ChunksAhead(const ChunksAhead&) = delete;
+    ChunksAhead& operator=(const ChunksAhead&) = delete;
+    ChunksAhead(ChunksAhead&&) = delete;
+    ChunksAhead& operator=(ChunksAhead&&) = delete;
+
+    /// The next chunk; there is one while the file is not whole.
+    [[nodiscard]] Answer next() {
+        while (coming_.size() < most_ && asked_ < end_) {
+            coming_.push_back(
+                std::async(std::launch::async, [this, offset = asked_, stop = giveUp_.get_token()] {
+                    return ask_(offset, stop);
+                }));
+            asked_ += std::min(wire::romChunkBytes, end_ - asked_);
+        }
+        std::future<Answer> first = std::move(coming_.front());
+        coming_.pop_front();
+        return first.get();
+    }
+
+  private:
+    std::uint64_t asked_;
+    std::uint64_t end_;
+    std::size_t most_;
+    std::function<Answer(std::uint64_t, const std::stop_token&)> ask_;
+    std::stop_source giveUp_;
+    std::stop_callback<std::function<void()>> follow_;
+    /// Last: each waits for its request to end.
+    std::deque<std::future<Answer>> coming_;
+};
 
 } // namespace
 
@@ -90,15 +166,17 @@ void RomImport::add(std::vector<Item> items) {
             }
             Progress progress{item.id, item.host, item.title,    item.system,
                               0,       total,     State::Queued, {}};
+            std::vector<std::uint64_t> here(item.files.size(), 0);
             const auto kept = std::ranges::find(entries_, item.id, [](const Entry& entry) {
                 return entry.item.id;
             });
             if (kept == entries_.end()) {
-                entries_.push_back(Entry{std::move(item), std::move(progress)});
+                entries_.push_back(Entry{std::move(item), std::move(progress), std::move(here)});
             } else if (kept->progress.state == State::Done ||
                        kept->progress.state == State::Failed) {
                 kept->item = std::move(item);
                 kept->progress = std::move(progress);
+                kept->here = std::move(here);
             }
         }
     }
@@ -178,7 +256,7 @@ void RomImport::update(const std::string& id, State state, std::string note) {
     setup_.changed();
 }
 
-void RomImport::reached(const std::string& id, std::uint64_t done) {
+void RomImport::reached(const std::string& id, std::size_t file, std::uint64_t bytes) {
     {
         const std::lock_guard lock{mutex_};
         const auto entry = std::ranges::find(entries_, id, [](const Entry& kept) {
@@ -187,8 +265,10 @@ void RomImport::reached(const std::string& id, std::uint64_t done) {
         if (entry == entries_.end()) {
             return;
         }
-        entry->progress.done = done;
-        entry->progress.total = std::max(entry->progress.total, done);
+        std::uint64_t& here = entry->here.at(file);
+        entry->progress.done = entry->progress.done - here + bytes;
+        here = bytes;
+        entry->progress.total = std::max(entry->progress.total, entry->progress.done);
     }
     setup_.changed();
 }
@@ -234,52 +314,82 @@ void RomImport::run(const std::stop_token& stop) {
 
 void RomImport::fetch(const Item& item, const std::stop_token& stop) {
     update(item.id, State::Fetching, {});
-    std::uint64_t before = 0;
-    for (const File& file : item.files) {
-        std::chrono::milliseconds wait = firstWait;
-        while (true) {
-            if (stop.stop_requested() || !wanted(item.id)) {
-                return;
-            }
+    std::stop_source giveUp;
+    const std::stop_callback follow{stop, [&giveUp] {
+                                        giveUp.request_stop();
+                                    }};
+    std::atomic<std::size_t> next{0};
+    std::mutex failing;
+    std::string failure;
+    const auto takeFiles = [&] {
+        for (std::size_t file = next++; file < item.files.size(); file = next++) {
             std::string error;
-            bool lasting = false;
-            if (fetchFile(item, file, before, stop, error, lasting)) {
-                break;
-            }
-            if (stop.stop_requested() || !wanted(item.id)) {
+            if (!fetchUntilHere(item, file, giveUp.get_token(), error)) {
+                const std::lock_guard lock{failing};
+                if (failure.empty()) {
+                    failure = std::move(error);
+                }
+                giveUp.request_stop();
                 return;
             }
-            if (lasting) {
-                lucent::warn("lan", "{} from {} cannot be imported: {}", item.title, item.hostName,
-                             error);
-                update(item.id, State::Failed, std::move(error));
-                return;
-            }
-            lucent::info("lan", "importing {} from {} waits: {}", item.title, item.hostName, error);
-            update(item.id, State::Waiting, std::move(error));
-            rest(wait, item.id, stop);
-            wait = std::min(wait * 2, longestWait);
-            update(item.id, State::Fetching, {});
         }
-        before += file.bytes;
-        reached(item.id, before);
+    };
+    {
+        std::vector<std::jthread> others;
+        for (std::size_t lane = 1; lane < std::min(filesAtOnce, item.files.size()); ++lane) {
+            others.emplace_back(takeFiles);
+        }
+        takeFiles();
+    }
+    if (stop.stop_requested() || !wanted(item.id)) {
+        return;
+    }
+    if (!failure.empty()) {
+        lucent::warn("lan", "{} from {} cannot be imported: {}", item.title, item.hostName,
+                     failure);
+        update(item.id, State::Failed, std::move(failure));
+        return;
     }
     lucent::info("lan", "imported {} from {}", item.title, item.hostName);
     update(item.id, State::Done, {});
 }
 
-bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t before,
-                          const std::stop_token& stop, std::string& error, bool& lasting) {
+bool RomImport::fetchUntilHere(const Item& item, std::size_t file, const std::stop_token& stop,
+                               std::string& error) {
+    std::chrono::milliseconds wait = firstWait;
+    while (true) {
+        bool lasting = false;
+        error.clear();
+        if (!stop.stop_requested() && wanted(item.id) &&
+            fetchFile(item, file, stop, error, lasting)) {
+            return true;
+        }
+        if (stop.stop_requested() || !wanted(item.id)) {
+            error = "stopped";
+            return false;
+        }
+        if (lasting) {
+            return false;
+        }
+        lucent::info("lan", "importing {} from {} waits: {}", item.title, item.hostName, error);
+        update(item.id, State::Waiting, std::move(error));
+        rest(wait, item.id, stop);
+        wait = std::min(wait * 2, longestWait);
+        update(item.id, State::Fetching, {});
+    }
+}
+
+bool RomImport::fetchFile(const Item& item, std::size_t index, const std::stop_token& stop,
+                          std::string& error, bool& lasting) {
+    const File& file = item.files.at(index);
     std::optional<Link> link = setup_.link(item.host, error);
     if (!link) {
         return false;
     }
+    const HeldSecret secret{std::move(link->secret)};
     const PeerClient client{web_, link->endpoint, stop};
-    const PeerClient::Signer signer{setup_.selfId, link->secret};
-    const auto wipe = [&] {
-        secrets::wipeBytes(link->secret.data(), link->secret.size());
-    };
-    wire::RomAsk ask{file.kind, file.root, file.path, 0, 0};
+    const PeerClient::Signer signer{setup_.selfId, secret.get()};
+    const wire::RomAsk ask{file.kind, file.root, file.path, 0, 0};
     const auto askFacts = [&]() -> std::optional<wire::RomFacts> {
         const net::Result<net::WebClient::Answer> answer =
             client.call("POST", wire::romFileRoute, wire::write(ask), signer, largestFacts);
@@ -300,7 +410,6 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
     };
     std::optional<wire::RomFacts> facts = askFacts();
     if (!facts) {
-        wipe();
         return false;
     }
     const fs::path part = partOf(item.host, file);
@@ -317,18 +426,26 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
         lucent::info("lan", "importing {} from {}: {} goes on from byte {}", item.title,
                      item.hostName, file.path, have);
     }
-    reached(item.id, before + have);
+    reached(item.id, index, have);
     {
         std::ofstream out{part, std::ios::binary | std::ios::app};
         if (!out) {
-            wipe();
             error = "cannot write " + part.string();
             lasting = true;
             return false;
         }
+        ChunksAhead chunks{
+            have, facts->bytes, chunksAtOnce / std::min(filesAtOnce, item.files.size()),
+            [&](std::uint64_t offset, const std::stop_token& given) {
+                wire::RomAsk chunk = ask;
+                chunk.offset = offset;
+                chunk.length = wire::romChunkBytes;
+                return PeerClient{web_, link->endpoint, given}.call(
+                    "POST", wire::romChunkRoute, wire::write(chunk), signer, wire::romChunkBytes);
+            },
+            stop};
         while (have < facts->bytes) {
             if (stop.stop_requested() || !wanted(item.id)) {
-                wipe();
                 error = "stopped";
                 if (!wanted(item.id)) {
                     out.close();
@@ -336,57 +453,48 @@ bool RomImport::fetchFile(const Item& item, const File& file, std::uint64_t befo
                 }
                 return false;
             }
-            ask.offset = have;
-            ask.length = wire::romChunkBytes;
-            const net::Result<net::WebClient::Answer> answer = client.call(
-                "POST", wire::romChunkRoute, wire::write(ask), signer, wire::romChunkBytes);
+            const net::Result<net::WebClient::Answer> answer = chunks.next();
             if (!answer) {
-                wipe();
                 error = answer.error();
                 return false;
             }
             if (answer->status != ok) {
-                wipe();
                 error = refusalOf(*answer);
                 lasting = true;
                 return false;
             }
-            if (answer->body.empty() || answer->body.size() > facts->bytes - have) {
-                wipe();
+            if (answer->body.size() != std::min(wire::romChunkBytes, facts->bytes - have)) {
                 error = "it sent a chunk of the wrong size";
                 return false;
             }
             out.write(answer->body.data(), static_cast<std::streamsize>(answer->body.size()));
             out.flush();
             if (!out) {
-                wipe();
                 error = "cannot write " + part.string();
                 lasting = true;
                 return false;
             }
             hash.add(answer->body);
             have += answer->body.size();
-            reached(item.id, before + have);
+            reached(item.id, index, have);
         }
     }
-    const bool hashing = facts->sha256.empty();
+    // Other files of it may still be coming.
+    const bool hashing = facts->sha256.empty() && item.files.size() == 1;
     if (hashing) {
         update(item.id, State::Checking, {});
     }
     while (facts->sha256.empty()) {
         rest(hashPoll, item.id, stop);
         if (stop.stop_requested() || !wanted(item.id)) {
-            wipe();
             error = "stopped";
             return false;
         }
         facts = askFacts();
         if (!facts) {
-            wipe();
             return false;
         }
     }
-    wipe();
     const std::string arrived = secrets::hexText(hash.finish());
     if (arrived != facts->sha256 || have != facts->bytes) {
         fs::remove(part, ec);

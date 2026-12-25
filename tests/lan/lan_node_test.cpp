@@ -1483,6 +1483,10 @@ void romsComeOverInChunks(const fs::path& root) {
     writeFile(roms / "Game Boy" / "Big.gb", big);
     writeFile(roms / "PSX" / "Disc" / "Disc.cue", "FILE \"Disc.bin\" BINARY\n");
     writeFile(roms / "PSX" / "Disc" / "Disc.bin", noise(70000));
+    for (int track = 0; track < 30; ++track) {
+        writeFile(roms / "PSX" / "Disc" / "Tracks" / (std::to_string(track) + ".bin"),
+                  noise(static_cast<std::size_t>(track) * 1000));
+    }
     writeFile(roms / "Game Boy" / "Unlisted.gb", "not in the catalog");
     writeFile(root / "outside.txt", "private");
     const fs::path bios = root / "host-bios";
@@ -1502,7 +1506,7 @@ void romsComeOverInChunks(const fs::path& root) {
             .consoles;
     expect(consoles.size() == 2, "a console per folder of games");
     const auto psx = std::ranges::find(consoles, "psx", &lan::wire::RomConsole::system);
-    expect(psx != consoles.end() && psx->games.size() == 1 && psx->games[0].files.size() == 2 &&
+    expect(psx != consoles.end() && psx->games.size() == 1 && psx->games[0].files.size() == 32 &&
                psx->games[0].entry == "PSX/Disc",
            "a game folder is listed with every file in it");
     expect(psx->games[0].id == "rom:" + (roms / "PSX" / "Disc" / "Disc.cue").string(),
@@ -1519,8 +1523,13 @@ void romsComeOverInChunks(const fs::path& root) {
         guest.state / "lan-roms" / host.node.id() / "rom-0" / "Game Boy" / "Big.gb.part";
     writeFile(part, big.substr(0, static_cast<std::size_t>(lan::wire::romChunkBytes) + 99));
     guest.node.imports().add({disc, bigItem});
-    expect(importEnded(guest, disc.id).state == lan::RomImport::State::Done,
-           "the folder game arrives");
+    const lan::RomImport::Progress discDone = importEnded(guest, disc.id);
+    expect(discDone.state == lan::RomImport::State::Done && discDone.done == discDone.total,
+           "the folder game arrives, all of it");
+    for (const lan::RomImport::File& file : disc.files) {
+        expect(readFile(mine / file.path) == readFile(roms / file.path),
+               "each of its files is the host's, several coming at once");
+    }
     const lan::RomImport::Progress bigDone = importEnded(guest, bigItem.id);
     expect(bigDone.state == lan::RomImport::State::Done && bigDone.done == big.size(),
            "the large ROM arrives, all of it");

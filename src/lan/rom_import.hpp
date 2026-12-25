@@ -1,9 +1,10 @@
 // rom_import — ROMs and BIOS files a paired host offers (`RomShelf`), taken here one game at a time
-// on a thread of its own. Each file comes in chunks over `/lan/roms/chunk`, each sealed like every
-// signed answer, into `<staging>/<host>/…/<path>.part`, never whole in memory; a dropped
-// connection waits for the host and goes on from what the part holds, and so does an import of
-// the same file asked again. A file whose SHA-256 is not the host's is thrown away; one that
-// matches is handed to `place`, which puts it in this openSU's ROM or BIOS folder.
+// on a thread of its own. A few of its files come at once, each in chunks over `/lan/roms/chunk`,
+// each sealed like every signed answer, into `<staging>/<host>/…/<path>.part`, never whole in
+// memory; a dropped connection waits for the host and goes on from what the part holds, and so does
+// an import of the same file asked again. A file whose SHA-256 is not the host's is thrown away;
+// one that matches is handed to `place` (from several threads at once), which puts it in this
+// openSU's ROM or BIOS folder.
 #pragma once
 
 #include <condition_variable>
@@ -101,6 +102,8 @@ class RomImport {
     struct Entry {
         Item item;
         Progress progress;
+        /// How much of each file is here.
+        std::vector<std::uint64_t> here;
     };
 
     /// Drops the items `pick` takes that are not done, and deletes their parts.
@@ -108,13 +111,17 @@ class RomImport {
     void run(const std::stop_token& stop);
     /// Imports `item` (a copy of the queued one); its state is set as it goes.
     void fetch(const Item& item, const std::stop_token& stop);
-    /// One file into its part, checked and placed, the item's files before it `before` bytes.
+    /// File `file` of `item`, asked for again for as long as its host is away; false, with
+    /// `error`, when it cannot come or is stopped.
+    [[nodiscard]] bool fetchUntilHere(const Item& item, std::size_t file,
+                                      const std::stop_token& stop, std::string& error);
+    /// File `index` of `item` into its part, checked and placed.
     /// False with `error`; `lasting` when trying again cannot help.
-    [[nodiscard]] bool fetchFile(const Item& item, const File& file, std::uint64_t before,
-                                 const std::stop_token& stop, std::string& error, bool& lasting);
+    [[nodiscard]] bool fetchFile(const Item& item, std::size_t index, const std::stop_token& stop,
+                                 std::string& error, bool& lasting);
     [[nodiscard]] std::filesystem::path partOf(const std::string& host, const File& file) const;
     void update(const std::string& id, State state, std::string note);
-    void reached(const std::string& id, std::uint64_t done);
+    void reached(const std::string& id, std::size_t file, std::uint64_t bytes);
     /// Whether the item is still wanted.
     [[nodiscard]] bool wanted(const std::string& id) const;
     /// Waits `wait`, or less when stopped or the item is dropped.

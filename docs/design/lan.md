@@ -679,15 +679,17 @@ there are several, nothing more when none is paired (`SettingsController::openLa
   A file's hash is kept by size and modification time. A file up to 16 MiB (`hashedAtOnce`) is
   hashed when `/lan/roms/file` first asks about it, so a copy of many small files never waits; a
   larger one is queued for the hashing thread, which works while the guest takes the chunks.
-- **Guest.** `lan::RomImport` (its own thread) fetches each picked game file by file in 2 MiB
-  chunks (`wire::romChunkBytes`), each a signed, sealed request, appending to
+- **Guest.** `lan::RomImport` (its own thread) fetches the picked games one by one, four files of
+  a game at once (`filesAtOnce`), in 2 MiB chunks (`wire::romChunkBytes`), each a signed, sealed request on a
+  connection of its own, four on their way in all, so a game of one file has its next chunks asked for ahead;
+  they are appended to
   `<state>/lan-roms/<host id>/{rom-<root>|bios|install}/<place>.part`, named by where the file goes here, since
   the host's path can hold names this system cannot (a game id such as `own:cave`). A part already there is hashed and
   the transfer goes on from its end ("goes on from byte N"). When the part reaches the host's size
   compares it with the host's SHA-256 (a large file the host is still hashing makes it wait,
   Checking, and ask again every 500 ms); a mismatch deletes the part and fails the game
   ("arrived different from <host>'s copy"). A whole file is placed through
-  `library::roms::RomTree::place` into the destination folder, then the next. A network error, or
+  `library::roms::RomTree::place` into the destination folder. A network error, or
   the host off the LAN, leaves the game Waiting and tries again after 1 s, doubling to 30 s; a
   refusal or a failed place fails it. Stop importing drops what has not arrived and its parts;
   `RomImport::drop` does the same for one item, which Cancel on its Downloads row calls.
