@@ -21,7 +21,7 @@ class KeptListings {
 
     /// The body of `url` with `headers` sent: the server's, or the kept one when the server says it
     /// is unchanged, refuses for its limit or cannot be reached. A refusal for the limit with
-    /// nothing kept says until when the limit holds.
+    /// nothing kept is `limited` and says until when the limit holds.
     [[nodiscard]] Result<std::string> get(const std::stop_token& stop, const std::string& url,
                                           std::vector<std::string> headers) const;
 

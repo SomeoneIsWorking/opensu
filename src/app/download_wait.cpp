@@ -59,9 +59,13 @@ ui::ProgressCard DownloadWait::card() const {
     }
     const DownloadsEntry entry = entryOf(*now);
     const bool wine = now->kind == DownloadKind::WineRunner;
-    card.line = wine ? now->title + ", which runs this game" : entry.state;
-    if (!entry.figures.empty()) {
-        card.line += "  ·  " + entry.figures;
+    if (wine && entry.failed) {
+        card.line = entry.figures;
+    } else {
+        card.line = wine ? "Downloading " + now->title + " first" : entry.state;
+        if (!entry.figures.empty()) {
+            card.line += "  ·  " + entry.figures;
+        }
     }
     if (entry.failed) {
         card.choices = {{"wait/again", "Try again", [this] {

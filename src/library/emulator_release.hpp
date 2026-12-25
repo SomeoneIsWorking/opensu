@@ -54,6 +54,11 @@ class EmulatorRelease {
     [[nodiscard]] net::Result<ReleaseAsset> latest(const std::stop_token& stop,
                                                    const ReleaseSource& source) const;
 
+    /// As `latest`, for a GitHub project whose versions are told apart by their tag: read from the
+    /// project's pages when the API refuses for its limit, with the tag as the id and no size.
+    [[nodiscard]] net::Result<ReleaseAsset> latestByTag(const std::stop_token& stop,
+                                                        const ReleaseSource& source) const;
+
     /// Downloads `asset` to `file` and checks its size and SHA-256 against the release's, returning
     /// the SHA-256 it has. Unless it succeeds, a stop or cancel included, `file` is removed. Every
     /// hop `refusal` refuses fails it.

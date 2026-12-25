@@ -12,6 +12,7 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/content.h"
 #include "lucent/log.h"
+#include "release_pages.hpp"
 #include "zip/zip_archive.hpp"
 
 namespace opensu::library::roms {
@@ -209,7 +210,7 @@ net::Result<ReleaseAsset> EmulatorRelease::latest(const std::stop_token& stop,
     const net::Result<std::string> body =
         listings_.get(stop, source.api, {"Accept: application/json"});
     if (!body) {
-        return body.as<ReleaseAsset>("the release listing cannot be read: ");
+        return body.as<ReleaseAsset>();
     }
     std::string error;
     std::optional<ReleaseAsset> asset = releaseAssetOf(*body, source, error);
@@ -217,6 +218,20 @@ net::Result<ReleaseAsset> EmulatorRelease::latest(const std::stop_token& stop,
         return net::Failure{std::move(error)};
     }
     return std::move(*asset);
+}
+
+net::Result<ReleaseAsset> EmulatorRelease::latestByTag(const std::stop_token& stop,
+                                                       const ReleaseSource& source) const {
+    net::Result<ReleaseAsset> listed = latest(stop, source);
+    if (!listed.limited()) {
+        return listed;
+    }
+    net::Result<ReleaseAsset> shown = newestOnPages(stop, web_, source);
+    if (!shown && !shown.stopped()) {
+        lucent::warn("emulators", "{}: its pages do not say either: {}", source.api, shown.error());
+        return listed;
+    }
+    return shown;
 }
 
 net::Result<std::string> EmulatorRelease::fetch(const std::stop_token& stop,

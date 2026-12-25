@@ -102,7 +102,7 @@ void wineComesBeforeTheGame() {
     rig.frame();
     const ui::ProgressCard wine = rig.wait.card();
     expect(rig.wait.isOpen() && wine.title == "Zuma Deluxe" &&
-               wine.line.starts_with("Wine 11.22-2, which runs this game  ·  10%"),
+               wine.line.starts_with("Downloading Wine 11.22-2 first  ·  10%"),
            "the card says Wine comes first and how far it is");
     expect(wine.fraction && *wine.fraction > 0.09f && *wine.fraction < 0.11f && wine.barWithChoices,
            "with its bar over the buttons");

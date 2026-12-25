@@ -63,7 +63,7 @@ add_library(opensu_library STATIC
     version_defaults.cpp
     emulators.cpp
     emulator_catalog.cpp
-    emulator_release.cpp
+    emulator_release.cpp release_pages.cpp
     shader_pack.cpp
     visual_presets.cpp
     wii_controls.cpp

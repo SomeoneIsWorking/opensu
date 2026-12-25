@@ -228,14 +228,14 @@ bool WineRunners::updateDatabase(const std::stop_token& stop, CheckMode mode) {
 bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
     const library::roms::EmulatorRelease releases{web_, cacheDir_};
     const net::Result<library::roms::ReleaseAsset> tarball =
-        releases.latest(stop, library::ge_proton::tarballSource(geApi_));
+        releases.latestByTag(stop, library::ge_proton::tarballSource(geApi_));
     if (tarball.stopped()) {
         return false;
     }
     if (!tarball) {
         lucent::warn("wine", "{}'s release cannot be read: {}", product, tarball.error());
         checkFailed(mode, geId, std::string{product},
-                    "Could not check for " + std::string{product});
+                    "Could not download " + std::string{product} + ": " + tarball.error());
         return false;
     }
     const std::string tag = tarball->version;
@@ -252,13 +252,13 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
         return true;
     }
     const net::Result<library::roms::ReleaseAsset> sums =
-        releases.latest(stop, library::ge_proton::checksumSource(geApi_));
+        releases.latestByTag(stop, library::ge_proton::checksumSource(geApi_));
     if (sums.stopped()) {
         return false;
     }
     if (!sums) {
         lucent::warn("wine", "{}'s checksum file cannot be read: {}", product, sums.error());
-        checkFailed(mode, geId, name, "Could not check for " + std::string{product});
+        checkFailed(mode, geId, name, "Could not download " + name + ": " + sums.error());
         return false;
     }
     // Every geproton-mac revision names its tarball alike, so the sums must be the same release's.
@@ -295,14 +295,15 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
 
 bool WineRunners::updateUmu(const std::stop_token& stop, CheckMode mode) {
     const net::Result<library::roms::ReleaseAsset> zipapp =
-        library::roms::EmulatorRelease{web_, cacheDir_}.latest(stop, library::umu::zipappSource());
+        library::roms::EmulatorRelease{web_, cacheDir_}.latestByTag(stop,
+                                                                    library::umu::zipappSource());
     const std::string name = zipapp ? "umu-launcher " + zipapp->version : "umu-launcher";
     if (zipapp.stopped()) {
         return false;
     }
     if (!zipapp) {
         lucent::warn("wine", "umu-launcher's release cannot be read: {}", zipapp.error());
-        checkFailed(mode, umuId, name, "Could not check for umu-launcher");
+        checkFailed(mode, umuId, name, "Could not download umu-launcher: " + zipapp.error());
         return false;
     }
     if (zipapp->sha256.empty() || zipapp->version.find('/') != std::string::npos ||

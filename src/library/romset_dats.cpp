@@ -163,7 +163,7 @@ std::optional<std::pair<RomsetDat, std::uint32_t>>
 RomsetDats::fetchRelease(const std::stop_token& stop, const ReleaseSource& release,
                          const net::WebClient::Progress& progress, std::string& error) const {
     const net::Result<ReleaseAsset> asset =
-        EmulatorRelease{*web_, dir_.parent_path()}.latest(stop, release);
+        EmulatorRelease{*web_, dir_.parent_path()}.latestByTag(stop, release);
     if (!asset) {
         error = asset.stopped() ? "stopped" : asset.error();
         return std::nullopt;

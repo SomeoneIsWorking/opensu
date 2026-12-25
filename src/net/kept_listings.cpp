@@ -119,7 +119,7 @@ Result<std::string> KeptListings::get(const std::stop_token& stop, const std::st
                          url, until);
             return *kept;
         }
-        return Failure{"the server's hourly limit for requests is used up" + until};
+        return Failure{"the server's hourly limit for requests is used up" + until, true};
     }
     if (answer->status == withheld) {
         return Failure{"the server withholds it for legal reasons (HTTP 451)"};
