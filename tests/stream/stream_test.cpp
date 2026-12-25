@@ -1133,6 +1133,26 @@ void aHostSendsTheRateAGuestAskedFor() {
     expect(sentOf(60) == 600, "60 of 60 is every frame");
     expect(sentOf(45) == 450, "45 sends three captures in four");
     expect(sentOf(30) == 300, "30 every other");
+    // The captures of a game near 60 a second, each up to 1.5 ms off its time, for two minutes.
+    const auto unevenOf = [](double gameRate) {
+        stream::FramePace pace;
+        int uneven = 0;
+        std::optional<int> last;
+        for (int frame = 0; frame < 7200; ++frame) {
+            const double late = static_cast<double>((frame * 7919) % 3001) - 1500.0;
+            const auto at =
+                static_cast<std::uint64_t>(1'000'000.0 + (frame * 1'000'000.0 / gameRate) + late);
+            if (pace.due(at, 30, 60)) {
+                pace.sent(at, 30);
+                uneven += last && frame - *last != 2 ? 1 : 0;
+                last = frame;
+            }
+        }
+        return uneven;
+    };
+    for (const double rate : {60.0, 59.94, 60.1, 59.0, 58.0}) {
+        expect(unevenOf(rate) == 0, "30 is every other capture of a game that is not quite at 60");
+    }
 }
 
 void aStreamsRateComesFromItsCaptureTimes() {
