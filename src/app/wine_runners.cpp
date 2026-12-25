@@ -228,7 +228,7 @@ bool WineRunners::updateDatabase(const std::stop_token& stop, CheckMode mode) {
 bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
     const library::roms::EmulatorRelease releases{web_, cacheDir_};
     const net::Result<library::roms::ReleaseAsset> tarball =
-        releases.latestByTag(stop, library::ge_proton::tarballSource(geApi_));
+        releases.latest(stop, library::ge_proton::tarballSource(geApi_));
     if (tarball.stopped()) {
         return false;
     }
@@ -252,7 +252,7 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
         return true;
     }
     const net::Result<library::roms::ReleaseAsset> sums =
-        releases.latestByTag(stop, library::ge_proton::checksumSource(geApi_));
+        releases.latest(stop, library::ge_proton::checksumSource(geApi_));
     if (sums.stopped()) {
         return false;
     }
@@ -295,8 +295,7 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
 
 bool WineRunners::updateUmu(const std::stop_token& stop, CheckMode mode) {
     const net::Result<library::roms::ReleaseAsset> zipapp =
-        library::roms::EmulatorRelease{web_, cacheDir_}.latestByTag(stop,
-                                                                    library::umu::zipappSource());
+        library::roms::EmulatorRelease{web_, cacheDir_}.latest(stop, library::umu::zipappSource());
     const std::string name = zipapp ? "umu-launcher " + zipapp->version : "umu-launcher";
     if (zipapp.stopped()) {
         return false;

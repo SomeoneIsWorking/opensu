@@ -12,8 +12,6 @@ namespace opensu::net {
 /// A request that failed, and why ("HTTP 404", a refusal, libcurl's reason).
 struct Failure {
     std::string reason;
-    /// The server refused only because its limit of requests is used up.
-    bool limited{false};
 };
 
 /// A request its stop ended, or its progress callback cancelled.
@@ -44,12 +42,6 @@ template <typename T> class Result {
         return failure != nullptr ? failure->reason : std::string{};
     }
 
-    /// Whether the server's limit of requests is all that stopped it.
-    [[nodiscard]] bool limited() const noexcept {
-        const Failure* failure = std::get_if<Failure>(&state_);
-        return failure != nullptr && failure->limited;
-    }
-
     [[nodiscard]] T& operator*() & {
         return std::get<0>(state_);
     }
@@ -76,7 +68,7 @@ template <typename T> class Result {
         if (stopped()) {
             return Stopped{};
         }
-        return Failure{std::string{context} + error(), limited()};
+        return Failure{std::string{context} + error()};
     }
 
   private:

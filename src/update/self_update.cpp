@@ -54,7 +54,7 @@ void SelfUpdate::check() {
 }
 
 void SelfUpdate::runCheck(const std::stop_token& stop) {
-    const net::Result<ReleaseAsset> latest = release_.latestByTag(stop, source_);
+    const net::Result<ReleaseAsset> latest = release_.latest(stop, source_);
     if (latest.stopped()) {
         return;
     }

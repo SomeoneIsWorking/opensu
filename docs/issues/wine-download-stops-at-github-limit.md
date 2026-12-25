@@ -15,13 +15,20 @@ no reason and nothing to do about it.
 Cause: openSU asks `api.github.com` for the newest Wine. That API allows 60 requests an hour for one internet connection, shared
 by every device and program behind it, and here it was used up until 11:01.
 
-Fix: when the API refuses for its limit, `EmulatorRelease::latestByTag` reads the newest release from GitHub's own pages
-(`src/library/release_pages.*`), which the limit does not cover; the download is still checked against its published
-checksum. Wine, GE-Proton, umu-launcher, MAME's romset list and openSU's own update come this way. The first three were found on the live pages on 2026-12-25.
+More of the same: one start of openSU asks about 19 projects one by one, on every device, and hidden test runs keep nothing
+from the last one. A question answered "unchanged" (304) is counted too without an account, tried on 2026-12-25; the kept
+listings (234) saved transfers, not requests.
+
+Fix, the user's idea of another host: `tools.release_index` asks for every project once with an account and publishes
+the answers as one file on the `release-index` branch. `EmulatorRelease::latest` reads that file first
+(`src/library/release_index.*`) and asks the API only when the file is over three days old or lacks the project. Downloads
+still come from each project's own address and are checked against its checksum. The file is unsigned: it can only name
+files under the addresses the signed sources allow.
+
+An earlier fix the same day read GitHub's release pages instead; it is gone, since their layout is not a contract.
 
 The waiting card now says "Downloading Wine 11.22-3 first" with its progress, and a failure is one sentence with its reason:
 "Could not download Wine: ...". The user finds "Wine, which runs this game" cryptic, so that wording is gone.
 
-Emulators still depend on the API: their versions are told apart by its ids.
-
-Left: the card and a download on the phone.
+Left: `release-index.yml` runs only when started by hand; a schedule is the user's to allow. The card and a download on the
+phone.

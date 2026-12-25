@@ -48,6 +48,13 @@ void writeWhole(const fs::path& file, const std::string& text) {
     fs::rename(part, file, error);
 }
 
+/// Whether `file` was written, or found unchanged, less than `age` ago.
+bool younger(const fs::path& file, std::chrono::seconds age) {
+    std::error_code error;
+    const fs::file_time_type written = fs::last_write_time(file, error);
+    return !error && fs::file_time_type::clock::now() - written < age;
+}
+
 /// "until 21:15" for a rate limit's reset header (Unix time), or empty when it has none.
 std::string untilOf(const std::string& reset) {
     std::int64_t when = 0;
@@ -72,13 +79,17 @@ fs::path KeptListings::bodyOf(const std::string& url) const {
 }
 
 Result<std::string> KeptListings::get(const std::stop_token& stop, const std::string& url,
-                                      std::vector<std::string> headers) const {
+                                      std::vector<std::string> headers,
+                                      std::chrono::seconds fresh) const {
     if (dir_.empty()) {
         return web_.get(stop, url, headers);
     }
     const fs::path body = bodyOf(url);
     const fs::path tag = fs::path{body}.replace_extension(".etag");
     const std::optional<std::string> kept = readAll(body);
+    if (kept && younger(body, fresh)) {
+        return *kept;
+    }
     const std::optional<std::string> keptTag = kept ? readAll(tag) : std::nullopt;
     if (keptTag && !keptTag->empty()) {
         headers.push_back("If-None-Match: " + *keptTag);
@@ -100,6 +111,8 @@ Result<std::string> KeptListings::get(const std::stop_token& stop, const std::st
         return Failure{answer.error()};
     }
     if (answer->status == notModified && kept) {
+        std::error_code error;
+        fs::last_write_time(body, fs::file_time_type::clock::now(), error);
         return *kept;
     }
     if (answer->status == 200) {
@@ -119,7 +132,7 @@ Result<std::string> KeptListings::get(const std::stop_token& stop, const std::st
                          url, until);
             return *kept;
         }
-        return Failure{"the server's hourly limit for requests is used up" + until, true};
+        return Failure{"the server's hourly limit for requests is used up" + until};
     }
     if (answer->status == withheld) {
         return Failure{"the server withholds it for legal reasons (HTTP 451)"};

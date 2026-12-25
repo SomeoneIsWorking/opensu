@@ -16,6 +16,7 @@
 #include "emulator_catalog.hpp"
 #include "net/kept_listings.hpp"
 #include "net/web_client.hpp"
+#include "release_index.hpp"
 
 namespace opensu::library::roms {
 
@@ -42,22 +43,20 @@ releaseAssetOf(std::string_view body, const ReleaseSource& source, std::string& 
 
 class EmulatorRelease {
   public:
-    /// Listings kept under `<cacheDir>/release-listings`; an empty `cacheDir` keeps none.
-    EmulatorRelease(const net::WebClient& web, const std::filesystem::path& cacheDir);
+    /// Listings kept under `<cacheDir>/release-listings`; an empty `cacheDir` keeps none. `index`
+    /// is where the release index is.
+    EmulatorRelease(const net::WebClient& web, const std::filesystem::path& cacheDir,
+                    std::string index = std::string{releaseIndexAddress});
 
     /// The listings, for others that change as rarely.
     [[nodiscard]] const net::KeptListings& listings() const noexcept {
         return listings_;
     }
 
-    /// The latest release's asset for `source`, its listing asked for again only when changed.
+    /// The latest release's asset for `source`: a GitHub project's from the release index, or from
+    /// the project's API when the index does not answer.
     [[nodiscard]] net::Result<ReleaseAsset> latest(const std::stop_token& stop,
                                                    const ReleaseSource& source) const;
-
-    /// As `latest`, for a GitHub project whose versions are told apart by their tag: read from the
-    /// project's pages when the API refuses for its limit, with the tag as the id and no size.
-    [[nodiscard]] net::Result<ReleaseAsset> latestByTag(const std::stop_token& stop,
-                                                        const ReleaseSource& source) const;
 
     /// Downloads `asset` to `file` and checks its size and SHA-256 against the release's, returning
     /// the SHA-256 it has. Unless it succeeds, a stop or cancel included, `file` is removed. Every
@@ -79,6 +78,7 @@ class EmulatorRelease {
   private:
     const net::WebClient& web_;
     net::KeptListings listings_;
+    std::string index_;
 };
 
 } // namespace opensu::library::roms

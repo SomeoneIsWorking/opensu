@@ -117,12 +117,12 @@ target_link_libraries(emulator_release_test PRIVATE opensu::library lucent::luce
 target_compile_definitions(emulator_release_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME emulator_release COMMAND emulator_release_test)
 
-add_executable(release_pages_test release_pages_test.cpp)
-target_link_libraries(release_pages_test PRIVATE opensu::library lucent::lucent)
-target_include_directories(release_pages_test PRIVATE "${CMAKE_SOURCE_DIR}/src")
-target_compile_definitions(release_pages_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
-opensu_warnings(release_pages_test)
-add_test(NAME release_pages COMMAND release_pages_test)
+add_executable(release_index_test release_index_test.cpp)
+target_link_libraries(release_index_test PRIVATE opensu::library lucent::lucent)
+target_include_directories(release_index_test PRIVATE "${CMAKE_SOURCE_DIR}/src")
+target_compile_definitions(release_index_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(release_index_test)
+add_test(NAME release_index COMMAND release_index_test)
 
 add_executable(play_time_test play_time_test.cpp)
 target_link_libraries(play_time_test PRIVATE opensu::library)

@@ -12,7 +12,6 @@
 #include "fileio/atomic_write.hpp"
 #include "lucent/content.h"
 #include "lucent/log.h"
-#include "release_pages.hpp"
 #include "zip/zip_archive.hpp"
 
 namespace opensu::library::roms {
@@ -23,6 +22,7 @@ namespace fs = std::filesystem;
 
 constexpr std::string_view digestPrefix = "sha256:";
 constexpr std::size_t dateLength = 10;
+constexpr std::string_view githubApi = "https://api.github.com/";
 
 /// The string at `key`, or empty when it is absent, null or not a string: release APIs send null.
 std::string textOf(const json& object, const char* key) {
@@ -201,16 +201,25 @@ std::optional<ReleaseAsset> releaseAssetOf(std::string_view body, const ReleaseS
     return asset;
 }
 
-EmulatorRelease::EmulatorRelease(const net::WebClient& web, const fs::path& cacheDir)
-    : web_{web}, listings_{web, cacheDir.empty() ? fs::path{} : cacheDir / "release-listings"} {
+EmulatorRelease::EmulatorRelease(const net::WebClient& web, const fs::path& cacheDir,
+                                 std::string index)
+    : web_{web}, listings_{web, cacheDir.empty() ? fs::path{} : cacheDir / "release-listings"},
+      index_{std::move(index)} {
 }
 
 net::Result<ReleaseAsset> EmulatorRelease::latest(const std::stop_token& stop,
                                                   const ReleaseSource& source) const {
-    const net::Result<std::string> body =
-        listings_.get(stop, source.api, {"Accept: application/json"});
+    std::optional<std::string> body;
+    if (source.api.starts_with(githubApi)) {
+        body = publishedRelease(stop, listings_, index_, source.api);
+    }
     if (!body) {
-        return body.as<ReleaseAsset>();
+        net::Result<std::string> listing =
+            listings_.get(stop, source.api, {"Accept: application/json"});
+        if (!listing) {
+            return listing.as<ReleaseAsset>();
+        }
+        body = std::move(*listing);
     }
     std::string error;
     std::optional<ReleaseAsset> asset = releaseAssetOf(*body, source, error);
@@ -218,20 +227,6 @@ net::Result<ReleaseAsset> EmulatorRelease::latest(const std::stop_token& stop,
         return net::Failure{std::move(error)};
     }
     return std::move(*asset);
-}
-
-net::Result<ReleaseAsset> EmulatorRelease::latestByTag(const std::stop_token& stop,
-                                                       const ReleaseSource& source) const {
-    net::Result<ReleaseAsset> listed = latest(stop, source);
-    if (!listed.limited()) {
-        return listed;
-    }
-    net::Result<ReleaseAsset> shown = newestOnPages(stop, web_, source);
-    if (!shown && !shown.stopped()) {
-        lucent::warn("emulators", "{}: its pages do not say either: {}", source.api, shown.error());
-        return listed;
-    }
-    return shown;
 }
 
 net::Result<std::string> EmulatorRelease::fetch(const std::stop_token& stop,
