@@ -1,9 +1,9 @@
 ---
 id: 136
 title: Less iiSU, and the name in one place
-status: in-progress
+status: done
 created: 2026-12-01
-updated: 2026-12-09
+updated: 2026-12-25
 ---
 
 # Less iiSU, and the name in one place
@@ -81,3 +81,6 @@ variable easy to change, openSU for now.
 its shown name from `display-name.txt`: agreed, with no display-name.txt needed, a constant instead.
 - 2026-12-09: the shown name is the constant `set(OPENSU_DISPLAY_NAME "openSU")` in the top-level
   `CMakeLists.txt` instead of a file; `tools.package` reads that line for the packages.
+
+2026-12-25: done. The name is back to openSU throughout, one constant holds the shown name, and older folders, keyring
+items and files are still taken over.

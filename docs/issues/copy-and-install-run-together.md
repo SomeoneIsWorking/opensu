@@ -1,9 +1,9 @@
 ---
 id: 359
 title: A copy from a paired device and a Steam install of the same game run at once
-status: open
+status: resolved
 created: 2026-12-19
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # A copy from a paired device and a Steam install of the same game run at once
@@ -27,3 +27,8 @@ is being copied; cancel the copy in Downloads, Install, then Copy to this device
 
 2026-12-23: what is left needs Fedora and a guest running openSU at the same time, on a game Fedora shares and
 the account owns; Fedora's openSU was in use.
+
+2026-12-25: shown between two paired hidden openSUs with a stand-in `legendary`, on a game the host has installed and the
+guest owns. Install during the copy: "Couldn't install Demo Epic Game. It is being copied from another device." Copy again
+opens Downloads. With the copy cancelled there, Install starts; Copy to this device then says the game is already being
+installed and opens Downloads.

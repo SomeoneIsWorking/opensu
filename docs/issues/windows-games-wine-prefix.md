@@ -1,15 +1,15 @@
 ---
 id: 11
 title: Windows games share one Wine prefix; Steam's compatibility handling is a setting
-status: open
+status: resolved
 state_items: S038
 created: 2026-10-14
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Windows games share one Wine prefix; Steam's compatibility handling is a setting
 
-Status: partial. The shared prefix, the per-game own prefix and the runner setting are built;
+Status: built, but for Steam's own setting, which was dropped (below). The shared prefix, the own prefix and the runner setting are there;
 Steam's "Use <compatibility tool>" is not built (below). Project state S038.
 
 Requested: one shared Wine prefix for all games by default, separate ones only when asked; Steam left to handle its own or given the Proton path, configurable.
@@ -64,3 +64,6 @@ tested against a fake Steam root and the fake DevTools Steam.
 2026-12-23: only Steam's `CompatToolMapping` is left. Both machines play Steam's games through fumarole, whose
 runner openSU already sets, so it matters only where Steam is set to the client; the measurements above need a
 test Steam install.
+
+2026-12-25: closed. Setting Steam's own `CompatToolMapping` is dropped: the player runs no Steam client on any device,
+and fumarole, which plays the Steam games, takes its runner from openSU.

@@ -1,8 +1,9 @@
 ---
 id: 54
 title: Remote play together
-status: in-progress
+status: done
 created: 2026-11-05
+updated: 2026-12-25
 ---
 
 # Remote play together
@@ -179,3 +180,5 @@ in the game: its pad, its profile, the device playing it.
    own included; a dropped guest's seat held; Continue here in Library. Shown with two hidden guests
    of one linked profile: the first plays, the second continues, the pad and port the same, the
    runner the same process and its frame numbers going on.
+
+2026-12-25: all three steps are built and shown above; what follows from play goes to issues of its own.
