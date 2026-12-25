@@ -8,6 +8,7 @@ import android.system.Os;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -49,6 +50,7 @@ public final class WindowsGameActivity extends WineActivity {
     // Over Wine's bare desktop until the game has a window.
     private View loading;
     private int desktopWindow;
+    private EdgeButtons edge;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -165,12 +167,21 @@ public final class WindowsGameActivity extends WineActivity {
             return super.dispatchKeyEvent(event);
         }
         if (event.getAction() == KeyEvent.ACTION_UP) {
-            startActivity(new Intent(this, ShellActivity.class)
-                    .putExtra(RetroActivity.EXTRA_FROM_GAME, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                            | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            openShellMenu();
         }
         return true;
+    }
+
+    private void openShellMenu() {
+        startActivity(new Intent(this, ShellActivity.class)
+                .putExtra(RetroActivity.EXTRA_FROM_GAME, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        return (edge != null && edge.take(event)) || super.dispatchTouchEvent(event);
     }
 
     @Override
@@ -180,6 +191,7 @@ public final class WindowsGameActivity extends WineActivity {
             addContentView(loading, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
         }
+        edge = new EdgeButtons(this, this::openShellMenu, this::show_screen_keyboard);
     }
 
     @Override
