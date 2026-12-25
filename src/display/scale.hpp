@@ -42,6 +42,10 @@ class DisplayScale {
 
     /// Pixels per dp for `window`, which is `pixels` large; logged when it changes.
     [[nodiscard]] float of(SDL_Window* window, Size pixels);
+    /// The window shows on another screen, which may be as large in pixels as the last one.
+    void screenChanged() noexcept {
+        decidedFor_ = {};
+    }
 
   private:
     [[nodiscard]] float decide(SDL_Window* window, Size pixels) const;

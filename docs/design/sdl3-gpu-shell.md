@@ -112,7 +112,7 @@ at 2.5 is a 1536 x 864 dp screen. Touch targets never go under the display's own
 3. Where there is none, a hidden window or one inside Gamescope with nothing stated (the login
    session, a headless Gamescope): the recommended scale for the screen, `recommendedScale`
    (`src/display/recommended_scale.hpp`). Inside Gamescope on a screen the glass comes from the
-   connected DRM connector's EDID (`connectedPanel`, `/sys/class/drm`, a built-in panel first).
+   shown DRM connector's EDID (`shownScreen`, `/sys/class/drm`), and is read again when another screen is shown.
 
 The recommended scale is KWin's rule (`OutputConfigurationStore::chooseScale`, kwin
 `src/outputconfigurationstore.cpp`, read 2026-11-11), rounded to Windows' 25% steps, 1 to 3, and 1

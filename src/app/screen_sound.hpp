@@ -54,8 +54,8 @@ class ScreenSound {
     ~ScreenSound();
 
     /// Starts a read when one is due and takes the last one when done; `lit` is whether the screen
-    /// is on.
-    void poll(std::chrono::steady_clock::time_point now, bool lit);
+    /// is on. Returns whether that read found another screen shown.
+    bool poll(std::chrono::steady_clock::time_point now, bool lit);
     /// The picture moved to another screen at `now`: its sound is looked for sooner.
     void screenSwapped(std::chrono::steady_clock::time_point now) noexcept {
         settlesUntil_ = now + settling;
@@ -88,7 +88,8 @@ class ScreenSound {
 
   private:
     [[nodiscard]] std::optional<Reading> read() const;
-    void adopt(std::optional<Reading> next);
+    /// Returns whether `next` is of another screen.
+    bool adopt(std::optional<Reading> next);
     void logTarget() const;
 
     audio::Runner run_;

@@ -6,8 +6,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
 
 #include "display/panel.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -92,6 +97,52 @@ void edidGlass() {
            "a short or sizeless block is unknown");
 }
 
+/// The docked Ally's TV: 58 inches in centimetres, a 800 x 450 mm monitor in its timing.
+std::array<std::uint8_t, 128> televisionEdid() {
+    std::array<std::uint8_t, 128> block = edid(127, 72);
+    const std::array<std::uint8_t, 18> timing{0x08, 0xe8, 0x00, 0x30, 0xf2, 0x70, 0x5a, 0x80, 0xb0,
+                                              0x58, 0x8a, 0x00, 0x20, 0xc2, 0x31, 0x00, 0x00, 0x1e};
+    std::copy(timing.begin(), timing.end(), block.begin() + 54);
+    return block;
+}
+
+void televisionGlass() {
+    const Panel panel = display::panelOf(televisionEdid(), false);
+    expect(panel.widthMm == 1270 && panel.heightMm == 720, "a TV's larger size is believed");
+    expect(recommendedScale({1920, 1080}, panel) == 1.25F, "so it is read as a TV");
+}
+
+#ifdef __linux__
+void shownScreens() {
+    const opensu::test::ScratchDir drm{OPENSU_TEST_SCRATCH, "drm"};
+    const auto connector = [&drm](const std::string& name, const char* status, const char* enabled,
+                                  const std::array<std::uint8_t, 128>& block) {
+        const std::filesystem::path folder = drm.path() / name;
+        std::filesystem::create_directories(folder);
+        std::ofstream{folder / "status"} << status << '\n';
+        std::ofstream{folder / "enabled"} << enabled << '\n';
+        std::ofstream edid{folder / "edid", std::ios::binary};
+        std::ranges::copy(block, std::ostreambuf_iterator<char>{edid});
+    };
+    const auto shown = [&drm] {
+        return display::shownScreenOf(drm.path()).value_or(display::DrmScreen{});
+    };
+    expect(!display::shownScreenOf(drm.path()), "no connector is no screen");
+    connector("card1-DP-1", "disconnected", "disabled", {});
+    connector("card1-eDP-1", "connected", "enabled", edid(16, 10));
+    expect(shown().connector == "eDP-1" && shown().panel.builtIn && shown().panel.widthMm == 160,
+           "an undocked handheld shows on its own panel");
+    connector("card1-DP-2", "connected", "enabled", televisionEdid());
+    connector("card1-eDP-1", "connected", "disabled", edid(16, 10));
+    expect(shown().connector == "DP-2" && !shown().panel.builtIn && shown().panel.widthMm == 1270,
+           "a docked one on its TV, with the TV's glass");
+    connector("card1-DP-2", "connected", "disabled", televisionEdid());
+    expect(shown().connector == "DP-2", "and still while the screen is blanked");
+    connector("card1-eDP-1", "connected", "enabled", edid(16, 10));
+    expect(shown().connector == "eDP-1", "sent back to its panel, on that");
+}
+#endif
+
 void edidMonitorName() {
     std::array<std::uint8_t, 128> block = edid(121, 68);
     expect(display::monitorNameOf(block).empty(), "a block without a name descriptor has none");
@@ -124,6 +175,10 @@ int main() try {
     deskMonitor();
     builtInPanel();
     edidGlass();
+    televisionGlass();
+#ifdef __linux__
+    shownScreens();
+#endif
     edidMonitorName();
     std::printf("recommended_scale: all checks passed\n");
     return 0;

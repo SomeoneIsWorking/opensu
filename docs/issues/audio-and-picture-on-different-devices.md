@@ -1,7 +1,7 @@
 ---
 id: 307
 title: Docked, the picture goes to the TV but the sound to the handheld's speakers
-status: open
+status: resolved
 symptom: the Ally docked to the TV, a remote game's picture went to the TV (off, so blank) while its sound came from the Ally's own speakers
 state_items: []
 tags: [audio, display, dock]
@@ -85,7 +85,7 @@ its sink appears, openSU's own streams move to it.
 
 ## Built: sound follows the screen (2026-12-16)
 
-`display::shownScreen` names the screen openSU shows on (connected, an external one before a
+`display::shownScreen` names the screen openSU shows on (enabled, an external one before a
 built-in one, an enabled one first: a blanked screen reads disabled) with its EDID name and GPU;
 `audio::screenSinkOf` finds its sink as above;
 `app::ScreenSound` reads both every 10 s off the loop and logs each change (`sound follows the
@@ -112,3 +112,9 @@ a hidden run (2026-12-16): the tab read `TL070FVXS01-0 (eDP-1) has no sound outp
 default plays` with Follow the screen On. Picking ROG Ally logged `plays on its chosen
 ally-speakers` and the tab showed it In use. Follow the screen put the first line back. The TV
 case waits for the TV to be on.
+
+## The TV case, on the docked Ally
+
+openSU's log there has `sound follows the screen DP-2 (58UHD_LCD_TV) to alsa_output.pci-0000_09_00.1.hdmi-stereo` 92 times
+from 2026-12-16 to 2026-12-25, within seconds of each start and each time the screen comes on. With the screen off the TV has no
+sound output, and the system default plays.

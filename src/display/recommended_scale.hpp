@@ -20,6 +20,8 @@ struct Panel {
     [[nodiscard]] bool known() const noexcept {
         return widthMm >= 3 && heightMm >= 3;
     }
+
+    bool operator==(const Panel&) const = default;
 };
 
 /// What a kind of screen is read at: the pixels per inch one dp per pixel suits, and the dp it

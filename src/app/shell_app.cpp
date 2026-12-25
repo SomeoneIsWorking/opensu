@@ -3523,7 +3523,9 @@ int ShellApp::run() {
             brightness_.poll(std::chrono::steady_clock::now());
         }
         systemControls_.poll(std::chrono::steady_clock::now());
-        screenSound_.poll(std::chrono::steady_clock::now(), !screenOff_.off());
+        if (screenSound_.poll(std::chrono::steady_clock::now(), !screenOff_.off())) {
+            window_->screenChanged();
+        }
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
         paths_.poll();
         if (fileRequests_) {

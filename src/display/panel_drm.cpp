@@ -13,8 +13,6 @@ namespace {
 
 namespace fs = std::filesystem;
 
-constexpr const char* connectors = "/sys/class/drm";
-
 bool builtIn(const std::string& connector) {
     const std::string type = connector.substr(connector.find('-') + 1);
     return type.starts_with("eDP") || type.starts_with("LVDS") || type.starts_with("DSI");
@@ -41,28 +39,14 @@ std::vector<std::uint8_t> edidOf(const fs::path& connector) {
 
 } // namespace
 
-Panel connectedPanel() {
-    std::error_code failure;
-    std::vector<std::string> names;
-    for (const fs::directory_entry& entry : fs::directory_iterator{connectors, failure}) {
-        const std::string name = entry.path().filename().string();
-        if (name.starts_with("card") && name.find('-') != std::string::npos &&
-            connected(entry.path())) {
-            names.push_back(name);
-        }
-    }
-    std::sort(names.begin(), names.end());
-    std::stable_partition(names.begin(), names.end(), builtIn);
-    if (names.empty()) {
-        return Panel{};
-    }
-    return panelOf(edidOf(fs::path{connectors} / names.front()), builtIn(names.front()));
+std::optional<DrmScreen> shownScreen() {
+    return shownScreenOf("/sys/class/drm");
 }
 
-std::optional<DrmScreen> shownScreen() {
+std::optional<DrmScreen> shownScreenOf(const fs::path& drm) {
     std::error_code failure;
     std::vector<std::string> names;
-    for (const fs::directory_entry& entry : fs::directory_iterator{connectors, failure}) {
+    for (const fs::directory_entry& entry : fs::directory_iterator{drm, failure}) {
         const std::string name = entry.path().filename().string();
         if (name.starts_with("card") && name.find('-') != std::string::npos &&
             connected(entry.path())) {
@@ -70,23 +54,24 @@ std::optional<DrmScreen> shownScreen() {
         }
     }
     std::sort(names.begin(), names.end());
-    // A blanked screen reads disabled, so enabled only orders: external first, then enabled.
-    std::stable_partition(names.begin(), names.end(), [](const std::string& name) {
-        return enabled(fs::path{connectors} / name);
-    });
     std::stable_partition(names.begin(), names.end(), [](const std::string& name) {
         return !builtIn(name);
+    });
+    // Every screen reads disabled while openSU's is blanked.
+    std::stable_partition(names.begin(), names.end(), [&drm](const std::string& name) {
+        return enabled(drm / name);
     });
     if (names.empty()) {
         return std::nullopt;
     }
     const std::string& name = names.front();
-    const fs::path card = fs::path{connectors} / name.substr(0, name.find('-'));
-    const std::vector<std::uint8_t> edid = edidOf(fs::path{connectors} / name);
+    const fs::path card = drm / name.substr(0, name.find('-'));
+    const std::vector<std::uint8_t> edid = edidOf(drm / name);
     return DrmScreen{.connector = name.substr(name.find('-') + 1),
                      .monitorName = monitorNameOf(edid),
                      .identity = screenIdentityOf(edid),
-                     .gpu = fs::canonical(card / "device", failure).filename().string()};
+                     .gpu = fs::canonical(card / "device", failure).filename().string(),
+                     .panel = panelOf(edid, builtIn(name))};
 }
 
 } // namespace opensu::display

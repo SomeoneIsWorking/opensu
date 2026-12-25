@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <span>
 #include <string>
@@ -11,8 +12,9 @@
 namespace opensu::display {
 
 /// The glass an EDID base block states, as KWin reads it: the first detailed timing's size in mm
-/// when its shape is its mode's within 0.1, else the screen size in cm. Unknown for a short or
-/// sizeless block.
+/// when its shape is its mode's within 0.1, else the screen size in cm; the cm also when they are
+/// larger, since a TV may state a monitor's glass in its timing. Unknown for a short or sizeless
+/// block.
 [[nodiscard]] Panel panelOf(std::span<const std::uint8_t> edid, bool builtIn) noexcept;
 
 /// The name an EDID base block gives the screen (its display product name descriptor, the name
@@ -34,17 +36,18 @@ struct DrmScreen {
     std::string identity;
     /// The PCI address of the GPU driving it (`0000:09:00.0`).
     std::string gpu;
+    /// `panelOf` its EDID.
+    Panel panel{};
 
     bool operator==(const DrmScreen&) const = default;
 };
 
-/// The screen openSU shows on: of the connected DRM connectors, an external one before a built-in
-/// one (a docked handheld shows on its TV), an enabled one first among those. None without one,
-/// and off Linux.
+/// The screen openSU shows on: of the connected DRM connectors the enabled one, and with none or
+/// several enabled an external one before a built-in one (a docked handheld shows on its TV). None
+/// without one, and off Linux.
 [[nodiscard]] std::optional<DrmScreen> shownScreen();
 
-/// The panel of the connected DRM connector, a built-in one before any other, which is the one
-/// Gamescope shows on. Unknown with none connected, without an EDID, and off Linux.
-[[nodiscard]] Panel connectedPanel();
+/// The same of the connectors under `drm` (`/sys/class/drm`).
+[[nodiscard]] std::optional<DrmScreen> shownScreenOf(const std::filesystem::path& drm);
 
 } // namespace opensu::display

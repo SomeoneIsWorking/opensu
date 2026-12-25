@@ -243,6 +243,10 @@ class ShellWindow {
 
     /// Pixels per dp of the display the window is on (`display::DisplayScale`).
     [[nodiscard]] float displayDp();
+    /// The session moved to another screen, whose scale may differ at the same size.
+    void screenChanged() noexcept {
+        scale_.screenChanged();
+    }
 
     /// The window's new size, once per resize.
     [[nodiscard]] std::optional<gpu2d::PixelSize> takeResize() noexcept;

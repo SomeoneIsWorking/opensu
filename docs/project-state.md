@@ -1401,8 +1401,8 @@ short side over 864 dp, so 4K is 2.5). Shown on hidden frames at 3840 x 2160 at 
 (recommended 1.75), 1920 x 1080 and 1280 x 800 at 1 and a phone and tablet in portrait, in both
 themes, and by a hidden run in a headless Gamescope at 3840 x 2160 with no scale stated logging
 `2.5 pixels per dp on 3840x2160: recommended`. Home and Library add rows, a set page columns,
-and a page's body stops at 1280 dp. Not yet seen: the login session's read of the connector's
-EDID (`connectedPanel`) and a nested Gamescope taking the desktop's scale, both on a visible
+and a page's body stops at 1280 dp. In the login session the shown screen's EDID gives the glass
+([554](issues/tv-gets-the-handhelds-scale.md)). Not yet seen: the TV at its own scale and a nested Gamescope taking the desktop's scale, both on a visible
 session only the player can open.
 
 Devices (`DevicesScreen`, tabs down the side): Bluetooth (BlueZ over `busctl`: adapter on/off, a

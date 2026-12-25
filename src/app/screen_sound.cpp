@@ -17,27 +17,28 @@ ScreenSound::~ScreenSound() {
     }
 }
 
-void ScreenSound::poll(std::chrono::steady_clock::time_point now, bool lit) {
+bool ScreenSound::poll(std::chrono::steady_clock::time_point now, bool lit) {
     if (!std::exchange(lit_, lit) && lit) {
         settlesUntil_ = now + settling;
     }
     if (pending_.valid()) {
         if (pending_.wait_for(std::chrono::seconds{0}) != std::future_status::ready) {
-            return;
+            return false;
         }
         std::optional<Reading> reading = pending_.get();
         if (!std::exchange(readOnce_, true) || reading != this->reading()) {
-            adopt(std::move(reading));
+            return adopt(std::move(reading));
         }
-        return;
+        return false;
     }
     if (readOnce_ && now - lastRead_ < (now < settlesUntil_ ? settlingInterval : interval)) {
-        return;
+        return false;
     }
     lastRead_ = now;
     pending_ = std::async(std::launch::async, [this] {
         return read();
     });
+    return false;
 }
 
 std::optional<ScreenSound::Reading> ScreenSound::read() const {
@@ -61,7 +62,7 @@ std::optional<ScreenSound::Reading> ScreenSound::read() const {
     return reading;
 }
 
-void ScreenSound::adopt(std::optional<Reading> next) {
+bool ScreenSound::adopt(std::optional<Reading> next) {
     const std::optional<audio::NamedSink> before = target();
     const bool sameScreen = reading() && next && reading()->connector == next->connector &&
                             reading()->identity == next->identity;
@@ -69,6 +70,7 @@ void ScreenSound::adopt(std::optional<Reading> next) {
     if (!sameScreen || target() != before) {
         logTarget();
     }
+    return !sameScreen;
 }
 
 void ScreenSound::logTarget() const {

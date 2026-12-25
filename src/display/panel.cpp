@@ -14,6 +14,7 @@ constexpr std::size_t firstTiming = 54;
 constexpr std::size_t timingBytes = 18;
 constexpr std::size_t timings = 4;
 constexpr float shapeTolerance = 0.1F;
+constexpr int roundingMm = 10;
 constexpr std::uint8_t productNameTag = 0xFC;
 constexpr std::size_t descriptorTextAt = 5;
 constexpr std::size_t makerAt = 8;
@@ -31,6 +32,8 @@ Panel panelOf(std::span<const std::uint8_t> edid, bool builtIn) noexcept {
     if (edid.size() < baseBlockBytes) {
         return panel;
     }
+    panel.widthMm = static_cast<int>(edid[screenSizeCm]) * 10;
+    panel.heightMm = static_cast<int>(edid[screenSizeCm + 1]) * 10;
     for (std::size_t index = 0; index < timings; ++index) {
         const std::span<const std::uint8_t> timing =
             edid.subspan(firstTiming + index * timingBytes, timingBytes);
@@ -48,13 +51,14 @@ Panel panelOf(std::span<const std::uint8_t> edid, bool builtIn) noexcept {
         const float glass = static_cast<float>(widthMm) / static_cast<float>(heightMm);
         const float mode = static_cast<float>(widthPx) / static_cast<float>(heightPx);
         if (std::abs(glass - mode) <= shapeTolerance) {
-            panel.widthMm = widthMm;
-            panel.heightMm = heightMm;
+            // The centimetres are rounded, so only a clearly larger size outranks the timing's.
+            if (panel.widthMm <= widthMm + roundingMm || panel.heightMm <= heightMm + roundingMm) {
+                panel.widthMm = widthMm;
+                panel.heightMm = heightMm;
+            }
             return panel;
         }
     }
-    panel.widthMm = static_cast<int>(edid[screenSizeCm]) * 10;
-    panel.heightMm = static_cast<int>(edid[screenSizeCm + 1]) * 10;
     return panel;
 }
 

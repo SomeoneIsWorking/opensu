@@ -1,7 +1,7 @@
 ---
 id: 356
 title: Docked, the Ally does not see the TV at all
-status: investigating
+status: resolved
 symptom: the Ally on its dock with the TV on keeps the picture on its own screen; no DisplayPort output reports a screen
 state_items: []
 tags: [display, dock]
@@ -35,3 +35,7 @@ caused it; the link to the TV fails below the OS (dock, cable, plug orientation 
 The Bazzite boot left Bazzite as the default deployment; the Ally was put back on openSU OS
 (opensu3) and, at the player's word, the Bazzite deployment was deleted (2026-12-18). The Ally now
 has only openSU OS's two images. The TV is still not seen.
+
+Seen again since 2026-12-21 13:11 UTC and on every docked day after it (openSU's log: `the screen DP-2 (58UHD_LCD_TV)`; on
+2026-12-25 the connector reads connected and the session's Gamescope selects it). No kernel or openSU change brought it
+back, as none had caused it. What did (cable, plug or the TV) is not known.

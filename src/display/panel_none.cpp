@@ -2,11 +2,11 @@
 
 namespace opensu::display {
 
-Panel connectedPanel() {
-    return Panel{};
+std::optional<DrmScreen> shownScreen() {
+    return std::nullopt;
 }
 
-std::optional<DrmScreen> shownScreen() {
+std::optional<DrmScreen> shownScreenOf(const std::filesystem::path& /*drm*/) {
     return std::nullopt;
 }
 
