@@ -1,7 +1,7 @@
 ---
 id: 558
 title: A default look of openSU's own
-status: planned
+status: in-progress
 created: 2026-12-25
 ---
 
@@ -22,7 +22,13 @@ blurred copies filling the gaps round a picture (408, 294).
 ## Steps
 
 1. Drawings of a few different looks on the same Home, menu and Settings screens, light and dark, for
-   the user to choose from.
+   the user to choose from. Shown 2026-12-25; the user likes all four and left the choice open, so
+   Backlit becomes the default and the other three join the theme list (pictures and their maker in
+   `env-assets/looks-2026-12-25`, out of git for the covers in them):
+   - Marquee: cream or aubergine, red accent; the chosen game's art above a slanted edge, square covers below.
+   - Cartridge: yellow or cobalt; tiles like labelled cartridges on a flat bright ground.
+   - Backlit: the whole screen takes its colours from the chosen game; upright covers under its art.
+   - Field: sage or forest green with map contours, orange accent; large upright covers, no art behind.
 2. The chosen one built as an interface theme and made the default, with the style (iiSU's, Wall,
    Showcase) it starts in. The present look stays in the list; whoever chose it by hand keeps it.
 3. The style called iiSU gets a name of its own, and the README's pictures and the trailer show the new
