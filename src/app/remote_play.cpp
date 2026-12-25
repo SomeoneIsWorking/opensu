@@ -912,7 +912,8 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
     }
     Hosted& hosted = *hosted_;
     passAsks(hosted);
-    if (hosted.forGuest && !hosted.launched && !hosted.guests.empty()) {
+    if (hosted.forGuest && !hosted.launched && !hosted.guests.empty() &&
+        !hosted.guests.front()->stream->ending()) {
         std::optional<library::Game> game = hooks_.find(hosted.gameId);
         if (game && !hosted.option.empty()) {
             library::runOn(*game, hosted.option);

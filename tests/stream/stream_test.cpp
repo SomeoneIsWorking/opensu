@@ -450,9 +450,10 @@ void anEndBeforeTheGuestCameIsToldAsItComes() {
     if (!address) {
         fail("the host takes packets on a port of its own");
     }
+    expect(!host.ending(), "a session that waits for its guest goes on");
     host.end("the game ended");
     host.end("a later reason");
-    expect(!host.over(), "the host waits for the guest it has to tell");
+    expect(host.ending() && !host.over(), "the host waits for the guest it has to tell");
     stream::GuestStream guest{stream::GuestStream::Setup{
         .host = *address, .keys = keysFor(6), .video = {}, .audio = {}, .decoders = 0}};
     expect(waitFor([&guest] {
@@ -465,6 +466,21 @@ void anEndBeforeTheGuestCameIsToldAsItComes() {
            }) &&
                host.over() == "the game ended",
            "and the host's side is over too");
+}
+
+void aPictureHoldsEveryPixelOfTheGame() {
+    const auto coded = [](stream::PictureSize screen, stream::PictureSize game) {
+        const stream::PictureSize size = stream::HostVideo::worthCoding(screen, game);
+        return std::pair{size.width, size.height};
+    };
+    expect(coded({3840, 2160}, {1280, 720}) == std::pair{1280, 720},
+           "a small game is not coded larger than it is");
+    expect(coded({1920, 1200}, {1920, 1080}) == std::pair{1920, 1200},
+           "a game with bars above and below keeps its full width");
+    expect(coded({864, 1920}, {1280, 720}) == std::pair{864, 1920},
+           "a game across an upright phone is coded as wide as the phone");
+    expect(coded({1920, 1200}, {960, 540}) == std::pair{960, 600}, "with the bars at its scale");
+    expect(coded({1280, 800}, {0, 0}) == std::pair{1280, 800}, "an unknown game limits nothing");
 }
 
 void withdrawingKeepsTheLastCodec() {
@@ -1756,6 +1772,7 @@ int main(int argc, char** argv) try {
     aFilledLinkBoundsRaisesWithoutProbes();
     theHostsEndReachesTheGuest();
     anEndBeforeTheGuestCameIsToldAsItComes();
+    aPictureHoldsEveryPixelOfTheGame();
     aPictureKeepsItsColoursInEveryCoding();
     // A tree built without PyroWave (`--pyrowave off`) codes with the hardware codecs alone.
     if (stream::holds(stream::decodableHere(), stream::VideoCodec::PyroWave)) {

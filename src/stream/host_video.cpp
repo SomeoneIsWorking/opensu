@@ -3,6 +3,7 @@
 #include "frame_parity.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 #include <span>
 #include <stdexcept>
@@ -26,17 +27,6 @@ PictureSize within(PictureSize size, int side) {
     }
     return PictureSize{.width = size.width * side / longest,
                        .height = size.height * side / longest};
-}
-
-/// `size` scaled down, its shape kept, until it fits within `box`; as it is when it does.
-PictureSize inside(PictureSize size, PictureSize box) {
-    if (size.width <= box.width && size.height <= box.height) {
-        return size;
-    }
-    const double scale = std::min(static_cast<double>(box.width) / size.width,
-                                  static_cast<double>(box.height) / size.height);
-    return PictureSize{.width = static_cast<int>(size.width * scale),
-                       .height = static_cast<int>(size.height * scale)};
 }
 
 /// The fewest bits a pixel HEVC's frames get at every frame before a smaller picture, upscaled on
@@ -140,6 +130,19 @@ void HostVideo::take(const StageFrame& frame) {
     heldBack_ = frame;
 }
 
+PictureSize HostVideo::worthCoding(PictureSize picture, PictureSize game) noexcept {
+    if (game.width <= 0 || game.height <= 0) {
+        return picture;
+    }
+    const double shownAt = std::min(static_cast<double>(picture.width) / game.width,
+                                    static_cast<double>(picture.height) / game.height);
+    if (shownAt <= 1.0) {
+        return picture;
+    }
+    return PictureSize{.width = static_cast<int>(std::lround(picture.width / shownAt)),
+                       .height = static_cast<int>(std::lround(picture.height / shownAt))};
+}
+
 void HostVideo::fit() {
     if (native_.width > 0) {
         capture_.fit(native_);
@@ -157,9 +160,7 @@ void HostVideo::fit() {
             const PictureSize shown = said.width > 0 && said.height > 0 ? said : game_;
             PictureSize wanted =
                 plan->codec == VideoCodec::PyroWave ? shown : within(shown, hardwareSide);
-            if (game_.width > 0 && game_.height > 0) {
-                wanted = inside(wanted, game_);
-            }
+            wanted = worthCoding(wanted, game_);
             if (plan->codec != VideoCodec::PyroWave &&
                 stream->priority() == StreamPriority::Quality) {
                 // Frames go before the picture: the fewest that give it all its bits, and only at

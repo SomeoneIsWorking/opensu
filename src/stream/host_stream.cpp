@@ -233,6 +233,11 @@ std::optional<std::string> HostStream::over() const {
     return over_;
 }
 
+bool HostStream::ending() const {
+    const std::lock_guard lock{overMutex_};
+    return over_ || ending_;
+}
+
 void HostStream::finish(std::string reason) {
     const std::lock_guard lock{overMutex_};
     if (!over_) {

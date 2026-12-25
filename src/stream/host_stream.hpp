@@ -74,6 +74,8 @@ class HostStream {
     void end(std::string_view reason);
     /// Why the session is over; nothing while it runs. Any thread.
     [[nodiscard]] std::optional<std::string> over() const;
+    /// Whether it is over, or will be once the guest comes. Any thread.
+    [[nodiscard]] bool ending() const;
     /// Whether it is over because a guest that had joined went quiet.
     [[nodiscard]] bool dropped() const noexcept {
         return dropped_;

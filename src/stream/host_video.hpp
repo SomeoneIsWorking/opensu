@@ -60,6 +60,10 @@ class HostVideo {
     /// when it draws again. Any thread.
     void hold(bool held);
 
+    /// `picture`, its shape kept, no larger than shows every pixel of a `game` window inside it,
+    /// bars included; as it is when the game is shrunk in it or its size is unknown (0 by 0).
+    [[nodiscard]] static PictureSize worthCoding(PictureSize picture, PictureSize game) noexcept;
+
     /// Fits the capture to the largest picture its guests show, and a hardware codec's guest to
     /// what it codes smoothly at their rates. Throws `std::runtime_error` when the capture cannot
     /// follow. The loop's thread.
