@@ -242,7 +242,12 @@ struct InterfaceTheme {
     std::string author;
     /// One line for the settings row: whose it is and its licence.
     std::string note;
+    /// Its licence's SPDX name, and its version as its author counts; both only shown.
+    std::string licence;
+    std::string version;
     std::filesystem::path folder;
+    /// When its manifest was written, so one replaced in its place is another theme.
+    std::filesystem::file_time_type written{};
     Palette palette;
     /// What of the palette takes the focused game's colours when the player has that on; a theme
     /// with an accent of its own keeps it unless it says so.

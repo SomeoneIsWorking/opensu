@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <stdexcept>
+#include <system_error>
 #include <vector>
 
 #include <SDL3/SDL_stdinc.h>
@@ -60,10 +61,16 @@ void InterfaceText::load(SDL_GPUDevice& device) {
 }
 
 void InterfaceText::useFace(const std::filesystem::path& face) {
-    if (face == themeFace_ && (face_ != nullptr || device_ == nullptr)) {
+    std::error_code ignored;
+    const std::filesystem::file_time_type written =
+        face.empty() ? std::filesystem::file_time_type{}
+                     : std::filesystem::last_write_time(face, ignored);
+    if (face == themeFace_ && written == themeFaceWritten_ &&
+        (face_ != nullptr || device_ == nullptr)) {
         return;
     }
     themeFace_ = face;
+    themeFaceWritten_ = written;
     if (device_ != nullptr) {
         load(*device_);
     }
@@ -78,6 +85,7 @@ gpu2d::Text& InterfaceText::face() {
 
 void InterfaceText::print(gpu2d::Fingerprint& out) const {
     out.add(std::string_view{themeFace_.native()});
+    out.add(themeFaceWritten_.time_since_epoch().count());
     out.add(face_ != nullptr);
 }
 

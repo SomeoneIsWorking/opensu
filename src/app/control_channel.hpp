@@ -324,6 +324,8 @@ struct ControlCommand {
         /// `argument` is "Tab" or "Tab/Row", by id or label: open Updates on that tab and, with a
         /// row, act on it as A does.
         OpenUpdates,
+        /// Opens Get more themes, or the page of the theme it names.
+        OpenThemes,
         /// `argument` is a widget id on the toolkit screen on top (`/state`'s `screenFocus` names
         /// them): focus it and press it, as A on it does.
         ScreenPick,

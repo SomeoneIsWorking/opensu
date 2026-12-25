@@ -47,6 +47,8 @@ struct Arguments {
     /// `--running`: with `--play`, only in an openSU that runs; the exit status says whether one
     /// took it.
     bool onlyRunning{false};
+    /// `--check-theme FOLDER`: say what is wrong with the interface theme in FOLDER and exit.
+    std::optional<std::string> checkTheme;
     bool help{false};
 
     /// Whether the shell starts the Steam client: a hidden run only with `--steam`, so a killed

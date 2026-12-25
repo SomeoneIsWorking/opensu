@@ -14,6 +14,8 @@ Arguments Arguments::parse(std::span<const std::string> args) {
             parsed.play = args[++i];
         } else if (args[i] == "--add" && i + 1 < args.size()) {
             parsed.add = args[++i];
+        } else if (args[i] == "--check-theme" && i + 1 < args.size()) {
+            parsed.checkTheme = args[++i];
         } else if (args[i] == "--running") {
             parsed.onlyRunning = true;
         } else if (args[i] == "--stage-keeper" && i + 2 < args.size()) {

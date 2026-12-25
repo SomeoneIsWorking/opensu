@@ -28,7 +28,7 @@
     "groundTop": "#F8F9FB",
     "groundBottom": "#E2E6EB",
     "groundDots": false,
-    "chromeInk": "#6B717A"
+    "chromeInk": "#60666F"
   },
   "gameColours": true,
   "type": { "face": "Nunito-Bold.ttf" },

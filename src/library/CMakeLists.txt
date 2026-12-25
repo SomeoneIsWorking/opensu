@@ -126,6 +126,7 @@ target_link_libraries(opensu_library
         opensu::retro_saves
         opensu::config
         opensu::net
+        opensu::signed_feed
         opensu::secrets
     PRIVATE opensu::rcheevos opensu::clock opensu::command opensu::fileio opensu::zip lucent::lucent lucent::wine_prefix OpenSSL::Crypto
         PkgConfig::SQLITE3

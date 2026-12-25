@@ -1,8 +1,8 @@
 // theme_folders — where a kind of theme lives and how an id names its folder: the shipped folders
 // under the assets (the default first), then the player's under the data directory as
 // `user/<folder>`, each a folder holding a `theme.json`; none when the two are one folder, as in an
-// install under ~/.local. A path in an id is refused. The console art themes and the interface
-// themes both follow it.
+// install under ~/.local. A path in an id is refused, and a hidden folder (`.name`) is no theme.
+// The console art themes and the interface themes both follow it.
 #pragma once
 
 #include <filesystem>
@@ -42,6 +42,9 @@ class ThemeFolders {
     [[nodiscard]] std::optional<ThemeFolder> folderOf(std::string_view id,
                                                       std::string& error) const;
 
+    /// The id the folder named `folder` under the player's root is listed by.
+    [[nodiscard]] std::string userId(std::string_view folder) const;
+
     [[nodiscard]] const std::filesystem::path& shippedRoot() const noexcept {
         return shipped_;
     }
@@ -53,6 +56,9 @@ class ThemeFolders {
     }
 
   private:
+    /// Whether the player's root is the shipped one.
+    [[nodiscard]] bool oneFolder() const;
+
     std::filesystem::path shipped_;
     std::filesystem::path user_;
     std::string default_;

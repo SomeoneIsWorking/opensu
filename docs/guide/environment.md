@@ -52,6 +52,7 @@ All optional.
 | `OPENSU_STEAMGRIDDB_API` | SteamGridDB's API root, for pointing a test run at a stand-in. |
 | `OPENSU_ACHIEVEMENTS_SERVER` | RetroAchievements' address, for pointing a test run at a stand-in. The shell hands a launch on the built-in runner the account in `OPENSU_ACHIEVEMENTS_USER` and `OPENSU_ACHIEVEMENTS_TOKEN`. |
 | `OPENSU_ACHIEVEMENTS_FILE` | Set by the shell for an added native game: where the game may write its own achievements for openSU to show, whole at its start and at each unlock ([format](../plans/achievements.md#a-games-own-phase-7)). |
+| `OPENSU_THEMES`, `OPENSU_THEMES_KEY` | The address of the interface themes' repository (`<address>/main/index.json`, its signature with `.sig` after it, the files at `<address>/<commit>/themes/<id>/`), and the public half in hex of the key its index is signed with, openSU's when unset. For test runs. |
 | `OPENSU_EMULATOR_SOURCES` | The address of the emulators' release sources (`assets/emulator_sources.json`, its signature at the same address with `.sig`), for pointing a test run at a stand-in. Only a file signed with openSU's key counts (`tools/emulator_sources.py sign`). |
 | `OPENSU_LIBRETRO_THUMBNAILS` | libretro-thumbnails' root, for pointing a test run at a stand-in. |
 | `OPENSU_STEAM_STAND_IN` | A root standing in for Steam's store, `/cdn`, `/items` (`GetItems`) and `/assets/`, for a test run. |
@@ -111,7 +112,7 @@ curl -H "X-OpenSU-Token: $(cat "$XDG_RUNTIME_DIR/opensu/control-7311.token")" -d
 ```
 
 
-The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/files/request`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/*`, `/browser/*`, `/covers/web`, `/install/*`) do by name what the buttons do,
+The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/themes/open`, `/devices/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/files/request`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/*`, `/browser/*`, `/covers/web`, `/install/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
 missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
 `/pointer` are for testing input itself.
@@ -141,6 +142,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /install/cancel` | `device > game`: calls that install off, as Cancel in Downloads does. 404 when none is under way. |
 | `POST /install/games` | A paired device by id or name: opens its Install games page, over Devices › Paired devices. 404 when none such in reach lets this one install there. |
 | `POST /settings/open` | `Category` or `Category/Row`, each by id or label (`Appearance/Interface size`): reads what Settings shows, as opening it does, and opens Settings there. A 404 lists the categories, or the category's rows. |
+| `POST /themes/open` | Empty, or a theme's id (`skyline`): opens Settings › Appearance › Get more themes, or that theme's page over it, whose buttons are `theme/main` (Get, Update, Use or Cancel), `theme/use` and `theme/remove` for `/screen/pick`. Answers how many `themes` are listed and `updates` wait, and the list's `status`. A 404 lists the ids, none until the list was read. |
 | `POST /updates/open` | `Tab` or `Tab/Row`, each by id or label (`openSU/Update`, `Flatpaks/Update all`): opens Settings › About › Updates, the Downloads screen's Updates tab, on that kind and, with a row, acts on it as A does. A 404 lists the kinds, or the kind's rows. |
 | `POST /library/configure` | A store's key (`steam`, `epic`, `gog`): Configure on its Library tile, as Start's menu does there. |
 | `POST /library/add` | A row of Library's Add page by id (`set-up:steam`, `add-game`): opens the page and picks it, as the Add tile does. A 404 lists the rows. The answer names the screen on top (`wizard/steam-login` for Steam through fumarole). |

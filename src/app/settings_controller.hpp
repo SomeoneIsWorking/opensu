@@ -117,6 +117,10 @@ class SettingsController final : public ui::RowActions {
         /// What the Wi-Fi row reads; nothing where NetworkManager runs no Wi-Fi, and the page is
         /// left out.
         std::function<std::optional<std::string>()> wifiSummary;
+        /// Opens Get more themes over Settings.
+        std::function<void()> openThemes;
+        /// How many themes from there have a newer version.
+        std::function<std::size_t()> themeUpdates;
     };
 
     /// What the rows act on besides the preferences.

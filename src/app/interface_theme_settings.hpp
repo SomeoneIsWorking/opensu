@@ -5,11 +5,13 @@
 // what it sets to the theme: the scroll mode and the interface sounds the player had picked.
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "config/config.hpp"
 #include "preferences.hpp"
@@ -34,6 +36,24 @@ class InterfaceThemeSettings {
     [[nodiscard]] static bool owns(const std::string& id);
     /// Steps through the themes, wrapping, A forward; or flips the games' colours.
     void run(const std::string& id, int step);
+
+    /// The row under them that opens the page of themes to get, which `getMoreId` names; `updates`
+    /// of the ones here have a newer version.
+    [[nodiscard]] static ui::SettingsRow getMoreRow(std::size_t updates);
+    static constexpr std::string_view getMoreId = "appearance.getthemes";
+
+    /// Shows the theme `id` from now on; empty for the default.
+    void choose(const std::string& id);
+    /// The id a theme in the folder `folder` of the player's themes has here.
+    [[nodiscard]] std::string idOf(std::string_view folder) const {
+        return themes_.userId(folder);
+    }
+    /// The player's themes' folder.
+    [[nodiscard]] const std::filesystem::path& folder() const noexcept {
+        return themes_.userFolder();
+    }
+    /// The theme in force was replaced in its folder: it is opened again.
+    void reopen();
 
     /// The theme in force, opened again only when the choice changed.
     [[nodiscard]] std::shared_ptr<const theme::InterfaceTheme> current();

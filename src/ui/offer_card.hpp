@@ -1,6 +1,6 @@
-// offer_card — one giveaway on an interface-toolkit screen: its art across the top, its title, a
-// line saying the store and when it ends, and a badge ("Owned", "DLC") at the line's end. A opens
-// what `pressed` opens.
+// offer_card — one thing on offer on an interface-toolkit screen, a giveaway or a theme to get: its
+// art across the top, its title, a line about it, and a badge ("Owned", "Update") at the line's
+// end. A opens what `pressed` opens.
 #pragma once
 
 #include <filesystem>

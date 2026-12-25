@@ -63,6 +63,9 @@ int main() try {
     expect(!Arguments::parse(gameless).play, "--play without a game is ignored");
     const std::vector<std::string> add{"--add", "/games/a game.exe"};
     expect(Arguments::parse(add).add == "/games/a game.exe" && !none.add, "--add takes its file");
+    const std::vector<std::string> check{"--check-theme", "themes/paper"};
+    expect(Arguments::parse(check).checkTheme == "themes/paper" && !none.checkTheme,
+           "--check-theme takes its folder");
     std::printf("arguments: all checks passed\n");
     return 0;
 } catch (...) {

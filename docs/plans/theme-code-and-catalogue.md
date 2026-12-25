@@ -37,3 +37,24 @@ The user holds the form loosely.
    shapes when the window or layout changes rather than drawing each frame. Pictures, text and layers for
    the menus' cards come when a theme needs them.
 3. The catalogue, with how to make a theme.
+   Done 2026-12-26: Settings › Appearance › Get more themes (`docs/design/interface-themes.md`, Get more themes) and the
+   `opensu-themes` repository with four themes (Broadsheet, Papercut, Phosphor, Skyline), its tool and the guide.
+   Shown in a hidden openSU against a stand-in repository. Left: the repository is not public yet, and until
+   it is the page says there are no themes to get.
+
+## What was chosen in step 3
+
+- The index holds no addresses: an entry has its commit and its files' paths, and openSU puts the address together,
+  so a signed index can only ever point into the themes' repository.
+- One key signs both feeds. An index cannot pass for the emulators' sources or the other way round, as each file's
+  content has a name of its own (`themes`, `sources`).
+- The signature check and the kept newest file are `net::SignedFeed`, moved out of `library/emulator_sources`.
+- Signing is openSU's `tools.signed_feed`, so the themes' repository has no code near a key.
+- `opensu --check-theme FOLDER` is the one check: the shipped themes' tests, the themes' repository and someone making a
+  theme all run it. It also measures the top bar's words on Home's ground, which no test did.
+- `theme.json` gained `licence` and `version`. An update is told by checksums, not by the version, and the
+  repository's tool refuses changed files under an unraised version.
+- A preview is fetched from the same commit but is not in the checksums: it is only shown, decoded like any
+  picture from the web.
+- A theme of the catalogue the player edited counts as the player's own: nothing replaces it.
+

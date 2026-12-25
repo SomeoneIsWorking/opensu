@@ -283,6 +283,26 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return done({{"front", argument}});
     }
+    case Kind::OpenThemes: {
+        // As the player reaches it: Settings › Appearance, then its row.
+        const std::string row{InterfaceThemeSettings::getMoreId};
+        if (!themes_.isOpen()) {
+            closePages();
+            settingsScreen_.reread();
+            settingsScreen_.openAt("appearance", row);
+            settingsScreen_.run(row, 0);
+        }
+        if (!argument.empty() && !themes_.details(argument)) {
+            std::string ids;
+            for (const OfferedTheme& each : themes_.themes()) {
+                ids += (ids.empty() ? "" : ", ") + each.theme.id;
+            }
+            return refused(404, "no theme " + argument + " to get; there are: " + ids);
+        }
+        return done({{"themes", themes_.themes().size()},
+                     {"status", themes_.status()},
+                     {"updates", themes_.updates()}});
+    }
     case Kind::OpenFriends:
         if (!friends_.isOpen()) {
             closePages();

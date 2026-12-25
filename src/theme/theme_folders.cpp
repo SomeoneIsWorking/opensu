@@ -11,12 +11,18 @@ bool hasManifest(const std::filesystem::path& folder) {
     return std::filesystem::is_regular_file(folder / manifestFile, ec);
 }
 
+/// Whether `name` is hidden, as a theme still being put together is.
+bool hidden(std::string_view name) {
+    return name.starts_with('.');
+}
+
 /// The folders in `root` with a manifest, by name.
 std::vector<std::filesystem::path> foldersIn(const std::filesystem::path& root) {
     std::vector<std::filesystem::path> folders;
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator{root, ec}) {
-        if (entry.is_directory(ec) && hasManifest(entry.path())) {
+        if (!hidden(entry.path().filename().string()) && entry.is_directory(ec) &&
+            hasManifest(entry.path())) {
             folders.push_back(entry.path());
         }
     }
@@ -24,10 +30,9 @@ std::vector<std::filesystem::path> foldersIn(const std::filesystem::path& root) 
     return folders;
 }
 
-/// Whether `name` is one folder's name: no separator, not a step up.
+/// Whether `name` is one shown folder's name: no separator, not a step up.
 bool plainName(std::string_view name) {
-    return !name.empty() && name != "." && name != ".." &&
-           name.find_first_of("/\\") == std::string_view::npos;
+    return !name.empty() && !hidden(name) && name.find_first_of("/\\") == std::string_view::npos;
 }
 
 } // namespace
@@ -46,8 +51,7 @@ std::vector<ThemeFolder> ThemeFolders::shipped() const {
 std::vector<ThemeFolder> ThemeFolders::user() const {
     std::vector<ThemeFolder> themes;
     // Installed under ~/.local, the assets are the data directory: its folders are the shipped.
-    std::error_code ec;
-    if (std::filesystem::equivalent(user_, shipped_, ec)) {
+    if (oneFolder()) {
         return themes;
     }
     for (const std::filesystem::path& folder : foldersIn(user_)) {
@@ -55,6 +59,15 @@ std::vector<ThemeFolder> ThemeFolders::user() const {
             ThemeFolder{std::string{userThemePrefix} + folder.filename().string(), folder});
     }
     return themes;
+}
+
+bool ThemeFolders::oneFolder() const {
+    std::error_code ec;
+    return std::filesystem::equivalent(user_, shipped_, ec);
+}
+
+std::string ThemeFolders::userId(std::string_view folder) const {
+    return (oneFolder() ? std::string{} : std::string{userThemePrefix}) + std::string{folder};
 }
 
 std::optional<ThemeFolder> ThemeFolders::folderOf(std::string_view id, std::string& error) const {

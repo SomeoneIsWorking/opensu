@@ -24,6 +24,7 @@ using Json = nlohmann::json;
 constexpr int formatVersion = 1;
 constexpr std::size_t nameLimit = 48;
 constexpr std::size_t lineLimit = 160;
+constexpr std::size_t versionLimit = 24;
 constexpr std::size_t pathLimit = 128;
 /// Bounds for type sizes and lengths, in dp.
 constexpr float typeLeast = 6.0f;
@@ -514,8 +515,9 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
     theme.id = std::move(id);
     theme.folder = folder;
     Reader top{document, {}, folder, error};
-    if (!top.only({"format", "name", "author", "note", "palette", "type", "shape", "spacing",
-                   "tiles", "home", "showcase", "sounds", "music", "gameColours"})) {
+    if (!top.only({"format", "name", "author", "note", "licence", "version", "palette", "type",
+                   "shape", "spacing", "tiles", "home", "showcase", "sounds", "music",
+                   "gameColours"})) {
         return std::nullopt;
     }
     const Json* format = top.find("format");
@@ -524,7 +526,9 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
         return std::nullopt;
     }
     if (!top.text("name", theme.name, nameLimit) || !top.text("author", theme.author, lineLimit) ||
-        !top.text("note", theme.note, lineLimit)) {
+        !top.text("note", theme.note, lineLimit) ||
+        !top.text("licence", theme.licence, nameLimit) ||
+        !top.text("version", theme.version, versionLimit)) {
         return std::nullopt;
     }
     if (theme.name.empty()) {
@@ -567,6 +571,7 @@ std::optional<InterfaceTheme> readTheme(const std::filesystem::path& folder, std
         return std::nullopt;
     }
     std::error_code ec;
+    theme->written = std::filesystem::last_write_time(file, ec);
     if (std::filesystem::exists(std::filesystem::symlink_status(folder / scriptFile, ec))) {
         const std::optional<std::filesystem::path> script = within(folder, scriptFile);
         if (!script || !std::filesystem::is_regular_file(*script, ec)) {

@@ -3,10 +3,11 @@
 // the theme's sounds folder.
 #include "support/test_main.hpp"
 #include "theme/contrast.hpp"
-#include "theme/game_colours.hpp"
 #include "theme/interface_theme.hpp"
 #include "theme/interface_themes.hpp"
+#include "theme/theme_check.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -30,7 +31,6 @@ using opensu::theme::InterfaceThemes;
 using opensu::theme::luminance;
 using opensu::theme::Palette;
 using opensu::theme::parseTheme;
-using opensu::theme::tabContrast;
 using opensu::theme::textContrast;
 
 void expect(bool condition, const std::string& what) {
@@ -71,6 +71,7 @@ void shippedThemesOpen() {
     defaults.author = glass->author;
     defaults.note = glass->note;
     defaults.folder = glass->folder;
+    defaults.written = glass->written;
     expect(*glass == defaults, "Glass is the tokens' defaults");
     for (const std::shared_ptr<const InterfaceTheme>& theme : listed) {
         expect(themes.open(theme->id, error) != nullptr, theme->id + " opens: " + error);
@@ -88,71 +89,35 @@ void luminanceIsLinear() {
            "a dark background is dark and a light one light");
 }
 
-/// The words of `palette` on what they stand on, each at body text's contrast.
-void readsWell(const Palette& palette, const std::string& name) {
-    struct Pair {
-        const char* what;
-        Colour words;
-        Colour under;
-    };
-    const Colour fillEnd =
-        palette.focusFillEnd == opensu::theme::none ? palette.focusFill : palette.focusFillEnd;
-    std::vector<Pair> pairs{
-        {"onFocus on the focus fill", palette.onFocus, palette.focusFill},
-        {"onFocus on the fill's end", palette.onFocus, fillEnd},
-        {"accentInk on a card", palette.accentInk, palette.surface},
-        {"ink on a card", palette.ink, palette.surface},
-        {"inkMuted on a card", palette.inkMuted, palette.surface},
-        {"ink on the ground", palette.ink, palette.ground},
-        {"inkMuted on the ground", palette.inkMuted, palette.ground},
-        {"ink on a chosen tab", palette.ink, palette.selected},
-        {"onToast on a toast", palette.onToast, palette.toast},
-        {"onToastError on an error's toast", palette.onToastError, palette.toastError},
-    };
-    if (palette.washStart != opensu::theme::none) {
-        pairs.push_back({"ink on the wash", palette.ink, palette.washStart});
-        pairs.push_back({"ink on the wash's end", palette.ink, palette.washEnd});
-        pairs.push_back({"inkMuted on the wash", palette.inkMuted, palette.washStart});
-        pairs.push_back({"inkMuted on the wash's end", palette.inkMuted, palette.washEnd});
-    }
-    for (const Pair& pair : pairs) {
-        const float found = contrast(pair.words, pair.under);
-        expect(found >= textContrast,
-               name + ": " + pair.what + " has contrast " + std::to_string(found));
-    }
-    const float tab = contrast(palette.selected, palette.ground);
-    expect(tab >= tabContrast, name + ": a chosen tab on the ground has " + std::to_string(tab));
-    if (palette.washStart != opensu::theme::none) {
-        const float washed = contrast(palette.selected, palette.washStart);
-        expect(washed >= tabContrast,
-               name + ": a chosen tab on the wash has " + std::to_string(washed));
-    }
-}
-
 void shippedThemesReadWell() {
     const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
                                  fs::path{OPENSU_TEST_SCRATCH} / "no-user-themes"};
     for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
-        readsWell(theme->palette, theme->id);
-        if (theme->gameColours == GameColourUse::None) {
-            continue;
-        }
-        // Art of any colour, the pale and the near black included.
-        for (int r = 0; r < 256; r += 51) {
-            for (int g = 0; g < 256; g += 51) {
-                for (int b = 0; b < 256; b += 51) {
-                    const Colour first{static_cast<std::uint8_t>(r), static_cast<std::uint8_t>(g),
-                                       static_cast<std::uint8_t>(b), 255};
-                    const Colour second{first.b, first.r, first.g, 255};
-                    readsWell(theme->gameColours == GameColourUse::Full
-                                  ? opensu::theme::inGameHue(theme->palette, {first, second})
-                                  : opensu::theme::inGameColours(theme->palette, {first, second}),
-                              theme->id + " in the colours of " + std::to_string(r) + "," +
-                                  std::to_string(g) + "," + std::to_string(b));
-                }
-            }
+        for (const std::string& problem : opensu::theme::readingProblems(*theme)) {
+            expect(false, theme->id + ": " + problem);
         }
     }
+}
+
+void aThemeThatDoesNotReadIsFound(const fs::path& root) {
+    write(root / "pale" / "theme.json",
+          R"({"format": 1, "name": "Pale", "licence": "MIT", "version": "1.2",
+              "palette": {"ground": "#FFFFFF", "ink": "#DDDDDD", "accent": "#202020"}})");
+    const std::vector<std::string> problems = opensu::theme::problemsOf(root / "pale");
+    expect(std::ranges::any_of(problems,
+                               [](const std::string& problem) {
+                                   return problem.starts_with("ink on ground has contrast");
+                               }),
+           "pale words on white are found");
+    std::string error;
+    const std::optional<InterfaceTheme> pale =
+        opensu::theme::openWhole(root / "pale", "pale", error);
+    expect(pale && pale->licence == "MIT" && pale->version == "1.2",
+           "a theme states its licence and version: " + error);
+    write(root / "pale" / "theme.lua", "return 3");
+    expect(opensu::theme::problemsOf(root / "pale").size() == 1 &&
+               !opensu::theme::openWhole(root / "pale", "pale", error),
+           "one whose script does not open is not whole");
 }
 
 /// A theme written before the gradient, the ink and the wash were tokens.
@@ -375,6 +340,11 @@ void oneFolderListsEachThemeOnce(const fs::path& root) {
     for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
         ids.push_back(theme->id);
     }
+    write(root / ".calm" / "theme.json", R"({"format": 1, "name": "Calm, half here"})");
+    expect(themes.list().size() == 2, "a hidden folder is no theme");
+    expect(themes.userId("calm") == "calm" &&
+               InterfaceThemes{root, root / "own"}.userId("calm") == "user/calm",
+           "a theme of the player's folder has the id it is listed by");
     expect(ids == std::vector<std::string>{"backlit", "calm"},
            "an install whose assets are the data directory lists each theme once");
 }
@@ -385,6 +355,7 @@ int main() try {
     shippedThemesOpen();
     luminanceIsLinear();
     shippedThemesReadWell();
+    aThemeThatDoesNotReadIsFound(root / "check");
     anOlderThemeKeepsItsLook();
     aThemeStatesWhatItChanges(root / "small");
     brokenManifestsAreRefused(root / "broken");

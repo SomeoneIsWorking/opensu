@@ -61,6 +61,8 @@ class InterfaceText final : public gpu2d::ui::Typesetter {
     std::filesystem::path own_;
     /// The theme's face; empty for openSU's own.
     std::filesystem::path themeFace_;
+    /// When that file was written, so one replaced in its place is loaded again.
+    std::filesystem::file_time_type themeFaceWritten_{};
     SDL_GPUDevice* device_{};
     std::unique_ptr<gpu2d::Text> face_;
 };

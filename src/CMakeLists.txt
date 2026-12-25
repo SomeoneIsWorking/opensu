@@ -74,6 +74,7 @@ target_link_libraries(opensu
         opensu::launch
         opensu::steam
         opensu::library
+        opensu::theme_script
         lucent::lucent
 )
 opensu_windowed(opensu)

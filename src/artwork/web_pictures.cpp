@@ -86,6 +86,9 @@ void WebPictures::forget() {
         pictures_.erase(url);
     }
     queue_.clear();
+    std::erase_if(pictures_, [](const auto& each) {
+        return each.second.ended && !each.second.here;
+    });
 }
 
 bool WebPictures::fetch(const std::stop_token& stop, const std::string& url,

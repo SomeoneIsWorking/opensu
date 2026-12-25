@@ -20,7 +20,9 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
   `~/.local/share/opensu/interface-themes/`), listed after the shipped ones with the id
   `user/<folder>`. Installed under `~/.local`, the assets are that same folder, so its folders are
   the shipped ones and listed once.
-- A folder counts when it holds `theme.json`. The folder rule is `theme::ThemeFolders`, which the
+- From the catalogue: in the player's folder too, each marked by a `.catalogue.json` of openSU's own
+  (Get more themes, below).
+- A folder counts when it holds `theme.json` and its name does not start with a dot. The folder rule is `theme::ThemeFolders`, which the
   console art themes (`<data dir>/themes/`) follow too: an id with a path in it names nothing.
 
 ## Owners
@@ -34,6 +36,11 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | `src/theme/game_colours.*` | A palette in the colours of a game's art, its accents (`inGameColours`) or all of it (`inGameHue`), and between two palettes |
 | `src/theme/interface_themes.*` | The themes there are (`list`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
 | `src/theme/theme_folders.*` | Shipped and player folders, ids, `user/` |
+| `src/theme/theme_check.*` | Whether a theme is fit for others: it opens whole, its words read in any game's colours, its script draws at every window shape. The shipped themes' tests and `opensu --check-theme FOLDER` are this one check |
+| `src/theme/theme_catalogue.*` | The themes an index offers, read strictly |
+| `src/theme/installed_themes.*` | The catalogue's themes in the player's folder: putting one there whole, taking it away, telling it from the player's own |
+| `src/app/theme_downloads.*` | The worker that reads the index and gets, updates and removes themes |
+| `src/app/themes_controller.*`, `themes_screen.*` | The Get more themes page and a theme's own page |
 | `src/app/interface_theme_settings.*` | The rows (the theme, Colour from the game), and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
 | `src/ui/interface_theme.*` | The tokens as the toolkit's `gpu2d::ui::Theme` |
 | `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTheme`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
@@ -57,6 +64,7 @@ changes; everything else keeps the tokens' defaults, which are Glass.
 | `format` | `1` |
 | `name` | What the setting shows, at most 48 bytes |
 | `author`, `note` | Who made it; one line for the row: whose and its licence (at most 160 bytes) |
+| `licence`, `version` | At most 48 and 24 bytes, shown in the catalogue, which asks for both |
 | `palette` | Colours, below |
 | `type` | `face` (a `.ttf` or `.otf` in the folder, at most 16 MiB; openSU's Cal Sans when unset), and `title`, `heading`, `body`, `caption`, `value`, `hint`, `toast` in dp, 6 to 64 |
 | `shape` | `radius`, `smallRadius` (0 to 40 dp), `outline`, `focusRing`, `focusGap` (0 to 8 dp) |
@@ -139,7 +147,7 @@ return {
 
 | Layer | Where |
 | --- | --- |
-| `ground` | Over the ground of Home, the menus and Showcase, under everything on it |
+| `ground` | Over the ground of Home, Library and Showcase, under everything on it; Settings and other pages of the toolkit keep a plain ground |
 | `edge` | Showcase's lower edge, over the art and under the covers; with it the art no longer fades out there |
 
 The pen has `width`, `height` and `rows` (where Showcase's covers start) and these calls. Lengths are dp from
@@ -156,6 +164,30 @@ It runs on the frame loop, so it has Lua's basics and `math` only: no `string`, 
 whose loops the limits cannot reach. The limits are 256 KiB of source, 8 MiB of memory, 5 million
 instructions, 150 ms and 20,000 points a layer. A script that breaks one, or fails, is left out for the run:
 the theme shows without it and a toast says so.
+
+## Get more themes
+
+Settings › Appearance › Get more themes lists the themes of their own repository, `opensu-themes`
+(`docs/plans/theme-code-and-catalogue.md`): each with its picture, name, author and note, and Get, Update, Use and
+Remove on its page.
+
+- **The index** is `index.json` on the repository's `main`, with `index.json.sig` beside it, the Ed25519
+  signature `net::SignedFeed` checks: the emulators' release sources go through the same code and key. The newest
+  one read is kept as `<data dir>/theme-catalogue/index.json`, so the page has its list offline; an older or unsigned one is
+  ignored. `OPENSU_THEMES` and `OPENSU_THEMES_KEY` name a stand-in ([environment.md](../guide/environment.md)).
+- **An entry** has `id`, `name`, `author`, `licence`, `note`, `version`, `commit`, `preview` and `files`, each with `path`,
+  `size` and `sha256`. Files are read at `<repository>/<commit>/themes/<id>/<path>`: a commit does not change, so
+  neither can what the checksums were made from. Entries hold no address. One whose id is no plain folder name, whose
+  path leaves the folder or is hidden, or that is past 64 files or 48 MiB is left out.
+- **Getting one** downloads into `.getting-<id>` beside the target, checks each file's size and SHA-256, opens the
+  whole theme with the reader and the script's sandbox, writes the mark, and only then moves it in place. A failed or cancelled
+  download leaves the theme that was there; what a killed run left is tidied at the next start.
+- **The mark**, `.catalogue.json`, names the id, the version and each file with its checksum. A folder without one,
+  or whose files are not the mark's, is the player's own: never replaced, never removed, and the page says so.
+- **An update** is other files than the mark's; the version is what the player reads. It is only offered. With a
+  theme from the catalogue here, the index is read at the start and daily; without one, nothing is fetched until the
+  page opens.
+- **Removing** the theme in use goes back to the default first. One updated while in use is shown anew.
 
 ## What a theme cannot do
 
@@ -187,6 +219,11 @@ folder, links followed and checked: the sounds folder's files each time they are
 ```
 
 ## Checking it
+
+`opensu --check-theme FOLDER` says what is wrong with a theme and exits with 1, or says nothing: the
+format, the contrast, and the script at four window sizes. `theme_catalogue_test` reads indexes, good and bad, and
+installs from a stand-in repository: bad checksums, files cut short, cancelled, broken themes, the player's own folders.
+`themes_controller_test` goes through the page: get, use, a failed update, an update in use, removal, offline.
 
 `theme_script_test` runs the shipped scripts at four window sizes and refuses the ones that never end; `interface_theme_test` measures the contrast of every shipped palette, plain and in the colours of art of
 every hue, checks what an older theme's missing colours follow, opens the shipped themes, refuses broken manifests and sound files outside

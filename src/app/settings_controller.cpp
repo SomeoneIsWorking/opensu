@@ -270,6 +270,8 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     ui::SettingsCategory page{"appearance", "Appearance", {}};
     page.rows.push_back(shelf_.picturedStyle());
     page.rows.push_back(interfaceThemes_.row());
+    page.rows.push_back(
+        InterfaceThemeSettings::getMoreRow(hooks_.themeUpdates ? hooks_.themeUpdates() : 0));
     page.rows.push_back(interfaceThemes_.gameColoursRow());
     // The tiled Home cuts every cover to its tiles.
     if (!shelf_.tiled()) {
@@ -790,6 +792,12 @@ void SettingsController::search() {
 void SettingsController::run(const std::string& id, int step) {
     if (id == updatesRowId) {
         hooks_.openUpdates();
+        return;
+    }
+    if (id == InterfaceThemeSettings::getMoreId) {
+        if (hooks_.openThemes) {
+            hooks_.openThemes();
+        }
         return;
     }
     if (id == wifiRowId) {

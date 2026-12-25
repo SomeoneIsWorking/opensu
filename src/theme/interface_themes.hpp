@@ -41,6 +41,11 @@ class InterfaceThemes {
         return folders_.userRoot();
     }
 
+    /// The id a theme in the folder `folder` there is listed by.
+    [[nodiscard]] std::string userId(std::string_view folder) const {
+        return folders_.userId(folder);
+    }
+
   private:
     ThemeFolders folders_;
 };

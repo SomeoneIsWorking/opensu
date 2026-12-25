@@ -8,6 +8,7 @@
 
 #include "../ui/check.hpp"
 #include "support/test_main.hpp"
+#include "theme/theme_check.hpp"
 
 namespace {
 
@@ -93,20 +94,12 @@ void aKeptPenDrawsTheLayerBeingDrawn() {
 void shippedScriptsDraw() {
     for (const auto& each :
          fs::directory_iterator{fs::path{OPENSU_ASSETS_DIR} / "interface-themes"}) {
-        const fs::path file = each.path() / scriptFile;
-        if (!fs::exists(file)) {
-            continue;
-        }
         std::string error;
-        const auto script = ThemeScript::open(file, error);
-        expect(script != nullptr, file.string() + ": " + error);
-        for (const Stage stage : {Stage{853, 533, 260}, Stage{909, 421, 200}, Stage{360, 800, 330},
-                                  Stage{2560, 1440, 900}}) {
-            for (const ScriptLayer layer : {ScriptLayer::Ground, ScriptLayer::Edge}) {
-                const auto drawing = script ? script->draw(layer, stage, error) : std::nullopt;
-                expect(drawing && drawing->empty() != script->draws(layer),
-                       file.string() + " draws at " + std::to_string(stage.width) + ": " + error);
-            }
+        const std::optional<InterfaceTheme> theme = readTheme(each.path(), "t", error);
+        expect(theme.has_value(), error);
+        for (const std::string& problem :
+             theme ? drawingProblems(*theme) : std::vector<std::string>{}) {
+            expect(false, each.path().string() + ": " + problem);
         }
     }
 }

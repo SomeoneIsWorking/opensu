@@ -70,7 +70,7 @@ refused and the shipped sources stayed in use; signed properly it was kept, put 
 for at the address it moved them to; the next start used the kept file. The player's openSU reads the feed from `main`
 once this is there.
 
-The signing key is on the maintainer's machine (`tools/emulator_sources.py`), outside git. Without it the feed cannot
+The signing key is on the maintainer's machine (`tools/signed_feed.py`), outside git. Without it the feed cannot
 be changed; an openSU release with a new public key starts it again.
 
 Not started: phases 2 to 4.

@@ -305,6 +305,12 @@ struct Config {
     /// which points a test run at a stand-in; empty for openSU's repository.
     std::string emulatorSources;
 
+    /// The interface themes' repository (`theme::themesRepository`), from OPENSU_THEMES, which
+    /// points a test run at a stand-in; empty for openSU's own. Its index is signed with the key
+    /// whose public half OPENSU_THEMES_KEY has in hex, openSU's when unset.
+    std::string themesRepository;
+    std::string themesKey;
+
     /// The level a test run shows as the system battery, from OPENSU_BATTERY; nothing for the
     /// machine's own.
     std::optional<device::BatteryStatus> batteryStandIn;

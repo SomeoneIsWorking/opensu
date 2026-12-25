@@ -198,6 +198,8 @@
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
+#include "theme_downloads.hpp"
+#include "themes_controller.hpp"
 #include "together_questions.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
@@ -2303,6 +2305,15 @@ class ShellApp final {
                                    .say = [this](const std::string& text, bool isError) {
                                        shell_.setToast(text, isError);
                                    }}};
+    /// The themes to get; before the theme in force is opened, as it clears what a killed run left.
+    ThemeDownloads themeDownloads_{ThemeDownloads::Places{
+        .themes = environment_.dataDir / "interface-themes",
+        .index = environment_.dataDir / "theme-catalogue" / "index.json",
+        .repository = environment_.themesRepository.empty() ? std::string{theme::themesRepository}
+                                                            : environment_.themesRepository,
+        .key = environment_.themesRepository.empty()
+                   ? net::feedKey
+                   : net::feedKeyOf(environment_.themesKey).value_or(net::feedKey)}};
     /// Settings › Appearance › Interface theme, and the theme in force.
     InterfaceThemeSettings interfaceThemeSettings_{
         preferences_, environment_.assetsDir / "interface-themes",
@@ -2413,6 +2424,12 @@ class ShellApp final {
                                   },
                                   [this] {
                                       return devicesScreen_.wifiSummary();
+                                  },
+                                  [this] {
+                                      themes_.open();
+                                  },
+                                  [this] {
+                                      return themes_.updates();
                                   }}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{library::fumarole::Installs::find(environment_).program,
@@ -3184,6 +3201,22 @@ class ShellApp final {
             return game != nullptr ? game->title : "Steam app " + std::to_string(app);
         }};
     artwork::WebPictures webPictures_{environment_.cacheDir / "artwork" / "web"};
+    /// Settings › Appearance › Get more themes.
+    ThemesController themes_{ThemesController::Parts{.navigator = shell_.screens().navigator(),
+                                                     .chrome = shell_.screens().chrome(),
+                                                     .images = shell_.screens().images(),
+                                                     .pictures = webPictures_,
+                                                     .downloads = themeDownloads_,
+                                                     .settings = interfaceThemeSettings_,
+                                                     .say =
+                                                         [this](std::string text, bool error) {
+                                                             shell_.setToast(std::move(text),
+                                                                             error);
+                                                         },
+                                                     .changed =
+                                                         [this] {
+                                                             settingsScreen_.refresh();
+                                                         }}};
     WorkshopController workshop_{
         WorkshopController::Parts{.navigator = shell_.screens().navigator(),
                                   .chrome = shell_.screens().chrome(),

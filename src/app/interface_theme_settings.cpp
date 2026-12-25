@@ -1,5 +1,6 @@
 #include "interface_theme_settings.hpp"
 
+#include <utility>
 #include <vector>
 
 namespace opensu::app {
@@ -64,11 +65,30 @@ void InterfaceThemeSettings::run(const std::string& id, int step) {
     if (ids.empty()) {
         return;
     }
+    choose(ui::stepped(ids, kept(current()->id), step));
+}
+
+ui::SettingsRow InterfaceThemeSettings::getMoreRow(std::size_t updates) {
+    std::string waiting;
+    if (updates > 0) {
+        waiting = std::to_string(updates) + (updates == 1 ? " update" : " updates");
+    }
+    return ui::makeRow(std::string{getMoreId}, ui::RowKind::Action, "Get more themes",
+                       "Other looks for " OPENSU_DISPLAY_NAME ", free to download",
+                       std::move(waiting));
+}
+
+void InterfaceThemeSettings::choose(const std::string& id) {
     settings::Settings& values = preferences_.values();
-    values.interfaceTheme = ui::stepped(ids, kept(current()->id), step);
+    values.interfaceTheme = kept(id);
     values.homeMode.reset();
     values.interfaceSounds.reset();
     preferences_.save();
+    changed_();
+}
+
+void InterfaceThemeSettings::reopen() {
+    current_.reset();
     changed_();
 }
 

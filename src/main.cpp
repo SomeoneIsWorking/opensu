@@ -29,6 +29,7 @@
 #include "fileio/instance_lock.hpp"
 #include "library/own_games_command.hpp"
 #include "lucent/log.h"
+#include "theme/theme_check.hpp"
 #include "update/package_installer.hpp"
 #include "update/service_menu.hpp"
 
@@ -56,6 +57,8 @@ void printHelp() {
         "        --running       with --play, only in one that runs; exits 1 when none took it\n"
         "  opensu --add PATH     add a game's program or shortcut, a ROM, or a folder holding "
         "either\n"
+        "  opensu --check-theme FOLDER  say what is wrong with the interface theme in FOLDER;\n"
+        "                        exits 1 when anything is\n"
         "%.*s"
         "        --steam         with --hidden, start the Steam client in its mode; end the\n"
         "                        run with POST /quit so Steam shuts down with it\n"
@@ -101,6 +104,19 @@ void printHelp() {
         static_cast<int>(session.environment.size()), session.environment.data());
 }
 
+/// `--check-theme`: every problem on a line of its own.
+int checkTheme(const std::string& folder) {
+    const std::filesystem::path whole = std::filesystem::weakly_canonical(folder);
+    const std::vector<std::string> problems = opensu::theme::problemsOf(whole);
+    for (const std::string& problem : problems) {
+        std::printf("%s: %s\n", whole.filename().string().c_str(), problem.c_str());
+    }
+    if (problems.empty()) {
+        std::printf("%s: fine\n", whole.filename().string().c_str());
+    }
+    return problems.empty() ? 0 : 1;
+}
+
 /// `path` from the root, as another process reads it.
 std::string absolutePath(const std::string& path) {
     std::error_code error;
@@ -122,6 +138,9 @@ int main(int argc, char** argv) try {
     if (arguments.help) {
         printHelp();
         return 0;
+    }
+    if (arguments.checkTheme) {
+        return checkTheme(*arguments.checkTheme);
     }
     // Its output is the stage's log; it never touches the shell's.
     if (arguments.stageKeeper) {

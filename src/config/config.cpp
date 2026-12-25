@@ -354,6 +354,8 @@ Config read() {
     value.steamGridDbApi = std::string{env("OPENSU_STEAMGRIDDB_API")};
     value.releaseApi = std::string{env("OPENSU_RELEASE_API")};
     value.emulatorSources = std::string{env("OPENSU_EMULATOR_SOURCES")};
+    value.themesRepository = std::string{env("OPENSU_THEMES")};
+    value.themesKey = std::string{env("OPENSU_THEMES_KEY")};
     value.libretroThumbnails = std::string{env("OPENSU_LIBRETRO_THUMBNAILS")};
     value.steamStandIn = std::string{env("OPENSU_STEAM_STAND_IN")};
     value.geProtonRelease = std::string{env("OPENSU_GE_PROTON_RELEASE")};

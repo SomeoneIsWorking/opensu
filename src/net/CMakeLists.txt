@@ -12,3 +12,12 @@ else()
 endif()
 target_compile_features(opensu_net PUBLIC cxx_std_20)
 opensu_warnings(opensu_net)
+
+# The signed files openSU's repositories publish.
+add_library(opensu_signed_feed STATIC signed_feed.cpp)
+add_library(opensu::signed_feed ALIAS opensu_signed_feed)
+target_include_directories(opensu_signed_feed PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(opensu_signed_feed PUBLIC opensu::net
+    PRIVATE opensu::fileio lucent::lucent nlohmann_json::nlohmann_json OpenSSL::Crypto)
+target_compile_features(opensu_signed_feed PUBLIC cxx_std_20)
+opensu_warnings(opensu_signed_feed)

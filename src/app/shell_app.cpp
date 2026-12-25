@@ -3680,6 +3680,7 @@ int ShellApp::run() {
         peerInstalls_.service();
         nowPlaying_.service();
         profiles_.service();
+        themes_.service();
         settingsScreen_.service();
         // After every owner whose values it shows, and before the page that reads its tiles.
         homeShelf_.catchUp();

@@ -35,7 +35,8 @@ class WebPictures {
     [[nodiscard]] std::filesystem::path want(const std::string& url);
     /// Whether `url` is asked for and has not come or failed.
     [[nodiscard]] bool loading(const std::string& url) const;
-    /// Drops what is asked for and not started: the page that wanted it closed.
+    /// Drops what is asked for and not started: the page that wanted it closed. One that could not
+    /// be had is asked for again the next time it is wanted.
     void forget();
     /// Grows each time a picture arrives or fails.
     [[nodiscard]] std::uint64_t arrivals() const noexcept {
