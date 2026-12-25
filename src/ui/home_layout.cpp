@@ -8,9 +8,10 @@
 namespace opensu::ui {
 namespace {
 
-// iiSU ix2: gapFraction 0.12, minGapPx 10.
+// The gap between cells: a share of the cell, within these.
 constexpr float gapFraction = 0.12f;
-constexpr float minGapPx = 10.0f;
+constexpr float minGapDp = 10.0f;
+constexpr float mostGapDp = 32.0f;
 // iiSU ul2.F: horizontal flow viewport inset 8 dp.
 constexpr float horizontalFlowInsetDp = 8.0f;
 // iiSU do2: Pages' content padding 12 dp, page gap 36 dp, peek 6 dp, minPageCellScale 0.92.
@@ -60,17 +61,15 @@ int clampTo(int value, int low, int high) noexcept {
     return value;
 }
 
-/// iiSU hx2.g's base padding, from the smaller viewport side.
-float basePadding(float shortSide) noexcept {
-    return clampTo(shortSide * 0.016f, 10.0f, 22.0f);
+/// The padding round the grid, from the smaller viewport side.
+float basePadding(float shortSide, float dp) noexcept {
+    return clampTo(shortSide * 0.016f, 7.0f * dp, 22.0f * dp);
 }
 
 } // namespace
 
-float HomeLayout::gapForCell(float cell) noexcept {
-    // iiSU hx2.g: gmax = max(32, minGap).
-    const float most = std::max(32.0f, minGapPx);
-    return clampTo(clampTo(gapFraction, 0.02f, 0.18f) * cell, clampTo(minGapPx, 0.0f, most), most);
+float HomeLayout::gapForCell(float cell, float dp) noexcept {
+    return clampTo(gapFraction * cell, minGapDp * dp, mostGapDp * dp);
 }
 
 int HomeLayout::clampRows(int rows) noexcept {
@@ -129,13 +128,13 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     viewportX_ = input.leftInset + flowInset;
     viewportWidth_ = std::max(width_ - input.leftInset - input.rightInset - flowInset * 2.0f, 1.0f);
     const float shortSide = std::min(viewportWidth_, height_);
-    const float p = basePadding(shortSide);
+    const float p = basePadding(shortSide, dp_);
     const float top = clampTo(topInsetIn, 0.0f, height_ * 0.45f);
     const float bottom = clampTo(bottomInsetIn, 0.0f, height_ * 0.45f);
     bottomEdge_ = height_ - bottom;
     // iiSU hx2.g: the trailing band is the base padding over a bottom inset. A set page keeps
     // room under it for the page pill, a padding either side.
-    float tail = bottom > 0.0f ? p : clampTo(height_ * 0.045f, 28.0f, 56.0f);
+    float tail = bottom > 0.0f ? p : clampTo(height_ * 0.045f, 20.0f * dp_, 56.0f * dp_);
     if (paged && input.page) {
         tail = pillHeight() + 2.0f * p;
     }
@@ -152,22 +151,17 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     const float peek = paged ? wiiSuPeekDp * dp_ : 0.0f;
 
     // iiSU hx2.g: the gap starts from the short side and is refined twice.
-    float gap = clampTo(shortSide * 0.018f, 10.0f, 28.0f);
+    float gap = clampTo(shortSide * 0.018f, minGapDp * dp_, 28.0f * dp_);
     for (int pass = 0; pass < 2; ++pass) {
         const float cell = std::max(
             (band - static_cast<float>(rows_ - 1) * gap) / static_cast<float>(rows_), 1.0f);
-        gap = gapForCell(cell);
+        gap = gapForCell(cell, dp_);
     }
     gap_ = gap;
     const float fitted =
         std::max((band - static_cast<float>(rows_ - 1) * gap_) / static_cast<float>(rows_), 1.0f);
-    // iiSU hx2.g: a cell is at least min(150, 8.5% of the short side) and at most max(196, H).
-    const float floorSize = 0.085f * shortSide;
-    cellHeight_ =
-        clampTo(fitted, std::min(150.0f, std::max(floorSize, fitted)), std::max(196.0f, height_));
-    // Square cells: iiSU ul2.F's aspect ratio 1.0.
-    cellWidth_ = clampTo(cellHeight_, std::min(180.0f, std::max(floorSize, cellHeight_)),
-                         std::max(196.0f, viewportWidth_));
+    cellHeight_ = fitted;
+    cellWidth_ = fitted;
     if (paged && input.page) {
         layoutSetPage(*input.page, content, shortSide, input.iconLevel);
     } else if (input.dense && !paged) {
@@ -175,7 +169,7 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
     } else if (clampIconLevel(input.iconLevel) != defaultIconLevel) {
         // The icon size scales the cell; the rows are as many as then fit.
         const float scaled = std::max(cellHeight_ * relativeIconScale(input.iconLevel), 1.0f);
-        gap_ = gapForCell(scaled);
+        gap_ = gapForCell(scaled, dp_);
         const float fits = (content + gap_) / (scaled + gap_);
         rows_ = clampRows(static_cast<int>(fits + rowFitSlack));
         cellHeight_ = scaled;
@@ -197,16 +191,25 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
         columns_ = clampColumns(
             pageColumns({width_, height_ - top - bottom - 2.0f * pad, rows_, gap_, pageGap, peek}));
         const auto reserved = static_cast<float>(columns_);
-        const float between = static_cast<float>(columns_ - 1) * gap_;
         // iiSU hx2.g: cells shrink so a whole page plus both peeks and gaps fit.
         const float peekFraction = peek / std::max(cellWidth_, 1.0f);
-        const float shrunk = std::max(
-            (viewportWidth_ - pageGap * 2.0f - between) / (peekFraction * 2.0f + reserved), 1.0f);
-        if (shrunk < cellWidth_) {
-            cellWidth_ = shrunk;
-            cellHeight_ = shrunk;
+        const auto between = [this, reserved] {
+            return (reserved - 1.0f) * gap_;
+        };
+        const auto widest = [&] {
+            return std::max((viewportWidth_ - pageGap * 2.0f - between()) /
+                                (peekFraction * 2.0f + reserved),
+                            1.0f);
+        };
+        if (widest() < cellWidth_) {
+            // The gap is the shrunk cell's, or a larger icon size would only widen the gaps.
+            for (int pass = 0; pass < 4; ++pass) {
+                gap_ = gapForCell(widest(), dp_);
+            }
+            cellWidth_ = widest();
+            cellHeight_ = cellWidth_;
         }
-        const float pageWidth = reserved * cellWidth_ + between;
+        const float pageWidth = reserved * cellWidth_ + between();
         // iiSU hx2.g: a page that fits is centred, else padded by peek plus gap.
         const float centred = (viewportWidth_ - pageWidth) * 0.5f;
         const float peekPad = clampTo(peek, cellWidth_ * 0.25f, cellWidth_ * 0.5f) + pageGap;
@@ -241,7 +244,7 @@ HomeLayout::HomeLayout(const HomeLayoutInput& input)
 
 void HomeLayout::layoutDense(const DenseCells& cells, float content, int iconLevel) {
     const float target = std::max(cellHeight_ * cells.scale * relativeIconScale(iconLevel), 1.0f);
-    gap_ = gapForCell(target);
+    gap_ = gapForCell(target, dp_);
     rows_ = clampRows(static_cast<int>((content + gap_) / (target + gap_) + rowFitSlack));
     const float cell = std::max(
         (content - static_cast<float>(rows_ - 1) * gap_) / static_cast<float>(rows_), 1.0f);
@@ -262,17 +265,17 @@ void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSi
         const auto count = static_cast<float>(cells);
         return std::max((room - (count - 1.0f) * gap_) / count, 1.0f);
     };
-    gap_ = clampTo(shortSide * 0.018f, 10.0f, 28.0f);
+    gap_ = clampTo(shortSide * 0.018f, minGapDp * dp_, 28.0f * dp_);
     if (tall) {
         columns_ = std::max(std::min(page.columns, rows_), 1);
         for (int pass = 0; pass < 2; ++pass) {
-            gap_ = gapForCell(share(across, columns_) / aspect);
+            gap_ = gapForCell(share(across, columns_) / aspect, dp_);
         }
         cellHeight_ = share(across, columns_) / aspect;
     } else {
         const auto fill = [&] {
             for (int pass = 0; pass < 2; ++pass) {
-                gap_ = gapForCell(share(content, rows_));
+                gap_ = gapForCell(share(content, rows_), dp_);
             }
             cellHeight_ = share(content, rows_);
         };
@@ -287,7 +290,7 @@ void HomeLayout::layoutSetPage(const SetPage& page, float content, float shortSi
         // No larger than one cell the page can hold.
         cellHeight_ = std::max(
             std::min({cellHeight_ * relativeIconScale(iconLevel), across / aspect, content}), 1.0f);
-        gap_ = gapForCell(cellHeight_);
+        gap_ = gapForCell(cellHeight_, dp_);
     }
     if (!tall || scaled) {
         const float natural = cellHeight_ * aspect;

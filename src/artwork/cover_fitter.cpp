@@ -2,10 +2,12 @@
 
 #include <chrono>
 #include <optional>
+#include <span>
 #include <utility>
 
 #include "gpu2d/image/decode.hpp"
 #include "lucent/log.h"
+#include "wide_art.hpp"
 
 namespace opensu::artwork {
 namespace {
@@ -16,8 +18,8 @@ constexpr std::chrono::seconds retryPause{30};
 } // namespace
 
 CoverFitter::CoverFitter(const CoverOverrides& overrides, const SteamGridDb& steamGridDb,
-                         const ArtworkStore& store)
-    : overrides_{overrides}, steamGridDb_{steamGridDb}, store_{store},
+                         const ArtworkStore& store, RemoteSources sources)
+    : overrides_{overrides}, steamGridDb_{steamGridDb}, store_{store}, sources_{std::move(sources)},
       worker_{[this](const std::stop_token& stop) {
           run(stop);
       }} {
@@ -28,11 +30,15 @@ CoverFitter::~CoverFitter() {
     wake_.notify_all();
 }
 
+bool CoverFitter::storeMayHave(const library::Game& game, CoverShape shape) {
+    return shape == CoverShape::Landscape && storeHasWideCover(game);
+}
+
 bool CoverFitter::wanted(const library::Game& game, CoverShape shape) const {
     overrides_.forgetOtherFit(game.id, shape, lookupKey(steamGridDbGameOf(game)));
     const ArtworkStore::Clock::time_point now = ArtworkStore::Clock::now();
     return game.boxArt.empty() && (!game.artwork.empty() || store_.coverless(game, now)) &&
-           steamGridDb_.connected() &&
+           (steamGridDb_.connected() || storeMayHave(game, shape)) &&
            overrides_.wantsFit(game.id, shape, now, library::dataId(game));
 }
 
@@ -138,6 +144,15 @@ CoverFitter::Outcome CoverFitter::fit(const Work& work, const std::stop_token& s
         }
     }
     const SteamGridDbGame lookup = steamGridDbGameOf(game);
+    if (storeMayHave(game, work.shape) && !storeless_.contains(lookupKey(lookup))) {
+        if (const std::optional<Outcome> outcome = fitFromStore(work, stop)) {
+            return *outcome;
+        }
+        storeless_.insert(lookupKey(lookup));
+    }
+    if (!steamGridDb_.connected()) {
+        return Outcome::Next;
+    }
     const SteamGridDb::Covers offered = steamGridDb_.covers(stop, web_, lookup, work.shape);
     if (stop.stop_requested()) {
         return Outcome::Stop;
@@ -165,17 +180,59 @@ CoverFitter::Outcome CoverFitter::fit(const Work& work, const std::stop_token& s
             lucent::warn("artwork", "{}: {}: {}", game.id, candidate.url, bytes.error());
             return Outcome::Next;
         }
-        if (!overrides_.fit(game.id, work.shape, *bytes, lookupKey(lookup), error)) {
-            lucent::warn("artwork", "{}", error);
-            return Outcome::Stop;
-        }
-        lucent::info("artwork", "{}: fitted SteamGridDB cover {} ({}x{})", game.id, candidate.id,
+        lucent::info("artwork", "{}: SteamGridDB cover {} ({}x{}) fits", game.id, candidate.id,
                      candidate.width, candidate.height);
-        const std::lock_guard lock{mutex_};
-        done_.push_back({game.id, overrides_.shown(game, work.shape)});
-        return Outcome::Next;
+        return keep(work, *bytes);
     }
     overrides_.recordFitMiss(game.id, work.shape, lookupKey(lookup));
+    return Outcome::Next;
+}
+
+std::optional<CoverFitter::Outcome> CoverFitter::fitFromStore(const Work& work,
+                                                              const std::stop_token& stop) {
+    const library::Game& game = work.game;
+    const auto again = [&](const std::string& error) {
+        lucent::warn("artwork", "{}: {}", game.id, error);
+        return work.retried ? Outcome::Next : Outcome::Retry;
+    };
+    const net::Result<std::vector<std::string>> urls = storeWideCover(stop, web_, sources_, game);
+    if (urls.stopped()) {
+        return Outcome::Stop;
+    }
+    if (!urls) {
+        return again(urls.error());
+    }
+    for (const std::string& url : *urls) {
+        const net::Result<std::string> bytes = web_.get(stop, url);
+        if (bytes.stopped()) {
+            return Outcome::Stop;
+        }
+        if (!bytes && net::isNotFound(bytes.error())) {
+            continue;
+        }
+        if (!bytes) {
+            return again(bytes.error());
+        }
+        std::string error;
+        const std::optional<gpu2d::image::Bitmap> cover =
+            gpu2d::image::decode(std::as_bytes(std::span{*bytes}), error);
+        if (cover && coverShapeOf(cover->width, cover->height) == work.shape) {
+            lucent::info("artwork", "{}: its store's wide cover fits", game.id);
+            return keep(work, *bytes);
+        }
+    }
+    return std::nullopt;
+}
+
+CoverFitter::Outcome CoverFitter::keep(const Work& work, const std::string& bytes) {
+    const library::Game& game = work.game;
+    std::string error;
+    if (!overrides_.fit(game.id, work.shape, bytes, lookupKey(steamGridDbGameOf(game)), error)) {
+        lucent::warn("artwork", "{}", error);
+        return Outcome::Stop;
+    }
+    const std::lock_guard lock{mutex_};
+    done_.push_back({game.id, overrides_.shown(game, work.shape)});
     return Outcome::Next;
 }
 

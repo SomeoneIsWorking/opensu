@@ -668,7 +668,8 @@ void Wall::paintCovers(Canvas& canvas, float alpha) {
                       {.shape = {grownBy > 0.0f ? layout_.focused(cover, grownBy) : cover, radius},
                        .alpha = alpha,
                        .ground = colours_.ground,
-                       .seconds = seconds()});
+                       .seconds = seconds(),
+                       .dp = frame_.dp});
     };
     const bool shrinking = before_ != focus_ && seen.contains(before_) && grown(before_) > 0.0f;
     for (std::size_t index = seen.first; index < seen.last; ++index) {
@@ -702,9 +703,12 @@ void Wall::paintFocused(Canvas& canvas, float alpha) {
         return withAlpha(black, share);
     });
     const Tile& tile = tiles()[focus_];
-    covers_.paint(
-        canvas, tile,
-        {.shape = shape, .alpha = alpha, .ground = colours_.ground, .seconds = seconds()});
+    covers_.paint(canvas, tile,
+                  {.shape = shape,
+                   .alpha = alpha,
+                   .ground = colours_.ground,
+                   .seconds = seconds(),
+                   .dp = frame_.dp});
     if (std::holds_alternative<library::Game>(tile.item)) {
         paintCaption(canvas, tile, shape, alpha * by);
     }

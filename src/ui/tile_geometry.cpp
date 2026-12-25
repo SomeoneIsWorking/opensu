@@ -30,9 +30,8 @@ constexpr float spriteGlyphSide = 90.0f;
 constexpr float badgeSide = 0.15f;
 constexpr float badgeMargin = 0.05f;
 
-/// iiSU xj2: max(4, ceil(0.068 x)).
-float cornerFor(float side) noexcept {
-    return std::max(4.0f, std::ceil(0.068f * side));
+float cornerFor(float side, float dp) noexcept {
+    return std::max(4.0f * dp, std::ceil(0.068f * side));
 }
 
 Rect inset(const Rect& rect, float by) noexcept {
@@ -55,29 +54,29 @@ Rect largestIn(const Rect& room, float aspect) noexcept {
 
 } // namespace
 
-TileGeometry tileGeometry(const Rect& rect, float cell) noexcept {
+TileGeometry tileGeometry(const Rect& rect, float cell, float dp) noexcept {
     const float shortSide = std::min(rect.width, rect.height);
     TileGeometry out;
     out.outer = rect;
-    // iiSU tj2.V.
-    out.frameWidth = std::max(1.5f, std::min(9.0f, 0.05f * shortSide));
-    const float thick = std::max(1.5f, std::min(9.0f, 0.115f * shortSide));
+    out.dp = dp;
+    out.frameWidth = std::clamp(0.05f * shortSide, 1.5f * dp, 9.0f * dp);
+    const float thick = std::clamp(0.115f * shortSide, 1.5f * dp, 9.0f * dp);
     out.contentRadius =
-        std::min(cornerFor(cell), std::max(4.0f, (cell - 2.0f * thick) / 2.0f - 1.0f));
-    out.outerRadius = std::min(thick + out.contentRadius, std::max(6.0f, cell / 2.0f - 1.0f));
+        std::min(cornerFor(cell, dp), std::max(4.0f * dp, (cell - 2.0f * thick) / 2.0f - 1.0f));
+    out.outerRadius = std::min(thick + out.contentRadius, std::max(6.0f * dp, cell / 2.0f - 1.0f));
     out.content = inset(rect, out.frameWidth);
-    out.outerStroke = std::max(1.0f, std::min(2.25f, 0.25f * out.frameWidth));
+    out.outerStroke = std::max(1.0f, std::min(2.25f * dp, 0.25f * out.frameWidth));
     out.innerShadowWidth = out.frameWidth;
     return out;
 }
 
-Rect outerForContent(const Rect& content) noexcept {
+Rect outerForContent(const Rect& content, float dp) noexcept {
     // The chrome's width depends on the size it surrounds, so the answer is found by iterating; the
     // width is capped, and the iteration settles at once for any tile but a tiny one.
     Rect outer = content;
     for (int pass = 0; pass < 4; ++pass) {
-        outer =
-            inset(content, -tileGeometry(outer, std::min(outer.width, outer.height)).frameWidth);
+        outer = inset(content,
+                      -tileGeometry(outer, std::min(outer.width, outer.height), dp).frameWidth);
     }
     return outer;
 }

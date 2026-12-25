@@ -755,9 +755,12 @@ void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {
             return withAlpha(black, alpha * 0.6f);
         });
     }
-    covers_.paint(
-        canvas, tile,
-        {.shape = shape, .alpha = alpha, .ground = colours_.ground, .seconds = seconds()});
+    covers_.paint(canvas, tile,
+                  {.shape = shape,
+                   .alpha = alpha,
+                   .ground = colours_.ground,
+                   .seconds = seconds(),
+                   .dp = frame_.dp});
     if (focused && zone_ == Zone::Rows) {
         paintOutline(canvas, shape, alpha);
     }

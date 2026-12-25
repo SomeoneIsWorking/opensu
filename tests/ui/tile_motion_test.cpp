@@ -66,20 +66,26 @@ void scroll() {
     easer.snap(0.0f);
     easer.retarget(100.0f);
     // Unsettled: tau 50 ms, so a 16 ms frame moves 1 - e^(-16/50) of the way.
-    expect(easer.step(16.0f, 233.0f, 1256.0f, opensu::ui::ScrollMode::Flow), "it moves");
+    expect(easer.step(16.0f, {.pitch = 233.0f, .viewport = 1256.0f, .dp = 1.0f},
+                      opensu::ui::ScrollMode::Flow),
+           "it moves");
     near(easer.offset(), 27.385f, "one frame of the 50 ms time constant", 1e-2);
     float previous = easer.offset();
     for (int frame = 0; frame < 120; ++frame) {
-        easer.step(16.0f, 233.0f, 1256.0f, opensu::ui::ScrollMode::Flow);
+        easer.step(16.0f, {.pitch = 233.0f, .viewport = 1256.0f, .dp = 1.0f},
+                   opensu::ui::ScrollMode::Flow);
         expect(easer.offset() >= previous && easer.offset() <= 100.0f,
                "approaches without overshoot");
         previous = easer.offset();
     }
     near(easer.offset(), 100.0f, "snaps to the target under half a pixel");
-    expect(!easer.step(16.0f, 233.0f, 1256.0f, opensu::ui::ScrollMode::Flow), "settled");
+    expect(!easer.step(16.0f, {.pitch = 233.0f, .viewport = 1256.0f, .dp = 1.0f},
+                       opensu::ui::ScrollMode::Flow),
+           "settled");
 
     easer.retarget(2000.0f);
-    easer.step(16.0f, 233.0f, 1256.0f, opensu::ui::ScrollMode::Flow);
+    easer.step(16.0f, {.pitch = 233.0f, .viewport = 1256.0f, .dp = 1.0f},
+               opensu::ui::ScrollMode::Flow);
     // A long jump is capped at min(distance, max(0.22 viewport, 0.85 pitch)) = 276.32.
     near(easer.offset(), 100.0f + 276.32f, "a long jump moves at most its step limit", 1e-2);
 }

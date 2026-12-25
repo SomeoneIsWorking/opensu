@@ -15,8 +15,8 @@ using opensu::ui::Rect;
 void outerForContent() {
     for (const float side : {434.0f, 217.0f, 120.0f, 40.0f}) {
         const Rect content{100.0f, 50.0f, side, side};
-        const Rect outer = opensu::ui::outerForContent(content);
-        const opensu::ui::TileGeometry geometry = opensu::ui::tileGeometry(outer, side);
+        const Rect outer = opensu::ui::outerForContent(content, 1.0f);
+        const opensu::ui::TileGeometry geometry = opensu::ui::tileGeometry(outer, side, 1.0f);
         near(geometry.content.x, content.x, "the content's left edge is the one asked for", 0.01);
         near(geometry.content.width, content.width, "and its width", 0.01);
         expect(outer.width > content.width, "the outer rectangle is the larger");
@@ -25,7 +25,7 @@ void outerForContent() {
 
 void cell200() {
     // home-grid.md §3.2's worked example.
-    const opensu::ui::TileGeometry g = opensu::ui::tileGeometry(Rect{0, 0, 200, 200}, 200.0f);
+    const opensu::ui::TileGeometry g = opensu::ui::tileGeometry(Rect{0, 0, 200, 200}, 200.0f, 1.0f);
     near(g.frameWidth, 9.0f, "frame is 0.05 x side, at most 9");
     near(g.contentRadius, 14.0f, "content radius is ceil(0.068 x cell)");
     near(g.outerRadius, 23.0f, "outer radius is frame plus content radius");
@@ -35,10 +35,21 @@ void cell200() {
 }
 
 void smallTile() {
-    const opensu::ui::TileGeometry g = opensu::ui::tileGeometry(Rect{0, 0, 20, 20}, 20.0f);
+    const opensu::ui::TileGeometry g = opensu::ui::tileGeometry(Rect{0, 0, 20, 20}, 20.0f, 1.0f);
     near(g.frameWidth, 1.5f, "frame is at least 1.5");
     near(g.contentRadius, 4.0f, "content radius is at least 4");
     near(g.outerStroke, 1.0f, "outer stroke is at least 1");
+}
+
+void denseScreen() {
+    const opensu::ui::TileGeometry plain =
+        opensu::ui::tileGeometry(Rect{0, 0, 100, 100}, 100.0f, 1.0f);
+    const opensu::ui::TileGeometry dense =
+        opensu::ui::tileGeometry(Rect{0, 0, 300, 300}, 300.0f, 3.0f);
+    near(dense.frameWidth, 3.0f * plain.frameWidth,
+         "three times the pixels, three times the frame");
+    near(dense.contentRadius, 3.0f * plain.contentRadius, "and the corner", 3.0);
+    near(dense.outerStroke, 3.0f * plain.outerStroke, "and the edge");
 }
 
 void frame() {
@@ -114,6 +125,7 @@ int main() try {
     outerForContent();
     cell200();
     smallTile();
+    denseScreen();
     frame();
     glyph();
     runnerBadge();

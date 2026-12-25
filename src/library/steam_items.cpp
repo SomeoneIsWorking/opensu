@@ -100,6 +100,10 @@ std::vector<Item> parseItems(std::string_view body, std::string_view host) {
             if (item.portraitUrl.empty()) {
                 item.portraitUrl = assetUrl(assets, host, "library_capsule");
             }
+            item.capsuleUrl = assetUrl(assets, host, "main_capsule_2x");
+            if (item.capsuleUrl.empty()) {
+                item.capsuleUrl = assetUrl(assets, host, "main_capsule");
+            }
             item.heroUrl = assetUrl(assets, host, "library_hero");
             item.largeHeroUrl = assetUrl(assets, host, "library_hero_2x");
         }

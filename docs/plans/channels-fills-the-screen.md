@@ -1,7 +1,7 @@
 ---
 id: 559
 title: Channels fills the screen, and its covers fill their tiles
-status: in-progress
+status: done
 created: 2026-12-25
 ---
 
@@ -19,7 +19,6 @@ should follow the screen; and the covers should fill their boxes where they can.
   less of it is lost to a wide tile: `HomeGrid::coverShape` asks SteamGridDB for landscape covers, as Wall
   asks for upright ones, and until one arrives the cover it has is cut to fill.
 
-## Left
-
-- Without a SteamGridDB key nothing wide is fetched. Steam has a wide picture of every game it sells
-  (`header.jpg`), GOG and Epic have wide key images: take those first, no key needed.
+- Without a SteamGridDB key the store's own wide cover is taken: Steam's capsule or header, Epic's key
+  image (`artwork::storeWideCover`, tried first by `CoverFitter`). GOG's wide pictures carry no name of the
+  game, so a GOG game keeps its upright cover until there is a key.

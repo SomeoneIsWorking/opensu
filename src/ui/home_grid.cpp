@@ -416,7 +416,10 @@ void HomeGrid::tick(Clock::time_point now) {
     }
     listFocus_.step(dt);
     if (layout_.mode() == ScrollMode::Flow) {
-        scroller_.step(dt, layout_.cellWidth() + layout_.gap(), layout_.viewportWidth(),
+        scroller_.step(dt,
+                       {.pitch = layout_.cellWidth() + layout_.gap(),
+                        .viewport = layout_.viewportWidth(),
+                        .dp = frame_.dp},
                        ScrollMode::Flow);
     }
 }
@@ -452,6 +455,7 @@ TileVisual HomeGrid::visualFor(std::size_t slot, const Rect& rect) const {
     visual.rect = rect;
     visual.cell = grid ? std::min(layout_.cellWidth(), layout_.cellHeight())
                        : std::min(rect.width, rect.height);
+    visual.dp = frame_.dp;
     visual.placeholder = slot >= tiles().size();
     visual.dark = chromeDark(tokens_.palette);
     // An empty grid's one slot is a placeholder tile and takes focus.
@@ -499,6 +503,7 @@ void HomeGrid::drawGrid(Canvas& canvas, Colour ring) {
         TileVisual visual;
         visual.rect = well;
         visual.cell = std::min(well.width, well.height);
+        visual.dp = frame_.dp;
         visual.placeholder = true;
         visual.dark = chromeDark(tokens_.palette);
         still.push_back(visual);
@@ -598,7 +603,8 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
     Canvas& canvas = painter.canvas;
     const ListLayout list = listLayout();
     if (shelf().showsLibraryLoading()) {
-        const Rect tile = outerForContent(Rect{0.0f, 0.0f, list.rowHeight(), list.rowHeight()});
+        const Rect tile =
+            outerForContent(Rect{0.0f, 0.0f, list.rowHeight(), list.rowHeight()}, list.dp());
         drawLibraryLoading(canvas, tile.height);
         return;
     }
@@ -615,7 +621,7 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
             continue;
         }
         const Tile& tile = tiles()[slot];
-        TileVisual visual = visualFor(slot, outerForContent(ListLayout::artOf(rows[i])));
+        TileVisual visual = visualFor(slot, outerForContent(ListLayout::artOf(rows[i]), list.dp()));
         visual.focused = false;
         const ListStyle style{dark, visual.alpha};
         listPainter_.paintRow(canvas,
@@ -638,7 +644,8 @@ void HomeGrid::drawList(gpu2d::ui::Painter& painter) {
     const Tile& tile = tiles()[focused];
     const Rect& pane = list.details();
     const float side = std::min(pane.width, pane.height * 0.55f);
-    TileVisual art = visualFor(focused, outerForContent(Rect{pane.x, pane.y, side, side}));
+    TileVisual art =
+        visualFor(focused, outerForContent(Rect{pane.x, pane.y, side, side}, list.dp()));
     art.selectionRing = false;
     art.scale = 1.0f;
     tilePainter_.paint(canvas, art);

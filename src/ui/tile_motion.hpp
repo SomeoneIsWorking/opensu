@@ -97,6 +97,13 @@ class VisualIndexEaser {
     float target_{};
 };
 
+/// What a scroll moves over: a column with its gap and the viewport, in pixels, and pixels per dp.
+struct FlowSpan {
+    float pitch{};
+    float viewport{};
+    float dp{1.0f};
+};
+
 /// Eases Flow's scroll offset towards its target (iiSU hx2.P).
 class ScrollEaser {
   public:
@@ -105,7 +112,7 @@ class ScrollEaser {
     /// Sets a new target from a focus move.
     void retarget(float target) noexcept;
     /// Advances by `dtMs`; reports whether the offset is still moving.
-    bool step(float dtMs, float pitch, float viewport, ScrollMode mode) noexcept;
+    bool step(float dtMs, const FlowSpan& across, ScrollMode mode) noexcept;
 
     [[nodiscard]] float offset() const noexcept {
         return offset_;

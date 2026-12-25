@@ -172,8 +172,8 @@ class HomeLayout {
   public:
     explicit HomeLayout(const HomeLayoutInput& input);
 
-    /// The gap for a cell size: iiSU hx2.g's gap rule with its default fraction and minimum.
-    [[nodiscard]] static float gapForCell(float cell) noexcept;
+    /// The gap round a cell of this size.
+    [[nodiscard]] static float gapForCell(float cell, float dp) noexcept;
 
     /// The rows a persisted viewport becomes (iiSU ul2.F).
     [[nodiscard]] static int clampRows(int rows) noexcept;

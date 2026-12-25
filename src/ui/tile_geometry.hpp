@@ -19,15 +19,18 @@ struct TileGeometry {
     float contentRadius{};
     float outerStroke{};
     float innerShadowWidth{};
+    /// Pixels per dp, for what is drawn on it.
+    float dp{1.0f};
 };
 
-/// The geometry of a tile at `rect` in a grid whose cell's short side is `cell`.
-[[nodiscard]] TileGeometry tileGeometry(const Rect& rect, float cell) noexcept;
+/// The geometry of a tile at `rect` in a grid whose cell's short side is `cell`, at `dp` pixels
+/// per dp.
+[[nodiscard]] TileGeometry tileGeometry(const Rect& rect, float cell, float dp) noexcept;
 
 /// The rectangle to give `tileGeometry` so that its content, where the platform frame's edge shows,
 /// is `content`. The list lays tiles out by the slot their frame fills, not by the chrome around
 /// it.
-[[nodiscard]] Rect outerForContent(const Rect& content) noexcept;
+[[nodiscard]] Rect outerForContent(const Rect& content, float dp) noexcept;
 
 /// Where art `aspect` wide over its height stands in `content`: all of it, or, when a crop would
 /// cut away more than a quarter, the largest box of the art's shape inside a margin.

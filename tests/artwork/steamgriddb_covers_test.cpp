@@ -22,6 +22,7 @@
 #include "cover_overrides.hpp"
 #include "gpu2d/image/png_encoder.hpp"
 #include "library/game.hpp"
+#include "support/loopback_server.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/steamgriddb_server.hpp"
 #include "support/test_main.hpp"
@@ -97,6 +98,10 @@ struct Rig {
     SteamGridDb steamGridDb{api.api()};
     CoverOverrides overrides;
     opensu::artwork::ArtworkStore store{scratch.path() / "cache" / "artwork"};
+    /// Where nothing answers.
+    opensu::artwork::RemoteSources sources{.steam = "http://127.0.0.1:1/steam",
+                                           .steamItems = "http://127.0.0.1:1/items",
+                                           .steamAssets = "http://127.0.0.1:1/assets/"};
 };
 
 void testFitsAPortraitCoverToASquareTile() {
@@ -115,7 +120,7 @@ void testFitsAPortraitCoverToASquareTile() {
     writeFile(nothing, tallBytes);
     opensu::library::Game unknown = steamGame("1", "Nothing Here", nothing);
 
-    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store};
+    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store, rig.sources};
     fitter.request({steamGame("620", "Portal 2", tall), steamGame("400", "Portal", boxy), unknown},
                    CoverShape::Square);
     std::vector<FittedCover> fitted;
@@ -188,7 +193,7 @@ void testFitsAGameWhoseSourceHasNoCover() {
     const opensu::library::Game pending = gogGame("2", "Pending Game");
     rig.store.recordMiss(missed);
 
-    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store};
+    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store, rig.sources};
     fitter.request({missed, pending}, CoverShape::Square);
     std::vector<FittedCover> fitted;
     waitUntil(
@@ -218,7 +223,7 @@ void testAGameMatchedToASteamAppIsFittedAgain() {
     game.sourceId = "7";
     rig.store.recordMiss(game);
 
-    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store};
+    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store, rig.sources};
     const auto settle = [&fitter] {
         std::vector<FittedCover> fitted;
         waitUntil(
@@ -253,7 +258,7 @@ void testFittingNeedsAKey() {
     rig.steamGridDb.setKey("");
     const fs::path tall = rig.scratch.path() / "own" / "620.png";
     writeFile(tall, png(40, 60));
-    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store};
+    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store, rig.sources};
     fitter.request({steamGame("620", "Portal 2", tall)}, CoverShape::Square);
     waitUntil(
         [&] {
@@ -261,6 +266,76 @@ void testFittingNeedsAKey() {
         },
         "the fitter settles");
     expect(fitter.take().empty() && rig.api.seen().empty(), "without a key nothing is asked");
+}
+
+void testAWideTileTakesTheStoresCoverWithoutAKey() {
+    Rig rig{"cover-fit-store"};
+    rig.steamGridDb.setKey("");
+    const std::string capsule = png(62, 35);
+    const std::string header = png(46, 21);
+    const std::string epic = png(64, 36);
+    const std::string tallBox = png(36, 64);
+    const opensu::test::LoopbackServer stores{[&](const lucent::http::Request& request) {
+        using lucent::http::Response;
+        if (request.path() == "/items") {
+            // GetItems knows Portal 2 alone.
+            return Response::json(
+                200, "OK",
+                request.query().find("620") == std::string::npos
+                    ? R"({"response":{"store_items":[]}})"
+                    : R"({"response":{"store_items":[{"appid":620,"success":1,"name":"Portal 2",)"
+                      R"("assets":{"asset_url_format":"steam/apps/620/${FILENAME}?t=1",)"
+                      R"("main_capsule":"abc/capsule.png","header":"abc/header.png"}}]}})");
+        }
+        if (request.path() == "/assets/steam/apps/620/abc/capsule.png") {
+            return Response::binary(200, "OK", "image/png", capsule);
+        }
+        if (request.path() == "/steam/7/header.jpg") {
+            return Response::binary(200, "OK", "image/jpeg", header);
+        }
+        if (request.path() == "/epic-wide.png" || request.path() == "/epic-tall.png") {
+            return Response::binary(200, "OK", "image/png",
+                                    request.path() == "/epic-wide.png" ? epic : tallBox);
+        }
+        return opensu::test::reply(404, "");
+    }};
+    rig.sources = {.steam = stores.base() + "/steam",
+                   .steamItems = stores.base() + "/items",
+                   .steamAssets = stores.base() + "/assets/"};
+    const fs::path tall = rig.scratch.path() / "own" / "tall.png";
+    writeFile(tall, png(40, 60));
+    const auto epicGame = [&](const std::string& id, const std::string& picture) {
+        opensu::library::Game game;
+        game.id = "epic:" + id;
+        game.title = id;
+        game.source = opensu::library::Source::Epic;
+        game.sourceId = id;
+        game.artwork = tall;
+        game.heroUrl = stores.base() + picture;
+        return game;
+    };
+    CoverFitter fitter{rig.overrides, rig.steamGridDb, rig.store, rig.sources};
+    fitter.request({steamGame("620", "Portal 2", tall), steamGame("7", "Delisted", tall),
+                    steamGame("8", "Nothing", tall), epicGame("Ant", "/epic-wide.png"),
+                    epicGame("Bee", "/epic-tall.png")},
+                   CoverShape::Landscape);
+    waitUntil(
+        [&] {
+            return fitter.idle();
+        },
+        "the fitter settles");
+    const auto wide = [&rig](const char* id) {
+        return readFile(rig.overrides.shown(id, CoverShape::Landscape));
+    };
+    expect(wide("steam:620") == capsule, "a Steam game takes the store picture GetItems names");
+    expect(wide("steam:7") == header, "one Steam no longer lists takes its plain header");
+    expect(wide("epic:Ant") == epic, "an Epic game takes its wide key image");
+    expect(rig.overrides.shown("epic:Bee", CoverShape::Landscape).empty(),
+           "a picture of another shape is not taken");
+    expect(rig.overrides.wantsFit("steam:8", CoverShape::Landscape,
+                                  opensu::artwork::ArtworkStore::Clock::now()),
+           "a game no store has one for may still get SteamGridDB's once there is a key");
+    expect(rig.api.seen().empty(), "SteamGridDB is not asked");
 }
 
 void testChooseArtwork() {
@@ -371,6 +446,7 @@ int main() try {
         testFitsAGameWhoseSourceHasNoCover();
         testAGameMatchedToASteamAppIsFittedAgain();
         testFittingNeedsAKey();
+        testAWideTileTakesTheStoresCoverWithoutAKey();
         testChooseArtwork();
         std::puts("steamgriddb_covers: ok");
         return 0;

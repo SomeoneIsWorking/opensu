@@ -908,6 +908,7 @@ class ShellApp final {
         sounds_,
         steamGridDb_,
         artworkStore_,
+        artwork::RemoteSources::of(environment_),
         SteamGridDbCovers::Places{files_.chosenCoversDir(),
                                   environment_.cacheDir / "artwork" / "fitted",
                                   environment_.cacheDir / "artwork" / "steamgriddb-thumbs"},

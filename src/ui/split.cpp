@@ -978,9 +978,12 @@ void Split::paintPage(Canvas& canvas, float alpha) {
     });
     // A card for a game with no cover lets what is under it through.
     canvas.fillRoundRect(onCanvas(cover.rect), cover.radius, withAlpha(colours_.ground, alpha));
-    covers_.paint(
-        canvas, *tile,
-        {.shape = cover, .alpha = alpha, .ground = colours_.ground, .seconds = seconds()});
+    covers_.paint(canvas, *tile,
+                  {.shape = cover,
+                   .alpha = alpha,
+                   .ground = colours_.ground,
+                   .seconds = seconds(),
+                   .dp = frame_.dp});
     paintTitle(canvas, *tile, alpha);
     paintButtons(canvas, alpha);
     paintStats(canvas, *tile, alpha);

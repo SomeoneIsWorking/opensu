@@ -193,7 +193,7 @@ void Hud::paintGround(Canvas& canvas) const {
         return;
     }
     const float u = unit();
-    const float spacing = std::max(u * 2.2f, 8.0f);
+    const float spacing = std::max(u * 2.2f, 8.0f * dp_);
     const float radius = std::max(spacing * 0.09f, 1.0f);
     const Colour ink = colourOf(colours.ink);
     const Colour dot{ink.r, ink.g, ink.b, 24};

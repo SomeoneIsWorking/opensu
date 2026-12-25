@@ -58,6 +58,8 @@ struct TileVisual {
     Rect rect;
     /// The short side of one grid cell.
     float cell{};
+    /// Pixels per dp.
+    float dp{1.0f};
     /// Focus scale, press pulse and entrance scale combined.
     float scale{1.0f};
     float alpha{1.0f};

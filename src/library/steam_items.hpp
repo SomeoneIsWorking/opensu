@@ -43,6 +43,8 @@ struct Item {
     /// Its wide library art, and the same twice as large; empty when it has none.
     std::string heroUrl{};
     std::string largeHeroUrl{};
+    /// Its wide store picture with its name on it, the larger one when it has both; empty for none.
+    std::string capsuleUrl{};
     bool freeToKeep{false};
     /// Seconds since the epoch.
     std::int64_t freeToKeepEnds{0};

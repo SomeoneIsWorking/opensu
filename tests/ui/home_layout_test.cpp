@@ -139,18 +139,41 @@ void categoryLevel() {
 }
 
 void gapRule() {
-    near(HomeLayout::gapForCell(50.0f), 10.0f, "a small cell takes the 10 px minimum gap");
-    near(HomeLayout::gapForCell(100.0f), 12.0f, "the gap is 12% of the cell");
-    near(HomeLayout::gapForCell(200.0f), 24.0f, "the gap is 12% of the cell");
-    near(HomeLayout::gapForCell(300.0f), 32.0f, "a large cell takes the 32 px maximum gap");
+    near(HomeLayout::gapForCell(50.0f, 1.0f), 10.0f, "a small cell takes the 10 dp minimum gap");
+    near(HomeLayout::gapForCell(100.0f, 1.0f), 12.0f, "the gap is 12% of the cell");
+    near(HomeLayout::gapForCell(200.0f, 1.0f), 24.0f, "the gap is 12% of the cell");
+    near(HomeLayout::gapForCell(300.0f, 1.0f), 32.0f, "a large cell takes the 32 dp maximum gap");
+    near(HomeLayout::gapForCell(150.0f, 3.0f), 30.0f, "a dense screen's least gap is 10 dp too");
+}
+
+/// The same screen with three times the pixels in it is laid out the same, three times as large.
+void denseScreen() {
+    for (const int rows : {1, 2, 3, 6}) {
+        HomeLayoutInput input = window(40, ScrollMode::Flow);
+        input.width = 909.0f;
+        input.height = 421.0f;
+        input.dp = 1.0f;
+        input.rows = rows;
+        const HomeLayout plain{input};
+        input.width *= 3.0f;
+        input.height *= 3.0f;
+        input.topInset *= 3.0f;
+        input.bottomInset *= 3.0f;
+        input.dp = 3.0f;
+        const HomeLayout dense{input};
+        expect(dense.rows() == plain.rows(), "as many rows");
+        near(dense.gap(), 3.0f * plain.gap(), "the gap", 0.05);
+        near(dense.cellWidth(), 3.0f * plain.cellWidth(), "the cells", 0.05);
+        near(dense.canvasRect(0, 0.0f).y, 3.0f * plain.canvasRect(0, 0.0f).y, "the padding", 0.05);
+    }
 }
 
 void flowMetrics() {
     const HomeLayout layout{window(48, ScrollMode::Flow)};
-    // Hand-computed from hx2.g: inset 12, padding 12.8, content 674.4, gap refined twice.
+    // Hand-computed from hx2.g: inset 12, padding 12.8, content 674.4, gap from 15 refined twice.
     near(layout.viewportX(), 12.0f, "the flow inset is 8 dp");
-    near(layout.gap(), 24.91008f, "gap after two refinements");
-    near(layout.cellHeight(), 208.19328f, "cell height");
+    near(layout.gap(), 24.91392f, "gap after two refinements");
+    near(layout.cellHeight(), 208.19072f, "cell height");
     near(layout.paddingTop(), 72.8f, "top padding is base padding plus the top inset");
     near(layout.paddingLeft(), 0.0f, "flow starts at the viewport inset");
     near(layout.contentRect(layout.slotCount() - 1).right() - layout.maxScroll(),
@@ -598,6 +621,7 @@ int main() try {
     iconSizeScalesTheCells();
     iconSizeKeepsHitTestsAndWindowsConsistent();
     gapRule();
+    denseScreen();
     flowMetrics();
     columnMajor();
     flowScrollKeepsFocusVisible();

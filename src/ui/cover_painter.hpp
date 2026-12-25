@@ -39,6 +39,8 @@ class CoverPainter {
         Colour ground{};
         /// The clock a spinner turns by.
         double seconds{};
+        /// Pixels per dp.
+        float dp{1.0f};
     };
     void paint(Canvas& canvas, const Tile& tile, const Look& look);
 

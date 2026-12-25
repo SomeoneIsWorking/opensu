@@ -1,6 +1,6 @@
-// wide_art — where a store has a game's wide art and its logo: Steam's library hero and logo for a
-// game known as a Steam app, gamesdb's background and logo for a GOG game, the key images an Epic
-// game's metadata names.
+// wide_art — where a store has a game's wide art, its logo and its wide cover: Steam's library hero
+// and logo for a game known as a Steam app, gamesdb's background and logo for a GOG game, the key
+// images an Epic game's metadata names.
 #pragma once
 
 #include <cstdint>
@@ -52,5 +52,15 @@ struct WideArtUrls {
                                                     const net::WebClient& web,
                                                     const RemoteSources& sources,
                                                     const library::Game& game, WideArt size);
+
+/// Whether a store can have a wide cover of `game`, a picture with its name on it.
+[[nodiscard]] bool storeHasWideCover(const library::Game& game);
+
+/// Where the wide cover of `game` is tried, the best first, asking its store; fails when it cannot
+/// be reached.
+[[nodiscard]] net::Result<std::vector<std::string>> storeWideCover(const std::stop_token& stop,
+                                                                   const net::WebClient& web,
+                                                                   const RemoteSources& sources,
+                                                                   const library::Game& game);
 
 } // namespace opensu::artwork

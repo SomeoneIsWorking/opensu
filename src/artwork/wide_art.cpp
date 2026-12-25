@@ -12,29 +12,48 @@
 namespace opensu::artwork {
 namespace {
 
-net::Result<WideArtUrls> steamWideArt(const std::stop_token& stop, const net::WebClient& web,
-                                      const RemoteSources& sources, std::uint32_t app,
-                                      WideArt size) {
-    const std::string plain = sources.steam + "/" + std::to_string(app) + "/";
-    const bool large = size == WideArt::Large;
-    WideArtUrls urls;
+/// What GetItems says of `app`; nothing for one it does not know.
+net::Result<std::optional<library::steam_items::Item>> steamItem(const std::stop_token& stop,
+                                                                 const net::WebClient& web,
+                                                                 const RemoteSources& sources,
+                                                                 std::uint32_t app) {
+    using Found = std::optional<library::steam_items::Item>;
     const net::Result<std::string> answer =
         web.get(stop, library::steam_items::itemsUrl({app}, sources.steamItems));
     if (!answer) {
-        return answer.as<WideArtUrls>("GetItems: ");
+        return answer.as<Found>("GetItems: ");
     }
     try {
-        for (const library::steam_items::Item& item :
-             library::steam_items::parseItems(*answer, sources.steamAssets)) {
-            if (large && !item.largeHeroUrl.empty()) {
-                urls.hero.push_back(item.largeHeroUrl);
-            }
-            if (!item.heroUrl.empty()) {
-                urls.hero.push_back(item.heroUrl);
-            }
+        std::vector<library::steam_items::Item> items =
+            library::steam_items::parseItems(*answer, sources.steamAssets);
+        if (!items.empty()) {
+            return Found{std::move(items.front())};
         }
     } catch (const std::runtime_error& error) {
         lucent::warn("artwork", "Steam app {}: {}", app, error.what());
+    }
+    return Found{};
+}
+
+std::string plainArt(const RemoteSources& sources, std::uint32_t app) {
+    return sources.steam + "/" + std::to_string(app) + "/";
+}
+
+net::Result<WideArtUrls> steamWideArt(const std::stop_token& stop, const net::WebClient& web,
+                                      const RemoteSources& sources, std::uint32_t app,
+                                      WideArt size) {
+    const std::string plain = plainArt(sources, app);
+    const bool large = size == WideArt::Large;
+    WideArtUrls urls;
+    const auto item = steamItem(stop, web, sources, app);
+    if (!item) {
+        return item.as<WideArtUrls>();
+    }
+    if (large && *item && !(*item)->largeHeroUrl.empty()) {
+        urls.hero.push_back((*item)->largeHeroUrl);
+    }
+    if (*item && !(*item)->heroUrl.empty()) {
+        urls.hero.push_back((*item)->heroUrl);
     }
     // An app Steam no longer sells has its art at the plain paths alone. GetItems names no logo.
     urls.hero.push_back(plain + "library_hero.jpg");
@@ -99,6 +118,39 @@ net::Result<WideArtUrls> storeWideArt(const std::stop_token& stop, const net::We
     if (!game.logoUrl.empty()) {
         urls.logo.push_back(game.logoUrl);
     }
+    return urls;
+}
+
+bool storeHasWideCover(const library::Game& game) {
+    return wideArtApp(game).has_value() || !game.heroUrl.empty();
+}
+
+net::Result<std::vector<std::string>> storeWideCover(const std::stop_token& stop,
+                                                     const net::WebClient& web,
+                                                     const RemoteSources& sources,
+                                                     const library::Game& game) {
+    std::vector<std::string> urls;
+    const std::optional<std::uint32_t> app = wideArtApp(game);
+    if (!app) {
+        if (!game.heroUrl.empty()) {
+            urls.push_back(game.heroUrl);
+        }
+        return urls;
+    }
+    const auto item = steamItem(stop, web, sources, *app);
+    if (!item) {
+        return item.as<std::vector<std::string>>();
+    }
+    if (*item) {
+        for (const std::string& url : {(*item)->capsuleUrl, (*item)->headerUrl}) {
+            if (!url.empty()) {
+                urls.push_back(url);
+            }
+        }
+    }
+    // An app Steam no longer sells has its art at the plain paths alone.
+    urls.push_back(plainArt(sources, *app) + "capsule_616x353.jpg");
+    urls.push_back(plainArt(sources, *app) + "header.jpg");
     return urls;
 }
 

@@ -29,7 +29,8 @@ void CoverPainter::paint(Canvas& canvas, const Tile& tile, const Look& look) {
         return;
     }
     TileVisual visual;
-    visual.rect = outerForContent(look.shape.rect);
+    visual.rect = outerForContent(look.shape.rect, look.dp);
+    visual.dp = look.dp;
     visual.cell = std::min(visual.rect.width, visual.rect.height);
     visual.alpha = look.alpha;
     visual.selectionRing = false;

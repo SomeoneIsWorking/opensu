@@ -180,7 +180,8 @@ void ScrollEaser::retarget(float target) noexcept {
     settled_ = false;
 }
 
-bool ScrollEaser::step(float dtMs, float pitch, float viewport, ScrollMode mode) noexcept {
+bool ScrollEaser::step(float dtMs, const FlowSpan& across, ScrollMode mode) noexcept {
+    const auto [pitch, viewport, dp] = across;
     const float delta = target_ - offset_;
     const float distance = std::abs(delta);
     // iiSU hx2.P: snap under half a pixel.
@@ -198,9 +199,10 @@ bool ScrollEaser::step(float dtMs, float pitch, float viewport, ScrollMode mode)
     const float alpha =
         std::clamp(1.0f - std::exp(-std::max(dtMs, 1.0f) / tau), quick ? 0.14f : 0.08f, 1.0f);
     const float wanted = std::clamp(alpha, 0.05f, 1.0f) * delta;
-    float limit = std::min(std::max(std::min(std::abs(pitch) * 0.28f, distance), 42.0f), distance);
+    float limit =
+        std::min(std::max(std::min(std::abs(pitch) * 0.28f, distance), 42.0f * dp), distance);
     const float wide =
-        std::min(std::max(0.38f * distance, 96.0f),
+        std::min(std::max(0.38f * distance, 96.0f * dp),
                  std::min(distance, std::max(0.22f * viewport, std::abs(pitch) * 0.85f)));
     if (!settled_ || !flow) {
         limit = wide;

@@ -55,10 +55,10 @@ class SteamGridDbCovers {
         RemoteCoverOffers::Ask askHost;
     };
 
-    /// `store` says which games have no art and none coming.
+    /// `store` says which games have no art and none coming; `sources` is where the stores are.
     SteamGridDbCovers(ui::Shell& shell, audio::SdlSoundPlayer& sounds,
                       const artwork::SteamGridDb& source, const artwork::ArtworkStore& store,
-                      const Places& places, Hooks hooks);
+                      artwork::RemoteSources sources, const Places& places, Hooks hooks);
 
     /// A new catalog, or a home style of another tile shape: the covers are checked against its
     /// tiles.

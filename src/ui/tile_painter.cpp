@@ -193,7 +193,7 @@ gpu2d::Rect coverSource(float width, float height, const Rect& target) noexcept 
 std::uint64_t TileVisual::fingerprint() const noexcept {
     gpu2d::Fingerprint fold;
     for (const float each :
-         {rect.x, rect.y, rect.width, rect.height, cell, scale, alpha, ringDegrees}) {
+         {rect.x, rect.y, rect.width, rect.height, cell, dp, scale, alpha, ringDegrees}) {
         fold.add(each);
     }
     for (const bool each : {focused, selectionRing, chrome, placeholder, dark, runnerRemote, greyed,
@@ -234,7 +234,7 @@ void TilePainter::paintRing(Canvas& canvas, const TileVisual& tile, bool over) c
     }
     // iiSU nx2.j: the canvas is scaled about the tile centre.
     const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
-    paintRing(canvas, tileGeometry(tile.rect, tile.cell),
+    paintRing(canvas, tileGeometry(tile.rect, tile.cell, tile.dp),
               {over ? ringOverInset : ringUnderInset, tile.ringDegrees, tile.alpha});
 }
 
@@ -242,7 +242,7 @@ void TilePainter::paintBody(Canvas& canvas, const TileVisual& tile) {
     if (tile.alpha <= 0.0f) {
         return;
     }
-    TileGeometry geometry = tileGeometry(tile.rect, tile.cell);
+    TileGeometry geometry = tileGeometry(tile.rect, tile.cell, tile.dp);
     geometry.contentRadius = tile.corners.value_or(geometry.contentRadius);
     const PanelScope scaled{canvas, Point{tile.rect.centreX(), tile.rect.centreY()}, tile.scale};
     if (tile.kind == TileKind::Add && !tile.placeholder) {
@@ -291,7 +291,7 @@ void TilePainter::paintChannel(Canvas& canvas, const TileVisual& tile,
     RoundRect shadow = body.grown(0.5f * stroke);
     shadow.rect.y += 1.6f * stroke;
     const Colour dark = alphaColour(0, 0, 0, 0.12f * alpha);
-    fillSoft(canvas, shadow, std::max(3.0f, 2.4f * stroke), [dark](Point, float) {
+    fillSoft(canvas, shadow, std::max(3.0f * geometry.dp, 2.4f * stroke), [dark](Point, float) {
         return dark;
     });
     // The body, white at the top and a touch greyer at its foot.
@@ -355,9 +355,9 @@ void TilePainter::paintShadow(Canvas& canvas, const TileGeometry& geometry,
                               const ChromeVariant& variant, float alpha) const {
     // iiSU tx2.b.
     const float stroke = geometry.outerStroke;
-    const float blur = std::max(2.5f, stroke * variant.shadowBlur);
-    const float spread = std::max(0.75f, 1.25f * stroke);
-    const float offsetY = std::max(1.25f, 2.1f * stroke);
+    const float blur = std::max(2.5f * geometry.dp, stroke * variant.shadowBlur);
+    const float spread = std::max(0.75f * geometry.dp, 1.25f * stroke);
+    const float offsetY = std::max(1.25f * geometry.dp, 2.1f * stroke);
     const Colour shadow = alphaColour(0, 0, 0, variant.shadowAlpha * alpha);
     RoundRect shape{geometry.outer, geometry.outerRadius};
     shape = shape.grown(spread);
@@ -402,11 +402,12 @@ void TilePainter::paintChrome(Canvas& canvas, const TileGeometry& geometry,
     // iiSU tx2.a ("Grid.gradientChrome").
     const Rect& outer = geometry.outer;
     const RoundRect clip{outer, geometry.outerRadius};
+    const float dp = geometry.dp;
     const float frame = geometry.frameWidth;
     const float stroke = geometry.outerStroke;
     const RoundRect strokeRect{Rect{outer.x + stroke * 0.5f, outer.y + stroke * 0.5f,
                                     outer.width - stroke, outer.height - stroke},
-                               std::max(geometry.outerRadius - 1.4f, 0.0f)};
+                               std::max(geometry.outerRadius - 1.4f * dp, 0.0f)};
 
     // 1. A diagonal white gradient, once blurred and once crisp.
     const std::array<Stop, 4> sheen{
@@ -418,9 +419,10 @@ void TilePainter::paintChrome(Canvas& canvas, const TileGeometry& geometry,
     const auto sheenAt = [&sheen, &outer, alpha](Point point, float) {
         return withAlpha(sample(sheen, diagonal(outer, point)), alpha);
     };
-    strokeSoft(canvas, strokeRect, std::clamp(1.02f * frame, 3.8f, 10.0f),
-               std::clamp(0.72f * frame, 2.8f, 7.2f), clip, sheenAt);
-    strokeSoft(canvas, strokeRect, std::clamp(1.18f * stroke, 1.2f, 2.9f), 0.0f, clip, sheenAt);
+    strokeSoft(canvas, strokeRect, std::clamp(1.02f * frame, 3.8f * dp, 10.0f * dp),
+               std::clamp(0.72f * frame, 2.8f * dp, 7.2f * dp), clip, sheenAt);
+    strokeSoft(canvas, strokeRect, std::clamp(1.18f * stroke, 1.2f * dp, 2.9f * dp), 0.0f, clip,
+               sheenAt);
 
     // 2. Two radial glints, bottom-right and top-left, centres 4% in (iiSU tx2.java:191-193).
     const float reach = 0.9f * std::min(outer.width, outer.height);
@@ -437,7 +439,7 @@ void TilePainter::paintChrome(Canvas& canvas, const TileGeometry& geometry,
     const Point bottomRight{outer.right() - outer.width * 0.04f,
                             outer.bottom() - outer.height * 0.04f};
     const Point topLeft{outer.x + outer.width * 0.04f, outer.y + outer.height * 0.04f};
-    const float glint = std::clamp(0.85f * stroke, 1.0f, 2.2f);
+    const float glint = std::clamp(0.85f * stroke, dp, 2.2f * dp);
     for (const auto& [centre, stops] : {std::pair{bottomRight, std::span<const Stop>{warm}},
                                         std::pair{topLeft, std::span<const Stop>{cool}}}) {
         strokeSoft(
@@ -451,23 +453,24 @@ void TilePainter::paintChrome(Canvas& canvas, const TileGeometry& geometry,
 
     // 3. A soft white glow just outside the content rect.
     const float glowAlpha = std::min(variant.glowAlpha * chromeK, variant.glowCap);
-    const RoundRect glow =
-        RoundRect{geometry.content, geometry.contentRadius}.grown(std::max(0.38f * frame, 1.6f));
+    const RoundRect glow = RoundRect{geometry.content, geometry.contentRadius}.grown(
+        std::max(0.38f * frame, 1.6f * dp));
     const Colour glowColour = alphaColour(255, 255, 255, glowAlpha * alpha);
-    strokeSoft(canvas, glow, std::clamp(frame * variant.glowStroke, 3.4f, 8.2f),
-               std::clamp(frame * variant.glowBlur, 2.6f, 6.5f), clip, [glowColour](Point, float) {
+    strokeSoft(canvas, glow, std::clamp(frame * variant.glowStroke, 3.4f * dp, 8.2f * dp),
+               std::clamp(frame * variant.glowBlur, 2.6f * dp, 6.5f * dp), clip,
+               [glowColour](Point, float) {
                    return glowColour;
                });
 
     // 4. A crisp white edge; 5. a second, stronger one when focused.
     const Colour edge = alphaColour(255, 255, 255, variant.edge * alpha);
-    strokeSoft(canvas, strokeRect, std::clamp(stroke, 1.0f, 2.25f), 0.0f, clip,
+    strokeSoft(canvas, strokeRect, std::clamp(stroke, dp, 2.25f * dp), 0.0f, clip,
                [edge](Point, float) {
                    return edge;
                });
     if (focused) {
         const Colour bright = alphaColour(255, 255, 255, variant.focusedEdge * alpha);
-        strokeSoft(canvas, strokeRect, std::clamp(1.18f * stroke, 1.3f, 2.4f), 0.0f, clip,
+        strokeSoft(canvas, strokeRect, std::clamp(1.18f * stroke, 1.3f * dp, 2.4f * dp), 0.0f, clip,
                    [bright](Point, float) {
                        return bright;
                    });
@@ -915,8 +918,8 @@ void TilePainter::paintFallback(Canvas& canvas, const TileVisual& tile, const Re
         return;
     }
     const std::string letter(1, static_cast<char>(std::toupper(static_cast<std::uint8_t>(*found))));
-    const float size = text_.sizeForLineHeight(
-        std::clamp(std::min(content.width, content.height) * 0.34f, 34.0f, 92.0f));
+    const float size = text_.sizeForLineHeight(std::clamp(
+        std::min(content.width, content.height) * 0.34f, 34.0f * tile.dp, 92.0f * tile.dp));
     const float width = text_.measure(letter, size);
     text_.drawCentred(canvas, letter, Point{content.centreX() - width * 0.5f, content.centreY()},
                       size, withAlpha(fallbackInk, tile.alpha));
