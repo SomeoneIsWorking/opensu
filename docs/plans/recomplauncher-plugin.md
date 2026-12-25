@@ -70,16 +70,16 @@ Dusklight is the same game as Twilight Princess, so the two share one tile.
 
 - A recomp or port is a version of its game, whatever it is called, with its own name on the game's page
   ("Play (Dusklight)"). On Home and in All games the two are one tile, with no switch to split them.
-- Library has a Fan ports shelf, for recomps and ports alike, in place of the plugin's Recomps folder. There every
-  port has a tile of its own, always with its own name and cover, whichever version is the default. Its page
-  leads with the port's own Play or Install and still offers the game's other versions (added the same day).
+- One game can have several ports: each is one more version on its page, by its own name.
+- Open, not to be built yet: a Fan ports shelf in Library where every port always has its own tile, name and cover, its
+  page leading with that port. Raised the same day and then doubted, since a game with several ports may complicate it.
+  Two ports of one game would be two tiles there and still one on Home.
 - Its art is looked up under its own name first, then under the game's. The tile follows the default version
   (`game-versions.md`), so it shows the port's name and cover only when the player makes the port the default.
 - Titles alone cannot match the two. A plugin's recomp names its game; for a port the player added by hand, the recomp
   list says which game a known port is, and the player can say so for any other.
 
-Not built yet: the port's name on its version, art by its own name, the Fan ports shelf, and joining
-a port added by hand.
+Not built yet: the port's name on its version, art by its own name, and joining a port added by hand.
 
 ## To build
 
