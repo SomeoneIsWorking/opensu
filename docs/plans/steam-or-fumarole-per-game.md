@@ -1,7 +1,7 @@
 ---
 id: 498
 title: A Steam game installed twice is started through fumarole or Steam as the player picks
-status: in-progress
+status: done
 created: 2026-12-23
 ---
 
@@ -28,3 +28,7 @@ Ally yet, and copying the saves across is not offered there.
 Continue, Load lists the three autosaves of Dec 22, and Modding › The Neighbor offers `BP_ToyBoxNeighbor`. Nothing was
 loaded, so the saves are as the player left them. Left: copying the saves across, offered where the other copy is
 picked.
+
+2026-12-25: done without offering to copy the saves across. Where a game has Steam Cloud, Steam and fumarole each keep
+its saves in step with it, so they meet there; for any other game openSU does not know which files are its saves. The user has
+since decided not to use Steam's client on any device (536), which leaves one copy to play.
