@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <chrono>
+#include <cstdint>
 #include <fstream>
 #include <iterator>
 #include <regex>
@@ -14,6 +16,8 @@
 #endif
 
 #include "android_wine.hpp"
+#include "clock/file_time.hpp"
+#include "clock/iso_time.hpp"
 #include "fileio/atomic_write.hpp"
 #include "lucent/wine_prefix.h"
 
@@ -332,6 +336,13 @@ bool placedByHand(const fs::path& runners, const fs::path& wine) {
     return lineOf(wine) == Line::MacArm64 &&
            (build.parent_path() == runners || isArm64Release(build.filename().string())) &&
            publishedNoted(build).empty();
+}
+
+bool madeAfter(const fs::path& wine, std::string_view published) {
+    std::error_code ec;
+    const fs::file_time_type written = fs::last_write_time(wine, ec);
+    const std::optional<std::int64_t> date = clock::parseIsoTime(published);
+    return !ec && date && clock::sinceEpoch(written) > std::chrono::seconds{*date};
 }
 
 bool notePublished(const fs::path& dir, const std::string& published, std::string& error) {

@@ -51,6 +51,14 @@ from GOG or Epic on the arm64 Wine, issue 565.
    - a prefix GE-Proton made breaks LIMBO on the arm64 Wine, and .NET Framework 4 does not install, so
      .NET and XNA games do not start: geproton-mac issue 12.
 
+## A copy newer than the release list
+
+Seen on a Mac on 2026-12-26: a hand-placed copy of the newest release, in a folder with a name of its own,
+was moved to an older one, since the published release index was hours behind. `WineRunners::update` took
+any hand-placed copy over without asking which was newer. It now leaves one alone whose files were written
+after the listed release came out (`ge_proton::madeAfter`), until a later release is listed. The index was
+refreshed too.
+
 ## The Rosetta runner stays
 
 2026-12-25, as told by the Mac's Wine session: the user wants no Rosetta runner on their own Mac. openSU

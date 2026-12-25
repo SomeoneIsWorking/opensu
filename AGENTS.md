@@ -20,3 +20,6 @@
   (decided 2026-12-16). openSU features on Steam data (friends, plan 100) build on it.
 - openSU OS (`~/repo/opensu-os`) belongs to openSU's agent as well (decided 2026-12-22): its issues, plans and
   image are worked from here, and it has no agent of its own.
+- The user's phone and tablet are put to sleep when an agent is done with them (user, 2026-12-26): stay-awake
+  settings the agent made undone, then `adb shell input keyevent 223`; `dumpsys power` then says
+  `mWakefulness=Asleep`, or `Dozing` with an always-on display.

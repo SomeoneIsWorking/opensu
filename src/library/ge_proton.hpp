@@ -147,6 +147,10 @@ struct Build {
 [[nodiscard]] bool placedByHand(const std::filesystem::path& runners,
                                 const std::filesystem::path& wine);
 
+/// Whether the files of the runner `wine` were written after `published`, a release's date: a build
+/// made later than that release, which the release must not replace.
+[[nodiscard]] bool madeAfter(const std::filesystem::path& wine, std::string_view published);
+
 /// Notes in the arm64 build `dir` when its release was `published`; false with `error`.
 [[nodiscard]] bool notePublished(const std::filesystem::path& dir, const std::string& published,
                                  std::string& error);

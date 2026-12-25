@@ -4,6 +4,7 @@
 // macOS told what it needs. Runs on every platform, the macOS given.
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -11,11 +12,14 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
 #include <nlohmann/json.hpp>
 
+#include "clock/file_time.hpp"
+#include "clock/iso_time.hpp"
 #include "launch/command.hpp"
 #include "library/ge_proton.hpp"
 #include "preferences.hpp"
@@ -215,9 +219,13 @@ struct Mac {
     app::WineRunners::Clock::time_point now = app::WineRunners::Clock::now();
 };
 
-/// A runner openSU has: the Rosetta build, or a copy unpacked by hand.
-void place(const fs::path& build) {
+/// A runner openSU has, its files written at `made`: the Rosetta build, or a copy unpacked by hand.
+void place(const fs::path& build, std::string_view made = "2026-12-25T12:00:00Z") {
     write(build / "bin" / "wine", "placed");
+    const std::optional<std::int64_t> at = clock::parseIsoTime(made);
+    expect(at.has_value(), "a date");
+    fs::last_write_time(build / "bin" / "wine",
+                        clock::fileTimeOf(std::chrono::sys_seconds{std::chrono::seconds{*at}}));
 }
 
 void aCopyPlacedByHandIsTakenOver(const fs::path& root, const Releases& releases) {
@@ -250,6 +258,22 @@ void aCopyThatIsTheNewestIsKept(const fs::path& root, const Releases& releases) 
     expect(text == "placed", "without downloading it again");
     mac.preferences.values().keepGeProtonCurrent = false;
     expect(!mac.nextDay(), "updates turned off after that stay off");
+}
+
+void aCopyNewerThanTheListIsKept(const fs::path& root) {
+    Releases releases{root / "made"};
+    releases.addArm64(firstTag, "2026-12-25T12:29:16Z");
+    const fs::path data = root / "data";
+    const fs::path placed = ge::runnersDir(data) / "Wine-Apple-silicon";
+    place(placed, "2026-12-25T18:40:00Z");
+    write(placed / "lib/wine/aarch64-windows/kernel32.dll", "");
+    Mac mac{data, releases.api(), current};
+    mac.pick() = placed / "bin" / "wine";
+    expect(mac.nextDay() && mac.pick() == placed / "bin" / "wine" && !mac.has(firstTag),
+           "a list behind the copy placed by hand does not take games back to an older release");
+    releases.addArm64(secondTag, "2026-12-25T19:02:44Z");
+    expect(mac.nextDay() && mac.pick() == mac.wineOf(secondTag),
+           "the next release listed takes it over");
 }
 
 void anArm64MacFollowsArm64(const fs::path& root) {
@@ -310,6 +334,7 @@ int main() try {
     releases.addArm64(firstTag, "2026-12-25T12:29:16Z");
     aCopyPlacedByHandIsTakenOver(scratch.path() / "by-hand", releases);
     aCopyThatIsTheNewestIsKept(scratch.path() / "newest", releases);
+    aCopyNewerThanTheListIsKept(scratch.path() / "newer");
     anArm64MacFollowsArm64(scratch.path() / "arm64");
     aRosettaMacStaysOnRosetta(scratch.path() / "rosetta", releases);
     anOldMacIsTold(scratch.path() / "old", releases);

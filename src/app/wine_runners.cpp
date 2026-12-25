@@ -321,6 +321,13 @@ bool WineRunners::update(const std::stop_token& stop, Line line, const Order& or
         }
         return true;
     }
+    if (order.byHand && line == Line::MacArm64 &&
+        library::ge_proton::madeAfter(order.chosen, tarball->published)) {
+        // The release list can be hours behind.
+        lucent::info("wine", "{} is newer than {}, the last release listed", order.chosen.string(),
+                     tag);
+        return true;
+    }
     std::optional<library::RuntimeArchive> archive;
     if (line == Line::Own) {
         archive = checkedArchive(stop, releases, *tarball);
