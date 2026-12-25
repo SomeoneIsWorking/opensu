@@ -65,6 +65,21 @@ Limits:
 - Extra options a program adds to its dialog (the portal's `choices`) and its word for the button are not shown. Files
   whose name starts with a dot are not listed; their path can be typed.
 
+## Windows games: how Wine asks openSU (step 3, decided 2026-12-25, being built)
+
+One way for every place openSU runs a Windows game: its session, a desktop such as KDE, and Android. No session bus and no
+Java call is needed, so Wine holds one implementation.
+
+- openSU listens on a Unix socket in its runtime folder (the app's cache folder on Android) and names it to the Windows games
+  it starts in `WINE_FILE_REQUESTS`. A Wine without the change ignores the variable and shows its own dialog.
+- Wine side, in the Wine fork both `wine-opensu` and `wine-android` build: `GetOpenFileName`, `GetSaveFileName`, the item
+  dialogs (`IFileOpenDialog`, `IFileSaveDialog`) and `SHBrowseForFolder` send the request (kind, title, start folder, name,
+  filters, several, must exist) and wait while the game's windows stay alive. Paths cross as Unix paths and are turned into
+  drive letters by Wine. A dialog with a template of the game's own, or a socket that does not answer, gets Wine's dialog.
+- openSU's side feeds the same `host::FileRequests` queue and chooser the portal uses, on every platform with that socket.
+  A request ends when its connection closes. On Android the chooser comes to the front and the game returns after it.
+- Step 4 then remains for Proton, other Wines, and dialogs a game draws itself.
+
 ## openSU on a desktop
 
 There openSU does not answer. A game it starts asks the desktop's portal, and on KDE gets KDE's dialog: a window of the
