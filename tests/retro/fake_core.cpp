@@ -1,12 +1,13 @@
 // A libretro core for the runner's tests: four colour bars in RGB565 (yellow when its option is not
 // the default), a 440 Hz tone at 32 kHz, the joypad read each frame with each of the first two
 // ports' held buttons blanking a band of the picture, and save RAM holding the frame count, the
-// last joypad bits of both ports and the ROM's first byte. Its state is the save RAM and the frame
-// counter; reset zeroes the frame count. Built with FAKE_CORE_CRASH it crashes in retro_run, with
-// FAKE_CORE_NO_STATE it cannot serialize, with FAKE_CORE_VULKAN it asks for a Vulkan context,
-// declines to make its device while noting in save RAM byte 10 whether it was given a surface,
-// withdraws its image in context_destroy (as LRPS2 does) and takes the queue lock in
-// retro_unload_game (as Azahar's renderer does when it shuts down).
+// last joypad bits of both ports and the ROM's first byte. A port's strong motor runs while it
+// holds a button. Its state is the save RAM and the frame counter; reset zeroes the frame count.
+// Built with FAKE_CORE_CRASH it crashes in retro_run, with FAKE_CORE_NO_STATE it cannot serialize,
+// with FAKE_CORE_VULKAN it asks for a Vulkan context, declines to make its device while noting in
+// save RAM byte 10 whether it was given a surface, withdraws its image in context_destroy (as LRPS2
+// does) and takes the queue lock in retro_unload_game (as Azahar's renderer does when it shuts
+// down).
 #include <array>
 #include <cmath>
 #include <csignal>
@@ -47,6 +48,7 @@ struct FakeCore {
     double phase{0.0};
     bool bars{true};
     std::uint64_t frames{0};
+    retro_set_rumble_state_t rumble{nullptr};
 };
 
 FakeCore core;
@@ -209,6 +211,10 @@ RETRO_API bool retro_load_game(const retro_game_info* game) {
     }
     core.environment(RETRO_ENVIRONMENT_SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE, &negotiation);
 #endif
+    retro_rumble_interface motors{};
+    if (core.environment(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &motors)) {
+        core.rumble = motors.set_rumble_state;
+    }
     retro_variable pattern{"fake_pattern", nullptr};
     const bool bars = core.environment(RETRO_ENVIRONMENT_GET_VARIABLE, &pattern) &&
                       pattern.value != nullptr && std::strcmp(pattern.value, "bars") == 0;
@@ -249,6 +255,10 @@ RETRO_API void retro_run() {
     core.saveRam[9] = static_cast<std::uint8_t>(second >> 8U);
     drawBand(0, buttons != 0);
     drawBand(1, second != 0);
+    if (core.rumble != nullptr) {
+        core.rumble(0, RETRO_RUMBLE_STRONG, buttons != 0 ? 0xFFFF : 0);
+        core.rumble(1, RETRO_RUMBLE_STRONG, second != 0 ? 0xFFFF : 0);
+    }
 
     std::uint32_t count = 0;
     std::memcpy(&count, core.saveRam.data(), sizeof(count));

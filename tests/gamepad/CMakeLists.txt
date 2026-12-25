@@ -84,8 +84,11 @@ opensu_warnings(rumble_gain_test)
 add_test(NAME rumble_gain COMMAND rumble_gain_test)
 
 add_executable(pad_rumble_test pad_rumble_test.cpp)
-target_link_libraries(pad_rumble_test PRIVATE opensu::pad)
-target_include_directories(pad_rumble_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+target_link_libraries(pad_rumble_test PRIVATE opensu::pad opensu::launch)
+target_include_directories(pad_rumble_test
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui" "${CMAKE_CURRENT_SOURCE_DIR}/../support")
+target_compile_definitions(pad_rumble_test
+    PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 opensu_warnings(pad_rumble_test)
 add_test(NAME pad_rumble COMMAND pad_rumble_test)
 set_tests_properties(pad_rumble PROPERTIES TIMEOUT 30)

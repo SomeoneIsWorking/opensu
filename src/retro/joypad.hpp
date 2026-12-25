@@ -48,6 +48,8 @@ class Joypad final : public PortInput {
     [[nodiscard]] std::int16_t analog(unsigned port, unsigned index, unsigned id) const override;
     /// The port `source` plays on, or nothing when every port is taken.
     [[nodiscard]] std::optional<unsigned> portOf(const std::string& source) const;
+    /// The pad last played on `port`; empty when none was, or it left.
+    [[nodiscard]] std::string lastOn(unsigned port) const;
 
   private:
     static constexpr std::size_t buttons = 16;
@@ -57,7 +59,12 @@ class Joypad final : public PortInput {
     std::optional<unsigned> join(const std::string& source);
     void release(const std::string& source);
 
+    /// `source` was just played on its port.
+    void played(const std::string& source);
+
     unsigned players_;
+    /// The pad last played on each port.
+    std::map<unsigned, std::string> last_;
     /// Each pad's port while there is more than one.
     std::map<std::string, unsigned, std::less<>> ports_;
 

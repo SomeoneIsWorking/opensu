@@ -21,6 +21,7 @@ using opensu::retro::Core;
 using opensu::retro::CoreEnvironment;
 using opensu::retro::CoreError;
 using opensu::retro::CoreHost;
+using opensu::retro::CoreRumble;
 using opensu::retro::Joypad;
 using opensu::retro::VideoFrame;
 using opensu::test::expect;
@@ -51,7 +52,8 @@ int main(int argc, char** argv) try {
     VideoFrame video;
     AudioSink sink{48000, 1920};
     Joypad joypad;
-    const CoreHost host{environment, video, sink, joypad};
+    CoreRumble rumble;
+    const CoreHost host{environment, video, sink, joypad, nullptr, &rumble};
 
     expectCoreError(
         [&] {
@@ -80,6 +82,7 @@ int main(int argc, char** argv) try {
         opensu::gamepad::Event start;
         start.button = opensu::gamepad::Button::Start;
         start.pressed = true;
+        start.source = "pad";
         joypad.apply(start);
         for (int frame = 0; frame < 3; ++frame) {
             core.run();
@@ -93,6 +96,11 @@ int main(int argc, char** argv) try {
         expect(ram[0] == std::byte{3}, "the core counted three frames");
         expect(ram[4] == std::byte{1U << RETRO_DEVICE_ID_JOYPAD_START},
                "the core read Start through the joypad");
+        opensu::gamepad::Rumble played;
+        rumble.service(joypad, false, [&played](const std::string& /*pad*/, const auto& asked) {
+            played = asked;
+        });
+        expect(played.strong == 0xFFFF && played.weak == 0, "the core's rumble reaches its pad");
         expect(ram[6] == std::byte{'B'}, "the core was given the ROM's bytes");
     }
     Core again{library, host};

@@ -146,7 +146,7 @@ class EvdevPads final : public PadSource {
     void setRumbleStrength(int percent) override;
     /// Under the service: only `user`, the seat's, may borrow the controllers. Any thread.
     void setSessionUser(uid_t user) noexcept;
-    void rumble(const Rumble& rumble) override;
+    void rumble(const std::string& source, const Rumble& rumble) override;
     void setOrder(const PadOrder& order) override;
     void joinJoyCons(const std::string& id, bool joined) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count,
@@ -237,9 +237,14 @@ class EvdevPads final : public PadSource {
         bool motorsRefused{false};
     };
 
-    /// Rumble from a game on another openSU, oldest first, for the reading thread to play; under
-    /// `mutex_`.
-    std::vector<Rumble> remoteRumble_;
+    /// A rumble for the pad `source`, or for every one when empty.
+    struct AskedRumble {
+        std::string source;
+        Rumble rumble;
+    };
+
+    /// What `rumble` was asked, oldest first, for the reading thread to play; under `mutex_`.
+    std::vector<AskedRumble> askedRumble_;
 
     /// The pads whose Guide the game is to get a tap of, for the reading thread; under `mutex_`.
     std::vector<std::string> guideTaps_;
@@ -265,8 +270,8 @@ class EvdevPads final : public PadSource {
         VirtualPad::Kind xbox{VirtualPad::Kind::Xbox360};
         /// Whether the game held reads the kept pads, which the controllers then play.
         KeptPads kept{KeptPads::Unseen};
-        /// How strongly the pads rumble, in percent.
-        int rumble{100};
+        /// How strongly the pads rumble, in percent, once told.
+        std::optional<int> rumble;
         /// How many virtual pads are kept.
         std::size_t keep{0};
         /// The first pad's virtual pad is lent to a remote player.
@@ -302,8 +307,7 @@ class EvdevPads final : public PadSource {
     /// is always `percent`, which the service applies. Under the service, the gain of the pad's
     /// service pad.
     void setRumble(const Pad& pad, int percent) const;
-    /// Plays another openSU's game's rumble on every pad here.
-    void playRemoteRumble(const Rumble& rumble);
+    void playAsked(const AskedRumble& asked);
     /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
     void forwardRumble(VirtualPad& output);
     /// Where `pad`'s sticks and triggers stand.

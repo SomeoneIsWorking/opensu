@@ -15,6 +15,7 @@
 
 #include "audio_sink.hpp"
 #include "core_environment.hpp"
+#include "core_rumble.hpp"
 #include "joypad.hpp"
 #include "port_input.hpp"
 #include "screen_pointer.hpp"
@@ -45,6 +46,8 @@ struct CoreHost {
     const PortInput& input;
     /// What points at the picture; null for nothing, as in netplay, which carries no pointer.
     const ScreenPointer* pointer{nullptr};
+    /// What plays the core's rumble; null refuses it.
+    CoreRumble* rumble{nullptr};
 };
 
 class Core {
@@ -108,6 +111,7 @@ class Core {
     void video(const void* data, unsigned width, unsigned height, std::size_t pitch);
     void audio(std::span<const std::int16_t> interleaved);
     [[nodiscard]] std::int16_t input(const InputQuery& query) const;
+    bool rumble(unsigned port, retro_rumble_effect motor, std::uint16_t strength);
 
   private:
     /// The core's memory `id` (RETRO_MEMORY_*), empty when it exposes none.

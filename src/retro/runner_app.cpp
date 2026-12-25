@@ -251,14 +251,19 @@ RunnerExit RunnerApp::run() {
                      options_.netplay->session.players, netplay->port());
     }
     ScreenPointer pointer;
+    CoreRumble rumble;
+    if (netplay) {
+        rumble.playedHere(netplay->slot());
+    }
     std::unique_ptr<Core> core;
     try {
         const PortInput& input = netplay ? static_cast<const PortInput&>(*netplay) : joypad;
         if (coreName(options_.core) == lrps2Core) {
             adoptLrps2SharedCard(options_.system, options_.saves, options_.rom);
         }
-        core = std::make_unique<Core>(
-            options_.core, CoreHost{environment, video, sink, input, netplay ? nullptr : &pointer});
+        core =
+            std::make_unique<Core>(options_.core, CoreHost{environment, video, sink, input,
+                                                           netplay ? nullptr : &pointer, &rumble});
         core->loadGame(options_.rom);
     } catch (const CoreError& failure) {
         std::string reason = failure.what();
@@ -516,6 +521,12 @@ RunnerExit RunnerApp::run() {
             if (commands.takeMoved() && achievements) {
                 achievements->moved();
             }
+        }
+        if (pads) {
+            rumble.service(joypad, waiting || commands.suspended() || holding,
+                           [&pads](const std::string& pad, const gamepad::Rumble& asked) {
+                               pads->rumble(pad, asked);
+                           });
         }
         if (waiting || commands.suspended()) {
             next = Clock::now() + interval;

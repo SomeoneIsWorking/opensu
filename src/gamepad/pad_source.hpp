@@ -166,7 +166,8 @@ class PadSource {
     /// Where the screen is in the Wii Remotes' camera views (`WiiPointer::setRange`), for every
     /// remote now and to come. Any thread.
     virtual void setWiiPointerRange(const WiiPointerRange& range) = 0;
-    /// How strongly every pad rumbles, in percent of its full strength, now and as each connects.
+    /// How strongly every pad rumbles, in percent of its full strength, now and as each connects;
+    /// until told, each keeps the strength it has.
     /// Any thread.
     virtual void setRumbleStrength(int percent) = 0;
     /// Puts the pads in the player's `order` (`standing`), now and as each connects; a game reads
@@ -177,9 +178,9 @@ class PadSource {
     /// pad that is neither, or when no other half is there.
     virtual void joinJoyCons(const std::string& /*id*/, bool /*joined*/) {
     }
-    /// Plays a game's rumble from another openSU on every connected pad, at the strength set.
-    /// Main loop only.
-    virtual void rumble(const Rumble& rumble) = 0;
+    /// Plays `rumble` on the pad `source` (`PadInfo::id`), or on every one when empty, at the
+    /// strength set. Main loop only.
+    virtual void rumble(const std::string& source, const Rumble& rumble) = 0;
     /// Takes the first pad's virtual pad from it, for a player on another openSU to play the
     /// seat: it rests for the pad until `returnPad`. Null when no virtual pad serves a game.
     /// Returns once applied.

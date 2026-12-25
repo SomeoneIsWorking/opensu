@@ -106,6 +106,17 @@ std::optional<unsigned> Joypad::join(const std::string& source) {
     return std::nullopt;
 }
 
+std::string Joypad::lastOn(unsigned port) const {
+    const auto found = last_.find(port);
+    return found == last_.end() ? std::string{} : found->second;
+}
+
+void Joypad::played(const std::string& source) {
+    if (const std::optional<unsigned> port = portOf(source)) {
+        last_.insert_or_assign(*port, source);
+    }
+}
+
 void Joypad::release(const std::string& source) {
     pads_.erase(source);
 }
@@ -114,6 +125,9 @@ void Joypad::apply(const gamepad::Event& event) {
     if (event.kind == gamepad::Event::Kind::Disconnected) {
         release(event.source);
         sticks_.erase(event.source);
+        std::erase_if(last_, [&event](const auto& pad) {
+            return pad.second == event.source;
+        });
         if (ports_.erase(event.source) != 0) {
             lucent::info("retro", "{} left its port", event.source);
         }
@@ -130,6 +144,9 @@ void Joypad::apply(const gamepad::Event& event) {
     if (pad == pads_.end()) {
         pad = pads_.emplace(event.source, std::array<int, buttons>{}).first;
     }
+    if (event.pressed) {
+        played(event.source);
+    }
     int& presses = pad->second[*id];
     presses = event.pressed ? presses + 1 : std::max(presses - 1, 0);
 }
@@ -137,7 +154,9 @@ void Joypad::apply(const gamepad::Event& event) {
 void Joypad::sticks(const std::string& source, const gamepad::Sticks& sticks) {
     // A stick at rest, or drifting near it, is no input, so a pad joins by pushing one.
     if (pushed(sticks)) {
-        join(source);
+        if (join(source)) {
+            played(source);
+        }
     } else if (!portOf(source)) {
         return;
     }

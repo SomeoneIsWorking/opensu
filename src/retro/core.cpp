@@ -37,6 +37,10 @@ std::int16_t inputTrampoline(unsigned port, unsigned device, unsigned index, uns
     return active->input({.port = port, .device = device, .index = index, .id = id});
 }
 
+bool rumbleTrampoline(unsigned port, retro_rumble_effect motor, std::uint16_t strength) {
+    return active->rumble(port, motor, strength);
+}
+
 template <class Function> void bind(const SharedLibrary& library, const char* name, Function& out) {
     const SDL_FunctionPointer found = library.symbol(name);
     if (found == nullptr) {
@@ -207,7 +211,17 @@ std::span<std::byte> Core::systemRam() {
 }
 
 bool Core::environment(unsigned command, void* data) {
+    if (command == RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE && host_.rumble != nullptr) {
+        if (data != nullptr) {
+            static_cast<retro_rumble_interface*>(data)->set_rumble_state = rumbleTrampoline;
+        }
+        return true;
+    }
     return host_.environment.answer(command, data);
+}
+
+bool Core::rumble(unsigned port, retro_rumble_effect motor, std::uint16_t strength) {
+    return quiet_ || host_.rumble->ask(port, motor, strength);
 }
 
 void Core::video(const void* data, unsigned width, unsigned height, std::size_t pitch) {

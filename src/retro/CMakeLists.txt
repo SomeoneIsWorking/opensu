@@ -9,7 +9,7 @@ target_compile_features(opensu_retro_saves PUBLIC cxx_std_20)
 opensu_warnings(opensu_retro_saves)
 
 add_library(opensu_retro STATIC
-    core.cpp core_environment.cpp core_options.cpp video_frame.cpp audio_sink.cpp
+    core.cpp core_environment.cpp core_options.cpp core_rumble.cpp video_frame.cpp audio_sink.cpp
     audio_output.cpp joypad.cpp screen_pointer.cpp save_memory.cpp save_ram_fit.cpp vulkan_device.cpp frame_filter.cpp
     shared_library.cpp librashader_library.cpp shader_chain.cpp shader_scale.cpp gpu_timer.cpp
     reduced_output.cpp streamed_texture.cpp fullscreen_pipeline.cpp frame_compositor.cpp frame_art.cpp sdl_runner_window.cpp presenter.cpp hardware_render.cpp

@@ -6,6 +6,7 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -19,6 +20,9 @@
 
 #include "check.hpp"
 #include "dualshock4_report.hpp"
+#include "evdev_pads.hpp"
+#include "rumble_gain.hpp"
+#include "scratch_dir.hpp"
 #include "support/test_main.hpp"
 #include "virtual_pad.hpp"
 
@@ -107,9 +111,9 @@ class Answering {
           }} {
     }
 
-    /// The first rumble that plays.
-    std::optional<Rumble> played() {
-        const auto deadline = std::chrono::steady_clock::now() + 2s;
+    /// The first rumble that plays within `wait`.
+    std::optional<Rumble> played(std::chrono::milliseconds wait = 2s) {
+        const auto deadline = std::chrono::steady_clock::now() + wait;
         while (std::chrono::steady_clock::now() < deadline) {
             {
                 const std::lock_guard lock{mutex_};
@@ -177,6 +181,40 @@ void aServicePadTakesItsStrength() {
     expect(shell.strength() == 100, "a shell's pad carries no gain and stays at full");
 }
 
+/// A game that reads pads as the built-in runner does: it rumbles the one it names, at the strength
+/// the player set, which its reader leaves alone.
+void aReaderRumblesOnePad() {
+    VirtualPad first{VirtualPad::Kind::Xbox360, "event-rumble-first"};
+    VirtualPad second{VirtualPad::Kind::Xbox360, "event-rumble-second"};
+    const opensu::test::ScratchDir inputs{OPENSU_TEST_SCRATCH, "pad_rumble"};
+    for (const VirtualPad* pad : {&first, &second}) {
+        expect(writeRumbleGain(pad->node(), 50).empty(), "the player's strength is set");
+        std::filesystem::create_symlink(pad->node(), inputs.path() / pad->node().filename());
+    }
+    {
+        Answering firstAnswers{first};
+        Answering secondAnswers{second};
+        EvdevPads reader{inputs.path(), std::nullopt, OwnVirtualPads::Read};
+        const auto deadline = std::chrono::steady_clock::now() + 10s;
+        while (reader.connected().size() < 2 && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(5ms);
+        }
+        const std::string node = second.node().filename().string();
+        std::string named;
+        for (const PadInfo& pad : reader.connected()) {
+            if (pad.id.ends_with(node)) {
+                named = pad.id;
+            }
+        }
+        expect(!named.empty(), "the reader has the pad");
+        const Rumble asked{.strong = 0xc000, .weak = 0x3000};
+        reader.rumble(named, asked);
+        expect(secondAnswers.played() == asked, "the pad named rumbles");
+        expect(!firstAnswers.played(200ms), "the other does not");
+    }
+    expect(first.strength() == 50 && second.strength() == 50, "the player's strength stands");
+}
+
 void aDualShock4TakesTheGamesRumble() {
     VirtualPad pad{VirtualPad::Kind::DualShock4};
     const int game = ::open(pad.node().c_str(), O_RDWR | O_CLOEXEC);
@@ -204,6 +242,7 @@ int main() try {
     }
     anXbox360PadTakesTheGamesRumble();
     aServicePadTakesItsStrength();
+    aReaderRumblesOnePad();
     if (::access("/dev/uhid", W_OK) == 0) {
         aDualShock4TakesTheGamesRumble();
     }
