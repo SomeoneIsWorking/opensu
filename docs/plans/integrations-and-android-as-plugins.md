@@ -1,7 +1,7 @@
 ---
 id: 211
 title: Integrations as plugins, and Android apps as a plugin
-status: planned
+status: in-progress
 created: 2026-12-03
 ---
 
@@ -59,3 +59,6 @@ Lua can stay for the work it suits. Lua stays: the bundled
 ## Status
 
 On hold until the user decides on plugins.
+
+Priority, 2026-12-25: the plugin SDK comes before the recomp plugin (`recomplauncher-plugin.md`, 550),
+which is built on it.
