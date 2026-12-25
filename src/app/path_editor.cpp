@@ -25,7 +25,7 @@ void PathEditor::begin(Request request) {
     if (!request_.filters.empty()) {
         request_.files = request_.filters[filter_].accepts;
     }
-    if (system_ && !request_.files && system_->open()) {
+    if (system_ && !request_.onCard && !request_.files && system_->open()) {
         asking_ = true;
         return;
     }
@@ -87,9 +87,28 @@ void PathEditor::finish(std::vector<std::filesystem::path> paths) {
 
 void PathEditor::choose(const std::filesystem::path& path) {
     refusal_ = request_.refusal ? request_.refusal(path) : std::string{};
-    if (refusal_.empty()) {
-        finish({path});
+    if (!refusal_.empty()) {
+        return;
     }
+    std::error_code error;
+    if (!request_.asksCreate || std::filesystem::exists(path, error)) {
+        finish({path});
+        return;
+    }
+    navigator_.push(gpu2d::ui::confirm("Create " + path.filename().string() + "?",
+                                       "There is no file with that name yet.", "Create",
+                                       [this, path] {
+                                           finish({path});
+                                       }));
+}
+
+std::string PathEditor::fileName() const {
+    const std::string& own =
+        request_.filters.empty() ? request_.extension : request_.filters[filter_].extension;
+    const std::string& extension = own.empty() ? request_.extension : own;
+    return name_.empty() || extension.empty() || std::filesystem::path{name_}.has_extension()
+               ? name_
+               : name_ + "." + extension;
 }
 
 bool PathEditor::takes() const {
@@ -107,7 +126,8 @@ void PathEditor::take() {
 }
 
 void PathEditor::save() {
-    const std::filesystem::path file = folders_.current() / name_;
+    const std::string name = fileName();
+    const std::filesystem::path file = folders_.current() / name;
     std::error_code error;
     const auto refuse = [this](std::string why) {
         refusal_ = std::move(why);
@@ -116,7 +136,7 @@ void PathEditor::save() {
         refuse("type a name for the file");
         return;
     }
-    if (name_ == "." || name_ == ".." || file.filename() != std::filesystem::path{name_}) {
+    if (name_ == "." || name_ == ".." || file.filename() != std::filesystem::path{name}) {
         refuse("that name cannot be used for a file");
         return;
     }
@@ -124,7 +144,7 @@ void PathEditor::save() {
         refuse("a folder here has that name");
         return;
     }
-    if (!std::filesystem::exists(file, error)) {
+    if (!request_.asksReplace || !std::filesystem::exists(file, error)) {
         choose(file);
         return;
     }
@@ -132,7 +152,7 @@ void PathEditor::save() {
     if (!refusal_.empty()) {
         return;
     }
-    navigator_.push(gpu2d::ui::confirm("Replace " + name_ + "?",
+    navigator_.push(gpu2d::ui::confirm("Replace " + name + "?",
                                        "This folder has a file with that name. What is in it now "
                                        "will be lost.",
                                        "Replace", [this, file] {

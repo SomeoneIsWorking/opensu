@@ -48,9 +48,19 @@ std::string noteOf(const FileRequest& request,
     return who + (request.several ? " asks for files" : " asks for a file");
 }
 
-std::string fileRefusal(const fs::path& file) {
+std::string fileRefusal(const fs::path& file, bool mustExist) {
     std::error_code error;
-    return fs::exists(file, error) ? std::string{} : "that file does not exist";
+    if (mustExist) {
+        return fs::exists(file, error) ? std::string{} : "that file does not exist";
+    }
+    return fs::is_directory(file.parent_path(), error) ? std::string{}
+                                                       : "that folder does not exist";
+}
+
+/// Whether a Windows program can open a file called `name`.
+bool windowsName(const std::string& name) {
+    return name.find_first_of("<>:\"|?*\\") == std::string::npos && !name.ends_with('.') &&
+           !name.ends_with(' ');
 }
 
 /// `name` in `folder`, numbered when a file there has it already ("photo (2).png").
@@ -104,6 +114,7 @@ void FileRequestController::show(const FileRequest& request) {
                  : asker && !asker->folder.empty() ? asker->folder
                                                    : places_.home;
     card.several = request.several;
+    card.onCard = true;
     card.places = placesFor(asker);
     const bool files = request.kind == Kind::Open || request.kind == Kind::Save;
     if (files) {
@@ -111,13 +122,17 @@ void FileRequestController::show(const FileRequest& request) {
             return true;
         };
         for (const FileRequest::Filter& filter : request.filters) {
-            card.filters.push_back({.name = filter.name, .accepts = filter.accepts});
+            card.filters.push_back(
+                {.name = filter.name, .accepts = filter.accepts, .extension = filter.extension});
         }
         card.filter = request.filter;
     }
     switch (request.kind) {
     case Kind::Open:
-        card.refusal = fileRefusal;
+        card.refusal = [mustExist = request.mustExist](const fs::path& file) {
+            return fileRefusal(file, mustExist);
+        };
+        card.asksCreate = request.asksCreate;
         break;
     case Kind::Folder:
         card.refusal = [](const fs::path& folder) {
@@ -126,8 +141,12 @@ void FileRequestController::show(const FileRequest& request) {
         break;
     case Kind::Save:
         card.saveAs = request.name;
-        card.refusal = [](const fs::path& file) {
-            return settings::refusal(file.parent_path(), settings::Need::Write);
+        card.extension = request.extension;
+        card.asksReplace = request.asksReplace;
+        card.refusal = [windowsNames = request.windowsNames](const fs::path& file) {
+            return windowsNames && !windowsName(file.filename().string())
+                       ? "Windows cannot use that name for a file"
+                       : settings::refusal(file.parent_path(), settings::Need::Write);
         };
         break;
     case Kind::SaveInto:

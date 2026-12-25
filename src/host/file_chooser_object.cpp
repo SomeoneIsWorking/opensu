@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "file_names.hpp"
 #include "lucent/log.h"
 #include "net/web_client.hpp"
 
@@ -50,13 +51,6 @@ std::string readBytes(sd_bus_message* message) {
     check(sd_bus_message_read_array(message, 'y', &bytes, &size));
     const std::string_view text{static_cast<const char*>(bytes), size};
     return std::string{text.substr(0, text.find('\0'))};
-}
-
-/// The last part of the path or name `given`, so a program's name never leads out of the folder
-/// the player picked; empty when it names no file.
-std::string nameAlone(const std::string& given) {
-    const std::string name = fs::path{given}.filename();
-    return name == "." || name == ".." ? std::string{} : name;
 }
 
 } // namespace

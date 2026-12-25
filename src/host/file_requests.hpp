@@ -1,7 +1,8 @@
-// file_requests — the files and folders programs ask the player for. In openSU's own session
-// openSU is what the desktop portal asks (`org.freedesktop.impl.portal.FileChooser` on the session
-// bus), so a game's request comes here, waits for the player and gets their choice. Linux only; the
-// requests themselves are plain values, so the picker's side is tested without a bus.
+// file_requests — the files and folders programs ask the player for: each request waits here for
+// the player and gets their choice. They come from the desktop portal in openSU's own session,
+// where openSU is what it asks (`org.freedesktop.impl.portal.FileChooser` on the session bus, Linux
+// only), and from Wine (`wine_file_requests`); `joinFileRequests` makes one queue of both. The
+// requests themselves are plain values, so the picker's side is tested without either.
 #pragma once
 
 #include <cstddef>
@@ -32,6 +33,9 @@ struct FileRequest {
     struct Filter {
         std::string name;
         std::function<bool(const std::filesystem::path&)> accepts;
+        /// What a name to save under gets when it has no extension ("png"); empty for the
+        /// request's own.
+        std::string extension{};
     };
 
     std::uint64_t id{};
@@ -49,6 +53,16 @@ struct FileRequest {
     std::vector<Filter> filters{};
     /// The filter it starts on.
     std::size_t filter{};
+    /// What a name to save under gets when it has no extension; empty for nothing.
+    std::string extension{};
+    /// `Open` takes only a file that exists; else its path may be typed.
+    bool mustExist{true};
+    /// The player is asked before `Save` answers with a file that exists.
+    bool asksReplace{true};
+    /// The player is asked before `Open` answers with a file that does not exist.
+    bool asksCreate{false};
+    /// The program is a Windows one: a name it cannot open is refused.
+    bool windowsNames{false};
     /// The process that asks; 0 when it cannot be told.
     launch::ProcessId process{};
 };
@@ -86,5 +100,9 @@ class FileRequests {
 /// cannot be served there. `dataDirs` are the XDG data folders, for what a file type's name means.
 [[nodiscard]] std::unique_ptr<FileRequests>
 serveFileRequests(const std::string& bus, const std::vector<std::filesystem::path>& dataDirs);
+
+/// One queue of what `sources` get, in the order it came.
+[[nodiscard]] std::unique_ptr<FileRequests>
+joinFileRequests(std::vector<std::unique_ptr<FileRequests>> sources);
 
 } // namespace opensu::host

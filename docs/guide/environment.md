@@ -48,6 +48,7 @@ All optional.
 | `OPENSU_SESSION` | The name of the session's scopes, default `opensu-<pid>`; a nested session sets it for the openSU inside. |
 | `OPENSU_SECRET_STORE` | `file` keeps secrets (the SteamGridDB key, LAN pairings) in an owner-only file under the config dir instead of the desktop keyring. |
 | `OPENSU_FILE_REQUESTS` | `1` answers what programs ask the desktop portal for on the session bus given, as openSU's own session does, for a test run on a bus of its own ([plan](../plans/file-and-folder-requests-from-games.md)). |
+| `WINE_FILE_REQUESTS` | Set by openSU for the games it starts, on Linux and Android: the socket openSU's own Wine asks for files and folders at ([the lines](../../src/host/wine_file_requests.hpp)). Without it, or with nobody there, Wine shows its own dialog. |
 | `OPENSU_STEAMGRIDDB_API` | SteamGridDB's API root, for pointing a test run at a stand-in. |
 | `OPENSU_ACHIEVEMENTS_SERVER` | RetroAchievements' address, for pointing a test run at a stand-in. The shell hands a launch on the built-in runner the account in `OPENSU_ACHIEVEMENTS_USER` and `OPENSU_ACHIEVEMENTS_TOKEN`. |
 | `OPENSU_ACHIEVEMENTS_FILE` | Set by the shell for an added native game: where the game may write its own achievements for openSU to show, whole at its start and at each unlock ([format](../plans/achievements.md#a-games-own-phase-7)). |

@@ -115,3 +115,9 @@ target_link_libraries(file_chooser_object_test PRIVATE opensu::host opensu::laun
 opensu_warnings(file_chooser_object_test)
 target_compile_definitions(file_chooser_object_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME file_chooser_object COMMAND file_chooser_object_test)
+
+add_executable(wine_file_requests_test wine_file_requests_test.cpp)
+target_link_libraries(wine_file_requests_test PRIVATE opensu::host)
+opensu_warnings(wine_file_requests_test)
+target_compile_definitions(wine_file_requests_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME wine_file_requests COMMAND wine_file_requests_test)

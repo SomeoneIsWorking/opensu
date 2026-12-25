@@ -32,7 +32,4 @@ class MimeTypes {
     bool read_{false};
 };
 
-/// Whether the file name `name` fits `pattern` ("*.png", "*.[pP][nN][gG]"), ignoring case.
-[[nodiscard]] bool fitsPattern(const std::string& name, const std::string& pattern);
-
 } // namespace opensu::host

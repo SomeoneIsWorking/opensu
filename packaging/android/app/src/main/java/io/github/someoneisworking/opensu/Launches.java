@@ -214,6 +214,15 @@ final class Launches {
         return runnerStarted && runnerPid() != 0 && host.resume();
     }
 
+    /** Brings the shell in front of the runner; false when there is none. */
+    synchronized boolean comeOver() {
+        if (!runnerStarted || runnerPid() == 0) {
+            return false;
+        }
+        host.comeOver();
+        return true;
+    }
+
     /** Brings the shell back as a game ends behind it or in front. */
     synchronized void showShell() {
         host.showShell();

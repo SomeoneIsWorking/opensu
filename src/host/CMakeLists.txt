@@ -11,6 +11,16 @@ target_include_directories(opensu_next_screen PUBLIC "${CMAKE_CURRENT_SOURCE_DIR
 target_link_libraries(opensu_next_screen PUBLIC opensu::command)
 target_compile_features(opensu_next_screen PUBLIC cxx_std_20)
 opensu_warnings(opensu_next_screen)
+# What programs ask the player for, where openSU can be asked: Wine's requests on a Unix socket, and
+# the one queue all of them wait in.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
+    add_library(opensu_file_requests STATIC file_names.cpp joined_file_requests.cpp wine_file_requests.cpp)
+    add_library(opensu::file_requests ALIAS opensu_file_requests)
+    target_include_directories(opensu_file_requests PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
+    target_link_libraries(opensu_file_requests PUBLIC opensu::launch PRIVATE opensu::net lucent::lucent)
+    target_compile_features(opensu_file_requests PUBLIC cxx_std_20)
+    opensu_warnings(opensu_file_requests)
+endif()
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
     return()
 endif()
@@ -31,7 +41,7 @@ if(NOT LIBSYSTEMD_FOUND)
     opensu_missing_package("openSU's polkit agent needs sd-bus from libsystemd"
         FEDORA systemd-devel DEBIAN libsystemd-dev ARCH systemd-libs)
 endif()
-target_link_libraries(opensu_host PUBLIC opensu::command opensu::next_screen opensu::power_limits
+target_link_libraries(opensu_host PUBLIC opensu::command opensu::file_requests opensu::next_screen opensu::power_limits
                       PRIVATE opensu::fileio opensu::launch opensu::net opensu::secrets lucent::lucent
                               PkgConfig::LIBSYSTEMD)
 target_compile_features(opensu_host PUBLIC cxx_std_20)

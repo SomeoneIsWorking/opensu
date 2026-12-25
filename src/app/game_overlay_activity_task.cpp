@@ -9,8 +9,9 @@ using android::ActivityCall;
 
 /// The shell's translucent Activity over the runner's: the runner brings the shell forward when
 /// Guide, Back or its pause button is pressed, which reads here as Guide, and goes on showing
-/// through it. Hiding the menu sends the game back to the front; when the game ends the shell turns
-/// opaque and comes back in front of whatever Android shows next.
+/// through it; a game that asks for a file has the shell come by itself. Hiding the menu sends the
+/// game back to the front; when the game ends the shell turns opaque and comes back in front of
+/// whatever Android shows next.
 class ActivityTaskOverlay final : public GameOverlay {
   public:
     [[nodiscard]] bool seesGame() const override {
@@ -20,6 +21,7 @@ class ActivityTaskOverlay final : public GameOverlay {
     }
     void show(display::OverlayMode mode) override {
         if (mode == display::OverlayMode::Interactive) {
+            comeOver();
             return;
         }
         const ActivityCall call;
@@ -77,6 +79,19 @@ class ActivityTaskOverlay final : public GameOverlay {
     }
 
   private:
+    /// The shell in front, where the game did not bring it: a game that asks for a file.
+    static void comeOver() {
+        const ActivityCall call;
+        if (!call.ready()) {
+            lucent::warn("shell", "the shell cannot come over the game: no Activity");
+            return;
+        }
+        call.env()->CallVoidMethod(call.activity(), call.method("comeOverGame", "()V"));
+        if (const std::string failure = call.takeException(); !failure.empty()) {
+            lucent::warn("shell", "the shell cannot come over the game: {}", failure);
+        }
+    }
+
     int edge_{0};
 };
 

@@ -5,10 +5,13 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <pwd.h>
 #include <unistd.h>
 
+#include "host/wine_file_requests.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "session/root_properties.hpp"
@@ -85,8 +88,16 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
     services.spawn = host::systemSpawner(config.executablePath);
     services.polkit = host::startPolkitAgent(config.messageLocale, config.polkitHelperStandIn);
     const bool ownSession = loginSession && !hidden;
+    std::vector<std::unique_ptr<host::FileRequests>> requests;
     if (ownSession || config.fileRequestsAsked) {
-        services.fileRequests = openSessionFileRequests(config, containment, ownSession);
+        requests.push_back(openSessionFileRequests(config, containment, ownSession));
+    }
+    // A hidden run may share the runtime folder with the openSU the player uses.
+    requests.push_back(
+        host::serveWineFileRequests(config.runtimeDir / ("files-" + std::to_string(getpid()))));
+    std::erase(requests, nullptr);
+    if (!requests.empty()) {
+        services.fileRequests = host::joinFileRequests(std::move(requests));
     }
     services.screens =
         loginSession && config.insideGamescope

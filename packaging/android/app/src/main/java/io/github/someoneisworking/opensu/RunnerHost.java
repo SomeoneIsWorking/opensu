@@ -14,6 +14,9 @@ interface RunnerHost {
     /** Brings the game back in front of the shell; false when there is none to bring. */
     boolean resume();
 
+    /** Brings the shell in front of the game, which goes on showing through it. */
+    void comeOver();
+
     /** Brings the shell back as the game ends behind it or in front. */
     void showShell();
 

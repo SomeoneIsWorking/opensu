@@ -2043,8 +2043,10 @@ bool ShellApp::menusBlocked() {
 }
 
 std::optional<FileRequestController::Asker> ShellApp::askerOf(launch::ProcessId process) {
+    // Where no process can be looked up, the one game that runs is the one that asks.
+    const bool only = !launch::ProcessTree::available() && launches_.count() == 1;
     for (const GameLaunch::Running& running : launches_.games()) {
-        if (launches_.owns(running.game.id, process)) {
+        if (only || launches_.owns(running.game.id, process)) {
             const library::Game& game = running.game;
             return FileRequestController::Asker{.title = game.title,
                                                 .folder = game.installFolder.empty()

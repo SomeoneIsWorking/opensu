@@ -1,7 +1,7 @@
 // What programs ask the player for, on the file chooser over a real folder tree: whose request it
 // is and where it starts, the choice by pad, several files, filters, a name to save under and the
-// question before it replaces a file, the queue, a cancel, a request taken back, and the card that
-// outlives the shell closing its screens.
+// question before it replaces a file, what only Windows games ask, the queue, a cancel, a request
+// taken back, and the card that outlives the shell closing its screens.
 #include "file_request_controller.hpp"
 
 #include <algorithm>
@@ -192,6 +192,53 @@ void savingAsksBeforeItReplaces(const fs::path& root) {
            "several files never replace one");
 }
 
+void whatWindowsGamesAsk(const fs::path& root) {
+    Rig rig{root};
+    const fs::path pictures = root / "home" / "Pictures";
+    const auto all = [](const fs::path&) {
+        return true;
+    };
+    rig.ask({.id = 1,
+             .kind = Kind::Save,
+             .folder = pictures,
+             .name = "slot",
+             .filters = {{.name = "Saves", .accepts = all, .extension = "sav"},
+                         {.name = "All", .accepts = all}},
+             .extension = "bin",
+             .windowsNames = true});
+    rig.paths.nameIt("what?");
+    rig.paths.take();
+    expect(!rig.paths.refusal().empty() && rig.requests.chosen.empty(),
+           "a name Windows cannot use is refused");
+    rig.paths.nameIt("slot");
+    rig.paths.take();
+    expect(rig.requests.chosen.at(1).paths == std::vector{pictures / "slot.sav"},
+           "a name without an extension gets its filter's");
+    rig.turn();
+
+    rig.ask({.id = 2,
+             .kind = Kind::Save,
+             .folder = pictures,
+             .name = "a",
+             .extension = "png",
+             .asksReplace = false});
+    rig.press(Action::Accept);
+    expect(rig.requests.chosen.at(2).paths == std::vector{pictures / "a.png"},
+           "or the request's, and nobody asks when the game asks by itself");
+    rig.turn();
+
+    rig.ask(
+        {.id = 3, .kind = Kind::Open, .folder = pictures, .mustExist = false, .asksCreate = true});
+    rig.paths.type((pictures / "new.txt").string());
+    rig.paths.submitTyped();
+    rig.turn();
+    expect(rig.requests.chosen.count(3) == 0 && rig.ui.navigator.screens().size() == 2,
+           "a file that is not there yet is asked about");
+    rig.press(Action::Accept);
+    expect(rig.requests.chosen.at(3).paths == std::vector{pictures / "new.txt"},
+           "and given once the player says so");
+}
+
 void requestsWaitTheirTurn(const fs::path& root) {
     Rig rig{root};
     rig.requests.ask({.id = 1, .title = "First"});
@@ -234,6 +281,7 @@ int main() try {
     startsWhereItShould(root);
     severalFilesAndFilters(root);
     savingAsksBeforeItReplaces(root);
+    whatWindowsGamesAsk(root);
     requestsWaitTheirTurn(root);
     theCardOutlivesTheScreensUnderIt(root);
     fs::remove_all(root);

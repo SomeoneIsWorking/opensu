@@ -68,28 +68,27 @@ def with_files(home: Path) -> None:
 class Session:
     """The running shell and the games asking in it."""
 
-    def __init__(self, shell: HiddenShell, executable: Path, home: PrivateHome, program: Path):
+    def __init__(self, shell: HiddenShell, home: PrivateHome):
         self._shell = shell
-        self._executable = executable
         self._home = home
-        self._program = program
 
     @property
     def shell(self) -> HiddenShell:
         return self._shell
 
     @staticmethod
-    def add_games(
-        executable: Path, home: PrivateHome, program: Path, games: dict[str, list[str]]
-    ) -> None:
-        """Adds a game for each of `games`: its title and the program's arguments."""
-        for title, arguments in games.items():
+    def add_games(executable: Path, home: PrivateHome, games: dict[str, str]) -> None:
+        """Adds a game for each of `games`: its title and the shell command that is the game."""
+        for title, command in games.items():
             folder = home.home / "Games" / title
             folder.mkdir(parents=True, exist_ok=True)
             script = folder / "start.sh"
-            words = shlex.join([str(program), "--window", *arguments])
-            answers = shlex.quote(str(answers_of(home, title)))
-            script.write_text(f"#!/bin/sh\nexec {words} > {answers} 2>&1\n")
+            answers = answers_of(home, title)
+            errors = answers.with_suffix(".log")
+            script.write_text(
+                f"#!/bin/sh\nexec {command} > {shlex.quote(str(answers))}"
+                f" 2> {shlex.quote(str(errors))}\n"
+            )
             script.chmod(0o755)
             subprocess.run(
                 [str(executable), "games", "add", str(script), "--title", title],

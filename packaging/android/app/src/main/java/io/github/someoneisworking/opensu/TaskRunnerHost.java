@@ -60,6 +60,14 @@ final class TaskRunnerHost implements RunnerHost {
     }
 
     @Override
+    public void comeOver() {
+        shell.startActivity(new Intent(shell, ShellActivity.class)
+                .putExtra(RetroActivity.EXTRA_FROM_GAME, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+    }
+
+    @Override
     public void showShell() {
         shell.seeThrough(false);
         ActivityManager.AppTask task = taskOf(ShellActivity.class.getName());

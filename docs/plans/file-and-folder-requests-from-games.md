@@ -65,24 +65,42 @@ Limits:
 - Extra options a program adds to its dialog (the portal's `choices`) and its word for the button are not shown. Files
   whose name starts with a dot are not listed; their path can be typed.
 
-## Windows games: how Wine asks openSU (step 3, decided 2026-12-25, being built)
+## Built: Windows games under openSU's own Wine (step 3)
+
+Before: Wine's own dialog, a small window for a mouse, in front of the game with a pad that cannot reach it.
 
 One way for every place openSU runs a Windows game: its session, a desktop such as KDE, and Android. No session bus and no
 Java call is needed, so Wine holds one implementation.
 
-- openSU listens on a Unix socket in its runtime folder (the app's cache folder on Android) and names it to the Windows games
-  it starts in `WINE_FILE_REQUESTS`. A Wine without the change ignores the variable and shows its own dialog.
-- Wine side, in the Wine fork both `wine-opensu` and `wine-android` build: `GetOpenFileName`, `GetSaveFileName`, the item
-  dialogs (`IFileOpenDialog`, `IFileSaveDialog`) and `SHBrowseForFolder` send the request (kind, title, start folder, name,
-  filters, several, must exist) and wait while the game's windows stay alive. Paths cross as Unix paths and are turned into
-  drive letters by Wine. A dialog with a template of the game's own, or a socket that does not answer, gets Wine's dialog.
-- openSU's side feeds the same `host::FileRequests` queue and chooser the portal uses, on every platform with that socket.
-  A request ends when its connection closes. On Android the chooser comes to the front and the game returns after it.
-- Step 4 then remains for Proton, other Wines, and dialogs a game draws itself.
+- openSU listens on a Unix socket of the player's own in its runtime folder (the app's cache folder on Android) and names it
+  to the games it starts in `WINE_FILE_REQUESTS`. The lines are in
+  [wine_file_requests.hpp](../../src/host/wine_file_requests.hpp); each one is checked as untrusted. The requests join the
+  portal's in one queue, with the same chooser and the same `/files/request`.
+- In the Wine fork `shell32` holds the asking side, and `GetOpenFileName`, `GetSaveFileName`, the item dialogs
+  (`IFileOpenDialog`, `IFileSaveDialog`) and `SHBrowseForFolder` use it. Title, start folder, name, filters, the extension a
+  name gets, several files and the questions before replacing or creating come from the game. Paths cross as Unix paths, and
+  the game gets drive letters.
+- The game's windows go on while it waits, disabled as under a dialog. A game that quits takes its request back.
+- Wine's own dialog shows as before when a game puts controls of its own in it (a template, `IFileDialogCustomize`), when it
+  asks for a computer or a printer, and when no socket answers: at once without one, after 3 s when one is silent.
+- On Android the shell comes to the front with the chooser and the game returns after it, as with the Guide menu.
+- The change is on the branches `android` and `geproton-opensu` of the Wine fork. A player gets it with the next build of the
+  APK and of `wine-opensu`.
+- `uv run --frozen python -m tools.file_requests --wine WINE --mingw LLVM_MINGW` runs a 32 and a 64 bit Windows program
+  through each kind of dialog, a cancel, a buffer that is too small, a game that quits, and the times Wine's dialog has to show.
+
+Limits:
+
+- A hook procedure is not called, so a game that checks the file there (`CDN_FILEOK`) is not asked. `IFileDialogEvents` are.
+- Several files from different drives in one choice fail with `FNERR_INVALIDFILENAME`. `IFileDialog::Close` does nothing
+  while the player chooses.
+- Android has been compiled, not run. There the chooser reaches only what the app may read. A player who leaves openSU for the
+  launcher while the chooser is up comes back to the game and gets the chooser again with Guide.
+- Step 4 remains for Proton, other Wines, and dialogs a game draws itself.
 
 ## openSU on a desktop
 
-There openSU does not answer. A game it starts asks the desktop's portal, and on KDE gets KDE's dialog: a window of the
+There openSU does not answer Linux programs. A game it starts asks the desktop's portal, and on KDE gets KDE's dialog: a window of the
 desktop, made for a mouse. It has no parent, because the game's window is on openSU's own stage and the desktop does not
 know it, so it can come up behind openSU's window, and a full-screen openSU hides it from a player with a controller.
 

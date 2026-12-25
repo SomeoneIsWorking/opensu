@@ -12,41 +12,44 @@ Run = Callable[[Session, Path, Path], None]
 @dataclass(frozen=True)
 class Scenario:
     title: str
+    # What the program that asks is started with.
     arguments: list[str]
     run: Run
+    # The shell command that is the game; the tool's own program when empty.
+    command: str = ""
 
 
-def _expect(holds: bool, what: str) -> None:
+def expect(holds: bool, what: str) -> None:
     if not holds:
         raise RuntimeError(what)
 
 
 def _folder(session: Session, home: Path, out: Path) -> None:
     state = session.asked()
-    _expect(state["folder"] == str(home / "Games/Kart World"), f"starts at the game: {state}")
-    _expect(state["note"] == "Kart World asks for a folder", f"names the game: {state['note']}")
+    expect(state["folder"] == str(home / "Games/Kart World"), f"starts at the game: {state}")
+    expect(state["note"] == "Kart World asks for a folder", f"names the game: {state['note']}")
     session.picture(out / "folder.png")
     # With the pad alone: up to the player's folders, into Ocean Quest, and Use this folder.
     session.shell.press("left")
     state = session.request()
-    _expect(state["folder"] == str(home / "Games"), f"Left goes up: {state['folder']}")
+    expect(state["folder"] == str(home / "Games"), f"Left goes up: {state['folder']}")
     # Past Use this folder, Go to and Up one level.
     downs = 3 + state["folders"].index("Ocean Quest")
     session.shell.press(*["down"] * downs, "a", "a")
     answer = session.answers("Kart World")[0]
-    _expect(answer["paths"] == [str(home / "Games/Ocean Quest")], f"the folder: {answer}")
+    expect(answer["paths"] == [str(home / "Games/Ocean Quest")], f"the folder: {answer}")
 
 
 def _filters(session: Session, home: Path, out: Path) -> None:
     state = session.asked()
-    _expect(state["files"] == ["beach.png", "Mountain.PNG"], f"only pictures: {state['files']}")
+    expect(state["files"] == ["beach.png", "Mountain.PNG"], f"only pictures: {state['files']}")
     session.picture(out / "open.png")
     session.step(op="filter", name="All files")
-    _expect("list.txt" in session.request()["files"], "the other filter lists the rest")
+    expect("list.txt" in session.request()["files"], "the other filter lists the rest")
     session.step(op="pick", path=str(home / "Pictures/list.txt"))
     answer = session.answers("Photo Booth")[0]
-    _expect(answer["paths"] == [f"file://{home}/Pictures/list.txt"], f"the file: {answer}")
-    _expect(answer["filter"] == "All files", f"the filter it was left on: {answer}")
+    expect(answer["paths"] == [f"file://{home}/Pictures/list.txt"], f"the file: {answer}")
+    expect(answer["filter"] == "All files", f"the filter it was left on: {answer}")
 
 
 def _several(session: Session, home: Path, out: Path) -> None:
@@ -57,21 +60,21 @@ def _several(session: Session, home: Path, out: Path) -> None:
     session.shell.press("start")
     answer = session.answers("Slide Show")[0]
     wanted = [str(home / "Pictures/beach.png"), str(home / "Pictures/list.txt")]
-    _expect(answer["paths"] == wanted, f"both files: {answer}")
+    expect(answer["paths"] == wanted, f"both files: {answer}")
 
 
 def _save(session: Session, home: Path, out: Path) -> None:
     state = session.asked()
-    _expect(state["name"] == "letter.txt", f"the proposed name: {state}")
+    expect(state["name"] == "letter.txt", f"the proposed name: {state}")
     session.picture(out / "save.png")
     session.shell.press("a")
     session.picture(out / "replace.png")
-    _expect(session.request()["shown"], "a file that exists is asked about")
+    expect(session.request()["shown"], "a file that exists is asked about")
     session.shell.press("b")
     session.step(op="name", name="second letter.txt")
     session.shell.press("a")
     answer = session.answers("Writer")[0]
-    _expect(answer["paths"] == [str(home / "Documents/second letter.txt")], f"named: {answer}")
+    expect(answer["paths"] == [str(home / "Documents/second letter.txt")], f"named: {answer}")
 
 
 def _save_files(session: Session, home: Path, _out: Path) -> None:
@@ -79,7 +82,7 @@ def _save_files(session: Session, home: Path, _out: Path) -> None:
     session.step(op="take")
     answer = session.answers("Exporter")[0]
     wanted = [f"file://{home}/Documents/{name}" for name in ("notes%20%282%29.txt", "new.txt")]
-    _expect(answer["paths"] == wanted, f"a free name for each: {answer}")
+    expect(answer["paths"] == wanted, f"a free name for each: {answer}")
 
 
 def _cancel(session: Session, _home: Path, _out: Path) -> None:
@@ -87,14 +90,14 @@ def _cancel(session: Session, _home: Path, _out: Path) -> None:
     session.shell.press("b")
     session.gone()
     answer = session.answers("Quitter")[0]
-    _expect(answer["response"] == "cancelled", f"told it was cancelled: {answer}")
+    expect(answer["response"] == "cancelled", f"told it was cancelled: {answer}")
 
 
 def _withdraw(session: Session, _home: Path, _out: Path) -> None:
     session.asked()
     session.gone()
     answer = session.answers("Hasty")[0]
-    _expect(answer["response"] == "withdrawn", f"took it back: {answer}")
+    expect(answer["response"] == "withdrawn", f"took it back: {answer}")
 
 
 def _exit(session: Session, _home: Path, _out: Path) -> None:
@@ -105,12 +108,12 @@ def _exit(session: Session, _home: Path, _out: Path) -> None:
 
 def _queue(session: Session, home: Path, _out: Path) -> None:
     state = session.wait(lambda now: now["waiting"] == 1, "one request behind the other")
-    _expect(state["shown"], "the first shows")
+    expect(state["shown"], "the first shows")
     session.step(op="take")
     session.wait(lambda now: now["shown"] and now["waiting"] == 0, "the second")
     session.step(op="cancel")
     answers = session.answers("Twice", 2)
-    _expect(
+    expect(
         [answer["response"] for answer in answers] == ["chosen", "cancelled"]
         and answers[0]["paths"] == [f"file://{home}/Documents"],
         f"each got its own answer: {answers}",

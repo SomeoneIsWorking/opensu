@@ -46,6 +46,9 @@ public final class ShellActivity extends LandscapeActivity {
     private boolean menuRequested;
     /** The game opened the shell and nothing has come between them since. */
     private volatile boolean overGame;
+    private volatile boolean inFront;
+    /** The shell comes over the game by itself, with something to show other than the Guide menu. */
+    private volatile boolean comesItself;
     private volatile String endReason;
     /** Pixels from the left edge whose touches are the shell's rather than the Back gesture's. */
     private int edgeTouch;
@@ -188,6 +191,7 @@ public final class ShellActivity extends LandscapeActivity {
 
     @Override
     protected void onPause() {
+        inFront = false;
         launches.shellPaused();
         super.onPause();
     }
@@ -196,6 +200,11 @@ public final class ShellActivity extends LandscapeActivity {
     protected void onResume() {
         super.onResume();
         launches.shellResumed();
+        inFront = true;
+        if (comesItself) {
+            comesItself = false;
+            return;
+        }
         // Back from the launcher the game goes first, or the home screen would show behind the menu.
         if (launches.running() && (overGame || !launches.resume())) {
             synchronized (this) {
@@ -239,6 +248,17 @@ public final class ShellActivity extends LandscapeActivity {
     /** Called from the Android game overlay: the shell comes to the front, the game over. */
     public void showShell() {
         launches.showShell();
+    }
+
+    /** Called from the Android game overlay: the shell shows something over the running game. */
+    public void comeOverGame() {
+        if (inFront) {
+            return;
+        }
+        comesItself = true;
+        if (!launches.comeOver()) {
+            comesItself = false;
+        }
     }
 
     /** Called from the Android game overlay: the running game comes back to the front. */

@@ -71,6 +71,10 @@ final class EmbeddedRunner implements RunnerHost, ServiceConnection, SurfaceHold
     }
 
     @Override
+    public void comeOver() {
+    }
+
+    @Override
     public void showShell() {
     }
 

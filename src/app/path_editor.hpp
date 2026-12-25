@@ -42,6 +42,8 @@ class PathEditor {
     struct Filter {
         std::string name;
         ui::FolderChooser::Accept accepts;
+        /// What a name to save under gets when it has no extension; empty for the request's.
+        std::string extension{};
     };
     /// A folder the card goes to at once ("Home").
     struct Place {
@@ -70,6 +72,13 @@ class PathEditor {
         /// When set, a file to save is named, starting from this name; the files listed lend
         /// theirs.
         std::optional<std::string> saveAs;
+        /// What a name to save under gets when it has no extension; empty for nothing.
+        std::string extension;
+        /// Asks before a file that exists is saved over, and before one that does not is taken.
+        bool asksReplace{true};
+        bool asksCreate{false};
+        /// Asked on the card even where the OS has a picker, whose answer may not be a path.
+        bool onCard{false};
         /// Where the card goes at once; none shows no row for it.
         std::vector<Place> places;
         /// Takes the choice.
@@ -161,6 +170,8 @@ class PathEditor {
     void choose(const std::filesystem::path& path);
     /// Takes the name in the folder shown, asking before it replaces a file.
     void save();
+    /// The name to save under, with the extension it is to have when it has none.
+    [[nodiscard]] std::string fileName() const;
     /// Closes the card and hands `paths` to the request.
     void finish(std::vector<std::filesystem::path> paths);
     /// Closes the card with iiSU's Close sound.

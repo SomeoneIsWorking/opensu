@@ -2,8 +2,6 @@
 
 #include <fstream>
 
-#include <fnmatch.h>
-
 namespace opensu::host {
 
 void MimeTypes::read() {
@@ -39,10 +37,6 @@ std::vector<std::string> MimeTypes::patternsOf(std::string_view type) {
         }
     }
     return out;
-}
-
-bool fitsPattern(const std::string& name, const std::string& pattern) {
-    return fnmatch(pattern.c_str(), name.c_str(), FNM_CASEFOLD) == 0;
 }
 
 } // namespace opensu::host
