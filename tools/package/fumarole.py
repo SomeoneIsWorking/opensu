@@ -22,15 +22,15 @@ class Release:
 
 LINUX = Release(
     "0.1.0",
-    "fumarole-4b4c063d201a-linux-x86_64.tar.xz",
-    "627d1b98737f47c9ee6338ec37a1e585031d11aa5773f806e8d366423ad778c3",
+    "fumarole-335d4eef2751-linux-x86_64.tar.xz",
+    "39f84838c30a5f11dd73347692d8f1d25c06b301d91ca64f3a93839da3fabf93",
 )
 
 
 ANDROID = Release(
     "0.1.0",
-    "fumarole-4b4c063d201a-android-arm64.tar.xz",
-    "181d8634a2088b2fce3c2c85d731a2967db2db8ec42a22d41f3260c345fc044e",
+    "fumarole-335d4eef2751-android-arm64.tar.xz",
+    "36112fd64c32ea8dd5ea70498de90c6cb8f2bd4f5fac7817b649e8e1e606b04f",
 )
 
 
