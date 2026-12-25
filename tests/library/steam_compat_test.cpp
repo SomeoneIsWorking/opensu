@@ -189,6 +189,7 @@ fs::path fakeSteam(const fs::path& base, Format format) {
     game(500, "windows,macos");
     game(700, "windows,macos,linux");
     game(800, "windows");
+    info.app(900, info.block("common", info.text("name", "Lara Croft")));
     const auto mapped = [&info](const std::string& app, const std::string& tool) {
         return info.block(app, info.text("appid", app) + info.text("platform", "linux") +
                                    info.text("tool", tool) + info.text("config", "none"));
@@ -210,8 +211,8 @@ fs::path fakeSteam(const fs::path& base, Format format) {
 void picksPerGame(const fs::path& base, Format format) {
     const fs::path root = fakeSteam(base, format);
     const steam::Library library = steam::Library::discover(base, {root});
-    const std::map<std::string, steam::CompatTool, std::less<>> tools =
-        steam::compatTools(library, {"100", "200", "300", "400", "500", "600", "700", "800"});
+    const std::map<std::string, steam::CompatTool, std::less<>> tools = steam::compatTools(
+        library, {"100", "200", "300", "400", "500", "600", "700", "800", "900"});
     const auto at = [&tools](const char* app) {
         const auto found = tools.find(app);
         return found != tools.end() ? found->second : steam::CompatTool{.name = "-", .dir = {}};
@@ -225,6 +226,7 @@ void picksPerGame(const fs::path& base, Format format) {
            "the player's pick wins, even over a Linux build, and a custom tool is found");
     expect(at("400").name == "GE-Proton10-29" && at("400").dir.empty(),
            "a picked tool that is not installed has no folder");
+    expect(at("900").name == "proton_10", "a game that names no system is a Windows one");
     expect(!tools.contains("600"), "a game appinfo does not know is left alone");
     expect(at("700").name == "proton_10" && at("700").dir == root / "steamapps/common/Proton 10.0",
            "Valve's mapping runs a game with a Linux build under the tool its alias names");

@@ -101,10 +101,14 @@ std::string valveMapping(const std::optional<vdf::Node>& mappings, const std::st
     return mappings ? mappings->str({app, "tool"}).value_or("") : std::string{};
 }
 
+/// Steam leaves `oslist` out of games from before it ran on anything but Windows.
 bool windowsOnly(const vdf::Node& app) {
-    const std::optional<std::string> platforms = app.str({"common", "oslist"});
-    return platforms && platforms->find("windows") != std::string::npos &&
-           platforms->find("linux") == std::string::npos;
+    if (!app.block({"common"})) {
+        return false;
+    }
+    const std::string platforms = app.str({"common", "oslist"}).value_or("windows");
+    return platforms.find("windows") != std::string::npos &&
+           platforms.find("linux") == std::string::npos;
 }
 
 /// Steam's records for some installed apps, read once.
