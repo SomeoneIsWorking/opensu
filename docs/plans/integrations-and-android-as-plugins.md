@@ -60,7 +60,9 @@ Lua can stay for the work it suits. Lua stays: the bundled
 
 Taken up again 2026-12-25. Neither built-in modules nor shared libraries: a plugin is a separate program
 speaking JSON, as the player suggested for recomps with legendary and fumarole as the examples. The design
-and the order of work are in `docs/design/plugin-programs.md`. Nothing is built.
+and the order of work are in `docs/design/plugin-programs.md`. Step 1 is built: the contract, the C++
+library, an example plugin and the checker, which finds each of 11 faults put into a plugin. openSU itself
+loads none yet.
 
 Priority, 2026-12-25: the plugin SDK comes before the recomp plugin (`recomplauncher-plugin.md`, 550),
 which is built on it.

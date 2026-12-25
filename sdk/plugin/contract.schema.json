@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SomeoneIsWorking/opensu/main/sdk/plugin/contract.schema.json",
+  "title": "openSU program plugin contract, version 1",
+  "description": "One JSON object a line. openSU writes `fromHost` lines to the plugin's stdin; the plugin writes `fromPlugin` lines to its stdout. `results` holds the result of each request, by its name.",
+  "$defs": {
+    "id": { "type": "integer", "minimum": 1 },
+    "fromHost": {
+      "oneOf": [
+        {
+          "description": "Asks for something. Ids are never used twice in one run.",
+          "type": "object",
+          "required": ["id", "request"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "request": { "type": "string" },
+            "params": { "type": "object" }
+          }
+        },
+        {
+          "description": "Ends the request `cancel` early; the plugin still answers it, with the error code `cancelled` or its result.",
+          "type": "object",
+          "required": ["cancel"],
+          "properties": { "cancel": { "$ref": "#/$defs/id" } }
+        },
+        {
+          "description": "The player's answer to a question of the request `id`: the id of a choice, the path of a file, or null when they gave none.",
+          "type": "object",
+          "required": ["id", "answer"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "answer": { "type": ["string", "null"] } }
+        }
+      ]
+    },
+    "fromPlugin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["id", "result"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "result": { "type": "object" } }
+        },
+        {
+          "type": "object",
+          "required": ["id", "error"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "error": {
+              "type": "object",
+              "required": ["code", "message"],
+              "properties": {
+                "code": { "enum": ["unknown_request", "bad_params", "cancelled", "failed"] },
+                "message": { "description": "Shown to the player.", "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["id", "progress"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "progress": {
+              "type": "object",
+              "required": ["text"],
+              "properties": {
+                "text": { "type": "string" },
+                "done": { "type": "integer", "minimum": 0 },
+                "total": { "description": "Bytes or steps; absent while unknown.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        {
+          "description": "At most one question of a request is open at a time.",
+          "type": "object",
+          "required": ["id", "question"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "question": { "$ref": "#/$defs/question" } }
+        }
+      ]
+    },
+    "question": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "text", "choices"],
+          "properties": {
+            "kind": { "const": "choice" },
+            "text": { "type": "string", "minLength": 1 },
+            "choices": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "label"],
+                "properties": { "id": { "type": "string" }, "label": { "type": "string", "minLength": 1 } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "text"],
+          "properties": {
+            "kind": { "const": "file" },
+            "text": { "type": "string", "minLength": 1 },
+            "extensions": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+$" } },
+            "sha256": {
+              "description": "Files known to be right; openSU looks for one in the library first.",
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        }
+      ]
+    },
+    "game": {
+      "type": "object",
+      "required": ["id", "title", "installed"],
+      "properties": {
+        "id": { "description": "The same in every run.", "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "installed": { "type": "boolean" },
+        "version": { "type": "string" },
+        "update": { "description": "The version an update brings; absent without one.", "type": "string" },
+        "size": { "type": "integer", "minimum": 0 },
+        "cover": { "type": "string", "pattern": "^https://" },
+        "version_of": {
+          "description": "The game this is another version of, for a recomp or a port.",
+          "type": "object",
+          "required": ["title"],
+          "properties": { "title": { "type": "string" }, "system": { "type": "string" } }
+        }
+      }
+    },
+    "results": {
+      "hello": {
+        "type": "object",
+        "required": ["contract", "id", "version", "capabilities"],
+        "properties": {
+          "contract": { "const": 1 },
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "version": { "type": "string" },
+          "capabilities": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["library", "install", "launch"] }
+          }
+        }
+      },
+      "list": {
+        "type": "object",
+        "required": ["games"],
+        "properties": { "games": { "type": "array", "items": { "$ref": "#/$defs/game" } } }
+      },
+      "install": { "$ref": "#/$defs/changed" },
+      "update": { "$ref": "#/$defs/changed" },
+      "uninstall": { "$ref": "#/$defs/changed" },
+      "launch": {
+        "description": "What openSU starts.",
+        "type": "object",
+        "required": ["program", "args", "folder"],
+        "properties": {
+          "program": { "type": "string", "minLength": 1 },
+          "args": { "type": "array", "items": { "type": "string" } },
+          "folder": { "type": "string" },
+          "environment": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "changed": {
+      "type": "object",
+      "required": ["game"],
+      "properties": { "game": { "$ref": "#/$defs/game" } }
+    }
+  }
+}

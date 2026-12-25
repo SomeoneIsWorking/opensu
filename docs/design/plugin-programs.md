@@ -1,6 +1,7 @@
 # Program plugins
 
-Status: design of 2026-12-25 for plan 211; nothing built. The recomp plugin (550) is its first new user.
+Status: design of 2026-12-25 for plan 211. Step 1 of the order below is built, in `sdk/plugin/` and
+`tools/plugin_check/`; openSU loads no program plugin yet. The recomp plugin (550) is its first new user.
 
 ## What a plugin is
 
@@ -24,7 +25,7 @@ One process per plugin, started when first needed and ended when idle. Requests 
 on its stdout are one JSON object a line with an `id`; stderr is its log. A long request sends `progress`
 lines before its `result` or `error`, and `cancel` ends it. `hello` comes first: openSU names the contract
 versions it speaks, the plugin answers with one. Unknown fields are ignored, unknown requests answered
-with an error.
+with an error. `sdk/plugin/contract.schema.json` states what is settled; the table is the whole aim.
 
 | Capability | Requests |
 | --- | --- |

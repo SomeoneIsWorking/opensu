@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["jsonschema>=4.23", "pytest>=8", "ruff>=0.6"]
 # tools.sounds: synthesizes assets/sounds/.
 sounds = ["numpy>=2", "soundfile>=0.13"]
 # tools.framegen_quality: scores generated frames against the real ones.

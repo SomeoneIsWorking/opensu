@@ -695,12 +695,14 @@ Design: `docs/design/libretro.md`. `opensu_retro` and the `opensu-retro` executa
 
 ## Plugins
 
-Design and API: `docs/design/lua-plugins.md`; plugins that are programs of their own (design only): `docs/design/plugin-programs.md`.
+Design and API: `docs/design/lua-plugins.md`; plugins that are programs of their own (the SDK is built, openSU loads none yet): `docs/design/plugin-programs.md`.
 
 | Path | Owns |
 | --- | --- |
 | `cmake/Rcheevos.cmake` | `opensu_rcheevos`: RetroAchievements' client library from its sources at a pinned commit |
 | `cmake/Lua.cmake` | `opensu_lua`: Lua 5.4.9 fetched from lua.org by SHA-256, compiled as C++, only the libraries the sandbox opens |
+| `sdk/plugin/` | What a program plugin is written with: the contract (`contract.schema.json`), the C++ library `opensu::sdk` and the example plugin; openSU does not link it |
+| `tools/plugin_check/` | Runs any program plugin through the contract (`python -m tools.plugin_check -- PROGRAM`) |
 | `src/plugin/manifest.*` | `plugin.json`: parsing, validation, path tokens, the permission list |
 | `src/plugin/permissions.*` | A plugin's read paths and HTTP hosts, and the checks against them |
 | `src/plugin/lua_runtime.*` | One sandboxed `lua_State`: memory cap, instruction and run-time limits, protected calls, coroutine activations that wait on I/O |
