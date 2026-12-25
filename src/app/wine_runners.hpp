@@ -139,6 +139,9 @@ class WineRunners {
     /// Checks now, the player asking; refused, with the reason, while a job runs or in a hidden
     /// run.
     [[nodiscard]] std::string checkNow();
+    /// Gets the Wine a game waits for: a check that runs already becomes the player's, else as
+    /// `checkNow`. Empty when Wine is on its way.
+    [[nodiscard]] std::string fetch();
     /// Stops the running download; what is installed stays.
     void cancel();
     /// Pauses the running download, or lets it go on.
@@ -167,20 +170,19 @@ class WineRunners {
     /// Who started a check: a `Scheduled` check's failures are logged, not shown.
     enum class CheckMode : std::uint8_t { Scheduled, Asked };
 
-    /// Starts `job` on the job thread; false while one runs.
-    bool start(Job job);
+    /// Starts `job`, a check if `check` says whose, on the job thread; false while one runs.
+    bool start(Job job, std::optional<CheckMode> check = {});
     [[nodiscard]] std::string check(CheckMode mode);
-    void runCheck(const std::stop_token& stop, CheckMode mode);
+    void runCheck(const std::stop_token& stop);
     /// Looks up the latest GE-Proton and installs it unless it is installed; false when it failed.
-    bool updateGeProton(const std::stop_token& stop, CheckMode mode);
+    bool updateGeProton(const std::stop_token& stop);
     /// Installs the latest umu-launcher unless it is installed; false when it failed.
-    bool updateUmu(const std::stop_token& stop, CheckMode mode);
+    bool updateUmu(const std::stop_token& stop);
     /// Keeps the umu database's listing (`library::umu`); false when it failed.
-    bool updateDatabase(const std::stop_token& stop, CheckMode mode);
-    /// A check could not finish: shown on Downloads unless `mode` is `Scheduled`, then only
+    bool updateDatabase(const std::stop_token& stop);
+    /// A check could not finish: shown on Downloads unless the check is `Scheduled`, then only
     /// logged, so a refused lookup waits for the next scheduled check.
-    void checkFailed(CheckMode mode, const std::string& id, const std::string& name,
-                     const std::string& text);
+    void checkFailed(const std::string& id, const std::string& name, const std::string& text);
     /// Installs `archive` into `into` as the job `id` named `name`.
     bool install(const std::stop_token& stop, const std::string& id, const std::string& name,
                  const library::RuntimeArchive& archive, const std::filesystem::path& into);
@@ -213,6 +215,8 @@ class WineRunners {
     /// `look_` changed since the loop last took it.
     bool lookMoved_{false};
     bool running_{false};
+    /// The running check, `Asked` once the player waits for it; nothing while none runs.
+    std::optional<CheckMode> check_;
     bool checked_{false};
     /// Why the running check failed; empty while it has not.
     std::string checkFailure_;

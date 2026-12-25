@@ -308,7 +308,8 @@ bool Installs::needsWine(const library::Game& game) const {
 }
 
 bool Installs::wineReady(const Request& request, std::string& refusal) {
-    if (wineWaits_ && wine_.fetching()) {
+    const bool coming = wine_.fetching && wine_.fetching() && !(wine_.arrived && wine_.arrived());
+    if (wineWaits_ && coming) {
         return false;
     }
     if (request.work != Work::Install || request.discard || !needsWine(request.game)) {
@@ -317,8 +318,14 @@ bool Installs::wineReady(const Request& request, std::string& refusal) {
         return true;
     }
     wineWaits_ = true;
-    if (wine_.fetching()) {
+    if (coming) {
         return false;
+    }
+    if (wine_.fetching()) {
+        // Some Android systems freeze an app with the screen off once nothing downloads.
+        wineWaits_ = false;
+        wineAsked_ = false;
+        return true;
     }
     if (!wineAsked_) {
         wineAsked_ = true;

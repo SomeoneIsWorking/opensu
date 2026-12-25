@@ -46,6 +46,10 @@ public final class ShellActivity extends LandscapeActivity {
     private boolean menuRequested;
     /** The game opened the shell and nothing has come between them since. */
     private volatile boolean overGame;
+    /** The shell shows something over the game that the game waits for, such as a file it asked for. */
+    private volatile boolean heldOver;
+    /** The game went to the front only so that it is what shows behind the shell. */
+    private boolean gameGoesFirst;
     private volatile boolean inFront;
     /** The shell comes over the game by itself, with something to show other than the Guide menu. */
     private volatile boolean comesItself;
@@ -194,6 +198,10 @@ public final class ShellActivity extends LandscapeActivity {
         inFront = false;
         launches.shellPaused();
         super.onPause();
+        if (gameGoesFirst) {
+            gameGoesFirst = false;
+            comeOverGame();
+        }
     }
 
     @Override
@@ -210,6 +218,8 @@ public final class ShellActivity extends LandscapeActivity {
             synchronized (this) {
                 menuRequested = true;
             }
+        } else {
+            gameGoesFirst = heldOver && launches.running();
         }
     }
 
@@ -230,6 +240,7 @@ public final class ShellActivity extends LandscapeActivity {
         synchronized (this) {
             menuRequested = false;
         }
+        heldOver = false;
         return launches.start(program, args, environment);
     }
 
@@ -256,7 +267,8 @@ public final class ShellActivity extends LandscapeActivity {
             return;
         }
         comesItself = true;
-        if (!launches.comeOver()) {
+        heldOver = launches.comeOver();
+        if (!heldOver) {
             comesItself = false;
         }
     }
@@ -264,6 +276,7 @@ public final class ShellActivity extends LandscapeActivity {
     /** Called from the Android game overlay: the running game comes back to the front. */
     public boolean resumeGame() {
         overGame = false;
+        heldOver = false;
         return launches.resume();
     }
 

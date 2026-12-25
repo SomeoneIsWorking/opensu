@@ -95,7 +95,7 @@ Limits:
 - Several files from different drives in one choice fail with `FNERR_INVALIDFILENAME`. `IFileDialog::Close` does nothing
   while the player chooses.
 - Android has been compiled, not run. There the chooser reaches only what the app may read. A player who leaves openSU for the
-  launcher while the chooser is up comes back to the game and gets the chooser again with Guide.
+  launcher while the chooser is up gets the game and the chooser over it again when openSU comes back.
 - Step 4 remains for Proton, other Wines, and dialogs a game draws itself.
 
 ## openSU on a desktop

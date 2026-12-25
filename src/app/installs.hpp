@@ -45,6 +45,8 @@ class Installs {
         std::function<std::string()> fetch;
         /// Whether a runner is being looked up, downloaded or unpacked now.
         std::function<bool()> fetching;
+        /// Whether the download being fetched is all here, only checked and unpacked now.
+        std::function<bool()> arrived;
     };
 
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,

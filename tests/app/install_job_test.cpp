@@ -563,6 +563,7 @@ exit 0
     // No Wine here: it is fetched before the game, and the game waits for it.
     bool wine = false;
     bool fetching = false;
+    bool arrived = false;
     int fetched = 0;
     Installs waits{steam,
                    std::string{},
@@ -594,6 +595,10 @@ exit 0
                                   .fetching =
                                       [&fetching] {
                                           return fetching;
+                                      },
+                                  .arrived =
+                                      [&arrived] {
+                                          return arrived;
                                       }}};
     fs::remove(args);
     expect(waits.needsWine(unlisted), "a Windows game with no Wine here needs it");
@@ -615,12 +620,28 @@ exit 0
     }
     expect(fs::exists(args) && waits.waiting().empty(), "the game follows once Wine is here");
     wine = false;
+    fs::remove(args);
+    expect(waits.start(unlisted).empty(), "an install waits for Wine");
+    expect(!waits.take() && fetched == 2 && !waits.running(), "Wine downloads first");
+    arrived = true;
+    for (int waited = 0; !fs::exists(args) && waited < 2500; ++waited) {
+        (void)waits.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    while (waits.running()) {
+        (void)waits.take();
+        std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    }
+    expect(fs::exists(args) && waits.waiting().empty(),
+           "the game downloads while Wine is unpacked");
+    arrived = false;
+    fetching = false;
     expect(waits.start(unlisted).empty(), "an install waits for Wine again");
     expect(!waits.take(), "its download starts");
     fetching = false;
     const std::optional<InstallJob::Report> failed = waits.take();
     expect(failed && failed->finished && failed->failure.find("Wine") != std::string::npos &&
-               fetched == 2,
+               fetched == 3,
            "an install whose Wine did not come fails and says so");
     opensu::library::Game behind;
     behind.source = Source::Steam;

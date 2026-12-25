@@ -2196,7 +2196,7 @@ void ShellApp::openDownloads(const std::string& key) {
 
 void ShellApp::downloadAgain(const library::Game& game) {
     const std::string refused =
-        game.installed ? wineRunners_.checkNow() : panels_.installs().start(game);
+        game.installed ? wineRunners_.fetch() : panels_.installs().start(game);
     if (!refused.empty()) {
         shell_.setToast("Couldn't download it. " + ui::sentence(refused), true);
     }

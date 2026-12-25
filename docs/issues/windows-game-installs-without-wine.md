@@ -6,7 +6,7 @@ symptom: "Play says: cannot start, no Wine or Proton is installed, after the gam
 state_items: [S077]
 tags: [android, wine, install, first-run]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # A Windows game installs on a device with no Wine, then cannot start
@@ -28,4 +28,7 @@ release, so openSU on Android had no Wine to download.
 - Play on an installed game without Wine offers to download it (`PanelFlow::offerWine`).
 - wine-android 11.22-2 is published (2026-12-24), and a bare run of it on the HONOR 600 and the MatePad makes a prefix,
   runs a program and ends.
-- Left: seeing both offers on a device with no Wine.
+- Seen on the MatePad on 2026-12-25 with its Wine set aside: Play on Zuma's Revenge offers "Get Wine". openSU had begun
+  that download by itself a moment before, so Get Wine answered "Wait for the current Wine download or test to finish".
+  `WineRunners::fetch` now makes a check that runs already the player's, and the card with its progress opens.
+- Left: the card after that fix, and the offer in the install dialog, on a device with no Wine.

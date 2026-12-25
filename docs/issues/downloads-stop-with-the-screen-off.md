@@ -32,3 +32,9 @@ queued behind Wine, never began and the notification stood at 72%. The loop's th
 wake: SDL still stopped it. SDL reads `SDL_ANDROID_BLOCK_ON_PAUSE` as its first subsystem starts, which is the gamepads',
 with `ShellApp`; `ShellWindow` set it later. `main` now sets it first (`ShellWindow::keepTurningInBackground`). To be
 seen on the phone.
+
+On the MatePad on 2026-12-25 (0.7.2-883) Wine's download went from 22% to its end with the screen off. Six seconds after the
+last byte EMUI froze openSU and the `tar` that unpacks (`PG_ash: F_Z`), in spite of the foreground service and the wake
+lock, and both went on only when the screen came on. What downloads is left alone, so a game behind Wine now begins as
+soon as Wine is all here and is unpacked beside it (`Installs::Wine::arrived`). A last download that EMUI freezes while
+it is unpacked still finishes when the tablet wakes.

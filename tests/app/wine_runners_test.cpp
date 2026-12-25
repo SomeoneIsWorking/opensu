@@ -105,10 +105,28 @@ int main() try {
         std::this_thread::sleep_for(std::chrono::milliseconds{5});
     }
     expect(asked, "the check asks for GE-Proton's release");
+    expect(!runners->checkNow().empty(), "a second Check now is refused while one runs");
+    expect(runners->fetch().empty(), "a game that needs Wine joins the running check");
     const auto begun = std::chrono::steady_clock::now();
     runners.reset();
     expect(std::chrono::steady_clock::now() - begun < std::chrono::seconds{1},
            "the runners go at once, the check's request ended by its stop");
+
+    test::LoopbackServer broken{[](const lucent::http::Request&) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{300});
+        return test::reply(500, "");
+    }};
+    const test::ScratchDir scheduled{OPENSU_TEST_SCRATCH, "wine_runners_scheduled"};
+    app::WineRunners background{
+        scheduled.path(), {}, broken.base() + "/release.json", false, signedIn()};
+    settle(background);
+    background.service(app::WineRunners::Clock::now());
+    expect(background.busy() && background.fetch().empty(),
+           "Get Wine joins the check openSU started by itself");
+    settle(background);
+    const std::optional<app::WineRunners::Finished> failed = background.lastFinished();
+    expect(failed && failed->outcome == app::WineRunners::Finished::Outcome::Failed,
+           "its failure is then told, as the player waits for it");
 
     std::puts("wine_runners: ok");
     return 0;

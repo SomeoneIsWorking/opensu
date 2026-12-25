@@ -64,13 +64,17 @@ WineRunners::~WineRunners() {
     job_.request_stop();
 }
 
-bool WineRunners::start(Job job) {
+bool WineRunners::start(Job job, std::optional<CheckMode> check) {
     {
         const std::lock_guard lock{mutex_};
         if (running_) {
             return false;
         }
         running_ = true;
+        check_ = check;
+        if (check) {
+            checkFailure_.clear();
+        }
     }
     if (job_.joinable()) {
         job_.join();
@@ -79,6 +83,7 @@ bool WineRunners::start(Job job) {
         job(stop);
         const std::lock_guard lock{mutex_};
         running_ = false;
+        check_.reset();
     }};
     return true;
 }
@@ -98,22 +103,37 @@ std::string WineRunners::checkNow() {
     return check(CheckMode::Asked);
 }
 
+std::string WineRunners::fetch() {
+    {
+        const std::lock_guard lock{mutex_};
+        if (check_ && checkFailure_.empty()) {
+            check_ = CheckMode::Asked;
+            return {};
+        }
+    }
+    return checkNow();
+}
+
 std::string WineRunners::check(CheckMode mode) {
-    if (!start([this, mode](const std::stop_token& stop) {
-            runCheck(stop, mode);
-        })) {
+    if (!start(
+            [this](const std::stop_token& stop) {
+                runCheck(stop);
+            },
+            mode)) {
         return "Wait for the current Wine download or test to finish";
     }
     return {};
 }
 
-void WineRunners::checkFailed(CheckMode mode, const std::string& id, const std::string& name,
+void WineRunners::checkFailed(const std::string& id, const std::string& name,
                               const std::string& text) {
+    bool asked = false;
     {
         const std::lock_guard lock{mutex_};
         checkFailure_ = text;
+        asked = check_ == CheckMode::Asked;
     }
-    if (mode == CheckMode::Scheduled) {
+    if (!asked) {
         lucent::warn("wine", "{}; trying again at the next scheduled check", text);
         return;
     }
@@ -168,17 +188,15 @@ fs::path WineRunners::umuRun() const {
     return installs.empty() ? fs::path{} : installs.front().umuRun;
 }
 
-void WineRunners::runCheck(const std::stop_token& stop, CheckMode mode) {
+void WineRunners::runCheck(const std::stop_token& stop) {
     {
         const std::lock_guard lock{mutex_};
         look_.checking = true;
         lookMoved_ = true;
-        checkFailure_.clear();
     }
-    const bool ge = updateGeProton(stop, mode);
-    const bool umu = !library::umu::neededHere || (!stop.stop_requested() && updateUmu(stop, mode));
-    const bool ids =
-        !library::umu::neededHere || (!stop.stop_requested() && updateDatabase(stop, mode));
+    const bool ge = updateGeProton(stop);
+    const bool umu = !library::umu::neededHere || (!stop.stop_requested() && updateUmu(stop));
+    const bool ids = !library::umu::neededHere || (!stop.stop_requested() && updateDatabase(stop));
     measure();
     const std::lock_guard lock{mutex_};
     look_.checking = false;
@@ -196,28 +214,28 @@ void WineRunners::runCheck(const std::stop_token& stop, CheckMode mode) {
     }
 }
 
-bool WineRunners::updateDatabase(const std::stop_token& stop, CheckMode mode) {
+bool WineRunners::updateDatabase(const std::stop_token& stop) {
     const net::Result<std::string> listing = web_.get(stop, std::string{library::umu::databaseApi});
     if (listing.stopped()) {
         return false;
     }
     if (!listing) {
         lucent::warn("wine", "the umu database cannot be read: {}", listing.error());
-        checkFailed(mode, databaseId, "umu database", "Could not read the umu database");
+        checkFailed(databaseId, "umu database", "Could not read the umu database");
         return false;
     }
     std::size_t games = 0;
     try {
         games = library::umu::Database::parse(*listing).size();
     } catch (const std::runtime_error& refused) {
-        checkFailed(mode, databaseId, "umu database",
+        checkFailed(databaseId, "umu database",
                     std::string{"The umu database could not be used: "} + refused.what());
         return false;
     }
     const fs::path file = library::umu::databaseFile(dataDir_);
     std::string error;
     if (!fileio::writeWhole(file, *listing, error)) {
-        checkFailed(mode, databaseId, "umu database", "Could not keep the umu database: " + error);
+        checkFailed(databaseId, "umu database", "Could not keep the umu database: " + error);
         return false;
     }
     lucent::info("wine", "the umu database lists {} games' fixes; kept at {}", games,
@@ -225,7 +243,7 @@ bool WineRunners::updateDatabase(const std::stop_token& stop, CheckMode mode) {
     return true;
 }
 
-bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
+bool WineRunners::updateGeProton(const std::stop_token& stop) {
     const library::roms::EmulatorRelease releases{web_, cacheDir_};
     const net::Result<library::roms::ReleaseAsset> tarball =
         releases.latest(stop, library::ge_proton::tarballSource(geApi_));
@@ -234,14 +252,14 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
     }
     if (!tarball) {
         lucent::warn("wine", "{}'s release cannot be read: {}", product, tarball.error());
-        checkFailed(mode, geId, std::string{product},
+        checkFailed(geId, std::string{product},
                     "Could not download " + std::string{product} + ": " + tarball.error());
         return false;
     }
     const std::string tag = tarball->version;
     const std::string name = library::wine::displayName(tag);
     if (!library::ge_proton::versionOf(tag)) {
-        checkFailed(mode, geId, name,
+        checkFailed(geId, name,
                     "The latest " + std::string{product} + " has an unexpected name: " + tag);
         return false;
     }
@@ -258,13 +276,13 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
     }
     if (!sums) {
         lucent::warn("wine", "{}'s checksum file cannot be read: {}", product, sums.error());
-        checkFailed(mode, geId, name, "Could not download " + name + ": " + sums.error());
+        checkFailed(geId, name, "Could not download " + name + ": " + sums.error());
         return false;
     }
     // Every geproton-mac revision names its tarball alike, so the sums must be the same release's.
     if (sums->version != tag) {
         lucent::warn("wine", "{} has no checksum file; the newest is {}'s", tag, sums->version);
-        checkFailed(mode, geId, name,
+        checkFailed(geId, name,
                     name + " has no checksum to check it against, so it was not installed");
         return false;
     }
@@ -277,7 +295,7 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
     if (!sha512) {
         lucent::warn("wine", "no SHA-512 for {} from {}: {}", tarball->name, sums->url,
                      listing.error());
-        checkFailed(mode, geId, name,
+        checkFailed(geId, name,
                     name + " has no checksum to check it against, so it was not installed");
         return false;
     }
@@ -293,7 +311,7 @@ bool WineRunners::updateGeProton(const std::stop_token& stop, CheckMode mode) {
                    runners);
 }
 
-bool WineRunners::updateUmu(const std::stop_token& stop, CheckMode mode) {
+bool WineRunners::updateUmu(const std::stop_token& stop) {
     const net::Result<library::roms::ReleaseAsset> zipapp =
         library::roms::EmulatorRelease{web_, cacheDir_}.latest(stop, library::umu::zipappSource());
     const std::string name = zipapp ? "umu-launcher " + zipapp->version : "umu-launcher";
@@ -302,12 +320,12 @@ bool WineRunners::updateUmu(const std::stop_token& stop, CheckMode mode) {
     }
     if (!zipapp) {
         lucent::warn("wine", "umu-launcher's release cannot be read: {}", zipapp.error());
-        checkFailed(mode, umuId, name, "Could not download umu-launcher: " + zipapp.error());
+        checkFailed(umuId, name, "Could not download umu-launcher: " + zipapp.error());
         return false;
     }
     if (zipapp->sha256.empty() || zipapp->version.find('/') != std::string::npos ||
         zipapp->version.starts_with('.')) {
-        checkFailed(mode, umuId, name,
+        checkFailed(umuId, name,
                     name + " has no checksum to check it against, so it was not installed");
         return false;
     }

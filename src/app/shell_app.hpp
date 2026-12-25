@@ -3262,11 +3262,18 @@ class ShellApp final {
                                        },
                                    .fetch =
                                        [this] {
-                                           return wineRunners_.checkNow();
+                                           return wineRunners_.fetch();
                                        },
                                    .fetching =
                                        [this] {
                                            return wineRunners_.busy();
+                                       },
+                                   .arrived =
+                                       [this] {
+                                           const std::optional<WineRunners::Progress> now =
+                                               wineRunners_.runnerDownload();
+                                           return now &&
+                                                  now->stage != library::ArchiveStage::Downloading;
                                        }},
             .awaitWine =
                 [this](const library::Game& game) {
