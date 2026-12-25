@@ -55,9 +55,10 @@ class GamescopePresentation final : public PresentationOutput {
     }
 
     void resize(settings::ScreenSize size) override {
-        // Xwayland server 0, where openSU and its games live; no size past the output.
+        // Xwayland server 0, where openSU and its games live, past the output's size too: a game
+        // at 4K on a smaller screen is shrunk to it.
         const std::array<std::uint32_t, 4> mode{0, static_cast<std::uint32_t>(size.width),
-                                                static_cast<std::uint32_t>(size.height), 0};
+                                                static_cast<std::uint32_t>(size.height), 1};
         root_.setCardinals("GAMESCOPE_XWAYLAND_MODE_CONTROL", mode);
         root_.flush();
     }

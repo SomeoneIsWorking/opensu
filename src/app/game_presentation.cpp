@@ -13,6 +13,8 @@ namespace {
 
 /// Gamescope's sharpness when it starts (`--sharpness`'s default).
 constexpr std::uint32_t gamescopeDefaultSharpness = 2;
+/// The longest side of a guest's screen a game is drawn at: an 8K television's.
+constexpr double longestGuestSide = 7680.0;
 
 } // namespace
 
@@ -58,11 +60,18 @@ void GamePresentation::setScreen(const display::Output& screen) {
 }
 
 void GamePresentation::applyOutput() {
-    if (!screen_ || (remote_ && running_.get() != nullptr)) {
+    if (!screen_) {
         return;
     }
-    const display::Output screen{
+    display::Output screen{
         .width = screen_->width, .height = screen_->height, .refreshHz = refreshHz_};
+    if (remote_ && running_.get() != nullptr) {
+        // The stream shows the output, so a larger screen there would only be shrunk.
+        const settings::ScreenSize shown = shownOn().value();
+        screen = stage_.value_or(screen);
+        screen.width = std::max(screen.width, shown.width);
+        screen.height = std::max(screen.height, shown.height);
+    }
     if (stage_ == screen) {
         return;
     }
@@ -91,11 +100,8 @@ std::optional<settings::ScreenSize> GamePresentation::shownOn() const {
     if (!screen_ || !remote_ || remote_->width <= 0 || remote_->height <= 0) {
         return screen_;
     }
-    // Xwayland takes no mode past Gamescope's output: a larger screen keeps its shape inside it.
-    const settings::ScreenSize output =
-        stage_ ? settings::ScreenSize{.width = stage_->width, .height = stage_->height} : *screen_;
-    const double fit = std::min({1.0, static_cast<double>(output.width) / remote_->width,
-                                 static_cast<double>(output.height) / remote_->height});
+    const double fit =
+        std::min(1.0, longestGuestSide / std::max(remote_->width, remote_->height));
     return settings::ScreenSize{.width = static_cast<int>(remote_->width * fit),
                                 .height = static_cast<int>(remote_->height * fit)};
 }
@@ -236,10 +242,11 @@ void GamePresentation::applyScaling(bool resize) {
 }
 
 std::vector<std::string> GamePresentation::launchEnvironment(float pixelsPerDp) const {
-    if (!active() || !screen_ || !size_.value() || keepsWindowSizes_.value() == true) {
+    const std::optional<display::Output>& told = size_.value();
+    if (!active() || !screen_ || !told || keepsWindowSizes_.value() == true) {
         return {};
     }
-    const display::Output& seen = *size_.value();
+    const display::Output& seen = *told;
     const auto shortSide = [](int width, int height) {
         return static_cast<float>(std::min(width, height));
     };

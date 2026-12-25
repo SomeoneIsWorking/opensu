@@ -67,7 +67,7 @@ class PresentationOutput {
     virtual void stopGenerating() = 0;
     /// The size and rate of the picture itself; the screen games see stays as it is.
     virtual void setOutput(const display::Output& output) = 0;
-    /// The size games see as their screen, no larger than the output; it takes the output's rate.
+    /// The size games see as their screen, shrunk to the output where larger; it takes its rate.
     virtual void resize(settings::ScreenSize size) = 0;
     virtual void upscale(const Upscale& upscale) = 0;
     /// Whether resizable windows keep the size they open at, not given the screen's.
@@ -116,10 +116,9 @@ class GamePresentation {
     /// once, unless a guest is being shown the running game, and games from the next one on.
     void setScreen(const display::Output& screen);
     /// The screen the player is on now: a remote guest's while one holds the player's seat, else
-    /// none for this one's. The running game sees it at once, fitted into this screen.
+    /// none for this one's. The running game sees it at once; the stage grows to hold it.
     void showOn(std::optional<settings::ScreenSize> remote);
-    /// The screen the running game is sized from: the guest's, fitted into the stage's output, or
-    /// this one.
+    /// The screen the running game is sized from: the guest's or this one.
     [[nodiscard]] std::optional<settings::ScreenSize> shownOn() const;
 
     /// The DLL found by the last look; nothing when Lossless Scaling is not installed or its
@@ -201,8 +200,8 @@ class GamePresentation {
     /// What the game in front resolves to; nothing for off.
     [[nodiscard]] std::optional<FrameGenRequest> wantedFrameGen() const;
     void applyFrameGen();
-    /// Gives the stage this screen's size and rate, but not under a game a guest is shown: its
-    /// picture is the guest's until it ends or the player is back here.
+    /// Gives the stage this screen's size and rate; under a game a guest is shown it only grows to
+    /// hold the guest's screen, until the game ends or the player is back here.
     void applyOutput();
     /// What the running game resolves to on the screen it is shown on; this screen and
     /// Gamescope's defaults with no game. A resize is written only when `resize`.

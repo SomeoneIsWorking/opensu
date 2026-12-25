@@ -151,13 +151,18 @@ void theGameSeesThePlayersScreen(const fs::path& root) {
     writes.clear();
 
     presentation.showOn(settings::ScreenSize{2560, 1600});
-    expect(std::ranges::find(writes, "resize 1728x1080") != writes.end(),
-           "a guest screen larger than this one keeps its shape inside it");
+    expect(writes == std::vector<std::string>{"output 2560x1600@60", "resize 2560x1600"},
+           "the stage grows to hold a guest screen larger than this one");
+    writes.clear();
+
+    presentation.showOn(settings::ScreenSize{1080, 2400});
+    expect(writes == std::vector<std::string>{"output 2560x2400@60", "resize 1080x2400"},
+           "and on for the guest turned upright");
     writes.clear();
 
     presentation.showOn(std::nullopt);
-    expect(std::ranges::find(writes, "resize 1920x1080") != writes.end(),
-           "the running game follows the player back to this screen");
+    expect(writes == std::vector<std::string>{"output 1920x1080@60", "resize 1920x1080"},
+           "the running game and the stage follow the player back to this screen");
     writes.clear();
 
     presentation.showOn(std::nullopt);

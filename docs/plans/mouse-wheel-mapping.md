@@ -1,9 +1,9 @@
 ---
 id: 492
 title: The mouse wheel as a button mapping
-status: in-progress
+status: done
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # The mouse wheel as a button mapping
@@ -20,4 +20,8 @@ wheel: every action of the mod is to have a button.
 
 ## State
 
-- 2026-12-23: built, proven by tests of the mapping and of the notches sent. Not yet seen in a game.
+- 2026-12-23: built, proven by tests of the mapping and of the notches sent.
+
+- 2026-12-25: shown in hidden runs with a kernel test pad: buttons mapped to the wheel turn it in an SDL game here and in
+  one streamed from a host. SDL 3.4 drops the first notch an X11 window gets, from any mouse, since it only then learns
+  where the wheel stands.

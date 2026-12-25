@@ -105,7 +105,8 @@ Requested: custom button mappings for games and emulators (emulated games sharin
   and the way back.
 - A mapped chord on Start: a tap of Start under the hold delay sends Start's mapped single-press
   output, a hold plays the chord.
-- A changed mapping applies the next time the shell holds the pads (the next launch).
+- A changed mapping applies at once, to a running game too (`ShellApp::replayMapping`); the Guide menu's Game settings
+  leads to it.
 
 ## Not built
 
@@ -117,7 +118,6 @@ Requested: custom button mappings for games and emulators (emulated games sharin
   `UseSteamControllerConfig` in `localconfig.vdf` or needs a `SteamClient` call, and whether
   handing Steam openSU's virtual pad is workable (Steam would also see the hidraw pad: doubled
   input).
-- A quick menu Controls row for editing in game, and a live re-apply while the pads are held.
 - Pointer input on the mapping page (pad and keyboard only).
 - A `runner_test` run of `opensu-retro` against a remapped virtual pad; `pads_test` covers the
   virtual pad it reads.

@@ -3,7 +3,7 @@ id: 320
 title: A 4K choice in a game's Resolution row
 status: done
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # A 4K choice in a game's Resolution row
@@ -28,3 +28,7 @@ Shown in a nested Gamescope at 1280 x 800: a game's Resolution list opens with "
 above "Full: 1280 x 800" and the shares, the row and the section summary then read 3456 x 2160,
 and launching the game logs `games see a 3456 x 2160 screen`, back to 1280 x 800 once it closed.
 `game_presentation` checks the size and that a 2160-tall screen leaves the choice out.
+
+2026-12-25: until now only the log said so. `resize` asked Gamescope for the size without allowing one past its output,
+and Gamescope cut it to the screen's own: a small X11 program in a 1280 x 800 Gamescope saw a 1280 x 800 screen. With it
+allowed the program sees 3456 x 2160 and its window fills that.

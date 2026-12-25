@@ -3,6 +3,7 @@ id: 400
 title: The left stick as the mouse, for mouse games and setup windows
 status: in-progress
 created: 2026-12-22
+updated: 2026-12-25
 ---
 
 # The left stick as the mouse, for mouse games and setup windows
@@ -13,12 +14,12 @@ left stick moves the pointer and R1 clicks.
 
 ## Progress
 
-Written 2026-12-22, not yet shown in the product:
+Written 2026-12-22:
 
 - A stick as the mouse, with a speed, and a button as a mouse button (`input::StickMouse`, `input::MouseButton`): kept
   in `mappings.json`, layered like any output, picked on the mapping card (a stick from L3's or R3's panel, a click from
-  the picker's Mouse tab) and played by `app::PadMouse`, which the gyro mouse now goes through as well. A chord cannot
-  be a mouse button. Remote play carries neither: the stick and the buttons stay themselves for the host.
+  the picker's Mouse tab) and played by `app::PadMouse`, which the gyro mouse now goes through as well. Remote play
+  carries both.
 
 - The preset (`input::mouseGamePreset`), kept from the mapping card's strip, and Mouse mode (`app::MouseMode`), a row of
   Settings › Controls and of the default Quick settings (Device), which puts the preset over the mapping of the game
@@ -65,3 +66,6 @@ turns on, at every start. Left: the stick moving the pointer and clicking Play, 
 
 Seen 2026-12-23 on Fedora, in Hello Neighbor on a hidden run's stage: R1 mapped to Left click holds the X server's button 1
 over the game's window for as long as the pad button is held, press after press.
+
+Shown 2026-12-25 in a hidden run with a kernel test pad: with the preset, the left stick moves an SDL game's pointer, R1
+is its button 1 and L1 its button 3.

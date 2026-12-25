@@ -1849,7 +1849,7 @@ them (`app/mapping_choices`, `docs/plans/mapping-picker-tabs.md`): Controller bu
 keys, Frequent shortcuts (Alt+Tab, Alt+F4, Ctrl+C and the like; `input::Combo` has Alt) and, for a
 chord, System functions; a tab past the popover shows the toolkit's scroll thumb and its last line
 cut in half. A stick can be the game's mouse and a button a mouse button (`app/pad_mouse`,
-`docs/plans/stick-as-mouse.md`, not yet shown in the product). Shown 2026-12-08 in a hidden run on R5's picker (each tab, the keys with the thumb and
+`docs/plans/stick-as-mouse.md`). Shown 2026-12-08 in a hidden run on R5's picker (each tab, the keys with the thumb and
 half line) and a new chord's (System functions). Verified
 by unit tests through the shipping code (`button_map`, `mapping_store`, `mapping_editor`,
 `mapping_page`, `pad_translator`, uinput `pads_test`: a remapped A reaches the virtual pad as B

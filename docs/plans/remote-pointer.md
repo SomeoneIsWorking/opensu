@@ -1,8 +1,9 @@
 ---
 id: 90
 title: The guest's mouse in a remote game, where the player points, and locked when the game locks it
-status: in-progress
+status: done
 created: 2026-11-24
+updated: 2026-12-25
 ---
 
 # The guest's mouse in a remote game, where the player points, and locked when the game locks it
@@ -58,3 +59,8 @@ Reproduced on fedora's host (Gamescope 1920x1080) with a hidden 1440x900 guest:
    `RemoteInput::pointer`.
 5. Proof on fedora's host with the hidden guest: Slay the Spire's Play button clicked from the
    guest at its place in the picture; its own cursor follows relative motion once it locks.
+
+## Shown
+
+2026-12-25, two paired openSUs in hidden runs: the guest's pointer lands where it is put across the picture, clicks and
+turns the wheel there, and once the game locks the mouse its motion comes as the counts the guest moved.
