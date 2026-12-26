@@ -42,3 +42,9 @@ Both are in the runner (geproton-mac issue 19). Wine passed a mouse move on only
 and shown in a hidden run. The picture came from the game's hidden window, which reports no frame as shown; Metal games now draw to a
 layer that openSU's window shows directly (`1f91ea0`), and their frames are reported shown. Put into the Mac's installed runner on
 2026-12-26. Whether the freezes are gone waits for a game played in openSU.
+
+Reported 2026-12-26 on the Mac, playing in openSU with both fixes in: the freezes are gone. Two things are left:
+
+- The mouse moves unevenly, in small jumps.
+- After level 2's score, a plain blue screen shows with a frog-shaped, white-edged hole over the frog and the sand (picture). It may be a fault or the
+  game's own change of level.
