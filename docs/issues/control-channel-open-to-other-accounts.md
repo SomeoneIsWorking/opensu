@@ -25,3 +25,6 @@ the sign-in runs in its own browser, so there the channel takes no code without 
 and `tools/deploy/restart_if_idle.sh` read it from its file. Hidden runs ask for none: they are the caller's own.
 
 Left open: openSU on Android, whose other apps reach the port too (`docs/caveats.md`).
+
+Since 2026-12-26 agents may use the player's account on the Ally again, as the user allowed that day for the work on
+[576](power-button-sleeps-a-dark-screen.md) and [577](interface-sounds-stay-muted.md) there.
