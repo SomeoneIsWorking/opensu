@@ -53,7 +53,7 @@ class ScreenOff {
     /// The longest a hand that woke the screen keeps its presses from the shell.
     static constexpr std::chrono::seconds letGo{3};
     /// How long after the waking hand let go the power button stays openSU's: logind reads the same
-    /// press by itself, and acts as the button comes up.
+    /// press by itself, before openSU or after it.
     static constexpr std::chrono::seconds powerButtonSettle{1};
 
     /// What one pass of the loop saw.

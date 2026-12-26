@@ -1,7 +1,7 @@
 ---
 id: 577
 title: openSU's interface sounds are silent on the Ally while games are heard
-status: open
+status: resolved
 symptom: no interface sound plays, though the volume is up, the sounds are on in Settings and games have sound
 state_items: []
 tags: [audio, ally]
@@ -28,3 +28,7 @@ and Settings is the one switch. A mute set in a desktop's mixer lasts until open
 
 `saved_mute_test` runs the player on a PipeWire and WirePlumber of its own whose saved state has the mute: with the
 saved state taken, as before, the stream is muted; as openSU opens it, it is not.
+
+Shown on the Ally 2026-12-26 with 0.7.2-991-g328835c1b: the saved state still says muted, openSU's stream is not
+(`state.restore-props = false`), and the output's monitor has the navigation sound when the selection moves, silence
+otherwise.
