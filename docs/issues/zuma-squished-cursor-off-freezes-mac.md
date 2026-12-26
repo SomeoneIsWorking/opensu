@@ -34,3 +34,4 @@ session shared the Mac with an openSU build on every core. Waits for a check in 
 
 Reported 2026-12-26 on the Mac, on openSU 259e0d6f3 and the runner with the display fix: the picture still freezes at regular
 intervals. The game seems to play on underneath, so the showing of it is the suspect, not the game.
+Reported in the same session: the frog doesn't turn after the mouse either.
