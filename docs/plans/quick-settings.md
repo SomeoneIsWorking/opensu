@@ -133,6 +133,9 @@ percent (`Settings::wifiPercent`, off) puts the number beside it.
 
 ## Proof
 
+The compact layout, 2026-12-26: seen in the installed 0.7.2-999 on the desktop and on the ROG Ally,
+where Wi-Fi and the battery show beside the clock.
+
 Hidden run with its own config: the panel opens with the default tabs and categories; Customize
 grabs Volume and moves it under Brightness; adds a tab with another icon and a category on it,
 renames the category, adds Night light from Settings › Appearance through "Add a setting"; Options

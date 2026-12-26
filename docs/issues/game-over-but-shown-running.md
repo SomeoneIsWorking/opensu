@@ -48,3 +48,5 @@ build servers left in the scope kept the game running.
 - `own_games_test`: the hint of a shell line, with variables, a background game and a Flatpak.
 - On the stuck 0.7.2-974, ending the two build servers alone made openSU log `Devoid finished`
   within two seconds.
+- On the installed 0.7.2-998: Devoid launched by openSU, its Godot process ended by a signal, an
+  MSBuild server still in the scope: `Devoid finished` in the same second.
