@@ -64,9 +64,10 @@ class SteamLibrarySettings {
     /// The libraries Steam recorded on disk, read-only, for when no Steam client is used.
     [[nodiscard]] ui::SettingsCategory recordedPage() const;
     [[nodiscard]] static bool owns(const std::string& id);
-    /// Acts on row `id`: `step` is 0 for A and -1 or 1 for Left and Right. A Remove row's
-    /// confirmation is asked before it runs.
+    /// Acts on row `id`: `step` is 0 for A and -1 or 1 for Left and Right.
     void run(const std::string& id, int step);
+    /// Has Steam stop using the library row `id` shows, or says why it cannot.
+    void remove(const std::string& id);
     /// Takes what the worker finished. Main loop only.
     void service();
     /// What the page lists, to watch.
@@ -86,6 +87,8 @@ class SteamLibrarySettings {
     /// Runs `action` on the worker, then reads the list again; after the running one when busy.
     void submit(Action action);
     [[nodiscard]] const steam::SteamLibrary* find(int index) const;
+    /// The library row `row` shows.
+    [[nodiscard]] std::optional<steam::SteamLibrary> libraryOf(std::string_view row) const;
     void addLibrary();
     /// A row for each library Steam recorded on disk.
     void addRecorded(ui::SettingsCategory& page) const;

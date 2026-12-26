@@ -153,16 +153,13 @@ void wifiAsksTheSecuredPassword() {
            "the card closes");
 }
 
-void wifiForgettingAsksFirst() {
+void wifiForgets() {
     Rig rig{true, true};
     rig.show("wifi");
     rig.radioWifi.log.clear();
-    rig.controller.secondary("wifi:Home");
-    rig.ui.frame(1.0);
-    expect(rig.radioWifi.log.empty() && rig.ui.navigator.top() != nullptr &&
-               rig.ui.navigator.top()->id() == "dialog",
-           "X asks first");
-    rig.press(Action::Accept);
+    const ui::SettingsRow& home = rig.row("wifi:Home");
+    expect(home.secondary == "Forget" && !home.secondaryConfirm.empty(), "X asks first");
+    rig.controller.resetOrForget("wifi:Home");
     rig.settle();
     expect(rig.radioWifi.log == std::vector<std::string>{"forget /nm/Settings/6"},
            "confirmed, its saved connection is deleted");
@@ -257,13 +254,9 @@ void forgettingAsksFirst() {
     rig.show("bluetooth");
     expect(rig.row("bt:/d/pad").secondary == "Forget" && rig.row("bt:/d/buds").secondary.empty(),
            "only a paired device can be forgotten");
+    expect(!rig.row("bt:/d/pad").secondaryConfirm.empty(), "X asks first");
     rig.radio.log.clear();
-    rig.controller.secondary("bt:/d/pad");
-    rig.ui.frame(1.0);
-    expect(rig.radio.log.empty() && rig.ui.navigator.top() != nullptr &&
-               rig.ui.navigator.top()->id() == "dialog",
-           "X asks first");
-    rig.press(Action::Accept);
+    rig.controller.resetOrForget("bt:/d/pad");
     rig.settle();
     expect(rig.radio.log == std::vector<std::string>{"remove /d/pad"},
            "confirmed, it is forgotten");
@@ -611,7 +604,7 @@ void aCheckLogsEveryReading() {
 int main() try {
     wifiListsTheNetworksConnectedFirst();
     wifiAsksTheSecuredPassword();
-    wifiForgettingAsksFirst();
+    wifiForgets();
     wifiSwitchAndQuickSettingsRows();
     aCheckLogsEveryReading();
     pagesFollowTheMachine();

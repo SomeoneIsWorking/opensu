@@ -110,7 +110,8 @@ Emulators, into `~/.local/share/opensu/emulators/<id>/`. A download is checked a
 release's published SHA-256 and refused on a mismatch; without one, only HTTPS from the project's
 own host is accepted and the checksum seen is recorded. Settings › Runners › Emulators also checks for
 updates (nothing updates by itself); with some waiting, **See 1 update** opens Downloads › Updates ›
-Emulators, which installs them, all at once with Update all. openSU links no BIOS, keys or
+Emulators, which installs them, all at once with Update all. In
+Emulators and cores, X (a right click, a long press) on one openSU downloaded removes it; saves stay. openSU links no BIOS, keys or
 firmware. An AppImage needs FUSE (`/dev/fuse`, `fusermount`); one built on the older runtime also
 needs libfuse2, and openSU names the package to install when it is missing.
 Citron and sudachi start only from a copy you installed yourself: Citron's release repository was

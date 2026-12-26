@@ -73,13 +73,14 @@ class EmulatorSettings {
     /// Acts on row `id`: `step` is 0 for A and -1 or 1 for Left and Right. A Remove row's
     /// confirmation is asked before it runs.
     void run(const std::string& id, int step);
+    /// Removes what row `row` downloaded: an emulator, a core, the shader pack or overlay art.
+    void remove(const std::string& row);
 
   private:
     void runEmulator(const library::roms::EmulatorEntry& entry);
     /// Cancels `id`'s download, says it is up to date, or starts it; `ours` is whether openSU
     /// downloaded what is there.
     void runDownload(std::string_view id, const std::string& name, bool ours);
-    void runRemove(std::string_view id, const std::string& name);
     /// The shader pack's Download / Update row and its Remove.
     void addShaderPackRows(ui::SettingsCategory& page) const;
     /// The visual presets' art: its Download row, with the credit its licence asks for, and its

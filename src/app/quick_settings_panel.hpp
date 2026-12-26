@@ -134,6 +134,7 @@ class QuickSettingsPanel final : public ui::RowActions {
 
     void run(const std::string& id, int step) override;
     void setLevel(const std::string& id, int level) override;
+    void secondary(const ui::SettingsRow& row) override;
 
   private:
     /// The running game's editor context, read once per game while the panel is open.

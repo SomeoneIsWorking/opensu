@@ -76,6 +76,8 @@ struct SettingsRow {
     std::string confirmVerb;
     /// What X does to the row, as its hint names it ("Forget"); empty when nothing.
     std::string secondary;
+    /// For one that throws something away: what the question asked before it runs says.
+    std::string secondaryConfirm{};
     /// An action that plays a game streamed from another openSU (`library::playsStreamed`):
     /// it shows the stream icon.
     bool streams{false};

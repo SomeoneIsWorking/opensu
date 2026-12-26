@@ -24,8 +24,8 @@ void addSecondary(tk::Item& item, const SettingsRow& row, RowActions& actions) {
     if (!row.secondary.empty()) {
         item.onAction(
             tk::Action::Secondary,
-            [&actions, id = row.id] {
-                actions.secondary(id);
+            [&actions, row] {
+                actions.secondary(row);
             },
             row.secondary);
     }

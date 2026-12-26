@@ -822,10 +822,23 @@ DevicesController* SettingsController::devicesOf(const std::string& id) const {
     return DevicesController::owns(id) ? devices() : nullptr;
 }
 
-void SettingsController::secondary(const std::string& id) {
-    if (DevicesController* devices = devicesOf(id)) {
-        devices->secondary(id);
+void SettingsController::secondary(const ui::SettingsRow& row) {
+    const auto act = [this, id = row.id] {
+        if (DevicesController* devices = devicesOf(id)) {
+            devices->resetOrForget(id);
+        } else if (EmulatorSettings::owns(id)) {
+            emulators_.remove(id);
+            refresh();
+        } else if (SteamLibrarySettings::owns(id)) {
+            steamLibraries_.remove(id);
+        }
+    };
+    if (row.secondaryConfirm.empty()) {
+        act();
+        return;
     }
+    navigator_.push(gpu2d::ui::confirm(row.secondary + " " + row.label + "?", row.secondaryConfirm,
+                                       row.secondary, act));
 }
 
 void SettingsController::refresh() {

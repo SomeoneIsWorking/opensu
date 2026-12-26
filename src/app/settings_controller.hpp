@@ -263,7 +263,7 @@ class SettingsController final : public ui::RowActions {
     void run(const std::string& id, int step) override;
     void setLevel(const std::string& id, int level) override;
     void openPage(const std::string& id) override;
-    void secondary(const std::string& id) override;
+    void secondary(const ui::SettingsRow& row) override;
     /// What View does to row `row` of page `page` ("Add to Quick settings"); empty when Quick
     /// settings cannot hold it.
     [[nodiscard]] std::string pinVerb(const std::string& page, const std::string& row);

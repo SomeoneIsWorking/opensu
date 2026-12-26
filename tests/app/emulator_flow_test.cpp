@@ -435,7 +435,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     expect(rowOf(page, "emulators.run.emu").value == "Download" &&
                rowOf(page, "emulators.run.emu").note.starts_with("Not installed"),
            "an emulator that is not here offers Download");
-    expect(!hasRow(page, "emulators.remove.emu"), "and nothing to remove");
+    expect(rowOf(page, "emulators.run.emu").secondary.empty(), "and nothing to remove");
     // What shows the downloads hears each change from here on.
     int told = 0;
     const observe::Subscription watch =
@@ -453,7 +453,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     page = downloadsOf(rig.emulators);
     expect(rowOf(page, "emulators.run.emu")
                    .note.starts_with("AppImage (" OPENSU_DISPLAY_NAME ") v1") &&
-               hasRow(page, "emulators.remove.emu"),
+               rowOf(page, "emulators.run.emu").secondary == "Remove",
            "once downloaded it shows its source and version, and can be removed");
 
     rig.server.publish("emu", "v2", 2, "Emu-2.AppImage", "build two");
@@ -484,11 +484,12 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     expect(rig.versionInUse("emu") == "v2" && !fs::exists(root / "emulators" / "emu" / "1"),
            "a verified update is switched to and the old version goes");
 
-    expect(!rowOf(downloadsOf(rig.emulators), "emulators.remove.emu").confirm.empty(),
-           "Remove carries the question the screen asks before it runs");
-    rig.emulators.run("emulators.remove.emu", 0);
+    expect(rowOf(downloadsOf(rig.emulators), "emulators.run.emu")
+                   .secondaryConfirm.find("saves stay") != std::string::npos,
+           "Remove asks first and says the saves stay");
+    rig.emulators.remove("emulators.run.emu");
     expect(!rig.downloads.downloaded("emu") &&
-               !hasRow(downloadsOf(rig.emulators), "emulators.remove.emu"),
+               rowOf(downloadsOf(rig.emulators), "emulators.run.emu").secondary.empty(),
            "once confirmed, Remove removes it");
     expect(rig.downloads.observed().get().updates.empty(), "and told");
 

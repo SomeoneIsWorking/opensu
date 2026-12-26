@@ -383,6 +383,7 @@ std::vector<SettingsRow> DevicesController::wifiPage() const {
                                           : "");
         if (!network.saved.empty()) {
             row.secondary = "Forget";
+            row.secondaryConfirm = "Its password has to be typed again before it connects.";
         }
         rows.push_back(std::move(row));
     }
@@ -441,6 +442,7 @@ std::vector<SettingsRow> DevicesController::bluetoothPage() const {
                                           deviceNote(device), deviceVerb(device));
         if (device.paired) {
             row.secondary = "Forget";
+            row.secondaryConfirm = "It has to be paired again before it connects.";
         }
         rows.push_back(std::move(row));
     }
@@ -867,7 +869,7 @@ void DevicesController::runXbox(const std::string& id) {
     }
 }
 
-void DevicesController::secondary(const std::string& id) {
+void DevicesController::resetOrForget(const std::string& id) {
     if (PadCalibrationFlow::owns(id)) {
         calibration_.reset(id, controllers_.controllers(Clock::now()));
         return;
@@ -877,30 +879,14 @@ void DevicesController::secondary(const std::string& id) {
         return;
     }
     if (const host::WifiNetwork* network = networkOf(id); network != nullptr) {
-        if (network->saved.empty()) {
-            return;
+        if (!network->saved.empty()) {
+            refuse(wifi_->forget(*network));
         }
-        navigator_.push(gpu2d::ui::confirm("Forget " + network->ssid + "?",
-                                           "Its password has to be typed again before it "
-                                           "connects.",
-                                           "Forget", [this, id = id] {
-                                               if (const host::WifiNetwork* gone = networkOf(id)) {
-                                                   refuse(wifi_->forget(*gone));
-                                               }
-                                           }));
         return;
     }
-    const host::BluetoothDevice* device = deviceOf(id);
-    if (device == nullptr || !device->paired) {
-        return;
+    if (const host::BluetoothDevice* device = deviceOf(id); device != nullptr && device->paired) {
+        refuse(bluetooth_->forget(*device));
     }
-    navigator_.push(gpu2d::ui::confirm("Forget " + device->name + "?",
-                                       "It has to be paired again before it connects.", "Forget",
-                                       [this, id = id] {
-                                           if (const host::BluetoothDevice* gone = deviceOf(id)) {
-                                               refuse(bluetooth_->forget(*gone));
-                                           }
-                                       }));
 }
 
 } // namespace opensu::app

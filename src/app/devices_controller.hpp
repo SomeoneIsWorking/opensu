@@ -155,8 +155,8 @@ class DevicesController final : public ui::RowActions {
     void run(const std::string& id, int step) override;
     void openPage(const std::string& id) override;
     void setLevel(const std::string& id, int level) override;
-    /// X on a paired device: forgets it, asking first.
-    void secondary(const std::string& id) override;
+    /// The second action of row `id`, already asked about.
+    void resetOrForget(const std::string& id);
 
     /// Disconnects the pad `source` (`gamepad::PadInfo::id`) the way its row here does: over
     /// Bluetooth, or through its Xbox wireless adapter. Empty when asked, else why not.

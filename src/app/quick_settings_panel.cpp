@@ -290,6 +290,10 @@ void QuickSettingsPanel::setLevel(const std::string& id, int level) {
     settings_.setLevel(id, level);
 }
 
+void QuickSettingsPanel::secondary(const ui::SettingsRow& row) {
+    settings_.secondary(row);
+}
+
 std::size_t QuickSettingsScreen::tabCount() const {
     return panel_.layout().layout().tabs.size();
 }

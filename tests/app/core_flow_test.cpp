@@ -385,7 +385,7 @@ void settingsUpdateAndRemove(const fs::path& root) {
     rig.settle();
     page = downloadsOf(rig.emulators);
     expect(rowOf(page, "emulators.run.gb-core").note.starts_with("libretro buildbot 2026-10-01") &&
-               hasRow(page, "emulators.remove.gb-core"),
+               rowOf(page, "emulators.run.gb-core").secondary == "Remove",
            "once downloaded it names the buildbot and the build, and can be removed");
 
     rig.buildbot.publish("mgba_libretro", "2026-10-02", "core two");
@@ -424,9 +424,10 @@ void settingsUpdateAndRemove(const fs::path& root) {
     expect(rig.updatesShown == 1 && rig.downloads.updates().empty(),
            "the row checks again then, and the same build is no update");
 
-    expect(!rowOf(downloadsOf(rig.emulators), "emulators.remove.gb-core").confirm.empty(),
-           "Remove carries the question the screen asks before it runs");
-    rig.emulators.run("emulators.remove.gb-core", 0);
+    expect(rowOf(downloadsOf(rig.emulators), "emulators.run.gb-core")
+                   .secondaryConfirm.find("saves stay") != std::string::npos,
+           "Remove asks first and says the saves stay");
+    rig.emulators.remove("emulators.run.gb-core");
     expect(
         !rig.downloads.downloaded("gb-core") &&
             !fs::exists(root / "cores" /
@@ -445,7 +446,7 @@ void systemCoreIsNotOurs(const fs::path& root) {
     const ui::SettingsCategory page = downloadsOf(rig.emulators);
     expect(rowOf(page, "emulators.run.gb-core").note.starts_with("Core · ") &&
                rowOf(page, "emulators.run.gb-core").value == "Installed" &&
-               !hasRow(page, "emulators.remove.gb-core"),
+               rowOf(page, "emulators.run.gb-core").secondary.empty(),
            "a core in a system folder reads as a core found here and offers no Remove");
     rig.emulators.run("emulators.check", 0);
     waitForCheck(rig);

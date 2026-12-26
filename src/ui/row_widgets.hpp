@@ -31,8 +31,9 @@ class RowActions {
     /// Opens the page row `id` leads to.
     virtual void openPage(const std::string& /*id*/) {
     }
-    /// X on row `id`, which names a second action.
-    virtual void secondary(const std::string& /*id*/) {
+    /// X, a right click or a long press on `row`, which names a second action. The owner asks
+    /// `secondaryConfirm` first.
+    virtual void secondary(const SettingsRow& /*row*/) {
     }
 };
 

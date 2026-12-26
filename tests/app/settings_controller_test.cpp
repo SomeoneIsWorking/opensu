@@ -1892,15 +1892,12 @@ void steamLibrariesWhileSteamRuns(const fs::path& root) {
     rig.controller.open();
     rig.configure(library::Source::Steam);
     settle(rig, [&rig] {
-        return libraryRows(rig).size() == 6;
+        return libraryRows(rig).size() == 4;
     });
     expect(rig.rowOf("steamLibraries.library.0").note == "1 game, 1.0 KB · 2.0 KB free of 4.0 KB" &&
                rig.rowOf("steamLibraries.library.1").value == "Default" &&
                rig.rowOf("steamLibraries.library.2").value == "Make default",
            "each library shows its games, size, free space and whether it is the default");
-    expect(rig.rowOf("steamLibraries.remove.2").note.find("1 game") != std::string::npos,
-           "a library with games says why it cannot be removed");
-
     rig.focus("steamLibraries.library.2");
     rig.act(Button::A);
     settle(rig, [&rig] {
@@ -1917,17 +1914,19 @@ void steamLibrariesWhileSteamRuns(const fs::path& root) {
     rig.controller.open();
     rig.configure(library::Source::Steam);
     settle(rig, [&rig] {
-        return libraryRows(rig).size() == 6;
+        return libraryRows(rig).size() == 4;
     });
 
-    rig.focus("steamLibraries.remove.2");
-    rig.act(Button::A);
+    expect(rig.rowOf("steamLibraries.library.0").secondary.empty(),
+           "Steam's own library is not removed");
+    rig.focus("steamLibraries.library.2");
+    rig.act(Button::X);
     expect(!rig.said.empty() && rig.said.back().error &&
                rig.said.back().text.find("uninstall or move them") != std::string::npos &&
                !hasCall(steam, "RemoveInstallFolder"),
            "removing a library with games is refused with the reason");
-    rig.focus("steamLibraries.remove.1");
-    rig.act(Button::A);
+    rig.focus("steamLibraries.library.1");
+    rig.act(Button::X);
     expect(rig.top() == "dialog" && rig.focused() == "dialog/1" &&
                !hasCall(steam, "RemoveInstallFolder"),
            "removing an empty library asks first, Remove focused");

@@ -13,7 +13,6 @@ using ui::sizeText;
 
 constexpr std::string_view addId = "steamLibraries.add";
 constexpr std::string_view libraryId = "steamLibraries.library.";
-constexpr std::string_view removeId = "steamLibraries.remove.";
 
 std::string gamesText(std::size_t count, std::uint64_t bytes) {
     return std::to_string(count) + (count == 1 ? " game, " : " games, ") + sizeText(bytes);
@@ -179,22 +178,19 @@ ui::SettingsCategory SteamLibrarySettings::page() const {
                                     listed.busy ? "Steam is working" : ""));
     for (const steam::SteamLibrary& library : *listed.live) {
         const std::string index = std::to_string(library.index);
-        page.rows.push_back(
+        ui::SettingsRow row =
             ui::makeRow(std::string{libraryId} + index, RowKind::Action, library.path.string(),
                         gamesText(library.apps, library.appBytes) + " · " +
                             (library.mounted ? spaceText(library.freeSpace, library.capacity)
                                              : std::string{"not mounted"}),
-                        library.isDefault ? "Default" : "Make default"));
+                        library.isDefault ? "Default" : "Make default");
         if (library.index != 0) {
-            const std::string refused = steam::removalRefusal(library);
-            ui::SettingsRow remove = ui::makeRow(
-                std::string{removeId} + index, RowKind::Action, "Remove this library",
-                refused.empty() ? "Steam stops using the folder" : "Not while " + refused, "");
-            if (refused.empty()) {
-                remove.confirm = "Steam stops using " + library.path.string() + ".";
+            row.secondary = "Remove";
+            if (steam::removalRefusal(library).empty()) {
+                row.secondaryConfirm = "Steam stops using the folder.";
             }
-            page.rows.push_back(std::move(remove));
         }
+        page.rows.push_back(std::move(row));
     }
     return page;
 }
@@ -220,8 +216,14 @@ void SteamLibrarySettings::addRecorded(ui::SettingsCategory& page) const {
     }
 }
 
+std::optional<steam::SteamLibrary> SteamLibrarySettings::libraryOf(std::string_view row) const {
+    const std::lock_guard lock{mutex_};
+    const std::optional<int> index = indexIn(row, libraryId);
+    const steam::SteamLibrary* const found = index ? find(*index) : nullptr;
+    return found != nullptr ? std::optional{*found} : std::nullopt;
+}
+
 void SteamLibrarySettings::run(const std::string& id, int step) {
-    const std::optional<int> remove = indexIn(id, removeId);
     if (step != 0) {
         return;
     }
@@ -229,23 +231,17 @@ void SteamLibrarySettings::run(const std::string& id, int step) {
         addLibrary();
         return;
     }
-    std::optional<steam::SteamLibrary> library;
-    {
-        const std::lock_guard lock{mutex_};
-        const std::optional<int> index = remove ? remove : indexIn(id, libraryId);
-        if (const steam::SteamLibrary* found = index ? find(*index) : nullptr) {
-            library = *found;
-        }
+    if (const std::optional<steam::SteamLibrary> library = libraryOf(id);
+        library && !library->isDefault) {
+        submit([chosen = *library](steam::Libraries& live) {
+            return live.makeDefault(chosen);
+        });
     }
+}
+
+void SteamLibrarySettings::remove(const std::string& id) {
+    const std::optional<steam::SteamLibrary> library = libraryOf(id);
     if (!library) {
-        return;
-    }
-    if (!remove) {
-        if (!library->isDefault) {
-            submit([chosen = *library](steam::Libraries& live) {
-                return live.makeDefault(chosen);
-            });
-        }
         return;
     }
     if (const std::string refused = steam::removalRefusal(*library); !refused.empty()) {

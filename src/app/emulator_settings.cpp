@@ -29,7 +29,7 @@ constexpr std::string_view checkId = "emulators.check";
 constexpr std::string_view noneId = "emulators.none";
 constexpr std::string_view embeddedId = "emulators.embedded";
 constexpr std::string_view emulatorId = "emulators.run.";
-constexpr std::string_view removeId = "emulators.remove.";
+constexpr const char* removeVerb = "Remove";
 constexpr std::string_view biosId = "emulators.bios.";
 constexpr std::string_view downloadsPageId = "emulators.page.downloads";
 constexpr std::string_view biosPageId = "emulators.page.bios";
@@ -198,20 +198,15 @@ std::optional<ui::SettingsCategory> EmulatorSettings::subPage(std::string_view i
 
 void EmulatorSettings::addEmulatorRows(ui::SettingsCategory& page) const {
     for (const EmulatorEntry& entry : found_.catalog().entries()) {
-        page.rows.push_back(ui::makeRow(std::string{emulatorId} + entry.id, RowKind::Action,
-                                        entry.name, noteOf(entry), valueOf(entry)));
+        ui::SettingsRow row = ui::makeRow(std::string{emulatorId} + entry.id, RowKind::Action,
+                                          entry.name, noteOf(entry), valueOf(entry));
         const EmulatorInstall* install = found_.installed(entry.id);
         if (install != nullptr && library::roms::downloadedByOpenSU(install->source)) {
-            ui::SettingsRow remove = ui::makeRow(
-                std::string{removeId} + entry.id, RowKind::Action, "Remove " + entry.name,
-                entry.builtIn() ? "Deletes the core " OPENSU_DISPLAY_NAME
-                                  " downloaded, and saves stay"
-                                : "Deletes the AppImage " OPENSU_DISPLAY_NAME
-                                  " downloaded, and its settings stay",
-                "");
-            remove.confirm = remove.note + ".";
-            page.rows.push_back(std::move(remove));
+            row.secondary = removeVerb;
+            row.secondaryConfirm =
+                entry.builtIn() ? "Your saves stay." : "Its settings and your saves stay.";
         }
+        page.rows.push_back(std::move(row));
     }
 }
 
@@ -357,19 +352,16 @@ void EmulatorSettings::addShaderPackRows(ui::SettingsCategory& page) const {
     if (installed) {
         note = std::to_string(pack.presets().size()) + " presets · " + installed->version();
     }
-    page.rows.push_back(
+    ui::SettingsRow row =
         ui::makeRow(std::string{emulatorId} + std::string{shaderPackId}, RowKind::Action,
                     std::string{shaderPackName}, note,
-                    downloadValue(shaderPackId, installed.has_value()).value_or("Download")));
+                    downloadValue(shaderPackId, installed.has_value()).value_or("Download"));
     if (installed) {
-        ui::SettingsRow remove = ui::makeRow(
-            std::string{removeId} + std::string{shaderPackId}, RowKind::Action,
-            "Remove " + std::string{shaderPackName},
-            "Deletes the pack. A preset set for a game is kept and waits until the pack is back",
-            "");
-        remove.confirm = remove.note + ".";
-        page.rows.push_back(std::move(remove));
+        row.secondary = removeVerb;
+        row.secondaryConfirm =
+            "A preset set for a game is kept and waits until the pack is back. Your saves stay.";
     }
+    page.rows.push_back(std::move(row));
 }
 
 void EmulatorSettings::addOverlayArtRows(ui::SettingsCategory& page) const {
@@ -388,17 +380,15 @@ void EmulatorSettings::addOverlayArtRows(ui::SettingsCategory& page) const {
     } else if (have > 0) {
         value = std::to_string(have) + " of " + std::to_string(presets.art().size());
     }
-    page.rows.push_back(ui::makeRow(std::string{emulatorId} + std::string{overlayArtId},
-                                    RowKind::Action, std::string{overlayArtName}, note,
-                                    std::move(value)));
+    ui::SettingsRow row =
+        ui::makeRow(std::string{emulatorId} + std::string{overlayArtId}, RowKind::Action,
+                    std::string{overlayArtName}, note, std::move(value));
     if (have > 0) {
-        ui::SettingsRow remove = ui::makeRow(
-            std::string{removeId} + std::string{overlayArtId}, RowKind::Action,
-            "Remove " + std::string{overlayArtName},
-            "Deletes the frames. A preset runs without its frame until they're back", "");
-        remove.confirm = remove.note + ".";
-        page.rows.push_back(std::move(remove));
+        row.secondary = removeVerb;
+        row.secondaryConfirm =
+            "A preset runs without its frame until the art is back. Your saves stay.";
     }
+    page.rows.push_back(std::move(row));
 }
 
 void EmulatorSettings::runOverlayArt() {
@@ -436,32 +426,13 @@ void EmulatorSettings::run(const std::string& id, int step) {
     if (step != 0) {
         return;
     }
-    const bool remove = row.starts_with(removeId);
-    const std::string_view key = row.substr(remove ? removeId.size() : emulatorId.size());
+    const std::string_view key = row.substr(emulatorId.size());
     if (key == shaderPackId) {
-        if (remove) {
-            runRemove(key, std::string{shaderPackName});
-        } else {
-            runDownload(key, std::string{shaderPackName},
-                        downloads_.shaderPack().installed().has_value());
-        }
-        return;
-    }
-    if (key == overlayArtId) {
-        if (remove) {
-            runRemove(key, std::string{overlayArtName});
-        } else {
-            runOverlayArt();
-        }
-        return;
-    }
-    const EmulatorEntry* entry = found_.catalog().find(key);
-    if (entry == nullptr) {
-        return;
-    }
-    if (remove) {
-        runRemove(entry->id, entry->name);
-    } else {
+        runDownload(key, std::string{shaderPackName},
+                    downloads_.shaderPack().installed().has_value());
+    } else if (key == overlayArtId) {
+        runOverlayArt();
+    } else if (const EmulatorEntry* entry = found_.catalog().find(key)) {
         runEmulator(*entry);
     }
 }
@@ -497,7 +468,12 @@ void EmulatorSettings::runDownload(std::string_view id, const std::string& name,
     }
 }
 
-void EmulatorSettings::runRemove(std::string_view id, const std::string& name) {
+void EmulatorSettings::remove(const std::string& row) {
+    if (!row.starts_with(emulatorId)) {
+        return;
+    }
+    const std::string id = row.substr(emulatorId.size());
+    const std::string name = downloads_.nameOf(id);
     if (const std::string refused = downloads_.remove(id); !refused.empty()) {
         hooks_.say(name + " was not removed: " + refused, true);
         return;
