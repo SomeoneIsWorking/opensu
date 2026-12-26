@@ -18,6 +18,9 @@ struct HintContext {
     bool select{false};
     /// A opens the focused game's details page, which the prompt says.
     bool details{false};
+    /// A starts the focused game, or installs it first, which the prompt says.
+    bool play{false};
+    bool install{false};
     /// Start opens the focused tile's menu.
     bool menu{false};
     /// The search key, Y or a tap opens the search.
@@ -49,7 +52,7 @@ struct Prompt {
 
 /// The bottom-left panel: B Back or Clear search, Search, Flat or Folders, Layout.
 [[nodiscard]] std::vector<Prompt> startPrompts(const HintContext& context);
-/// The bottom-right panel: A Select or Details, + Menu.
+/// The bottom-right panel: A Select, Details, Play or Install, + Menu.
 [[nodiscard]] std::vector<Prompt> endPrompts(const HintContext& context);
 
 } // namespace opensu::ui

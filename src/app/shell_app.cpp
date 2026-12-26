@@ -2282,18 +2282,19 @@ std::vector<DevicesController::PairedDevice> ShellApp::pairedDevices() const {
     return paired;
 }
 
+bool ShellApp::foldersBeside() const {
+    return shell_.home().listsFolders() &&
+           browser_.page() == library::key(library::Tab{library::Section::Library});
+}
+
 void ShellApp::toggleFlat() {
-    if (search_.searching() || !browser_.hasFolders()) {
+    if (search_.searching() || !browser_.hasFolders() || foldersBeside()) {
         return;
     }
     ui::HomeStyle& home = shell_.home();
     const std::string focused =
         home.focusedGame() != nullptr ? home.focusedGame()->id : std::string{};
     const std::string page = browser_.page();
-    // Library's folders are beside the tiles in a style that lists them.
-    if (home.listsFolders() && page == library::key(library::Tab{library::Section::Library})) {
-        return;
-    }
     preferences_.values().view.flat.toggle(page);
     preferences_.save();
     sounds_.play(preferences_.values().view.flat.contains(page) ? audio::Effect::EnterConsolesApps
@@ -2652,21 +2653,33 @@ ui::HintContext ShellApp::hints() const {
     if (shortcutEditor_.capturing()) {
         return ui::HintContext{.back = true};
     }
+    using Kind = ui::HomeStyle::Press::Kind;
     const ui::HomeStyle& home = shell_.home();
-    const bool game = home.focusedGame() != nullptr;
+    const library::Game* focused = home.focusedGame();
+    const bool game = focused != nullptr;
     const bool folder = home.focusedFolder().has_value();
-    return ui::HintContext{
-        .back = browser_.canBack(),
-        .clearSearch = search_.searching(),
-        .select = game || folder || home.focusedPlace() != nullptr || home.focusedAdd() != nullptr,
-        .details = game,
-        .menu = game || folder,
-        .search = !shell_.gameInView(),
-        .layout = !shell_.gameInView(),
-        .flatten = !shell_.gameInView() && !search_.searching() && browser_.hasFolders(),
-        .flat = homeShelf_.flatPages().contains(browser_.page()),
-        .pad = shell_.inputDevice().current() == input::Device::Pad,
-        .remote = shell_.inputDevice().current() == input::Device::Remote};
+    // A does what the focus in this style says, which can be a button or a section.
+    const Kind press = home.pressed().kind;
+    const bool tile = press == Kind::Tile;
+    const bool play = game && press == Kind::Play;
+    const bool flatten =
+        !shell_.gameInView() && !search_.searching() && browser_.hasFolders() && !foldersBeside();
+    return ui::HintContext{.back = browser_.canBack(),
+                           .clearSearch = search_.searching(),
+                           .select = press != Kind::Nothing &&
+                                     (!tile || game || folder || home.focusedPlace() != nullptr ||
+                                      home.focusedAdd() != nullptr),
+                           .details = press == Kind::Details || (tile && game),
+                           .play = play,
+                           .install = play && !focused->installed &&
+                                      focused->source != library::Source::Remote,
+                           .menu = game || folder,
+                           .search = !shell_.gameInView(),
+                           .layout = !shell_.gameInView(),
+                           .flatten = flatten,
+                           .flat = homeShelf_.flatPages().contains(browser_.page()),
+                           .pad = shell_.inputDevice().current() == input::Device::Pad,
+                           .remote = shell_.inputDevice().current() == input::Device::Remote};
 }
 
 std::optional<launch::SteamState> ShellApp::steamClientState() const {
@@ -2701,7 +2714,7 @@ void ShellApp::syncChrome() {
     shell_.topBar().setLive(ui::TopBarChrome::Live{.crumbs = bars && !shell_.gameInView(),
                                                    .launchers = bars && !shell_.gameInView(),
                                                    .buttons = bars && touch});
-    shell_.cornerHints().setLive(bars);
+    shell_.cornerHints().setLive(free);
 }
 
 void ShellApp::publishSnapshot() {

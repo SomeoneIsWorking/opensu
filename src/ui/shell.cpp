@@ -531,8 +531,8 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     screens_.paintPages(canvas);
     if (bars) {
         navigator.paintChrome(canvas, topBar_);
-        hud_.drawHints(canvas);
     }
+    hud_.drawHints(canvas);
 
     canvas.begin(target, clear);
     const gpu2d::Rect whole{0.0f, 0.0f, static_cast<float>(scene.width()),

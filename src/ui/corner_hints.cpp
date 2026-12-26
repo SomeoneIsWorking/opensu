@@ -1,6 +1,19 @@
 #include "corner_hints.hpp"
 
 namespace opensu::ui {
+namespace {
+
+const char* acceptLabel(const HintContext& context) {
+    if (context.install) {
+        return "Install";
+    }
+    if (context.play) {
+        return "Play";
+    }
+    return context.details ? "Details" : "Select";
+}
+
+} // namespace
 
 std::vector<Prompt> startPrompts(const HintContext& context) {
     std::vector<Prompt> prompts;
@@ -31,8 +44,7 @@ std::vector<Prompt> endPrompts(const HintContext& context) {
     std::vector<Prompt> prompts;
     // iiSU mw5.k: ("A", "Select"), ("+", "Menu").
     if (context.select) {
-        const char* label = context.details ? "Details" : "Select";
-        prompts.push_back(Prompt{"A", label, gamepad::Button::A});
+        prompts.push_back(Prompt{"A", acceptLabel(context), gamepad::Button::A});
     }
     if (context.remote) {
         if (context.menu || context.search || context.layout || context.flatten) {

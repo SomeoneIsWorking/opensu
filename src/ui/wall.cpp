@@ -158,13 +158,13 @@ void Wall::relayout() {
                           .left = frame_.leftInset,
                           .top = frame_.safeTop,
                           .right = frame_.rightInset,
-                          .bottom = frame_.safeBottom,
+                          .bottom = frame_.bottomInset,
                           .iconLevel = iconLevel_,
                           .count = tiles().size()}};
     rail_.setFrame({.height = static_cast<float>(frame_.height),
                     .left = frame_.leftInset,
                     .top = frame_.safeTop,
-                    .bottom = frame_.safeBottom,
+                    .bottom = frame_.bottomInset,
                     .unit = layout_.unit(),
                     .narrow = layout_.narrow()});
     art_.setPlaces({.art = Rect{0.0f, 0.0f, static_cast<float>(frame_.width),

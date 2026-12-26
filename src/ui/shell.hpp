@@ -200,8 +200,8 @@ class Shell {
     [[nodiscard]] const observe::Observable<config::InterfaceStyle>& style() const noexcept {
         return style_;
     }
-    /// Whether the shell's own bars and corner prompts show: not where the home screen's style
-    /// draws its own and no page covers it.
+    /// Whether the shell's own bars show: not where the home screen's style draws its own and no
+    /// page covers it.
     [[nodiscard]] bool showsBars() const {
         return !home_->drawsBars() || screens_.navigator().pagesVisible() || gameInView();
     }

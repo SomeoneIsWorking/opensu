@@ -240,7 +240,7 @@ void Split::relayout() {
                            .left = frame_.leftInset,
                            .top = frame_.safeTop,
                            .right = frame_.rightInset,
-                           .bottom = frame_.safeBottom,
+                           .bottom = frame_.bottomInset,
                            .rowText = frame_.rowText,
                            .touching = touch_.touching}};
     ground_.setPlaces({.art = Rect{0.0f, 0.0f, static_cast<float>(frame_.width),
@@ -902,7 +902,7 @@ Rect Split::insidePlace() const noexcept {
     const float left = layout_.cover().x;
     const float top = insideHead() + insideTop * unit;
     const float foot =
-        layout_.tall() ? layout_.panel().y : static_cast<float>(frame_.height) - frame_.safeBottom;
+        layout_.tall() ? layout_.panel().y : static_cast<float>(frame_.height) - frame_.bottomInset;
     return Rect{left, top, std::max(layout_.pageRight() - left, 1.0f),
                 std::max(foot - insideFoot * unit - top, 1.0f)};
 }

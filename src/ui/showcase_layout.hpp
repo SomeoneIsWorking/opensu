@@ -39,6 +39,9 @@ class ShowcaseLayout {
         float top{};
         float right{};
         float bottom{};
+        /// How far above `bottom` the corner prompts reach: the line with the focus stands clear of
+        /// them, the next one goes on under them.
+        float prompts{};
         /// iiSU's icon size level; the default one draws the drawing's covers.
         int iconLevel{defaultIconLevel};
         /// Whether the focused game's art stands over the rows; without it the covers are large.

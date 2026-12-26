@@ -201,6 +201,7 @@ void Showcase::relayout() {
                                 .top = frame_.safeTop,
                                 .right = frame_.rightInset,
                                 .bottom = frame_.safeBottom,
+                                .prompts = frame_.bottomInset - frame_.safeBottom,
                                 .iconLevel = iconLevel_,
                                 .art = look_.art,
                                 .square = look_.square,

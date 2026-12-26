@@ -64,13 +64,13 @@ float coverFitting(float drawn, float tall, float aspect, float extra, float acr
     return std::min(drawn, std::max(std::min(tallest, widest), drawnCover));
 }
 
-/// Where the rows start with covers `taller` than the drawn ones.
-float rowsTopOf(float width, float height, float taller) noexcept {
+/// Where the rows start with covers `taller` than the drawn ones, over `prompts`.
+float rowsTopOf(float width, float height, float taller, float prompts) noexcept {
     if (height > width) {
         return leastRowsTop(width, height);
     }
     return std::max(height - rowsFromBottom - taller,
-                    std::min(roomyRowsTop, height - oneLineFromBottom - taller));
+                    std::min(roomyRowsTop, height - oneLineFromBottom - taller - prompts));
 }
 
 } // namespace
@@ -79,7 +79,9 @@ ShowcaseLayout::ShowcaseLayout(const Input& input)
     : width_{input.width}, height_{input.height}, top_{input.top} {
     constexpr float leastHeight = roomyRowsTop + oneLineFromBottom;
     const float tall = std::max(input.height - input.top - input.bottom, 1.0f);
-    unit_ = std::min(std::max(input.dp, 0.01f) / unitsPerDp, tall / leastHeight);
+    unit_ = std::min(std::max(input.dp, 0.01f) / unitsPerDp,
+                     std::max(tall - input.prompts, 1.0f) / leastHeight);
+    const float prompts = input.prompts / unit_;
     const float edge = (input.width / unit_ < narrowWidth ? narrowMargin : margin) * unit_;
     left_ = input.left + edge;
     right_ = input.right + edge;
@@ -90,10 +92,11 @@ ShowcaseLayout::ShowcaseLayout(const Input& input)
     name_ = input.names ? nameRoom : 0.0f;
     const float drawn = !input.art ? drawnBare : (input.square ? drawnSquare : drawnCover);
     cover_ = coverFitting(drawn * relativeIconScale(input.iconLevel),
-                          height - (art_ ? leastRowsTop(width, height) : bareRowsTop), aspect_,
-                          name_, (input.width - left_ - right_) / unit_);
+                          height - prompts - (art_ ? leastRowsTop(width, height) : bareRowsTop),
+                          aspect_, name_, (input.width - left_ - right_) / unit_);
     rest_ = cover_ * drawnRest / drawnCover;
-    rowsTop_ = input.top + (art_ ? rowsTopOf(width, height, taller()) : bareRowsTop) * unit_;
+    rowsTop_ =
+        input.top + (art_ ? rowsTopOf(width, height, taller(), prompts) : bareRowsTop) * unit_;
 
     const auto across = static_cast<std::size_t>(std::max(std::floor(coversAcross()), 1.0f));
     std::size_t first = 0;

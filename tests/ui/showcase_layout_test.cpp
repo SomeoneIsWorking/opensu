@@ -43,6 +43,23 @@ void theDrawingsPlaces() {
            "the one passed is gone");
 }
 
+void theFocusedLineStandsClearOfThePrompts() {
+    for (const float height : {480.0f, 632.0f, 800.0f, 1080.0f}) {
+        for (const bool art : {true, false}) {
+            ShowcaseLayout::Input input{.width = 1280.0f, .height = height, .dp = 1.5f, .rows = {}};
+            input.prompts = 64.0f;
+            input.art = art;
+            input.names = true;
+            input.rows = {{.count = 12}, {.count = 3}};
+            const ShowcaseLayout layout{input};
+            const ShowcaseLayout::Place first = layout.place(0, 0.0f);
+            const float grown = first.coverHeight * (layout.focusGrow() - 1.0f) * 0.5f;
+            expect(first.top + first.coverHeight + grown <= height - input.prompts,
+                   "the focused cover ends above the prompts");
+        }
+    }
+}
+
 void withoutArtTheCoversAreLarge() {
     for (const float height : {800.0f, 632.0f}) {
         ShowcaseLayout::Input input{.width = 1280.0f, .height = height, .dp = 1.5f, .rows = {}};
@@ -172,6 +189,7 @@ void aCutoutIsKeptClearOf() {
 
 int main() try {
     theDrawingsPlaces();
+    theFocusedLineStandsClearOfThePrompts();
     withoutArtTheCoversAreLarge();
     squareCoversLeaveTheArtMoreRoom();
     rowsAtRestStandAsCloseAsTheFirst();

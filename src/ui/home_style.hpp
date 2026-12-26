@@ -155,8 +155,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         finger_ = finger;
     }
 
-    /// Whether the style draws the sections and the status itself, in place of the shell's bars
-    /// and corner prompts.
+    /// Whether the style draws the sections and the status itself, in place of the shell's bars.
+    /// The corner prompts stand over every style, in the room `Frame::bottomInset` says.
     [[nodiscard]] virtual bool drawsBars() const {
         return false;
     }

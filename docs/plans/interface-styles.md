@@ -70,7 +70,7 @@ Showcase, the second, added:
 - **The shelf in rows:** `library::visibleRows` gives the same tiles as `visibleShelf` grouped, a game
   standing in each row it belongs to; the tiles stay one flat list, so the focus is still an index.
 - **Its own bars:** a style that `drawsBars` gets the tabs, the clock and battery and whether a finger is
-  in use, and the shell leaves out its top bar, dock, prompts and ground while no page covers Home.
+  in use, and the shell leaves out its top bar, dock and ground while no page covers Home.
 - **Places beside the tiles:** `pressed()` says what A does on the focus (play, details, menu, a section,
   Settings), as sections and buttons are the style's own spots.
 - **Wide art:** `wideArt()` says whether and how large, `wideArtWanted()` which games first.
@@ -158,7 +158,8 @@ third and stands the name and the rows under it.
 - A folder, store or console shows the art of the game played last in it that has some, wide art
   before a cover, so Library fills the screen as Home does.
 - White words on a dark scene in every theme; a light theme lends its accent to a dark ground.
-- Left out, as in the drawing: the corner prompts, the launchers' and downloads' badges.
+- The corner prompts show in every style since 2026-12-26 (581). Left out, as in the drawing: the launchers' and
+  downloads' badges.
 - A shade under the sections was added to the drawing's, for heroes with a bright sky.
 - Other pages (Library, a folder, a search) show what they hold by kind, each kind wrapping in lines.
 - The game without wide art was judged on real ROM covers in a still made outside the product.
@@ -179,7 +180,7 @@ third and stands the name and the rows under it.
   downloads none for it, as the blur leaves only colour.
 - "Cover size" is iiSU's icon size: the default makes the drawing's seven columns.
 - A window under 480 dp wide has no sidebar beside the covers; a button on the line opens it.
-- White words on a dark ground in every theme, as Showcase; no corner prompts or badges.
+- White words on a dark ground in every theme, as Showcase; no badges.
 
 ## A finger
 

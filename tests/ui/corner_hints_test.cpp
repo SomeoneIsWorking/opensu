@@ -50,6 +50,12 @@ void endCorner() {
     expect((opensu::ui::endPrompts(HintContext{.select = true, .details = true}) ==
             std::vector<Prompt>{{"A", "Details", Button::A}}),
            "A on a game opens its details");
+    expect((opensu::ui::endPrompts(HintContext{.select = true, .play = true}) ==
+            std::vector<Prompt>{{"A", "Play", Button::A}}),
+           "or starts it, where the style's A does");
+    expect((opensu::ui::endPrompts(HintContext{.select = true, .play = true, .install = true}) ==
+            std::vector<Prompt>{{"A", "Install", Button::A}}),
+           "which installs one that is not");
     expect((opensu::ui::endPrompts(HintContext{.menu = true}) ==
             std::vector<Prompt>{{"+", "Menu", Button::Start}}),
            "Menu shows where Start opens the focused tile's menu");

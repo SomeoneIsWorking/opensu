@@ -366,6 +366,8 @@ class ShellApp final {
     void openShelfPanel();
     /// Shows the page without its folders, or with them again; the game in focus stays in focus.
     void toggleFlat();
+    /// Whether the style lists the page's folders beside its tiles, so there is nothing to flatten.
+    [[nodiscard]] bool foldersBeside() const;
     /// Opens the on-screen keyboard over the game running here, typing into it; refused with a
     /// toast saying why where it cannot.
     void openGameKeyboard();
