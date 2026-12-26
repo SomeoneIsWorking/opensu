@@ -31,3 +31,6 @@ Hidden runs of the game on a local build, 2026-12-26, started as openSU starts i
 
 The freezes didn't show there: 80 to 100 frames a second through 25 s of level 1, with one second at 43 as the level began. The user's
 session shared the Mac with an openSU build on every core. Waits for a check in openSU with nothing else running.
+
+Reported 2026-12-26 on the Mac, on openSU 259e0d6f3 and the runner with the display fix: the picture still freezes at regular
+intervals. The game seems to play on underneath, so the showing of it is the suspect, not the game.
