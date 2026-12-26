@@ -109,6 +109,8 @@ openSU to winemac:
   openSU; (B) its content view's layer moved into a new `CAContext` and the window ordered out.
   (B) is the cleaner one if OpenGL views (an `NSOpenGLContext` on a view) still draw there.
   Picked: (A).
+  Since 2026-12-26 a window that Metal alone draws has its CAMetalLayer in a context of its own, with the
+  window still ordered in for Wine's sake (583); OpenGL and mixed windows stay on (A).
 - **openSU (darwin only).** A `GameOverlay` backend, `game_overlay_layer_host.mm`: `seesGame`
   true; the shell window's content layer gets a game layer under the UI layers holding one
   `CALayerHost` per reported window, scaled to fit the view with letterboxing; `show` keeps the

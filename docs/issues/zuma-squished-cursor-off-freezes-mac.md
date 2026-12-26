@@ -35,3 +35,10 @@ session shared the Mac with an openSU build on every core. Waits for a check in 
 Reported 2026-12-26 on the Mac, on openSU 259e0d6f3 and the runner with the display fix: the picture still freezes at regular
 intervals. The game seems to play on underneath, so the showing of it is the suspect, not the game.
 Reported in the same session: the frog doesn't turn after the mouse either.
+
+## The frog and the freezes
+
+Both are in the runner (geproton-mac issue 19). Wine passed a mouse move on only with the next click; fixed in the Wine fork, `e02c1e0`,
+and shown in a hidden run. The picture came from the game's hidden window, which reports no frame as shown; Metal games now draw to a
+layer that openSU's window shows directly (`1f91ea0`), and their frames are reported shown. Put into the Mac's installed runner on
+2026-12-26. Whether the freezes are gone waits for a game played in openSU.
