@@ -731,6 +731,74 @@ void testWrappedGameIsAskedAboutByItsGroup() {
     expect(outcome.ok, "a forced close is not a failure");
 }
 
+/// A shortcut whose shell runs a build before the game: the build's server stays in the group
+/// after the game quits, and a process elsewhere has the game's name on its command line.
+void testWhatAGameLeavesBehindDoesNotHoldIt() {
+    const Fixture fixture;
+    const std::string marker = fixture.marker("leaves");
+    const fs::path serverPid = fixture.base / "server.pid";
+    const fs::path game = fixture.script(marker + ".sh", "#!/bin/sh\nsleep 1\nexit 0\n");
+    const Game entry = makeGame("leaves", "/bin/sh",
+                                {"-c", "setsid sleep 60 & echo $! > '" + serverPid.string() +
+                                           "'; exec /bin/sh '" + game.string() + "'"},
+                                marker);
+    const pid_t elsewhere = fork();
+    if (elsewhere == 0) {
+        execl("/bin/sleep", marker.c_str(), "60", nullptr);
+        _exit(127);
+    }
+    Shell shell;
+    FakeSteam steam;
+    Handoff handoff{searchPath(),
+                    fixture.session(),
+                    steam,
+                    nullptr,
+                    fixture.base / "games",
+                    opensu::launch::chooseContainment(),
+                    {}};
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
+    const pid_t server = awaitRecordedPid(serverPid, "the build's server started");
+    const Outcome outcome = awaitStart(pending, "start() returns when the game quits by itself",
+                                       std::chrono::seconds{20});
+    expect(outcome.ok, "a game that quit by itself reports success");
+    expect(shell.endings.load() == 1 && shell.endedWith.load() == 0, "with its own status");
+    expect(shell.shown.load() == 1, "the shell was shown again");
+    expect(stoppedWithin(server, patience), "what it left in its group is ended with it");
+    expect(ProcessTree::anyMatches(marker), "a process elsewhere has the game's name all along");
+    kill(elsewhere, SIGKILL);
+    waitpid(elsewhere, nullptr, 0);
+}
+
+/// A launcher that ends once its game shows: the game carries no hint, and its window holds it.
+void testAWindowInTheGroupHoldsTheGame() {
+    const Fixture fixture;
+    const fs::path pidFile = fixture.base / "handed.pid";
+    const Game entry =
+        makeGame("handed", "/bin/sh",
+                 {"-c", "setsid sleep 600 & echo $! > '" + pidFile.string() + "'; sleep 1"},
+                 fixture.marker("handed"));
+    Shell shell;
+    FakeSteam steam;
+    FakeWindows windows;
+    windows.show();
+    Handoff handoff{searchPath(),
+                    fixture.session(),
+                    steam,
+                    &windows,
+                    fixture.base / "games",
+                    opensu::launch::chooseContainment(),
+                    {}};
+    Handoff::Run run{handoff};
+    std::future<Outcome> pending = startOnWorker(handoff, run, entry, shell);
+    const pid_t game = awaitRecordedPid(pidFile, "the launcher started its game");
+    expect(!shell.returnedWithin(std::chrono::seconds{3}),
+           "start() waits while a process of the group has a window");
+    expect(running(game), "and the game goes on");
+    run.forceClose();
+    expect(awaitStart(pending, "start() returns after forceClose()").ok, "a close is no failure");
+}
+
 /// A game in the shell's own window has none for the display to find: its first frame ends the
 /// wait.
 void testFirstFrameEndsTheCard() {
@@ -1937,6 +2005,8 @@ int main() {
     testSteamRunningGameIsReturnedTo();
     testShellWaitsForTheWindow();
     testWrappedGameIsAskedAboutByItsGroup();
+    testWhatAGameLeavesBehindDoesNotHoldIt();
+    testAWindowInTheGroupHoldsTheGame();
     testFirstFrameEndsTheCard();
     testPictureGoneBringsTheCardBack();
     testQuietGameTellsItsLog();

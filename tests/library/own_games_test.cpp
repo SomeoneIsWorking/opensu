@@ -154,6 +154,18 @@ void launchesFollowTheKind(const fs::path& dir) {
     const Game shortcut = own::gameOf(
         {.id = "7", .title = "D", .file = flatpak, .command = {"/usr/bin/godot", "--path", "."}});
     expect(shortcut.processHint == "godot", "another shortcut is watched by its program");
+    const auto hintOfLine = [&flatpak](const std::string& line) {
+        return own::gameOf(
+                   {.id = "8", .title = "S", .file = flatpak, .command = {"sh", "-c", line}})
+            .processHint;
+    };
+    expect(hintOfLine("dotnet build D.csproj >/dev/null && exec /opt/Godot_v4 --path .") ==
+               "Godot_v4",
+           "a shell's line is watched by the program it ends in, not as sh");
+    expect(hintOfLine("cd /g; LANG=C ./game.x86_64 -w &") == "game.x86_64",
+           "past its variables, one left in the background too");
+    expect(hintOfLine("exec flatpak run org.srb2.SRB2") == "org.srb2.SRB2",
+           "and a Flatpak it starts by its app id");
 }
 
 void windowsRunsInItsOwnPrefix(const fs::path& dir) {

@@ -265,6 +265,19 @@ bool Handoff::Run::owns(const library::Game& game, ProcessId pid) {
     return instance_.holds(pid) || ProcessTree::inTreeMatching(pid, game.processHint);
 }
 
+bool Handoff::Run::handedOn(const library::Game& game, GameWindows* windows) {
+    const std::vector<ProcessId> named = ProcessTree::matching(game.processHint);
+    // A Wine game's programs may be started by its prefix's session, outside this group.
+    if (game.launch.shared) {
+        return !named.empty();
+    }
+    return std::ranges::any_of(named,
+                               [this](ProcessId pid) {
+                                   return instance_.holds(pid);
+                               }) ||
+           (windows != nullptr && windows->anyOwnedBy(instance_.members()));
+}
+
 bool Handoff::Run::leftToProton() {
     std::vector<std::string> programs;
     std::ranges::transform(instance_.members(), std::back_inserter(programs), table::programOf);
@@ -441,7 +454,7 @@ bool Handoff::stillRunning(Run& run, const library::Game& game, bool viaSteam) {
         // A command line reads empty while its process execs; the started process's pid does not
         // change.
         return run.instance_.startedRunning() ||
-               (run.instance_.running() && ProcessTree::anyMatches(game.processHint));
+               (run.instance_.running() && run.handedOn(game, windows_));
     }
     // Steam's word, or a process of the game's: either alone can lag the other.
     return steam_.activity(game.sourceId).running.value_or(false) ||

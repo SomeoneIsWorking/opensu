@@ -1,9 +1,11 @@
 #include "own_games.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <fstream>
 #include <stdexcept>
+#include <string_view>
 #include <system_error>
 #include <unordered_map>
 #include <utility>
@@ -15,6 +17,7 @@
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lutris_games.hpp"
+#include "shell_word.hpp"
 #include "store_builds.hpp"
 
 namespace opensu::library::own {
@@ -83,9 +86,47 @@ Origin originOf(const std::string& key) {
     return key == "lutris" ? Origin::Lutris : Origin::File;
 }
 
+/// The command a shell's `line` ends in, without the `exec` and the variables before it.
+std::vector<std::string> lastCommandOf(std::string_view line) {
+    constexpr std::array<std::string_view, 5> separators{"&&", "||", ";", "|", "&"};
+    std::vector<std::string> last;
+    bool ended = false;
+    for (std::string& word : shellWords(line)) {
+        if (std::ranges::find(separators, word) != separators.end()) {
+            ended = true;
+            continue;
+        }
+        if (std::exchange(ended, word.ends_with(';'))) {
+            last.clear();
+        }
+        if (last.empty() && (word == "exec" || word.find('=') != std::string::npos)) {
+            continue;
+        }
+        last.push_back(ended ? word.substr(0, word.size() - 1) : std::move(word));
+    }
+    return last;
+}
+
+/// The line `command` gives a shell to run (`sh -c LINE`); empty when it runs no shell so.
+std::string shellLineOf(const std::vector<std::string>& command) {
+    constexpr std::array<std::string_view, 4> shells{"sh", "bash", "dash", "zsh"};
+    const std::string program = folder::programOf(command).filename().string();
+    if (std::ranges::find(shells, program) == shells.end()) {
+        return {};
+    }
+    const auto option = std::ranges::find_if(command, [](const std::string& word) {
+        return word.starts_with('-') && !word.starts_with("--") && word.ends_with('c');
+    });
+    return option == command.end() || option + 1 == command.end() ? std::string{} : *(option + 1);
+}
+
 /// What a running `command` is found by: the app id of a `flatpak run`, whose processes carry
-/// it in their `/.flatpak-info` and not the word flatpak; otherwise the program's file name.
-std::string processHintOf(const std::vector<std::string>& command) {
+/// it in their `/.flatpak-info` and not the word flatpak; for a shell given a line, what the line
+/// ends in, as the shell's own name is in many processes; otherwise the program's file name.
+std::string processHintOf(std::vector<std::string> command) {
+    if (std::vector<std::string> last = lastCommandOf(shellLineOf(command)); !last.empty()) {
+        command = std::move(last);
+    }
     std::string program = folder::programOf(command).filename().string();
     if (program != "flatpak" || command.size() < 2 || command[1] != "run") {
         return program;

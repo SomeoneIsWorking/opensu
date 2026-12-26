@@ -71,6 +71,9 @@ class Handoff {
 
       private:
         friend class Handoff;
+        /// Whether the started process, now gone, left the game in the group: a process there the
+        /// hint names or with a window. Anything else there (a build's server) is not the game.
+        [[nodiscard]] bool handedOn(const library::Game& game, GameWindows* windows);
         /// Whether the game has ended and only Proton waits on (`ProtonWait`).
         [[nodiscard]] bool leftToProton();
 
@@ -203,7 +206,7 @@ class Handoff {
     /// only Proton is left.
     bool awaitEnd(Run& run, const library::Game& game, bool viaSteam, const Hooks& hooks);
     /// Phase two: whether the game is still there. A game in a ProcessLauncher is there while its
-    /// started process runs, then while the group holds a process matching the hint.
+    /// started process runs, then while that handed it on (`Run::handedOn`).
     [[nodiscard]] bool stillRunning(Run& run, const library::Game& game, bool viaSteam);
 
     std::vector<std::filesystem::path> executablePath_;
