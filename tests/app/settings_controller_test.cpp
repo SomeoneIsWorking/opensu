@@ -249,14 +249,16 @@ struct Rig {
                           [this](app::SearchScope opened) {
                               scope = std::move(opened);
                           },
-                      .openWifi =
-                          [this] {
-                              ++wifiOpened;
+                      .openDevices =
+                          [this](const std::string& tab) {
+                              devicesOpened.push_back(tab);
                           },
                       .wifiSummary =
                           [] {
                               return std::optional<std::string>{"Connected to Home"};
-                          }}} {
+                          },
+                      .openThemes = {},
+                      .themeUpdates = {}}} {
         preferences.values().interfaceStyle = config::InterfaceStyle::Tiles;
         controller.follow(preferences.observed());
         controller.follow(inForce.observed());
@@ -422,7 +424,7 @@ struct Rig {
     /// How often the catalog was told the ROM folders changed.
     int romFolderChanges{0};
     int updatesOpened{0};
-    int wifiOpened{0};
+    std::vector<std::string> devicesOpened;
     /// What the last search was opened on.
     std::optional<app::SearchScope> scope;
     steam::DevTools devTools;
@@ -1619,10 +1621,12 @@ void mappingsAreReachedFromControls(const fs::path& root) {
     rig.controller.open();
     rig.enter("Controls");
     const std::vector<ui::SettingsRow> rows = rig.rows();
-    expect(rows.size() > 4 && rows[0].kind == ui::RowKind::Heading &&
-               rows[1].id == "mapping.global" && rows[2].id == "mapping.emulators" &&
-               rows[2].kind == ui::RowKind::Page && rows[3].id == "mapping.steamInput",
-           "the Controls page starts with the mappings and the Steam Input switch");
+    expect(
+        rows.size() > 4 && rows[0].kind == ui::RowKind::Heading &&
+            rows[1].id == "controls.connected" && rows[2].id == "mapping.global" &&
+            rows[3].id == "mapping.emulators" && rows[3].kind == ui::RowKind::Page &&
+            rows[4].id == "mapping.steamInput",
+        "the Controls page starts with the controllers, the mappings and the Steam Input switch");
     expect(std::ranges::none_of(rows,
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("chord.");
@@ -2475,7 +2479,19 @@ void wifiOpensTheNetworks(const fs::path& root) {
            "the Wi-Fi page has its row with the connection");
     rig.focus("wifi.open");
     rig.act(Button::A);
-    expect(rig.wifiOpened == 1, "A on it opens the networks");
+    expect(rig.devicesOpened == std::vector<std::string>{"wifi"}, "A on it opens the networks");
+}
+
+/// Settings' Controls leads with a row to the Devices screen's Controllers tab.
+void controlsOpenTheControllers(const fs::path& root) {
+    Rig rig{root};
+    rig.controller.open();
+    rig.enter("Controls");
+    expect(rig.rowOf("controls.connected").label == "Connected controllers",
+           "Controls names the connected controllers");
+    rig.focus("controls.connected");
+    rig.act(Button::A);
+    expect(rig.devicesOpened == std::vector<std::string>{"controllers"}, "A on it opens their tab");
 }
 
 /// View on a Settings row adds it to Quick settings or takes it out, and the hint says which.
@@ -2604,6 +2620,7 @@ int main() try {
     theKeyboardsSizeIsASliderOnControls(root);
     shortcutsAreListedAddedAndRemoved(root);
     wifiOpensTheNetworks(root);
+    controlsOpenTheControllers(root);
     guideChordsOpenOnTheMappingCard(root);
     mappingsAreReachedFromControls(root);
     steamLibrariesWhileSteamRuns(root / "steam");

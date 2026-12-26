@@ -73,6 +73,8 @@ struct GuideContext {
     std::optional<lan::Peer> seatThere{};
     /// The windows of the game here to switch between: Windows.
     std::vector<StageWindow> windows{};
+    /// The names of the Devices page's tabs, which its row says it holds.
+    std::string devices{};
     /// The screen openSU can move to and is not on: Show on it.
     std::optional<host::Screen> otherScreen{};
 };

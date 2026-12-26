@@ -106,7 +106,7 @@ struct Rig {
         controller.follow(outputs.observed());
         controller.follow(screenSound.observed());
         controller.follow(roster.held(), [this] {
-            return controller.chosen() == app::DevicesController::controllersTabId
+            return controller.chosen() == app::devicesControllersTab
                        ? roster.held().get()
                        : app::ControllerRoster::Held{};
         });

@@ -17,7 +17,6 @@ namespace {
 using ui::RowKind;
 using ui::SettingsRow;
 
-constexpr const char* wifiTabId = "wifi";
 constexpr const char* bluetoothTabId = "bluetooth";
 constexpr const char* networkPrefix = "wifi:";
 constexpr const char* wifiPowerId = "wifi.power";
@@ -282,7 +281,7 @@ std::string DevicesController::tab() const {
 }
 
 bool DevicesController::showsWifi() const {
-    return wifi_ != nullptr && isOpen() && chosen_ == wifiTabId;
+    return wifi_ != nullptr && isOpen() && chosen_ == devicesWifiTab;
 }
 
 std::optional<device::WifiStatus> DevicesController::wifiStatus() const {
@@ -352,6 +351,15 @@ const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
     return *tabs_;
 }
 
+std::string DevicesController::contents() {
+    std::string names;
+    for (const ui::SettingsCategory& tab : tabs()) {
+        // Without the count a tab may end in.
+        names += (names.empty() ? "" : ", ") + tab.label.substr(0, tab.label.find(" ("));
+    }
+    return names;
+}
+
 SettingsRow DevicesController::disconnectRow() {
     return ui::makeRow(disconnectId, ui::RowKind::Action, "Disconnect controller",
                        "The controller you press it with", "");
@@ -370,7 +378,7 @@ std::vector<SettingsRow> DevicesController::wifiRows() const {
 }
 
 ui::SettingsCategory DevicesController::wifiTab() const {
-    ui::SettingsCategory tab{wifiTabId, "Wi-Fi", {}};
+    ui::SettingsCategory tab{devicesWifiTab, "Wi-Fi", {}};
     if (!wifi_->known()) {
         tab.rows.push_back(wifiCheckingRow());
         return tab;
@@ -482,7 +490,7 @@ std::vector<SettingsRow> DevicesController::padRows() const {
 }
 
 ui::SettingsCategory DevicesController::controllersTab() const {
-    ui::SettingsCategory tab{controllersTabId, "Controllers", {}};
+    ui::SettingsCategory tab{devicesControllersTab, "Controllers", {}};
     const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
     if (pads.empty()) {
         tab.rows = padRows();
@@ -644,9 +652,9 @@ void DevicesController::open() {
         bluetooth_->readSoon();
     }
     if (wifi_ != nullptr && (!wifi_->known() || wifi_->available())) {
-        chosen_ = wifiTabId;
+        chosen_ = devicesWifiTab;
     } else {
-        chosen_ = bluetooth_ != nullptr ? bluetoothTabId : controllersTabId;
+        chosen_ = bluetooth_ != nullptr ? bluetoothTabId : devicesControllersTab;
     }
     refresh();
     navigator_.push(std::make_unique<DevicesScreen>(*this, chrome_));
@@ -690,7 +698,7 @@ void DevicesController::choose(const std::string& tab) {
     if (tab == displayTabId) {
         readScreens();
     }
-    if (tab == wifiTabId && wifi_ != nullptr) {
+    if (tab == devicesWifiTab && wifi_ != nullptr) {
         // A fresh look at the networks as the tab is reached.
         wifi_->readSoon();
     }
@@ -708,7 +716,7 @@ void DevicesController::showTabs() {
 }
 
 void DevicesController::tick(Clock::time_point now) {
-    if (isOpen() && chosen_ == controllersTabId && now - refreshedAt_ >= controllerRefresh) {
+    if (isOpen() && chosen_ == devicesControllersTab && now - refreshedAt_ >= controllerRefresh) {
         refresh();
     }
 }
@@ -867,7 +875,7 @@ void DevicesController::runWifi(const std::string& id) {
         if (hooks_.openWifi) {
             hooks_.openWifi();
         } else {
-            openAt(wifiTabId, {});
+            openAt(devicesWifiTab, {});
         }
     } else if (const host::WifiNetwork* network = networkOf(id)) {
         if (network->connected) {

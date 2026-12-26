@@ -112,8 +112,8 @@ class SettingsController final : public ui::RowActions {
         std::function<std::string()> updatesCover;
         /// Opens the search card on a menu alone: Settings, or a game settings editor it opens.
         OpenSearch search;
-        /// Opens the Devices screen's Wi-Fi tab.
-        std::function<void()> openWifi;
+        /// Opens the Devices screen on its tab `tab`.
+        std::function<void(const std::string& tab)> openDevices;
         /// What the Wi-Fi row reads; nothing where NetworkManager runs no Wi-Fi, and the page is
         /// left out.
         std::function<std::optional<std::string>()> wifiSummary;

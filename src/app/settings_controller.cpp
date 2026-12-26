@@ -8,6 +8,7 @@
 #include <variant>
 
 #include "build_version.hpp"
+#include "device_tabs.hpp"
 #include "layered_editor.hpp"
 #include "library/add_game_offer.hpp"
 #include "library/cli_stores.hpp"
@@ -32,6 +33,7 @@ using ui::SettingsRow;
 constexpr std::string_view performanceId = "power";
 /// How often the Performance page reads the sensors again while it is shown.
 constexpr std::chrono::seconds readingsEvery{1};
+constexpr const char* controllersId = "controls.connected";
 constexpr const char* keyboardId = "keyboard";
 constexpr const char* facePositionsId = "facePositions";
 constexpr const char* heroPagesId = "heroPages";
@@ -403,6 +405,9 @@ ui::SettingsCategory SettingsController::audioPage() const {
 ui::SettingsCategory SettingsController::controlsPage() const {
     ui::SettingsCategory page{"controls", "Controls", {}};
     page.rows.push_back(ui::makeHeading("Controllers"));
+    page.rows.push_back(ui::makeRow(controllersId, RowKind::Action, "Connected controllers",
+                                    "Battery, player number, calibration, gyro and lights",
+                                    "Open"));
     std::ranges::move(mappings_.settingsRows(), std::back_inserter(page.rows));
     page.rows.push_back(ui::makeToggle(facePositionsId, "Button prompts by position",
                                        "Prompts show where A, B, X and Y sit instead of their "
@@ -804,8 +809,14 @@ void SettingsController::run(const std::string& id, int step) {
         return;
     }
     if (id == wifiRowId) {
-        if (hooks_.openWifi) {
-            hooks_.openWifi();
+        if (hooks_.openDevices) {
+            hooks_.openDevices(devicesWifiTab);
+        }
+        return;
+    }
+    if (id == controllersId) {
+        if (hooks_.openDevices) {
+            hooks_.openDevices(devicesControllersTab);
         }
         return;
     }

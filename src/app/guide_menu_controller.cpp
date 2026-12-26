@@ -230,7 +230,8 @@ std::vector<SettingsRow> GuideMenuController::places() const {
     std::ranges::move(placesUnder({}), std::back_inserter(rows));
     rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     rows.push_back(ui::withIcon(action(nowPlayingId, "Now playing"), ui::Icon::Monitor));
-    rows.push_back(ui::withIcon(action(devicesId, "Devices"), ui::Icon::Chip));
+    rows.push_back(ui::withIcon(
+        ui::makeRow(devicesId, RowKind::Action, "Devices", context_.devices, {}), ui::Icon::Chip));
     if (context_.otherScreen) {
         rows.push_back(ui::withIcon(action(otherScreenId, context_.otherScreen->builtIn
                                                               ? "Show on the built-in screen"

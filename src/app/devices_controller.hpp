@@ -31,6 +31,7 @@
 #include "controller_roster.hpp"
 #include "device/wii_remotes.hpp"
 #include "device/xbox_dongles.hpp"
+#include "device_tabs.hpp"
 #include "gamepad/forward_map.hpp"
 #include "gyro_calibration.hpp"
 #include "host/screens.hpp"
@@ -165,6 +166,8 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] std::optional<std::string> wifiSummary() const;
 
     // What the screen asks.
+    /// The tabs' names, as the Guide menu's Devices row lists them ("Wi-Fi, Controllers, Audio").
+    [[nodiscard]] std::string contents();
     /// The tabs in their order, as last built.
     [[nodiscard]] const std::vector<ui::SettingsCategory>& tabs();
     /// Each connected pad (its name, player and battery, the buttons it holds), or one row saying
@@ -185,7 +188,6 @@ class DevicesController final : public ui::RowActions {
     void choose(const std::string& tab);
     /// The Paired devices tab's id.
     static constexpr const char* pairedTabId = "paired";
-    static constexpr const char* controllersTabId = "controllers";
     void run(const std::string& id, int step) override;
     void openPage(const std::string& id) override;
     void setLevel(const std::string& id, int level) override;

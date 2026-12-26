@@ -249,6 +249,12 @@ Quick settings' Wi-Fi networks row and Settings › Wi-Fi open this tab. Network
 school sign-in (802.1X) can be joined here only once they are saved. NetworkManager runs the Wi-Fi,
 on the ROG Ally and on Fedora alike.
 
+## Where controllers, Wi-Fi and sound are set
+
+The Guide menu's Devices names its tabs on its own row: Wi-Fi, Bluetooth, Controllers, Audio and
+Display, those the machine has. It is about what is connected. How buttons are mapped is in
+Settings › Controls, whose first row, Connected controllers, opens Devices › Controllers.
+
 ## Calibrating a controller
 
 Devices › Controllers has one Calibrate row under each controller. It opens a screen that shows

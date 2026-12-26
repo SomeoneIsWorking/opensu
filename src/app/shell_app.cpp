@@ -197,9 +197,8 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     devicesScreen_.follow(brightness_.observed());
     devicesScreen_.follow(screenSound_.observed());
     devicesScreen_.follow(roster_.held(), [this] {
-        return devicesScreen_.chosen() == DevicesController::controllersTabId
-                   ? roster_.held().get()
-                   : ControllerRoster::Held{};
+        return devicesScreen_.chosen() == devicesControllersTab ? roster_.held().get()
+                                                                : ControllerRoster::Held{};
     });
     devicesScreen_.follow(lan_.observed(), [this] {
         return pairedDevices();
@@ -2437,10 +2436,10 @@ void ShellApp::serviceUpdates(std::chrono::steady_clock::time_point now) {
     updatesScreen_.checkAll();
 }
 
-void ShellApp::openWifi() {
+void ShellApp::openDevices(const std::string& tab) {
     quickPanel_.close();
     closePages();
-    devicesScreen_.openAt("wifi", {});
+    devicesScreen_.openAt(tab, {});
 }
 
 void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {

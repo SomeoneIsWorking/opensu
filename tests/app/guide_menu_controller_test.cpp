@@ -293,6 +293,16 @@ void thePlacesAreInTheMenu() {
     expect(!rig.controller.isOpen(), "Right goes back to Home beside it");
 }
 
+void devicesNamesWhatItHolds() {
+    Rig rig;
+    rig.current.devices = "Wi-Fi, Controllers";
+    rig.open();
+    const std::vector<ui::SettingsRow> rows = rig.controller.places();
+    const auto row = std::ranges::find(rows, "Devices", &ui::SettingsRow::label);
+    expect(row != rows.end() && row->note == "Wi-Fi, Controllers",
+           "Devices says what it holds, so controllers are found without opening it");
+}
+
 void aPressBesideItClosesIt() {
     Rig rig;
     rig.open();
@@ -547,6 +557,7 @@ void withoutPowerOrSessionPowerOnlyLeaves() {
 int main() try {
     homePlacesReachTheirHooks();
     thePlacesAreInTheMenu();
+    devicesNamesWhatItHolds();
     aPressBesideItClosesIt();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();

@@ -48,6 +48,7 @@
 #include "copy_places.hpp"
 #include "details_controller.hpp"
 #include "device/handheld.hpp"
+#include "device_tabs.hpp"
 #include "devices_controller.hpp"
 #include "download_hold.hpp"
 #include "download_wait.hpp"
@@ -603,8 +604,8 @@ class ShellApp final {
     void toggleQuickSettings();
     /// Closes the details, Settings, Devices and Downloads pages, which a Guide menu entry leaves.
     void closePages();
-    /// Opens the Devices page on its Wi-Fi tab, from Quick settings or Settings, closing them.
-    void openWifi();
+    /// Opens the Devices page on `tab`, from Quick settings or Settings, closing them.
+    void openDevices(const std::string& tab);
     /// Shows the window over a running game while a menu or page is up, and only then.
     void syncOverlay();
     /// Keeps Bluetooth and Wi-Fi read while something shows them and the Devices page current.
@@ -2419,8 +2420,8 @@ class ShellApp final {
                                       return updatesScreen_.covers();
                                   },
                                   openSearch(),
-                                  [this] {
-                                      openWifi();
+                                  [this](const std::string& tab) {
+                                      openDevices(tab);
                                   },
                                   [this] {
                                       return devicesScreen_.wifiSummary();
@@ -2738,7 +2739,7 @@ class ShellApp final {
                 return device::findXboxDongles(usbPlaces_);
             },
             [this] {
-                openWifi();
+                openDevices(devicesWifiTab);
             },
             [this] {
                 return pairedDevices();
@@ -2882,6 +2883,7 @@ class ShellApp final {
                         .closesWithGuest = here && remotePlay_.closesWithGuest(),
                         .seatThere = here ? remotePlay_.seatThere() : std::nullopt,
                         .windows = here ? stageFront_->windows() : std::vector<StageWindow>{},
+                        .devices = devicesScreen_.contents(),
                         .otherScreen = otherScreen()};
                 },
             .goTo =
