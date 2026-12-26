@@ -55,3 +55,10 @@ Reported 2026-12-26 on the Mac, playing in openSU with both fixes in: the freeze
 main thread takes it, so the moves reached the game in bunches, up to 17 ms late. The loop now waits in Cocoa while a game in
 openSU's window has the input (`awaitCocoaInput`) and hands on each move as it comes. The `cocoa_input_wait` test posts events 8 ms apart
 to its own queue: half are taken within 2 ms. How it feels in the game waits for a run in openSU.
+
+## The blue screen
+
+A fault in the runner's Direct3D 9 (geproton-mac issue 20), found 2026-12-26 in a hidden run with shortened levels. The new level opens
+as a frog-shaped hole in the score screen. DXMT gave the game's shader 0,0 for every point of the score screen, so one corner pixel of blue sky
+filled the display. Fixed in the DXMT fork, `ca7df2d`: the same run shows the hole opening over the score screen. The fix waits for a runner
+release.
