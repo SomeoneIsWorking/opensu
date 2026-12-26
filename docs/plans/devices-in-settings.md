@@ -41,3 +41,7 @@ Bluetooth (counted without Wi-Fi, its one more step added):
 | Wi-Fi, going down | 9 | 12 |
 | Controllers, going up | 8 | 8 |
 | Controllers, going down | 11 | 14 |
+
+On the Ally the same day, looked at and nothing changed: its Wi-Fi networks, Bluetooth devices, pad and
+stick lights, screens, sound and Paired devices each on their page, and Quick settings' Wi-Fi networks
+opens Settings › Wi-Fi. A pad plugged in while Controllers is open is shown by a test only.
