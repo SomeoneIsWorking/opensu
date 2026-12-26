@@ -45,7 +45,7 @@ constexpr std::array<ActionInfo, allActions.size()> infos{{
     {Action::SaveState, "saveState", "Save state", Button::None, true, true},
     {Action::LoadState, "loadState", "Load state", Button::None, true, true},
     {Action::ResetGame, "resetGame", "Reset game", Button::None, true, true},
-    {Action::Devices, "devices", "Devices", Button::None, true, true},
+    {Action::Devices, "devices", "Wi-Fi and Bluetooth", Button::None, true, true},
     {Action::Home, "home", "Home", Button::None, true, true},
     {Action::Downloads, "downloads", "Downloads", Button::None, true, true},
     {Action::Keyboard, "keyboard", "Keyboard", Button::None, true, true},

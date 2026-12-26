@@ -15,7 +15,7 @@ in front (any program launched from the library, a browser among them), which ke
 | Drawing | `ui/on_screen_keyboard_painter` |
 | The letters of each language, for every form | `ui/keyboard_letters`; the system's language, or Turkish for English in Turkey, `ui/keyboard_language` |
 | The form for fingers over a game: keys, fingers, Shift, repeat, its place, layout | `ui/touch_keyboard` (`TouchKeyboard`), drawn by `ui/touch_keyboard_painter` |
-| What is chosen | `input/keyboard_style` (`KeyboardChoice`), saved as `keyboard` (`daisy`, `regular`), `keyboardSize` and `keyboardSeeThrough` (percent) and `keyboardLanguage` (`en`, `tr`, absent for the system's) in `settings.json` by `settings/keyboard_setting`; Settings › Controls › Keyboard and the rows under it, and the keyboard's own settings |
+| What is chosen | `input/keyboard_style` (`KeyboardChoice`), saved as `keyboard` (`daisy`, `regular`), `keyboardSize` and `keyboardSeeThrough` (percent) and `keyboardLanguage` (`en`, `tr`, absent for the system's) in `settings.json` by `settings/keyboard_setting`; Settings › Controllers › Keyboard and the rows under it, and the keyboard's own settings |
 | Docking it under the screens, pointer on its keys | `ui/shell` (`keyboard`, `aboveKeyboard`) |
 | Typing into the game in front | `app/game_typing` (`GameTyping`; Gamescope's input emulation through `session/ei_input` on the stage's key map (`session/stage_keymap`) on Linux, `key` messages through `app/embed_socket` to a Wine game shown inside openSU's window on macOS, key events to the Windows game in it on Android, none elsewhere) |
 | What the overlay is while it types into a game | `app/game_screen` (`display::OverlayMode::Typing`) |
@@ -142,7 +142,7 @@ without one.
 
 Keyboard in the Guide menu's places (the quick menu, Guide + A, is the same menu), offered over a
 game running here when openSU runs inside Gamescope (`typesIntoGames`), or the Keyboard chord
-(Guide + X, Steam's, changed in Settings › Controls › Global chords) opens the keyboard over the game:
+(Guide + X, Steam's, changed in Settings › Controllers › Global chords) opens the keyboard over the game:
 `ShellApp::openGameKeyboard` opens `GameTyping` on openSU's own `DISPLAY`, Gamescope's Xwayland,
 the first time, and `KeyboardPad::openOverGame` opens the keyboard in the chosen style. A remote
 game and openSU outside Gamescope are refused with a toast.

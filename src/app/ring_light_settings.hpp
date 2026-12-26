@@ -1,4 +1,4 @@
-// ring_light_settings — Devices › Controllers' stick lights where the handheld has them
+// ring_light_settings — Settings › Controllers' stick lights where the handheld has them
 // (`device::RingLights`): left as the system set them, off, or one of a palette of colours at a
 // brightness, saved in `settings::Settings::ringLightColour` and `ringLightBrightness` and set on
 // the lights, as the saved choice is at start. Where the kernel's files carry no colour (the ROG

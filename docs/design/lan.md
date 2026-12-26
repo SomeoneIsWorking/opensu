@@ -745,7 +745,7 @@ Where it is asked for:
   rule for versions (`library::copiesOf`), gives its page the rows (Install on <device>, one row for
   a choice of several, "Installing on <device> · 42%"), Downloads its rows (`on:<device>:<game>`),
   puts the licence question, and tells how each install ended.
-- `app::InstallGamesController` is the device's Install games page, from Devices › Paired devices:
+- `app::InstallGamesController` is the device's Install games page, from Settings › Paired devices:
   every game on its list by name, searched, more of them listed as it scrolls.
 - When the host's catalog has the game installed its library news makes it a playable game here
   (`/lan/library/news`), and it leaves the list.

@@ -51,7 +51,7 @@ enum class Action : std::uint8_t {
     SaveState,
     LoadState,
     ResetGame,
-    /// The Devices page.
+    /// Settings on the first of the connected devices' categories.
     Devices,
     /// The home screen.
     Home,
@@ -61,7 +61,7 @@ enum class Action : std::uint8_t {
     Keyboard,
     /// A Guide press for the running game, whose own menu opens on Guide; the pads send it.
     GuideToGame,
-    /// Disconnects the controller it was played on, as its row on the Devices page does.
+    /// Disconnects the controller it was played on, as its row on Settings › Controllers does.
     DisconnectController,
     BrightnessUp,
     BrightnessDown,

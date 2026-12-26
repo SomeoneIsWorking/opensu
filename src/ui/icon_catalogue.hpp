@@ -52,6 +52,7 @@ enum class Icon : std::uint8_t {
     Palette,
     Books,
     Chip,
+    Bluetooth,
     FolderDown,
     Picture,
     Glass,

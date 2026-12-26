@@ -106,8 +106,6 @@ struct ShellSnapshot {
     bool folderPickerOpen{false};
     /// Whether the Settings screen is waiting for a new shortcut.
     bool capturingShortcut{false};
-    /// Whether the Devices page is open.
-    bool devicesOpen{false};
     /// Whether the Downloads page is open.
     bool downloadsOpen{false};
     /// The mapping editor's state (`ui::MappingPage::state`), empty while it is closed.
@@ -163,8 +161,6 @@ struct ShellSnapshot {
     /// focused widget; empty while none is open.
     std::string screen;
     std::string screenFocus;
-    /// The tab the Devices page shows.
-    std::string devicesTab;
     /// Every download the Downloads page lists, in its order.
     std::vector<DownloadLine> downloads{};
     /// The installs asked of paired devices, and the devices that could take one.
@@ -320,7 +316,6 @@ struct ControlCommand {
         SearchClose,
         /// `argument` is "Category" or "Category/Row", by id or label: open Settings there.
         OpenSettings,
-        OpenDevices,
         /// `argument` is "Tab" or "Tab/Row", by id or label: open Updates on that tab and, with a
         /// row, act on it as A does.
         OpenUpdates,
@@ -359,7 +354,7 @@ struct ControlCommand {
         /// `larger`, `daisy`, `regular`): press it, as a tap on it does.
         KeyboardSettings,
         /// `argument` is `global`, `guide chords`, `emulator:<id>` or a game: open the mapping
-        /// card on it, as its row in Settings › Controls or the game's Controls row does.
+        /// card on it, as its row in Settings › Controllers or the game's Controls row does.
         MappingOpen,
         /// `argument` is an item of the open mapping card (`button.r5`), then optionally ` > ` and
         /// a picker tab (`Keyboard keys`): A on the item, then that tab.

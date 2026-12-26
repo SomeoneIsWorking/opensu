@@ -55,7 +55,7 @@ class MappingEditor {
         std::function<void(const std::string& text, bool error)> say;
         /// The mappings or the Guide chords changed and were saved.
         std::function<void()> changed;
-        /// The catalog's emulators, for Settings › Controls.
+        /// The catalog's emulators, for Settings › Controllers.
         std::function<std::vector<Emulator>()> emulators;
         /// A level's name, as the bindings panel heads it: "All games", "Game Boy Advance", "mGBA",
         /// "This game".
@@ -128,10 +128,10 @@ class MappingEditor {
     /// Pad events while listening: the chord, or B alone to cancel.
     void capturePad(const std::vector<gamepad::Event>& events);
 
-    /// Settings › Controls' rows: the global mapping, the page of each emulator's, the global
+    /// Settings › Controllers' rows: the global mapping, the page of each emulator's, the global
     /// Steam Input switch, and the mouse mode of the game being played.
     [[nodiscard]] std::vector<ui::SettingsRow> settingsRows() const;
-    /// Settings › Controls' Guide chords row, which opens them on the page.
+    /// Settings › Controllers' Guide chords row, which opens them on the page.
     [[nodiscard]] ui::SettingsRow guideChordsRow() const;
     /// The page of each emulator's mapping, when `id` is the row that opens it.
     [[nodiscard]] std::optional<ui::SettingsCategory> settingsPage(std::string_view id) const;

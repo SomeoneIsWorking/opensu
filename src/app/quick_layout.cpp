@@ -4,6 +4,7 @@
 #include <utility>
 #include <vector>
 
+#include "device_pages.hpp"
 #include "shelf_options.hpp"
 
 namespace opensu::app {
@@ -96,10 +97,10 @@ QuickLayout QuickLayoutEditor::defaults() {
             {QuickCategory{
                  "Sound", {{"audio", "system.volume", "Volume"}, {"audio", "system.mute", "Mute"}}},
              QuickCategory{"Screen",
-                           {{"appearance", "system.brightness", "Brightness"},
-                            {"appearance", "system.nightLight", "Night light"},
-                            {"appearance", "system.scale", "Interface size"},
-                            {"appearance", "system.screen", "Screen"}}},
+                           {{devicesDisplayPage, "system.brightness", "Brightness"},
+                            {devicesDisplayPage, "system.nightLight", "Night light"},
+                            {devicesDisplayPage, "system.scale", "Interface size"},
+                            {devicesDisplayPage, "system.screen", "Screen"}}},
              QuickCategory{"Performance",
                            {{"power", "system.powerProfile", "Power profile"},
                             {"power", "system.keepAwake", "Keep awake"}}},
@@ -116,30 +117,35 @@ QuickLayout QuickLayoutEditor::defaults() {
                             {"appearance", std::string{optionIconSizeId}, "Icon size"}}}}),
         tab(QuickIcon::Gamepad,
             {QuickCategory{"Controllers", {padsPin(), mouseModePin()}},
-             QuickCategory{"Stick lights",
-                           {{"controls", "lights.colour", "Stick lights"},
-                            {"controls", "lights.brightness", "Stick light brightness"}}}}),
+             QuickCategory{
+                 "Stick lights",
+                 {{devicesControllersPage, "lights.colour", "Stick lights"},
+                  {devicesControllersPage, "lights.brightness", "Stick light brightness"}}}}),
     }};
 }
 
 settings::QuickPin QuickLayoutEditor::padsPin() {
-    return {std::string{devicesPage}, std::string{padsRow}, "Controllers"};
+    return {devicesControllersPage, std::string{padsRow}, "Controllers"};
 }
 
 settings::QuickPin QuickLayoutEditor::mouseModePin() {
-    return {"controls", "mapping.mouseMode", "Mouse mode"};
+    return {devicesControllersPage, "mapping.mouseMode", "Mouse mode"};
 }
 
 settings::QuickPin QuickLayoutEditor::disconnectPin() {
-    return {std::string{devicesPage}, std::string{disconnectRow}, "Disconnect controller"};
+    return {devicesControllersPage, std::string{disconnectRow}, "Disconnect controller"};
 }
 
 settings::QuickPin QuickLayoutEditor::wifiPin() {
-    return {std::string{devicesPage}, std::string{wifiRow}, "Wi-Fi"};
+    return {devicesWifiPage, std::string{wifiRow}, "Wi-Fi"};
 }
 
 settings::QuickPin QuickLayoutEditor::bluetoothPin() {
-    return {std::string{devicesPage}, std::string{bluetoothRow}, "Bluetooth"};
+    return {devicesBluetoothPage, std::string{bluetoothRow}, "Bluetooth"};
+}
+
+bool QuickLayoutEditor::gathered(const QuickPin& pin) {
+    return pin == padsPin() || pin == disconnectPin() || pin == wifiPin() || pin == bluetoothPin();
 }
 
 bool QuickLayoutEditor::pinnable(const ui::SettingsRow& row) {

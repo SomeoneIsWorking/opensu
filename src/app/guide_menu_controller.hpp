@@ -73,8 +73,6 @@ struct GuideContext {
     std::optional<lan::Peer> seatThere{};
     /// The windows of the game here to switch between: Windows.
     std::vector<StageWindow> windows{};
-    /// The names of the Devices page's tabs, which its row says it holds.
-    std::string devices{};
     /// The screen openSU can move to and is not on: Show on it.
     std::optional<host::Screen> otherScreen{};
 };
@@ -97,7 +95,6 @@ class GuideMenuController final : public ui::RowActions {
         /// Brings the running game back into view and gives it the input.
         std::function<void()> resume;
         Page nowPlaying;
-        Page devices;
         Page downloads;
         Page settings;
         /// Opens the search panel.

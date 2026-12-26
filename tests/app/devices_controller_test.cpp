@@ -1,21 +1,20 @@
-// The Devices screen on the interface toolkit, driven as the shell drives it: a tab per area,
-// Wi-Fi's networks with the connected one first, joining, the password typed with the pad and as
-// text, forgetting asked first, the switch and Quick settings' rows, Bluetooth actions through the
-// session with forgetting asked first, the controllers' live button
-// test, a DolphinBar's mode and Bluetooth Wii Remotes, the audio output choice (the default
-// output, or a sink for the shown screen), and Back from the rows to the tabs, then out.
+// The rows about what is connected, with Settings a plain value: Wi-Fi's networks with the
+// connected one first, joining, the password typed with the pad and as text, forgetting asked
+// first, the switch and Quick settings' rows, Bluetooth actions through the session with forgetting
+// asked first, the controllers' live button test, a DolphinBar's mode and Bluetooth Wii Remotes,
+// and the audio output choice (the default output, or a sink for the shown screen).
 #include <algorithm>
-#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
-#include <thread>
+#include <utility>
+#include <vector>
 
-#include "devices_controller.hpp"
+#include "devices_rig.hpp"
 #include "gamepad/calibration_log.hpp"
-#include "host_fakes.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
@@ -26,258 +25,47 @@ using namespace opensu;
 using gpu2d::ui::Action;
 using test::expect;
 
-/// A panel and a TV, the panel in use.
-class FakeScreens final : public opensu::host::Screens {
-  public:
-    std::optional<std::vector<opensu::host::Screen>> read() override {
-        return screens;
-    }
-    std::string use(const std::string& id) override {
-        for (opensu::host::Screen& screen : screens) {
-            screen.inUse = screen.id == id;
-        }
-        return {};
-    }
+/// The devices with a stack of screens for what they ask.
+struct Rig : test::DevicesRig {
+    struct Stack {
+        test::InterfaceRig ui;
+        audio::SdlSoundPlayer sounds;
+    };
 
-    std::vector<opensu::host::Screen> screens{
-        {"eDP-1", "Built-in screen", "1920x1080 at 120 Hz", true},
-        {"DP-2", "DisplayPort (DP-2)", "1920x1080 at 60 Hz", false}};
-};
-
-struct Rig {
     explicit Rig(bool withBluetooth = true, bool withWifi = false)
-        : volume{std::make_unique<test::FakeMixer>()}, outputs{volume}, bluetooth{radio},
-          roster{{[this] {
-                      return pads;
-                  },
-                  [](const gamepad::PadInfo&) {
-                      return std::optional{device::BatteryStatus{90, false}};
-                  }}},
-          preferences{settings::Store{std::filesystem::path{OPENSU_TEST_SCRATCH} /
-                                      "devices_controller" / "settings.json"},
-                      [](const std::string&) {
-                      }},
-          withWifi_{withWifi},
-          controller{ui.navigator,
-                     chrome,
-                     {withBluetooth ? &bluetooth : nullptr, roster, outputs, screenSound, lights,
-                      calibration, gyro, &screens, gamepad::allyBackButtons,
-                      withWifi ? &wifi : nullptr, &keyboardPad},
-                     sounds,
-                     {[this](const std::string& text, bool) {
-                          said.push_back(text);
-                      },
-                      [this](const std::string& category) {
-                          calls.push_back(category);
-                      },
-                      [] {
-                          return std::string{"1920 x 1080 at 60 Hz"};
-                      },
-                      [this] {
-                          return wiiRemotes;
-                      },
-                      [this] {
-                          return device::findXboxDongles(usb);
-                      },
-                      [this] {
-                          controller.openAt("wifi", {});
-                      },
-                      [this] {
-                          return paired;
-                      },
-                      [this](const std::string& id) {
-                          calls.push_back("install games on " + id);
-                      },
-                      {},
-                      [this](const std::string& id) {
-                          movedUp.push_back(id);
-                      }}} {
-        std::filesystem::remove_all(usb.devices);
-        std::filesystem::create_directories(usb.devices);
-        std::filesystem::remove_all(usb.drivers);
-        radio.state = test::pairedPadAndHeadset();
-        radioWifi.state = test::onHomeWifi();
-        keyboard.setStyle(input::KeyboardStyle::Regular);
-        pads = {{"/dev/input/event5", "Pro Pad", "aa", "Pro Pad aa"}};
-        controller.follow(wifi.observed());
-        controller.follow(bluetooth.observed());
-        controller.follow(preferences.observed());
-        controller.follow(lights.helper());
-        controller.follow(outputs.observed());
-        controller.follow(screenSound.observed());
-        controller.follow(roster.held(), [this] {
-            return controller.chosen() == app::devicesControllersTab
-                       ? roster.held().get()
-                       : app::ControllerRoster::Held{};
-        });
+        : Rig{std::make_unique<Stack>(), withBluetooth, withWifi} {
     }
-
-    /// Lets the session finish what it started and shows the result.
-    void settle() {
-        for (int attempt = 0; attempt < 2000; ++attempt) {
-            bluetooth.poll(app::BluetoothSession::Clock::now(),
-                           controller.showsBluetooth() ? app::BluetoothInterest::Scan
-                                                       : app::BluetoothInterest::State);
-            if (withWifi_) {
-                wifi.poll(app::WifiSession::Clock::now(), controller.showsWifi()
-                                                              ? app::WifiInterest::Page
-                                                              : app::WifiInterest::State);
-            }
-            const bool wifiSettled = !withWifi_ || (wifi.known() && wifi.busyWith().empty());
-            if (bluetooth.known() && bluetooth.busyWith().empty() && wifiSettled && attempt > 5) {
-                break;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds{1});
-        }
+    /// Presses `id` on the screen on top.
+    void on(const std::string& id) {
         ui.frame(1.0);
-    }
-    /// The next look at what is read from the system's files, the Controllers tab showing.
-    void later() {
-        controller.tick(app::DevicesController::Clock::now() +
-                        app::DevicesController::controllerRefresh);
+        expect(ui.navigator.focus(id), ("a button " + id).c_str());
+        press(Action::Accept);
     }
     void press(Action action) {
-        ui.navigator.act(action);
-        ui.frame(1.0);
-    }
-    /// Opens the screen and moves down the tabs to `tab`.
-    void openOn(const std::string& tab) {
-        controller.open();
-        ui.frame(1.0);
-        settle();
-        for (int i = 0; i < 4 && controller.chosen() != tab; ++i) {
-            press(Action::Down);
-        }
-        expect(controller.chosen() == tab, ("the tab " + tab).c_str());
-    }
-    /// Focuses row `id` and presses `action` on it.
-    void on(const std::string& id, Action action) {
-        expect(ui.navigator.focus(id), ("a row " + id).c_str());
-        ui.frame(1.0);
-        press(action);
-    }
-    [[nodiscard]] ui::SettingsRow row(const std::string& id) {
-        for (const ui::SettingsCategory& tab : controller.tabs()) {
-            for (const ui::SettingsRow& candidate : tab.rows) {
-                if (candidate.id == id) {
-                    return candidate;
-                }
-            }
-        }
-        expect(false, ("a row " + id).c_str());
-        return {};
-    }
-    [[nodiscard]] const ui::SettingsCategory& shown() {
-        for (const ui::SettingsCategory& tab : controller.tabs()) {
-            if (tab.id == controller.chosen()) {
-                return tab;
-            }
-        }
-        return controller.tabs().front();
+        stack->ui.navigator.act(action);
+        stack->ui.frame(1.0);
     }
 
-    test::InterfaceRig ui;
-    const ui::Chrome chrome{.width = 1280.0f};
-    audio::SystemVolume volume;
-    app::AudioDevices outputs;
-    test::FakeBluetooth radio;
-    app::BluetoothSession bluetooth;
-    std::vector<gamepad::PadInfo> pads;
-    device::WiiRemotes wiiRemotes;
-    /// A fake sysfs for the Xbox adapters, empty until a check puts one there.
-    device::UsbPlaces usb{
-        .devices = std::filesystem::path{OPENSU_TEST_SCRATCH} / "devices_controller" / "usb",
-        .drivers = std::filesystem::path{OPENSU_TEST_SCRATCH} / "devices_controller" / "drivers"};
-    app::ControllerRoster roster;
-    audio::SdlSoundPlayer sounds;
-    std::vector<std::string> calls;
-    std::vector<app::DevicesController::PairedDevice> paired;
-    std::vector<std::string> movedUp;
-    std::vector<std::string> said;
-    app::Preferences preferences;
-    app::RingLightSettings lights{preferences,
-                                  std::nullopt,
-                                  nullptr,
-                                  {.refused =
-                                       [](const std::string&) {
-                                       },
-                                   .allowColours =
-                                       [] {
-                                       }}};
-    std::unique_ptr<gamepad::PadSource> padSource{
-        gamepad::openPadSource({.hiddenInputs = std::filesystem::path{OPENSU_TEST_SCRATCH} /
-                                                "devices_controller" / "pads"})};
-    app::PadCalibrationFlow calibration{ui.navigator,
-                                        preferences,
-                                        *padSource,
-                                        sounds,
-                                        std::filesystem::path{OPENSU_TEST_SCRATCH} /
-                                            "devices_controller" / "calibration",
-                                        [this](const std::string& text, bool) {
-                                            said.push_back(text);
-                                        }};
-    app::GyroCalibration gyro{preferences, *padSource, [this](const std::string& text, bool) {
-                                  said.push_back(text);
-                              }};
-    FakeScreens screens;
-    /// The screen openSU shows on; none until a check sets one.
-    std::optional<display::DrmScreen> shownScreen;
-    app::ScreenSound screenSound{
-        [](const std::string&,
-           const std::vector<std::string>& args) -> std::optional<audio::CommandOutput> {
-            if (args.back() == "cards") {
-                return audio::CommandOutput{0, "[]"};
-            }
-            return audio::CommandOutput{0, R"([{"name":"speakers","description":"Speakers"},
-                       {"name":"headphones","description":"Headphones"}])"};
-        },
-        preferences,
-        [this] {
-            return shownScreen;
-        }};
-    test::FakeWifi radioWifi;
-    app::WifiSession wifi{radioWifi};
-    ui::OnScreenKeyboard keyboard;
-    ui::TouchKeyboard touchKeyboard;
-    const input::LastDevice device;
-    app::KeyboardPad keyboardPad{keyboard, touchKeyboard, ui.navigator, device, sounds};
-    bool withWifi_;
-    app::DevicesController controller;
+    std::unique_ptr<Stack> stack;
+    test::InterfaceRig& ui;
+
+  private:
+    Rig(std::unique_ptr<Stack> made, bool withBluetooth, bool withWifi)
+        : DevicesRig{made->ui.navigator, made->sounds, withBluetooth, withWifi},
+          stack{std::move(made)}, ui{stack->ui} {
+        ui.frame(1.0);
+    }
 };
-
-/// Opens the screen on its Wi-Fi tab and lets NetworkManager answer.
-void openWifi(Rig& rig) {
-    rig.controller.openAt("wifi", {});
-    rig.ui.frame(1.0);
-    rig.settle();
-}
-
-void opensAtARowOfAnotherTab() {
-    Rig rig{true, true};
-    openWifi(rig);
-    rig.controller.openAt("controllers", {});
-    rig.ui.frame(1.0);
-    rig.controller.openAt("audio", "sink:1");
-    rig.ui.frame(1.1);
-    expect(rig.controller.chosen() == "audio" && rig.ui.navigator.focused() == "tabs/audio",
-           "a row that takes no focus leaves it on the tab shown");
-    rig.controller.openAt("wifi", "wifi.power");
-    rig.ui.frame(1.2);
-    expect(rig.controller.chosen() == "wifi" && rig.ui.navigator.focused() == "wifi.power",
-           "a row of another tab has the focus at once");
-}
 
 void joyConsSplitAndJoin() {
     Rig rig{true, true};
     const auto rowIds = [&rig] {
-        rig.controller.openAt("controllers", {});
+        rig.page = "controllers";
         rig.later();
         std::vector<std::string> ids;
-        for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
-            for (const ui::SettingsRow& row : tab.rows) {
-                if (row.id.starts_with("joycons.")) {
-                    ids.push_back(row.id);
-                }
+        for (const ui::SettingsRow& row : rig.rows()) {
+            if (row.id.starts_with("joycons.")) {
+                ids.push_back(row.id);
             }
         }
         return ids;
@@ -298,21 +86,14 @@ void joyConsSplitAndJoin() {
 
 void wifiListsTheNetworksConnectedFirst() {
     Rig rig{true, true};
-    openWifi(rig);
-    std::vector<std::string> labels;
-    for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
-        labels.push_back(tab.label);
-    }
-    expect(labels ==
-               std::vector<std::string>{"Wi-Fi", "Bluetooth", "Controllers", "Audio", "Display"},
-           "Wi-Fi is a tab of its own, first");
+    rig.show("wifi");
     expect(rig.controller.showsWifi() && rig.radioWifi.log == std::vector<std::string>{"scan"},
-           "its tab shows, and the radio looks for networks");
+           "its page shows, and the radio looks for networks");
     const ui::SettingsRow power = rig.row("wifi.power");
     expect(power.label == "Wi-Fi" && power.note == "Connected to Home · Signal 56%",
            "the switch says where it is connected and how strongly");
     std::vector<std::string> networks;
-    for (const ui::SettingsRow& row : rig.shown().rows) {
+    for (const ui::SettingsRow& row : rig.rows()) {
         if (row.id.starts_with("wifi:")) {
             networks.push_back(row.id);
         }
@@ -331,12 +112,11 @@ void wifiListsTheNetworksConnectedFirst() {
                rig.row("wifi:Cottage").kind == ui::RowKind::Info &&
                rig.row("wifi:Cottage").secondary == "Forget",
            "a saved network out of reach can only be forgotten");
-    expect(test::need(rig.controller.wifiStatus(), "a Wi-Fi status").percent == 56 &&
-               rig.controller.wifiSummary() == "Connected to Home",
-           "the status line's signal and Settings' summary");
+    expect(test::need(rig.controller.wifiStatus(), "a Wi-Fi status").percent == 56,
+           "the status line's signal");
 
     rig.radioWifi.log.clear();
-    rig.on("wifi:Cafe", Action::Accept);
+    rig.controller.run("wifi:Cafe", 0);
     rig.settle();
     expect(rig.radioWifi.log == std::vector<std::string>{"connect Cafe"},
            "an open network joins with no password asked");
@@ -346,9 +126,9 @@ void wifiListsTheNetworksConnectedFirst() {
 
 void wifiAsksTheSecuredPassword() {
     Rig rig{true, true};
-    openWifi(rig);
+    rig.show("wifi");
     rig.radioWifi.log.clear();
-    rig.on("wifi:Attic", Action::Accept);
+    rig.controller.run("wifi:Attic", 0);
     rig.keyboardPad.follow(false);
     expect(rig.ui.navigator.top() != nullptr &&
                rig.ui.navigator.top()->id() == "devices/wifi/password" && rig.keyboardPad.isOpen(),
@@ -375,9 +155,10 @@ void wifiAsksTheSecuredPassword() {
 
 void wifiForgettingAsksFirst() {
     Rig rig{true, true};
-    openWifi(rig);
+    rig.show("wifi");
     rig.radioWifi.log.clear();
-    rig.on("wifi:Home", Action::Secondary);
+    rig.controller.secondary("wifi:Home");
+    rig.ui.frame(1.0);
     expect(rig.radioWifi.log.empty() && rig.ui.navigator.top() != nullptr &&
                rig.ui.navigator.top()->id() == "dialog",
            "X asks first");
@@ -394,103 +175,75 @@ void wifiSwitchAndQuickSettingsRows() {
     expect(rows.size() == 2 && rows[0].id == "wifi.power" && rows[1].id == "wifi.networks",
            "Quick settings gets the switch and the way to the networks");
     rig.controller.run("wifi.networks", 0);
-    rig.ui.frame(1.0);
-    expect(rig.controller.isOpen() && rig.controller.chosen() == "wifi",
-           "which opens the Wi-Fi tab");
+    expect(rig.page == "wifi", "which opens the Wi-Fi page");
     rig.controller.run("wifi.power", 0);
     rig.settle();
     expect(rig.radioWifi.log.back() == "off" && rig.row("wifi.power").note == "Off" &&
                !rig.row("wifi.power").secondary.size(),
            "the switch turns Wi-Fi off");
-    for (const ui::SettingsRow& row : rig.shown().rows) {
+    for (const ui::SettingsRow& row : rig.rows()) {
         expect(!row.id.starts_with("wifi:"), "no networks while Wi-Fi is off");
     }
     Rig without{true, false};
-    expect(without.controller.wifiRows().empty() && !without.controller.wifiStatus() &&
-               !without.controller.wifiSummary(),
+    expect(without.controller.wifiRows().empty() && !without.controller.wifiStatus(),
            "no NetworkManager, no Wi-Fi rows");
 }
 
-void hasFourTabs() {
+void pagesFollowTheMachine() {
     Rig rig;
-    rig.controller.open();
-    rig.ui.frame(1.0);
-    std::vector<std::string> labels;
-    for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
-        labels.push_back(tab.label);
-    }
-    expect(labels == std::vector<std::string>{"Bluetooth", "Controllers", "Audio", "Display"},
-           "the tabs");
-    expect(rig.controller.tab() == "Bluetooth" && rig.controller.showsBluetooth() &&
-               rig.ui.navigator.focused() == "tabs/bluetooth",
-           "it opens on Bluetooth, which is then read");
-    rig.controller.close();
-    rig.ui.frame(1.0);
-    expect(rig.controller.tab().empty() && !rig.controller.showsBluetooth(),
-           "closed it has no tab");
-}
-
-void withoutBluetoothItsTabIsLeftOut() {
-    Rig rig{false};
-    rig.controller.open();
-    rig.ui.frame(1.0);
-    std::vector<std::string> labels;
-    for (const ui::SettingsCategory& tab : rig.controller.tabs()) {
-        labels.push_back(tab.label);
-    }
-    expect(labels == std::vector<std::string>{"Controllers", "Audio", "Display"},
-           "no Bluetooth tab without a Bluetooth service");
-    expect(rig.controller.tab() == "Controllers" && !rig.controller.showsBluetooth(),
-           "it opens on Controllers");
-    rig.controller.close();
+    expect(!rig.controller.rows("wifi") && rig.controller.rows("bluetooth") &&
+               rig.controller.rows("controllers") && rig.controller.rows("audio") &&
+               rig.controller.rows("display") && !rig.controller.rows("paired"),
+           "no Wi-Fi without NetworkManager, no Paired devices with none paired");
+    expect(!rig.controller.showsBluetooth(), "closed it reads no radio");
+    rig.show("bluetooth");
+    expect(rig.controller.showsBluetooth(), "its page showing, it does");
+    const Rig without{false};
+    expect(!without.controller.rows("bluetooth"), "no Bluetooth without a Bluetooth service");
 }
 
 void bluetoothActionsGoThroughTheSession() {
     Rig rig;
-    rig.openOn("bluetooth");
+    rig.show("bluetooth");
     rig.radio.log.clear();
     expect(rig.row("bt:/d/buds").value == "Pair", "an unpaired device offers Pair");
-    rig.on("bt:/d/buds", Action::Accept);
+    rig.controller.run("bt:/d/buds", 0);
     rig.settle();
     expect(rig.radio.log.front() == "pair /d/buds", "A pairs it");
     expect(rig.row("bt:/d/buds").value == "Disconnect", "and it is connected after");
     expect(rig.row("bt:/d/pad").value == "Connect", "a paired device offers Connect");
-    rig.on("bluetooth.power", Action::Accept);
+    rig.controller.run("bluetooth.power", 0);
     rig.settle();
     expect(!test::need(rig.radio.state.adapter, "an adapter").powered,
            "the power row switches the adapter off");
     expect(rig.radio.log.back() == "stop" && !rig.radio.state.scanning,
            "and the scan ends with it");
-    expect(rig.shown().rows.size() == 1, "an adapter that is off lists no devices");
+    expect(rig.rows().size() == 1, "an adapter that is off lists no devices");
 }
 
-void bluetoothScansWhileItsTabShows() {
+void bluetoothScansWhileItsPageShows() {
     Rig rig;
-    rig.openOn("bluetooth");
-    expect(rig.radio.log == std::vector<std::string>{"scan"}, "opening the tab starts a scan");
+    rig.show("bluetooth");
+    expect(rig.radio.log == std::vector<std::string>{"scan"}, "opening the page starts a scan");
     expect(rig.row("bluetooth.scan").value == "Scanning",
            "the row says so with the change, before BlueZ is read again");
-    rig.on("bluetooth.rescan", Action::Accept);
+    rig.controller.run("bluetooth.rescan", 0);
     rig.settle();
     expect(rig.radio.log == std::vector<std::string>{"scan", "stop", "scan"},
            "Restart scanning ends the scan and starts another");
     expect(rig.row("bluetooth.scan").value == "Scanning", "which shows at once");
-    rig.controller.choose("controllers");
-    rig.settle();
+    rig.show("controllers");
     expect(rig.radio.log.back() == "stop" && !rig.bluetooth.scanning(),
-           "leaving the tab ends the scan");
-    rig.controller.choose("bluetooth");
-    rig.settle();
-    rig.controller.close();
-    rig.ui.frame(1.0);
-    rig.settle();
-    expect(rig.radio.log.back() == "stop" && !rig.bluetooth.scanning(), "so does closing the page");
+           "leaving the page ends the scan");
+    rig.show("bluetooth");
+    rig.show({});
+    expect(rig.radio.log.back() == "stop" && !rig.bluetooth.scanning(), "so does closing Settings");
 }
 
 void aScanThatCannotStartSaysWhyOnItsRow() {
     Rig rig;
     rig.radio.refusal = "scanning needs bluetoothctl (package bluez)";
-    rig.openOn("bluetooth");
+    rig.show("bluetooth");
     rig.settle();
     expect(rig.radio.log == std::vector<std::string>{"scan"}, "it is tried once, not every frame");
     expect(rig.row("bluetooth.scan").value == "Not scanning" &&
@@ -501,11 +254,12 @@ void aScanThatCannotStartSaysWhyOnItsRow() {
 
 void forgettingAsksFirst() {
     Rig rig;
-    rig.openOn("bluetooth");
+    rig.show("bluetooth");
     expect(rig.row("bt:/d/pad").secondary == "Forget" && rig.row("bt:/d/buds").secondary.empty(),
            "only a paired device can be forgotten");
     rig.radio.log.clear();
-    rig.on("bt:/d/pad", Action::Secondary);
+    rig.controller.secondary("bt:/d/pad");
+    rig.ui.frame(1.0);
     expect(rig.radio.log.empty() && rig.ui.navigator.top() != nullptr &&
                rig.ui.navigator.top()->id() == "dialog",
            "X asks first");
@@ -518,8 +272,8 @@ void forgettingAsksFirst() {
 void aRefusalIsSaid() {
     Rig rig;
     rig.radio.refusal = "org.bluez.Error.Failed";
-    rig.openOn("bluetooth");
-    rig.on("bt:/d/pad", Action::Accept);
+    rig.show("bluetooth");
+    rig.controller.run("bt:/d/pad", 0);
     rig.settle();
     expect(test::need(rig.bluetooth.takeNotice(), "a notice").error,
            "the session carries the reason to the player");
@@ -527,7 +281,7 @@ void aRefusalIsSaid() {
 
 void controllersShowTheLiveButtonTest() {
     Rig rig;
-    rig.openOn("controllers");
+    rig.show("controllers");
     const std::string id = "pad:/dev/input/event5";
     expect(rig.row(id).value == "Press a button" &&
                rig.row(id).note.find("90%") != std::string::npos,
@@ -544,16 +298,9 @@ void controllersShowTheLiveButtonTest() {
     expect(rig.row(id).value.find("M1") != std::string::npos &&
                rig.row(id).value.find("R4") == std::string::npos,
            "a back button shows by its maker's name");
-    rig.on("pads.remap", Action::Accept);
-    expect(rig.calls == std::vector<std::string>{"controls"}, "the remapping link opens");
-    rig.calls.clear();
-    rig.controller.openAt("audio", {});
-    rig.on("audio.interface", Action::Accept);
-    expect(rig.calls == std::vector<std::string>{"audio"},
-           "Audio leads to the interface sounds' volume");
 }
 
-void padRowsAreTheControllersTabs() {
+void padRowsAreControllersRows() {
     Rig rig;
     std::vector<ui::SettingsRow> rows = rig.controller.padRows();
     expect(rows.size() == 1 && rows.front().id == "pad:/dev/input/event5" &&
@@ -579,29 +326,29 @@ void theBluetoothSwitchStandsAlone() {
 
 void aPadIsCalibratedFromItsRow() {
     Rig rig;
-    rig.openOn("controllers");
+    rig.show("controllers");
     const std::string id = "calibrate:/dev/input/event5";
     expect(rig.row(id).value == "Open" && rig.row(id).secondary.empty() &&
-               std::ranges::none_of(rig.controller.tabs()[1].rows,
+               std::ranges::none_of(rig.rows(),
                                     [](const ui::SettingsRow& row) {
                                         return row.id.starts_with("check:");
                                     }),
            "one row per pad opens the screen, with nothing to reset before a calibration");
-    rig.on(id, Action::Accept);
+    rig.controller.run(id, 0);
     rig.ui.frame(2.0);
     expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check" &&
                !rig.calibration.measuring(),
            "it shows the pad as games get it, measuring nothing");
-    rig.on("pad.check.again", Action::Accept);
+    rig.on("pad.check.again");
     expect(rig.calibration.measuring(), "Calibrate on it starts measuring");
     rig.calibration.service(app::PadCalibrationFlow::Clock::now());
     expect(!rig.calibration.measuring() && !rig.said.empty() &&
                rig.said.back().find("left before") != std::string::npos,
            "a pad the source no longer reads ends the measuring and says so");
 
-    rig.openOn("controllers");
-    rig.on(id, Action::Accept);
-    rig.on("pad.check.again", Action::Accept);
+    rig.show("controllers");
+    rig.controller.run(id, 0);
+    rig.on("pad.check.again");
     rig.calibration.next();
     rig.calibration.next();
     expect(rig.calibration.measuring(), "Next moves through the sticks and triggers steps");
@@ -610,16 +357,16 @@ void aPadIsCalibratedFromItsRow() {
                rig.said.back().find("Nothing was measured") != std::string::npos,
            "Done after the third step ends it, and with nothing swept says so");
 
-    rig.openOn("controllers");
-    rig.on(id, Action::Accept);
+    rig.show("controllers");
+    rig.controller.run(id, 0);
     rig.ui.frame(2.0);
     const gpu2d::ui::Screen* shown = rig.ui.navigator.top();
     expect(shown != nullptr && shown->id() == "pad.check", "the screen is up again");
     rig.ui.navigator.closeFrom(*shown);
     rig.ui.frame(2.0);
     rig.calibration.service(app::PadCalibrationFlow::Clock::now());
-    rig.openOn("controllers");
-    rig.on(id, Action::Accept);
+    rig.show("controllers");
+    rig.controller.run(id, 0);
     rig.ui.frame(2.0);
     expect(rig.ui.navigator.top() != nullptr && rig.ui.navigator.top()->id() == "pad.check",
            "closed from outside, it opens again");
@@ -627,8 +374,8 @@ void aPadIsCalibratedFromItsRow() {
 
 void wiiRemotesSayWhatWiiGamesPlay() {
     Rig rig;
-    rig.openOn("controllers");
-    expect(std::ranges::none_of(rig.controller.tabs()[1].rows,
+    rig.show("controllers");
+    expect(std::ranges::none_of(rig.rows(),
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("wii.");
                                 }),
@@ -679,8 +426,8 @@ std::filesystem::path xboxDongle(const device::UsbPlaces& usb, const std::string
 
 void xboxAdapterPairsAndDisconnects() {
     Rig rig;
-    rig.openOn("controllers");
-    expect(std::ranges::none_of(rig.controller.tabs()[1].rows,
+    rig.show("controllers");
+    expect(std::ranges::none_of(rig.rows(),
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("xbox.");
                                 }),
@@ -691,8 +438,7 @@ void xboxAdapterPairsAndDisconnects() {
                rig.row("xbox.pair:1-4").note == "No controller connected" &&
                rig.row("xbox.pair:1-4").value == "Start pairing",
            "the adapter is listed with Start pairing");
-    rig.press(Action::Right);
-    rig.on("xbox.pair:1-4", Action::Accept);
+    rig.controller.run("xbox.pair:1-4", 0);
     expect(lineOf(interface / "pairing") == "1", "Start pairing tells the driver to pair");
     expect(rig.row("xbox.pair:1-4").value == "Stop pairing" &&
                rig.row("xbox.pair:1-4").note.starts_with("Pairing"),
@@ -706,15 +452,15 @@ void xboxAdapterPairsAndDisconnects() {
     expect(rig.row("xbox.off:1-4/gip0").label == "Microsoft Xbox Controller" &&
                rig.row("xbox.off:1-4/gip0").value == "Disconnect",
            "the controller is listed under its adapter");
-    rig.on("xbox.off:1-4/gip0", Action::Accept);
+    rig.controller.run("xbox.off:1-4/gip0", 0);
     expect(lineOf(interface / "gip0" / "power_off") == "1", "Disconnect turns it off");
-    rig.on("xbox.pair:1-4", Action::Accept);
-    rig.on("xbox.pair:1-4", Action::Accept);
+    rig.controller.run("xbox.pair:1-4", 0);
+    rig.controller.run("xbox.pair:1-4", 0);
     expect(rig.row("xbox.pair:1-4").value == "Start pairing" &&
                lineOf(interface / "pairing") == "0" &&
                rig.said.back() == "Pairing: hold the pair button on the controller",
            "Stop pairing stops it without saying it ended");
-    rig.on("xbox.pair:1-4", Action::Accept);
+    rig.controller.run("xbox.pair:1-4", 0);
     expect(rig.row("xbox.pair:1-4").value == "Stop pairing" &&
                rig.said.back() == "Pairing: hold the pair button on the controller",
            "starting it says what to do on the controller");
@@ -727,7 +473,7 @@ void xboxAdapterPairsAndDisconnects() {
 
 void aDeadXboxAdapterSaysItIsNotWorking() {
     Rig rig;
-    rig.openOn("controllers");
+    rig.show("controllers");
     xboxDongle(rig.usb, "1-5", false);
     xboxDongle(rig.usb, "1-6", true);
     put(rig.usb.devices / "1-6" / "power" / "runtime_status", "suspended");
@@ -742,10 +488,10 @@ void aDeadXboxAdapterSaysItIsNotWorking() {
 
 void anAdapterThatNeverConnectsSaysToReplugIt() {
     Rig rig;
-    rig.openOn("controllers");
+    rig.show("controllers");
     put(rig.usb.devices / "3-0:1.0" / "usb3-port2" / "state", "default");
     rig.later();
-    expect(std::ranges::none_of(rig.controller.tabs()[1].rows,
+    expect(std::ranges::none_of(rig.rows(),
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("xbox.");
                                 }),
@@ -761,21 +507,21 @@ void anAdapterThatNeverConnectsSaysToReplugIt() {
 /// What changes away from the screen shows on it, with nobody telling it by hand.
 void changesFromOutsideShow() {
     Rig rig;
-    rig.openOn("audio");
+    rig.show("audio");
     expect(rig.row("sink:1").value == "In use", "the first output plays");
     expect(rig.outputs.choose("2").empty() && rig.row("sink:2").value == "In use",
            "an output picked elsewhere shows");
-    rig.settle();
+    rig.show("bluetooth");
     expect(rig.bluetooth.setPowered(false).empty(), "Bluetooth is turned off elsewhere");
-    expect(rig.row("bluetooth.busy").label == "Turning Bluetooth off", "its tab says so at once");
+    expect(rig.row("bluetooth.busy").label == "Turning Bluetooth off", "its page says so at once");
     rig.settle();
     expect(!rig.row("bluetooth.power").on, "and shows it off");
 }
 
 void audioChoosesTheOutput() {
     Rig rig;
-    rig.openOn("audio");
-    rig.on("sink:2", Action::Accept);
+    rig.show("audio");
+    rig.controller.run("sink:2", 0);
     expect(rig.row("sink:2").value == "In use" && rig.row("sink:1").value == "Use",
            "choosing makes the output the one in use");
 }
@@ -784,7 +530,7 @@ void audioChoosesTheShownScreensSink() {
     Rig rig;
     rig.shownScreen = display::DrmScreen{
         .connector = "DP-2", .monitorName = "Monitor", .identity = "DEL:A0F1:1", .gpu = ""};
-    rig.openOn("audio");
+    rig.show("audio");
     while (!rig.screenSound.reading()) {
         rig.screenSound.poll(std::chrono::steady_clock::now(), true);
     }
@@ -793,25 +539,24 @@ void audioChoosesTheShownScreensSink() {
            "the tab says what the shown screen plays on");
     expect(rig.row("audio.follow").value == "On" && rig.row("screenSink:speakers").value == "Use",
            "it follows the screen at first");
-    rig.on("screenSink:speakers", Action::Accept);
+    rig.controller.run("screenSink:speakers", 0);
     expect(rig.row("screenSink:speakers").value == "In use" &&
                rig.row("audio.follow").value == "Use" &&
                rig.row("audio.screen").note == "Monitor (DP-2) plays on Speakers",
            "a sink picked for the screen plays there");
-    rig.on("audio.follow", Action::Accept);
+    rig.controller.run("audio.follow", 0);
     expect(rig.row("audio.follow").value == "On" && rig.row("screenSink:speakers").value == "Use",
            "Follow the screen gives the choice up");
 }
 
 void displayShowsTheOutput() {
     Rig rig;
-    rig.openOn("display");
+    rig.show("display");
     expect(rig.row("output").value == "1920 x 1080 at 60 Hz", "the output line");
     expect(rig.row("screen:eDP-1").value == "In use" && rig.row("screen:DP-2").value == "Use" &&
                rig.row("screen:DP-2").label == "DisplayPort (DP-2)",
            "each screen, the one " OPENSU_DISPLAY_NAME " is on in use");
-    rig.press(Action::Right);
-    rig.on("screen:DP-2", Action::Accept);
+    rig.controller.run("screen:DP-2", 0);
     expect(rig.row("screen:DP-2").value == "In use" && rig.row("screen:eDP-1").value == "Use",
            "Use moves " OPENSU_DISPLAY_NAME " to that screen");
 }
@@ -821,28 +566,14 @@ void pairedDevicesOfferTheirGames() {
     rig.paired = {{.id = "f", .name = "Fedora", .inReach = true, .installs = true, .games = 1000},
                   {.id = "a", .name = "Ally", .inReach = true, .installs = false, .games = {}},
                   {.id = "t", .name = "Tablet", .inReach = false, .installs = false, .games = {}}};
-    rig.controller.openAt(app::DevicesController::pairedTabId, {});
-    rig.ui.frame(1.0);
-    expect(rig.controller.tab() == "Paired devices", "paired devices have a tab");
+    rig.show("paired");
     expect(rig.row("paired.install:f").value == "1000 to install" &&
                rig.row("paired.install:a").value == "Not allowed" &&
                rig.row("paired.install:t").value == "Away",
            "each says how many games it could install, or why it takes none");
-    rig.on("paired.install:f", Action::Accept);
+    rig.controller.openPage("paired.install:f");
     expect(rig.calls == std::vector<std::string>{"install games on f"},
            "Install games opens that device's list");
-}
-
-void backGoesToTheTabsThenCloses() {
-    Rig rig;
-    rig.openOn("audio");
-    rig.press(Action::Right);
-    expect(!rig.ui.navigator.focused().starts_with("tabs/"), "Right reaches the rows");
-    rig.press(Action::Back);
-    expect(rig.controller.isOpen() && rig.ui.navigator.focused() == "tabs/audio",
-           "Back leaves the rows for the tab");
-    rig.press(Action::Back);
-    expect(!rig.controller.isOpen(), "Back again closes the screen");
 }
 
 } // namespace
@@ -883,17 +614,15 @@ int main() try {
     wifiForgettingAsksFirst();
     wifiSwitchAndQuickSettingsRows();
     aCheckLogsEveryReading();
-    hasFourTabs();
-    opensAtARowOfAnotherTab();
+    pagesFollowTheMachine();
     joyConsSplitAndJoin();
-    withoutBluetoothItsTabIsLeftOut();
     bluetoothActionsGoThroughTheSession();
-    bluetoothScansWhileItsTabShows();
+    bluetoothScansWhileItsPageShows();
     aScanThatCannotStartSaysWhyOnItsRow();
     forgettingAsksFirst();
     aRefusalIsSaid();
     controllersShowTheLiveButtonTest();
-    padRowsAreTheControllersTabs();
+    padRowsAreControllersRows();
     theBluetoothSwitchStandsAlone();
     aPadIsCalibratedFromItsRow();
     wiiRemotesSayWhatWiiGamesPlay();
@@ -905,7 +634,6 @@ int main() try {
     audioChoosesTheShownScreensSink();
     displayShowsTheOutput();
     pairedDevicesOfferTheirGames();
-    backGoesToTheTabsThenCloses();
     std::printf("devices_controller: all checks passed\n");
     return 0;
 } catch (...) {

@@ -43,7 +43,7 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | Start | E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
-| Guide | Shift+Tab | The Guide menu: Home, Library, the folders, Consoles and Stores, Search (off a game, over any page), Devices, Downloads, Settings, Power; places and actions only |
+| Guide | Shift+Tab | The Guide menu: Home, Library, the folders, Consoles and Stores, Search (off a game, over any page), Downloads, Settings, Power; places and actions only |
 | Hold Start and Select together | | Guide, for a pad whose Guide button stops answering: held 0.7 s or more, letting go opens the Guide menu, and a button pressed while still holding them plays Guide's chord with it (Y sends Guide to the game, as Guide + Y does); both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
 | Guide + Y | | A Guide press for the game in front, whose own menu opens on Guide (a psxport port's RmlUi menu) |
@@ -150,12 +150,12 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   (Steam)"), and **Make default** for each version but the default.
   The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
 
-Settings › Controls › Shortcuts lists every action with its keys; an action's page lists each key
+Settings › Controllers › Shortcuts lists every action with its keys; an action's page lists each key
 (A removes one, after asking), Add a key takes the next key pressed (with Ctrl or Shift for a
 combination), and Restore its keys puts back the shipped ones. Restore default shortcuts puts every
 key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
 close the Guide menu, and those of the actions marked "Over a game too" (Quick settings, the volume,
-Close game and the rest), whose pad chords are on Controls › Global chords. The Controls page's
+Close game and the rest), whose pad chords are on Controllers › Global chords. The Controllers page's
 Keyboard row picks the on-screen keyboard the text fields open, the daisy wheel or the regular grid,
 and Keyboard size how large it is, from 70% to 300%; it stops growing where the screen has no more
 room. Keyboard language is English, Turkish or the system's.
@@ -163,7 +163,7 @@ room. Keyboard language is English, Turkish or the system's.
 A keyboard for fingers lies over a Windows game on Android, see-through, with the game at its whole
 size behind it: swipe in from the left edge and tap the keyboard button. Touch beside it to play on. Drag
 it by its handle to the top half when it covers the text. Its line shows what you typed, Hide typing covers it;
-the sliders key has its size and how see-through it is (also in Settings › Controls › See-through
+the sliders key has its size and how see-through it is (also in Settings › Controllers › See-through
 touch keyboard), EN or TR changes the language and Other opens the system's own keyboard.
 
 The controller's keyboard has size, layout and language on itself: press the right stick (R3) or tap Settings on it.
@@ -214,12 +214,12 @@ takes it out; the hint at the bottom says which.
 
 ## Over a game
 
-Devices, Downloads and Settings open from the Guide menu over it: Back on their top level returns to
+Downloads and Settings open from the Guide menu over it: Back on their top level returns to
 the menu on the same row, over the game if one is running.
 
 Guide over a running game opens the menu over it: Resume or Close game (B or Guide resumes), Game
 settings, for a libretro core's game Save state, Load state and Reset game
-([libretro.md](libretro.md)), then Devices, Downloads, Settings and Power. The game gets no
+([libretro.md](libretro.md)), then Downloads, Settings and Power. The game gets no
 controller input while it is open.
 
 On Linux, a game or program with more than one window has **Windows** there too: its windows by
@@ -230,7 +230,7 @@ cannot be read.
 
 ## Wi-Fi
 
-Devices opens on Wi-Fi, which lists the networks in reach, the one you are on first, each with its
+Settings › Wi-Fi lists the networks in reach, the one you are on first, each with its
 signal and whether it is secured or open. Saved networks out of reach are listed last, so you can
 forget them. It looks for networks again every 20 seconds while it shows, and Look for networks
 again looks at once.
@@ -251,13 +251,14 @@ on the ROG Ally and on Fedora alike.
 
 ## Where controllers, Wi-Fi and sound are set
 
-The Guide menu's Devices names its tabs on its own row: Wi-Fi, Bluetooth, Controllers, Audio and
-Display, those the machine has. It is about what is connected. How buttons are mapped is in
-Settings › Controls, whose first row, Connected controllers, opens Devices › Controllers.
+Settings has a page each for Wi-Fi, Bluetooth, Controllers, Display and Audio, those the machine has.
+Settings › Controllers has the connected controllers first, then what their buttons do, the
+shortcuts, Wii Remotes and the on-screen keyboard. Interface size, brightness and the night light are
+on Settings › Display.
 
 ## Calibrating a controller
 
-Devices › Controllers has one Calibrate row under each controller. It opens a screen that shows
+Settings › Controllers has one Calibrate row under each controller. It opens a screen that shows
 both sticks as circles with a dot each and both triggers as bars, live, as games get them, with a
 faint mark where the controller reads by itself. Its Calibrate button measures in three steps, the
 same on every controller, on that screen. Next moves on from each step; nothing is timed.
@@ -289,7 +290,7 @@ calibration. Every reading while the screen is open, raw and as games get it, an
 
 Global chords are openSU's own: always on, in its menus and over every game, whatever button mapping
 a game or level has (a button mapping's chords are separate and follow the levels). Settings ›
-Controls › Global chords opens the same card as a button mapping. Chords, on the strip under the
+Controllers › Global chords opens the same card as a button mapping. Chords, on the strip under the
 controller, is the button they start from: Guide, Select, Start, L3, R3, a back button, or None (no
 global chords). Picking another moves the shipped chords and the player's own on the old one to it;
 None drops them. The pick is kept in `settings.json` (`shortcuts.chordButton`). Guide is the chord
@@ -300,7 +301,7 @@ Select held together. Each chip on the controller is the held button and
 that one, with what the chord does beside it ("Nothing" when unbound);
 A on it puts up the picker on System functions: Quick settings, the volume, the brightness, Screen
 off, Close game, Save state, Load state, Reset game, Game settings, Now playing, Screenshot (saved
-in Pictures/openSU), Swap screens, Devices, Home, Downloads, Keyboard and Guide to the game, with Remove when the
+in Pictures/openSU), Swap screens, Wi-Fi and Bluetooth, Home, Downloads, Keyboard and Guide to the game, with Remove when the
 chord is set. A single button of a game's mapping can do any of these too; the game then does not
 get that button. Hold, on the strip under the controller, picks another button to
 hold, and the chips then show the chords on that one; chords held on other buttons are on the
@@ -322,7 +323,7 @@ else, except for Swap screens, which works from the dark by its chord or its ges
 ## Button mappings
 
 Button mappings change what a game gets from the controller, never how openSU itself is driven. A
-game's details page has Controls for the game's own mapping; Settings › Controls has the mapping
+game's details page has Controls for the game's own mapping; Settings › Controllers has the mapping
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
@@ -376,7 +377,7 @@ the buttons stay themselves.
 **Mouse game preset**, on the strip under the board, sets a mouse game up at once: the left stick
 moves the mouse, R1 clicks and L1 right-clicks, for the game the card is on (or the emulator, or
 every game). Clear or Remove override takes it back. **Mouse mode**, in Quick settings and in
-Settings › Controls, does the same for the game being played without keeping it: on, the preset
+Settings › Controllers, does the same for the game being played without keeping it: on, the preset
 goes over the game's mapping, unless that has a stick mouse of its own; off, nothing but the gyro
 moves the mouse. It lasts until the game ends. A game's setup window that openSU knows (Flashback's,
 so far) is in mouse mode by itself while it is in front; turning it off by hand wins.

@@ -270,6 +270,20 @@ class Reader {
         out = std::move(layout);
     }
 
+    /// The page a pin saved as `row` of `page` is on now: through 0.7.2 Controls and Devices were
+    /// pages of their own, and Appearance had the screen's rows.
+    static std::string pageNow(const std::string& page, const std::string& row) {
+        if (page == "controls") {
+            return "controllers";
+        }
+        if (page == "devices") {
+            return row == "pads" || row == "disconnect" ? "controllers" : row;
+        }
+        const bool screen = row == "system.brightness" || row == "system.nightLight" ||
+                            row == "system.scale" || row == "system.screen";
+        return page == "appearance" && screen ? "display" : page;
+    }
+
     /// `{"tabs": [{"icon", "game"?, "categories": [{"name", "items": [[page, row, label], …]}]}]}`.
     static std::optional<QuickLayout> quickLayoutOf(const json& value) {
         const auto text = [](const json& object, const char* key) {
@@ -302,8 +316,8 @@ class Reader {
                         !std::ranges::all_of(pin, &json::is_string)) {
                         return std::nullopt;
                     }
-                    into.items.push_back(QuickPin{pin[0].get<std::string>(),
-                                                  pin[1].get<std::string>(),
+                    std::string row = pin[1].get<std::string>();
+                    into.items.push_back(QuickPin{pageNow(pin[0].get<std::string>(), row), row,
                                                   pin[2].get<std::string>()});
                 }
             }

@@ -1,6 +1,5 @@
 // quick_setting_picker — what Customize opens over the Quick settings panel: Add a setting, which
-// browses Settings' categories and pages, and Devices for its pads (B steps back out), and adds the
-// picked row to a category,
+// browses Settings' categories and pages (B steps back out) and adds the picked row to a category,
 // and the list of icons a tab can show.
 #pragma once
 
@@ -38,6 +37,8 @@ class QuickSettingPicker final : public gpu2d::ui::Screen {
 
   private:
     gpu2d::ui::ModelRevision<settings::QuickLayout, bool, bool> seen_;
+    /// The pins of `page` that gather rows (`QuickLayoutEditor::gathered`), where they show any.
+    void addGathered(gpu2d::ui::Column& rows, const std::string& page);
     /// The row adding `pin` to the category, or saying it is in already.
     void addPin(gpu2d::ui::Column& rows, const settings::QuickPin& pin, const std::string& note);
 

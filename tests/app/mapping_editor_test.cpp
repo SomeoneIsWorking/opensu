@@ -1,8 +1,8 @@
 // The mapping editor as the player drives it: a game's page, a button picked from the picker's tabs
 // and kept on disk, each level set from the button's bindings panel, a chord turned off as an
 // override and the override removed, a chord heard and given an output, a key combination with Alt,
-// the refusals, Steam Input taking the game, Settings › Controls, and the Guide chords set on the
-// same card.
+// the refusals, Steam Input taking the game, Settings › Controllers, and the Guide chords set on
+// the same card.
 #include "app/mapping_editor.hpp"
 
 #include <algorithm>
@@ -836,11 +836,11 @@ void guideChordsAreSetOnTheSameCard(const fs::path& dir) {
                                             "Frequent shortcuts", "Mouse", "System functions"} &&
                rig.current() == "Quick settings" && !rig.page.picker().inForce,
            "A puts up all a game's chord can do, on System functions, none marked in force");
-    rig.choose("Devices");
+    rig.choose("Wi-Fi and Bluetooth");
     expect(rig.shortcuts.actionFor(input::PadChord{Button::Guide, Button::B}) ==
                    input::Action::Devices &&
-               rig.row("button.b").value == "Devices" && rig.chordChanges == 1,
-           "Guide + B opens Devices, kept as the shell's chord and the pads told");
+               rig.row("button.b").value == "Wi-Fi and Bluetooth" && rig.chordChanges == 1,
+           "Guide + B opens them, kept as the shell's chord and the pads told");
     expect(settings::Store{dir / "settings.json"}.load().shortcuts.pads.at(
                input::Action::Devices) == std::vector<input::PadChord>{{Button::Guide, Button::B}},
            "in the settings file, as before");

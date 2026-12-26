@@ -38,7 +38,6 @@ constexpr const char* rotateScreenId = "guide.rotateScreen";
 constexpr std::string_view placePrefix = "guide.place/";
 constexpr const char* searchId = "guide.search";
 constexpr const char* nowPlayingId = "guide.nowPlaying";
-constexpr const char* devicesId = "guide.devices";
 constexpr const char* otherScreenId = "guide.otherScreen";
 constexpr const char* downloadsId = "guide.downloads";
 constexpr const char* settingsId = "guide.settings";
@@ -230,8 +229,6 @@ std::vector<SettingsRow> GuideMenuController::places() const {
     std::ranges::move(placesUnder({}), std::back_inserter(rows));
     rows.push_back(ui::withIcon(action(searchId, "Search"), ui::Icon::Search));
     rows.push_back(ui::withIcon(action(nowPlayingId, "Now playing"), ui::Icon::Monitor));
-    rows.push_back(ui::withIcon(
-        ui::makeRow(devicesId, RowKind::Action, "Devices", context_.devices, {}), ui::Icon::Chip));
     if (context_.otherScreen) {
         rows.push_back(ui::withIcon(action(otherScreenId, context_.otherScreen->builtIn
                                                               ? "Show on the built-in screen"
@@ -430,8 +427,6 @@ void GuideMenuController::run(const std::string& id, int step) {
         leave(hooks_.openSearch);
     } else if (id == nowPlayingId) {
         show(hooks_.nowPlaying);
-    } else if (id == devicesId) {
-        show(hooks_.devices);
     } else if (id == otherScreenId && context_.otherScreen) {
         leave([this, screen = context_.otherScreen->id] {
             hooks_.showOn(screen);

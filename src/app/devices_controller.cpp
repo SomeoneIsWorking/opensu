@@ -1,12 +1,12 @@
 #include "devices_controller.hpp"
 
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
 
-#include "devices_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
 #include "ui/entry_screen.hpp"
 #include "ui/message_text.hpp"
@@ -17,7 +17,6 @@ namespace {
 using ui::RowKind;
 using ui::SettingsRow;
 
-constexpr const char* bluetoothTabId = "bluetooth";
 constexpr const char* networkPrefix = "wifi:";
 constexpr const char* wifiPowerId = "wifi.power";
 constexpr const char* wifiNetworksId = "wifi.networks";
@@ -26,8 +25,6 @@ constexpr const char* passwordCardId = "devices/wifi/password";
 /// The longest WPA password, and the shortest.
 constexpr std::size_t longestPassword = 63;
 constexpr std::size_t shortestPassword = 8;
-constexpr const char* audioTabId = "audio";
-constexpr const char* displayTabId = "display";
 constexpr const char* devicePrefix = "bt:";
 constexpr const char* padPrefix = "pad:";
 constexpr const char* sinkPrefix = "sink:";
@@ -37,8 +34,6 @@ constexpr const char* sinkLevelPrefix = "level.sink:";
 constexpr const char* sourceLevelPrefix = "level.source:";
 constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
-constexpr const char* remapId = "pads.remap";
-constexpr const char* interfaceSoundsId = "audio.interface";
 constexpr const char* joyConSplitPrefix = "joycons.split:";
 constexpr const char* joyConJoinPrefix = "joycons.join:";
 constexpr const char* padUpPrefix = "pads.up:";
@@ -46,6 +41,7 @@ constexpr const char* disconnectId = "pads.disconnect";
 constexpr const char* noPadId = "pads.none";
 constexpr const char* pairPrefix = "xbox.pair:";
 constexpr const char* poweroffPrefix = "xbox.off:";
+constexpr const char* bluetoothRowPrefix = "bluetooth.";
 constexpr const char* installGamesPrefix = "paired.install:";
 
 std::string joined(const std::vector<std::string>& parts, const char* between) {
@@ -266,42 +262,12 @@ std::optional<SettingsRow> padUpRow(const ControllerStatus& pad) {
 
 } // namespace
 
-bool DevicesController::isOpen() const {
-    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    return std::ranges::any_of(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const DevicesScreen*>(screen) != nullptr;
-    });
-}
-
-std::string DevicesController::tab() const {
-    if (!isOpen() || !tabs_) {
-        return {};
-    }
-    const auto found = std::ranges::find(*tabs_, chosen_, &ui::SettingsCategory::id);
-    return found == tabs_->end() ? std::string{} : found->label;
-}
-
 bool DevicesController::showsWifi() const {
-    return wifi_ != nullptr && isOpen() && chosen_ == devicesWifiTab;
+    return wifi_ != nullptr && shows(devicesWifiPage);
 }
 
 std::optional<device::WifiStatus> DevicesController::wifiStatus() const {
     return wifi_ != nullptr ? wifi_->status() : std::nullopt;
-}
-
-std::optional<std::string> DevicesController::wifiSummary() const {
-    if (wifi_ == nullptr || (wifi_->known() && !wifi_->available())) {
-        return std::nullopt;
-    }
-    if (!wifi_->known()) {
-        return "Checking";
-    }
-    const host::WifiState& state = wifi_->state();
-    if (!state.enabled) {
-        return "Off";
-    }
-    return state.link == host::WifiLink::Connected ? "Connected to " + state.activeSsid
-                                                   : std::string{"Not connected"};
 }
 
 const host::WifiNetwork* DevicesController::networkOf(const std::string& id) const {
@@ -315,7 +281,7 @@ const host::WifiNetwork* DevicesController::networkOf(const std::string& id) con
 }
 
 bool DevicesController::showsBluetooth() const {
-    return bluetooth_ != nullptr && isOpen() && chosen_ == bluetoothTabId;
+    return bluetooth_ != nullptr && shows(devicesBluetoothPage);
 }
 
 const host::BluetoothDevice* DevicesController::deviceOf(const std::string& id) const {
@@ -328,37 +294,41 @@ const host::BluetoothDevice* DevicesController::deviceOf(const std::string& id) 
     return found == devices.end() ? nullptr : &*found;
 }
 
-const std::vector<ui::SettingsCategory>& DevicesController::tabs() {
-    if (!tabs_ || follows_.stale()) {
-        refreshedAt_ = Clock::now();
-        readDongles();
-        tabs_.emplace();
-        if (wifi_ != nullptr && (!wifi_->known() || wifi_->available())) {
-            tabs_->push_back(wifiTab());
-        }
-        if (bluetooth_ != nullptr) {
-            tabs_->push_back(bluetoothTab());
-        }
-        tabs_->push_back(controllersTab());
-        tabs_->push_back(audioTab());
-        tabs_->push_back(displayTab());
-        const std::vector<PairedDevice> paired =
-            hooks_.pairedDevices ? hooks_.pairedDevices() : std::vector<PairedDevice>{};
-        if (!paired.empty()) {
-            tabs_->push_back(pairedTab(paired));
-        }
-        follows_.built();
+std::optional<std::vector<SettingsRow>> DevicesController::rows(std::string_view page) const {
+    if (page == devicesWifiPage) {
+        const bool runs = wifi_ != nullptr && (!wifi_->known() || wifi_->available());
+        return runs ? std::optional{wifiPage()} : std::nullopt;
     }
-    return *tabs_;
+    if (page == devicesBluetoothPage) {
+        return bluetooth_ != nullptr ? std::optional{bluetoothPage()} : std::nullopt;
+    }
+    if (page == devicesControllersPage) {
+        return controllersPage();
+    }
+    if (page == devicesAudioPage) {
+        return audioPage();
+    }
+    if (page == devicesDisplayPage) {
+        return displayPage();
+    }
+    if (page == devicesPairedPage && hooks_.pairedDevices) {
+        const std::vector<PairedDevice> paired = hooks_.pairedDevices();
+        return paired.empty() ? std::nullopt : std::optional{pairedPage(paired)};
+    }
+    return std::nullopt;
 }
 
-std::string DevicesController::contents() {
-    std::string names;
-    for (const ui::SettingsCategory& tab : tabs()) {
-        // Without the count a tab may end in.
-        names += (names.empty() ? "" : ", ") + tab.label.substr(0, tab.label.find(" ("));
-    }
-    return names;
+bool DevicesController::owns(const std::string& id) {
+    constexpr std::array prefixes{networkPrefix,    "wifi.",           bluetoothRowPrefix,
+                                  devicePrefix,     padPrefix,         joyConSplitPrefix,
+                                  joyConJoinPrefix, padUpPrefix,       pairPrefix,
+                                  poweroffPrefix,   sinkPrefix,        screenSinkPrefix,
+                                  sourcePrefix,     sinkLevelPrefix,   sourceLevelPrefix,
+                                  screenPrefix,     installGamesPrefix};
+    return id == disconnectId || id == followId || PadCalibrationFlow::owns(id) ||
+           GyroCalibration::owns(id) || std::ranges::any_of(prefixes, [&id](const char* prefix) {
+               return id.starts_with(prefix);
+           });
 }
 
 SettingsRow DevicesController::disconnectRow() {
@@ -378,29 +348,29 @@ std::vector<SettingsRow> DevicesController::wifiRows() const {
                         "Open")};
 }
 
-ui::SettingsCategory DevicesController::wifiTab() const {
-    ui::SettingsCategory tab{devicesWifiTab, "Wi-Fi", {}};
+std::vector<SettingsRow> DevicesController::wifiPage() const {
+    std::vector<SettingsRow> rows;
     if (!wifi_->known()) {
-        tab.rows.push_back(wifiCheckingRow());
-        return tab;
+        rows.push_back(wifiCheckingRow());
+        return rows;
     }
     const host::WifiState& state = wifi_->state();
-    tab.rows.push_back(wifiPowerRow(state));
+    rows.push_back(wifiPowerRow(state));
     if (!wifi_->busyWith().empty()) {
-        tab.rows.push_back(ui::makeRow("wifi.busy", RowKind::Info, wifi_->busyWith(),
-                                       "NetworkManager is working on it", "Please wait"));
+        rows.push_back(ui::makeRow("wifi.busy", RowKind::Info, wifi_->busyWith(),
+                                   "NetworkManager is working on it", "Please wait"));
     }
     if (const std::string joining = wifi_->joining(); !joining.empty()) {
-        tab.rows.push_back(ui::makeRow("wifi.joining", RowKind::Info, "Connecting to " + joining,
-                                       "NetworkManager is joining it", "Please wait"));
+        rows.push_back(ui::makeRow("wifi.joining", RowKind::Info, "Connecting to " + joining,
+                                   "NetworkManager is joining it", "Please wait"));
     }
     if (!state.enabled) {
-        return tab;
+        return rows;
     }
-    tab.rows.push_back(ui::makeRow(wifiRescanId, RowKind::Action, "Look for networks again",
-                                   "Networks nearby show as they are found", "Look again"));
+    rows.push_back(ui::makeRow(wifiRescanId, RowKind::Action, "Look for networks again",
+                               "Networks nearby show as they are found", "Look again"));
     if (state.networks.empty()) {
-        tab.rows.push_back(
+        rows.push_back(
             ui::makeRow("wifi.none", RowKind::Info, "No networks found yet", "Still looking", ""));
     }
     for (const host::WifiNetwork& network : state.networks) {
@@ -414,9 +384,9 @@ ui::SettingsCategory DevicesController::wifiTab() const {
         if (!network.saved.empty()) {
             row.secondary = "Forget";
         }
-        tab.rows.push_back(std::move(row));
+        rows.push_back(std::move(row));
     }
-    return tab;
+    return rows;
 }
 
 std::vector<SettingsRow> DevicesController::bluetoothSwitch() const {
@@ -433,37 +403,37 @@ std::vector<SettingsRow> DevicesController::bluetoothSwitch() const {
     return {powerRow(*adapter)};
 }
 
-ui::SettingsCategory DevicesController::bluetoothTab() const {
-    ui::SettingsCategory tab{bluetoothTabId, "Bluetooth", {}};
+std::vector<SettingsRow> DevicesController::bluetoothPage() const {
+    std::vector<SettingsRow> rows;
     const host::BluetoothState& state = bluetooth_->state();
     if (!bluetooth_->known()) {
-        tab.rows.push_back(checkingRow());
-        return tab;
+        rows.push_back(checkingRow());
+        return rows;
     }
     if (!state.adapter) {
-        tab.rows.push_back(ui::makeRow("bluetooth.unavailable", RowKind::Info, "Bluetooth",
-                                       state.unavailable, "Not available"));
-        return tab;
+        rows.push_back(ui::makeRow("bluetooth.unavailable", RowKind::Info, "Bluetooth",
+                                   state.unavailable, "Not available"));
+        return rows;
     }
     const host::BluetoothAdapter& adapter = *state.adapter;
-    tab.rows.push_back(powerRow(adapter));
+    rows.push_back(powerRow(adapter));
     if (!bluetooth_->busyWith().empty()) {
-        tab.rows.push_back(ui::makeRow("bluetooth.busy", RowKind::Info, bluetooth_->busyWith(),
-                                       "BlueZ is working on it", "Please wait"));
+        rows.push_back(ui::makeRow("bluetooth.busy", RowKind::Info, bluetooth_->busyWith(),
+                                   "BlueZ is working on it", "Please wait"));
     }
     if (!adapter.powered) {
-        return tab;
+        return rows;
     }
     const std::string& refused = bluetooth_->scanRefusal();
-    tab.rows.push_back(ui::makeRow("bluetooth.scan", RowKind::Info, "Scanning for devices",
-                                   refused.empty() ? "Put the device in pairing mode" : refused,
-                                   bluetooth_->scanning() ? "Scanning"
-                                   : refused.empty()      ? "Starting"
-                                                          : "Not scanning"));
-    tab.rows.push_back(ui::makeRow("bluetooth.rescan", RowKind::Action, "Restart scanning",
-                                   "When the scan seems stuck", "Restart"));
+    rows.push_back(ui::makeRow("bluetooth.scan", RowKind::Info, "Scanning for devices",
+                               refused.empty() ? "Put the device in pairing mode" : refused,
+                               bluetooth_->scanning() ? "Scanning"
+                               : refused.empty()      ? "Starting"
+                                                      : "Not scanning"));
+    rows.push_back(ui::makeRow("bluetooth.rescan", RowKind::Action, "Restart scanning",
+                               "When the scan seems stuck", "Restart"));
     if (state.devices.empty()) {
-        tab.rows.push_back(
+        rows.push_back(
             ui::makeRow("bluetooth.none", RowKind::Info, "No devices yet", "Scan to find one", ""));
     }
     for (const host::BluetoothDevice& device : state.devices) {
@@ -472,9 +442,9 @@ ui::SettingsCategory DevicesController::bluetoothTab() const {
         if (device.paired) {
             row.secondary = "Forget";
         }
-        tab.rows.push_back(std::move(row));
+        rows.push_back(std::move(row));
     }
-    return tab;
+    return rows;
 }
 
 std::vector<SettingsRow> DevicesController::padRows() const {
@@ -482,7 +452,7 @@ std::vector<SettingsRow> DevicesController::padRows() const {
     const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
     if (pads.empty()) {
         rows.push_back(ui::makeRow(noPadId, RowKind::Info, "No controller connected",
-                                   "Plug one in, or pair it on the Bluetooth tab", ""));
+                                   "Plug one in, or pair it in Settings › Bluetooth", ""));
     }
     for (const ControllerStatus& pad : pads) {
         rows.push_back(padRow(pad, backButtons_));
@@ -490,84 +460,68 @@ std::vector<SettingsRow> DevicesController::padRows() const {
     return rows;
 }
 
-ui::SettingsCategory DevicesController::controllersTab() const {
-    ui::SettingsCategory tab{devicesControllersTab, "Controllers", {}};
+std::vector<SettingsRow> DevicesController::controllersPage() const {
+    std::vector<SettingsRow> rows;
     const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
     if (pads.empty()) {
-        tab.rows = padRows();
+        rows = padRows();
     }
     for (const ControllerStatus& pad : pads) {
-        tab.rows.push_back(padRow(pad, backButtons_));
+        rows.push_back(padRow(pad, backButtons_));
         if (std::optional<SettingsRow> joyCons = joyConRow(pad, pads)) {
-            tab.rows.push_back(std::move(*joyCons));
+            rows.push_back(std::move(*joyCons));
         }
         if (std::optional<SettingsRow> up = padUpRow(pad); up && hooks_.movePadUp) {
-            tab.rows.push_back(std::move(*up));
+            rows.push_back(std::move(*up));
         }
-        std::ranges::move(calibration_.rows(pad), std::back_inserter(tab.rows));
+        std::ranges::move(calibration_.rows(pad), std::back_inserter(rows));
         if (std::optional<SettingsRow> gyro = gyro_.row(pad)) {
-            tab.rows.push_back(std::move(*gyro));
+            rows.push_back(std::move(*gyro));
         }
     }
-    std::ranges::move(lights_.rows(), std::back_inserter(tab.rows));
-    addWiiRemoteRows(tab.rows, hooks_.wiiRemotes());
-    addXboxRows(tab.rows, dongles_);
-    tab.rows.push_back(ui::makeRow(remapId, RowKind::Action, "Shortcut remapping",
-                                   "Buttons and chords, the Guide menu's included", "Open"));
-    return tab;
+    addWiiRemoteRows(rows, wiiRemotes_);
+    addXboxRows(rows, dongles_);
+    return rows;
 }
 
-ui::SettingsCategory DevicesController::audioTab() const {
-    ui::SettingsCategory tab{audioTabId, "Audio", {}};
-    addSystem(tab.rows, {SystemControl::Volume, SystemControl::Mute});
-    tab.rows.push_back(ui::makeRow(interfaceSoundsId, RowKind::Action, "Interface sounds",
-                                   "Their volume, which ones play, and the menu music", "Open"));
+std::vector<SettingsRow> DevicesController::audioPage() const {
+    std::vector<SettingsRow> rows;
     if (const std::optional<ScreenSound::Reading>& reading = screenSound_.reading();
         reading && !reading->sinks.empty()) {
         const bool following = screenSound_.chosen().empty();
         const std::optional<audio::NamedSink> playing = screenSound_.target();
-        tab.rows.push_back(
+        rows.push_back(
             ui::makeRow("audio.screen", RowKind::Info, "Shown screen", screenSound_.summary(), ""));
-        tab.rows.push_back(ui::makeRow(followId, following ? RowKind::Info : RowKind::Action,
-                                       "Follow the screen",
-                                       "Sound plays where the picture is, or the system default "
-                                       "while the screen has none",
-                                       following ? "On" : "Use"));
+        rows.push_back(ui::makeRow(followId, following ? RowKind::Info : RowKind::Action,
+                                   "Follow the screen",
+                                   "Sound plays where the picture is, or the system default "
+                                   "while the screen has none",
+                                   following ? "On" : "Use"));
         for (const audio::NamedSink& sink : reading->sinks) {
             const bool chosen = !following && playing && playing->sink == sink.sink;
-            tab.rows.push_back(ui::makeRow(screenSinkPrefix + sink.sink,
-                                           chosen ? RowKind::Info : RowKind::Action,
-                                           sink.description, {}, chosen ? "In use" : "Use"));
+            rows.push_back(ui::makeRow(screenSinkPrefix + sink.sink,
+                                       chosen ? RowKind::Info : RowKind::Action, sink.description,
+                                       {}, chosen ? "In use" : "Use"));
         }
-        addInputsAndLevels(tab.rows);
-        return tab;
+        addInputsAndLevels(rows);
+        return rows;
     }
     if (const std::string why = outputs_.unavailable(); !why.empty()) {
-        tab.rows.push_back(
+        rows.push_back(
             ui::makeRow("audio.missing", RowKind::Info, "Audio output", why, "Not available"));
-        return tab;
+        return rows;
     }
     if (outputs_.sinks().empty()) {
-        tab.rows.push_back(ui::makeRow("audio.none", RowKind::Info, "No output found",
-                                       "The mixer lists none", ""));
+        rows.push_back(ui::makeRow("audio.none", RowKind::Info, "No output found",
+                                   "The mixer lists none", ""));
     }
     for (const audio::AudioDevice& sink : outputs_.sinks()) {
-        tab.rows.push_back(ui::makeRow(sinkPrefix + sink.id,
-                                       sink.isDefault ? RowKind::Info : RowKind::Action, sink.name,
-                                       {}, sink.isDefault ? "In use" : "Use"));
+        rows.push_back(ui::makeRow(sinkPrefix + sink.id,
+                                   sink.isDefault ? RowKind::Info : RowKind::Action, sink.name, {},
+                                   sink.isDefault ? "In use" : "Use"));
     }
-    addInputsAndLevels(tab.rows);
-    return tab;
-}
-
-void DevicesController::addSystem(std::vector<SettingsRow>& rows,
-                                  std::initializer_list<SystemControl> controls) const {
-    if (system_ == nullptr) {
-        return;
-    }
-    for (const SystemControl control : controls) {
-        std::ranges::move(system_->rows(control), std::back_inserter(rows));
-    }
+    addInputsAndLevels(rows);
+    return rows;
 }
 
 void DevicesController::addInputsAndLevels(std::vector<SettingsRow>& rows) const {
@@ -599,134 +553,75 @@ void DevicesController::addInputsAndLevels(std::vector<SettingsRow>& rows) const
     }
 }
 
-ui::SettingsCategory DevicesController::displayTab() const {
-    ui::SettingsCategory tab{displayTabId, "Display", {}};
+std::vector<SettingsRow> DevicesController::displayPage() const {
+    std::vector<SettingsRow> rows;
     const bool choosable = shownScreens_ && !shownScreens_->empty();
-    tab.rows.push_back(ui::makeRow(
-        "output", RowKind::Info, "Output",
-        choosable ? "" : "Set by the session that runs " OPENSU_DISPLAY_NAME, hooks_.output()));
+    rows.push_back(ui::makeRow("output", RowKind::Info, "Output",
+                               choosable ? "" : "Set by the session that runs " OPENSU_DISPLAY_NAME,
+                               hooks_.output()));
     if (choosable) {
         for (const host::Screen& screen : *shownScreens_) {
-            tab.rows.push_back(ui::makeRow(
-                screenPrefix + screen.id, screen.inUse ? RowKind::Info : RowKind::Action,
-                screen.name, screen.mode, screen.inUse ? "In use" : "Use"));
+            rows.push_back(ui::makeRow(screenPrefix + screen.id,
+                                       screen.inUse ? RowKind::Info : RowKind::Action, screen.name,
+                                       screen.mode, screen.inUse ? "In use" : "Use"));
         }
     }
-    addSystem(tab.rows, {SystemControl::Brightness, SystemControl::InterfaceSize});
-    return tab;
+    return rows;
 }
 
-ui::SettingsCategory DevicesController::pairedTab(const std::vector<PairedDevice>& devices) {
-    ui::SettingsCategory tab{pairedTabId, "Paired devices", {}};
+std::vector<SettingsRow> DevicesController::pairedPage(const std::vector<PairedDevice>& devices) {
+    std::vector<SettingsRow> rows;
     for (const PairedDevice& device : devices) {
-        tab.rows.push_back(ui::makeHeading(device.name));
+        rows.push_back(ui::makeHeading(device.name));
         const std::string id = installGamesPrefix + device.id;
         if (!device.inReach) {
-            tab.rows.push_back(ui::makeRow(id, RowKind::Info, "Install games",
-                                           "It can't be reached on this network now.", "Away"));
+            rows.push_back(ui::makeRow(id, RowKind::Info, "Install games",
+                                       "It can't be reached on this network now.", "Away"));
         } else if (!device.installs) {
-            tab.rows.push_back(
+            rows.push_back(
                 ui::makeRow(id, RowKind::Info, "Install games",
                             "On " + device.name +
                                 ", turn on control for this device in Settings › LAN, or "
                                 "update " OPENSU_DISPLAY_NAME " there.",
                             "Not allowed"));
         } else {
-            tab.rows.push_back(ui::makePage(
+            rows.push_back(ui::makePage(
                 id, "Install games", "Pick one here; it downloads on " + device.name + ".",
                 device.games ? std::to_string(*device.games) + " to install" : "Reading"));
         }
     }
-    return tab;
+    return rows;
 }
 
-void DevicesController::open() {
-    if (isOpen()) {
-        return;
-    }
-    // input-sound.md 3.4 Open: a panel appears.
-    sounds_.play(audio::Effect::Open);
+void DevicesController::read() {
     outputs_.refresh();
     readScreens();
-    if (wifi_ != nullptr) {
-        wifi_->readSoon();
-    }
-    if (bluetooth_ != nullptr) {
-        bluetooth_->readSoon();
-    }
-    if (wifi_ != nullptr && (!wifi_->known() || wifi_->available())) {
-        chosen_ = devicesWifiTab;
-    } else {
-        chosen_ = bluetooth_ != nullptr ? bluetoothTabId : devicesControllersTab;
-    }
-    refresh();
-    navigator_.push(std::make_unique<DevicesScreen>(*this, chrome_));
-}
-
-void DevicesController::openAt(const std::string& tab, const std::string& row) {
-    open();
-    choose(tab);
-    // A row that only informs takes no focus; the tab shown has it then.
-    if (row.empty() || !navigator_.focus(row)) {
-        static_cast<void>(navigator_.focus("tabs/" + tab));
-    }
-}
-
-void DevicesController::close() {
-    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
-    const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const DevicesScreen*>(screen) != nullptr;
-    });
-    if (found == open.end()) {
-        return;
-    }
-    // input-sound.md 3.4 Close: the player dismisses a panel.
-    sounds_.play(audio::Effect::Close);
-    navigator_.closeFrom(**found);
-}
-
-void DevicesController::refresh() {
-    follows_.mark();
-}
-
-void DevicesController::choose(const std::string& tab) {
-    if (tab == chosen_) {
-        return;
-    }
-    chosen_ = tab;
-    if (tab == audioTabId) {
-        // The outputs are read when the tab is reached, not on a timer.
-        outputs_.refresh();
-    }
-    if (tab == displayTabId) {
-        readScreens();
-    }
-    if (tab == devicesWifiTab && wifi_ != nullptr) {
-        // A fresh look at the networks as the tab is reached.
-        wifi_->readSoon();
-    }
-    refresh();
-}
-
-void DevicesController::showTabs() {
-    while (navigator_.active() && dynamic_cast<const DevicesScreen*>(navigator_.top()) == nullptr) {
-        navigator_.pop();
-    }
-    const auto* screen = dynamic_cast<const DevicesScreen*>(navigator_.top());
-    if (screen != nullptr && navigator_.focus(screen->tabId())) {
-        sounds_.play(audio::Effect::Navigation);
-    }
+    readPlugged();
 }
 
 void DevicesController::tick(Clock::time_point now) {
-    if (isOpen() && chosen_ == devicesControllersTab && now - refreshedAt_ >= controllerRefresh) {
-        refresh();
+    if (std::string shown = hooks_.shown(); shown != shown_) {
+        shown_ = std::move(shown);
+        // What has no owner to follow, or is read on no timer, is read as its page is reached.
+        if (shows(devicesAudioPage)) {
+            outputs_.refresh();
+        } else if (shows(devicesDisplayPage)) {
+            readScreens();
+        } else if (showsWifi()) {
+            wifi_->readSoon();
+        } else if (showsBluetooth()) {
+            bluetooth_->readSoon();
+        }
+    }
+    if (shows(devicesControllersPage) && now - pluggedReadAt_ >= controllerRefresh) {
+        pluggedReadAt_ = now;
+        readPlugged();
     }
 }
 
 void DevicesController::readScreens() {
     shownScreens_ = screens_ != nullptr ? screens_->read() : std::nullopt;
-    refresh();
+    hooks_.changed(devicesDisplayPage);
 }
 
 void DevicesController::refuse(const std::string& reason) {
@@ -750,7 +645,7 @@ std::string DevicesController::disconnect(const device::XboxController& pad) {
     if (refused.empty()) {
         disconnecting_.push_back(pad.name);
         hooks_.say("Turning off " + pad.name + ".", false);
-        refresh();
+        hooks_.changed(devicesControllersPage);
     }
     return refused;
 }
@@ -794,11 +689,6 @@ void DevicesController::openPage(const std::string& id) {
 void DevicesController::run(const std::string& id, int step) {
     if (id.starts_with(sourcePrefix)) {
         refuse(outputs_.chooseSource(id.substr(std::string_view{sourcePrefix}.size())));
-    } else if (system_ != nullptr && !RingLightSettings::owns(id) && SystemControls::owns(id)) {
-        system_->run(id, step);
-        refresh();
-    } else if (RingLightSettings::owns(id)) {
-        lights_.run(id, step);
     } else if (PadCalibrationFlow::owns(id)) {
         calibration_.run(id, controllers_.controllers(Clock::now()));
     } else if (GyroCalibration::owns(id)) {
@@ -809,10 +699,6 @@ void DevicesController::run(const std::string& id, int step) {
         hooks_.joinJoyCons(id.substr(std::string_view{joyConJoinPrefix}.size()), true);
     } else if (id.starts_with(padUpPrefix)) {
         hooks_.movePadUp(id.substr(std::string_view{padUpPrefix}.size()));
-    } else if (id == remapId) {
-        hooks_.openSettings("controls");
-    } else if (id == interfaceSoundsId) {
-        hooks_.openSettings("audio");
     } else if (id == disconnectId) {
         refuse(disconnectPad(controllers_.lastPressed()));
     } else if (id.starts_with("wifi")) {
@@ -839,11 +725,6 @@ void DevicesController::setLevel(const std::string& id, int level) {
     } else if (id.starts_with(sourceLevelPrefix)) {
         refuse(outputs_.setSourcePercent(id.substr(std::string_view{sourceLevelPrefix}.size()),
                                          level));
-    } else if (system_ != nullptr && !RingLightSettings::owns(id) && SystemControls::owns(id)) {
-        system_->setLevel(id, level);
-        refresh();
-    } else {
-        lights_.setLevel(id, level);
     }
 }
 
@@ -877,11 +758,7 @@ void DevicesController::runWifi(const std::string& id) {
     } else if (id == wifiRescanId) {
         wifi_->readSoon();
     } else if (id == wifiNetworksId) {
-        if (hooks_.openWifi) {
-            hooks_.openWifi();
-        } else {
-            openAt(devicesWifiTab, {});
-        }
+        hooks_.openWifi();
     } else if (const host::WifiNetwork* network = networkOf(id)) {
         if (network->connected) {
             refuse(wifi_->disconnect());
@@ -947,7 +824,7 @@ void DevicesController::closePassword() {
     }
 }
 
-void DevicesController::readDongles() {
+void DevicesController::readPlugged() {
     std::vector<device::XboxDongle> now = hooks_.xboxDongles();
     for (const device::XboxDongle& before : dongles_) {
         const auto after = std::ranges::find(now, before.id, &device::XboxDongle::id);
@@ -961,6 +838,8 @@ void DevicesController::readDongles() {
         }
     }
     dongles_ = std::move(now);
+    wiiRemotes_ = hooks_.wiiRemotes();
+    hooks_.changed(devicesControllersPage);
 }
 
 void DevicesController::runXbox(const std::string& id) {
@@ -975,7 +854,7 @@ void DevicesController::runXbox(const std::string& id) {
             }
             // Pairing the player stopped is not a pairing that ended by itself.
             dongles_ = hooks_.xboxDongles();
-            refresh();
+            hooks_.changed(devicesControllersPage);
             return;
         }
         for (const device::XboxController& pad : dongle.controllers) {

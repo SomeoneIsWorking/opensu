@@ -1,6 +1,8 @@
 #include "quick_setting_picker.hpp"
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
 #include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
@@ -55,27 +57,9 @@ std::unique_ptr<tk::Widget> QuickSettingPicker::build(const tk::Theme& theme) {
                     },
                     "Open", true);
         }
-        rows.add<tk::Item>("quickSettings/add/page/" + std::string{devicesPage},
-                           tk::Item::Text{panel_.pageTitle(std::string{devicesPage}), {}})
-            .onPress(
-                [this] {
-                    pages_.emplace_back(devicesPage);
-                },
-                "Open", true);
-    } else if (pages_.back() == devicesPage) {
-        addPin(rows, QuickLayoutEditor::padsPin(), "Each connected pad and its battery");
-        addPin(rows, QuickLayoutEditor::disconnectPin(),
-               "Disconnects the controller you press it with");
-        if (!panel_.rowsOf(QuickLayoutEditor::wifiPin()).empty()) {
-            addPin(rows, QuickLayoutEditor::wifiPin(),
-                   "The switch turning Wi-Fi on and off, and the way to the networks");
-        }
-        if (!panel_.rowsOf(QuickLayoutEditor::bluetoothPin()).empty()) {
-            addPin(rows, QuickLayoutEditor::bluetoothPin(),
-                   "The switch turning Bluetooth on and off");
-        }
     } else {
         const std::string page = pages_.back();
+        addGathered(rows, page);
         for (const ui::SettingsRow& row : panel_.settings().page(page).rows) {
             if (row.kind == ui::RowKind::Heading) {
                 rows.add<tk::SectionHeading>(row.label);
@@ -100,6 +84,20 @@ std::unique_ptr<tk::Widget> QuickSettingPicker::build(const tk::Theme& theme) {
     }
     root->add<tk::HintBar>();
     return root;
+}
+
+void QuickSettingPicker::addGathered(tk::Column& rows, const std::string& page) {
+    const std::array<std::pair<settings::QuickPin, const char*>, 4> pins{
+        {{QuickLayoutEditor::padsPin(), "Each connected pad and its battery"},
+         {QuickLayoutEditor::disconnectPin(), "Disconnects the controller you press it with"},
+         {QuickLayoutEditor::wifiPin(),
+          "The switch turning Wi-Fi on and off, and the way to the networks"},
+         {QuickLayoutEditor::bluetoothPin(), "The switch turning Bluetooth on and off"}}};
+    for (const auto& [pin, note] : pins) {
+        if (pin.page == page && !panel_.rowsOf(pin).empty()) {
+            addPin(rows, pin, note);
+        }
+    }
 }
 
 void QuickSettingPicker::addPin(tk::Column& rows, const settings::QuickPin& pin,

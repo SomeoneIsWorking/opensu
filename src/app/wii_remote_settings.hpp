@@ -1,4 +1,4 @@
-// wii_remote_settings — Settings › Controls › Wii Remotes: whether Wii games on Dolphin play the
+// wii_remote_settings — Settings › Controllers › Wii Remotes: whether Wii games on Dolphin play the
 // real remotes when they are here (`settings::Settings::realWiiRemotes`, read into the launch as
 // `library::LaunchSetup::realWiiRemotes`), and the pointer fitted to the screen. Fitting listens
 // for a remote pointing at the screen's top-left corner, then its bottom-right, A pressed at each
@@ -35,7 +35,7 @@ class WiiRemoteSettings {
     /// Sets the saved range on `pads`.
     WiiRemoteSettings(Preferences& preferences, gamepad::PadSource& pads);
 
-    /// The Controls page's rows: a heading, the remotes' use in Wii games and the pointer.
+    /// The Controllers page's rows: a heading, the remotes' use in Wii games and the pointer.
     [[nodiscard]] std::vector<ui::SettingsRow> rows() const;
     [[nodiscard]] static bool owns(const std::string& id);
     /// Steps the choice, or starts or stops fitting the pointer.

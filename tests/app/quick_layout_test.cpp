@@ -4,6 +4,7 @@
 // across a restart in the settings file.
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -115,7 +116,7 @@ void categoriesAndTabsChange() {
 
 void aPinFromSettingsComesAndGoes() {
     Rig rig;
-    const settings::QuickPin night{"appearance", "system.nightLight", "Night light"};
+    const settings::QuickPin night{"display", "system.nightLight", "Night light"};
     expect(rig.editor.pinned(night), "Night light is in by default");
     expect(!rig.editor.togglePin(night) && !rig.editor.pinned(night), "taken out");
     expect(rig.editor.togglePin(night) && rig.editor.pinned(night), "and added again");
@@ -150,6 +151,29 @@ void aLayoutWithoutTheGameTabGetsIt() {
            "a layout kept before the Game tab gets it second");
 }
 
+/// Pins saved while Controls and Devices were pages of their own, and Appearance had the screen's
+/// rows, lead to the pages those rows are on now.
+void olderPinsFollowTheirRows() {
+    Rig rig;
+    std::ofstream{rig.scratch.path() / "settings.json"} << R"({"quickSettings": {"tabs": [
+        {"icon": "sliders", "categories": [{"name": "Mine", "items": [
+            ["devices", "wifi", "Wi-Fi"], ["devices", "bluetooth", "Bluetooth"],
+            ["devices", "pads", "Controllers"], ["devices", "disconnect", "Disconnect"],
+            ["controls", "mapping.mouseMode", "Mouse mode"],
+            ["appearance", "system.scale", "Interface size"],
+            ["appearance", "iconSize", "Icon size"]]}]}]}})";
+    const std::vector<settings::QuickPin> items =
+        test::need(rig.onDisk().quickSettings, "the layout saved").tabs[0].categories[0].items;
+    expect(items.size() == 7 && items[0] == app::QuickLayoutEditor::wifiPin() &&
+               items[1] == app::QuickLayoutEditor::bluetoothPin() &&
+               items[2] == app::QuickLayoutEditor::padsPin() &&
+               items[3] == app::QuickLayoutEditor::disconnectPin() &&
+               items[4] == app::QuickLayoutEditor::mouseModePin(),
+           "Devices' and Controls' pins");
+    expect(items[5].page == "display" && items[6].page == "appearance",
+           "the interface size is on Display, the icon size where it was");
+}
+
 } // namespace
 
 /// A row its owner keeps out of Quick settings is not offered there, though it is a switch.
@@ -168,6 +192,7 @@ int main() try {
     theLayoutIsKept();
     aLayoutWithoutTheGameTabGetsIt();
     aRowCanBeKeptOut();
+    olderPinsFollowTheirRows();
     std::printf("quick layout: all checks passed\n");
     return 0;
 } catch (...) {

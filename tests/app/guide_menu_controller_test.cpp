@@ -47,7 +47,6 @@ struct Rig {
                                  calls.emplace_back("resume");
                              },
                          .nowPlaying = page("nowPlaying"),
-                         .devices = page("devices"),
                          .downloads = page("downloads"),
                          .settings = page("settings"),
                          .openSearch =
@@ -235,8 +234,8 @@ void homePlacesReachTheirHooks() {
     expect(rig.places() == std::vector<std::string>{"guide.place/home", "guide.place/library",
                                                     "guide.place/consoles", "guide.place/stores",
                                                     "guide.search", "guide.nowPlaying",
-                                                    "guide.devices", "guide.downloads",
-                                                    "guide.settings", "guide.power"},
+                                                    "guide.downloads", "guide.settings",
+                                                    "guide.power"},
            "over the home screen: the sections, the pages, then Power");
     rig.choose("guide.downloads");
     expect(rig.calls == std::vector<std::string>{"downloads"} && rig.controller.isOpen(),
@@ -293,16 +292,6 @@ void thePlacesAreInTheMenu() {
     expect(!rig.controller.isOpen(), "Right goes back to Home beside it");
 }
 
-void devicesNamesWhatItHolds() {
-    Rig rig;
-    rig.current.devices = "Wi-Fi, Controllers";
-    rig.open();
-    const std::vector<ui::SettingsRow> rows = rig.controller.places();
-    const auto row = std::ranges::find(rows, "Devices", &ui::SettingsRow::label);
-    expect(row != rows.end() && row->note == "Wi-Fi, Controllers",
-           "Devices says what it holds, so controllers are found without opening it");
-}
-
 void aPressBesideItClosesIt() {
     Rig rig;
     rig.open();
@@ -316,12 +305,12 @@ void gameStepsAskFirst() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .gameSettings = true}};
     rig.open();
     expect(rig.controller.title() == "Roboquest", "the game's title heads the menu");
-    expect(rig.places() ==
-               std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.gameSettings",
-                                        "guide.place/home", "guide.place/library",
-                                        "guide.place/consoles", "guide.place/stores",
-                                        "guide.search", "guide.nowPlaying", "guide.devices",
-                                        "guide.downloads", "guide.settings", "guide.power"},
+    expect(rig.places() == std::vector<std::string>{"guide.resume", "guide.closeGame",
+                                                    "guide.gameSettings", "guide.place/home",
+                                                    "guide.place/library", "guide.place/consoles",
+                                                    "guide.place/stores", "guide.search",
+                                                    "guide.nowPlaying", "guide.downloads",
+                                                    "guide.settings", "guide.power"},
            "over a game: Resume, Close game, its settings, then the places and pages");
     rig.choose("guide.closeGame");
     rig.press(Action::Back);
@@ -370,8 +359,8 @@ void togetherPagesInviteAndKick() {
                std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.invite",
                                         "guide.players", "guide.place/home", "guide.place/library",
                                         "guide.place/consoles", "guide.place/stores",
-                                        "guide.search", "guide.nowPlaying", "guide.devices",
-                                        "guide.downloads", "guide.settings", "guide.power"},
+                                        "guide.search", "guide.nowPlaying", "guide.downloads",
+                                        "guide.settings", "guide.power"},
            "over a game that takes guests: Invite to play, and Players with guests in it");
     rig.choose("guide.invite");
     rig.choose("guide.invite/attic");
@@ -557,7 +546,6 @@ void withoutPowerOrSessionPowerOnlyLeaves() {
 int main() try {
     homePlacesReachTheirHooks();
     thePlacesAreInTheMenu();
-    devicesNamesWhatItHolds();
     aPressBesideItClosesIt();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();

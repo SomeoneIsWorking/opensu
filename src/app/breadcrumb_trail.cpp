@@ -27,14 +27,6 @@ ui::Trail trailOf(const TrailState& state) {
         trail.push_back(ui::Crumb{"Now playing", ui::CrumbKind::Page});
         return trail;
     }
-    if (!state.devices.empty()) {
-        trail.push_back(ui::Crumb{"Devices", ui::CrumbKind::Devices});
-        trail.push_back(ui::Crumb{state.devices, ui::CrumbKind::Page});
-        if (state.installGames) {
-            trail.push_back(ui::Crumb{"Install games", ui::CrumbKind::Page});
-        }
-        return trail;
-    }
     if (!state.settings.empty()) {
         trail.push_back(ui::Crumb{"Settings", ui::CrumbKind::Settings});
         // A page open over a category is a level of its own.
@@ -45,6 +37,9 @@ ui::Trail trailOf(const TrailState& state) {
             trail.push_back(ui::Crumb{std::string{rest.substr(0, end)}, ui::CrumbKind::Page});
             rest = end == std::string_view::npos ? std::string_view{}
                                                  : rest.substr(end + between.size());
+        }
+        if (state.installGames) {
+            trail.push_back(ui::Crumb{"Install games", ui::CrumbKind::Page});
         }
         return trail;
     }

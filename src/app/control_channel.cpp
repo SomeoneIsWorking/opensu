@@ -65,7 +65,6 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/search", ControlCommand::Kind::Search, false},
     {"/search/close", ControlCommand::Kind::SearchClose, false},
     {"/settings/open", ControlCommand::Kind::OpenSettings, true},
-    {"/devices/open", ControlCommand::Kind::OpenDevices, true},
     {"/updates/open", ControlCommand::Kind::OpenUpdates, true},
     {"/themes/open", ControlCommand::Kind::OpenThemes, false},
     {"/friends/open", ControlCommand::Kind::OpenFriends, false},
@@ -300,8 +299,6 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     flag("edgeGuide", snapshot.edgeGuide);
     text("screen", snapshot.screen);
     text("screenFocus", snapshot.screenFocus);
-    flag("devicesOpen", snapshot.devicesOpen);
-    text("devicesTab", snapshot.devicesTab);
     flag("downloadsOpen", snapshot.downloadsOpen);
     out.append("\"downloads\":[");
     for (std::size_t i = 0; i < snapshot.downloads.size(); ++i) {

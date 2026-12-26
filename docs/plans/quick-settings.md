@@ -99,18 +99,18 @@ settings in the Guide closes the menu and opens Quick settings there. It is alwa
 categories of its own. Single game settings are not pinned into other tabs: a pin is a Settings row,
 and the game's rows are the editor's.
 
-Two pins name Devices' rows rather than a Settings row (page `devices`), and their rows act
-through `DevicesController`:
+Some pins gather rows rather than name one (`QuickLayoutEditor::gathered`), and act through
+`DevicesController`:
 
-- Controllers on the Device tab (`QuickLayoutEditor::padsPin`): each connected pad as Devices ›
+- Controllers on the Device tab (`padsPin`, page `controllers`): each connected pad as Settings ›
   Controllers shows it (`DevicesController::padRows`: its name, player and battery, the buttons
-  held), or "No controller connected".
-- Bluetooth on System (`QuickLayoutEditor::bluetoothPin`): the Bluetooth tab's switch
-  (`DevicesController::bluetoothSwitch`), "Checking" until BlueZ answers, nothing on a machine
-  without a Bluetooth adapter. BlueZ is read while the tab in view holds it
-  (`QuickSettingsPanel::shows`), as it is while Devices shows its Bluetooth tab.
+  held), or "No controller connected"; and Disconnect controllers (`disconnectPin`).
+- Bluetooth and Wi-Fi on System (`bluetoothPin`, `wifiPin`): the page's switch, "Checking" until
+  BlueZ answers, nothing on a machine without an adapter. The radio is read while the tab in view
+  holds it (`QuickSettingsPanel::shows`), as it is while Settings shows its page.
 
-Add a setting lists Devices after Settings' categories to add either again.
+Add a setting has each at the top of its page. A pin saved on a page that has since been merged or
+renamed is read as the page its row is on now (`settings.cpp`).
 
 Everything agreed for Quick settings is built.
 

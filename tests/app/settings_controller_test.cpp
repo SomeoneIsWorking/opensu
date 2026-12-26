@@ -3,6 +3,7 @@
 // folders refused when they are missing or not writable.
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -17,6 +18,8 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "audio/volume_backend.hpp"
+#include "device_pages.hpp"
+#include "devices_rig.hpp"
 #include "folder_chooser_screen.hpp"
 #include "gpu2d/ui/widgets.hpp"
 #include "installs.hpp"
@@ -249,13 +252,9 @@ struct Rig {
                           [this](app::SearchScope opened) {
                               scope = std::move(opened);
                           },
-                      .openDevices =
-                          [this](const std::string& tab) {
-                              devicesOpened.push_back(tab);
-                          },
-                      .wifiSummary =
-                          [] {
-                              return std::optional<std::string>{"Connected to Home"};
+                      .devices =
+                          [this] {
+                              return devices != nullptr ? &devices->controller : nullptr;
                           },
                       .openThemes = {},
                       .themeUpdates = {}}} {
@@ -279,8 +278,8 @@ struct Rig {
         controller.follow(artworkSettings.status());
         controller.follow(achievementSettings.status());
         controller.follow(steamLibrarySettings.listed());
-        controller.follow(lights.helper());
-        controller.follow(volume.system().observed());
+        controller.follow(lights.helper(), app::devicesControllersPage);
+        controller.follow(volume.system().observed(), app::devicesAudioPage);
         screens.navigator.setKeyboard([this] {
             pad.open();
         });
@@ -424,7 +423,6 @@ struct Rig {
     /// How often the catalog was told the ROM folders changed.
     int romFolderChanges{0};
     int updatesOpened{0};
-    std::vector<std::string> devicesOpened;
     /// What the last search was opened on.
     std::optional<app::SearchScope> scope;
     steam::DevTools devTools;
@@ -786,6 +784,8 @@ struct Rig {
          .allowRootHelper = {}}};
     app::AgentAccess agentAccess{preferences, nullptr, {}};
     app::QuickLayoutEditor quickLayout{preferences};
+    /// What is connected; none unless a test says otherwise.
+    test::DevicesRig* devices{nullptr};
     app::SettingsController controller;
     bool steamReady{false};
     int applied{0};
@@ -818,11 +818,11 @@ void pagesFollowTheIntegrations(const fs::path& root) {
         names.push_back(category.label);
     }
     std::vector<std::string> expected{
-        "Appearance",   "Library",         "Game settings", "Emulators", "Audio",
-        "Controls",     "Install folders", "Artwork",       "Wi-Fi",     "Play online",
-        "Achievements", "Agent access",    "Profiles",      "Saves",     "About"};
+        "Appearance",    "Library",   "Controllers",     "Display",      "Audio",
+        "Game settings", "Emulators", "Install folders", "Artwork",      "Achievements",
+        "Play online",   "Profiles",  "Saves",           "Agent access", "About"};
     if (app::hasWebBrowser()) {
-        expected.insert(std::ranges::find(expected, "Play online"), "Browser");
+        expected.insert(std::ranges::find(expected, "Profiles"), "Browser");
     }
     expect(names == expected,
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
@@ -900,6 +900,71 @@ void streamingHasItsOwnPage(const fs::path& root) {
            "it opens on Stream priority, under its own title");
 }
 
+/// A network that comes or a pad plugged in changes its own page alone, under the focus.
+void aDeviceChangeIsItsPagesOwn(const fs::path& root) {
+    Rig rig{root / "devices"};
+    test::DevicesRig devices{rig.screens.navigator, rig.sounds, true, true};
+    rig.devices = &devices;
+    devices.changed = [&rig](const std::string& page) {
+        rig.controller.mark(page);
+    };
+    rig.controller.follow(devices.wifi.observed(), app::devicesWifiPage);
+    rig.controller.follow(devices.bluetooth.observed(), app::devicesBluetoothPage);
+    const auto show = [&](const std::string& page) {
+        rig.controller.openCategory(page);
+        rig.frame();
+        devices.show(rig.controller.shownCategory());
+        rig.frame();
+    };
+    const auto place = [&rig](const std::string& id) {
+        for (int frames = 0; frames < 4; ++frames) {
+            rig.screens.frame(1.0);
+        }
+        return rig.screens.navigator.find(id)->frame().y;
+    };
+
+    show("wifi");
+    rig.focus("wifi:Attic");
+    const std::uint64_t library = rig.controller.revision("library");
+    const std::uint64_t wifi = rig.controller.revision("wifi");
+    host::WifiNetwork street = devices.radioWifi.state.networks.back();
+    street.ssid = "Street";
+    devices.radioWifi.state.networks.push_back(street);
+    devices.wifi.readSoon();
+    devices.settle();
+    rig.frame();
+    expect(rig.rowOf("wifi:Street").label == "Street" && rig.focused() == "wifi:Attic",
+           "a new network shows, and the focus stays on its row");
+    expect(rig.controller.revision("wifi") != wifi && rig.controller.revision("library") == library,
+           "Wi-Fi alone is built again");
+
+    show("controllers");
+    rig.focus("keyboardSeeThrough");
+    rig.frame();
+    const float before = place("keyboardSeeThrough");
+    const std::uint64_t controllers = rig.controller.revision("controllers");
+    const std::uint64_t others = rig.controller.revision("library");
+    devices.later();
+    expect(rig.controller.revision("controllers") == controllers,
+           "a look that finds nothing new builds nothing");
+    devices.pads.push_back({"/dev/input/event6", "Second Pad", "bb", "Second Pad bb"});
+    devices.later();
+    rig.frame();
+    expect(rig.controller.revision("controllers") != controllers &&
+               rig.focused() == "keyboardSeeThrough",
+           "a pad plugged in shows, and the focus stays on its row");
+    expect(std::abs(place("keyboardSeeThrough") - before) < 1.0f,
+           "and the page scrolls with it, so that it stands where it was");
+    expect(rig.controller.revision("library") == others, "Library is not built again");
+
+    show("library");
+    const std::uint64_t shown = rig.controller.revision("library");
+    devices.pads.clear();
+    devices.later();
+    rig.controller.mark(app::devicesControllersPage);
+    expect(rig.controller.revision("library") == shown, "nor while it is the page shown");
+}
+
 /// Back on the tabs closes Settings: there is nothing staged to ask about.
 void leavingJustCloses(const fs::path& root) {
     Rig rig{root / "leave"};
@@ -914,6 +979,13 @@ void findNamesCategoriesAndRows(const fs::path& root) {
     expect(!appearance.empty() && appearance.front().category == "appearance" &&
                appearance.front().row.empty() && appearance.front().where == "Settings",
            "a category is found by its name");
+    const std::vector<app::SettingHit> controls = rig.controller.find("controls");
+    expect(!controls.empty() && controls.front().category == "controllers" &&
+               controls.front().label == "Controllers",
+           "and by the name it had");
+    const std::vector<app::SettingHit> size = rig.controller.find("interface size");
+    expect(size.size() == 1 && size.front().where == "Settings › Display",
+           "the interface size is in one place");
     const std::vector<app::SettingHit> scroll = rig.controller.find("HOME LAYOUT");
     expect(!scroll.empty() && scroll.front().label == "Home layout" &&
                scroll.front().category == "appearance" &&
@@ -1026,11 +1098,12 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
         names.push_back(category.label);
     }
     std::vector<std::string> expected{
-        "Appearance",      "Library",      "Game settings", "Emulators", "Audio", "Controls",
-        "Install folders", "Artwork",      "Wine",          "Plugins",   "Wi-Fi", "Play online",
-        "Achievements",    "Agent access", "Profiles",      "Saves",     "About"};
+        "Appearance",    "Library",     "Controllers", "Display",         "Audio",
+        "Game settings", "Emulators",   "Wine",        "Install folders", "Artwork",
+        "Achievements",  "Play online", "Plugins",     "Profiles",        "Saves",
+        "Agent access",  "About"};
     if (app::hasWebBrowser()) {
-        expected.insert(std::ranges::find(expected, "Play online"), "Browser");
+        expected.insert(std::ranges::find(expected, "Plugins"), "Browser");
     }
     expect(names == expected, "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
@@ -1086,6 +1159,8 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
     rig.act(Button::A);
     expect(need(rig.onDisk().homeMode, "a Home layout") != first, "and picking again changes it");
 
+    rig.controller.openCategory("display");
+    rig.frame();
     if (app::nightLightSupported()) {
         rig.focus("system.nightLight");
         const ui::SettingsRow night = rig.rowOf("system.nightLight");
@@ -1107,6 +1182,8 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
                "without a night light to switch there is no row for it");
     }
 
+    rig.controller.openCategory("appearance");
+    rig.frame();
     rig.focus("homeLayout");
     const std::optional<config::HomeMode> mode = rig.preferences.values().homeMode;
     const ui::SettingsRow layout = rig.rowOf("homeLayout");
@@ -1475,13 +1552,13 @@ void hiddenAndEmulatorsReset(const fs::path& root) {
            "show hidden games again clears them");
 }
 
-void theKeyboardsSizeIsASliderOnControls(const fs::path& root) {
+void theKeyboardsSizeIsASliderOnControllers(const fs::path& root) {
     Rig rig{root / "keyboard"};
     rig.controller.open();
-    rig.enter("Controls");
+    rig.enter("Controllers");
     expect(rig.rowOf("keyboardSize").kind == ui::RowKind::Slider &&
                rig.rowOf("keyboardSize").level == input::defaultKeyboardSize,
-           "Controls has the on-screen keyboard's size beside its style");
+           "Controllers has the on-screen keyboard's size beside its style");
     rig.controller.setLevel("keyboardSize", 148);
     expect(rig.onDisk().keyboard.size == 150 && rig.rowOf("keyboardSize").level == 150 &&
                rig.applied == 1,
@@ -1498,7 +1575,7 @@ void theKeyboardsSizeIsASliderOnControls(const fs::path& root) {
     expect(settings::writeKeyboardChoice(
                rig.file, {.style = input::KeyboardStyle::Regular, .size = 200}, error),
            "opensu-input-method keeps another");
-    rig.controller.openCategory("controls");
+    rig.controller.openCategory("controllers");
     rig.frame();
     expect(rig.rowOf("keyboardSize").level == 200 && rig.rowOf("keyboard").value == "Regular" &&
                rig.applied == 4,
@@ -1508,16 +1585,16 @@ void theKeyboardsSizeIsASliderOnControls(const fs::path& root) {
 void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     Rig rig{root / "controls"};
     rig.controller.open();
-    rig.enter("Controls");
+    rig.enter("Controllers");
     expect(std::ranges::none_of(rig.rows(),
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("keys.");
                                 }) &&
                rig.rowOf("shortcuts").kind == ui::RowKind::Page,
-           "Controls lists Shortcuts as a page, not its rows");
+           "Controllers lists Shortcuts as a page, not its rows");
     rig.focus("shortcuts");
     rig.act(Button::A);
-    expect(rig.top() == "shortcuts" && rig.controller.category() == "Controls › Shortcuts",
+    expect(rig.top() == "shortcuts" && rig.controller.category() == "Controllers › Shortcuts",
            "A opens the shortcuts");
     expect(rig.rowOf("keys.y").value == "Y" && rig.rowOf("keys.y").kind == ui::RowKind::Page,
            "an action's row reads its key and opens its page");
@@ -1530,7 +1607,7 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     rig.focus("keys.y");
     rig.act(Button::A);
     expect(rig.top() == "keys.y" &&
-               rig.controller.category() == "Controls › Shortcuts › Search on Home",
+               rig.controller.category() == "Controllers › Shortcuts › Search on Home",
            "A opens the action's keys");
     expect(rig.rowOf("keys.y.remove.0").label == "Y", "each key is a row");
     rig.focus("keys.y.add");
@@ -1620,27 +1697,25 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
            "restore puts every key back");
 }
 
-void mappingsAreReachedFromControls(const fs::path& root) {
+void mappingsAreReachedFromControllers(const fs::path& root) {
     Rig rig{root / "mappings"};
     rig.controller.open();
-    rig.enter("Controls");
+    rig.enter("Controllers");
     const std::vector<ui::SettingsRow> rows = rig.rows();
-    expect(
-        rows.size() > 4 && rows[0].kind == ui::RowKind::Heading &&
-            rows[1].id == "controls.connected" && rows[2].id == "mapping.global" &&
-            rows[3].id == "mapping.emulators" && rows[3].kind == ui::RowKind::Page &&
-            rows[4].id == "mapping.steamInput",
-        "the Controls page starts with the controllers, the mappings and the Steam Input switch");
+    expect(rows.size() > 3 && rows[0].kind == ui::RowKind::Heading &&
+               rows[1].id == "mapping.global" && rows[2].id == "mapping.emulators" &&
+               rows[2].kind == ui::RowKind::Page && rows[3].id == "mapping.steamInput",
+           "the buttons start with the mappings and the Steam Input switch");
     expect(std::ranges::none_of(rows,
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("chord.");
                                 }) &&
                rig.rowOf("mapping.guideChords").kind == ui::RowKind::Action,
-           "Guide chords is a row of Controls, beside Shortcuts, that opens the mapping card");
+           "Guide chords is a row of Controllers, beside Shortcuts, that opens the mapping card");
     rig.focus("mapping.emulators");
     rig.act(Button::A);
     expect(rig.top() == "mapping.emulators" &&
-               rig.controller.category() == "Controls › Emulator mappings",
+               rig.controller.category() == "Controllers › Emulator mappings",
            "A opens the page of emulators' mappings");
     expect(rig.rows().size() == 2 && rig.rowOf("mapping.emulator.mgba").label == "mGBA",
            "one row per emulator");
@@ -1650,7 +1725,7 @@ void mappingsAreReachedFromControls(const fs::path& root) {
            "A opens that emulator's mapping");
     rig.mappings.close();
     rig.act(Button::B);
-    expect(rig.top() == "settings" && rig.controller.category() == "Controls",
+    expect(rig.top() == "settings" && rig.controller.category() == "Controllers",
            "Back returns to Controls");
     rig.focus("mapping.steamInput");
     rig.act(Button::A);
@@ -1668,7 +1743,7 @@ void mappingsAreReachedFromControls(const fs::path& root) {
 void guideChordsOpenOnTheMappingCard(const fs::path& root) {
     Rig rig{root / "chords"};
     rig.controller.open();
-    rig.enter("Controls");
+    rig.enter("Controllers");
     expect(rig.rowOf("mapping.guideChords").label == "Global chords" &&
                rig.rowOf("mapping.guideChords").value ==
                    std::to_string(rig.shortcuts.chords().size()),
@@ -1941,7 +2016,7 @@ void theRowsFollowWhatIsSaved(const fs::path& root) {
     rig.preferences.save();
     expect(rig.rowOf("uiSounds").level == 30, "a change saved elsewhere shows");
 
-    rig.controller.openCategory("controls");
+    rig.controller.openCategory("controllers");
     rig.frame();
     expect(rig.rowOf("wii.pointer").value == "Not fitted", "no pointer fitted");
     rig.wiiRemotes.run("wii.pointer", 0);
@@ -1989,7 +2064,7 @@ void theRowsFollowTheirOwners(const fs::path& root) {
         rig.lanProfiles.opening(app::LanProfiles::pageOf("den"));
     });
 
-    rig.controller.openCategory("controls");
+    rig.controller.openCategory("controllers");
     rig.frame();
     expect(!rig.rowOf("mapping.mouseMode").on, "the game has no mouse mode");
     rig.mouse.showSetup("game");
@@ -2472,32 +2547,6 @@ void aboutOpensUpdates(const fs::path& root) {
     expect(rig.updatesOpened == 1, "A on it opens the Updates screen");
 }
 
-/// Settings' Wi-Fi page says where the machine is connected and opens the Devices screen's tab.
-void wifiOpensTheNetworks(const fs::path& root) {
-    Rig rig{root};
-    rig.controller.open();
-    rig.enter("Wi-Fi");
-    const ui::SettingsRow row = rig.rowOf("wifi.open");
-    expect(row.kind == ui::RowKind::Action && row.label == "Wi-Fi networks" &&
-               row.value == "Connected to Home",
-           "the Wi-Fi page has its row with the connection");
-    rig.focus("wifi.open");
-    rig.act(Button::A);
-    expect(rig.devicesOpened == std::vector<std::string>{"wifi"}, "A on it opens the networks");
-}
-
-/// Settings' Controls leads with a row to the Devices screen's Controllers tab.
-void controlsOpenTheControllers(const fs::path& root) {
-    Rig rig{root};
-    rig.controller.open();
-    rig.enter("Controls");
-    expect(rig.rowOf("controls.connected").label == "Connected controllers",
-           "Controls names the connected controllers");
-    rig.focus("controls.connected");
-    rig.act(Button::A);
-    expect(rig.devicesOpened == std::vector<std::string>{"controllers"}, "A on it opens their tab");
-}
-
 /// View on a Settings row adds it to Quick settings or takes it out, and the hint says which.
 void viewPinsARowToQuickSettings(const fs::path& root) {
     Rig rig{root / "pin"};
@@ -2603,6 +2652,7 @@ int main() try {
     theRowsFollowTheirOwners(root);
     theVolumeRowFollowsTheVolumeKeys(root);
     theInterfaceStyleIsPickedFromItsPictures(root);
+    aDeviceChangeIsItsPagesOwn(root);
     findNamesCategoriesAndRows(root);
     pagesFollowTheIntegrations(root);
     streamingHasItsOwnPage(root);
@@ -2621,12 +2671,10 @@ int main() try {
     oneRomFolderIsRemoved(root);
     aRemovedFolderGivesItsGrantBack(root);
     hiddenAndEmulatorsReset(root);
-    theKeyboardsSizeIsASliderOnControls(root);
+    theKeyboardsSizeIsASliderOnControllers(root);
     shortcutsAreListedAddedAndRemoved(root);
-    wifiOpensTheNetworks(root);
-    controlsOpenTheControllers(root);
     guideChordsOpenOnTheMappingCard(root);
-    mappingsAreReachedFromControls(root);
+    mappingsAreReachedFromControllers(root);
     steamLibrariesWhileSteamRuns(root / "steam");
     pluginsAskBeforeTheyRun(root / "plugins");
     wineRunnerIsPicked(root / "wine");

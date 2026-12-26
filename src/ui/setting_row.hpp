@@ -151,6 +151,8 @@ struct SettingsCategory {
     std::vector<SettingsRow> rows;
     /// Drawn before the label on its tab.
     std::optional<Icon> icon{};
+    /// Names it had or may be looked for by; a search finds it by them too.
+    std::vector<std::string> alsoCalled{};
 
     bool operator==(const SettingsCategory&) const = default;
 };

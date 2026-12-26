@@ -179,8 +179,7 @@ ControlAnswer ShellApp::runInstallProbe(const ControlCommand& command) {
         for (const InstallElsewhere::Device& device : installElsewhere_.devices()) {
             if (device.host.id == command.argument ||
                 sameWords(device.host.name, command.argument)) {
-                closePages();
-                devicesScreen_.openAt(DevicesController::pairedTabId, {});
+                openSettingsAt(devicesPairedPage);
                 static_cast<void>(installGames_.open(device.host.id));
                 return done({{"installGames", device.host.name}});
             }
@@ -405,7 +404,10 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         const std::string_view wantedRow =
             slash == std::string_view::npos ? std::string_view{} : whole.substr(slash + 1);
         for (const ui::SettingsCategory& category : settingsScreen_.categories()) {
-            if (category.id != wantedCategory && !sameWords(category.label, wantedCategory)) {
+            if (category.id != wantedCategory && !sameWords(category.label, wantedCategory) &&
+                std::ranges::none_of(category.alsoCalled, [&](const std::string& name) {
+                    return sameWords(name, wantedCategory);
+                })) {
                 continue;
             }
             const std::string categoryId = category.id;
@@ -435,41 +437,6 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return refused(404, "Settings has no category " + std::string{wantedCategory} +
                                 "; its categories: " + categories);
-    }
-    case Kind::OpenDevices: {
-        const std::string_view whole{argument};
-        const std::size_t slash = whole.find('/');
-        const std::string_view wantedTab = whole.substr(0, slash);
-        const std::string_view wantedRow =
-            slash == std::string_view::npos ? std::string_view{} : whole.substr(slash + 1);
-        std::string tabs;
-        for (const ui::SettingsCategory& tab : devicesScreen_.tabs()) {
-            tabs += (tabs.empty() ? "" : ", ") + tab.label;
-            // A tab with updates waiting ends its label in their number.
-            const std::string_view name =
-                std::string_view{tab.label}.substr(0, tab.label.find(" ("));
-            if (tab.id != wantedTab && !sameWords(name, wantedTab)) {
-                continue;
-            }
-            const std::string tabId = tab.id;
-            std::string rowId;
-            std::string rows;
-            for (const ui::SettingsRow& row : tab.rows) {
-                rows += (rows.empty() ? "" : ", ") + row.label;
-                if (!wantedRow.empty() && rowId.empty() &&
-                    (row.id == wantedRow || sameWords(row.label, wantedRow))) {
-                    rowId = row.id;
-                }
-            }
-            if (!wantedRow.empty() && rowId.empty()) {
-                return refused(404, "Devices › " + tab.label + " has no row " +
-                                        std::string{wantedRow} + "; its rows: " + rows);
-            }
-            closePages();
-            devicesScreen_.openAt(tabId, rowId);
-            return done({{"devices", tabId}, {"row", rowId}});
-        }
-        return refused(404, "Devices has no tab " + std::string{wantedTab} + "; its tabs: " + tabs);
     }
     case Kind::InstallOn:
     case Kind::InstallOnCancel:
@@ -684,16 +651,16 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     case Kind::MappingOpen: {
         if (sameWords(argument, "guide chords") || sameWords(argument, "global") ||
             argument.starts_with("emulator:")) {
-            // Settings › Controls, then the row that opens it.
+            // Settings › Controllers, then the row that opens it.
             const std::string row = sameWords(argument, "global") ? "mapping.global"
                                     : sameWords(argument, "guide chords")
                                         ? "mapping.guideChords"
                                         : "mapping.emulator." + argument.substr(9);
             closePages();
             settingsScreen_.reread();
-            settingsScreen_.openAt("controls", argument.starts_with("emulator:")
-                                                   ? std::string{"mapping.emulators"}
-                                                   : row);
+            settingsScreen_.openAt(devicesControllersPage, argument.starts_with("emulator:")
+                                                               ? std::string{"mapping.emulators"}
+                                                               : row);
             mappings_.runSetting(row, 0);
             if (!mappings_.active()) {
                 return refused(404, "no mapping " + argument);

@@ -2,8 +2,8 @@
 // shown DRM screen and PipeWire's cards and sinks), read every few seconds off the loop, and each
 // second for a while after the screen was swapped or lit, whose sink comes seconds later, so
 // openSU's own sound and the games it starts play where the picture is. The player can choose
-// another sink for a screen (Devices › Audio), kept by the screen's EDID identity. A screen with no
-// sound now leaves the system default playing, and says so once.
+// another sink for a screen (Settings › Audio), kept by the screen's EDID identity. A screen with
+// no sound now leaves the system default playing, and says so once.
 #pragma once
 
 #include <chrono>
@@ -77,7 +77,7 @@ class ScreenSound {
     /// Where openSU's sound plays: the chosen sink while it is there, else the screen's own while
     /// it has sound; none for the system default.
     [[nodiscard]] std::optional<audio::NamedSink> target() const;
-    /// What Devices › Audio says of the shown screen's sound; empty with no screen.
+    /// What Settings › Audio says of the shown screen's sound; empty with no screen.
     [[nodiscard]] std::string summary() const;
 
     /// SDL's name for the target, or empty for the system default.

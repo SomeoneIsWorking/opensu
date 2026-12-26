@@ -561,9 +561,9 @@ void searchTypesAndCloses(const fs::path& root) {
              [](const std::string& text) {
                  return text == "hap"
                             ? std::vector<app::SearchResult>{{.title = "Haptics",
-                                                              .detail = "Settings › Controls",
+                                                              .detail = "Settings › Controllers",
                                                               .setting = true,
-                                                              .category = "controls",
+                                                              .category = "controllers",
                                                               .row = "haptics"}}
                             : std::vector<app::SearchResult>{};
              },
@@ -638,7 +638,7 @@ void searchTypesAndCloses(const fs::path& root) {
     act(Action::Down);
     act(Action::Accept);
     frame();
-    expect(settingOpened == "controls/haptics" && !controller.isOpen() && opened.size() == 1,
+    expect(settingOpened == "controllers/haptics" && !controller.isOpen() && opened.size() == 1,
            "A on it opens Settings there, not a tile");
     controller.clear();
 

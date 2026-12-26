@@ -118,16 +118,27 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(artworkSettings_.status());
     settingsScreen_.follow(achievementSettings_.status());
     settingsScreen_.follow(steamLibrarySettings_.listed());
-    if (wifi_) {
-        settingsScreen_.follow(wifi_->observed());
-    }
-    settingsScreen_.follow(ringLights_.helper());
     settingsScreen_.follow(agentAccess_.changes());
-    settingsScreen_.follow(volume_.system().observed());
-    settingsScreen_.follow(brightness_.observed());
-    settingsScreen_.follow(systemControls_.powerProfile());
-    settingsScreen_.follow(systemControls_.reading());
     settingsScreen_.follow(updatesScreen_.summed());
+    // What changes by itself while Settings is open has only its own page built again.
+    if (wifi_) {
+        settingsScreen_.follow(wifi_->observed(), devicesWifiPage);
+    }
+    if (bluetooth_) {
+        settingsScreen_.follow(bluetooth_->observed(), devicesBluetoothPage);
+    }
+    settingsScreen_.follow(roster_.held(), devicesControllersPage);
+    settingsScreen_.follow(ringLights_.helper(), devicesControllersPage);
+    settingsScreen_.follow(brightness_.observed(), devicesDisplayPage);
+    settingsScreen_.follow(volume_.system().observed(), devicesAudioPage);
+    settingsScreen_.follow(outputs_.observed(), devicesAudioPage);
+    settingsScreen_.follow(outputs_.observedSources(), devicesAudioPage);
+    settingsScreen_.follow(screenSound_.observed(), devicesAudioPage);
+    settingsScreen_.follow(systemControls_.powerProfile(), devicesPerformancePage);
+    settingsScreen_.follow(systemControls_.reading(), devicesPerformancePage);
+    settingsScreen_.follow(installElsewhere_.observed(), devicesPairedPage, [this] {
+        return pairedDevices();
+    });
     // The same for the values a game's details page reads; of those that change often or are
     // mostly other games', only what its own game shows.
     details_.follow(shell_.shelf().replaced());
@@ -182,30 +193,6 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     installGames_.follow(installElsewhere_.observed());
     // Home's shelf follows the library, the preferences and the style itself.
     homeShelf_.follow(launches_.playing());
-    // And for Devices, whose controllers' buttons show on their own tab alone.
-    if (wifi_) {
-        devicesScreen_.follow(wifi_->observed());
-    }
-    if (bluetooth_) {
-        devicesScreen_.follow(bluetooth_->observed());
-    }
-    devicesScreen_.follow(preferences_.observed());
-    devicesScreen_.follow(ringLights_.helper());
-    devicesScreen_.follow(outputs_.observed());
-    devicesScreen_.follow(outputs_.observedSources());
-    devicesScreen_.follow(volume_.system().observed());
-    devicesScreen_.follow(brightness_.observed());
-    devicesScreen_.follow(screenSound_.observed());
-    devicesScreen_.follow(roster_.held(), [this] {
-        return devicesScreen_.chosen() == devicesControllersTab ? roster_.held().get()
-                                                                : ControllerRoster::Held{};
-    });
-    devicesScreen_.follow(lan_.observed(), [this] {
-        return pairedDevices();
-    });
-    devicesScreen_.follow(installElsewhere_.observed(), [this] {
-        return pairedDevices();
-    });
     topBarFollows_.push_back(machine_.clock().subscribe([this](const std::string& time) {
         shell_.setClock(time);
     }));
@@ -1038,7 +1025,7 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
             break;
         case gamepad::Event::Kind::Disconnected:
             // One the player chose was told where they chose it; nothing failed either way.
-            if (!devicesScreen_.chosen(event.device)) {
+            if (!devices_.chosen(event.device)) {
                 shell_.setToast(event.device.empty() ? std::string{"A controller disconnected."}
                                                      : event.device + " disconnected.",
                                 false);
@@ -2245,7 +2232,6 @@ void ShellApp::closePages() {
     settingsScreen_.close();
     giveaways_.close();
     friends_.close();
-    devicesScreen_.close();
     downloadsScreen_.close();
     nowPlaying_.close();
     // A game's settings, opened over its details or the running game.
@@ -2436,26 +2422,25 @@ void ShellApp::serviceUpdates(std::chrono::steady_clock::time_point now) {
     updatesScreen_.checkAll();
 }
 
-void ShellApp::openDevices(const std::string& tab) {
+void ShellApp::openSettingsAt(const std::string& page) {
     quickPanel_.close();
     closePages();
-    devicesScreen_.openAt(tab, {});
+    settingsScreen_.openCategory(page);
 }
 
 void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
     if (wifi_) {
-        const WifiInterest interest =
-            devicesScreen_.showsWifi() ? WifiInterest::Page
-            : quickPanel_.isOpen() || settingsScreen_.isOpen() || devicesScreen_.isOpen()
-                ? WifiInterest::State
-                : WifiInterest::None;
+        const WifiInterest interest = devices_.showsWifi() ? WifiInterest::Page
+                                      : quickPanel_.isOpen() || settingsScreen_.isOpen()
+                                          ? WifiInterest::State
+                                          : WifiInterest::None;
         wifi_->poll(now, interest);
         if (const std::optional<WifiNotice> notice = wifi_->takeNotice()) {
             shell_.setToast(notice->text, notice->error);
         }
     }
     if (bluetooth_) {
-        const BluetoothInterest interest = devicesScreen_.showsBluetooth() ? BluetoothInterest::Scan
+        const BluetoothInterest interest = devices_.showsBluetooth() ? BluetoothInterest::Scan
                                            : quickPanel_.shows(QuickLayoutEditor::bluetoothPin())
                                                ? BluetoothInterest::State
                                                : BluetoothInterest::None;
@@ -2464,7 +2449,7 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
             shell_.setToast(notice->text, notice->error);
         }
     }
-    devicesScreen_.tick(now);
+    devices_.tick(now);
     padCalibration_.service(now);
     gyroCalibration_.service(now);
     screenshots_.service(now);
@@ -2617,7 +2602,6 @@ ui::Trail ShellApp::currentTrail() const {
     state.offer = giveaways_.openOffer();
     state.friends = friends_.isOpen();
     state.friendName = friends_.openName();
-    state.devices = devicesScreen_.tab();
     state.installGames = installGames_.isOpen();
     state.downloads = downloadsScreen_.isOpen();
     state.updates = updatesScreen_.isOpen();
@@ -2631,18 +2615,16 @@ void ShellApp::activateCrumb(std::size_t index) {
         panels_.active()) {
         return;
     }
-    // The details page, the Settings screen and the Devices page are the only panels the trail
+    // The details page, and the Settings screen are the only panels the trail
     // stays clickable over.
     details_.close();
     const bool settingsAlone =
         settingsScreen_.isOpen() && !paths_.active() && !shell_.keyboard().isOpen();
-    if (shell_.screens().navigator().active() && !settingsAlone && !devicesScreen_.isOpen()) {
+    if (shell_.screens().navigator().active() && !settingsAlone) {
         return;
     }
     const ui::Crumb& crumb = trail[index];
-    if (crumb.kind == ui::CrumbKind::Devices) {
-        devicesScreen_.showTabs();
-    } else if (crumb.kind == ui::CrumbKind::Settings) {
+    if (crumb.kind == ui::CrumbKind::Settings) {
         settingsScreen_.showCategories();
     } else if (crumb.kind == ui::CrumbKind::Section && crumb.tab != browser_.tab()) {
         clickSection(crumb.tab);
@@ -2800,8 +2782,6 @@ void ShellApp::publishSnapshot() {
     }
     next.guideMenuOpen = guideMenu_.isOpen();
     next.edgeGuide = shell_.edgeGuide().visible();
-    next.devicesOpen = devicesScreen_.isOpen();
-    next.devicesTab = devicesScreen_.tab();
     next.downloadsOpen = downloadsScreen_.isOpen();
     next.downloads = downloadsScreen_.lines();
     for (const InstallElsewhere::Job& job : installElsewhere_.jobs()) {

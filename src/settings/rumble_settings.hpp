@@ -1,4 +1,4 @@
-// rumble_settings — Controls › Vibration strength: how strongly the controllers rumble in every
+// rumble_settings — Controllers › Vibration strength: how strongly the controllers rumble in every
 // game openSU launches, in percent, kept at any layer like the other layered settings.
 #pragma once
 

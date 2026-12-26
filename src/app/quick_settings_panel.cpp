@@ -178,18 +178,17 @@ void QuickSettingsPanel::close() {
 }
 
 std::vector<ui::SettingsRow> QuickSettingsPanel::rowsOf(const settings::QuickPin& pin) {
-    if (pin.page == devicesPage) {
-        if (pin.row == padsRow) {
-            return devices_.padRows();
-        }
-        if (pin.row == disconnectRow) {
-            return {devices_.disconnectRow()};
-        }
-        if (pin.row == wifiRow) {
-            return devices_.wifiRows();
-        }
-        return pin.row == bluetoothRow ? devices_.bluetoothSwitch()
-                                       : std::vector<ui::SettingsRow>{};
+    if (pin == QuickLayoutEditor::padsPin()) {
+        return devices_.padRows();
+    }
+    if (pin == QuickLayoutEditor::disconnectPin()) {
+        return {devices_.disconnectRow()};
+    }
+    if (pin == QuickLayoutEditor::wifiPin()) {
+        return devices_.wifiRows();
+    }
+    if (pin == QuickLayoutEditor::bluetoothPin()) {
+        return devices_.bluetoothSwitch();
     }
     const ui::SettingsCategory& page = settings_.page(pin.page);
     const auto found = std::ranges::find(page.rows, pin.row, &ui::SettingsRow::id);
@@ -200,14 +199,14 @@ std::vector<ui::SettingsRow> QuickSettingsPanel::rowsOf(const settings::QuickPin
 }
 
 ui::RowActions& QuickSettingsPanel::actionsOf(const settings::QuickPin& pin) {
-    if (pin.page == devicesPage) {
+    if (QuickLayoutEditor::gathered(pin)) {
         return devices_;
     }
     return *this;
 }
 
 std::string QuickSettingsPanel::pageTitle(const std::string& page) const {
-    return page == devicesPage ? "Devices" : settings_.pageTitle(page);
+    return settings_.pageTitle(page);
 }
 
 void QuickSettingsPanel::rename(std::size_t tab, std::size_t category) {
@@ -469,7 +468,7 @@ void QuickSettingsScreen::buildEdit(tk::Column& rows, const tk::Theme& theme,
         for (std::size_t i = 0; i < category.items.size(); ++i) {
             const settings::QuickPin& pin = category.items[i];
             const std::vector<ui::SettingsRow> shown = panel_.rowsOf(pin);
-            const bool one = shown.size() == 1 && pin.page != devicesPage;
+            const bool one = shown.size() == 1 && !QuickLayoutEditor::gathered(pin);
             const ItemPlace place{tab_, c, i};
             const std::string page = panel_.pageTitle(pin.page);
             std::string caption = page;

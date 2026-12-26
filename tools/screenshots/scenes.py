@@ -102,21 +102,6 @@ def _close_settings(shell: HiddenShell) -> None:
     shell.wait_for("settingsOpen", False)
 
 
-def _devices(shell: HiddenShell) -> None:
-    shell.post("/devices/open", "Controllers")
-    shell.wait_until(
-        lambda state: str(state.get("breadcrumb", "")).startswith("Devices"), "the Devices page"
-    )
-
-
-def _close_devices(shell: HiddenShell) -> None:
-    shell.press("b")
-    shell.wait_until(
-        lambda state: not str(state.get("breadcrumb", "")).startswith("Devices"),
-        "the Devices page closed",
-    )
-
-
 def _settings_page(label: str) -> Callable[[HiddenShell], None]:
     """Settings on the category `label`."""
 
@@ -351,8 +336,8 @@ def _start_epic_install(shell: HiddenShell) -> None:
 
 
 def _open_downloads(shell: HiddenShell) -> None:
-    # Guide menu rows: Home, Library, Search, Devices, Downloads, Settings.
-    shell.press("guide", "down", "down", "down", "down", "a")
+    # Guide menu rows: Home, Library, Search, Downloads, Settings.
+    shell.press("guide", "down", "down", "down", "a")
     shell.wait_for("downloadsOpen", True)
 
 
@@ -502,9 +487,9 @@ def _leave_mapping_changed(shell: HiddenShell) -> None:
 
 
 def _global_mapping(shell: HiddenShell) -> None:
-    """Settings › Controls, then its first row, the mapping for every game."""
-    _settings_page("Controls")(shell)
-    shell.press("a", "a")
+    """The mapping for every game, with Settings › Controllers under it."""
+    _settings_page("Controllers")(shell)
+    shell.post("/mapping/open", "global")
     shell.wait_for("mapping", "board")
 
 
@@ -535,7 +520,7 @@ def _leave_mapping_picker_keys(shell: HiddenShell) -> None:
 
 
 def _guide_chords(shell: HiddenShell) -> None:
-    """Settings › Controls › Guide chords: the mapping card, each chip Guide and its button."""
+    """Settings › Controllers › Guide chords: the mapping card, each chip Guide and its button."""
     shell.post("/mapping/open", "guide chords")
     shell.wait_for("mapping", "board")
 
@@ -552,7 +537,6 @@ SCENES: tuple[Scene, ...] = (
     Scene("details", "A game's details page", _details, _back_from_details, readme=True),
     Scene("guide", "Guide menu", _guide, _close_guide, readme=True),
     Scene("settings", "Settings", _settings_page("Appearance"), _close_settings, readme=True),
-    Scene("devices", "Devices", _devices, _close_devices),
     Scene("quick-menu", "Quick settings on Volume (Guide + A)", _quick, _close_quick),
     Scene(
         "quick-customize",
@@ -563,7 +547,13 @@ SCENES: tuple[Scene, ...] = (
     Scene("console-shelf", "A console's shelf in Library", _console_shelf, _leave_console_shelf),
     Scene("settings-library", "Settings: Library", _settings_page("Library"), _close_settings),
     Scene("settings-audio", "Settings: Audio", _settings_page("Audio"), _close_settings),
-    Scene("settings-controls", "Settings: Controls", _settings_page("Controls"), _close_settings),
+    Scene(
+        "settings-controllers",
+        "Settings: Controllers",
+        _settings_page("Controllers"),
+        _close_settings,
+    ),
+    Scene("settings-display", "Settings: Display", _settings_page("Display"), _close_settings),
     Scene("guide-chords", "Settings: Guide chords", _guide_chords, _leave_global_mapping),
     Scene("settings-about", "Settings: About", _settings_page("About"), _close_settings),
     Scene("game-mapping", "A game's button mapping", _game_mapping, _leave_game_mapping),

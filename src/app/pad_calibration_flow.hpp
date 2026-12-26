@@ -1,4 +1,4 @@
-// pad_calibration_flow — Devices › Controllers' Calibrate row for each pad: one screen
+// pad_calibration_flow — Settings › Controllers' Calibrate row for each pad: one screen
 // (`PadCheckScreen`) that shows the pad's sticks and triggers live as games get them, where
 // Calibrate measures the pad (`gamepad::CalibrationCapture`) in three steps, the same on every pad,
 // each moved on with Next: the sticks round their edges (the triggers' rests measured meanwhile),

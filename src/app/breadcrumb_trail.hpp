@@ -1,6 +1,6 @@
 // breadcrumb_trail — the one place the breadcrumb trail is computed from where the shell is: the
 // section, the folder open in Library, a search, the filters narrowing the view, an open
-// game's details page, the Settings screen's category, the Devices page's tab, and the Downloads
+// game's details page, the Settings screen's category, and the Downloads
 // and Now playing pages.
 #pragma once
 
@@ -36,8 +36,6 @@ struct TrailState {
     /// The category on show while the Settings screen is open, then each page open over it,
     /// joined by " › "; empty when it is not.
     std::string settings;
-    /// The tab on show while the Devices page is open; empty when it is not.
-    std::string devices;
     /// The Install games page of a paired device is open over it.
     bool installGames{false};
     /// The Downloads page is open.
@@ -56,9 +54,8 @@ struct TrailState {
 };
 
 /// The trail for `state`, first level first: the section, its folders, the search, the filters, the
-/// game. The Settings screen and the Devices page replace them all: "Settings" or "Devices", then
-/// the category or tab; the Downloads and Now playing pages are their name alone; Giveaways is
-/// Library, then "Giveaways" and the offer.
+/// game. The Settings screen replaces them all: "Settings", then the category; the Downloads and
+/// Now playing pages are their name alone; Giveaways is Library, then "Giveaways" and the offer.
 [[nodiscard]] ui::Trail trailOf(const TrailState& state);
 
 /// The filters of `options` as the player reads them. `sources` names each source filter.

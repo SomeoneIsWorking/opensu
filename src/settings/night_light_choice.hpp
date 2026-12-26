@@ -1,4 +1,4 @@
-// night_light_choice — what the player chose for the night light (Settings › Appearance › Night
+// night_light_choice — what the player chose for the night light (Settings › Display › Night
 // light): the desktop's own, off or on, and how the settings file spells it.
 #pragma once
 

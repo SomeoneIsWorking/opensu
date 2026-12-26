@@ -48,7 +48,7 @@
 #include "copy_places.hpp"
 #include "details_controller.hpp"
 #include "device/handheld.hpp"
-#include "device_tabs.hpp"
+#include "device_pages.hpp"
 #include "devices_controller.hpp"
 #include "download_hold.hpp"
 #include "download_wait.hpp"
@@ -604,11 +604,11 @@ class ShellApp final {
     void toggleQuickSettings();
     /// Closes the details, Settings, Devices and Downloads pages, which a Guide menu entry leaves.
     void closePages();
-    /// Opens the Devices page on `tab`, from Quick settings or Settings, closing them.
-    void openDevices(const std::string& tab);
+    /// Opens Settings on its page `page`, closing what is open.
+    void openSettingsAt(const std::string& page);
     /// Shows the window over a running game while a menu or page is up, and only then.
     void syncOverlay();
-    /// Keeps Bluetooth and Wi-Fi read while something shows them and the Devices page current.
+    /// Keeps Bluetooth and Wi-Fi read while something shows them.
     /// Main loop only.
     void serviceDevices(std::chrono::steady_clock::time_point now);
     /// Keeps the Updates screen current and checks for a newer openSU once a day while openSU
@@ -618,7 +618,7 @@ class ShellApp final {
     [[nodiscard]] std::unique_ptr<update::SelfUpdate> makeSelfUpdate();
     /// The Flatpak updates over the `flatpak` on PATH, or null without one.
     [[nodiscard]] std::unique_ptr<update::FlatpakUpdates> makeFlatpakUpdates() const;
-    /// The output's size and refresh rate, for the Display tab.
+    /// The output's size and refresh rate, for Settings › Display.
     [[nodiscard]] std::string outputLine() const;
     /// Opens the window and attaches the shell to its device; false, logged, when it cannot.
     bool openWindow(const std::string& title, bool hidden);
@@ -1575,8 +1575,10 @@ class ShellApp final {
                                   },
                               .openDevices =
                                   [this] {
-                                      closePages();
-                                      devicesScreen_.open();
+                                      openSettingsAt(devices_.rows(devicesWifiPage)
+                                                         ? devicesWifiPage
+                                                     : bluetooth_ ? devicesBluetoothPage
+                                                                  : devicesControllersPage);
                                   },
                               .goHome =
                                   [this] {
@@ -1624,7 +1626,7 @@ class ShellApp final {
                                   },
                               .disconnectPad =
                                   [this](const std::string& source) {
-                                      return devicesScreen_.disconnectPad(source);
+                                      return devices_.disconnectPad(source);
                                   },
                               .closeTapped =
                                   [this](input::Gesture doubleTap) {
@@ -2420,11 +2422,8 @@ class ShellApp final {
                                       return updatesScreen_.covers();
                                   },
                                   openSearch(),
-                                  [this](const std::string& tab) {
-                                      openDevices(tab);
-                                  },
                                   [this] {
-                                      return devicesScreen_.wifiSummary();
+                                      return &devices_;
                                   },
                                   [this] {
                                       themes_.open();
@@ -2545,10 +2544,11 @@ class ShellApp final {
     std::string padsGame_;
     /// Touches at the left edge stay the shell's over a game.
     EdgeTouch edgeTouch_;
-    /// Where the real Wii Remotes are looked for, for the Devices page and a Wii game's launch.
+    /// Where the real Wii Remotes are looked for, for Settings › Controllers and a Wii game's
+    /// launch.
     device::HidPlaces hidPlaces_{device::HidPlaces::of(environment_.dataDir, settings_.hidden)};
     device::UsbPlaces usbPlaces_{device::UsbPlaces::of(environment_.dataDir, settings_.hidden)};
-    /// Settings › Controls › Wii Remotes, which sets the remotes' pointer range on the pads.
+    /// Settings › Controllers › Wii Remotes, which sets the remotes' pointer range on the pads.
     WiiRemoteSettings wiiRemoteSettings_{preferences_, *pads_};
     /// A Wii Remote pointing at the screen as the shell's pointer.
     PointingPads pointingPads_{
@@ -2566,7 +2566,7 @@ class ShellApp final {
                             [this] {
                                 window_->leavePointer();
                             }}};
-    /// The pads as the Devices page lists them.
+    /// The pads as Settings › Controllers lists them.
     ControllerRoster roster_{ControllerRoster::Sources{[this] {
                                                            return pads_->connected();
                                                        },
@@ -2714,20 +2714,16 @@ class ShellApp final {
                     return downloadsScreen_.isOpen() &&
                            downloadsScreen_.pane() == DownloadsPane::Updates;
                 }}};
-    /// The Devices page, reached from the Guide menu.
-    DevicesController devicesScreen_{
-        shell_.screens().navigator(), shell_.screens().chrome(),
-        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_, ringLights_,
+    /// What is connected, whose rows are on pages of Settings.
+    DevicesController devices_{
+        shell_.screens().navigator(),
+        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
                                     padCalibration_, gyroCalibration_, host_.screens.get(),
-                                    backButtons_, wifi_.get(), &keyboardPad_, &systemControls_},
+                                    backButtons_, wifi_.get(), &keyboardPad_},
         sounds_,
         DevicesController::Hooks{
             [this](const std::string& text, bool isError) {
                 shell_.setToast(text, isError);
-            },
-            [this](const std::string& category) {
-                devicesScreen_.close();
-                settingsScreen_.openCategory(category);
             },
             [this] {
                 return outputLine();
@@ -2739,7 +2735,7 @@ class ShellApp final {
                 return device::findXboxDongles(usbPlaces_);
             },
             [this] {
-                openDevices(devicesWifiTab);
+                openSettingsAt(devicesWifiPage);
             },
             [this] {
                 return pairedDevices();
@@ -2749,6 +2745,12 @@ class ShellApp final {
             },
             [this](const std::string& id, bool joined) {
                 pads_->joinJoyCons(id, joined);
+            },
+            [this] {
+                return settingsScreen_.shownCategory();
+            },
+            [this](const std::string& page) {
+                settingsScreen_.mark(page);
             },
             pads_->grabs() ? std::function<void(const std::string&)>{[this](const std::string& id) {
                 movePadUp(id);
@@ -2824,7 +2826,7 @@ class ShellApp final {
                                      .images = shell_.screens().images(),
                                      .keyboard = keyboardPad_,
                                      .layered = layered_,
-                                     .devices = devicesScreen_,
+                                     .devices = devices_,
                                      .chrome = shell_.screens().chrome(),
                                      .machine = machine_,
                                      .preferences = preferences_},
@@ -2883,7 +2885,6 @@ class ShellApp final {
                         .closesWithGuest = here && remotePlay_.closesWithGuest(),
                         .seatThere = here ? remotePlay_.seatThere() : std::nullopt,
                         .windows = here ? stageFront_->windows() : std::vector<StageWindow>{},
-                        .devices = devicesScreen_.contents(),
                         .otherScreen = otherScreen()};
                 },
             .goTo =
@@ -2911,18 +2912,6 @@ class ShellApp final {
                                [this] {
                                    nowPlaying_.close();
                                }},
-            .devices = {.isOpen =
-                            [this] {
-                                return devicesScreen_.isOpen();
-                            },
-                        .open =
-                            [this] {
-                                devicesScreen_.open();
-                            },
-                        .close =
-                            [this] {
-                                devicesScreen_.close();
-                            }},
             .downloads = {.isOpen =
                               [this] {
                                   return downloadsScreen_.isOpen();

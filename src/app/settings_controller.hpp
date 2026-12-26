@@ -28,6 +28,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "browser_shortcuts.hpp"
 #include "config/config.hpp"
+#include "devices_controller.hpp"
 #include "emulator_settings.hpp"
 #include "game_folder_settings.hpp"
 #include "gamepad/event.hpp"
@@ -43,6 +44,7 @@
 #include "layered_settings.hpp"
 #include "library/library_query.hpp"
 #include "mapping_editor.hpp"
+#include "observe/follows.hpp"
 #include "observe/observable.hpp"
 #include "online_play.hpp"
 #include "path_editor.hpp"
@@ -70,9 +72,6 @@ namespace opensu::app {
 /// The About category, and its row that opens the Updates screen.
 inline constexpr std::string_view aboutCategoryId = "about";
 inline constexpr std::string_view updatesRowId = "about.updates";
-/// The Wi-Fi page and its row opening the Devices screen's Wi-Fi tab.
-inline constexpr std::string_view wifiCategoryId = "wifi";
-inline constexpr std::string_view wifiRowId = "wifi.open";
 
 /// A category or row of Settings whose name matches a search.
 struct SettingHit {
@@ -112,11 +111,9 @@ class SettingsController final : public ui::RowActions {
         std::function<std::string()> updatesCover;
         /// Opens the search card on a menu alone: Settings, or a game settings editor it opens.
         OpenSearch search;
-        /// Opens the Devices screen on its tab `tab`.
-        std::function<void(const std::string& tab)> openDevices;
-        /// What the Wi-Fi row reads; nothing where NetworkManager runs no Wi-Fi, and the page is
-        /// left out.
-        std::function<std::optional<std::string>()> wifiSummary;
+        /// What is connected (Wi-Fi, Bluetooth, controllers, sound, screens); empty leaves its
+        /// rows out.
+        std::function<DevicesController*()> devices;
         /// Opens Get more themes over Settings.
         std::function<void()> openThemes;
         /// How many themes from there have a newer version.
@@ -221,10 +218,28 @@ class SettingsController final : public ui::RowActions {
             refresh();
         }));
     }
-    /// Counts the refreshes: the rows the screens show change only with it.
-    [[nodiscard]] std::uint64_t revision() const noexcept {
-        return revision_;
+    /// The same for a `value` only the page `page` (`device_pages.hpp`) reads: the others stay as
+    /// they are.
+    template <typename T>
+    void follow(const observe::Observable<T>& value, const std::string& page) {
+        machineFollows_[page].add(value);
     }
+    /// The same for a `value` mostly of other things: only when `part`, what the page reads of it,
+    /// is another.
+    template <typename T, typename Part>
+    void follow(const observe::Observable<T>& value, const std::string& page, Part part) {
+        machineFollows_[page].add(value, std::move(part));
+    }
+    /// Has the machine's page `page` built again for a change no owner tells of.
+    void mark(const std::string& page) {
+        machineFollows_[page].mark();
+    }
+    /// Changes when the page `page` or the list of categories does.
+    [[nodiscard]] std::uint64_t revision(const std::string& page);
+    /// Changes when any page does.
+    [[nodiscard]] std::uint64_t revision();
+    /// The id of the category the screen shows, also under a page; empty when it is closed.
+    [[nodiscard]] std::string shownCategory() const;
     /// Takes what the Steam libraries' and SteamGridDB's workers finished, and reads the sensors
     /// again each second the Performance page is shown. Main loop only.
     void service();
@@ -244,6 +259,7 @@ class SettingsController final : public ui::RowActions {
     void run(const std::string& id, int step) override;
     void setLevel(const std::string& id, int level) override;
     void openPage(const std::string& id) override;
+    void secondary(const std::string& id) override;
     /// What View does to row `row` of page `page` ("Add to Quick settings"); empty when Quick
     /// settings cannot hold it.
     [[nodiscard]] std::string pinVerb(const std::string& page, const std::string& row);
@@ -266,6 +282,18 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] gpu2d::ui::Screen::BackReply leave();
 
   private:
+    [[nodiscard]] DevicesController* devices() const {
+        return hooks_.devices ? hooks_.devices() : nullptr;
+    }
+    /// The connected devices when the row `id` is theirs, else null.
+    [[nodiscard]] DevicesController* devicesOf(const std::string& id) const;
+    /// The page `page` about this machine and what is connected, built now; nothing where it has
+    /// none of it. Each is built again by itself (`freshen`).
+    [[nodiscard]] std::optional<ui::SettingsCategory> machinePage(std::string_view page) const;
+    /// Builds the machine's page `page` again when what it reads changed.
+    void freshen(const std::string& page);
+    /// Marks the machine's pages that hold the row `id`.
+    void markHolding(const std::string& id);
     [[nodiscard]] std::vector<ui::SettingsCategory> build() const;
     [[nodiscard]] ui::SettingsCategory appearancePage() const;
     [[nodiscard]] ui::SettingsCategory libraryPage() const;
@@ -274,8 +302,12 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory steamPage() const;
     /// Whether Steam comes through its client.
     [[nodiscard]] bool clientSteam() const;
-    [[nodiscard]] ui::SettingsCategory audioPage() const;
-    [[nodiscard]] ui::SettingsCategory controlsPage() const;
+    /// The volume, `connected` (the outputs and microphones), then the interface's sounds.
+    [[nodiscard]] ui::SettingsCategory audioPage(std::vector<ui::SettingsRow> connected) const;
+    /// `connected` (the pads and what they come through), the stick lights, the buttons, then the
+    /// on-screen keyboard.
+    [[nodiscard]] ui::SettingsCategory
+    controllersPage(std::vector<ui::SettingsRow> connected) const;
     [[nodiscard]] ui::SettingsCategory installPage() const;
     /// Epic's or GOG's page, which Configure on its tile opens: its install folder.
     [[nodiscard]] ui::SettingsCategory storePage(library::Source store) const;
@@ -367,7 +399,11 @@ class SettingsController final : public ui::RowActions {
     /// The categories and pages as last built; emptied by `refresh`.
     std::optional<std::vector<ui::SettingsCategory>> categories_;
     std::map<std::string, ui::SettingsCategory, std::less<>> pages_;
+    /// Counts the refreshes.
     std::uint64_t revision_{0};
+    /// What each of the machine's pages reads, and how often it changed.
+    std::map<std::string, observe::Follows, std::less<>> machineFollows_;
+    std::map<std::string, std::uint64_t, std::less<>> machineRevisions_;
     std::vector<observe::Subscription> followed_;
     std::chrono::steady_clock::time_point readingsRead_;
 };

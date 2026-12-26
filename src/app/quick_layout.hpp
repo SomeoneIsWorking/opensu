@@ -44,8 +44,6 @@ inline constexpr std::array allQuickIcons{
 [[nodiscard]] QuickIcon quickIconOf(std::string_view name) noexcept;
 [[nodiscard]] ui::Icon iconOf(QuickIcon icon) noexcept;
 
-/// The page a pin of Devices' rows names; Devices is not a Settings page.
-inline constexpr std::string_view devicesPage = "devices";
 /// The pin showing each connected pad and its battery (`DevicesController::padRows`).
 inline constexpr std::string_view padsRow = "pads";
 /// The pin showing the Bluetooth switch (`DevicesController::bluetoothSwitch`).
@@ -81,6 +79,9 @@ class QuickLayoutEditor {
     [[nodiscard]] static settings::QuickPin disconnectPin();
     /// The pin showing the Wi-Fi switch and the way to the networks.
     [[nodiscard]] static settings::QuickPin wifiPin();
+    /// Whether `pin` is one of those four, whose rows `DevicesController` gathers: they are on no
+    /// Settings page as one row.
+    [[nodiscard]] static bool gathered(const settings::QuickPin& pin);
     /// Whether the panel can hold `row`: a switch, a choice, a slider, or an action that asks
     /// nothing first.
     [[nodiscard]] static bool pinnable(const ui::SettingsRow& row);

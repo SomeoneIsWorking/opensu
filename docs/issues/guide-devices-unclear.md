@@ -41,7 +41,6 @@ Controls, headed Controllers, never pointed to the page of the controllers thems
 2026-12-26, a hidden run: the Guide menu's Devices row reads "Wi-Fi, Bluetooth, Controllers, Audio,
 Display", and Settings › Controls starts with Connected controllers.
 
-## Left to the player
+## Since
 
-One place instead of two: Devices' tabs as categories of Settings, and no Devices in the Guide
-menu. It changes a menu laid out on request (`guide-menu-devices-quick-menu.md`), so it waits for a yes.
+The Devices pages moved into Settings and left the Guide menu (`../plans/devices-in-settings.md`).

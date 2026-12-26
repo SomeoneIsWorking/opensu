@@ -104,6 +104,7 @@ constexpr std::array chipColours{
     ChipColour{Icon::QuickSliders, unpack(0xEC4899)},
     ChipColour{Icon::Chip, unpack(0xD946EF)},
     ChipColour{Icon::QuickSound, unpack(0xF97316)},
+    ChipColour{Icon::Bluetooth, unpack(0x2563EB)},
     ChipColour{Icon::QuickPower, unpack(0xEAB308)},
     ChipColour{Icon::QuickGamepad, unpack(0xEF4444)},
     ChipColour{Icon::FolderDown, unpack(0x10B981)},
