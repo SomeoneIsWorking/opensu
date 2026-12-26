@@ -14,7 +14,7 @@ openSU should be able to turn the screen off itself.
 
 1. The player picks Screen off: the panel is off (not black, not dim) and the ring lights too, while everything else
    runs. A button, stick, touch or key, or a pad connected from outside, brings both back, and that first press does
-   nothing else. The power button still sleeps the machine.
+   nothing else. So does the power button in the dark (user, 2026-12-26); with the screen on it sleeps the machine.
 2. Untouched for a time chosen in Settings › Performance (Screen turns off: after 1 to 30 minutes, or never; 10 minutes
    to start with), the same happens by itself, again after each use. Never while a game plays, remote play included.
    This replaces the control-channel command with a renewed idle time that was asked for first: agents get an account of
@@ -25,7 +25,8 @@ openSU should be able to turn the screen off itself.
 
 `app::ScreenOff` (`src/app/screen_off.hpp`) holds the rules and `session::DisplaySleep` asks Gamescope's own
 `gamescope_control.display_sleep`, so its fork needs no change. The stick lights' brightness goes to 0 and back
-(`RingLightSettings::setDark`). The control channel has `/screen/off` and `/screen/on`.
+(`RingLightSettings::setDark`). While the screen is off, and until a second after the hand that lit it let go,
+`host::LogindBlock` holds logind's `handle-power-key`, so a press only wakes (issue 576). The control channel has `/screen/off` and `/screen/on`.
 
 ## Shown
 

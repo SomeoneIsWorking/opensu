@@ -1239,6 +1239,10 @@ void ShellApp::followScreenOff() {
                                .after = std::chrono::minutes{preferences_.values().screenOffAfter}};
     const auto now = std::chrono::steady_clock::now();
     const bool kept = !screenOff_.follow(pass, now);
+    if (host_.powerButton) {
+        host_.powerButton->hold(screenOff_.offered() && screenOff_.takesPowerButton(),
+                                "it lights the screen");
+    }
     router_.fromDark(padEvents_, kept, now);
     if (kept) {
         std::erase_if(padEvents_, [](const gamepad::Event& event) {

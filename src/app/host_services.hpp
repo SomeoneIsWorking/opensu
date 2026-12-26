@@ -21,6 +21,7 @@
 #include "host/desktop_idle.hpp"
 #include "host/file_requests.hpp"
 #include "host/idle_sleep.hpp"
+#include "host/logind_block.hpp"
 #include "host/performance_sensors.hpp"
 #include "host/polkit_agent.hpp"
 #include "host/power.hpp"
@@ -29,7 +30,6 @@
 #include "host/runner.hpp"
 #include "host/screens.hpp"
 #include "host/session_mode.hpp"
-#include "host/sleep_block.hpp"
 #include "host/wifi_networks.hpp"
 #include "launch/containment.hpp"
 
@@ -64,7 +64,10 @@ struct HostServices {
     std::unique_ptr<host::Screens> screens;
     /// Keeps the machine awake while it hosts games for other devices or the player says so; null
     /// off Linux, in a hidden run and in services made `over` fakes.
-    std::unique_ptr<host::SleepBlock> sleep;
+    std::unique_ptr<host::Block> sleep;
+    /// Keeps the system from the power button while a press only lights the screen; null but in
+    /// openSU's own session.
+    std::unique_ptr<host::Block> powerButton;
     /// Whether the player is away by the desktop's reckoning; null off a Wayland desktop that
     /// tells it, and in services made `over` fakes.
     std::unique_ptr<host::DesktopIdle> idle;

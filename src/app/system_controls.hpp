@@ -58,7 +58,7 @@ class SystemControls final : public ui::RowActions {
         RingLightSettings& lights;
         /// The platform can warm the screen (`nightLightSupported`).
         bool nightLight;
-        /// openSU can block the machine's sleep (`host::SleepBlock`).
+        /// openSU can block the machine's sleep (`host::Block`).
         bool blocksSleep;
         /// openSU can turn the screen off (`ScreenOff::offered`).
         bool turnsScreenOff;

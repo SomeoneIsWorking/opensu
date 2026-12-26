@@ -107,7 +107,7 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
         services.screens =
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});
     } else {
-        services.sleep = std::make_unique<host::LogindSleepBlock>();
+        services.sleep = std::make_unique<host::LogindBlock>(host::Blocked::Sleep);
         services.power = host::withoutOwnBlock(std::move(services.power), *services.sleep);
         try {
             services.activity = host::makeScreenSaverActivity();
@@ -115,6 +115,7 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
             lucent::info("idle", "openSU cannot tell the desktop of pad input: {}", refused.what());
         }
         if (loginSession) {
+            services.powerButton = std::make_unique<host::LogindBlock>(host::Blocked::PowerButton);
             services.idleSleep = host::makeIdleSleep(services.backlight.get(), *services.power);
         }
     }

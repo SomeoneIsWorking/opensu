@@ -35,7 +35,7 @@ it hosted.
 
 - `ShellWindow::keepScreenOn`: the screensaver is allowed again as the window opens and is held
   only while a game plays here.
-- `host::LogindSleepBlock` (`src/host/sleep_block.*`): while Host games for other devices
+- `host::LogindBlock` (`src/host/logind_block.*`): while Host games for other devices
   (`lanShareGames`) is on and LAN runs, logind's `sleep` inhibitor is held. The screen still dims.
 - The switch moved from Settings › LAN to the head of Settings › Streaming as **Host games for
   other devices**. It is still `lanShareGames`, with the same saved value and the same owner

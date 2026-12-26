@@ -14,7 +14,7 @@ Asked 2026-12-22 (Fedora): an option in openSU to block sleep; where it goes is 
 
 - **Keep awake** is a switch in Quick settings (Performance) and Settings › Performance, kept until it
   is turned off. The screen still dims.
-- It holds the logind sleep block openSU holds while hosting (`host::SleepBlock`), which a desktop's
+- It holds the logind sleep block openSU holds while hosting (`host::LogindBlock`), which a desktop's
   power management heeds, and openSU's own session (`host::IdleSleep`) stays awake.
 - Sleep chosen from a menu still sleeps: openSU lets its own block go first, for hosting too.
 - Not offered where openSU cannot block sleep.

@@ -138,6 +138,38 @@ void theHandThatPickedItLetsGo() {
     expect(rig.screen.on, "and so does a pad that connects");
 }
 
+void thePowerButtonLightsTheDark() {
+    Rig rig;
+    rig.after({});
+    expect(!rig.off.takesPowerButton(), "with the screen on the power button is the system's");
+    rig.after(minutes{1});
+    expect(rig.off.takesPowerButton(), "in the dark it is openSU's");
+    rig.pass.touched = true;
+    rig.pass.held = true;
+    rig.after(seconds{5});
+    expect(rig.screen.on && rig.off.takesPowerButton(), "still as its press lights the screen");
+    rig.pass.touched = false;
+    rig.after(seconds{6});
+    expect(rig.off.takesPowerButton(), "and as long as it is held");
+    rig.pass.held = false;
+    rig.after(milliseconds{16});
+    rig.after(milliseconds{900});
+    expect(rig.off.takesPowerButton(), "and a moment after, for the system reads it later");
+    rig.pass.held = true;
+    rig.after(milliseconds{100});
+    expect(!rig.off.takesPowerButton(), "another press does not keep it");
+    rig.pass.held = false;
+    rig.after(minutes{1});
+    rig.pass.touched = true;
+    rig.after(seconds{5});
+    rig.pass.touched = false;
+    rig.after(milliseconds{16});
+    expect(rig.screen.on && rig.off.takesPowerButton(),
+           "a press that came up in the same pass counts too");
+    rig.after(seconds{1});
+    expect(!rig.off.takesPowerButton(), "then it is the system's");
+}
+
 void refusalsAreKept() {
     Rig rig;
     rig.after({});
@@ -170,6 +202,7 @@ int main() try {
     aHeldWakingTouchEnds();
     aGameKeepsItOn();
     theHandThatPickedItLetsGo();
+    thePowerButtonLightsTheDark();
     refusalsAreKept();
     std::printf("screen_off: all checks passed\n");
     return 0;

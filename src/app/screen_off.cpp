@@ -27,6 +27,7 @@ bool ScreenOff::darken(Clock::time_point now, bool picked) {
     picked_ = picked;
     turnedOff_ = now;
     waking_.reset();
+    waker_.reset();
     lights_(true);
     lucent::info("screen", "the screen is off: {}",
                  picked ? "picked" : "nobody touches the machine");
@@ -72,6 +73,18 @@ bool ScreenOff::notePads(std::span<const gamepad::Event> pads) {
     return touched;
 }
 
+void ScreenOff::followWaker(bool held, Clock::time_point now) {
+    if (!waker_) {
+        return;
+    }
+    waker_->down = waker_->down && held;
+    if (waker_->down) {
+        waker_->last = now;
+    } else if (now - waker_->last >= powerButtonSettle) {
+        waker_.reset();
+    }
+}
+
 bool ScreenOff::follow(const Pass& pass, Clock::time_point now) {
     const bool woke = pass.wakes != wakes_;
     wakes_ = pass.wakes;
@@ -85,15 +98,20 @@ bool ScreenOff::follow(const Pass& pass, Clock::time_point now) {
         if ((touched && !lettingGo) || (pass.busy && !picked_)) {
             turnOn(now);
             waking_ = now;
+            if (!off_) {
+                waker_ = Waker{.last = now};
+            }
         }
         ++kept_;
         return false;
     }
+    const bool held = pass.held || !padsHeld_.empty();
+    followWaker(held, now);
     if (touched || pass.busy || !lastTouch_) {
         lastTouch_ = now;
     }
     if (waking_) {
-        if ((pass.held || !padsHeld_.empty()) && now - *waking_ < letGo) {
+        if (held && now - *waking_ < letGo) {
             ++kept_;
             return false;
         }

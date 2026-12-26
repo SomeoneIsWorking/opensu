@@ -1,6 +1,6 @@
 // Power through a fake runner: the systemctl verbs, refusals, and the refusing backend.
+#include "host/logind_block.hpp"
 #include "host/power.hpp"
-#include "host/sleep_block.hpp"
 #include "support/test_main.hpp"
 
 #include <cstdio>
@@ -74,7 +74,7 @@ void sleepBlocks() {
            "a property that cannot be read blocks nothing");
 }
 
-class FakeBlock final : public opensu::host::SleepBlock {
+class FakeBlock final : public opensu::host::Block {
   public:
     explicit FakeBlock(Calls& calls) : calls_{calls} {
     }
