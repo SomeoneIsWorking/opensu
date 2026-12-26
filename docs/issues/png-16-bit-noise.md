@@ -25,3 +25,5 @@ cover from the network could write over openSU's memory. Upstream fixed that in 
 Fix: SDL_image is pinned to a fork of 3.4.10 (`SomeoneIsWorking/SDL_image`, `opensu/release-3.4.10`, fda095f4) in
 which libpng swaps every 16-bit picture. Upstream's main of 2026-12-23 still lacks it; offering it there waits for the
 user's word. `cover_formats_test` holds a cover of each kind.
+
+2026-12-27: only Linux builds that fork, so the Mac still showed the noise. gpu2d now reads PNGs itself (588).

@@ -62,7 +62,7 @@ repository.
 | gpu2d `render_target` | Offscreen colour targets and their read-back to RGBA |
 | gpu2d `text` | A face file through SDL3_ttf (FreeType, HarfBuzz) and its GPU text engine: glyph atlas, measure, draw. The shell draws Cal Sans hinted and kerned through `ui/interface_text` |
 | gpu2d `src/shaders/`, `cmake/Gpu2dShaders.cmake` | GLSL compiled to SPIR-V by `glslc` at build time, embedded as headers; `gpu2d_compile_shaders` also builds `opensu-retro`'s |
-| `gpu2d::image` | Decoding PNG, JPEG and WebP with SDL3_image, cubic resizing (Mitchell down, Catmull-Rom up, as stb_image_resize2 defaults), and the one PNG encoder (`opensu-retro` uses it already), encoding to memory so `/frame.png` stops writing a temporary file under `/tmp`; no GPU |
+| `gpu2d::image` | Decoding PNG with libpng, JPEG and WebP with SDL3_image, cubic resizing (Mitchell down, Catmull-Rom up, as stb_image_resize2 defaults), and the one PNG encoder (`opensu-retro` uses it already), encoding to memory so `/frame.png` stops writing a temporary file under `/tmp`; no GPU |
 | `src/audio/sdl_sound_player.*`, `sound_clip.*` | UI sounds on SDL audio streams, one per effect; WAV through `SDL_LoadWAV`, OGG through libvorbisfile, decoded without a device |
 | `src/input/keyboard_bindings.*`, `app/shell_window.*` | SDL keyboard, text and mouse events into the existing raylib-free key names and the frame's pointer |
 
