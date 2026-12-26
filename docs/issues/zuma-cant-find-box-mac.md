@@ -15,5 +15,13 @@ Reported 2026-12-26 on the Mac (M2 MacBook Air) with a picture: openSU shows a b
 "Can't find" and no more, the button under it cut off.
 
 The game had just been installed from fedora (290 files) and ran under `wine-arm64-df571d4-fex-829c048` through
-fumarole. The game's program holds the text: "Can't find bass.dll.", its sound library. The file is in the game's folder,
-so loading it is what fails. The box is also too small for its text and button.
+fumarole. The text is the game's own, "Can't find bass.dll.", its sound library, which is in the game's folder. Both
+faults are the runner's (geproton-mac issues 16 and 17):
+
+- `bass.dll` is packed, and its unpacker crashed: after a system call wrote beside the unpacker's code, FEX missed the
+  code's next change and ran the old one. Fixed in the Wine fork, `474ae52`.
+- The box: windows of 32-bit programs were made without their frame, and controls lost their font, so any message box came
+  out too small. Fixed in the Wine fork, `f3389c0`.
+
+On a local build of the runner, 2026-12-26, a hidden run of the game reaches its title screen, and a box with the same text
+has its text and button whole. Waits for the hosted release `wine-arm64-f3389c0-fex-829c048`.
