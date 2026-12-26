@@ -1,7 +1,7 @@
 ---
 id: 583
 title: Zuma's Revenge is squished in openSU's window, its cursor is off and stops short, and it freezes on the Mac
-status: open
+status: investigating
 symptom: the picture is squished, the cursor is misaligned and can't go further right and is clipped, and the game often freezes
 state_items: []
 tags: [macos, wine]
@@ -19,3 +19,15 @@ Reported 2026-12-26 on the Mac (M2 MacBook Air) with two pictures, on the runner
 - The cursor can't go further right than about two thirds of the picture, and is drawn cut off there.
 
 openSU's window is 1280x769, and the game's first window was 1470x956, the size of the display.
+
+## Cause
+
+The picture and the cursor are one fault, in the runner (geproton-mac issue 18). openSU starts the Wine session ahead of the
+game, so Wine stored the Mac's display, 1470x956. The switch to openSU's display then failed on a Wine bug and the game's window fell back to
+1024x768 with a 1470x956 picture squeezed into it. Fixed in the Wine fork, `95dbd3b` and `51b42ee`.
+
+Hidden runs of the game on a local build, 2026-12-26, started as openSU starts it with a 1280x769 screen: window and picture are both
+1280x769 from start to finish, clicks land on the menu's buttons, and the aim reaches every side of level 1.
+
+The freezes didn't show there: 80 to 100 frames a second through 25 s of level 1, with one second at 43 as the level began. The user's
+session shared the Mac with an openSU build on every core. Waits for a check in openSU with nothing else running.
