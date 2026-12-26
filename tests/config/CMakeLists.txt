@@ -40,6 +40,9 @@ set_tests_properties(config_television PROPERTIES
 add_test(NAME config_battery_stand_in COMMAND config_test battery-stand-in)
 set_tests_properties(config_battery_stand_in PROPERTIES
     ENVIRONMENT_MODIFICATION "OPENSU_BATTERY=set:37,charging")
+add_test(NAME config_wifi_stand_in COMMAND config_test wifi-stand-in)
+set_tests_properties(config_wifi_stand_in PROPERTIES
+    ENVIRONMENT_MODIFICATION "OPENSU_WIFI=set:62")
 
 # The user directories: XDG's on Linux, the Library and $TMPDIR on macOS.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

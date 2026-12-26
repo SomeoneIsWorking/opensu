@@ -97,6 +97,18 @@ std::optional<device::BatteryStatus> envBattery(const char* name) {
     return status;
 }
 
+std::optional<device::WifiStatus> envWifi(const char* name) {
+    const std::string_view raw = env(name);
+    if (raw.empty()) {
+        return std::nullopt;
+    }
+    const std::optional<device::WifiStatus> status = wifiStandInOf(raw);
+    if (!status) {
+        lucent::warn("config", "{} is not 0 to 100 or off; using the machine's", name);
+    }
+    return status;
+}
+
 /// Splits a path list on the platform's separator. A trailing or repeated separator is not
 /// an error, so an empty element is simply dropped.
 std::vector<std::filesystem::path> splitPaths(std::string_view raw) {
@@ -177,18 +189,41 @@ std::optional<HomeMode> homeModeOf(std::string_view text) noexcept {
     return std::nullopt;
 }
 
+namespace {
+
+/// The whole number 0 to 100 `text` spells, or nothing.
+std::optional<int> percentOf(std::string_view text) {
+    int percent = -1;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), percent);
+    if (error != std::errc{} || end != text.data() + text.size() || percent < 0 || percent > 100) {
+        return std::nullopt;
+    }
+    return percent;
+}
+
+} // namespace
+
 std::optional<device::BatteryStatus> batteryStandInOf(std::string_view text) {
     constexpr std::string_view charging = ",charging";
     const bool isCharging = text.ends_with(charging);
     const std::string_view level =
         isCharging ? text.substr(0, text.size() - charging.size()) : text;
-    int percent = -1;
-    const auto [end, error] = std::from_chars(level.data(), level.data() + level.size(), percent);
-    if (error != std::errc{} || end != level.data() + level.size() || percent < 0 ||
-        percent > 100) {
+    const std::optional<int> percent = percentOf(level);
+    if (!percent) {
         return std::nullopt;
     }
-    return device::BatteryStatus{percent, isCharging};
+    return device::BatteryStatus{*percent, isCharging};
+}
+
+std::optional<device::WifiStatus> wifiStandInOf(std::string_view text) {
+    if (text == "off") {
+        return device::WifiStatus{};
+    }
+    const std::optional<int> percent = percentOf(text);
+    if (!percent) {
+        return std::nullopt;
+    }
+    return device::WifiStatus{true, percent};
 }
 
 namespace {
@@ -360,6 +395,7 @@ Config read() {
     value.steamStandIn = std::string{env("OPENSU_STEAM_STAND_IN")};
     value.geProtonRelease = std::string{env("OPENSU_GE_PROTON_RELEASE")};
     value.batteryStandIn = envBattery("OPENSU_BATTERY");
+    value.wifiStandIn = envWifi("OPENSU_WIFI");
     value.keyring = env("OPENSU_SECRET_STORE") != "file";
     for (const char* name : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
         if (const std::string_view locale = env(name); !locale.empty()) {

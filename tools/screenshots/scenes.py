@@ -133,6 +133,17 @@ def _quick(shell: HiddenShell) -> None:
     shell.wait_for("screenFocus", "system.volume")
 
 
+def _quick_customize(shell: HiddenShell) -> None:
+    _quick(shell)
+    shell.press("select", "a")
+
+
+def _close_quick_customize(shell: HiddenShell) -> None:
+    # B puts back what is held, then leaves Customize, then the panel.
+    shell.press("b", "b", "b")
+    shell.wait_for("screenFocus", "")
+
+
 def _close_quick(shell: HiddenShell) -> None:
     shell.press("b")
     shell.wait_for("screenFocus", "")
@@ -542,7 +553,13 @@ SCENES: tuple[Scene, ...] = (
     Scene("guide", "Guide menu", _guide, _close_guide, readme=True),
     Scene("settings", "Settings", _settings_page("Appearance"), _close_settings, readme=True),
     Scene("devices", "Devices", _devices, _close_devices),
-    Scene("quick-menu", "Guide menu on Volume (Guide + A)", _quick, _close_quick),
+    Scene("quick-menu", "Quick settings on Volume (Guide + A)", _quick, _close_quick),
+    Scene(
+        "quick-customize",
+        "Quick settings arranged, one thing held",
+        _quick_customize,
+        _close_quick_customize,
+    ),
     Scene("console-shelf", "A console's shelf in Library", _console_shelf, _leave_console_shelf),
     Scene("settings-library", "Settings: Library", _settings_page("Library"), _close_settings),
     Scene("settings-audio", "Settings: Audio", _settings_page("Audio"), _close_settings),

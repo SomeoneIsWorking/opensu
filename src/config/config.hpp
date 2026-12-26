@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "device/battery.hpp"
+#include "device/wifi.hpp"
 #include "locations.hpp"
 
 namespace opensu::config {
@@ -54,6 +55,10 @@ inline constexpr std::array allHomeModes{HomeMode::Standard, HomeMode::Pages, Ho
 /// The level `text` spells for OPENSU_BATTERY, `65` or `65,charging`, or nothing for another
 /// spelling.
 [[nodiscard]] std::optional<device::BatteryStatus> batteryStandInOf(std::string_view text);
+
+/// The state `text` spells for OPENSU_WIFI, a signal of 0 to 100 or `off`, or nothing for another
+/// spelling.
+[[nodiscard]] std::optional<device::WifiStatus> wifiStandInOf(std::string_view text);
 
 /// Emulator commands per system, as "SYSTEM=program|arg|arg".
 using EmulatorCommands = std::map<std::string, std::vector<std::string>, std::less<>>;
@@ -314,6 +319,8 @@ struct Config {
     /// The level a test run shows as the system battery, from OPENSU_BATTERY; nothing for the
     /// machine's own.
     std::optional<device::BatteryStatus> batteryStandIn;
+    /// The Wi-Fi a test run shows, from OPENSU_WIFI; nothing for the machine's own.
+    std::optional<device::WifiStatus> wifiStandIn;
 
     /// The GE-Proton release openSU installs, as GitHub release JSON, from
     /// OPENSU_GE_PROTON_RELEASE (a test run names an older release by tag); empty for the

@@ -8,6 +8,7 @@
 
 #include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
+#include "gpu2d/ui/widget.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
 #include "quick_setting_picker.hpp"
@@ -20,7 +21,7 @@ namespace {
 namespace tk = gpu2d::ui;
 
 /// The panel's width, in dp.
-constexpr float panelDp = 360.0f;
+constexpr float panelDp = 376.0f;
 /// The most bytes a category's name holds.
 constexpr std::size_t longestCategoryName = 40;
 
@@ -34,6 +35,34 @@ constexpr const char* customizeId = "quick/customize";
 constexpr const char* doneId = "quick/done";
 constexpr const char* renameCardId = "quick-rename";
 constexpr const char* gameNoneId = "quick/game";
+
+/// The tabs' column, scrolled when they are taller than the panel; the focus coming from the rows
+/// lands on the tab in view.
+class TabRail final : public tk::ScrollView {
+  public:
+    explicit TabRail(std::optional<std::string> chosen)
+        : ScrollView{"quickSettings/tabs"}, chosen_{std::move(chosen)} {
+    }
+    [[nodiscard]] std::optional<std::string> preferredFocus() const override {
+        return chosen_;
+    }
+
+  private:
+    std::optional<std::string> chosen_;
+};
+
+/// Rows straight on the panel, a line where two meet and no card under them.
+class FlatRows final : public tk::Column {
+  public:
+    FlatRows() {
+        join();
+    }
+    void paint(tk::Painter& painter) const override {
+        const bool outside = std::exchange(painter.onCard, true);
+        Column::paint(painter);
+        painter.onCard = outside;
+    }
+};
 
 std::string tabId(std::size_t tab) {
     return std::string{tabPrefix} + std::to_string(tab);
@@ -243,25 +272,15 @@ void QuickSettingsPanel::say(const std::string& text) const {
     hooks_.say(text, false);
 }
 
-std::string QuickSettingsPanel::status() const {
-    std::string line = machine_.clock().get();
-    if (const std::optional<device::BatteryStatus>& battery = machine_.battery().get()) {
-        line += "  ·  Battery " + std::to_string(battery->percent) + "%";
-        if (battery->charging) {
-            line += ", charging";
-        }
-    }
+ui::StatusMarks::Shown QuickSettingsPanel::status() const {
     // NetworkManager's reading when it has one: the kernel's table is missing on some kernels.
     std::optional<device::WifiStatus> wifi = devices_.wifiStatus();
     if (!wifi) {
         wifi = machine_.wifi().get();
     }
-    if (wifi) {
-        line += !wifi->connected ? std::string{"  ·  No Wi-Fi"}
-                : wifi->percent  ? "  ·  Wi-Fi " + std::to_string(*wifi->percent) + "%"
-                                 : std::string{"  ·  Wi-Fi"};
-    }
-    return line;
+    return {.status = {.clock = machine_.clock().get(), .battery = machine_.battery().get()},
+            .wifi = wifi,
+            .wifiPercent = preferences_.values().wifiPercent};
 }
 
 void QuickSettingsPanel::run(const std::string& id, int step) {
@@ -306,14 +325,19 @@ std::unique_ptr<tk::Widget> QuickSettingsScreen::build(const tk::Theme& theme) {
         tab_ = std::min(tab_, layout.tabs.size() - 1);
     }
     auto root = std::make_unique<tk::Backdrop>();
-    root->pad(tk::Insets::all(spacing.pad * 1.5f)).space(spacing.pad);
-    root->add<tk::Label>(editing_ ? std::string{"Customize"} : title(), tk::TextRole::Title);
-    root->add<tk::Label>(panel_.status(), tk::TextRole::Body);
-    buildTabs(*root, theme, layout);
-    tk::ScrollView& scroll = root->add<tk::ScrollView>("quickSettings/rows");
+    root->pad(tk::Insets{spacing.gap, spacing.pad, spacing.gap, spacing.gap}).space(spacing.gap);
+    tk::Row& header = root->add<tk::Row>();
+    header.pad(tk::Insets{spacing.gap, 0.0f, spacing.gap, 0.0f}).space(spacing.gap);
+    header.add<tk::Label>(editing_ ? std::string{"Customize"} : title(), tk::TextRole::Title)
+        .grow();
+    header.add<ui::StatusMarks>(panel_.status(), panel_.images());
+    tk::Row& body = root->add<tk::Row>();
+    body.align(tk::Align::Stretch).space(spacing.gap).grow();
+    buildTabs(body, theme, layout);
+    tk::ScrollView& scroll = body.add<tk::ScrollView>("quickSettings/rows");
     scroll.grow();
-    tk::Column& side = scroll.content<tk::Column>();
-    side.space(spacing.pad);
+    tk::Column& side = scroll.content<FlatRows>();
+    side.space(spacing.gap);
     if (editing_) {
         buildEdit(side, theme, layout.tabs.empty() ? settings::QuickTab{} : layout.tabs[tab_]);
     } else if (!layout.tabs.empty()) {
@@ -329,31 +353,42 @@ std::unique_ptr<tk::Widget> QuickSettingsScreen::build(const tk::Theme& theme) {
     return root;
 }
 
-void QuickSettingsScreen::buildTabs(tk::Column& root, const tk::Theme& theme,
+void QuickSettingsScreen::buildTabs(tk::Row& body, const tk::Theme& theme,
                                     const settings::QuickLayout& layout) {
-    tk::Row& tabs = root.add<tk::Row>();
-    tabs.space(theme.spacing.gap);
+    const float side = theme.spacing.touchTarget;
+    TabRail& rail =
+        body.add<TabRail>(layout.tabs.empty() ? std::nullopt : std::optional{tabId(tab_)});
+    rail.fixWidth(side + (theme.shape.focusRing + theme.shape.focusGap) * 2.0f);
+    tk::Column& tabs = rail.content<tk::Column>();
+    // The first tab's ring stays inside the rail's top.
+    tabs.pad(tk::Insets{0.0f, theme.shape.focusRing + theme.shape.focusGap, 0.0f, 0.0f})
+        .space(theme.spacing.gap);
     for (std::size_t at = 0; at < layout.tabs.size(); ++at) {
         const ui::Icon icon = iconOf(quickIconOf(layout.tabs[at].icon));
         tabs.add<ui::IconTab>(
-            tabId(at), editing_ ? (grab_ ? "Drop" : "Move") : "Open",
-            [this, at] {
-                if (editing_) {
+                tabId(at), editing_ ? (grab_ ? "Drop" : "Move") : "Open",
+                [this, at] {
                     tab_ = at;
-                    press(Grab::Kind::Tab, ItemPlace{at, 0, 0});
-                    return;
+                    if (editing_) {
+                        press(Grab::Kind::Tab, ItemPlace{at, 0, 0});
+                    }
+                },
+                at == tab_, panel_.images(), icon)
+            .onFocus([this, at] {
+                if (!grab_) {
+                    tab_ = at;
                 }
-                tab_ = at;
-            },
-            at == tab_, panel_.images(), icon);
+            })
+            .fixWidth(side);
     }
     if (editing_ && !grab_) {
         tabs.add<ui::IconTab>(
-            addTabId, "Add a tab",
-            [this] {
-                tab_ = panel_.layout().addTab(QuickIcon::Star);
-            },
-            false, panel_.images(), ui::Icon::QuickPlus);
+                addTabId, "Add a tab",
+                [this] {
+                    tab_ = panel_.layout().addTab(QuickIcon::Star);
+                },
+                false, panel_.images(), ui::Icon::QuickPlus)
+            .fixWidth(side);
     }
 }
 
@@ -617,15 +652,13 @@ bool QuickSettingsScreen::act(tk::Action action, tk::ActContext& context) {
             ? -1
             : 1;
     if (grab_) {
-        const bool along = grab_->kind == Grab::Kind::Tab
-                               ? tabs || action == tk::Action::Left || action == tk::Action::Right
-                               : action == tk::Action::Up || action == tk::Action::Down;
+        const bool along = action == tk::Action::Up || action == tk::Action::Down ||
+                           (tabs && grab_->kind == Grab::Kind::Tab);
         if (along) {
             move(step, context);
         }
         // Nothing else moves the focus while something is held.
-        return along || tabs || action == tk::Action::Up || action == tk::Action::Down ||
-               action == tk::Action::Left || action == tk::Action::Right;
+        return along || tabs || action == tk::Action::Left || action == tk::Action::Right;
     }
     if (tabs) {
         const std::size_t count = tabCount();

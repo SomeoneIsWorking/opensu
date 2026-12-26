@@ -55,7 +55,7 @@ add_library(opensu_ui STATIC
     tile_artwork.cpp dock_painter.cpp list_painter.cpp
     volume_osd_painter.cpp unlock_notice_painter.cpp chord_hint_painter.cpp stream_meter_painter.cpp
     mapping_page_painter.cpp
-    code_block.cpp interface_input.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp person_card.cpp style_picker.cpp icon_widgets.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp picture_header.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
+    code_block.cpp interface_input.cpp interface_prompts.cpp screen_stack.cpp row_widgets.cpp person_card.cpp style_picker.cpp icon_widgets.cpp status_marks.cpp pad_preview.cpp page_frame.cpp screen_images.cpp image_view.cpp picture_header.cpp progress_screen.cpp entry_screen.cpp authentication_screen.cpp offer_card.cpp
     platform.cpp)
 add_library(opensu::ui ALIAS opensu_ui)
 target_include_directories(opensu_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

@@ -54,6 +54,18 @@ int main(int argc, char** argv) try {
         std::printf("config: all checks passed\n");
         return 0;
     }
+    if (which == "wifi-stand-in") {
+        using opensu::config::wifiStandInOf;
+        expect(config.wifiStandIn && config.wifiStandIn->connected &&
+                   config.wifiStandIn->percent == 62,
+               "OPENSU_WIFI is read");
+        const auto off = wifiStandInOf("off");
+        expect(off && !off->connected && !off->percent, "off is Wi-Fi not connected");
+        expect(!wifiStandInOf("101") && !wifiStandInOf("") && !wifiStandInOf("on"),
+               "other spellings");
+        std::printf("config: all checks passed\n");
+        return 0;
+    }
     if (which == "battery-stand-in") {
         using opensu::config::batteryStandInOf;
         expect(config.batteryStandIn && config.batteryStandIn->percent == 37 &&

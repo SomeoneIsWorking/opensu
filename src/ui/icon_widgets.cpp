@@ -234,7 +234,8 @@ void IconButton::paint(tk::Painter& painter) const {
 }
 
 tk::Size IconTab::measure(tk::LayoutContext& context, float maxWidth) {
-    const float side = Button::measure(context, maxWidth).height;
+    const float side =
+        fixedWidth() ? context.theme.px(*fixedWidth()) : Button::measure(context, maxWidth).height;
     return tk::Size{std::min(maxWidth, side), side};
 }
 

@@ -1,9 +1,9 @@
 ---
 id: 95
 title: Quick settings
-status: in-progress
+status: done
 created: 2026-11-26
-updated: 2026-12-20
+updated: 2026-12-26
 ---
 
 # Quick settings
@@ -59,24 +59,24 @@ also be pinned from Settings itself; the Guide menu has no quick rows.
   the top of Settings › Profiles, and Hidden games only a row on Settings › Library, so every row
   the Guide's card had is a Settings row the panel can hold.
 - **The panel (`app::QuickSettingsPanel`, `QuickSettingsScreen`)**: an overlay at the right edge
-  (the whole width on a narrow screen). At the top, the tabs as icons only; LB/RB step them, a tap
-  picks one. Under them the chosen tab's categories, each a heading over its items, scrolling when
+  (the whole width on a narrow screen). Down its left side, the tabs as icons only; LB/RB step them,
+  and moving onto one or a tap picks it. Beside them the chosen tab's categories, each a heading over its items, scrolling when
   tall; at the end, Customize. Back, Start or a tap beside it closes it; the Quick settings shortcut
   (Guide + A, Ctrl+Tab) opens and closes it. The game is not held, so a change is heard and seen as
   it is made.
-- **Status**: under the title, one line with the clock, the machine's battery and Wi-Fi
-  (`QuickSettingsPanel::status`, `MachineStatus`), so they can be seen over a running game,
+- **Status**: on the title's row, Wi-Fi, the machine's battery and the clock
+  (`QuickSettingsPanel::status`, `ui::StatusMarks`), so they can be seen over a running game,
   where the top bar is not drawn (#293).
 - **Customize (edit mode)**, from the Customize row or View/Options on the panel:
   - every tab, category and item is a plain row; A grabs it and A again drops it; while grabbed,
-    Up/Down move an item (across categories at their edges) or a category, and LB/RB move a tab;
+    Up/Down move an item (across categories at their edges), a category or a tab, and LB/RB a tab;
     B puts a grabbed thing back where it was, else leaves edit mode; a tap on another place drops
     a grabbed thing there;
   - X removes the focused item, category (with its items) or tab (with its categories);
   - Y on a category renames it on an entry card;
   - Y on a tab changes its icon, from the icon list;
   - each category ends with "Add a setting", which browses Settings' categories and pages and adds
-    the picked row to that category; the tab ends with "Add a category"; the tab strip ends with a
+    the picked row to that category; the tab ends with "Add a category"; the tabs end with a
     "+" tab; Done leaves edit mode.
 - **Pinning from Settings**: View/Options on a pinnable Settings row adds it to the first tab's last
   category, or takes it out of Quick settings when it is in; the hint names which, and a toast
@@ -125,13 +125,19 @@ The player finds the panel wastes space and wants it laid out like Steam's quick
 - Wi-Fi shows its icon alone by default, without a percentage.
 - The items are not each on a card of their own, which also takes too much room.
 
+Asked for again on 2026-12-26: it had been written down here and never built. Built that day: the
+tabs' column (`TabRail`), the one-row header, and rows straight on the panel with a thin line where
+two meet (`FlatRows`). The clock stays, at the end of the title's row, since no other clock shows over
+a game (#293). Wi-Fi's icon fills to the signal's strength; Settings › Appearance › Wi-Fi signal in
+percent (`Settings::wifiPercent`, off) puts the number beside it.
+
 ## Proof
 
 Hidden run with its own config: the panel opens with the default tabs and categories; Customize
 grabs Volume and moves it under Brightness; adds a tab with another icon and a category on it,
 renames the category, adds Night light from Settings › Appearance through "Add a setting"; Options
 on Settings › Audio › Mute takes it out; the Guide menu shows places and actions only. Focused tests:
-`quick_layout_test`, `system_controls_test`, `guide_menu_controller_test`,
+`quick_layout_test`, `config_test wifi-stand-in`, `system_controls_test`, `guide_menu_controller_test`,
 `settings_controller_test`, `settings_test`, `shortcuts_test`.
 
 ## Later

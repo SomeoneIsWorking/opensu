@@ -990,6 +990,9 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
            "Wall takes the icon size alone, for its covers");
     rig.controller.run("heroPages", 0);
     expect(rig.onDisk().heroPages, "a game's page can be headed by its wide picture");
+    expect(!rig.onDisk().wifiPercent, "Wi-Fi shows its icon alone");
+    rig.controller.run("wifiPercent", 0);
+    expect(rig.onDisk().wifiPercent, "until its percentage is asked for");
     expect(rig.rowOf("coverBehind").label == "Behind covers that do not fit" &&
                rig.onDisk().coverBehind == config::CoverBehind::Plain,
            "and what stands behind covers of another shape");

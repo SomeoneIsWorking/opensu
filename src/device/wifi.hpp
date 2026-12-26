@@ -20,8 +20,9 @@ struct WifiStatus {
 
 class WifiReader {
   public:
-    /// The system's: /sys/class/net and /proc/net/wireless on Linux.
-    WifiReader();
+    /// The system's: /sys/class/net and /proc/net/wireless on Linux. With a `standIn`, a test
+    /// run's state (`Config::wifiStandIn`), which `read` gives.
+    explicit WifiReader(std::optional<WifiStatus> standIn = std::nullopt);
     /// The interfaces under `net` and the signal table `wireless`.
     WifiReader(std::filesystem::path net, std::filesystem::path wireless);
 
@@ -36,6 +37,7 @@ class WifiReader {
   private:
     std::filesystem::path net_;
     std::filesystem::path wireless_;
+    std::optional<WifiStatus> standIn_;
 };
 
 } // namespace opensu::device

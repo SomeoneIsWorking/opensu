@@ -43,6 +43,11 @@ enum class Icon : std::uint8_t {
     QuickNetwork,
     QuickPlus,
     QuickPlay,
+    /// The parts of QuickNetwork a weaker signal fills, and the stroke across it with none.
+    WifiWeak,
+    WifiFair,
+    WifiGood,
+    WifiOff,
     /// Menu rows' icons, drawn as Quick settings' are.
     Palette,
     Books,

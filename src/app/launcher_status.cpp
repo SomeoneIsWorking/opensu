@@ -92,6 +92,10 @@ std::string_view name(ui::Icon icon) {
     case ui::Icon::QuickNetwork:
     case ui::Icon::QuickPlus:
     case ui::Icon::QuickPlay:
+    case ui::Icon::WifiWeak:
+    case ui::Icon::WifiFair:
+    case ui::Icon::WifiGood:
+    case ui::Icon::WifiOff:
     case ui::Icon::Palette:
     case ui::Icon::Books:
     case ui::Icon::Chip:

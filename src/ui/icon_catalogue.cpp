@@ -77,6 +77,14 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/quick/plus.svg";
     case Icon::QuickPlay:
         return "icons/quick/play.svg";
+    case Icon::WifiWeak:
+        return "icons/quick/wifi-weak.svg";
+    case Icon::WifiFair:
+        return "icons/quick/wifi-fair.svg";
+    case Icon::WifiGood:
+        return "icons/quick/wifi-good.svg";
+    case Icon::WifiOff:
+        return "icons/quick/wifi-off.svg";
     case Icon::Palette:
         return "icons/menu/palette.svg";
     case Icon::Books:

@@ -287,6 +287,8 @@ struct Settings {
     /// A game's page is headed by its wide picture and logo, where it has the picture, in place of
     /// its cover.
     bool heroPages{false};
+    /// Quick settings says the Wi-Fi signal in percent beside its icon.
+    bool wifiPercent{false};
     /// The STUN servers Play online asks, `host:port` and comma-separated; empty for the default.
     std::string onlineStunServers;
     /// The Nostr relays public games are listed on, `wss://` URLs comma-separated; empty for

@@ -115,6 +115,7 @@ constexpr const char* luaPluginsKey = "plugins";
 constexpr const char* lanKey = "lan";
 constexpr const char* padOrderKey = "padOrder";
 constexpr const char* heroPagesKey = "heroPages";
+constexpr const char* wifiPercentKey = "wifiPercent";
 
 /// Reads a file's fields, each on its own: one that is damaged is reported and keeps its default.
 class Reader {
@@ -712,6 +713,7 @@ Settings readDocument(const json& document, const std::string& file,
     read.boolean(pinLibraryDockKey, settings.pinLibraryDock, "the dock stays pinned");
     read.integer(iconSizeKey, minIconSize, maxIconSize, settings.iconSize, "using the default");
     read.boolean(heroPagesKey, settings.heroPages, "a game's page shows its cover");
+    read.boolean(wifiPercentKey, settings.wifiPercent, "Wi-Fi shows its icon alone");
     read.boolean(facePositionsKey, settings.facePositions, "prompts show the letters");
     read.boolean(uiSoundsKey, settings.uiSounds, "the sounds play");
     read.text(friendsShownAsKey, settings.friendsShownAs, "invisible to friends");
@@ -957,6 +959,7 @@ json documentOf(const Settings& settings) {
                   {lastPlayedKey, settings.lastPlayed.entries()},
                   {facePositionsKey, settings.facePositions},
                   {heroPagesKey, settings.heroPages},
+                  {wifiPercentKey, settings.wifiPercent},
                   {uiSoundsKey, settings.uiSounds},
                   {friendsShownAsKey, settings.friendsShownAs},
                   {romFoldersKey, listOf(settings.romFolders)},

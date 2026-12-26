@@ -180,8 +180,9 @@ Consoles and Stores each open a list of theirs, and Search follows the places. W
 ## Quick settings
 
 Guide + A (Ctrl+Tab) opens a panel at the right edge, over Home or a game, which is not paused, so
-a change is heard and seen as it is made. Along its top are tabs shown as icons; LB and RB step
-them. Each tab holds categories, each a heading over its settings, and each setting is a Settings
+a change is heard and seen as it is made. Beside its title stand the Wi-Fi signal, the battery and
+the clock; **Settings › Appearance › Wi-Fi signal in percent** adds the signal's number. Down its left
+side are tabs shown as icons; LB and RB step them, and so does moving onto one. Each tab holds categories, each a heading over its settings, and each setting is a Settings
 row that works as it does in Settings. Until you change it there are four tabs:
 
 - **System** (sliders): Sound (Volume, Mute), Screen (Brightness, Night light, Interface size,
@@ -200,13 +201,13 @@ A setting this machine does not have (no backlight, no power profiles) is not sh
 for another machine. **Customize** (its row, or View) arranges it:
 
 - A grabs a tab, category or setting and A drops it; while it is held, Up and Down move a setting
-  (into the next category at a category's edge) or a category, and LB and RB move a tab. B puts it
+  (into the next category at a category's edge) or a category, and Up, Down, LB and RB move a tab. B puts it
   back where it was. A tap on another place drops it there.
 - X removes the focused setting, category (with its settings) or tab (with its categories); the
   Game tab moves and changes its icon but stays, and holds nothing of its own.
 - Y renames a category, or changes a tab's icon.
 - **Add a setting** at the end of each category browses Settings and adds the row you pick; **Add
-  a category** ends the tab; **+** in the tab strip adds a tab; **Done** or B leaves.
+  a category** ends the tab; **+** under the tabs adds a tab; **Done** or B leaves.
 
 In Settings, View on a setting adds it to Quick settings (to the first tab's last category) or
 takes it out; the hint at the bottom says which.

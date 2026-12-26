@@ -35,6 +35,7 @@ constexpr std::chrono::seconds readingsEvery{1};
 constexpr const char* keyboardId = "keyboard";
 constexpr const char* facePositionsId = "facePositions";
 constexpr const char* heroPagesId = "heroPages";
+constexpr const char* wifiPercentId = "wifiPercent";
 constexpr const char* keyboardSizeId = "keyboardSize";
 constexpr const char* keyboardLanguageId = "keyboardLanguage";
 constexpr const char* seeThroughId = "keyboardSeeThrough";
@@ -293,6 +294,8 @@ ui::SettingsCategory SettingsController::appearancePage() const {
                                         SystemControl::InterfaceSize, SystemControl::Screen}) {
         std::ranges::move(system_.rows(setting), std::back_inserter(page.rows));
     }
+    page.rows.push_back(ui::makeToggle(wifiPercentId, "Wi-Fi signal in percent",
+                                       "Beside the Wi-Fi icon in Quick settings", v.wifiPercent));
     return page;
 }
 
@@ -937,6 +940,10 @@ void SettingsController::run(const std::string& id, int step) {
         return;
     } else if (id == heroPagesId) {
         preferences_.values().heroPages = !preferences_.values().heroPages;
+        changed();
+        return;
+    } else if (id == wifiPercentId) {
+        preferences_.values().wifiPercent = !preferences_.values().wifiPercent;
         changed();
         return;
     } else if (id == facePositionsId) {

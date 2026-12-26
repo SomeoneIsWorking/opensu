@@ -846,7 +846,7 @@ class ShellApp final {
     /// The clock, the battery and the kernel's Wi-Fi, which the top bar and Quick settings show.
     MachineStatus machine_{environment_.clock24Hour,
                            device::BatteryReader{environment_.batteryStandIn},
-                           device::WifiReader{}};
+                           device::WifiReader{environment_.wifiStandIn}};
     /// The top bar's hold on what it shows of `machine_`.
     std::vector<observe::Subscription> topBarFollows_;
     FrameTiming frameTiming_;
@@ -2825,7 +2825,8 @@ class ShellApp final {
                                      .layered = layered_,
                                      .devices = devicesScreen_,
                                      .chrome = shell_.screens().chrome(),
-                                     .machine = machine_},
+                                     .machine = machine_,
+                                     .preferences = preferences_},
         sounds_,
         QuickSettingsPanel::Hooks{.say =
                                       [this](const std::string& text, bool error) {

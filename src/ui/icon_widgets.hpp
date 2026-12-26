@@ -67,8 +67,8 @@ class IconButton final : public gpu2d::ui::Button {
 [[nodiscard]] gpu2d::ui::Tabs::Tab markedTab(std::string key, std::string label,
                                              ScreenImages& images, Icon icon);
 
-/// A tab shown by its icon alone, square; the chosen one is filled. `verb` is A's hint, never
-/// drawn.
+/// A tab shown by its icon alone, square, as wide as `fixWidth` says; the chosen one is filled.
+/// `verb` is A's hint, never drawn.
 class IconTab final : public gpu2d::ui::Button {
   public:
     IconTab(std::string id, std::string verb, std::function<void()> pressed, bool chosen,
@@ -76,6 +76,17 @@ class IconTab final : public gpu2d::ui::Button {
         : Button{std::move(id), std::move(verb), std::move(pressed),
                  chosen ? gpu2d::ui::ButtonKind::Primary : gpu2d::ui::ButtonKind::Normal},
           images_{images}, icon_{icon} {
+    }
+    /// What a focus or a pointer landing on it does.
+    IconTab& onFocus(std::function<void()> focused) {
+        focused_ = std::move(focused);
+        return *this;
+    }
+
+    void focused(gpu2d::ui::ActContext& /*context*/) override {
+        if (focused_) {
+            focused_();
+        }
     }
 
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
@@ -86,6 +97,7 @@ class IconTab final : public gpu2d::ui::Button {
   private:
     ScreenImages& images_;
     Icon icon_;
+    std::function<void()> focused_;
 };
 
 } // namespace opensu::ui

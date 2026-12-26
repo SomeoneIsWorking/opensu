@@ -72,7 +72,8 @@ std::optional<int> strengthOf(const fs::path& wireless, const std::string& name)
 
 } // namespace
 
-WifiReader::WifiReader() : net_{"/sys/class/net"}, wireless_{"/proc/net/wireless"} {
+WifiReader::WifiReader(std::optional<WifiStatus> standIn)
+    : net_{"/sys/class/net"}, wireless_{"/proc/net/wireless"}, standIn_{standIn} {
 }
 
 WifiReader::WifiReader(std::filesystem::path net, std::filesystem::path wireless)
@@ -80,6 +81,9 @@ WifiReader::WifiReader(std::filesystem::path net, std::filesystem::path wireless
 }
 
 std::optional<WifiStatus> WifiReader::read() const {
+    if (standIn_) {
+        return standIn_;
+    }
     const std::vector<fs::path> interfaces = wirelessUnder(net_);
     if (interfaces.empty()) {
         return std::nullopt;

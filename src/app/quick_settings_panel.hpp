@@ -1,13 +1,13 @@
 // quick_settings_panel — the Quick settings panel: a toolkit overlay down the right edge, over the
-// home screen or a running game. Its tabs show as icons; the chosen tab's categories each head the
-// items under them, and an item is a live Settings row (`QuickLayoutEditor`'s pins, looked up
-// through `SettingsController`, which also does what the row does). The Game tab lists the running
-// game's setting categories instead, each opening the layered editor's page as a panel over it,
-// then the browser's shortcuts.
-// Customize arranges tabs, categories and items by grabbing and moving them, removes them, renames
-// a category, changes a tab's icon and adds any Settings row through Add a setting. The Quick
-// settings shortcut opens and closes it; Back, Start or a tap beside it closes it. The game is not
-// held while it is up, so a change is heard and seen as it is made.
+// home screen or a running game. Its tabs show as icons down its left side; the chosen tab's
+// categories each head the items under them, and an item is a live Settings row
+// (`QuickLayoutEditor`'s pins, looked up through `SettingsController`, which also does what the row
+// does). The Game tab lists the running game's setting categories instead, each opening the layered
+// editor's page as a panel over it, then the browser's shortcuts. Customize arranges tabs,
+// categories and items by grabbing and moving them, removes them, renames a category, changes a
+// tab's icon and adds any Settings row through Add a setting. The Quick settings shortcut opens and
+// closes it; Back, Start or a tap beside it closes it. The game is not held while it is up, so a
+// change is heard and seen as it is made.
 #pragma once
 
 #include <cstddef>
@@ -29,12 +29,14 @@
 #include "layered_editor.hpp"
 #include "layered_settings.hpp"
 #include "machine_status.hpp"
+#include "preferences.hpp"
 #include "quick_layout.hpp"
 #include "settings_controller.hpp"
 #include "system_controls.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
 #include "ui/setting_row.hpp"
+#include "ui/status_marks.hpp"
 
 namespace opensu::app {
 
@@ -56,6 +58,8 @@ class QuickSettingsPanel final : public ui::RowActions {
         const ui::Chrome& chrome;
         /// The clock, the battery and Wi-Fi, shown at the panel's top.
         MachineStatus& machine;
+        /// Whether Wi-Fi's signal stands beside its icon in percent.
+        const Preferences& preferences;
     };
 
     struct Hooks {
@@ -74,8 +78,8 @@ class QuickSettingsPanel final : public ui::RowActions {
         : navigator_{navigator}, layout_{services.layout}, settings_{services.settings},
           browser_{services.browser}, system_{services.system}, images_{services.images},
           keyboard_{services.keyboard}, layered_{services.layered}, devices_{services.devices},
-          chrome_{services.chrome}, machine_{services.machine}, sounds_{sounds},
-          hooks_{std::move(hooks)} {
+          chrome_{services.chrome}, machine_{services.machine}, preferences_{services.preferences},
+          sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the panel, or closes it when open.
@@ -124,9 +128,9 @@ class QuickSettingsPanel final : public ui::RowActions {
     void addSetting(std::size_t tab, std::size_t category);
     /// Tells the player something.
     void say(const std::string& text) const;
-    /// The clock, the battery and Wi-Fi as one line; Wi-Fi as NetworkManager last told it, else as
-    /// the kernel did.
-    [[nodiscard]] std::string status() const;
+    /// The clock, the battery and Wi-Fi; Wi-Fi as NetworkManager last told it, else as the kernel
+    /// did.
+    [[nodiscard]] ui::StatusMarks::Shown status() const;
 
     void run(const std::string& id, int step) override;
     void setLevel(const std::string& id, int level) override;
@@ -168,6 +172,7 @@ class QuickSettingsPanel final : public ui::RowActions {
     DevicesController& devices_;
     const ui::Chrome& chrome_;
     MachineStatus& machine_;
+    const Preferences& preferences_;
     audio::SdlSoundPlayer& sounds_;
     Hooks hooks_;
     std::unique_ptr<GamePages> game_;
@@ -205,8 +210,8 @@ class QuickSettingsScreen final : public gpu2d::ui::Screen {
     }
 
   private:
-    gpu2d::ui::ModelRevision<settings::QuickLayout, std::string, std::vector<ui::SettingsRow>,
-                             std::string, settings::SettingLayers>
+    gpu2d::ui::ModelRevision<settings::QuickLayout, ui::StatusMarks::Shown,
+                             std::vector<ui::SettingsRow>, std::string, settings::SettingLayers>
         seen_;
     /// What is held while Customize moves it.
     struct Grab {
@@ -217,7 +222,8 @@ class QuickSettingsScreen final : public gpu2d::ui::Screen {
         settings::QuickLayout before;
     };
 
-    void buildTabs(gpu2d::ui::Column& root, const gpu2d::ui::Theme& theme,
+    /// The tabs' icons down the panel's left side.
+    void buildTabs(gpu2d::ui::Row& body, const gpu2d::ui::Theme& theme,
                    const settings::QuickLayout& layout);
     void buildUse(gpu2d::ui::Column& rows, const settings::QuickTab& tab);
     /// The Game tab: the running game's setting categories, then the browser's shortcuts.
