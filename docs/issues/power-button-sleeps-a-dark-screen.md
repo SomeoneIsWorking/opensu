@@ -35,7 +35,7 @@ logind watches as it does the real button, and `systemd-suspend.service` run as 
 
 - in the dark, a short press and one held five seconds: logind logs `Power key pressed short` and nothing more, openSU
   lights the screen, and the lock goes a second after the button came up;
-- with the screen on, the next press: `Suspending...` in the same millisecond, as before.
+- with the screen on, the next press: `Suspending...` within a millisecond, as before.
 
 Not shown: the real button, and a press over a game the player picked the dark for. Games run on openSU's own stage, so
 its window has the keyboard there too; where the stage could not start, the press reaches the game and a pad has to
