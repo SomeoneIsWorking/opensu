@@ -3781,11 +3781,15 @@ int ShellApp::run() {
         } else if (!presented.drawn || (pictured && !shellChanged)) {
             // One due that could not be drawn is no reason to hurry.
             const bool hurries = presented.drawn || (!draws && !screenOff_.off());
-            rest_.sleep(&ShellWindow::pending, presented.began + window_->frameInterval(),
-                        [this, hurries] {
-                            followPictureDue();
-                            return hurries ? pictureDue_ : std::nullopt;
-                        });
+            const auto until = presented.began + window_->frameInterval();
+            GameOverlay* overlay = gameScreen_.overlay();
+            if (overlay == nullptr || remotePlay_.streaming() ||
+                !overlay->awaitInput(until, &ShellWindow::pending)) {
+                rest_.sleep(&ShellWindow::pending, until, [this, hurries] {
+                    followPictureDue();
+                    return hurries ? pictureDue_ : std::nullopt;
+                });
+            }
         }
     }
 

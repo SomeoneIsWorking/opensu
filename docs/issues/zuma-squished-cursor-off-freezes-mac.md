@@ -48,3 +48,10 @@ Reported 2026-12-26 on the Mac, playing in openSU with both fixes in: the freeze
 - The mouse moves unevenly, in small jumps.
 - After level 2's score, a plain blue screen shows with a frog-shaped, white-edged hole over the frog and the sand (picture). It may be a fault or the
   game's own change of level.
+
+## The uneven mouse
+
+`ShellApp::run` in `src/app/shell_app.cpp` slept up to a screen refresh between passes, and a mouse move waits in Cocoa's queue until the
+main thread takes it, so the moves reached the game in bunches, up to 17 ms late. The loop now waits in Cocoa while a game in
+openSU's window has the input (`awaitCocoaInput`) and hands on each move as it comes. The `cocoa_input_wait` test posts events 8 ms apart
+to its own queue: half are taken within 2 ms. How it feels in the game waits for a run in openSU.

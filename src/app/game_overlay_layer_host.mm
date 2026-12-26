@@ -13,12 +13,14 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "cocoa_input_wait.hpp"
 #include "game_overlay.hpp"
 #include "input/key_names.hpp"
 #include "input/shortcut_chord.hpp"
@@ -266,6 +268,14 @@ class LayerHostOverlay final : public GameOverlay {
             return;
         }
         followCursor();
+    }
+
+    bool awaitInput(Clock::time_point until, const std::function<bool()>& take) override {
+        if (!forwarding()) {
+            return false;
+        }
+        awaitCocoaInput(until, take);
+        return true;
     }
 
   private:

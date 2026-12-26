@@ -12,6 +12,7 @@
 // opened (outside the shell's session) `GameScreen` hides and shows the window instead.
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -80,6 +81,13 @@ class GameOverlay {
     /// Follows what an embedded game reported since the last call; each turn of the loop. Never
     /// blocks.
     virtual void service() {
+    }
+    /// Waits until `until` where the game's input passes through the shell, handing it on as it
+    /// comes; `take` takes the waiting events and says whether one is the shell's own, which ends
+    /// the wait. False, at once, where it does not.
+    [[nodiscard]] virtual bool awaitInput(std::chrono::steady_clock::time_point /*until*/,
+                                          const std::function<bool()>& /*take*/) {
+        return false;
     }
 };
 
