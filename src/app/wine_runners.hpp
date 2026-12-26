@@ -105,7 +105,7 @@ class WineRunners {
         bool operator==(const Piece&) const = default;
     };
 
-    /// What is installed and how the checks went, for Settings › Wine.
+    /// What is installed and how the checks went, for Settings › Runners › Wine.
     struct Look {
         /// openSU's GE-Proton builds, newest first.
         std::vector<Piece> builds;

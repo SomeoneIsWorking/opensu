@@ -43,7 +43,7 @@ class SaveSettings {
 
     static constexpr std::string_view categoryId = "saves";
 
-    [[nodiscard]] ui::SettingsCategory page() const;
+    [[nodiscard]] std::vector<ui::SettingsRow> rows() const;
     [[nodiscard]] static bool owns(const std::string& id);
     void run(const std::string& id, int step);
     /// The secrets as of the last one entered, to watch; the other rows are the preferences'.

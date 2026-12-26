@@ -94,8 +94,7 @@ def _pair(guest: HiddenShell, host: _Host, host_id: str) -> None:
     # The Pair row shows only once the guest has found the host on the network.
     guest.wait_until(lambda state: (state.get("lanSeen") or 0) > 0, "the host found", 90)
     scenes._settings_page("LAN")(guest)
-    guest.press("a")
-    # The page's rows lead, the category tabs follow: walk down only as far as the pairing's row.
+    # Walk down only as far as the pairing's row.
     forget, pair = "lan.forget." + host_id, "lan.pair." + host_id
     _walk(guest, lambda f: f in (forget, pair), "Pair or Remove", "down", 6)
     if guest.state().get("screenFocus") == forget:

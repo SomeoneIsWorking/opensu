@@ -712,13 +712,13 @@ Prepared prepare(Game& game, const Choice& choice) {
     std::error_code error;
     if (!fs::is_regular_file(runner->wine, error)) {
         return {.refusal = "The runner picked for " + game.title +
-                           " is no longer installed; pick another in Settings › Wine",
+                           " is no longer installed; pick another in Settings › Runners › Wine",
                 .environment = {}};
     }
     if (!runner->proton.empty() && choice.umuRun.empty()) {
         return {.refusal = displayName(runner->name) +
                            " needs umu-launcher, which is not installed; pick another runner in "
-                           "Settings › Wine",
+                           "Settings › Runners › Wine",
                 .environment = {}};
     }
     const std::string gameId =

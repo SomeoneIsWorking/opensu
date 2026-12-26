@@ -1,10 +1,10 @@
 // lan_profiles — player profiles across paired openSUs, on the shell's loop. As the owner: a
 // paired openSU's ask for a copy of a profile here, put to the player as a question (Decline
-// focused, Allow), the way pairing asks. As the asker: Settings › LAN › Profiles on <name>, that
-// openSU's profiles, each copied with Copy: asked of it, waited for, and once allowed kept
-// here as a profile with the same id linked with it, whose saves are then synced from it. Or the
-// profile played as here is that same player: once allowed it takes that profile's id, its saves
-// with it, and the two sides' saves are synced, a game with saves on both a conflict. Unlink
+// focused, Allow), the way pairing asks. As the asker: Settings › Network › LAN › Profiles on
+// <name>, that openSU's profiles, each copied with Copy: asked of it, waited for, and once allowed
+// kept here as a profile with the same id linked with it, whose saves are then synced from it. Or
+// the profile played as here is that same player: once allowed it takes that profile's id, its
+// saves with it, and the two sides' saves are synced, a game with saves on both a conflict. Unlink
 // drops a profile's link on both, each keeping its profile. The calls run off the loop through
 // `LanService::askPeers`.
 #pragma once

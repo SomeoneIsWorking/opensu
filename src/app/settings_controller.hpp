@@ -56,6 +56,7 @@
 #include "save_settings.hpp"
 #include "search_scope.hpp"
 #include "settings/install_folders.hpp"
+#include "settings_pages.hpp"
 #include "shelf_options.hpp"
 #include "shortcut_editor.hpp"
 #include "shortcut_settings.hpp"
@@ -69,8 +70,7 @@
 
 namespace opensu::app {
 
-/// The About category, and its row that opens the Updates screen.
-inline constexpr std::string_view aboutCategoryId = "about";
+/// About's row that opens the Updates screen.
 inline constexpr std::string_view updatesRowId = "about.updates";
 
 /// A category or row of Settings whose name matches a search.
@@ -194,7 +194,8 @@ class SettingsController final : public ui::RowActions {
 
     /// Opens the screen on its first category.
     void open();
-    /// Opens the screen on the category with id `id` (the first when there is none).
+    /// Opens the screen on the category or page of a group with id `id` (the first category when
+    /// there is none).
     void openCategory(const std::string& id);
     /// Opens the screen on category `id` with its row `row` focused; with `pages`, opens each of
     /// them over it in turn, `row` focused on the last.
@@ -238,7 +239,8 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] std::uint64_t revision(const std::string& page);
     /// Changes when any page does.
     [[nodiscard]] std::uint64_t revision();
-    /// The id of the category the screen shows, also under a page; empty when it is closed.
+    /// The id of the category or page of a group the screen shows, also under a page of its;
+    /// empty when it is closed.
     [[nodiscard]] std::string shownCategory() const;
     /// Takes what the Steam libraries' and SteamGridDB's workers finished, and reads the sensors
     /// again each second the Performance page is shown. Main loop only.
@@ -250,8 +252,10 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] std::string category() const;
 
     // What the screens ask.
-    /// The categories in their order.
+    /// The Settings list: the pages in their order, those of a group under it (`settingsList`).
     [[nodiscard]] const std::vector<ui::SettingsCategory>& categories();
+    /// Every page the list leads to by name, those in a group too.
+    [[nodiscard]] const std::vector<ui::SettingsCategory>& everyPage();
     /// The category or page `id`; an empty one when there is none.
     [[nodiscard]] const ui::SettingsCategory& page(const std::string& id);
     /// The title of the page `id`.
@@ -271,8 +275,8 @@ class SettingsController final : public ui::RowActions {
     bool addRoms(const std::filesystem::path& path);
     /// Library › Add a game folder: the chooser, then the catalog read again.
     void addGameFolder();
-    /// Library › Import from a PC on your network: Settings › LAN, with the page `LanRoms::entry`
-    /// names over it when there is one.
+    /// Library › Import from a PC on your network: Settings › Network › LAN, with the page
+    /// `LanRoms::entry` names over it when there is one.
     void openLanImport();
     /// Where a Library tile's Configure leads: Steam's or Epic's or GOG's page by itself, LAN for
     /// another openSU, Library's game folders for the player's own games, a console's
@@ -309,6 +313,8 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory
     controllersPage(std::vector<ui::SettingsRow> connected) const;
     [[nodiscard]] ui::SettingsCategory installPage() const;
+    /// The profiles, then where their saves are shared.
+    [[nodiscard]] ui::SettingsCategory profilesPage() const;
     /// Epic's or GOG's page, which Configure on its tile opens: its install folder.
     [[nodiscard]] ui::SettingsCategory storePage(library::Source store) const;
     /// The store's install folder and where it comes from.
@@ -397,7 +403,9 @@ class SettingsController final : public ui::RowActions {
                                           hooks_.say(text, false);
                                       }}};
     /// The categories and pages as last built; emptied by `refresh`.
-    std::optional<std::vector<ui::SettingsCategory>> categories_;
+    /// Every page the list leads to by name, as built; the list is made of it.
+    std::optional<std::vector<ui::SettingsCategory>> every_;
+    std::vector<ui::SettingsCategory> categories_;
     std::map<std::string, ui::SettingsCategory, std::less<>> pages_;
     /// Counts the refreshes.
     std::uint64_t revision_{0};

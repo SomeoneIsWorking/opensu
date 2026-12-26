@@ -91,6 +91,10 @@ std::string_view iconFile(Icon icon) noexcept {
         return "icons/menu/books.svg";
     case Icon::Bluetooth:
         return "icons/menu/bluetooth.svg";
+    case Icon::Dpad:
+        return "icons/menu/dpad.svg";
+    case Icon::Nodes:
+        return "icons/menu/nodes.svg";
     case Icon::Chip:
         return "icons/menu/chip.svg";
     case Icon::FolderDown:

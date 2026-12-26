@@ -61,8 +61,10 @@ def has_core(device: AndroidDevice) -> bool:
 
 
 def download_core(device: AndroidDevice, shell: Instance) -> None:
-    """mGBA (built-in) as a player gets it: Settings › Emulators › Emulators and cores."""
-    shell.settings_page("Settings > Emulators")
+    """mGBA (built-in) as a player gets it: Settings › Runners › Emulators › Emulators and cores."""
+    shell.settings_page("Settings > Runners")
+    shell.press("a")
+    shell.focus("emulators")
     shell.press("a")
     shell.walk("emulators.page.downloads")
     shell.press("a")
@@ -137,7 +139,7 @@ def host_code(desktop: Instance, out: Path) -> str:
 
 
 def join(device: Instance, code: str, out: Path) -> None:
-    """The device joins from Settings › Play online, the code typed into its card."""
+    """The device joins from Settings › Network › Play online, the code typed into its card."""
     device.ask_to_join()
     shot(device, out, "1-warning")
     device.press("a")

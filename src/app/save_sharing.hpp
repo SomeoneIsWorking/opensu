@@ -1,8 +1,8 @@
-// save_sharing — the shell's shared saves on its loop: the folder or WebDAV share Settings › Saves
-// names (`share`) and the LAN's paired openSUs while LAN is on (their group set by
-// `lan::LanNode`), both through `save_sync::SaveSync`; an Epic or GOG game's saves through that
-// store's cloud (`save_sync::StoreCloud`) instead. The saves it syncs are the active profile's. A
-// launch is held while a game's saves are taken first
+// save_sharing — the shell's shared saves on its loop: the folder or WebDAV share Settings › System
+// › Profiles and saves names (`share`) and the LAN's paired openSUs while LAN is on (their group
+// set by `lan::LanNode`), both through `save_sync::SaveSync`; an Epic or GOG game's saves through
+// that store's cloud (`save_sync::StoreCloud`) instead. The saves it syncs are the active
+// profile's. A launch is held while a game's saves are taken first
 // (`before`), the game running is not replaced, and how a game's saves stand is for its details
 // page.
 #pragma once

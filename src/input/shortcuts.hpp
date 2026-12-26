@@ -61,7 +61,8 @@ enum class Action : std::uint8_t {
     Keyboard,
     /// A Guide press for the running game, whose own menu opens on Guide; the pads send it.
     GuideToGame,
-    /// Disconnects the controller it was played on, as its row on Settings › Controllers does.
+    /// Disconnects the controller it was played on, as its row on Settings › Devices › Controllers
+    /// does.
     DisconnectController,
     BrightnessUp,
     BrightnessDown,

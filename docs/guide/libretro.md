@@ -28,7 +28,7 @@ draw on the runner's Vulkan device; a core that asks for OpenGL is refused by na
 A core is found in `<data>/opensu/cores/` (openSU's own downloads), then on Linux in
 `~/.config/retroarch/cores`, `/usr/lib64/libretro`, `/usr/lib/libretro` and
 `/usr/lib/x86_64-linux-gnu/libretro`. A missing core is downloaded from libretro's buildbot from the
-game's details page ("Download <core>") or Settings › Emulators › Emulators and cores: every hop
+game's details page ("Download <core>") or Settings › Runners › Emulators › Emulators and cores: every hop
 stays on the buildbot's host and the library is checked against the CRC-32 the buildbot lists.
 Check for updates compares the listed CRC-32 with the one recorded; nothing updates by itself, but
 for one move: a buildbot core openSU downloaded for an emulator that now comes from openSU's own
@@ -58,7 +58,7 @@ dropped first. CPS2 games get their `.key` file written for them.
 
 ## BIOS
 
-Settings › Emulators › BIOS files lists what each libretro core runs on: the files it looks for,
+Settings › Runners › Emulators › BIOS files lists what each libretro core runs on: the files it looks for,
 which of them you have in `<data>/opensu/system/`, and whether it has a built-in HLE BIOS
 (PCSX ReARMed's PlayStation BIOS is "HLE built in" until you add a file). PCSX2 needs a
 PlayStation 2 BIOS image in `<data>/opensu/system/pcsx2/bios/` (any name; it boots the first one it
@@ -91,7 +91,7 @@ Every libretro core's game has, under Video:
   screen's resolution, however slow.
 
 The presets come from libretro's slang shader pack (about 54 MB, each shader under its own
-licence): Settings › Emulators › Shader presets downloads it into `<data>/opensu/shaders/slang/`,
+licence): Settings › Runners › Emulators › Shader presets downloads it into `<data>/opensu/shaders/slang/`,
 checks for a newer build and removes it. The preset picker browses its folders (`crt › crt-royale`,
 `pixel-art-scaling › sharp-bilinear-simple`, `bezel › Mega_Bezel` and the rest). The runner builds
 presets with librashader, shipped beside it; without it a game with a preset refuses to start and
@@ -108,7 +108,7 @@ None.
 The frames are never shipped. Each image is pinned to a libretro common-overlays commit by URL,
 size and SHA-256 and downloads on demand into `<data>/opensu/overlays/<id>.png`: on the first
 launch with a preset whose art is missing (the game runs without its frame and a toast says the
-frame shows as soon as it is here), when a preset is chosen over a running game, or from Settings ›
+frame shows as soon as it is here), when a preset is chosen over a running game, or from Settings › Runners ›
 Emulators › Overlay art, which also removes it. The frames are CC BY 4.0; the Visual preset row and
 the Overlay art row carry the credit.
 
@@ -124,7 +124,7 @@ Every per-game setting (video, controls, the core's own options, the emulator pi
 generation and resolution) is kept at five levels: all games, Libretro (every game a libretro core
 plays), the console, the core and the game. A value resolves game, then core, then console, then
 Libretro, then all games, then the default, and every row names the level it comes from. One editor
-shows them: Settings › Game settings (Global), Settings › Emulators (Libretro, Consoles, Built-in
+shows them: Settings › Game settings (Global), Settings › Runners › Emulators (Libretro, Consoles, Built-in
 cores), a game's details page (Game
 settings), Game settings in the Guide menu over a running game (a panel beside the game, whose
 changes reach it at once) and the Game tab of Quick settings. It opens on its categories (Emulator,
@@ -135,7 +135,7 @@ details page's Game settings row says what the game changes: "Same as every game
 Shader, Button mapping", or "5 changed: Shader, Frame generation and 3 more". A
 setting there is the game's own: its list starts with "Use <value> from <level>", which gives the
 game's value up (X on the row does the same), then every value. Defaults for other games, at the
-end, opens the same pages for every game, the console and the core. In Settings › Emulators a
+end, opens the same pages for every game, the console and the core. In Settings › Runners › Emulators a
 setting opens on its value for all games, then the overrides it has, each with an × to remove it (X
 on a controller), then Add override for each level that has none.
 
@@ -173,7 +173,7 @@ undone by it). Close game keeps no resume state.
 ## Two players
 
 On a GBA game's details page, Play linked (2 players) runs two linked GBAs side by side on mGBA
-(libretro), each pad its own player. It needs openSU's own build of mGBA, the one Settings ›
+(libretro), each pad its own player. It needs openSU's own build of mGBA, the one Settings › Runners ›
 Emulators downloads; an mGBA core from RetroArch or an older buildbot download plays alone until
 you update it there. Player 2's save is `<rom>.p2.srm` beside player 1's. Play with
 <name> does the same with a paired openSU ([LAN](lan.md)), a cartridge's clock following the emulated
@@ -207,7 +207,7 @@ build crashes on load, so a set only it matches reads "No arcade core matches th
 pad's Guide or the pause button
 brings the shell's Guide menu in front of the paused game; Resume goes back to it.
 
-Settings › Emulators › Embedded draws the game inside openSU's own window instead, with the core
+Settings › Runners › Emulators › Embedded draws the game inside openSU's own window instead, with the core
 still in its own process: there is no switch of apps, the card shows the cover and "Starting…" until
 the first frame, and a core that crashes leaves the shell up with its toast. It is off by default.
 

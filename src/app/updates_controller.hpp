@@ -8,7 +8,8 @@
 // itself; the OS shows the image running, a newer one and the one staged (`update::OsImage`) on
 // the openSU OS image; Flatpaks lists the player's Flatpaks with newer builds
 // (`update::FlatpakUpdates`). The pane is the
-// Downloads screen's Updates tab, which the downloads badge and Settings › About › Updates open.
+// Downloads screen's Updates tab, which the downloads badge and Settings › System › About › Updates
+// open.
 #pragma once
 
 #include <cstddef>

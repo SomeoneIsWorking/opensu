@@ -1,7 +1,8 @@
-// gyro_calibration — Settings › Controllers' row under a pad with motion sensors that measures how
-// its gyroscope reads while it lies still (`gamepad::GyroRestCapture`) and saves it with the pad's
-// calibration, which takes it off every reading: the gyro mouse, games and remote play. Pressed, it
-// asks for the pad to be put down, waits for the hand to leave, and measures for a few seconds.
+// gyro_calibration — Settings › Devices › Controllers' row under a pad with motion sensors that
+// measures how its gyroscope reads while it lies still (`gamepad::GyroRestCapture`) and saves it
+// with the pad's calibration, which takes it off every reading: the gyro mouse, games and remote
+// play. Pressed, it asks for the pad to be put down, waits for the hand to leave, and measures for
+// a few seconds.
 #pragma once
 
 #include <chrono>

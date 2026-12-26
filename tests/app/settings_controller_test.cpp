@@ -36,6 +36,7 @@
 #include "preferences.hpp"
 #include "profiles/profile_book.hpp"
 #include "settings_controller.hpp"
+#include "settings_groups.hpp"
 #include "settings_screen.hpp"
 #include "shortcut_editor.hpp"
 #include "support/fake_interface_text.hpp"
@@ -344,7 +345,18 @@ struct Rig {
         frame();
     }
     /// Focuses the tab of the category called `label`, which chooses it, and goes into its rows.
+    /// Onto the rows of the page `label`, through its group when it is in one.
     void enter(const std::string& label) {
+        for (const ui::SettingsCategory& page : controller.everyPage()) {
+            if (const app::SettingsGroup* group = app::settingsGroupOf(page.id);
+                group != nullptr && page.label == label) {
+                const std::string id = page.id;
+                enter(std::string{group->label});
+                focus(id);
+                act(Button::A);
+                return;
+            }
+        }
         std::string id;
         for (const ui::SettingsCategory& category : controller.categories()) {
             if (category.label == label) {
@@ -817,13 +829,9 @@ void pagesFollowTheIntegrations(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    std::vector<std::string> expected{
-        "Appearance",    "Library",   "Controllers",     "Display",      "Audio",
-        "Game settings", "Emulators", "Install folders", "Artwork",      "Achievements",
-        "Play online",   "Profiles",  "Saves",           "Agent access", "About"};
-    if (app::hasWebBrowser()) {
-        expected.insert(std::ranges::find(expected, "Profiles"), "Browser");
-    }
+    const std::vector<std::string> expected{"Appearance",    "Library", "Network",
+                                            "Devices",       "Display", "Audio",
+                                            "Game settings", "Runners", "System"};
     expect(names == expected,
            "no Integrations page, and no Steam, Wine or Plugins with their integrations off");
     rig.enter("Library");
@@ -886,7 +894,7 @@ void streamingHasItsOwnPage(const fs::path& root) {
     Rig rig{root / "streaming"};
     rig.inForce.choose(settings::IntegrationChoices{.lan = true});
     rig.controller.open();
-    expect(std::ranges::any_of(rig.controller.categories(),
+    expect(std::ranges::any_of(rig.controller.everyPage(),
                                [](const ui::SettingsCategory& category) {
                                    return category.label == "Streaming";
                                }),
@@ -898,6 +906,79 @@ void streamingHasItsOwnPage(const fs::path& root) {
     expect(editor != nullptr && editor->title() == "Streaming" &&
                rig.focused().find("remote.priority") != std::string::npos,
            "it opens on Stream priority, under its own title");
+}
+
+/// Network, Devices and Runners hold the pages that belong together: named on the entry, opened
+/// from it or straight away, Back leading to the entry and then to the list.
+void groupsHoldTheirPages(const fs::path& root) {
+    Rig rig{root / "groups"};
+    test::DevicesRig devices{rig.screens.navigator, rig.sounds, true, true};
+    rig.devices = &devices;
+    const auto labels = [&rig](const std::string& group) {
+        std::vector<std::string> names;
+        for (const ui::SettingsRow& row : rig.controller.page(group).rows) {
+            expect(row.kind == ui::RowKind::Page && row.icon.has_value(), "a page with its icon");
+            names.push_back(row.label);
+        }
+        return names;
+    };
+    rig.controller.open();
+    expect(labels("network") == std::vector<std::string>{"Wi-Fi", "Play online"},
+           "Network, LAN being off");
+    expect(labels("devices") == std::vector<std::string>{"Bluetooth", "Controllers"},
+           "Devices, no openSU being paired");
+    expect(labels("runners") == std::vector<std::string>{"Wine", "Emulators"}, "Runners");
+    std::vector<std::string> system{"Profiles and saves", "Plugins", "Browser", "Agent access",
+                                    "About"};
+    if (!app::hasWebBrowser()) {
+        std::erase(system, "Browser");
+    }
+    expect(labels("system") == system, "System");
+    // Pages inside one with rows of its own stand after its first section.
+    const std::vector<ui::SettingsRow>& library = rig.controller.page("library").rows;
+    const auto installs = std::ranges::find(library, "installs", &ui::SettingsRow::id);
+    expect(installs != library.end() && installs[1].id == "artwork" &&
+               installs[-1].kind == ui::RowKind::Heading &&
+               std::ranges::count(library.begin(), installs, ui::RowKind::Heading,
+                                  &ui::SettingsRow::kind) == 2 &&
+               installs[2].kind == ui::RowKind::Heading,
+           "Library's own settings come first, then its pages, then its folders");
+    expect(rig.controller.page("games").rows.back().id == "achievements",
+           "Achievements after the game settings");
+    const app::SettingHit saves = rig.controller.find("saves").front();
+    expect(saves.category == "profiles" && saves.row == "saves.share" && saves.label == "Saves" &&
+               saves.where == "Settings › System › Profiles and saves",
+           "Saves is found as a section of the profiles' page");
+
+    rig.enter("Wi-Fi");
+    expect(rig.top() == "wifi" && rig.controller.category() == "Network › Wi-Fi" &&
+               rig.controller.shownCategory() == "wifi",
+           "A on a page's name opens it over its group");
+    rig.act(Button::B);
+    expect(rig.top() == "settings" && rig.focused() == "wifi" &&
+               rig.controller.shownCategory() == "network",
+           "Back leads to the group, on the page's row");
+    rig.act(Button::B);
+    expect(rig.focused() == "categories/network", "then to the list");
+    rig.act(Button::B);
+    expect(!rig.controller.isOpen(), "then out");
+
+    rig.controller.openAt("controllers", "keyboardSize");
+    rig.frame();
+    expect(rig.controller.category() == "Devices › Controllers" && rig.focused() == "keyboardSize",
+           "a row in a group's page is opened straight away");
+    rig.act(Button::B);
+    expect(rig.controller.category() == "Devices" && rig.focused() == "controllers",
+           "with the group under it");
+
+    const std::vector<app::SettingHit> wine = rig.controller.find("wine");
+    expect(!wine.empty() && wine.front().category == "wine" && wine.front().row.empty() &&
+               wine.front().where == "Settings › Runners",
+           "a search names the page and where it is");
+    const app::SettingHit size = rig.controller.find("keyboard size").front();
+    expect(size.where == "Settings › Devices › Controllers" && size.category == "controllers",
+           "and a row on it");
+    expect(rig.controller.find("runners").front().category == "runners", "and the group itself");
 }
 
 /// A network that comes or a pad plugged in changes its own page alone, under the focus.
@@ -997,7 +1078,7 @@ void findNamesCategoriesAndRows(const fs::path& root) {
     std::string pageId;
     std::string label;
     std::string category;
-    for (const ui::SettingsCategory& shown : rig.controller.categories()) {
+    for (const ui::SettingsCategory& shown : rig.controller.everyPage()) {
         for (const ui::SettingsRow& row : shown.rows) {
             if (!label.empty() || row.kind != ui::RowKind::Page) {
                 continue;
@@ -1097,14 +1178,9 @@ void categoriesFollowTheSavedSettings(const fs::path& root) {
     for (const ui::SettingsCategory& category : rig.controller.categories()) {
         names.push_back(category.label);
     }
-    std::vector<std::string> expected{
-        "Appearance",    "Library",     "Controllers", "Display",         "Audio",
-        "Game settings", "Emulators",   "Wine",        "Install folders", "Artwork",
-        "Achievements",  "Play online", "Plugins",     "Profiles",        "Saves",
-        "Agent access",  "About"};
-    if (app::hasWebBrowser()) {
-        expected.insert(std::ranges::find(expected, "Plugins"), "Browser");
-    }
+    const std::vector<std::string> expected{"Appearance",    "Library", "Network",
+                                            "Devices",       "Display", "Audio",
+                                            "Game settings", "Runners", "System"};
     expect(names == expected, "every category, Steam's page only on its tile");
     expect(rig.controller.isOpen() && rig.top() == "settings" &&
                rig.controller.category() == "Appearance" &&
@@ -1594,7 +1670,8 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
            "Controllers lists Shortcuts as a page, not its rows");
     rig.focus("shortcuts");
     rig.act(Button::A);
-    expect(rig.top() == "shortcuts" && rig.controller.category() == "Controllers › Shortcuts",
+    expect(rig.top() == "shortcuts" &&
+               rig.controller.category() == "Devices › Controllers › Shortcuts",
            "A opens the shortcuts");
     expect(rig.rowOf("keys.y").value == "Y" && rig.rowOf("keys.y").kind == ui::RowKind::Page,
            "an action's row reads its key and opens its page");
@@ -1607,7 +1684,7 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     rig.focus("keys.y");
     rig.act(Button::A);
     expect(rig.top() == "keys.y" &&
-               rig.controller.category() == "Controllers › Shortcuts › Search on Home",
+               rig.controller.category() == "Devices › Controllers › Shortcuts › Search on Home",
            "A opens the action's keys");
     expect(rig.rowOf("keys.y.remove.0").label == "Y", "each key is a row");
     rig.focus("keys.y.add");
@@ -1715,7 +1792,7 @@ void mappingsAreReachedFromControllers(const fs::path& root) {
     rig.focus("mapping.emulators");
     rig.act(Button::A);
     expect(rig.top() == "mapping.emulators" &&
-               rig.controller.category() == "Controllers › Emulator mappings",
+               rig.controller.category() == "Devices › Controllers › Emulator mappings",
            "A opens the page of emulators' mappings");
     expect(rig.rows().size() == 2 && rig.rowOf("mapping.emulator.mgba").label == "mGBA",
            "one row per emulator");
@@ -1725,7 +1802,7 @@ void mappingsAreReachedFromControllers(const fs::path& root) {
            "A opens that emulator's mapping");
     rig.mappings.close();
     rig.act(Button::B);
-    expect(rig.top() == "settings" && rig.controller.category() == "Controllers",
+    expect(rig.top() == "controllers" && rig.controller.category() == "Devices › Controllers",
            "Back returns to Controls");
     rig.focus("mapping.steamInput");
     rig.act(Button::A);
@@ -2026,7 +2103,7 @@ void theRowsFollowWhatIsSaved(const fs::path& root) {
 
     rig.preferences.values().saveShare = settings::SaveShareKind::Folder;
     rig.preferences.save();
-    rig.controller.openCategory("saves");
+    rig.controller.openCategory("profiles");
     rig.frame();
     expect(rig.rowOf("saves.passphrase").value == "Set", "no passphrase yet");
     rig.saveSettings.run("saves.passphrase", 0);
@@ -2282,7 +2359,7 @@ void interfaceSoundsAreChosen(const fs::path& root) {
 void profilesAreAddedAndPlayedAs(const fs::path& root) {
     Rig rig{root};
     rig.controller.open();
-    rig.enter("Profiles");
+    rig.enter("Profiles and saves");
     const std::string first = rig.profiles.first().id;
     expect(rig.rowOf("profiles.play." + first).kind == ui::RowKind::Info &&
                rig.rowOf("profiles.name." + first).value == "Player 1",
@@ -2590,8 +2667,8 @@ void aCopyWaitsForNoInstall(const fs::path& root) {
            "the copy is refused, and the player told why");
 }
 
-/// Settings › Browser lists the shortcuts, adds, points and removes one, and Quick settings' rows
-/// open them for the game in front.
+/// Settings › System › Browser lists the shortcuts, adds, points and removes one, and Quick
+/// settings' rows open them for the game in front.
 void browserShortcutsAreKeptAndOpened(const fs::path& root) {
     if (!app::hasWebBrowser()) {
         return;
@@ -2652,6 +2729,7 @@ int main() try {
     theRowsFollowTheirOwners(root);
     theVolumeRowFollowsTheVolumeKeys(root);
     theInterfaceStyleIsPickedFromItsPictures(root);
+    groupsHoldTheirPages(root);
     aDeviceChangeIsItsPagesOwn(root);
     findNamesCategoriesAndRows(root);
     pagesFollowTheIntegrations(root);

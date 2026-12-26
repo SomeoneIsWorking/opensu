@@ -330,7 +330,7 @@ def host_offers(rig: Rig) -> str:
 
 
 def friend_enters(rig: Rig, code: str) -> None:
-    """Settings › Play online › Join, the warning read, the code entered."""
+    """Settings › Network › Play online › Join, the warning read, the code entered."""
     friend = rig.friend
     friend.ask_to_join()
     rig.shot(friend, "1-warning")
@@ -754,15 +754,17 @@ def play_remote_version(friend: Instance) -> dict:
 
 
 def copy_host_profile(rig: Rig) -> None:
-    """Settings › LAN › Profiles on Host › Copy on the friend, allowed on the host, then the copy,
-    linked with the host's, made the friend's active profile in the Guide."""
+    """Settings › Network › LAN › Profiles on Host › Copy on the friend, allowed on the host, then
+    the copy, linked with the host's, made the friend's active profile in the Guide."""
     friend, host = rig.friend, rig.host
     friend.press("guide")
     friend.wait("in the Guide menu", lambda state: state["guideMenuOpen"])
     friend.focus("guide.settings")
     friend.press("a")
     friend.wait("in Settings", lambda state: state["settingsOpen"])
-    friend.focus("categories/lan")
+    friend.focus("categories/network")
+    friend.press("a")
+    friend.focus("lan")
     friend.press("a")
     for _ in range(40):
         if str(friend.state()["screenFocus"]).startswith("lanprofiles:"):
@@ -896,14 +898,16 @@ def zerotier_traffic(rig: Rig) -> str:
 
 
 def lan_pair(rig: Rig) -> None:
-    """Settings › LAN › Pair on the friend, Accept on the host, both paired."""
+    """Settings › Network › LAN › Pair on the friend, Accept on the host, both paired."""
     friend, host = rig.friend, rig.host
     friend.press("guide")
     friend.wait("in the Guide menu", lambda state: state["guideMenuOpen"])
     friend.focus("guide.settings")
     friend.press("a")
     friend.wait("in Settings", lambda state: state["settingsOpen"])
-    friend.focus("categories/lan")
+    friend.focus("categories/network")
+    friend.press("a")
+    friend.focus("lan")
     friend.press("a")
     for _ in range(30):
         if str(friend.state()["screenFocus"]).startswith("lan.pair."):
@@ -983,7 +987,7 @@ def host_lists(rig: Rig) -> None:
 
 
 def friend_finds(rig: Rig) -> None:
-    """Settings › Play online › Find a public game, the warning read, the game picked."""
+    """Settings › Network › Play online › Find a public game, the warning read, the game picked."""
     friend = rig.friend
     friend.wait("up", lambda state: state["screen"] == "" and state["games"] >= 0)
     friend.press("guide")
@@ -991,7 +995,9 @@ def friend_finds(rig: Rig) -> None:
     friend.focus("guide.settings")
     friend.press("a")
     friend.wait("in Settings", lambda state: state["settingsOpen"])
-    friend.focus("categories/online")
+    friend.focus("categories/network")
+    friend.press("a")
+    friend.focus("online")
     friend.press("a")
     friend.focus("online.find")
     friend.press("a")

@@ -1189,7 +1189,7 @@ class ShellApp final {
                                [this] {
                                    fetchFrameArt();
                                }}};
-    /// Settings › Emulators' rows for Global, each console and each core.
+    /// Settings › Runners › Emulators' rows for Global, each console and each core.
     LayerSettings layerSettings_{gameSettings_,
                                  [this]() -> const library::roms::Emulators& {
                                      return emulatorSettings_.found();
@@ -1851,7 +1851,8 @@ class ShellApp final {
     library::roms::RomsetConverter romsetConverter_{
         resolved_.cacheDir, romTree_,
         library::roms::RomsetConversions::shipped(environment_.assetsDir), romsetLists_.dats()};
-    /// Saves shared with the share Settings › Saves names and the paired openSUs.
+    /// Saves shared with the share Settings › System › Profiles and saves names and the paired
+    /// openSUs.
     SaveSharing saveSharing_{
         save_sync::SaveSync::Setup{.versionsFile = files_.saveVersionsFile(),
                                    .backups = files_.stateDir(),
@@ -2012,7 +2013,7 @@ class ShellApp final {
                                          }};
     /// The details page's Saves fact and row for saves shared with paired openSUs.
     SharedSaves sharedSaves_{saveSharing_, shell_.screens().navigator(), sounds_};
-    /// Settings › Saves.
+    /// Settings › System › Profiles and saves.
     SaveSettings saveSettings_{SaveSettings::Services{.sharing = saveSharing_,
                                                       .preferences = preferences_,
                                                       .paths = paths_,
@@ -2020,7 +2021,7 @@ class ShellApp final {
                                                       .keyboard = keyboardPad_,
                                                       .sounds = sounds_},
                                files_.secrets(environment_.keyring)};
-    /// Settings › Profiles.
+    /// Settings › System › Profiles and saves.
     ProfileSettings profileSettings_{
         profiles_.book(), shell_.screens().navigator(), keyboardPad_, sounds_,
         ProfileSettings::Hooks{.say =
@@ -2039,7 +2040,7 @@ class ShellApp final {
                                    [this](const std::string& profileId, const std::string& peerId) {
                                        lanProfiles_.unlink(profileId, peerId);
                                    }}};
-    /// Settings › LAN.
+    /// Settings › Network › LAN.
     LanSettings lanSettings_{lan_, preferences_, shell_.screens().navigator(), keyboardPad_,
                              sounds_};
     /// Where a paired openSU's install copied here goes, and whether it can be taken over.
@@ -2262,7 +2263,7 @@ class ShellApp final {
                                [this](const WineRunners::Moved& moved) {
                                    wineSettings_.follow(moved);
                                }}};
-    /// Settings › Wine, and the runner and prefix a Windows launch gets.
+    /// Settings › Runners › Wine, and the runner and prefix a Windows launch gets.
     WineSettings wineSettings_{
         preferences_, resolved_, integrations_.current(), wineRunners_,
         WineSettings::Hooks{.say =
@@ -2285,7 +2286,7 @@ class ShellApp final {
                                              [this] {
                                                  integrationWizard_.switchSteam();
                                              }};
-    /// Settings › Artwork and its key keyboard.
+    /// Settings › Library › Artwork and its key keyboard.
     ArtworkSettings artworkSettings_{
         steamGridDbAccount_, ArtworkSettings::Entry{shell_.screens().navigator(), keyboardPad_},
         ArtworkSettings::Services{preferences_, consoleThemes_, sounds_},
@@ -2298,7 +2299,7 @@ class ShellApp final {
                                [this] {
                                    requestArtwork();
                                }}};
-    /// The player's RetroAchievements account and Settings › Achievements.
+    /// The player's RetroAchievements account and Settings › Game settings › Achievements.
     RetroAchievementsAccount retroAchievements_{
         secrets::SecretStore{environment_.configDir / secrets::secretsFolder, environment_.keyring},
         environment_.achievementsServer};
@@ -2546,11 +2547,12 @@ class ShellApp final {
     std::string padsGame_;
     /// Touches at the left edge stay the shell's over a game.
     EdgeTouch edgeTouch_;
-    /// Where the real Wii Remotes are looked for, for Settings › Controllers and a Wii game's
-    /// launch.
+    /// Where the real Wii Remotes are looked for, for Settings › Devices › Controllers and a Wii
+    /// game's launch.
     device::HidPlaces hidPlaces_{device::HidPlaces::of(environment_.dataDir, settings_.hidden)};
     device::UsbPlaces usbPlaces_{device::UsbPlaces::of(environment_.dataDir, settings_.hidden)};
-    /// Settings › Controllers › Wii Remotes, which sets the remotes' pointer range on the pads.
+    /// Settings › Devices › Controllers › Wii Remotes, which sets the remotes' pointer range on the
+    /// pads.
     WiiRemoteSettings wiiRemoteSettings_{preferences_, *pads_};
     /// A Wii Remote pointing at the screen as the shell's pointer.
     PointingPads pointingPads_{
@@ -2568,7 +2570,7 @@ class ShellApp final {
                             [this] {
                                 window_->leavePointer();
                             }}};
-    /// The pads as Settings › Controllers lists them.
+    /// The pads as Settings › Devices › Controllers lists them.
     ControllerRoster roster_{ControllerRoster::Sources{[this] {
                                                            return pads_->connected();
                                                        },
@@ -2643,7 +2645,8 @@ class ShellApp final {
         osImageTransport_ ? std::make_unique<update::OsImage>(*osImageTransport_) : nullptr};
     /// The player's Flatpaks' updates; null where there is no Flatpak.
     std::unique_ptr<update::FlatpakUpdates> flatpaks_{makeFlatpakUpdates()};
-    /// The Updates pane: the Downloads screen's Updates tab, also reached from Settings › About.
+    /// The Updates pane: the Downloads screen's Updates tab, also reached from Settings › System ›
+    /// About.
     UpdatesController updatesScreen_{
         shell_.screens().navigator(),
         UpdatesController::Jobs{

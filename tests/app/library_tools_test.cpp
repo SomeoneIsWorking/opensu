@@ -560,11 +560,12 @@ void searchTypesAndCloses(const fs::path& root) {
          .settings =
              [](const std::string& text) {
                  return text == "hap"
-                            ? std::vector<app::SearchResult>{{.title = "Haptics",
-                                                              .detail = "Settings › Controllers",
-                                                              .setting = true,
-                                                              .category = "controllers",
-                                                              .row = "haptics"}}
+                            ? std::vector<
+                                  app::SearchResult>{{.title = "Haptics",
+                                                      .detail = "Settings › Devices › Controllers",
+                                                      .setting = true,
+                                                      .category = "controllers",
+                                                      .row = "haptics"}}
                             : std::vector<app::SearchResult>{};
              },
          .openSetting =

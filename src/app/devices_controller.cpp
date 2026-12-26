@@ -452,7 +452,8 @@ std::vector<SettingsRow> DevicesController::padRows() const {
     const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
     if (pads.empty()) {
         rows.push_back(ui::makeRow(noPadId, RowKind::Info, "No controller connected",
-                                   "Plug one in, or pair it in Settings › Bluetooth", ""));
+                                   "Plug one in, or pair it in Settings › Devices › Bluetooth",
+                                   ""));
     }
     for (const ControllerStatus& pad : pads) {
         rows.push_back(padRow(pad, backButtons_));
@@ -581,7 +582,7 @@ std::vector<SettingsRow> DevicesController::pairedPage(const std::vector<PairedD
             rows.push_back(
                 ui::makeRow(id, RowKind::Info, "Install games",
                             "On " + device.name +
-                                ", turn on control for this device in Settings › LAN, or "
+                                ", turn on control for this device in Settings › Network › LAN, or "
                                 "update " OPENSU_DISPLAY_NAME " there.",
                             "Not allowed"));
         } else {

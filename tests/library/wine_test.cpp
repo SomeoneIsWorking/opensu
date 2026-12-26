@@ -390,7 +390,7 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
     expect(!missingPick.noRunner, "a missing pick is not the same as no runner at all");
     expect(missingPick.refusal ==
                    "The runner picked for Game 5 is no longer installed; pick another in "
-                   "Settings › Wine" &&
+                   "Settings › Runners › Wine" &&
                gone.launch.args.size() == 2,
            "a missing runner refuses the launch and leaves it untouched");
 

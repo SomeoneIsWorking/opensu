@@ -1,8 +1,8 @@
 // The mapping editor as the player drives it: a game's page, a button picked from the picker's tabs
 // and kept on disk, each level set from the button's bindings panel, a chord turned off as an
 // override and the override removed, a chord heard and given an output, a key combination with Alt,
-// the refusals, Steam Input taking the game, Settings › Controllers, and the Guide chords set on
-// the same card.
+// the refusals, Steam Input taking the game, Settings › Devices › Controllers, and the Guide chords
+// set on the same card.
 #include "app/mapping_editor.hpp"
 
 #include <algorithm>

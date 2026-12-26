@@ -403,17 +403,23 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         const std::string_view wantedCategory = whole.substr(0, slash);
         const std::string_view wantedRow =
             slash == std::string_view::npos ? std::string_view{} : whole.substr(slash + 1);
-        for (const ui::SettingsCategory& category : settingsScreen_.categories()) {
+        // The list first, for the groups; then every page, which one may hold.
+        std::vector<ui::SettingsCategory> known = settingsScreen_.categories();
+        std::ranges::copy(settingsScreen_.everyPage(), std::back_inserter(known));
+        for (const ui::SettingsCategory& category : known) {
+            const auto other = std::ranges::find_if(category.alsoCalled,
+                                                    [&wantedCategory](const ui::OtherName& also) {
+                                                        return sameWords(also.name, wantedCategory);
+                                                    });
             if (category.id != wantedCategory && !sameWords(category.label, wantedCategory) &&
-                std::ranges::none_of(category.alsoCalled, [&](const std::string& name) {
-                    return sameWords(name, wantedCategory);
-                })) {
+                other == category.alsoCalled.end()) {
                 continue;
             }
             const std::string categoryId = category.id;
+            const std::string meant = other != category.alsoCalled.end() ? other->row : "";
             if (wantedRow.empty()) {
                 closePages();
-                settingsScreen_.openCategory(categoryId);
+                settingsScreen_.openAt(categoryId, meant);
                 return done({{"settings", categoryId}});
             }
             for (const ui::SettingsRow& row : category.rows) {
@@ -432,7 +438,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
                                     std::string{wantedRow} + "; its rows: " + rows);
         }
         std::string categories;
-        for (const ui::SettingsCategory& category : settingsScreen_.categories()) {
+        for (const ui::SettingsCategory& category : settingsScreen_.everyPage()) {
             categories += (categories.empty() ? "" : ", ") + category.label;
         }
         return refused(404, "Settings has no category " + std::string{wantedCategory} +
@@ -456,7 +462,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         const std::string_view wantedTab = whole.substr(0, slash);
         const std::string_view wantedRow =
             slash == std::string_view::npos ? std::string_view{} : whole.substr(slash + 1);
-        // As the player reaches it: Settings › About, then its Updates row.
+        // As the player reaches it: Settings › System › About, then its Updates row.
         closePages();
         settingsScreen_.reread();
         settingsScreen_.openAt(std::string{aboutCategoryId}, std::string{updatesRowId});
@@ -651,7 +657,7 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     case Kind::MappingOpen: {
         if (sameWords(argument, "guide chords") || sameWords(argument, "global") ||
             argument.starts_with("emulator:")) {
-            // Settings › Controllers, then the row that opens it.
+            // Settings › Devices › Controllers, then the row that opens it.
             const std::string row = sameWords(argument, "global") ? "mapping.global"
                                     : sameWords(argument, "guide chords")
                                         ? "mapping.guideChords"

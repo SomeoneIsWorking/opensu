@@ -150,7 +150,7 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   (Steam)"), and **Make default** for each version but the default.
   The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
 
-Settings › Controllers › Shortcuts lists every action with its keys; an action's page lists each key
+Settings › Devices › Controllers › Shortcuts lists every action with its keys; an action's page lists each key
 (A removes one, after asking), Add a key takes the next key pressed (with Ctrl or Shift for a
 combination), and Restore its keys puts back the shipped ones. Restore default shortcuts puts every
 key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
@@ -163,7 +163,7 @@ room. Keyboard language is English, Turkish or the system's.
 A keyboard for fingers lies over a Windows game on Android, see-through, with the game at its whole
 size behind it: swipe in from the left edge and tap the keyboard button. Touch beside it to play on. Drag
 it by its handle to the top half when it covers the text. Its line shows what you typed, Hide typing covers it;
-the sliders key has its size and how see-through it is (also in Settings › Controllers › See-through
+the sliders key has its size and how see-through it is (also in Settings › Devices › Controllers › See-through
 touch keyboard), EN or TR changes the language and Other opens the system's own keyboard.
 
 The controller's keyboard has size, layout and language on itself: press the right stick (R3) or tap Settings on it.
@@ -230,7 +230,7 @@ cannot be read.
 
 ## Wi-Fi
 
-Settings › Wi-Fi lists the networks in reach, the one you are on first, each with its
+Settings › Network › Wi-Fi lists the networks in reach, the one you are on first, each with its
 signal and whether it is secured or open. Saved networks out of reach are listed last, so you can
 forget them. It looks for networks again every 20 seconds while it shows, and Look for networks
 again looks at once.
@@ -245,20 +245,20 @@ again looks at once.
   administrator's password before it is forgotten.
 - The Wi-Fi switch at the top turns Wi-Fi on and off.
 
-Quick settings' Wi-Fi networks row and Settings › Wi-Fi open this tab. Networks that need a work or
+Quick settings' Wi-Fi networks row and Settings › Network › Wi-Fi open this tab. Networks that need a work or
 school sign-in (802.1X) can be joined here only once they are saved. NetworkManager runs the Wi-Fi,
 on the ROG Ally and on Fedora alike.
 
 ## Where controllers, Wi-Fi and sound are set
 
 Settings has a page each for Wi-Fi, Bluetooth, Controllers, Display and Audio, those the machine has.
-Settings › Controllers has the connected controllers first, then what their buttons do, the
+Settings › Devices › Controllers has the connected controllers first, then what their buttons do, the
 shortcuts, Wii Remotes and the on-screen keyboard. Interface size, brightness and the night light are
 on Settings › Display.
 
 ## Calibrating a controller
 
-Settings › Controllers has one Calibrate row under each controller. It opens a screen that shows
+Settings › Devices › Controllers has one Calibrate row under each controller. It opens a screen that shows
 both sticks as circles with a dot each and both triggers as bars, live, as games get them, with a
 faint mark where the controller reads by itself. Its Calibrate button measures in three steps, the
 same on every controller, on that screen. Next moves on from each step; nothing is timed.
@@ -289,7 +289,7 @@ calibration. Every reading while the screen is open, raw and as games get it, an
 ## Global chords
 
 Global chords are openSU's own: always on, in its menus and over every game, whatever button mapping
-a game or level has (a button mapping's chords are separate and follow the levels). Settings ›
+a game or level has (a button mapping's chords are separate and follow the levels). Settings › Devices ›
 Controllers › Global chords opens the same card as a button mapping. Chords, on the strip under the
 controller, is the button they start from: Guide, Select, Start, L3, R3, a back button, or None (no
 global chords). Picking another moves the shipped chords and the player's own on the old one to it;
@@ -323,7 +323,7 @@ else, except for Swap screens, which works from the dark by its chord or its ges
 ## Button mappings
 
 Button mappings change what a game gets from the controller, never how openSU itself is driven. A
-game's details page has Controls for the game's own mapping; Settings › Controllers has the mapping
+game's details page has Controls for the game's own mapping; Settings › Devices › Controllers has the mapping
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
@@ -377,7 +377,7 @@ the buttons stay themselves.
 **Mouse game preset**, on the strip under the board, sets a mouse game up at once: the left stick
 moves the mouse, R1 clicks and L1 right-clicks, for the game the card is on (or the emulator, or
 every game). Clear or Remove override takes it back. **Mouse mode**, in Quick settings and in
-Settings › Controllers, does the same for the game being played without keeping it: on, the preset
+Settings › Devices › Controllers, does the same for the game being played without keeping it: on, the preset
 goes over the game's mapping, unless that has a stick mouse of its own; off, nothing but the gyro
 moves the mouse. It lasts until the game ends. A game's setup window that openSU knows (Flashback's,
 so far) is in mouse mode by itself while it is in front; turning it off by hand wins.

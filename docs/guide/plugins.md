@@ -1,7 +1,7 @@
 # Plugins
 
 Plugins are an integration, off until added from Library's Add page
-([stores.md](stores.md#integrations)). There are two kinds, both listed in Settings › Plugins.
+([stores.md](stores.md#integrations)). There are two kinds, both listed in Settings › System › Plugins.
 
 **Lua plugins** run in a sandbox: no file access beyond the paths a plugin's `plugin.json` declares, no
 network beyond its declared HTTPS hosts, no processes, and limits on memory and run time. A plugin that
@@ -14,11 +14,11 @@ you trust.
 
 - **Bundled**: *Eden play time* shows the play time Eden recorded on each Switch game's details
   page. It finds a game by the `[0100…]` program ID in its file name, or by its title in Eden's
-  game list. Turn it off in Settings › Plugins.
+  game list. Turn it off in Settings › System › Plugins.
 - **Your own**: put a plugin's folder (`plugin.json` with `main.lua` or its program) in
-  `~/.local/share/opensu/plugins/` and start openSU again. It starts off; turning it on in Settings › Plugins
+  `~/.local/share/opensu/plugins/` and start openSU again. It starts off; turning it on in Settings › System › Plugins
   shows what it can use before it runs.
-- When a program plugin fails, Settings › Plugins says why, and what it wrote is in
+- When a program plugin fails, Settings › System › Plugins says why, and what it wrote is in
   `~/.local/state/opensu/plugins/`.
 
 How to write one: [docs/design/lua-plugins.md](../design/lua-plugins.md) for Lua,

@@ -50,7 +50,7 @@ sudachi, shadPS4 and Xenia Canary) and starts the program inside; on Android it 
 installed emulator app by intent with the game.
 
 A game whose system has no emulator still appears, and pressing play names the emulator to
-install. The Emulator row on a game's Game settings page picks one per game, Settings › Emulators per console (both
+install. The Emulator row on a game's Game settings page picks one per game, Settings › Runners › Emulators per console (both
 are setting layers, so a console's pick shows on its games as inherited), and Settings › Library ›
 Reset emulator choices forgets every game's own pick. `OPENSU_EMULATORS` overrides the command per
 system.
@@ -84,7 +84,7 @@ whole; a card of another size is refused.
 
 ## Sharing saves through a folder or WebDAV
 
-Settings › Saves shares your games' saves through a place every openSU of yours reaches, beside
+Settings › System › Profiles and saves shares your games' saves through a place every openSU of yours reaches, beside
 the LAN, with the same rules as [shared saves on the LAN](lan.md#shared-saves): taken before a game
 starts if newer there, given after it ends, a conflict left for you to pick, the replaced save
 backed up first.
@@ -105,10 +105,10 @@ The details page's **Saves** names the folder (by its name) or the WebDAV server
 Emulators that publish an official AppImage (Cemu, Eden, PCSX2, RPCS3, DuckStation, PPSSPP, Azahar,
 mGBA, xemu) download by themselves when you press Play on a ROM that needs one, and the game starts
 when the download ends; Cancel on that card stops it. A romset still being checked waits on the same
-card. They can also be downloaded from a ROM's details page ("Download <emulator>") or from Settings ›
+card. They can also be downloaded from a ROM's details page ("Download <emulator>") or from Settings › Runners ›
 Emulators, into `~/.local/share/opensu/emulators/<id>/`. A download is checked against the
 release's published SHA-256 and refused on a mismatch; without one, only HTTPS from the project's
-own host is accepted and the checksum seen is recorded. Settings › Emulators also checks for
+own host is accepted and the checksum seen is recorded. Settings › Runners › Emulators also checks for
 updates (nothing updates by itself) and removes openSU's AppImages. openSU links no BIOS, keys or
 firmware. An AppImage needs FUSE (`/dev/fuse`, `fusermount`); one built on the older runtime also
 needs libfuse2, and openSU names the package to install when it is missing.

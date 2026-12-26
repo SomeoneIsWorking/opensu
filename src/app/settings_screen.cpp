@@ -118,7 +118,10 @@ std::optional<std::uint64_t> SettingsSubPage::revision() const {
 
 std::unique_ptr<tk::Widget> SettingsSubPage::build(const tk::Theme& theme) {
     const ui::SettingsCategory& page = controller_.page(id());
-    title_ = controller_.pageTitle(id());
+    // A page can go while it shows: the Wi-Fi service stopped, the last paired device removed.
+    if (!page.label.empty()) {
+        title_ = page.label;
+    }
     if (ui::narrow(theme, chrome_)) {
         ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);
         frame.body->add<tk::Label>(title_, tk::TextRole::Title, true);

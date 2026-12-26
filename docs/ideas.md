@@ -23,7 +23,7 @@ folds pairing into the join:
 
 - The announcement's TXT record carries the title of the game playing there, if any, and whether
   it takes guests (`playing`, `joinable`): no ids, no profile, nothing an unpaired one can act on.
-  An openSU that does not want to be seen playing turns it off in Settings › LAN.
+  An openSU that does not want to be seen playing turns it off in Settings › Network › LAN.
 - An unpaired openSU lists it on Home as "<name> is playing <game>", with **Ask to join**.
 - Ask to join runs the pairing handshake (`/lan/pair`, the commitment and reveal) with a join
   flag and the game. The host does not show the pairing question: it shows "Let <name> join

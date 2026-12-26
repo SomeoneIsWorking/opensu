@@ -43,7 +43,7 @@ class SteamGridDbCovers {
         std::function<const library::Game*(const std::string& id)> original;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// Starts connecting SteamGridDB, on Settings › Artwork where the sign-in shows.
+        /// Starts connecting SteamGridDB, on Settings › Library › Artwork where the sign-in shows.
         std::function<void()> connect;
         /// Opens Match a different game for game `id`.
         std::function<void(const std::string& id)> match;

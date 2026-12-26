@@ -1,6 +1,6 @@
-// artwork_settings — Settings › Artwork: the console art theme the home shows (`ConsoleThemes`:
-// the shipped ones, the player's own, or iiSU's when its release APK or starter pack is placed in
-// the iiSU folder), SteamGridDB's connection
+// artwork_settings — Settings › Library › Artwork: the console art theme the home shows
+// (`ConsoleThemes`: the shipped ones, the player's own, or iiSU's when its release APK or starter
+// pack is placed in the iiSU folder), SteamGridDB's connection
 // (`SteamGridDbAccount`) with its status, Connect (through Steam's browser, else the key typed in),
 // Cancel, Enter a key and Disconnect, and the card the key is typed or pasted into, with the
 // on-screen keyboard up. The key shows as dots and is wiped when the card closes.

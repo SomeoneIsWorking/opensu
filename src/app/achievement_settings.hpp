@@ -1,4 +1,4 @@
-// achievement_settings — Settings › Achievements: the RetroAchievements account
+// achievement_settings — Settings › Game settings › Achievements: the RetroAchievements account
 // (`RetroAchievementsAccount`) with its status, signing in on two cards, the name and then the
 // password or the account's web API key, and Sign out. Both show as dots and are wiped when their
 // card closes.

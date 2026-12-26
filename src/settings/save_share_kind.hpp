@@ -1,5 +1,5 @@
-// save_share_kind — where the player shares saves beside the LAN (Settings › Saves): nowhere, a
-// folder or a WebDAV share, and how the settings file spells it.
+// save_share_kind — where the player shares saves beside the LAN (Settings › System › Profiles and
+// saves): nowhere, a folder or a WebDAV share, and how the settings file spells it.
 #pragma once
 
 #include <array>

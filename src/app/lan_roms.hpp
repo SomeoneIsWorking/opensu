@@ -1,11 +1,11 @@
 // lan_roms — ROM import over the LAN on the shell's loop, both ways. As a host: the catalog's ROMs
 // and the BIOS files its runner has for their consoles, offered to paired peers (`share`). As a
-// guest: Settings › LAN › ROMs on <host>, the host's ROMs by console with their sizes, picked a
-// game or a whole console at a time, with the BIOS files this openSU's runner lacks for those
-// consoles, and Import, on the host's page and each console's, which copies them into this openSU's
-// first ROM folder it may write (asking for one when there is none) through the ROM folders'
-// owner (`library::roms::RomTree`), showing each game's progress on its console's page and the
-// total on the host's; the catalog reads them as each one arrives.
+// guest: Settings › Network › LAN › ROMs on <host>, the host's ROMs by console with their sizes,
+// picked a game or a whole console at a time, with the BIOS files this openSU's runner lacks for
+// those consoles, and Import, on the host's page and each console's, which copies them into this
+// openSU's first ROM folder it may write (asking for one when there is none) through the ROM
+// folders' owner (`library::roms::RomTree`), showing each game's progress on its console's page and
+// the total on the host's; the catalog reads them as each one arrives.
 #pragma once
 
 #include <atomic>

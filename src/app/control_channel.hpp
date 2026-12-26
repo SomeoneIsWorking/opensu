@@ -354,7 +354,8 @@ struct ControlCommand {
         /// `larger`, `daisy`, `regular`): press it, as a tap on it does.
         KeyboardSettings,
         /// `argument` is `global`, `guide chords`, `emulator:<id>` or a game: open the mapping
-        /// card on it, as its row in Settings › Controllers or the game's Controls row does.
+        /// card on it, as its row in Settings › Devices › Controllers or the game's Controls row
+        /// does.
         MappingOpen,
         /// `argument` is an item of the open mapping card (`button.r5`), then optionally ` > ` and
         /// a picker tab (`Keyboard keys`): A on the item, then that tab.

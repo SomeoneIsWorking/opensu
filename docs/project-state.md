@@ -76,13 +76,13 @@ Visible deltas from the baseline:
   works on the same page once it is in. iiSU installs no emulators. The size on disk is not shown because no store source records it.
 - A game on a built-in core has Aspect (core, 4:3, pixel 1:1, stretch), Integer scale (off, on,
   overscale), Sampling (nearest, bilinear, sharp-bilinear) and Filter (none, scanlines, LCD grid,
-  CRT) or a slang Shader preset from libretro's pack (downloaded in Settings › Emulators, run by
+  CRT) or a slang Shader preset from libretro's pack (downloaded in Settings › Runners › Emulators, run by
   librashader; it replaces Sampling and Filter), or a Visual preset (CRT, or Auto Console's frame of
   the game's console) that sets them with a frame drawn around the picture, kept per game, per core, per console, for every
   built-in core's game (Libretro) and globally, each value showing where it comes from as a chip,
   set in one layered editor that opens on its categories, whose rows each open a sheet with the value
   for all games and an added override per level (Libretro, its console, its core, the game), each
-  removed by its ×, from Settings › Emulators, the
+  removed by its ×, from Settings › Runners › Emulators, the
   details page and the quick menu while the game runs, where each change shows at once; a core's own options are kept per core and per game the same way (S040). iiSU has no video settings for its
   emulators.
 - Folders of the player's own in Library, before the stores: each with an icon from openSU's
@@ -103,7 +103,7 @@ Visible deltas from the baseline:
   title, prefix matches first, narrowing as typed. It is a toolkit card: the Search field, the
   results as rows under it (Start or Enter goes to them, A opens one); a keyboard types straight
   into the field, a pad gets the on-screen keyboard docked along the bottom fifth with the card
-  above it (compact daisy wheel by default, regular grid in Settings › Controllers › Keyboard; `docs/design/on-screen-keyboard.md`); inside openSU's Gamescope the same keyboard types into the game in front through Gamescope's input emulation, opened from the Guide menu's Keyboard or Guide + X. The START options (Home and Library) add a sort (recently played,
+  above it (compact daisy wheel by default, regular grid in Settings › Devices › Controllers › Keyboard; `docs/design/on-screen-keyboard.md`); inside openSU's Gamescope the same keyboard types into the game in front through Gamescope's input emulation, opened from the Guide menu's Keyboard or Guide + X. The START options (Home and Library) add a sort (recently played,
   name, store), a source filter (a store or a ROM system), installed only and hidden games only;
   sort, source and installed are kept in `settings.json`, the search and the hidden filter are not.
   Hide/Unhide is in the context menu (Select on a pad; Tab, the Menu key or Shift+F10 on a keyboard;
@@ -140,12 +140,12 @@ Visible deltas from the baseline:
   AppImages, emulator per system), Steam libraries, Guide chords and Plugins are openSU's own.
 - Pad chords: iiSU has three fixed single-button shortcuts and fixed L2/R2 overlays; openSU lets
   any button be held for a chord (Guide + A quick menu, Guide + Up/Down/Left volume, game actions on
-  Settings › Controllers › Guide chords, set on the button mapping's card), keeps a chord's buttons from the game, and still passes a quick tap of
+  Settings › Devices › Controllers › Guide chords, set on the button mapping's card), keeps a chord's buttons from the game, and still passes a quick tap of
   the held button to it. Holding the button half a second lists its chords (iiSU has no hold;
   SteamOS's held STEAM button is the model), over a game without taking its input.
 - Button mappings: iiSU has only a global Swap A/B and X/Y; openSU maps every pad button and adds
   game chords, globally, per emulator (shared by its games) and per game, edited from a game's
-  details page (Controls) and Settings › Controllers, with a Steam Input switch that hands a game's
+  details page (Controls) and Settings › Devices › Controllers, with a Steam Input switch that hands a game's
   controls to Steam.
 - Switch games show the play time Eden recorded (the bundled Eden plugin), with no launch from
   openSU needed; iiSU shows no emulator play time.
@@ -219,7 +219,7 @@ same day: 397, 402, 398, 400, 393.
 | S025 | Guide + A opens the Guide menu on Volume, over the home screen and a running game | partial | S024 | G002, G003 |
 | S026 | Emulator catalog, official AppImage download, update and removal, emulator per system | partial | S008, S020 | G001 |
 | S027 | Steam libraries page: list, add, make default, remove an empty library | partial | S020, S016 | G001 |
-| S028 | Plugins, listed together in Settings › Plugins: sandboxed Lua plugins (API v1: play-time sources, emulator game lists; bundled Eden play time) and program plugins, whose games openSU lists, installs, starts and uninstalls (`docs/design/plugin-programs.md`; Linux) | partial | S008, S020 | G001 |
+| S028 | Plugins, listed together in Settings › System › Plugins: sandboxed Lua plugins (API v1: play-time sources, emulator game lists; bundled Eden play time) and program plugins, whose games openSU lists, installs, starts and uninstalls (`docs/design/plugin-programs.md`; Linux) | partial | S008, S020 | G001 |
 | S029 | CI: pinned sources, Clang build, clang-tidy, clang-format, ruff, ctest on each release tag and on demand; local gates before every commit | partial | — | — |
 | S030 | Linux AppImage release, signed, tested on clean Fedora 44 and Ubuntu 24.04 | partial | S029 | G004 |
 | S031 | Built-in emulators: libretro cores found or downloaded from the buildbot, updated, removed, started on `opensu-retro`; an arcade zip's core picked by its romset; a core's pinned system files with it (Dolphin's `Sys` at its core's commit, `docs/design/libretro.md` System files); LRPS2's memory card per game in the profile's saves, one of the game's save slots, so sharing and backups carry it | partial | S026 | G001 |
@@ -230,7 +230,7 @@ same day: 397, 402, 398, 400, 393.
 | S036 | Game updates for Steam, Epic and GOG (`docs/issues/game-updates.md`) | partial | S035 | G001 |
 | S037 | Uninstalling Steam, Epic and GOG games (`docs/issues/uninstall-games.md`) | partial | S006, S007, S016 | G001 |
 | S038 | Windows GOG and Epic games in one shared Wine prefix (own prefix per game on request), Automatic runner (openSU's GE-Proton kept up to date through umu-launcher, else Steam's Proton, Lutris's, system Wine; no waits), runner setting with per-game pins and the runtimes list, Steam left to Steam (`docs/issues/windows-games-wine-prefix.md`, `docs/issues/ge-proton-default.md`) | partial | S006, S007, S020 | G001 |
-| S040 | Video settings for built-in cores (aspect, integer scale, sampling, filter, slang shader preset, shader resolution: Auto lowers a preset's resolution only while the GPU misses the frame budget, `docs/plans/shader-resolution.md`) and the core's own options in setting layers per game, core, console and Global, declared once in `settings::Schema` and edited in one layered editor (Settings › Game settings for Global, Settings › Emulators, details, the quick menu's panel over the game, live), with the emulator pick in the same layers (`docs/issues/retro-shaders-overlays.md`) | partial | S031, S032 | G001 |
+| S040 | Video settings for built-in cores (aspect, integer scale, sampling, filter, slang shader preset, shader resolution: Auto lowers a preset's resolution only while the GPU misses the frame budget, `docs/plans/shader-resolution.md`) and the core's own options in setting layers per game, core, console and Global, declared once in `settings::Schema` and edited in one layered editor (Settings › Game settings for Global, Settings › Runners › Emulators, details, the quick menu's panel over the game, live), with the emulator pick in the same layers (`docs/issues/retro-shaders-overlays.md`) | partial | S031, S032 | G001 |
 | S039 | Opt-in integrations (Steam, Epic, GOG, standalone emulators, Lua plugins), all off on a fresh start with a Set up tile each in Library; Steam Off, Normal, Managed or Isolated with a controller choice (`docs/issues/integrations-opt-in.md`) | partial | S016, S020 | G001, G004 |
 | S042 | Platform seams: every Linux-only concept behind one owner with a per-OS backend picked in CMake (process launching, pads, the shell over a game, Steam modes, user directories, buildbot folder, library loading, battery), Linux unchanged (`docs/issues/cross-platform-releases.md` step 1) | partial | — | G005 |
 | S041 | Adaptive frame generation for the focused game inside openSU's Gamescope, own MIT generator (`docs/issues/adaptive-lsfg-vk.md`): generator and pacing verified headless; openSU's `framegen.*` layered settings (presets, Custom details) and the atoms for the game in front verified with a ROM game in the headless fork and with a GOG game (Absolute Drift, 4K) in the nested (Wayland) backend on the player's own setup, every preset and Custom row, live changes and Off, Global and game layers; the DRM backend not run; outside Gamescope the built-in runner runs Lossless on the core's frames scaled up 4x nearest, adaptive (Super Metroid Europe 50 to 60 shown, 706 generated, 0 dropped), the shell giving it the DLL; not yet on Android or Windows | partial | S013 | G004 |
@@ -244,17 +244,17 @@ same day: 397, 402, 398, 400, 393.
 | S050 | LAN step 1: `_opensu._tcp` announced and found over Avahi (Linux), NSD (Android), Bonjour's dns_sd (macOS) and windns (Windows 10 version 1809 and newer), a name clash renaming the service instance (Windows' instance carries the id's start, as its DNS client reports no clash) while the peer stays its id, pairing with a six-digit code on both screens and a per-peer secret in the secret store, signed requests with ChaCha20-Poly1305-sealed bodies on a LAN listener of its own, each paired openSU's installed games and covers as a Library launcher, Remove revoking both sides; shown with three hidden openSUs on one machine over real mDNS, and on macOS and Windows CI runners by `lan_discovery`, two nodes of one name pairing and listing games through mDNSResponder and Windows' DNS client; a hidden openSU on this PC and a Huawei tablet found and paired each other over Wi-Fi (`docs/design/lan.md`, `docs/plans/lan-remote-play.md`) | partial | S001 | G001 |
 | S051 | LAN save sharing: a per-peer Share saves switch (off by default), a game's saves keyed by `SaveKey` pulled before it starts and pushed after it ends, a version record per game (`save-sync.json`), a conflict left for the player to pick on the details page with both dates and sizes, every replaced save backed up through `SaveCopier`, refused while the emulator runs; shown with two hidden openSUs on one machine over real mDNS on a Game Boy test ROM on the built-in runner, a socket dump of the LAN port holding no save bytes; not yet between two machines, not with a Switch emulator, not to the Windows VM (`docs/design/lan.md#shared-saves`, `docs/plans/cloud-saves.md` step 2) | partial | S049, S050 | G001 |
 | S052 | LAN remote play (Linux both ways, Windows as a guest with PyroWave only, macOS with PyroWave or VideoToolbox, Android as a guest on hardware decoders): a paired guest asks the host over `/lan/play`, the host launches the game through its own launch path inside its Gamescope, captures Gamescope's PipeWire stream and the game's own null sink, sends PyroWave video and Opus audio over UDP sealed per packet with per-session HKDF keys and replay rejection, and plays the guest's pad (uinput), keys and pointer (XTest) into the game; the guest shows it letterboxed, Guide opens its own menu with End remote play; shown with two hidden openSUs on one machine over real Avahi on a Game Boy test ROM in a headless Gamescope: host and guest frames compared by number, A held on the guest blacking the host's screen, audio packets with none lost; step 3: HEVC/H.264 through VA-API when the link cannot carry PyroWave, picked from an opening probe and the guest's reports and switched back when a re-probe passes, shown under a 60 Mbit/s guest link cap on a full-screen moving ROM; analogue triggers, mouse buttons held, the wheel and the guest's game mapping on the host's pad shown on the host's evdev and Xwayland; between two machines: this PC to a ROG Ally (Linux guest, Wi-Fi) on the scrolling NES ROM with openSU's frame generation at 30 real and 60 shown a second, none dropped (`docs/plans/remote-frame-generation.md`); this PC to a Huawei tablet (Kirin T90A) over 2.4 GHz Wi-Fi on a GBA test ROM, HEVC through OMX.hisi at 1280x720, about 50 pictures a second decoded and 40 presented, capture to submit 38 ms p50 and 70 ms p95, the tablet's on-screen pad reaching the host, Guide as an overlay over the stream, sound playing; the link's own loss drives the rate to its floor (`docs/issues/stream-over-lossy-wifi.md`), not played with a real game there; hosting Linux only (Gamescope's PipeWire capture, a PipeWire sink, uinput, XTest; `stream::hostingMissing` keeps it out of the UI elsewhere), a macOS or Windows guest built and its PyroWave decoder checked on a frame coded on Linux in CI but not yet played against a host, no hardware codecs in the AppImage, hardware pictures kept on the GPU only with the SDL fork (not in the AppImage) (`docs/design/lan.md#remote-play`, `docs/plans/lan-remote-play.md` steps 2–3) | partial | S050 | G001 |
-| S053 | LAN ROM import: a paired host's ROMs by console with sizes and the BIOS files the runner here lacks (Settings › LAN › ROMs on <host>, or Library's Import from a PC on your network tile), games or a whole console imported in sealed 2 MiB chunks into resumable parts, each file's SHA-256 checked, placed through `RomTree` into the first writable ROM folder (asked for when there is none; on Android the picked folder), the catalog reloaded as each arrives; the host serves only files it lists (`..` and unlisted paths 403); Android discovery through NSD; shown with two hidden openSUs on one machine over Avahi (import, play, resume after the host was killed, refused paths) and a Huawei tablet importing from this PC and playing the game; not an Android host for picked folders (`docs/design/lan.md#rom-import`, `docs/plans/lan-rom-import.md`) | partial | S050, S008 | G001 |
-| S054 | Shared saves through a folder or WebDAV (Settings › Saves): the one engine `save_sync` for every target, the LAN's peers one group, a share another; each game's status and bundle sealed with ChaCha20-Poly1305 under the scrypt of the player's passphrase, its salt and check in `opensu-saves/key.json`; passphrase and WebDAV password in the secret store; shown with two hidden openSUs at once on one scratch folder and on a stand-in WebDAV server, a pull before launch loaded by the core, a conflict picked, another passphrase refused; not against a real Nextcloud or NAS, not between two machines (`docs/plans/cloud-saves.md` step 3) | partial | S051 | G001 |
+| S053 | LAN ROM import: a paired host's ROMs by console with sizes and the BIOS files the runner here lacks (Settings › Network › LAN › ROMs on <host>, or Library's Import from a PC on your network tile), games or a whole console imported in sealed 2 MiB chunks into resumable parts, each file's SHA-256 checked, placed through `RomTree` into the first writable ROM folder (asked for when there is none; on Android the picked folder), the catalog reloaded as each arrives; the host serves only files it lists (`..` and unlisted paths 403); Android discovery through NSD; shown with two hidden openSUs on one machine over Avahi (import, play, resume after the host was killed, refused paths) and a Huawei tablet importing from this PC and playing the game; not an Android host for picked folders (`docs/design/lan.md#rom-import`, `docs/plans/lan-rom-import.md`) | partial | S050, S008 | G001 |
+| S054 | Shared saves through a folder or WebDAV (Settings › System › Profiles and saves): the one engine `save_sync` for every target, the LAN's peers one group, a share another; each game's status and bundle sealed with ChaCha20-Poly1305 under the scrypt of the player's passphrase, its salt and check in `opensu-saves/key.json`; passphrase and WebDAV password in the secret store; shown with two hidden openSUs at once on one scratch folder and on a stand-in WebDAV server, a pull before launch loaded by the core, a conflict picked, another passphrase refused; not against a real Nextcloud or NAS, not between two machines (`docs/plans/cloud-saves.md` step 3) | partial | S051 | G001 |
 | S055 | Epic cloud saves through legendary: before launch and after exit, the newest cloud manifest (`list-saves`) and the save folder's hash against `epic-saves.json` under the shared rule, `sync-saves --force-download` (folder backed up first) or `--force-upload`, a conflict picked on the details page; shown with two hidden openSUs and a stand-in `legendary` sharing one scratch cloud; not run against Epic; GOG cloud saves not built (`docs/plans/cloud-saves.md` step 3) | partial | S054 | G001 |
-| S056 | Player profiles: saves per profile (the runner's folder, Copy saves, backups, the sync record), the active one picked from the Guide and at start once there are two, a Switch emulator's user per profile, LAN profiles copied with the owner's question and linked so only linked profiles' saves sync, remote play as the linked or first profile, the share per profile (`docs/plans/player-profiles.md`; built: profiles and per-profile saves with the migration, Settings › Profiles, the Guide's Profile row and the picker at start, LAN copies with the owner's question, links and linked-only sync, a Switch emulator's user per profile for Copy saves and sync, remote play as the linked or first profile, steps 2 to 6; a Switch emulator still launches as its own current user, and the picker at start is not shown in a hidden run) | partial | S049, S051, S054 | G001 |
+| S056 | Player profiles: saves per profile (the runner's folder, Copy saves, backups, the sync record), the active one picked from the Guide and at start once there are two, a Switch emulator's user per profile, LAN profiles copied with the owner's question and linked so only linked profiles' saves sync, remote play as the linked or first profile, the share per profile (`docs/plans/player-profiles.md`; built: profiles and per-profile saves with the migration, Settings › System › Profiles and saves, the Guide's Profile row and the picker at start, LAN copies with the owner's question, links and linked-only sync, a Switch emulator's user per profile for Copy saves and sync, remote play as the linked or first profile, steps 2 to 6; a Switch emulator still launches as its own current user, and the picker at start is not shown in a hidden run) | partial | S049, S051, S054 | G001 |
 | S058 | Link play on `opensu-retro`: mGBA (built-in), the `SomeoneIsWorking/mgba` fork downloaded from its pinned release (`"links": ["gba"]`), split screen with `--players`, Play linked and Play with <paired openSU> on the details page over `/lan/netplay`, which refuses a differing core revision, BIOS or core option and gives a clock cartridge the asker's time; GBA only (`docs/plans/mgba-netplay.md`) | partial | S032, S052 | G001 |
-| S059 | Play online by code with no server (`src/online/`, `docs/design/online.md`): Play online gives a code, Settings › Play online joins, a reply code only when needed, UPnP or NAT-PMP with a short lease, a plain failure naming Tailscale; any built-in core, rollback where the core can and lockstep otherwise, one console on each machine; Settings › Play online's ZeroTier switch turns the embedded node off and on (`onlineZeroTier`), read each time Play online opens, a node already started kept until openSU closes; shown across simulated NATs, not across two real networks (`docs/plans/wan-netplay.md`) | partial | S058 | G001 |
+| S059 | Play online by code with no server (`src/online/`, `docs/design/online.md`): Play online gives a code, Settings › Network › Play online joins, a reply code only when needed, UPnP or NAT-PMP with a short lease, a plain failure naming Tailscale; any built-in core, rollback where the core can and lockstep otherwise, one console on each machine; Settings › Network › Play online's ZeroTier switch turns the embedded node off and on (`onlineZeroTier`), read each time Play online opens, a node already started kept until openSU closes; shown across simulated NATs, not across two real networks (`docs/plans/wan-netplay.md`) | partial | S058 | G001 |
 | S057 | Remote play together: up to four paired guests in one host's game, a stream, pad and game port each, one encode per codec in use, one sound encode, a guest asking to join with the host's question; shown with two hidden guests on one host in a headless Gamescope on a two-player NES ROM in the built-in runner: frames matching by number, each guest lighting its own half through its own pad, one guest capped onto HEVC while the other stays on PyroWave, one leaving without moving the other ; invitations, Guide › Players with Kick and a game the host plays itself shown in frames; Continue here on a linked device: the seat's pad, port and runner stay while the stream moves, the host's own seat lent, a dropped guest's seat held 120 s, shown with two hidden guests of one linked profile (`docs/plans/remote-play-together.md`; not between two machines) | partial | S052 | G001 |
 | S060 | The Guide over the game (`docs/design/libretro.md`): a panel over the live picture on Linux in Gamescope and Android, by the compositor. The Android tablet showed the clock ticking beside the panel, one Activity launch each way, 59.7 frames/s with the Guide open or shut, and Library still one opaque layer at 16.7 ms. macOS is the same route, seen only in CI; Windows draws the runner's last frame as a backdrop, its window having no alpha on every GPU | partial | S042 | G005 |
 | S061 | Visual presets for built-in cores (`docs/guide/libretro.md#visual-presets`): Visual preset None / Auto Console / CRT in the setting layers; CRT is crt-lottes from the shader pack (the built-in CRT filter without it) inside a television (landscape) or a CRT bezel (portrait), Auto Console the console's own frame (NES so far); the frames download on demand from a pinned libretro common-overlays commit, checked by size and SHA-256, into `<data>/opensu/overlays/`; the runner letterboxes the frame above the touch controls and places the picture in its picture rect. Shown in a hidden openSU with its own home on a NES test ROM: the first launch ran without the frame, downloaded the three images (SHA-256 matching) and said so, the second showed the NES frame in portrait (720x1560) and the CRT television with crt-lottes in landscape (1280x800); the runner showed all four layouts and a live `POST /video` change. Not yet: portrait NES art of its own (`docs/issues/nes-portrait-frame.md`), other consoles' frames, Android | partial | S040 | G001 |
 | S062 | Frame generation on the remote play guest: the host streams at 30 fps or the game's own rate and the guest generates the frames between up to its screen's rate with the fork's LSFG 3 generator, the modules from the host's own `Lossless.dll` (`docs/plans/remote-frame-generation.md`). Linux guest, stage A, behind Custom frame generation and Stream rate 30 on a remote game: 30 real and about 60 shown frames a second, about 33 ms added; in-betweens at the half step unattended (412 of 457 at t 0.50), a skipped capture costs the two real frames before the pacer takes the step (7 of 740 off t 0.5 by more than 0.01, against 38 to 58 before); a faint streak beside a hard edge in some in-betweens is the Lossless shaders' own. Quality is scored by `tools/framegen_quality` (left-out frames made again and scored by PSNR, SSIM and FLIP against the real ones); openSU's own generator (`frame_gen` `flow`, no DLL) keeps what it cannot match instead of erasing it (no 30 Hz flicker, less detail lost than Lossless) and moves content in whole source pixels; by FLIP it is ahead of Lossless on Super Metroid's intro (25%) and demo (15%), level on most title screens, but behind on the rain and cave scenes (5 to 7%), Chrono Trigger's sub-pixel title zoom and the scroll ROM, so not yet better (`docs/plans/remote-frame-generation.md`, "Quality"); it is a choice in the settings (`framegen.generator`, Lossless default), run by the built-in runner on the core's frame (scaled up by `flowContentScale` inside, before the player's shaders, a real frame 36 to 43 ms later by arrival phase, 60 shown a second from Super Metroid's 50) and by the remote guest at 60 shown frames a second from 30; Adaptive generation waits until the stream itself falls short of its target, so a 60 fps stream under Smooth 60 keeps its GPU pictures (decode 3.2 ms, capture to submit 16.7 ms p50 on the Ally, 2026-12-08). A hardware decoder's pictures reach the generator, and its generated frames the shell, as DMA-BUFs with no readback (stage B, 2026-12-08). Missing: openSU's generator in Gamescope, the source pixel from the host, a cheaper search and frame between (19 M and 188 M texels read per real and generated frame at 1280x720), generator settings against the streak, the Android guest through `AHardwareBuffer`, Windows | partial | S041, S052 | G001 |
-| S063 | Mayflash DolphinBar and real Wii Remotes (`docs/plans/dolphinbar.md`): the bar's mode and Bluetooth remotes found from the HID devices and said on Settings › Controllers; a Wii game on Dolphin keeps the player's real remotes while they are here and gets back a slot openSU emulated, emulated remotes only without them; built, tested with fake devices and proved in Dolphin on scratch configs with a fake bar (`docs/plans/dolphinbar.md` Proof), not tried on the real bar; a Wii Remote is a shell pad over Bluetooth or in a mode-4 bar's slot (sideways, upright with its Nunchuk, or its Classic Controller by button place), let go of while a Wii game plays the real remotes and taken back after; a Bluetooth remote's IR camera points the shell's pointer in the range fitted in Settings › Controllers › Wii Remote pointer, which also says where the sensor bar stands; Settings › Controllers › Wii Remotes in Wii games (Real when here, Emulated always); shown with fakes (a bar slot on a pseudo-terminal, uinput remotes) in a hidden openSU and in Dolphin, not on the real bar or remotes; a bar's remote does not point (its camera is not turned on over hidraw) | partial | S024 | G001, G003 |
+| S063 | Mayflash DolphinBar and real Wii Remotes (`docs/plans/dolphinbar.md`): the bar's mode and Bluetooth remotes found from the HID devices and said on Settings › Devices › Controllers; a Wii game on Dolphin keeps the player's real remotes while they are here and gets back a slot openSU emulated, emulated remotes only without them; built, tested with fake devices and proved in Dolphin on scratch configs with a fake bar (`docs/plans/dolphinbar.md` Proof), not tried on the real bar; a Wii Remote is a shell pad over Bluetooth or in a mode-4 bar's slot (sideways, upright with its Nunchuk, or its Classic Controller by button place), let go of while a Wii game plays the real remotes and taken back after; a Bluetooth remote's IR camera points the shell's pointer in the range fitted in Settings › Devices › Controllers › Wii Remote pointer, which also says where the sensor bar stands; Settings › Devices › Controllers › Wii Remotes in Wii games (Real when here, Emulated always); shown with fakes (a bar slot on a pseudo-terminal, uinput remotes) in a hidden openSU and in Dolphin, not on the real bar or remotes; a bar's remote does not point (its camera is not turned on over hidraw) | partial | S024 | G001, G003 |
 | S064 | Interface themes (`docs/design/interface-themes.md`, `docs/plans/channels-theme.md`): a theme is a folder of data read strictly (palette, type, shape, spacing, tiles, Home options, sounds, music), shipped or the player's, chosen in Settings › Appearance › Interface theme; Backlit the default, every colour of which is the chosen game's, menus and Settings included, with a light counterpart (both shown in a hidden openSU at 1280 x 800 and a phone's 2728 x 1264: Showcase, the game menu, Settings and the other styles; `docs/plans/own-default-look.md`), then Marquee and Field (a slanted edge over square covers, large covers on map contours, the edge and the contours drawn by the theme's own sandboxed `theme.lua`; `docs/plans/theme-code-and-catalogue.md`), more to get, update and remove in Get more themes from a signed index (shown in a hidden openSU against a stand-in repository, offline and with a failed download; the public repository is not up yet), Glass and Channels, Wii-inspired, each with a dark counterpart (Glass Dark, Channels Dark: Home, a game's details and Settings shown in a hidden openSU, the top bar's glass and ink dark with them), with its own bell cues and a menu music loop (Settings › Audio › Menu music, Interface sounds' Theme's). Shown in a hidden openSU: Glass's frames match those before the change but for the new rows; Channels' frames show its palette, Nunito, its 4 x 3 pages of wide channel tiles filled by rows with wells, a page sliding on a turn and focus crossing its edge, the clock beside the dock (above it on a narrow screen) at 1280 x 800 and in portrait (`docs/issues/channels-layout.md`), its 12 cues loaded and its loop playing (SDL disk audio, about -30 dBFS). Not yet: seen on a phone or tablet, the pointer and touch walked by hand; the keyboard, mapping editor, chord list and volume display still in iiSU's colours | partial | S005, S019, S020 | G002 |
 | S065 | Online play and LAN pairing over the player's own ZeroTier or Tailscale (`docs/design/online.md#tailscale-and-zerotier`, `docs/design/lan.md#discovery`): a code keeps Tailscale's and ZeroTier's addresses first, then the gateway's, from Lucent's interface list (`lucent::net`), with interfaces without a carrier (idle Docker and libvirt bridges) and link-local addresses left out; LAN discovery and the listener were already on every interface. Shown in `tools.nat_lab`: `zerotier` (symmetric NATs both sides, a `zt0` that is not the default route, two idle bridges) failed with `Failure::Unreachable` before (code locals eth0 and the two bridges, nothing on `zt0`) and connects after (locals `10.147.17.1 10.0.1.2`, 662 frames of netplay over `zt0`, state checks matching); `zerotier-lan` pairs over `zt0` on its own Avahi. On mGBA (built-in) as openSU downloads it, `zerotier` and `tailscale` show both players' A on both screens. Not yet: a real ZeroTier network (the checklist in online.md) | partial | S059, S050 | G001 |
 | S066 | Wine games inside openSU's window on macOS, without Screen Recording (`docs/plans/mac-wine-embed.md`): winemac.drv's windows hosted as `CALayerHost`s under the interface, keyboard, mouse and the on-screen keyboard forwarded over `OPENSU_EMBED_SOCKET`, the raised window for any game that does not embed; Guide also opens the Games app (`docs/issues/mac-guide-opens-games-app.md`); Mac work abandoned (the user, 2026-12-10, Fedora) | partial | S004 | G003, G005 |
@@ -262,7 +262,7 @@ same day: 397, 402, 398, 400, 393.
 | S068 | Taking over a game played over remote play (`docs/plans/local-takeover.md`): Guide › Players › Continue here on the host ends the guest's stream ("Continued on <host>") and the game goes on here with its seat's port and profile, the first pad here playing a guest-started game's seat, its sound back on this output and this screen's size; a device without a linked profile or control asks for the seat (Ask to continue it here), the host's player answers as a join is asked. Shown with a hidden host in the headless Gamescope fork and a hidden guest, at the virtual pads (a hidden host's runner reads none); not between two machines | partial | S057 | G001 |
 | S069 | Android TV and Google Play (`docs/plans/android-tv.md`): the TV launcher entry and banner, a TV remote as keys with Back leading out to the TV's home screen, a 5% title-safe margin, and Google Play's app bundle (`--store play`) without openSU's updater, libretro runner or any program download. Nothing of it seen on a TV yet; no 32-bit build | partial | S004 | G001 |
 | S070 | Interface styles (`docs/plans/interface-styles.md`): whole interfaces to choose from in Settings › Appearance › Interface style, whose card shows each as a small picture from the player's covers; Tiles, and Showcase, the focused game's wide art over the screen with the library in rows of covers under it (the default theme starts in it until a style is picked), and Wall, covers from edge to edge beside a sidebar of icons. The picker, Showcase and Wall were seen on the Ally's library at 1920 x 1080, 1280 x 800 and 800 x 1280, in the light theme, with buttons and a finger; Tiles looks as it did before the styles, and Split, a list of names beside the focused game's page, was seen there the same way. A cover of another shape fills its tile or stands whole on a plain card, with a blurred copy behind it as a choice (422), seen in Wall. All three hold in a phone-sized window (411 x 914 dp) too | verified | S005, S064 | G002 |
-| S071 | Installing a game on a paired device from this one (`docs/plans/install-on-another-device.md`, `docs/design/lan.md#installing-on-a-paired-device`): Install on <device> on a game's page, a device's whole list in Settings › Paired devices › Install games, the install queued there as its own, its progress and Cancel here, the licence agreement asked here, refusals in that device's words, the game playable when it ends. shown with hidden openSUs on one machine and a stand-in legendary, the licence question and a device that leaves by tests only; not yet a real store install between two devices | partial | S050 | G001 |
+| S071 | Installing a game on a paired device from this one (`docs/plans/install-on-another-device.md`, `docs/design/lan.md#installing-on-a-paired-device`): Install on <device> on a game's page, a device's whole list in Settings › Devices › Paired devices › Install games, the install queued there as its own, its progress and Cancel here, the licence agreement asked here, refusals in that device's words, the game playable when it ends. shown with hidden openSUs on one machine and a stand-in legendary, the licence question and a device that leaves by tests only; not yet a real store install between two devices | partial | S050 | G001 |
 | S072 | Steam Workshop from a game's page, for games that come through fumarole (`docs/plans/steam-workshop.md`): the items subscribed to with their state, the game's Workshop by order, tag, words and page, an item's pictures and text, Subscribe and Unsubscribe; downloads in Downloads with Cancel; items brought up to date before the game starts | partial | S016, S035 | G001 |
 | S073 | Friends: the account's Steam friends in a screen of their own, for Steam through fumarole (`docs/plans/friends.md`): who plays what, live; Join; messages; how the player is shown to them. Shown with a stand-in fumarole; the real session listed the account's friends and two of their changes, no real message or Join yet | partial | S016, S035 | G001 |
 | S074 | Agent access (`docs/plans/agent-access-switch.md`): one switch in Settings and Quick settings that shuts the control channel to agents and, through the root helper, stops logins from elsewhere, and gives both back. The switch and the refusal shown in a hidden run; the logins only by the helper's tests | partial | S020 | G002 |
@@ -445,13 +445,13 @@ of every shape; the pick is kept as `<data>/artwork/chosen/<id>` (or `<id>.own` 
 own) and wins over fitting (`artwork::CoverOverrides`). The game's own file is never touched.
 The key is read back at start from the Secret Service (else `<config>/secrets/steamgriddb-api-key`,
 0600; `OPENSU_SECRET_STORE=file` forces the file) and goes only to the API origin as a bearer
-token. Settings › Artwork reads a sign-in step's end state and its news together
+token. Settings › Library › Artwork reads a sign-in step's end state and its news together
 (`SteamGridDbAccount::take`), and Connect records the state it shows, so a sign-in that ends
 before the next frame never leaves "Starting Steam" or a missing artwork request behind (the
 `settings_controller` test failed about 1 run in 30 on these; after, none of these in 700 runs,
 300 of them beside the whole suite repeated under -j16). Two copies run at once deleted each
 other's scratch, so the test now keeps it under its process id. Checked in a hidden run against the API stand-in (`tests/support/steamgriddb_api_stand_in`,
-`OPENSU_STEAMGRIDDB_API`): the key typed in Settings › Artwork, six of the seven demo covers
+`OPENSU_STEAMGRIDDB_API`): the key typed in Settings › Library › Artwork, six of the seven demo covers
 (landscape screenshots) replaced by square grids, the square one left alone, the picker open with
 its offers, and a picked cover shown on the details page and Home. Connect through openSU's own
 Steam (Isolated, the player's real client, hidden run in the headless Gamescope fork,
@@ -522,7 +522,7 @@ differs between a user's re-zipped copy and the listing (`armwar.zip` and `avspu
 neither), so it would only work for TorrentZipped sets. A game the two listings lack (newer than
 MAME 2016 and not in FinalBurn Neo) keeps its short name.
 
-Console art comes from one console art theme (Settings › Artwork › Console art theme, `consoleTheme`
+Console art comes from one console art theme (Settings › Library › Artwork › Console art theme, `consoleTheme`
 in `settings.json`, empty for the default; `assets/consoles/README.md`). A theme is a folder with
 `theme.json` (name, note, `cards: "tile"` for whole-tile cards, `glyphs` naming a shipped theme
 whose glyphs it uses) and `cards/<system>` and `glyphs/<system>`: an SVG is a white mask the tile
@@ -669,7 +669,7 @@ pull, which is then taken off the left stick's x (`gamepad::HallTerms`), with a 
 stick's centre; the Stick correction setting is gone since 2026-12-02
 (plans/drop-stick-correction-setting.md).
 Where the kernel exposes a handheld's stick ring lights (`*:rgb:joystick_rings`, writable by the
-user), Settings › Controllers sets them: As the system set them (the default, nothing written),
+user), Settings › Devices › Controllers sets them: As the system set them (the default, nothing written),
 Off, or one of nine colours at a brightness (`device::RingLights`). The ROG Ally's driver caps
 each packed zone at 255, so its files can only turn the lights off; its colours go through a root
 helper (`host::RootHelper`, which also sets the power limits) that Stick light colours › Allow
@@ -882,7 +882,7 @@ Unverified: no real GOG download was made. gogdl's output format, the folder lay
 `tests/app/install_job_test.cpp`; the `worksOn` field comes from minigalaxy's use of the same
 endpoint and is only exercised against the fake GOG server in `tests/library/gog_test.cpp`, so a
 real account's answer may differ (a product without it has no builds and cannot be installed).
-Windows installs run under the Wine runner picked in Settings › Wine (S038).
+Windows installs run under the Wine runner picked in Settings › Runners › Wine (S038).
 
 Sign-in is a browser flow (`app::StoreSignIn`). On the Gamescope stage the page opens in openSU's
 browser (`ShellApp::startSignIn`), which ends on the address or page text with the code; not yet
@@ -1252,7 +1252,7 @@ adaptive), `framegen.ratio` (1.25x to 5x), `framegen.target` (`display` or 30 to
 `framegen.flow-scale` (25 to 100 %), and above them `framegen.preset` (off, smooth-60, display,
 custom; only Custom uses the detail keys, and choosing it seeds them from the preset it replaces).
 Every default is off. A store game has the Global and Game layers; a ROM game also its console's and
-its emulator's (the core layer, settable from Settings › Emulators › Built-in cores).
+its emulator's (the core layer, settable from Settings › Runners › Emulators › Built-in cores).
 
 `app::GamePresentation` is the one owner of the atoms. Each frame the loop hands it the game in
 front (`ShellApp::gameInFront`: the running game, unless `FocusFollow` sees another window in
@@ -1318,7 +1318,7 @@ values over the game's leftover detail keys. Measurements are in the card ("Nest
 - No overlap in any shell frame (`frames/shell-*.png`).
 
 Not run: a store game (no Steam in the proof), the quick menu over a game in the real nested or
-DRM session, Settings › Emulators rows for these keys (not built), and a non-Linux build (the
+DRM session, Settings › Runners › Emulators rows for these keys (not built), and a non-Linux build (the
 none backend passes `-fsyntax-only`). The fixed mode's first pacing line after a change read a base of over 1500 fps (fork side,
 `FramePacer`); fixed at `d155d8c9`, shown headless with live switching but not yet rerun in
 this proof. The -11 exit in the proof's reports was openSU's, from builds before 5603e2e
@@ -1803,7 +1803,7 @@ Chords: `input/shortcuts` is the one table (defaults Shift+Tab Guide, Ctrl+Up/Do
 Guide+A quick menu, Guide+Up/Down/Left for volume on a pad), remapped on the Controls page with
 conflict refusal and saved. Esc cannot be captured. Pad chords take any button as the held one and
 can do the quick menu, the volume, Close game, Save state, Load state, Reset game, Devices, Downloads
-and Home (`docs/issues/guide-chord-configuration.md`); Settings › Controllers › Guide chords sets
+and Home (`docs/issues/guide-chord-configuration.md`); Settings › Devices › Controllers › Guide chords sets
 them on the button mapping's card, each chip Guide and its button, its action picked from System
 functions (`docs/plans/mapping-picker-tabs.md`). One rule
 (`gamepad/chord_gate`) serves the shell and the game: a chord's buttons never reach the game, and a
@@ -1842,7 +1842,7 @@ Steam Input switch, global and per game), `settings/mapping_store` (`mappings.js
 launch the shell resolves the game's map and holds the pads with it (`app/pad_owner`): the virtual
 pad is remapped, the shell's controls are not, and `opensu-retro` reads the remapped virtual pad.
 Game chords follow the shell's chord rule and join the chord list. The editor opens from a game's
-details page (Controls) and Settings › Controllers (global, per emulator, the Steam Input toggle)
+details page (Controls) and Settings › Devices › Controllers (global, per emulator, the Steam Input toggle)
 as a controller board with a chip per button, a strip of chords, and a tile picker beside the
 focused chip, moved over with gpu2d's `ui::nearestInDirection` (the toolkit's own search; a
 box whose edge only touches the focused one counts as diagonal); while Steam Input has a game its
@@ -1938,7 +1938,7 @@ dialog for `OpenUninstallWizard(..., true)`), a real Epic or GOG uninstall. Deta
 ### S038 — Windows games under Wine
 
 A GOG or Epic install of a Windows build launches under the runner it resolves to
-(`library::wine::resolve`: the game's pin, else Settings › Wine's pick, else Automatic, the first
+(`library::wine::resolve`: the game's pin, else Settings › Runners › Wine's pick, else Automatic, the first
 that can run of openSU's newest GE-Proton, Steam's newest Proton, what Lutris uses, system Wine),
 from `ShellApp::launch` through `WineSettings`; a launch never waits for a download. Plain Wine gets
 `--wine <runner> --wine-prefix <prefix>`; a Proton build gets `--no-wine --wrapper <umu-run>` and
@@ -1962,7 +1962,7 @@ Downloads page; after a check the GE-Proton builds past the newest two are remov
 running game, the pick or a pinned game keeps them. A hidden run starts no check, download,
 removal or runner test, and Check now and Test answer "changes are off in a hidden run" (checked:
 a hidden run on the player's setup, GOG signed in, logs no `checking for a newer GE-Proton` line,
-where main's logged it 4 s in). Settings › Wine shows what Automatic resolves
+where main's logged it 4 s in). Settings › Runners › Wine shows what Automatic resolves
 to now and why, and lists every runner and runtime with where it lives, size and game count (a Steam game by
 Steam's own choice, Valve's per-game mappings and tool aliases included), each with a page of its
 games and pins. Verified (`docs/issues/ge-proton-default.md`): three real
@@ -2070,10 +2070,10 @@ folder opens Settings' own folder flow (Android's folder picker there) and the l
 folder at once; Steam, Epic, GOG, emulators, plugins and LAN each open that switch in Settings ›
 Integrations and leave the page once on. Seen in hidden runs by pad (Set up Steam to its switch, Set up
 LAN gone after LAN was turned on) and by touch (a ROM folder added through the chooser, its NES
-tile at once). Import from a PC on your network shows while LAN is on and opens Settings › LAN
+tile at once). Import from a PC on your network shows while LAN is on and opens Settings › Network › LAN
 with the one paired host's ROMs page over it, Import ROMs from when several are paired, the LAN
 page alone when none is; seen with three hidden openSUs by pad (`scratch/lantile/proof/`): no
-pairing to Settings › LAN, Den paired to ROMs on Den and a Game Boy game imported with the source's
+pairing to Settings › Network › LAN, Den paired to ROMs on Den and a Game Boy game imported with the source's
 SHA-256, Den and Loft paired to Import ROMs from. Unverified: the Android flow on a device.
 
 ### S026 — Emulator downloads
@@ -2092,7 +2092,7 @@ asset digest and refused on a mismatch; without a digest (mGBA, Eden, Ryujinx) o
 the project's own host is accepted and the size and SHA-256 seen are recorded. The version in use
 changes when `installed.json` is rewritten after the new file is verified; old versions go after
 that. The update check runs at start and daily while openSU downloaded something, and when asked
-in Settings › Emulators; it installs nothing. Each update it finds is a row on Downloads
+in Settings › Runners › Emulators; it installs nothing. Each update it finds is a row on Downloads
 (`update:<id>`, "Update available", the two versions) whose Update button starts the download.
 An AppImage whose runtime links libfuse2 is refused with the distribution's install command when
 libfuse2 is missing; every AppImage needs `/dev/fuse` and `fusermount`.
@@ -2101,10 +2101,10 @@ libfuse2 is missing; every AppImage needs `/dev/fuse` and `fusermount`.
 Verified: tests through the shipping code against a fake release host (digest match and mismatch,
 update kept apart until verified, cancel, remove, catalog parsing, merge with detected installs);
 mGBA 0.10.5 downloaded from GitHub in a hidden openSU with scratch XDG dirs, from the ROM's
-details page, then removed from Settings › Emulators. A real update (`scratch/emu-update/proof/`,
+details page, then removed from Settings › Runners › Emulators. A real update (`scratch/emu-update/proof/`,
 a hidden openSU under a headless Gamescope with scratch XDG dirs, Eden v0.2.0 planted as openSU's
 download): the start-up check listed `update:eden` "Update available · v0.2.0 to v0.2.1" on
-Downloads and "Update to v0.2.1" in Settings › Emulators › Emulators and cores; Update on Downloads
+Downloads and "Update to v0.2.1" in Settings › Runners › Emulators › Emulators and cores; Update on Downloads
 downloaded v0.2.1 into `eden/4770/` while `installed.json` still named `4184`, then switched and
 removed `4184`; the next launch of a Switch game ran `eden/4770/Eden-Linux-v0.2.1-…AppImage -f -g
 <rom>`. Zipped releases (shadPS4, melonDS) are verified through the shipping code against a fake
@@ -2126,7 +2126,7 @@ Lynx), each system new (`docs/issues/more-libretro-cores.md`). A core is found i
 `/usr/lib64/libretro`, `/usr/lib/libretro`, `/usr/lib/x86_64-linux-gnu/libretro`
 (`library/libretro_cores`); the emulator is installed when its core is found and runs as
 `opensu-retro --core <core> [--hidden] --saves <data>/opensu/saves/profiles/<profile>/<system> [--option <key>=<value>]... <rom>` (`--hidden` when the shell is; the options are the catalog's `"coreOptions"`, a GPU core's Vulkan renderer), which cannot start, with the reason, when `opensu-retro` is not
-beside `opensu`. Downloads use the Settings › Emulators and details page paths of S026: the
+beside `opensu`. Downloads use the Settings › Runners › Emulators and details page paths of S026: the
 buildbot's `.index-extended` is read, the zip is fetched with every hop on the buildbot's origin,
 its one `.so` is checked against the listed CRC-32, which is the library's and not the zip's
 (corruption, not a compromised host), written whole, then the record; the update check compares the listed CRC-32 with the record's.
@@ -2349,7 +2349,7 @@ fake DevTools Steam in tests; not against a live Steam.
 
 `src/plugin/` runs sandboxed Lua 5.4 plugins (`docs/design/lua-plugins.md`): one state per plugin
 on its own worker, I/O on a shared pool, memory, instruction and run-time limits, three faults in a
-row stop a plugin. API v1 has play-time sources and emulator game lists. Settings › Plugins turns
+row stop a plugin. API v1 has play-time sources and emulator game lists. Settings › System › Plugins turns
 plugins on and off; a user plugin asks for consent through `confirm` first. The bundled
 `eden-playtime` reads `playtime.bin` and Eden's game-list cache.
 
@@ -2357,7 +2357,7 @@ Verified: tests through the shipping host (sandbox escapes, limits, faults, read
 refusals, the shipped Eden plugin against fixture files, the merge, the consent flow); a `--hidden`
 run with scratch `XDG_CONFIG_HOME` and `XDG_DATA_HOME` and Eden's real data reachable read-only
 logged "play time for 11 of 27 Switch games", and Super Mario Odyssey's details page showed
-"Play time 4 h 45 min" (17145 s). Settings › Plugins rendered with the plugin on, its state and
+"Play time 4 h 45 min" (17145 s). Settings › System › Plugins rendered with the plugin on, its state and
 its read paths.
 
 Gaps: Eden's game-list cache stores program IDs with no file paths, and titles only for NAND
@@ -2365,7 +2365,7 @@ installs, so a Switch dump without a `[0100…]` tag in its name gets no play ti
 games Eden has time for on this machine: Mario Kart 8 Deluxe among them). The fix is reading the ID
 from the dump (NSP ticket names in the PFS0 header). Unverified: Flatpak Eden paths, HTTP against a
 real server (tests use a loopback host), a user plugin's consent flow on screen, and a C-side
-pattern stall (it would wedge only that plugin's worker). Settings › Plugins notes are truncated at
+pattern stall (it would wedge only that plugin's worker). Settings › System › Plugins notes are truncated at
 the row width.
 
 Program plugins (`src/plugin/program/`, `docs/design/plugin-programs.md`; Linux, built for macOS too): a
@@ -2528,7 +2528,7 @@ library is missing.
 Verified, hidden, 2026-10-21 (`scratch/setting-layers/`): `step1/` the presenter split leaves the
 runner's frames byte-identical (Kirby frame 600 on mGBA, armwar frame 900 on MAME 2010, before and
 after). `runner/`: a frame per choice on Kirby & the Amazing Mirror (mGBA) and Chrono Trigger
-(Snes9x, downloaded through Settings › Emulators in the hidden shell), with validation, picture
+(Snes9x, downloaded through Settings › Runners › Emulators in the hidden shell), with validation, picture
 boxes in 1280 × 800 matching the rule (SNES 4:3 1067 wide, pixel 914, stretch 1280, integer 3× 896 ×
 672, overscale 4× clipped; GBA 1200 × 800 at 5×), sharp-bilinear equal to nearest at GBA's whole 5×
 and crisp-edged at SNES's non-integer scale. `shell/` and `launch/`: Super Nintendo set to 4:3 on
@@ -2569,7 +2569,7 @@ drawing (not reproduced; the runner ends with saves written and exit 1, and the 
 the ordinary end, not the reason).
 
 The layered settings editor (`app/layered_editor` over `app/layered_settings`,
-`docs/design/ui-toolkit.md` step 2): Settings › Game settings' Global row, Settings › Emulators' console and core rows, the
+`docs/design/ui-toolkit.md` step 2): Settings › Game settings' Global row, Settings › Runners › Emulators' console and core rows, the
 details page's Game settings button and the quick menu's Game settings row (a panel over the game)
 open one editor with Global, console, core and game tabs. Each row shows the value in effect and a
 chip naming its layer; choosing sets it at the tab's scope; every list starts with "Use <value> from

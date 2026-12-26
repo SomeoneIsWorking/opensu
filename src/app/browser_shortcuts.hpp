@@ -1,5 +1,5 @@
-// browser_shortcuts — the pages openSU's browser opens by name while playing: the Settings ›
-// Browser page that lists, names, points and removes them, and their rows on Quick settings' Game
+// browser_shortcuts — the pages openSU's browser opens by name while playing: the Settings › System
+// › Browser page that lists, names, points and removes them, and their rows on Quick settings' Game
 // tab, each opening its address for the game in front (`library::filledAddress`). One whose
 // address the game cannot fill is not offered there.
 #pragma once

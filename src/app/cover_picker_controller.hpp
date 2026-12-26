@@ -1,9 +1,10 @@
 // cover_picker_controller — "Choose artwork" from the details page: lists the cover the game shows
 // now, its own when another replaces it, and SteamGridDB's covers as `artwork::CoverOffers` finds
 // them, or its host finds them for a game on a paired openSU; A keeps the chosen one as the
-// game's choice, Y opens Settings › Artwork while SteamGridDB is not connected here, X opens Match
-// a different game for a game that can be matched, B closes. Search the web opens openSU's browser
-// on an image search for the game, and the picture picked there is kept the same way.
+// game's choice, Y opens Settings › Library › Artwork while SteamGridDB is not connected here, X
+// opens Match a different game for a game that can be matched, B closes. Search the web opens
+// openSU's browser on an image search for the game, and the picture picked there is kept the same
+// way.
 #pragma once
 
 #include <cstddef>
@@ -32,7 +33,7 @@ class CoverPickerController {
         std::function<void(const std::string& id)> changed;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// Starts connecting SteamGridDB, on Settings › Artwork where the sign-in shows.
+        /// Starts connecting SteamGridDB, on Settings › Library › Artwork where the sign-in shows.
         std::function<void()> connect;
         /// Opens Match a different game for game `id`, one the player added.
         std::function<void(const std::string& id)> match;

@@ -107,7 +107,7 @@ class Releases {
     test::ReleaseServer server_;
 };
 
-/// A Mac's Settings › Wine and its runners, with GOG signed in.
+/// A Mac's Settings › Runners › Wine and its runners, with GOG signed in.
 struct Mac {
     Mac(fs::path root, std::string api, ge::MacVersion version)
         : dir{std::move(root)}, config{configIn(dir)},
@@ -222,10 +222,10 @@ struct Mac {
 /// A runner openSU has, its files written at `made`: the Rosetta build, or a copy unpacked by hand.
 void place(const fs::path& build, std::string_view made = "2026-12-25T12:00:00Z") {
     write(build / "bin" / "wine", "placed");
-    const std::optional<std::int64_t> at = clock::parseIsoTime(made);
-    expect(at.has_value(), "a date");
+    const std::int64_t at = clock::parseIsoTime(made).value_or(0);
+    expect(at != 0, "a date");
     fs::last_write_time(build / "bin" / "wine",
-                        clock::fileTimeOf(std::chrono::sys_seconds{std::chrono::seconds{*at}}));
+                        clock::fileTimeOf(std::chrono::sys_seconds{std::chrono::seconds{at}}));
 }
 
 void aCopyPlacedByHandIsTakenOver(const fs::path& root, const Releases& releases) {

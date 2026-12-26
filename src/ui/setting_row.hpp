@@ -145,6 +145,14 @@ template <typename T> T stepped(const std::vector<T>& offered, const T& now, int
 [[nodiscard]] SettingsRow makePage(std::string id, std::string label, std::string note,
                                    std::string value);
 
+/// Another name a page is looked for by, and the row it means; empty for the page itself.
+struct OtherName {
+    std::string name;
+    std::string row;
+
+    bool operator==(const OtherName&) const = default;
+};
+
 struct SettingsCategory {
     std::string id;
     std::string label;
@@ -152,7 +160,7 @@ struct SettingsCategory {
     /// Drawn before the label on its tab.
     std::optional<Icon> icon{};
     /// Names it had or may be looked for by; a search finds it by them too.
-    std::vector<std::string> alsoCalled{};
+    std::vector<OtherName> alsoCalled{};
 
     bool operator==(const SettingsCategory&) const = default;
 };

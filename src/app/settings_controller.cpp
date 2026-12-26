@@ -19,6 +19,7 @@
 #include "privacy_policy.hpp"
 #include "settings/install_folders.hpp"
 #include "settings/setting_schema.hpp"
+#include "settings_groups.hpp"
 #include "settings_screen.hpp"
 #include "ui/interface_input.hpp"
 #include "web_browser.hpp"
@@ -46,7 +47,6 @@ constexpr std::array<std::optional<input::KeyboardLanguage>, 3> keyboardLanguage
     std::nullopt, input::KeyboardLanguage::English, input::KeyboardLanguage::Turkish};
 constexpr const char* emulatorsId = "emulators";
 constexpr const char* steamAddId = "steam.add";
-constexpr const char* libraryCategoryId = "library";
 constexpr const char* steamResetId = "steam.reset";
 constexpr const char* soundsId = "uiSounds";
 /// The machine's pages this machine or its network may have at one time and not at another.
@@ -99,18 +99,37 @@ std::vector<SettingHit> SettingsController::find(std::string_view text) {
     }
     std::vector<std::pair<int, SettingHit>> ranked;
     std::set<std::string> seen;
-    for (const ui::SettingsCategory& category : categories()) {
-        std::optional<int> best = library::matchRank(library::foldText(category.label), needle);
-        for (const std::string& name : category.alsoCalled) {
-            const std::optional<int> rank = library::matchRank(library::foldText(name), needle);
+    const auto named = [&ranked, &needle](const ui::SettingsCategory& page, std::string where) {
+        std::optional<int> best = library::matchRank(library::foldText(page.label), needle);
+        for (const ui::OtherName& other : page.alsoCalled) {
+            const std::optional<int> rank =
+                library::matchRank(library::foldText(other.name), needle);
+            if (rank && !other.row.empty()) {
+                ranked.emplace_back(
+                    *rank,
+                    SettingHit{page.id, other.row, other.name, where + " › " + page.label, {}});
+                continue;
+            }
             best = best && rank ? std::min(*best, *rank) : best ? best : rank;
         }
         if (best) {
-            ranked.emplace_back(*best, SettingHit{category.id, {}, category.label, "Settings", {}});
+            ranked.emplace_back(*best, SettingHit{page.id, {}, page.label, std::move(where), {}});
         }
-        seen.insert(category.id);
-        gather(category, SettingHit{category.id, {}, {}, "Settings › " + category.label, {}},
-               needle, ranked, seen);
+    };
+    const std::vector<ui::SettingsCategory>& every = everyPage();
+    for (const ui::SettingsCategory& listed : categories()) {
+        if (std::ranges::find(every, listed.id, &ui::SettingsCategory::id) == every.end()) {
+            named(listed, "Settings");
+        }
+    }
+    for (const ui::SettingsCategory& page : every) {
+        const SettingsGroup* const group = settingsGroupOf(page.id);
+        const std::string where =
+            group != nullptr ? "Settings › " + std::string{group->label} : std::string{"Settings"};
+        named(page, where);
+        seen.insert(page.id);
+        gather(page, SettingHit{page.id, {}, {}, where + " › " + page.label, {}}, needle, ranked,
+               seen);
     }
     std::ranges::stable_sort(ranked, {}, &std::pair<int, SettingHit>::first);
     std::vector<SettingHit> hits;
@@ -122,41 +141,48 @@ std::vector<SettingHit> SettingsController::find(std::string_view text) {
 }
 
 const std::vector<ui::SettingsCategory>& SettingsController::categories() {
+    static_cast<void>(everyPage());
+    return categories_;
+}
+
+const std::vector<ui::SettingsCategory>& SettingsController::everyPage() {
     for (const auto& [page, follows] : machineFollows_) {
         freshen(page);
     }
-    if (!categories_) {
-        categories_ = build();
+    if (!every_) {
+        every_ = build();
+        categories_ = settingsList(*every_);
         for (auto& [page, follows] : machineFollows_) {
             follows.built();
         }
     }
-    return *categories_;
+    return *every_;
 }
 
 void SettingsController::freshen(const std::string& page) {
     const auto follows = machineFollows_.find(page);
-    if (!categories_ || follows == machineFollows_.end() || !follows->second.stale()) {
+    if (!every_ || follows == machineFollows_.end() || !follows->second.stale()) {
         return;
     }
     std::optional<ui::SettingsCategory> now = machinePage(page);
     follows->second.built();
-    const auto shown = std::ranges::find(*categories_, page, &ui::SettingsCategory::id);
-    if (now.has_value() != (shown != categories_->end())) {
+    const auto shown = std::ranges::find(*every_, page, &ui::SettingsCategory::id);
+    if (now.has_value() != (shown != every_->end())) {
         refresh();
     } else if (now && *now != *shown) {
         *shown = std::move(*now);
+        categories_ = settingsList(*every_);
         ++machineRevisions_[page];
     }
 }
 
 void SettingsController::markHolding(const std::string& id) {
-    if (!categories_) {
+    if (!every_) {
         return;
     }
     for (auto& [page, follows] : machineFollows_) {
-        const auto shown = std::ranges::find(*categories_, page, &ui::SettingsCategory::id);
-        if (shown != categories_->end() &&
+        const auto shown = std::ranges::find(*every_, page, &ui::SettingsCategory::id);
+        if (shown != every_->end() &&
             std::ranges::find(shown->rows, id, &SettingsRow::id) != shown->rows.end()) {
             follows.mark();
         }
@@ -165,10 +191,12 @@ void SettingsController::markHolding(const std::string& id) {
 
 const ui::SettingsCategory& SettingsController::page(const std::string& id) {
     freshen(id);
-    const std::vector<ui::SettingsCategory>& shown = categories_ ? *categories_ : categories();
-    if (const auto found = std::ranges::find(shown, id, &ui::SettingsCategory::id);
-        found != shown.end()) {
-        return *found;
+    const std::vector<ui::SettingsCategory>& shown = every_ ? *every_ : everyPage();
+    for (const auto* pages : {&std::as_const(categories_), &shown}) {
+        const auto found = std::ranges::find(*pages, id, &ui::SettingsCategory::id);
+        if (found != pages->end()) {
+            return *found;
+        }
     }
     if (const auto kept = pages_.find(id); kept != pages_.end()) {
         return kept->second;
@@ -262,7 +290,7 @@ std::optional<ui::SettingsCategory> SettingsController::machinePage(std::string_
         return ui::SettingsCategory{std::string{page}, label, std::move(rows), icon};
     };
     if (page == devicesControllersPage) {
-        return ui::withIcon(controllersPage(std::move(rows)), ui::Icon::QuickGamepad);
+        return ui::withIcon(controllersPage(std::move(rows)), ui::Icon::Dpad);
     }
     if (page == devicesAudioPage) {
         return ui::withIcon(audioPage(std::move(rows)), ui::Icon::QuickSound);
@@ -294,17 +322,33 @@ std::optional<ui::SettingsCategory> SettingsController::machinePage(std::string_
 
 std::vector<ui::SettingsCategory> SettingsController::build() const {
     const settings::Integrations& in = inForce_.current();
-    // openSU's look and library, this machine and what is connected, the games, playing with
-    // others, then what is set once.
     std::vector<ui::SettingsCategory> pages{ui::withIcon(appearancePage(), ui::Icon::Palette),
                                             ui::withIcon(libraryPage(), ui::Icon::Books)};
-    for (const char* page :
-         {devicesWifiPage, devicesBluetoothPage, devicesControllersPage, devicesDisplayPage,
-          devicesAudioPage, devicesPerformancePage, devicesPairedPage}) {
-        if (std::optional<ui::SettingsCategory> made = machinePage(page)) {
-            pages.push_back(std::move(*made));
+    const auto addMachine = [this, &pages](std::initializer_list<const char*> ids) {
+        for (const char* id : ids) {
+            if (std::optional<ui::SettingsCategory> made = machinePage(id)) {
+                pages.push_back(std::move(*made));
+            }
         }
+    };
+    // In the list's order, the pages of a group in theirs (`settingsList`).
+    pages.push_back(ui::withIcon(installPage(), ui::Icon::FolderDown));
+    pages.push_back(ui::withIcon(artwork_.page(), ui::Icon::Picture));
+    addMachine({devicesWifiPage});
+    if (in.lan) {
+        pages.push_back(ui::withIcon(lan_.page(), ui::Icon::QuickNetwork));
+        headWith(pages.back(), IntegrationSettings::removeRow("lan"));
     }
+    if (emulators_.playsCores()) {
+        // Playing online links two of the runner's cores.
+        pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
+    }
+    if (in.lan) {
+        pages.push_back(layers_.streamingPage());
+        headWith(pages.back(), lan_.hostingRow());
+    }
+    addMachine({devicesBluetoothPage, devicesControllersPage, devicesPairedPage, devicesDisplayPage,
+                devicesAudioPage, devicesPerformancePage});
     pages.push_back(layers_.gamesPage());
     pages.push_back(ui::withIcon(emulatorsPage(), ui::Icon::Chip));
     if (in.emulators) {
@@ -313,28 +357,17 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     if (in.usesWine()) {
         pages.push_back(ui::withIcon(wine_.page(), ui::Icon::Glass));
     }
-    pages.push_back(ui::withIcon(installPage(), ui::Icon::FolderDown));
-    pages.push_back(ui::withIcon(artwork_.page(), ui::Icon::Picture));
     if (emulators_.playsCores()) {
         pages.push_back(ui::withIcon(achievements_.page(), ui::Icon::FolderTrophy));
-        // Playing online links two of the runner's cores.
-        pages.push_back(ui::withIcon(online_.page(), ui::Icon::Globe));
     }
-    if (in.lan) {
-        pages.push_back(ui::withIcon(lan_.page(), ui::Icon::QuickNetwork));
-        headWith(pages.back(), IntegrationSettings::removeRow("lan"));
-        pages.push_back(layers_.streamingPage());
-        headWith(pages.back(), lan_.hostingRow());
-    }
-    if (hasWebBrowser()) {
-        pages.push_back(ui::withIcon(browser_.page(), ui::Icon::Bookmark));
-    }
+    pages.push_back(ui::withIcon(profilesPage(), ui::Icon::Person));
     if (in.plugins) {
         pages.push_back(ui::withIcon(plugins_.page(), ui::Icon::Puzzle));
         headWith(pages.back(), IntegrationSettings::removeRow("plugins"));
     }
-    pages.push_back(ui::withIcon(profiles_.page(), ui::Icon::Person));
-    pages.push_back(ui::withIcon(saves_.page(), ui::Icon::Floppy));
+    if (hasWebBrowser()) {
+        pages.push_back(ui::withIcon(browser_.page(), ui::Icon::Bookmark));
+    }
     if (agents_ != nullptr) {
         pages.push_back(
             {std::string{AgentAccess::pageId}, "Agent access", agents_->rows(), ui::Icon::Chip});
@@ -374,7 +407,7 @@ ui::SettingsCategory SettingsController::appearancePage() const {
 
 ui::SettingsCategory SettingsController::libraryPage() const {
     const settings::Settings& v = preferences_.values();
-    ui::SettingsCategory page{libraryCategoryId, "Library", {}};
+    ui::SettingsCategory page{std::string{libraryPageId}, "Library", {}};
     page.rows.push_back(ui::makeHeading("What shows"));
     page.rows.push_back(ui::makeRow("library.home", RowKind::Info, "Home",
                                     "Your installed games and consoles, plus what you add. Add to "
@@ -486,7 +519,7 @@ ui::SettingsCategory SettingsController::audioPage(std::vector<ui::SettingsRow> 
 ui::SettingsCategory
 SettingsController::controllersPage(std::vector<ui::SettingsRow> connected) const {
     ui::SettingsCategory page{devicesControllersPage, "Controllers", {}};
-    page.alsoCalled = {"Controls", "Connected controllers", "Shortcut remapping"};
+    page.alsoCalled = {{"Controls", {}}, {"Connected controllers", {}}, {"Shortcut remapping", {}}};
     if (!connected.empty()) {
         page.rows.push_back(ui::makeHeading("Connected"));
         std::ranges::move(connected, std::back_inserter(page.rows));
@@ -540,9 +573,19 @@ SettingsController::controllersPage(std::vector<ui::SettingsRow> connected) cons
     return page;
 }
 
+ui::SettingsCategory SettingsController::profilesPage() const {
+    ui::SettingsCategory page = profiles_.page();
+    page.label = "Profiles and saves";
+    std::vector<SettingsRow> saves = saves_.rows();
+    page.alsoCalled = {{"Saves", saves.front().id}};
+    page.rows.push_back(ui::makeHeading("Saves"));
+    std::ranges::move(saves, std::back_inserter(page.rows));
+    return page;
+}
+
 ui::SettingsCategory SettingsController::installPage() const {
     const settings::InstallFolders& folders = preferences_.values().installFolders;
-    ui::SettingsCategory page{"installs", "Install folders", {}};
+    ui::SettingsCategory page{std::string{installsPageId}, "Install folders", {}};
     page.rows.push_back(ui::makeRow(installDefaultId, RowKind::Folder, "Default install folder",
                                     "Where games install unless a store has its own folder",
                                     folders.defaultFolder().empty()
@@ -681,14 +724,25 @@ void SettingsController::show(const std::string& category, const std::string& ro
     if (isOpen()) {
         dropScreens();
     }
-    const std::vector<ui::SettingsCategory>& all = categories();
-    const bool known = std::ranges::any_of(all, [&category](const ui::SettingsCategory& page) {
-        return page.id == category;
-    });
+    const std::vector<ui::SettingsCategory>& every = everyPage();
+    const std::vector<ui::SettingsCategory>& list = categories();
+    const auto listed = [&list](std::string_view id) {
+        return std::ranges::find(list, id, &ui::SettingsCategory::id) != list.end();
+    };
+    const SettingsGroup* const group = settingsGroupOf(category);
+    const std::string root{group != nullptr ? group->id : std::string_view{category}};
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
-    navigator_.push(std::make_unique<SettingsScreen>(
-        *this, chrome_, known ? category : all.front().id, known ? row : std::string{}));
+    if (!listed(root)) {
+        navigator_.push(std::make_unique<SettingsScreen>(*this, chrome_, list.front().id));
+        return;
+    }
+    navigator_.push(
+        std::make_unique<SettingsScreen>(*this, chrome_, root, group != nullptr ? category : row));
+    if (group != nullptr &&
+        std::ranges::find(every, category, &ui::SettingsCategory::id) != every.end()) {
+        navigator_.push(std::make_unique<SettingsSubPage>(*this, chrome_, category, row));
+    }
 }
 
 void SettingsController::close() {
@@ -752,12 +806,16 @@ std::uint64_t SettingsController::revision() {
 }
 
 std::string SettingsController::shownCategory() const {
+    std::string shown;
     for (const gpu2d::ui::Screen* screen : navigator_.screens()) {
         if (const auto* root = dynamic_cast<const SettingsScreen*>(screen)) {
-            return root->categoryId();
+            shown = root->categoryId();
+        } else if (dynamic_cast<const SettingsSubPage*>(screen) != nullptr &&
+                   settingsGroupOf(screen->id()) != nullptr) {
+            shown = screen->id();
         }
     }
-    return {};
+    return shown;
 }
 
 DevicesController* SettingsController::devicesOf(const std::string& id) const {
@@ -771,7 +829,7 @@ void SettingsController::secondary(const std::string& id) {
 }
 
 void SettingsController::refresh() {
-    categories_.reset();
+    every_.reset();
     pages_.clear();
     ++revision_;
 }
@@ -833,7 +891,7 @@ void SettingsController::configure(const library::Folder& folder) {
     } else if (source == library::Source::Epic || source == library::Source::Gog) {
         openAlone(storePageOf(source));
     } else {
-        show(libraryCategoryId, std::string{GameFolderSettings::addId});
+        show(std::string{libraryPageId}, std::string{GameFolderSettings::addId});
     }
 }
 

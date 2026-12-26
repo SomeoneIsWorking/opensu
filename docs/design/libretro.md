@@ -34,7 +34,7 @@ Why a child window and not frames sent back to the shell: the overlay, scopes, g
 and orphan cleanup already exist for game windows; a GPU core draws with the child's own Vulkan
 device; there is no frame transport to build or to add latency.
 
-**Embedded (Android, Settings › Emulators, off by default).** `prepareRetroLaunch` adds `--embedded`
+**Embedded (Android, Settings › Runners › Emulators, off by default).** `prepareRetroLaunch` adds `--embedded`
 and `Launches` picks `EmbeddedRunner` over `TaskRunnerHost`: a `SurfaceView` under SDL's
 (`setZOrderMediaOverlay`) in the shell's window, its `Surface` passed by `Messenger` to `RetroService`
 in `:retro`, where the presenter's `HostedRunnerWindow` draws on it. The process, core, sound and
@@ -145,7 +145,7 @@ the runner's callback trampolines reach the one loaded core through a single poi
 | `src/app/game_settings.*` | The layers as the shell holds them, saved with a toast on failure; the words a source reads with |
 | `src/app/retro_launch.*` | A launch on a built-in core: its video settings resolved, written to the launch's settings file, `--settings` added; the core options the layers keep as `--option` |
 | `src/settings/setting_schema.*`, `setting_scope.*`, `core_option_settings.*` | Every layered setting declared once (video, shader preset, frame generation, resolution and upscaling, the emulator pick, a core's options), validation and clear from it; a scope's rows with the value in effect and its source |
-| `src/app/layer_settings.*` | Settings › Emulators' Global, Consoles and Built-in cores rows, each opening the layered editor |
+| `src/app/layer_settings.*` | Settings › Runners › Emulators' Global, Consoles and Built-in cores rows, each opening the layered editor |
 | `src/app/layered_settings.*`, `layered_editor.*` | The one layered editor (any scope; a page or a panel over the game) and what it edits, each change saved and applied to the running game |
 | `src/app/core_option_store.*` | Each core's option definitions as last seen, for editing while nothing runs |
 | `src/app/shader_preset_tree.*` | The shader pack's folder tree and a preset's label; the picker, for bezels too, is `PathPickerScreen` in `layered_editor` |
@@ -486,10 +486,10 @@ default; a layer keeps only what it sets and clearing deletes the key. At launch
 (`app/retro_launch`) resolves them for a game on a built-in core, writes
 `<runtime>/opensu/retro-<shell pid>-<n>.settings.json` and starts the runner with `--settings`; the
 file is removed when the session ends. A launch whose file cannot be written does not start.
-Settings › Emulators opens the layered editor for Global, each console (its emulator pick too) and
+Settings › Runners › Emulators opens the layered editor for Global, each console (its emulator pick too) and
 each built-in core; a game's details page shows the source of each value a layer keeps.
 
-The layered editor (`app/layered_editor` over `app/layered_settings`, from Settings › Emulators,
+The layered editor (`app/layered_editor` over `app/layered_settings`, from Settings › Runners › Emulators,
 the details page's "Game settings" button and the quick menu's row) has a tab per scope (Global,
 the console, the core, the game), LB/RB between them. Each row shows the value in effect with a chip
 naming its layer ("Global", "Game Boy Advance", "mGBA", "This game", "Default"); choosing sets it at
@@ -643,7 +643,7 @@ publishing another is refused), else the one the release publishes. When the cat
 release pinned by tag), the library taken out of the zip is refused unless it is that build's
 (`CoreDownload::place`). Its info still comes from the
 buildbot, its record keeps the release's tag as its date and the asset's URL, which the update check
-compares. Settings › Emulators names its source "openSU build". A buildbot core openSU downloaded
+compares. Settings › Runners › Emulators names its source "openSU build". A buildbot core openSU downloaded
 before the catalog named the release reads "libretro buildbot" and is offered as an update until
 the first update check that reads the release while no game plays: then
 `EmulatorDownloads::moveToReleases` installs the release's, once per emulator and run, and says
@@ -669,7 +669,7 @@ system folder (`<data>/opensu/system/`). The catalog's `"withoutBios"` says what
 when none is there: `hle` (mGBA, PCSX ReARMed), `open` (melonDS DS's FreeBIOS), `skipped` (boot
 ROMs and add-on BIOSes: Gambatte, Snes9x, Mesen), `needed` by default. `"needsBios"` names the
 systems of a core whose games need one though the others do not (Sega CD's on Genesis Plus GX and
-PicoDrive). Settings › Emulators shows,
+PicoDrive). Settings › Runners › Emulators shows,
 for each chosen built-in core but the arcade ones, the mode ("HLE built in", "Your BIOS file
 <name>", ...) and each file in use, there but not used, or missing. A core that takes images from
 the folder by its own rule has `"biosScan"` in the catalog; `pcsx_rearmed` applies PCSX ReARMed's
@@ -678,7 +678,7 @@ signature, one per region), so the rows name the file it will load, listed or no
 applies LRPS2's (PCSX2's core): every 4 to 8 MiB file of `pcsx2/bios` whose ROM directory, found
 by its `RESET` entry, holds `ROMVER`, its zone from ROMVER's region letter, the first in the
 folder's order booted (the default of its `pcsx2_bios` option). Its info lists the folder itself,
-which reads in use when it holds such a file. Check it in the product: Settings ›
+which reads in use when it holds such a file. Check it in the product: Settings › Runners ›
 Emulators, the "<System> BIOS" rows; the runner's log line for the core's choice (PCSX ReARMed:
 `found US BIOS file` or `HLE BIOS initialized.`; LRPS2: `Bios Found: USA v01.60(...)`). Built-in entries come after the standalone ones in the catalog, so a system's
 automatic emulator stays the standalone one where it is installed.
@@ -691,7 +691,7 @@ revision the buildbot builds it from, so the data matches the code that reads it
 after `GBPlayer: ROM save set to`; GitHub's archive of a commit is byte-stable), into
 `dolphin-emu/Sys`, the folder the core logs as `System Directory set to`. When the buildbot's core
 moves to a newer commit the pin stays until the catalog moves it. `EmulatorDownloads` installs it
-after the core (Settings › Emulators, the details page), and the update check installs it for a
+after the core (Settings › Runners › Emulators, the details page), and the update check installs it for a
 core found without it; every redirect hop stays on the zip's origin. The record
 `<cores>/<core>.system.json` lists the pin and each file openSU wrote. Only those are replaced or
 removed: a file already there that openSU did not write (a player's `Sys/GC/USA/IPL.bin`) stays,
@@ -773,7 +773,7 @@ been asked, which a resume in a fresh run would otherwise hit.
    given), and for Arcade FinalBurn Neo, FB Alpha 2012, MAME 2003-Plus, MAME 2010 and MAME, picked per game by
    romset. Genesis Plus GX and PicoDrive wait for Mega Drive, Master System, Game Gear, Sega CD
    and 32X systems in `rom_systems`. Runner, input, audio, save RAM, core downloads through
-   Settings › Emulators and the details page.
+   Settings › Runners › Emulators and the details page.
 2. Built: save states, reset and Save and close with its resume from the Guide menu over a
    loopback `lucent::http::Server` in the runner; a crash named in the shell's toast, a load
    failure told by its reason.

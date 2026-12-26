@@ -5,7 +5,7 @@ tree, focus, `Navigator`, the widgets and motion; openSU's Settings screen runs 
 (`src/app/settings_screen.*`, `src/ui/screen_stack.*`, `src/ui/interface_*`). Step 2: every
 layered setting is declared once in `settings::Schema` (`src/settings/setting_schema.*`: video,
 shader preset, frame generation, the emulator pick, each core's options), and one editor
-(`src/app/layered_editor.*` over `src/app/layered_settings.*`) edits any scope from Settings ›
+(`src/app/layered_editor.*` over `src/app/layered_settings.*`) edits any scope from Settings › Runners ›
 Emulators, a game's details and the Guide menu (a panel over the game, changes applied live);
 `game_settings_page`, `shader_preset_picker`, `settings_tabs` and their painters and hit tests are
 deleted. Not yet: core options' `SET_CORE_OPTIONS_DISPLAY` is not honoured, so options a
@@ -29,7 +29,7 @@ Evidence: every screen captured at 1280x800 with a map of how each is reached
   Global tab offers "Not set, the layer below decides" with nothing below it; in game the layer
   tabs shrink to "…"; the panel is titled "Game settings" on the Global tab; picking an emulator
   counts as "1 custom setting" while no row shows an override.
-- Settings › Emulators is one flat list of about 80 rows with no headings.
+- Settings › Runners › Emulators is one flat list of about 80 rows with no headings.
 - A core option changed in game is not kept: nothing is written and it is back after relaunch.
 - Frame generation: rows exist only inside Gamescope, so outside it a Steam game's details lose
   Game settings; focus opens on a heading that cannot be selected; Fixed and Adaptive add rows with
@@ -108,7 +108,7 @@ setting is one declaration plus its consumer.
   remembered for the session, so undo is one press.
 - Rows show what applies: visibility conditions use the resolved values, not one layer's.
 - From a game, a row's secondary action jumps to the layer the value comes from.
-- Settings › Emulators: systems and cores as lists, each opening the same editor; sections with
+- Settings › Runners › Emulators: systems and cores as lists, each opening the same editor; sections with
   headings, no 80-row page.
 - Core options become schema settings of their core, kept per game like the rest.
 - Live changes apply from every editor over a running game.

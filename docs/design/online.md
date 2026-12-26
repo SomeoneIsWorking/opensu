@@ -23,7 +23,7 @@ shells to agree on a game over it; the game itself then runs as a LAN session do
 
 ## Data flow
 
-1. Play online on a game page, or Settings › Play online › Join, says the friend will see this
+1. Play online on a game page, or Settings › Network › Play online › Join, says the friend will see this
    machine's public address. Only then is anything sent.
 2. The host binds a UDP port, asks two STUN servers from it, asks the router for a mapping
    (NAT-PMP, then UPnP) and writes the code (`OSU...`). STUN keeps the NAT's mapping alive every 15 s.
@@ -91,7 +91,7 @@ The lab proves the path with a stand-in interface; a real network is the player'
 4. On the host, Play online on a game: its log's `[p2p] ... local (...)` line names the `zt`
    address first.
 5. The friend pastes the code: both connect with no reply code needed, as over a LAN.
-6. With LAN on in both, Settings › LAN lists the other openSU found over ZeroTier (`[lan] found
+6. With LAN on in both, Settings › Network › LAN lists the other openSU found over ZeroTier (`[lan] found
    <name> at <zt address>`), and pairing works as on a LAN.
 
 ### Embedded ZeroTier
@@ -113,7 +113,7 @@ reasons it is taken now are there. What stands:
 - An ad-hoc network is open to anyone who picks its port, so nothing that arrives over it is taken
   unless it opens under the code's secret: one handshake for every backend (Lucent's ZeroTier test
   runs a stranger with the host's node and network but not the code, which never connects).
-- Settings › Play online's ZeroTier switch (`OnlinePlay::page`, `run`) keeps `settings.json`'s
+- Settings › Network › Play online's ZeroTier switch (`OnlinePlay::page`, `run`) keeps `settings.json`'s
   `onlineZeroTier` (default on). It is read each time Play online opens: off, no node starts and
   the meeting gets none; on, the node starts then. libzt cannot start a node twice in one process,
   so a node already started is not stopped when the switch goes off: no later meeting uses it, it
@@ -138,7 +138,7 @@ is full. The listing comes down when the code goes to someone, when the meeting 
 dies. Listing again makes a new contact key and signs with a new Nostr key, so two hostings by
 one player are not linked by either.
 
-Settings › Play online › Find a public game says what the host will see, then
+Settings › Network › Play online › Find a public game says what the host will see, then
 `online::LobbyFinder` lists the games of this version that have a seat. Picking one asks its host
 and waits up to 40 s for the code, which then goes through `online::Meeting` exactly as a pasted
 one: the code's secret still keys the handshake.

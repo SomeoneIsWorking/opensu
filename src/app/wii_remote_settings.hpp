@@ -1,7 +1,8 @@
-// wii_remote_settings — Settings › Controllers › Wii Remotes: whether Wii games on Dolphin play the
-// real remotes when they are here (`settings::Settings::realWiiRemotes`, read into the launch as
-// `library::LaunchSetup::realWiiRemotes`), and the pointer fitted to the screen. Fitting listens
-// for a remote pointing at the screen's top-left corner, then its bottom-right, A pressed at each
+// wii_remote_settings — Settings › Devices › Controllers › Wii Remotes: whether Wii games on
+// Dolphin play the real remotes when they are here (`settings::Settings::realWiiRemotes`, read into
+// the launch as `library::LaunchSetup::realWiiRemotes`), and the pointer fitted to the screen.
+// Fitting listens for a remote pointing at the screen's top-left corner, then its bottom-right, A
+// pressed at each
 // (`gamepad::WiiPointerRange::fromCorners`): meanwhile the remotes read the camera's whole view and
 // their pointer button comes here instead of pressing in the shell; running the row again stops
 // it. The range found is saved, said with where the sensor bar stands, and set on the pads, as the

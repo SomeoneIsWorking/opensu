@@ -8,7 +8,7 @@ plugin). Phases 2 and 3 below are proposals.
 `src/plugin/` (`opensu_plugin`) runs sandboxed Lua 5.4 plugins described by a JSON manifest. Each
 plugin has one `lua_State` on its own worker thread; the frame loop never runs Lua. A plugin
 answers the host through a versioned `opensu` table. `src/app/plugin_service` composes the host
-into the shell, and `src/app/plugin_settings` is the Settings › Plugins page.
+into the shell, and `src/app/plugin_settings` is the Settings › System › Plugins page.
 
 | Owner | Owns |
 | --- | --- |
@@ -27,7 +27,7 @@ into the shell, and `src/app/plugin_settings` is the Settings › Plugins page.
 | `net/web_client` | `request()` with a body cap and a per-hop redirect check |
 | `settings/settings` | `plugins`: `{id: {enabled, granted}}` |
 | `app/plugin_service` | Which plugins run, refresh requests, reports applied to the library, stop toasts |
-| `app/plugin_settings` | Settings › Plugins rows and the consent dialog |
+| `app/plugin_settings` | Settings › System › Plugins rows and the consent dialog |
 | `assets/plugins/eden-playtime/` | The bundled Eden plugin |
 
 Rules on what a plugin may be (unchanged from the proposal): Lua never holds a secret, never starts
@@ -124,7 +124,7 @@ Lua 5.4.9 compiled as C++, so `lua_error` throws and the host unwinds normally. 
 | Faults | 3 in a row | The plugin is stopped for the session; a good answer resets the count |
 
 A fault is logged with the plugin's channel and its traceback on one line, counted, and shown in
-Settings › Plugins. The stop raises one toast. The count hook also ends a plugin on shutdown.
+Settings › System › Plugins. The stop raises one toast. The count hook also ends a plugin on shutdown.
 
 Known gap: a long C call (a pathological `string.find` or `string.gsub` pattern)
 does not reach the count hook. It stalls only that plugin's worker, never the UI.

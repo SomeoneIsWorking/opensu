@@ -1,7 +1,7 @@
 # Console art themes
 
 Each folder here is one console art theme: the picture on a console's card in Library and the
-small glyph in a framed tile's tab. Settings › Artwork › Console art theme picks one;
+small glyph in a framed tile's tab. Settings › Library › Artwork › Console art theme picks one;
 `src/artwork/console_themes.cpp` lists them and `src/ui/console_art.cpp` draws only from the chosen
 one.
 
@@ -44,7 +44,7 @@ one.
 ## Your own theme
 
 Put the folder in `$XDG_DATA_HOME/opensu/themes/<name>/` (`~/.local/share/opensu/themes/<name>/`
-by default). It shows in Settings › Artwork › Console art theme once it has a
+by default). It shows in Settings › Library › Artwork › Console art theme once it has a
 `theme.json` (`{}` is enough). Only the systems you have art for need files.
 
 ## No mixing

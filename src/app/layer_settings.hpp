@@ -1,7 +1,7 @@
 // layer_settings — the setting layers' rows: Settings › Game settings, whose row opens Global's
-// settings, the defaults every game takes; and Settings › Emulators' Libretro row and its lists of
-// consoles and of built-in cores, whose rows open each one's. Every row reads how many settings its
-// layer keeps; each opens the layered editor
+// settings, the defaults every game takes; and Settings › Runners › Emulators' Libretro row and its
+// lists of consoles and of built-in cores, whose rows open each one's. Every row reads how many
+// settings its layer keeps; each opens the layered editor
 // (`LayeredEditor`) on that scope. Every game's own emulator pick is reset here.
 #pragma once
 

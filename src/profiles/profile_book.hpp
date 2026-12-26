@@ -29,7 +29,8 @@ inline constexpr std::size_t profileIdBytes = 16;
 /// How many pictures a profile can have: colours (`pictureName`).
 inline constexpr std::uint8_t pictureCount = 8;
 
-/// The colour `picture` is, as Settings › Profiles names it; `picture` wraps at `pictureCount`.
+/// The colour `picture` is, as Settings › System › Profiles and saves names it; `picture` wraps at
+/// `pictureCount`.
 [[nodiscard]] std::string_view pictureName(std::uint8_t picture) noexcept;
 
 /// The first profile's name.

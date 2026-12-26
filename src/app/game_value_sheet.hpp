@@ -1,7 +1,7 @@
 // game_value_sheet — one setting of one game over the dimmed screen: "Use <value> from <level>",
 // which leaves it to what the game inherits, then the setting's values. What a pick sets is the
-// game's own alone; the levels under it are set in Settings › Emulators and in Defaults for other
-// games (`GameDefaultsScreen`).
+// game's own alone; the levels under it are set in Settings › Runners › Emulators and in Defaults
+// for other games (`GameDefaultsScreen`).
 #pragma once
 
 #include <memory>

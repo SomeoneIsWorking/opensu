@@ -1,7 +1,7 @@
 // wifi_session — the Wi-Fi state the shell shows and the changes it asks for, off the loop, the way
 // `BluetoothSession` does it for Bluetooth. NetworkManager answers in milliseconds, but a join runs
 // on after it is asked for, so the session follows it at each read and says how it ended: joined,
-// or why not, taking back the connection it made for a join that failed. Settings › Wi-Fi
+// or why not, taking back the connection it made for a join that failed. Settings › Network › Wi-Fi
 // and Quick settings read this one session; the page asks for a fresh look at the networks
 // while it shows.
 #pragma once

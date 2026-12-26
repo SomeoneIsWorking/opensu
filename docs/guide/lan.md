@@ -18,7 +18,7 @@ and on Windows 10 version 1809 or newer through Windows' own DNS client.
 ## Pairing
 
 1. Turn LAN on on both openSUs.
-2. On one of them, open Settings › LAN. The other one is listed under *Found here*; press Pair.
+2. On one of them, open Settings › Network › LAN. The other one is listed under *Found here*; press Pair.
 3. Both screens show the same six-digit code. On the other openSU, a question asks whether to
    pair. Accept only if it shows the code you see here; Decline is the default.
 
@@ -29,13 +29,13 @@ whether that openSU is Online or Offline. While it is off the network its games 
 its tile, where Play says so; Home, All games, search and other games' versions leave them out
 until it is back. They are checked again every minute.
 
-Settings › Streaming › **Host games for other devices** decides whether the paired openSUs list
+Settings › Network › Streaming › **Host games for other devices** decides whether the paired openSUs list
 and play this one's games. Turned off, it only plays theirs: they drop its games from their Library
 and it refuses to start one for them. A handheld that only ever plays games from your PC keeps it
 off. While it is on, this device does not go to sleep, so the others can reach it; its screen
 still dims and turns off as the system says.
 
-## Settings › LAN
+## Settings › Network › LAN
 
 - **Name**: how other openSUs list this one. It is the computer's name until you change it.
 - **Found on the LAN**: whether others can find this openSU, and the port it listens on (7312
@@ -75,9 +75,9 @@ openSU version that has this.
 
 ## Importing ROMs
 
-1. Open Settings › LAN › **ROMs on <name>**, or Library's **Import from a PC on your network**
+1. Open Settings › Network › LAN › **ROMs on <name>**, or Library's **Import from a PC on your network**
    tile, which opens that page when one openSU is paired, asks which when there are several, and
-   opens Settings › LAN to pair one when there is none. Its consoles are listed with how many games
+   opens Settings › Network › LAN to pair one when there is none. Its consoles are listed with how many games
    each has and their size.
 2. Open a console and pick games, or **Whole console**. Back shows how many are picked.
 3. When that openSU has a BIOS file the emulator here lacks for those consoles, it is listed under
@@ -187,7 +187,7 @@ Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
   shows the icon of the library it plays from there, then the stream icon.
 - While you play, a meter in the top right corner shows the stream: the picture's latency from
   the other openSU's screen to yours, the network's round trip (ping), the bitrate, the frames a
-  second and any frames lost, with a dot that is green, amber or red as the stream goes. Settings ›
+  second and any frames lost, with a dot that is green, amber or red as the stream goes. Settings › Network ›
   LAN › **Stream meter** turns it off.
 - Guide opens this openSU's menu. **End remote play** closes the game over there; anything it has
   not saved is lost.

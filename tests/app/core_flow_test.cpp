@@ -1,6 +1,6 @@
 // A built-in emulator's core downloaded from where the player meets its absence, through the
 // shipping job, screens and ROM listing, against a fake buildbot: the details page's Download
-// row, Play starting opensu-retro on the core, Settings › Emulators showing the buildbot
+// row, Play starting opensu-retro on the core, Settings › Runners › Emulators showing the buildbot
 // as its source, the update check, an update and Remove, asked first, and a buildbot core moving
 // to the release the catalog names once a check reads it.
 #include <algorithm>

@@ -1,7 +1,7 @@
 # Console art and sounds
 
 A console's card in Library and the glyph in its tiles' tabs come from a console art theme, chosen
-in Settings › Artwork › Console art theme:
+in Settings › Library › Artwork › Console art theme:
 
 - **Photos** (the default): photos of the hardware from Wikimedia Commons, each under the licence
   in its [credits](../../assets/consoles/photos/README.md) (the Wii U card is CC BY-SA 3.0), with
@@ -24,7 +24,7 @@ Put a folder with a `theme.json` in `~/.local/share/opensu/themes/<name>/`
 ## iiSU's art and sounds
 
 Download iiSU's APK from its [releases page](https://github.com/iisu-network/iiSU/releases) and put
-it in `~/.local/share/opensu/themes/iiSU/`. It then appears in Settings › Artwork › Console art
+it in `~/.local/share/opensu/themes/iiSU/`. It then appears in Settings › Library › Artwork › Console art
 theme and in Settings › Audio › Interface sounds. (`iiSU_StarterPack.zip` from the same page gives
 the art without the sounds.)
 

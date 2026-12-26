@@ -77,7 +77,7 @@ gets openSU's stored secrets or its control token, and keeps its own sign-in.
   `app::InstallQuestions` shows what it asks. `launch` is asked on the launch's own thread, so none of it runs on
   the frame loop.
 - A game of a plugin is not offered for install to paired openSUs, since its questions are answered here.
-- Settings › Plugins lists Lua and program plugins together.
+- Settings › System › Plugins lists Lua and program plugins together.
 
 ## Order
 

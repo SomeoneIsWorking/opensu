@@ -97,17 +97,44 @@ def _close_guide(shell: HiddenShell) -> None:
     shell.wait_for("screenFocus", "")
 
 
+# The pages of Settings that are in a group, by the group's name.
+GROUPED = {
+    "Wi-Fi": "Network",
+    "LAN": "Network",
+    "Play online": "Network",
+    "Bluetooth": "Devices",
+    "Controllers": "Devices",
+    "Paired devices": "Devices",
+    "Emulators": "Runners",
+    "Streaming": "Network",
+    "Wine": "Runners",
+    "Install folders": "Library",
+    "Artwork": "Library",
+    "Achievements": "Game settings",
+    "Profiles and saves": "System",
+    "Plugins": "System",
+    "Browser": "System",
+    "Agent access": "System",
+    "About": "System",
+}
+
+
 def _close_settings(shell: HiddenShell) -> None:
-    shell.press("b")
+    # From a page to its group, from rows to the list, then out.
+    for _ in range(3):
+        if not shell.state().get("settingsOpen"):
+            break
+        shell.press("b")
     shell.wait_for("settingsOpen", False)
 
 
 def _settings_page(label: str) -> Callable[[HiddenShell], None]:
-    """Settings on the category `label`."""
+    """Settings on the page `label`, over its group when it is in one."""
+    trail = " > ".join(filter(None, ("Settings", GROUPED.get(label), label)))
 
     def reach(shell: HiddenShell) -> None:
         shell.post("/settings/open", label)
-        shell.wait_for("breadcrumb", f"Settings > {label}")
+        shell.wait_for("breadcrumb", trail)
 
     return reach
 
@@ -487,7 +514,7 @@ def _leave_mapping_changed(shell: HiddenShell) -> None:
 
 
 def _global_mapping(shell: HiddenShell) -> None:
-    """The mapping for every game, with Settings › Controllers under it."""
+    """The mapping for every game, with Settings › Devices › Controllers under it."""
     _settings_page("Controllers")(shell)
     shell.post("/mapping/open", "global")
     shell.wait_for("mapping", "board")
@@ -496,8 +523,6 @@ def _global_mapping(shell: HiddenShell) -> None:
 def _leave_global_mapping(shell: HiddenShell) -> None:
     shell.press("b")
     shell.wait_for("mapping", "")
-    # B leaves the rows for the categories, then closes Settings.
-    shell.press("b")
     _close_settings(shell)
 
 
@@ -520,7 +545,8 @@ def _leave_mapping_picker_keys(shell: HiddenShell) -> None:
 
 
 def _guide_chords(shell: HiddenShell) -> None:
-    """Settings › Controllers › Guide chords: the mapping card, each chip Guide and its button."""
+    """Settings › Devices › Controllers › Guide chords: the mapping card, each chip Guide and its
+    button."""
     shell.post("/mapping/open", "guide chords")
     shell.wait_for("mapping", "board")
 
@@ -553,6 +579,10 @@ SCENES: tuple[Scene, ...] = (
         _settings_page("Controllers"),
         _close_settings,
     ),
+    Scene("settings-network", "Settings: Network", _settings_page("Network"), _close_settings),
+    Scene("settings-devices", "Settings: Devices", _settings_page("Devices"), _close_settings),
+    Scene("settings-runners", "Settings: Runners", _settings_page("Runners"), _close_settings),
+    Scene("settings-system", "Settings: System", _settings_page("System"), _close_settings),
     Scene("settings-display", "Settings: Display", _settings_page("Display"), _close_settings),
     Scene("guide-chords", "Settings: Guide chords", _guide_chords, _leave_global_mapping),
     Scene("settings-about", "Settings: About", _settings_page("About"), _close_settings),
@@ -715,9 +745,8 @@ def _downloaded(key: str) -> Callable[[dict[str, object]], bool]:
 
 
 def shader_pack(shell: HiddenShell) -> None:
-    """Settings › Emulators › Shader presets, downloaded through openSU."""
+    """Settings › Runners › Emulators › Shader presets, downloaded through openSU."""
     _settings_page("Emulators")(shell)
-    shell.press("a")
     for _ in range(LONGEST_WALK):
         if shell.state().get("screenFocus") == "emulators.run.shader-presets":
             break
@@ -727,8 +756,6 @@ def shader_pack(shell: HiddenShell) -> None:
     shell.wait_until(
         _downloaded("emulator:shader-presets"), "the shader pack downloaded", DOWNLOAD_TIMEOUT
     )
-    # B leaves the rows for the categories, then closes Settings.
-    shell.press("b")
     _close_settings(shell)
 
 

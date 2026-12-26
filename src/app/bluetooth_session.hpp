@@ -1,6 +1,6 @@
 // bluetooth_session — the Bluetooth state the shell shows and the changes it asks for, off the
 // loop. BlueZ answers a read in milliseconds but a pairing takes up to half a minute, so reads and
-// changes run on a worker, one at a time, and the loop takes what they found. Settings ›
+// changes run on a worker, one at a time, and the loop takes what they found. Settings › Devices ›
 // Bluetooth reads this one session, and it scans while that page shows.
 #pragma once
 

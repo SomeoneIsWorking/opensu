@@ -161,17 +161,19 @@ void olderPinsFollowTheirRows() {
             ["devices", "pads", "Controllers"], ["devices", "disconnect", "Disconnect"],
             ["controls", "mapping.mouseMode", "Mouse mode"],
             ["appearance", "system.scale", "Interface size"],
-            ["appearance", "iconSize", "Icon size"]]}]}]}})";
+            ["appearance", "iconSize", "Icon size"], ["saves", "saves.share", "Share saves"]]}]}]}})";
     const std::vector<settings::QuickPin> items =
         test::need(rig.onDisk().quickSettings, "the layout saved").tabs[0].categories[0].items;
-    expect(items.size() == 7 && items[0] == app::QuickLayoutEditor::wifiPin() &&
+    expect(items.size() == 8 && items[0] == app::QuickLayoutEditor::wifiPin() &&
                items[1] == app::QuickLayoutEditor::bluetoothPin() &&
                items[2] == app::QuickLayoutEditor::padsPin() &&
                items[3] == app::QuickLayoutEditor::disconnectPin() &&
                items[4] == app::QuickLayoutEditor::mouseModePin(),
            "Devices' and Controls' pins");
-    expect(items[5].page == "display" && items[6].page == "appearance",
-           "the interface size is on Display, the icon size where it was");
+    expect(items[5].page == "display" && items[6].page == "appearance" &&
+               items[7].page == "profiles",
+           "the interface size is on Display, the icon size where it was, the saves with the "
+           "profiles");
 }
 
 } // namespace

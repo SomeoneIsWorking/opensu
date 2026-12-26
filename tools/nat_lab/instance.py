@@ -163,14 +163,16 @@ class Instance:
         self.wait("asked first", lambda state: state["screen"] == "dialog")
 
     def ask_to_join(self) -> None:
-        """Settings › Play online › Join, up to its warning."""
+        """Settings › Network › Play online › Join, up to its warning."""
         self.wait("up", lambda state: state["screen"] == "" and state["games"] >= 0, seconds=30)
         self.press("guide")
         self.wait("in the Guide menu", lambda state: state["guideMenuOpen"])
         self.focus("guide.settings")
         self.press("a")
         self.wait("in Settings", lambda state: state["settingsOpen"])
-        self.focus("categories/online")
+        self.focus("categories/network")
+        self.press("a")
+        self.focus("online")
         self.press("a")
         self.focus("online.join")
         self.press("a")

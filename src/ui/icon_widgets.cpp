@@ -102,23 +102,14 @@ constexpr std::array chipColours{
     ChipColour{Icon::Palette, unpack(0x8B5CF6)},
     ChipColour{Icon::Books, unpack(0x3B82F6)},
     ChipColour{Icon::QuickSliders, unpack(0xEC4899)},
-    ChipColour{Icon::Chip, unpack(0xD946EF)},
     ChipColour{Icon::QuickSound, unpack(0xF97316)},
-    ChipColour{Icon::Bluetooth, unpack(0x2563EB)},
     ChipColour{Icon::QuickPower, unpack(0xEAB308)},
     ChipColour{Icon::QuickGamepad, unpack(0xEF4444)},
-    ChipColour{Icon::FolderDown, unpack(0x10B981)},
-    ChipColour{Icon::Picture, unpack(0x14B8A6)},
-    ChipColour{Icon::Glass, unpack(0xBE185D)},
-    ChipColour{Icon::Puzzle, unpack(0x84CC16)},
-    ChipColour{Icon::QuickNetwork, unpack(0x0EA5E9)},
-    ChipColour{Icon::Stream, unpack(0x6366F1)},
-    ChipColour{Icon::Globe, unpack(0x06B6D4)},
-    ChipColour{Icon::Bookmark, unpack(0xF43F5E)},
-    ChipColour{Icon::Person, unpack(0x22C55E)},
-    ChipColour{Icon::Floppy, unpack(0xA16207)},
+    ChipColour{Icon::QuickDisplay, unpack(0x14B8A6)},
+    ChipColour{Icon::QuickPlay, unpack(0xBE185D)},
+    ChipColour{Icon::Nodes, unpack(0x0EA5E9)},
 };
-/// About's, and that of an icon without its own.
+/// System's, and that of an icon without its own.
 constexpr gpu2d::Colour plainChip = unpack(0x64748B);
 
 gpu2d::Colour chipColour(Icon icon) noexcept {

@@ -40,43 +40,43 @@ bool SaveSettings::hasSecret(std::string_view name) const {
     return found.has_value();
 }
 
-ui::SettingsCategory SaveSettings::page() const {
+std::vector<ui::SettingsRow> SaveSettings::rows() const {
     const settings::Settings& v = services_.preferences.values();
-    ui::SettingsCategory page{std::string{categoryId}, "Saves", {}};
+    std::vector<ui::SettingsRow> rows;
     ui::Options kinds;
     for (const settings::SaveShareKind kind : settings::allSaveShareKinds) {
         kinds.labels.emplace_back(settings::label(kind));
     }
     kinds.chosen = static_cast<std::size_t>(v.saveShare);
-    page.rows.push_back(ui::makeChoice(
+    rows.push_back(ui::makeChoice(
         std::string{kindId}, "Share saves",
         "Beside the LAN: a synced folder or a WebDAV share every " OPENSU_DISPLAY_NAME
         " of yours reaches",
         std::move(kinds)));
     if (v.saveShare == settings::SaveShareKind::Off) {
-        return page;
+        return rows;
     }
     if (v.saveShare == settings::SaveShareKind::Folder) {
-        page.rows.push_back(ui::makeRow(std::string{folderId}, RowKind::Action, "Folder",
-                                        "Saves go under opensu-saves in it, sealed",
-                                        v.saveShareFolder.empty() ? std::string{"Choose"}
-                                                                  : v.saveShareFolder.string()));
+        rows.push_back(ui::makeRow(std::string{folderId}, RowKind::Action, "Folder",
+                                   "Saves go under opensu-saves in it, sealed",
+                                   v.saveShareFolder.empty() ? std::string{"Choose"}
+                                                             : v.saveShareFolder.string()));
     } else {
-        page.rows.push_back(ui::makeRow(std::string{urlId}, RowKind::Action, "Address",
-                                        "The WebDAV folder, https://…",
-                                        v.saveShareUrl.empty() ? "Set" : v.saveShareUrl));
-        page.rows.push_back(ui::makeRow(std::string{userId}, RowKind::Action, "User", "",
-                                        v.saveShareUser.empty() ? "Set" : v.saveShareUser));
-        page.rows.push_back(ui::makeRow(std::string{passwordId}, RowKind::Action, "Password",
-                                        "Kept in the keyring",
-                                        hasSecret(webDavPasswordSecret) ? "Change" : "Set"));
+        rows.push_back(ui::makeRow(std::string{urlId}, RowKind::Action, "Address",
+                                   "The WebDAV folder, https://…",
+                                   v.saveShareUrl.empty() ? "Set" : v.saveShareUrl));
+        rows.push_back(ui::makeRow(std::string{userId}, RowKind::Action, "User", "",
+                                   v.saveShareUser.empty() ? "Set" : v.saveShareUser));
+        rows.push_back(ui::makeRow(std::string{passwordId}, RowKind::Action, "Password",
+                                   "Kept in the keyring",
+                                   hasSecret(webDavPasswordSecret) ? "Change" : "Set"));
     }
-    page.rows.push_back(
+    rows.push_back(
         ui::makeRow(std::string{passphraseId}, RowKind::Action, "Passphrase",
                     "Seals the saves there, and it's the same on every " OPENSU_DISPLAY_NAME
                     " that shares them",
                     hasSecret(sharePassphraseSecret) ? "Change" : "Set"));
-    return page;
+    return rows;
 }
 
 bool SaveSettings::owns(const std::string& id) {

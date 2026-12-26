@@ -53,6 +53,10 @@ enum class Icon : std::uint8_t {
     Books,
     Chip,
     Bluetooth,
+    /// A directional pad.
+    Dpad,
+    /// Machines joined in a network.
+    Nodes,
     FolderDown,
     Picture,
     Glass,

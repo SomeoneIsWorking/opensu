@@ -5,14 +5,14 @@ run under a Wine runner openSU picks. Steam games keep the compatibility tool ch
 Windows openSU runs a store's Windows builds itself. On macOS a game's Windows build runs under
 openSU's own Wine, the newest GE-Proton build for macOS from `SomeoneIsWorking/geproton-mac`, and
 neither umu-launcher nor its database is fetched there. That build runs under Rosetta. On macOS 26.4 or
-later Settings › Wine › Get the arm64 Wine downloads one that does not need it, to pick as the Wine runner;
+later Settings › Runners › Wine › Get the arm64 Wine downloads one that does not need it, to pick as the Wine runner;
 openSU then keeps it up to date in place of the Rosetta build.
 
-![Settings › Wine](../screenshots/settings-wine.webp)
+![Settings › Runners › Wine](../screenshots/settings-wine.webp)
 
 ## The runner
 
-Settings › Wine › Wine runner is Automatic by default: the first that can run of openSU's own
+Settings › Runners › Wine › Wine runner is Automatic by default: the first that can run of openSU's own
 newest GE-Proton, Steam's newest Proton, what Lutris uses, and the system `wine`. The row shows what
 Automatic comes to now and why. It can be set to any runner found instead, and a game can be pinned
 to one of its own. A launch never waits for a download.

@@ -1,8 +1,8 @@
 """mGBA (built-in) as openSU downloads it, once per catalog pin, for the lab's shells.
 
 The lab's namespaces have no internet, so a hidden openSU outside them downloads the core
-through Settings › Emulators › Emulators and cores: the catalog's pinned release, checked as the
-product checks it. Each lab shell gets a copy of what that download left in its data dir.
+through Settings › Runners › Emulators › Emulators and cores: the catalog's pinned release, checked
+as the product checks it. Each lab shell gets a copy of what that download left in its data dir.
 """
 
 import hashlib
@@ -36,7 +36,6 @@ def cores(repo: Path, build: Path, root: Path) -> Path:
     profile = Profile(home=home, steam_root=folder / "steam", rom_root=folder / "roms")
     with HiddenShell(build / "src" / "opensu", profile, folder / "shell.log") as shell:
         scenes._settings_page("Emulators")(shell)
-        shell.press("a")
         walk(shell, "emulators.page.downloads")
         shell.press("a")
         walk(shell, f"emulators.run.{ENTRY}")

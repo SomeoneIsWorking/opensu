@@ -40,7 +40,7 @@ holds what Steam's games come through (fumarole or the Steam client; a pick asks
 does, and a switch keeps the games installed), the client's mode, its libraries with free space and games (add one, set the default, remove an
 empty one; read-only while Steam is not running) and the folder Steam installs into. Configure on
 the Epic or GOG tile opens that store's own page, its install folder, which follows openSU's
-default install folder until you pick one. Settings › Install folders shows the folder each store
+default install folder until you pick one. Settings › Library › Install folders shows the folder each store
 installs into and whether it is the store's own, the default or an override.
 
 ## Signing in to GOG and Epic
@@ -108,7 +108,7 @@ installed copy keeps its build until it is uninstalled. Games land in
 On a machine with no Steam client and [fumarole](https://github.com/SomeoneIsWorking/fumarole) on
 `PATH`, signed in (`fumarole auth`), every Steam game you own that has a Windows build is listed,
 not installed; on macOS, so is one with a macOS build. Install downloads it with `fumarole install`,
-into the folder Settings › Install folders names for Steam (a Steam library is shared with the Steam
+into the folder Settings › Library › Install folders names for Steam (a Steam library is shared with the Steam
 client, any other folder keeps the games), else Steam's own library, else fumarole's own data folder.
 Play starts it with `fumarole launch`: a Windows build under
 Wine ([wine.md](wine.md)), a macOS build as it is. On macOS a game with both takes its macOS build
@@ -147,7 +147,7 @@ this openSU, and shows the games installed and the last list of the others until
 
 The APK from GitHub installs and plays a Steam account's Windows games on the device itself, on a 64-bit ARM device
 with Android 12 or newer. Add Steam from Library's Add tile, or press **Install here** on the page of a paired
-computer's Steam game; sign in with the QR code, and press Install on a game's page. The first game also needs Wine, which openSU downloads (about 270 MB, a gigabyte unpacked; Settings › Wine); it
+computer's Steam game; sign in with the QR code, and press Install on a game's page. The first game also needs Wine, which openSU downloads (about 270 MB, a gigabyte unpacked; Settings › Runners › Wine); it
 comes with FEX, which runs the games' x86 code, and DXVK. Back opens the Guide menu over a running game. A touch is the
 mouse, and controllers work. Games with anti-cheat do not start, and GOG and Epic are not on
 Android. Google Play's openSU has none of this, as Play lets no app fetch a program.
@@ -304,7 +304,7 @@ SteamGridDB's covers kept per game.
 
 ![A details page with its SteamGridDB cover](../screenshots/details.webp)
 
-Settings › Artwork › Connect SteamGridDB gets the key through the Steam login. With fumarole signed
+Settings › Library › Artwork › Connect SteamGridDB gets the key through the Steam login. With fumarole signed
 in, openSU signs in to SteamGridDB with fumarole's Steam web login over plain HTTP and reads (or
 makes) the key: no Steam client, no browser, nothing to confirm. Otherwise, in Managed and
 Isolated modes openSU opens SteamGridDB's Steam sign-in in Steam's own browser (Big Picture),

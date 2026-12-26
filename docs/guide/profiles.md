@@ -5,7 +5,7 @@ the saves of the profile you play as, Copy saves copies them, and save sharing s
 
 openSU starts with one profile, *Player 1*, and asks nothing until you add another.
 
-## Settings › Profiles
+## Settings › System › Profiles and saves
 
 - **Name**: how the profile is shown here and on the LAN. A opens a card to type it.
 - **Picture**: the profile's colour; A lists the eight.
@@ -18,7 +18,7 @@ openSU starts with one profile, *Player 1*, and asks nothing until you add anoth
 
 ## Profiles on the LAN
 
-Settings › LAN › Profiles on *name* lists another paired openSU's profiles. **Copy** asks it for
+Settings › Network › LAN › Profiles on *name* lists another paired openSU's profiles. **Copy** asks it for
 one: the other openSU asks its player, Decline first, as pairing does. Allowed, the profile is
 copied here with its saves and linked with that openSU; from then on its saves follow whoever
 played it last ([lan.md](lan.md#shared-saves)). A profile not linked with it keeps its saves to
@@ -29,7 +29,7 @@ with that openSU, else as that openSU's first profile.
 
 ## Switching
 
-- **Playing as** at the top of Settings › Profiles, also in Quick settings' System tab: A lists the
+- **Playing as** at the top of Settings › System › Profiles and saves, also in Quick settings' System tab: A lists the
   profiles and picking one plays as it. It is refused while a game runs; close the game first.
 - With two or more profiles, openSU asks *Who is playing?* when it starts, the last one played as
   focused. B keeps it.

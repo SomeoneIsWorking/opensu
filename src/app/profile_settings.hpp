@@ -1,6 +1,6 @@
-// profile_settings — Settings › Profiles: Playing as, then each profile with its name (renamed on
-// an entry card), its picture, Play as and the paired openSUs it is linked with, each with
-// Unlink (asking first), and Add profile, which names a new one on the same card.
+// profile_settings — Settings › System › Profiles and saves: Playing as, then each profile with its
+// name (renamed on an entry card), its picture, Play as and the paired openSUs it is linked with,
+// each with Unlink (asking first), and Add profile, which names a new one on the same card.
 #pragma once
 
 #include <functional>
