@@ -2,7 +2,8 @@
 // effect so they overlap, and opens live sound (`LiveSound`) on the same device. The files are
 // openSU's own set; an effect without a file, or a machine without an audio device, plays
 // nothing. A looped clip (`SoundLoop`) plays on the same device. One input makes one sound: what a
-// loop pass asks for is held, and `playAsked` plays the one that prevails (`prevailing`).
+// loop pass asks for is held, and `playAsked` plays the one that prevails (`prevailing`). A mute or
+// volume a desktop's mixer set on openSU lasts until the device is next opened.
 #pragma once
 
 #include <array>

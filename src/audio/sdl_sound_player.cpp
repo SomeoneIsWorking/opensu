@@ -5,12 +5,16 @@
 #include <stdexcept>
 #include <utility>
 
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 
 #include "lucent/log.h"
 
 namespace opensu::audio {
 namespace {
+
+/// The SDL fork's `SDL_HINT_AUDIO_PIPEWIRE_RESTORE_STREAM`; the system's SDL lacks it.
+constexpr const char* restoreStreamHint = "SDL_AUDIO_PIPEWIRE_RESTORE_STREAM";
 
 std::size_t slot(Effect effect) {
     return static_cast<std::size_t>(effect);
@@ -37,6 +41,8 @@ void SdlSoundPlayer::open() {
         return;
     }
     if (!audioUp_) {
+        // Settings has the switch for the sounds; a desktop's mixer is out of reach here.
+        SDL_SetHint(restoreStreamHint, "0");
         audioUp_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
     }
     if (audioUp_) {
