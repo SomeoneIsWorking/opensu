@@ -132,8 +132,13 @@ struct Rig {
     app::EmulatorSettings emulators{
         downloads, preferences,
         app::EmulatorSettings::Hooks{[this](const std::string& text, bool error) {
-            said.emplace_back(text, error);
-        }}};
+                                         said.emplace_back(text, error);
+                                     },
+                                     [this] {
+                                         ++updatesShown;
+                                     }}};
+    /// How often the updates were shown.
+    int updatesShown{0};
     /// ROMs are never uninstalled; the details page here offers no Uninstall.
     app::UninstallPrompt uninstall{app::UninstallPrompt::Hooks{[](const library::Game&) {
                                                                    return app::Removal{};
@@ -388,8 +393,14 @@ void settingsUpdateAndRemove(const fs::path& root) {
     waitForCheck(rig);
     page = downloadsOf(rig.emulators);
     expect(rowOf(page, "emulators.run.gb-core").value == "Update to 2026-10-02" &&
-               rowOf(rig.emulators.page(), "emulators.check").value == "1 update",
+               rowOf(rig.emulators.page(), "emulators.check").value == "See 1 update",
            "the check finds the newer build and updates nothing");
+    expect(rowOf(rig.emulators.page(), "emulators.page.downloads").value ==
+               "1 installed · 1 update",
+           "the row leading to the cores says one of them has an update");
+    rig.emulators.run("emulators.check", 0);
+    expect(rig.updatesShown == 1 && !rig.downloads.check().running,
+           "with an update waiting the row leads to it and checks nothing");
     expect(rig.version() == "2026-10-01", "the old build stays");
 
     rig.buildbot.publish("mgba_libretro", "2026-10-02", "core two", 0xdeadbeef);
@@ -404,6 +415,14 @@ void settingsUpdateAndRemove(const fs::path& root) {
     rig.settle();
     expect(rig.version() == "2026-10-02" && !rig.downloads.updateAvailable("gb-core"),
            "the verified update is switched to");
+    expect(rowOf(rig.emulators.page(), "emulators.check").value == "Everything is up to date" &&
+               rowOf(rig.emulators.page(), "emulators.page.downloads").value == "1 installed" &&
+               rowOf(downloadsOf(rig.emulators), "emulators.run.gb-core").value == "Up to date",
+           "and is counted nowhere");
+    rig.emulators.run("emulators.check", 0);
+    waitForCheck(rig);
+    expect(rig.updatesShown == 1 && rig.downloads.updates().empty(),
+           "the row checks again then, and the same build is no update");
 
     expect(!rowOf(downloadsOf(rig.emulators), "emulators.remove.gb-core").confirm.empty(),
            "Remove carries the question the screen asks before it runs");

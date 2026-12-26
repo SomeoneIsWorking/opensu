@@ -25,11 +25,17 @@ class EmulatorSettings {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
+        /// Shows the updates waiting, where they are installed.
+        std::function<void()> showUpdates{};
     };
 
     EmulatorSettings(EmulatorDownloads& downloads, Preferences& preferences, Hooks hooks)
         : downloads_{downloads}, preferences_{preferences}, hooks_{std::move(hooks)} {
     }
+
+    /// How the last look for newer releases went, as a sentence; empty where nothing here is
+    /// downloaded.
+    [[nodiscard]] std::string checkText() const;
 
     /// The category's id, which its rows' ids start with.
     static constexpr std::string_view categoryId = "emulators";
@@ -82,6 +88,8 @@ class EmulatorSettings {
     /// Cancels the art's download, says it is all here, or starts it.
     void runOverlayArt();
     /// Each emulator's Download / Update row and its Remove.
+    /// Leads to the updates waiting; with none it looks for them.
+    [[nodiscard]] ui::SettingsRow updatesRow() const;
     void addEmulatorRows(ui::SettingsCategory& page) const;
     /// What `id`'s row reads while it downloads or when `ours`; nothing otherwise.
     [[nodiscard]] std::optional<std::string> downloadValue(std::string_view id, bool ours) const;

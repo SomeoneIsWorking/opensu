@@ -1152,8 +1152,12 @@ class ShellApp final {
     EmulatorSettings emulatorSettings_{
         emulatorDownloads_, preferences_,
         EmulatorSettings::Hooks{[this](const std::string& text, bool isError) {
-            shell_.setToast(text, isError);
-        }}};
+                                    shell_.setToast(text, isError);
+                                },
+                                [this] {
+                                    updatesScreen_.open(
+                                        std::string{UpdatesController::emulatorsTabId});
+                                }}};
     /// What the layered editor edits, from Settings, a game's details or the Guide menu.
     LayeredSettings layered_{
         LayeredSettings::Sources{gameSettings_,
@@ -2704,6 +2708,14 @@ class ShellApp final {
             .updateEmulator =
                 [this](const std::string& id) {
                     return emulatorDownloads_.start(id);
+                },
+            .emulatorCheck =
+                [this] {
+                    return emulatorSettings_.checkText();
+                },
+            .checkEmulators =
+                [this] {
+                    emulatorDownloads_.checkUpdates();
                 },
             .openDownload =
                 [this](const std::string& id, bool emulator) {

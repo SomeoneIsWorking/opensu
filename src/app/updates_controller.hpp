@@ -72,6 +72,9 @@ class UpdatesController final : public ui::RowActions {
         update::FlatpakUpdates* flatpaks{};
     };
 
+    /// The tab of the emulators, cores and packs.
+    static constexpr std::string_view emulatorsTabId = "emulators";
+
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
@@ -85,6 +88,11 @@ class UpdatesController final : public ui::RowActions {
         std::function<std::vector<EmulatorUpdate>()> emulators;
         /// Starts or queues the download of `id`'s newest version; empty, else why not.
         std::function<std::string(const std::string& id)> updateEmulator;
+        /// What the last look for the emulators' newest releases came to; empty where none are
+        /// downloaded.
+        std::function<std::string()> emulatorCheck;
+        /// Looks for them again.
+        std::function<void()> checkEmulators;
         /// Shows the Downloads screen's Downloads tab on the download of the game or emulator
         /// `id` of `emulator`, for an update already queued or under way.
         std::function<void(const std::string& id, bool emulator)> openDownload;
@@ -152,6 +160,7 @@ class UpdatesController final : public ui::RowActions {
     /// The game and emulator updates as last shown, so a change in their progress redraws them.
     std::vector<GameUpdate> gamesSeen_;
     std::vector<EmulatorUpdate> emulatorsSeen_;
+    std::string emulatorCheckSeen_;
 };
 
 } // namespace opensu::app

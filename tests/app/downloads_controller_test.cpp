@@ -189,6 +189,8 @@ sleep 60
     std::vector<app::UpdatesController::GameUpdate> gameUpdates;
     std::vector<app::UpdatesController::EmulatorUpdate> emulatorUpdates;
     std::vector<std::string> emulatorsAsked;
+    std::string emulatorCheck{"Reads each emulator's latest release"};
+    int emulatorChecks{0};
     std::vector<std::string> gamesAsked;
     /// Whether opening a download closes the pages first even with Downloads in front.
     bool closeFirst{false};
@@ -231,6 +233,14 @@ sleep 60
                 [this](const std::string& id) {
                     emulatorsAsked.push_back(id);
                     return std::string{};
+                },
+            .emulatorCheck =
+                [this] {
+                    return emulatorCheck;
+                },
+            .checkEmulators =
+                [this] {
+                    ++emulatorChecks;
                 },
             .openDownload =
                 [this](const std::string& id, bool emulator) {
@@ -609,6 +619,13 @@ void updatesAreATab(const fs::path& root) {
     rig.updates.run("emulators.all", 0);
     expect(rig.emulatorsAsked == std::vector<std::string>{"emu", "core"},
            "Update all queues every emulator update, in order");
+    rig.updates.run("emulators.check", 0);
+    rig.emulatorCheck = "Checking…";
+    rig.updates.service();
+    const std::vector<ui::SettingsRow>& listed =
+        std::ranges::find(rig.updates.tabs(), "emulators", &ui::SettingsCategory::id)->rows;
+    expect(rig.emulatorChecks == 1 && listed.size() == 4 && listed.back().note == "Checking…",
+           "Check now under them looks again and follows how that goes");
     rig.controller.choose(app::DownloadsPane::Downloads);
     expect(!rig.updates.isOpen(), "the Downloads tab is not the Updates pane");
 }
@@ -646,7 +663,7 @@ void updateButtonFollowsItsDownload(const fs::path& root) {
     rig.updates.open("games", row);
     rig.ui.frame(1.0);
     rig.updates.service();
-    expect(rig.updates.summed().get() == "1 update waits", "About's line follows the updates");
+    expect(rig.updates.summed().get() == "See 1 update", "About's line follows the updates");
     expect(buttonOf(rig.updates, "games", row) == "Update",
            "a game with nothing under way reads Update");
 

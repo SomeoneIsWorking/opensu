@@ -19,11 +19,11 @@ constexpr std::string_view gamesTabId = "games";
 constexpr std::string_view openSuTabId = "opensu";
 constexpr std::string_view osTabId = "os";
 constexpr std::string_view flatpaksTabId = "flatpaks";
-constexpr std::string_view emulatorsTabId = "emulators";
 constexpr std::string_view gamePrefix = "game.";
 constexpr std::string_view emulatorPrefix = "emulator.";
 constexpr const char* gamesAllRowId = "games.all";
 constexpr const char* emulatorsAllRowId = "emulators.all";
+constexpr const char* emulatorsCheckRowId = "emulators.check";
 constexpr const char* updateRowId = "opensu.update";
 constexpr const char* checkRowId = "opensu.check";
 constexpr const char* osStageRowId = "os.update";
@@ -197,9 +197,11 @@ void UpdatesController::service() {
     // A game's or emulator's update moves on outside the pane: its button follows.
     std::vector<GameUpdate> games = hooks_.games();
     std::vector<EmulatorUpdate> emulators = hooks_.emulators();
-    if (games != gamesSeen_ || emulators != emulatorsSeen_) {
+    std::string check = hooks_.emulatorCheck();
+    if (games != gamesSeen_ || emulators != emulatorsSeen_ || check != emulatorCheckSeen_) {
         gamesSeen_ = std::move(games);
         emulatorsSeen_ = std::move(emulators);
+        emulatorCheckSeen_ = std::move(check);
         refresh();
     }
 }
@@ -248,10 +250,7 @@ std::string UpdatesController::summary() const {
         }
     }
     const std::size_t count = pending();
-    if (count == 0) {
-        return "Nothing to update";
-    }
-    return std::to_string(count) + (count == 1 ? " update waits" : " updates wait");
+    return count == 0 ? "Nothing to update" : ui::seeUpdates(count);
 }
 
 std::string UpdatesController::covers() const {
@@ -336,6 +335,10 @@ ui::SettingsCategory UpdatesController::emulatorsTab() const {
                         ui::makeRow(emulatorsAllRowId, RowKind::Action, "Update all",
                                     "They download one after another",
                                     "Update " + std::to_string(tab.rows.size())));
+    }
+    if (std::string check = hooks_.emulatorCheck(); !check.empty()) {
+        tab.rows.push_back(
+            ui::makeRow(emulatorsCheckRowId, RowKind::Action, "Check now", std::move(check), ""));
     }
     return tab;
 }
@@ -454,6 +457,8 @@ void UpdatesController::run(const std::string& id, int step) {
         hooks_.updateGames();
     } else if (id == emulatorsAllRowId) {
         updateEmulators();
+    } else if (id == emulatorsCheckRowId) {
+        hooks_.checkEmulators();
     } else if (id.starts_with(emulatorPrefix)) {
         const std::string emulator = id.substr(emulatorPrefix.size());
         const std::vector<EmulatorUpdate> updates = hooks_.emulators();

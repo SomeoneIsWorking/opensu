@@ -125,8 +125,13 @@ struct Rig {
     app::EmulatorSettings emulators{
         downloads, preferences,
         app::EmulatorSettings::Hooks{[this](const std::string& text, bool error) {
-            said.emplace_back(text, error);
-        }}};
+                                         said.emplace_back(text, error);
+                                     },
+                                     [this] {
+                                         ++updatesShown;
+                                     }}};
+    /// How often the updates were shown.
+    int updatesShown{0};
     app::GamePresentation presentation{gameSettings, nullptr, [] {
                                            return std::optional<fs::path>{};
                                        }};
@@ -461,7 +466,7 @@ void settingsUpdateRemoveAndDefault(const fs::path& root) {
     rig.downloads.service();
     page = downloadsOf(rig.emulators);
     expect(rowOf(page, "emulators.run.emu").value == "Update to v2" &&
-               rowOf(rig.emulators.page(), "emulators.check").value == "1 update",
+               rowOf(rig.emulators.page(), "emulators.check").value == "See 1 update",
            "the check shows the available version and updates nothing");
     expect(rig.downloads.observed().get().updates.size() == 1, "the update found is told");
     expect(rig.versionInUse("emu") == "v1", "v1 is still in use");

@@ -42,22 +42,6 @@ std::string systemsOf(const EmulatorEntry& entry) {
     return text;
 }
 
-std::string checkValue(const EmulatorDownloads::Check& check, std::size_t updates) {
-    if (check.running) {
-        return "Checking…";
-    }
-    if (!check.done) {
-        return "Not checked";
-    }
-    if (!check.failures.empty()) {
-        return check.failures.front();
-    }
-    if (updates == 0) {
-        return "Everything is up to date";
-    }
-    return lucent::text::counted(updates, "update");
-}
-
 } // namespace
 
 bool EmulatorSettings::owns(const std::string& id) {
@@ -111,6 +95,34 @@ std::string EmulatorSettings::valueOf(const EmulatorEntry& entry) const {
     return entry.downloadable() ? "Download" : "Install it yourself";
 }
 
+std::string EmulatorSettings::checkText() const {
+    if (!found_.catalog().downloadsAny()) {
+        return {};
+    }
+    const EmulatorDownloads::Check check = downloads_.check();
+    if (check.running) {
+        return "Checking…";
+    }
+    if (!check.done) {
+        return "Not checked";
+    }
+    return check.failures.empty() ? "Reads each emulator's latest release" : check.failures.front();
+}
+
+ui::SettingsRow EmulatorSettings::updatesRow() const {
+    if (const std::size_t waiting = downloads_.updates().size(); waiting > 0) {
+        return ui::makeRow(std::string{checkId}, RowKind::Action, "Emulator updates",
+                           "Opens Downloads › Updates, which installs them or checks again",
+                           ui::seeUpdates(waiting));
+    }
+    const EmulatorDownloads::Check check = downloads_.check();
+    return ui::makeRow(
+        std::string{checkId}, RowKind::Action, "Check for updates",
+        "Reads each emulator's latest release. Only a core moving to " OPENSU_DISPLAY_NAME
+        "'s build updates by itself",
+        check.done && check.failures.empty() ? "Everything is up to date" : checkText());
+}
+
 ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRows) const {
     ui::SettingsCategory page{std::string{categoryId}, "Emulators", {}};
     if (found_.catalog().entries().empty()) {
@@ -118,23 +130,21 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
                                         "Add Standalone emulators from Library's Add tile", ""));
         return page;
     }
-    std::size_t updates = 0;
     std::size_t installed = 0;
     for (const EmulatorEntry& entry : found_.catalog().entries()) {
-        updates += downloads_.updateAvailable(entry.id) ? 1 : 0;
         const EmulatorInstall* install = found_.installed(entry.id);
         installed += install != nullptr && install->problem.empty() ? 1 : 0;
     }
-    updates += downloads_.updateAvailable(shaderPackId) ? 1 : 0;
+    // The shader pack's is on this page.
+    const auto updatesInside = static_cast<std::size_t>(
+        std::ranges::count_if(downloads_.updates(), [](const EmulatorDownloads::Update& update) {
+            return update.id != shaderPackId;
+        }));
     const bool cores = playsCores();
     const bool downloads = found_.catalog().downloadsAny();
     if (downloads) {
         page.rows.push_back(ui::makeHeading("Updates"));
-        page.rows.push_back(ui::makeRow(
-            std::string{checkId}, RowKind::Action, "Check for updates",
-            "Reads each emulator's latest release. Only a core moving to " OPENSU_DISPLAY_NAME
-            "'s build updates by itself",
-            checkValue(downloads_.check(), updates)));
+        page.rows.push_back(updatesRow());
     }
     if (cores && embedsGames()) {
         page.rows.push_back(ui::makeHeading("Playing"));
@@ -151,7 +161,9 @@ ui::SettingsCategory EmulatorSettings::page(std::vector<ui::SettingsRow> layerRo
         ui::makePage(std::string{downloadsPageId}, cores ? "Emulators and cores" : "Emulators",
                      downloads ? "Download, update or remove each one"
                                : "The ones " OPENSU_DISPLAY_NAME " knows, and which are installed",
-                     std::to_string(installed) + " installed"),
+                     std::to_string(installed) + " installed" +
+                         (updatesInside > 0 ? " · " + lucent::text::counted(updatesInside, "update")
+                                            : std::string{})),
         ui::Icon::Downloads));
     if (!cores) {
         return page;
@@ -414,7 +426,9 @@ void EmulatorSettings::run(const std::string& id, int step) {
         return;
     }
     if (row == checkId) {
-        if (step == 0) {
+        if (step == 0 && !downloads_.updates().empty()) {
+            hooks_.showUpdates();
+        } else if (step == 0) {
             downloads_.checkUpdates();
         }
         return;

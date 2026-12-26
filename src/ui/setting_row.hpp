@@ -145,6 +145,9 @@ template <typename T> T stepped(const std::vector<T>& offered, const T& now, int
 [[nodiscard]] SettingsRow makePage(std::string id, std::string label, std::string note,
                                    std::string value);
 
+/// What a row's button reads when a press shows the `waiting` updates it counts; empty for none.
+[[nodiscard]] std::string seeUpdates(std::size_t waiting);
+
 /// Another name a page is looked for by, and the row it means; empty for the page itself.
 struct OtherName {
     std::string name;

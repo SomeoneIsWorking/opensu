@@ -69,13 +69,9 @@ void InterfaceThemeSettings::run(const std::string& id, int step) {
 }
 
 ui::SettingsRow InterfaceThemeSettings::getMoreRow(std::size_t updates) {
-    std::string waiting;
-    if (updates > 0) {
-        waiting = std::to_string(updates) + (updates == 1 ? " update" : " updates");
-    }
     return ui::makeRow(std::string{getMoreId}, ui::RowKind::Action, "Get more themes",
                        "Other looks for " OPENSU_DISPLAY_NAME ", free to download",
-                       std::move(waiting));
+                       ui::seeUpdates(updates));
 }
 
 void InterfaceThemeSettings::choose(const std::string& id) {

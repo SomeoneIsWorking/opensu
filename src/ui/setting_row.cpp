@@ -1,5 +1,7 @@
 #include "setting_row.hpp"
 
+#include "lucent/text.h"
+
 #include <utility>
 
 namespace opensu::ui {
@@ -50,6 +52,10 @@ SettingsRow makeHeading(std::string label) {
 SettingsRow makePage(std::string id, std::string label, std::string note, std::string value) {
     return makeRow(std::move(id), RowKind::Page, std::move(label), std::move(note),
                    std::move(value));
+}
+
+std::string seeUpdates(std::size_t waiting) {
+    return waiting == 0 ? std::string{} : "See " + lucent::text::counted(waiting, "update");
 }
 
 } // namespace opensu::ui
