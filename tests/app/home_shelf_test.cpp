@@ -131,7 +131,7 @@ void leavesWhatItDoesNotShow(const fs::path& root) {
     Rig rig{root / "leaves" / "settings.json"};
     rig.list();
     rig.shelf.catchUp();
-    rig.preferences.values().uiSounds = !rig.preferences.values().uiSounds;
+    rig.preferences.values().interfaceVolume = 50;
     rig.preferences.save();
     rig.library.keepWideArt("epic:Ant", "ant.jpg", {});
     rig.shelf.catchUp();

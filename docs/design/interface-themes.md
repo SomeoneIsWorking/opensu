@@ -49,7 +49,7 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | `InterfaceThemeSettings::style` | The interface style: the player's, else the theme's `home.style` |
 | `InterfaceThemeSettings::homeMode` | The Home layout (Scrolling, Pages, Dense): the player's, else `OPENSU_HOME_MODE`'s, else the theme's `home.scroll` |
 | `src/app/interface_sounds.*` | The interface sounds: the player's choice, else the theme's `sounds.set` with its folder's files over it (`theme::soundFile`) |
-| `src/app/menu_music.*` | The theme's `music`, looped while Settings › Audio › Menu music and the UI sounds are on and no game runs |
+| `src/app/menu_music.*` | The theme's `music`, looped at the interface sounds' volume while Settings › Audio › Menu music is on, that volume is not 0 and no game runs |
 
 ## `theme.json`
 

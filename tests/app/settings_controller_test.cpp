@@ -1127,10 +1127,14 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
     rig.act(Button::B);
     expect(rig.focused() == "categories/appearance", "Back from the rows focuses the tabs");
     rig.enter("Audio");
-    rig.focus("uiSounds");
-    rig.act(Button::A);
-    expect(!rig.onDisk().uiSounds, "UI sounds off is kept");
-    expect(rig.sounds.muted() || rig.applied > 0, "and applied");
+    rig.applied = 0;
+    rig.controller.setLevel("uiSounds", 43);
+    expect(rig.onDisk().interfaceVolume == 45, "a volume is kept, on a step");
+    expect(rig.applied > 0, "and applied at once");
+    rig.controller.setLevel("uiSounds", 0);
+    rig.frame();
+    expect(rig.onDisk().interfaceVolume == 0 && rig.rowOf("uiSounds").note.starts_with("Off"),
+           "its lowest step says it is off");
 
     rig.act(Button::B);
     rig.enter("Library");
@@ -1932,10 +1936,10 @@ void theRowsFollowWhatIsSaved(const fs::path& root) {
     Rig rig{root / "follows-saved"};
     rig.controller.openCategory("audio");
     rig.frame();
-    expect(rig.rowOf("uiSounds").on, "UI sounds are on");
-    rig.preferences.values().uiSounds = false;
+    expect(rig.rowOf("uiSounds").level == 100, "the interface sounds play in full");
+    rig.preferences.values().interfaceVolume = 30;
     rig.preferences.save();
-    expect(!rig.rowOf("uiSounds").on, "a change saved elsewhere shows");
+    expect(rig.rowOf("uiSounds").level == 30, "a change saved elsewhere shows");
 
     rig.controller.openCategory("controls");
     rig.frame();

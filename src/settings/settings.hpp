@@ -58,6 +58,11 @@ inline constexpr int longestScreenOffAfter = 120;
 /// `percent` as a size the on-screen keyboard offers: within the range, on a step.
 [[nodiscard]] int offeredKeyboardSize(int percent) noexcept;
 
+inline constexpr int maxInterfaceVolume = 100;
+inline constexpr int interfaceVolumeStep = 5;
+/// `percent` as an offered volume of the interface's sounds, as above.
+[[nodiscard]] int offeredInterfaceVolume(int percent) noexcept;
+
 /// `percent` as an amount the touch keyboard is see-through by, as above.
 [[nodiscard]] int offeredSeeThrough(int percent) noexcept;
 
@@ -168,8 +173,8 @@ struct Settings {
     /// (`library::fumarole::friends::showings`); empty for its first, invisible.
     std::string friendsShownAs;
 
-    /// Whether the UI sounds play.
-    bool uiSounds{true};
+    /// How loud the interface's own sounds and menu music play, in percent; 0 is off.
+    int interfaceVolume{maxInterfaceVolume};
 
     /// Built-in cores' games draw in the shell's window, the core still in its own process
     /// (`GameOverlay`'s `embedsGames`).

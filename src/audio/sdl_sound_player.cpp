@@ -41,7 +41,7 @@ void SdlSoundPlayer::open() {
         return;
     }
     if (!audioUp_) {
-        // Settings has the switch for the sounds; a desktop's mixer is out of reach here.
+        // Settings has the sounds' volume; a desktop's mixer is out of reach here.
         SDL_SetHint(restoreStreamHint, "0");
         audioUp_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
     }
@@ -185,8 +185,23 @@ void SdlSoundPlayer::bindStreams() {
             SDL_DestroyAudioStream(stream);
             continue;
         }
+        SDL_SetAudioStreamGain(stream, gain());
         streams_[i] = stream;
     }
+}
+
+void SdlSoundPlayer::setVolume(int percent) noexcept {
+    volume_ = std::clamp(percent, 0, 100);
+    for (SDL_AudioStream* stream : streams_) {
+        if (stream != nullptr) {
+            SDL_SetAudioStreamGain(stream, gain());
+        }
+    }
+}
+
+float SdlSoundPlayer::gain() const noexcept {
+    const float share = static_cast<float>(volume_) / 100.0f;
+    return share * share;
 }
 
 void SdlSoundPlayer::play(Effect effect) noexcept {
@@ -203,7 +218,7 @@ bool SdlSoundPlayer::playAsked() {
     asked_.reset();
     askedCount_ = 0;
     SDL_AudioStream* stream = streams_[slot(effect)];
-    if (muted_ || stream == nullptr || !debounce_.admit(effect, Debounce::Clock::now())) {
+    if (volume_ == 0 || stream == nullptr || !debounce_.admit(effect, Debounce::Clock::now())) {
         return false;
     }
     const SoundClip& clip = clips_[slot(effect)];

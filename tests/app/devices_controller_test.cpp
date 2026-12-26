@@ -67,8 +67,8 @@ struct Rig {
                      {[this](const std::string& text, bool) {
                           said.push_back(text);
                       },
-                      [this] {
-                          calls.emplace_back("shortcuts");
+                      [this](const std::string& category) {
+                          calls.push_back(category);
                       },
                       [] {
                           return std::string{"1920 x 1080 at 60 Hz"};
@@ -545,7 +545,12 @@ void controllersShowTheLiveButtonTest() {
                rig.row(id).value.find("R4") == std::string::npos,
            "a back button shows by its maker's name");
     rig.on("pads.remap", Action::Accept);
-    expect(rig.calls == std::vector<std::string>{"shortcuts"}, "the remapping link opens");
+    expect(rig.calls == std::vector<std::string>{"controls"}, "the remapping link opens");
+    rig.calls.clear();
+    rig.controller.openAt("audio", {});
+    rig.on("audio.interface", Action::Accept);
+    expect(rig.calls == std::vector<std::string>{"audio"},
+           "Audio leads to the interface sounds' volume");
 }
 
 void padRowsAreTheControllersTabs() {

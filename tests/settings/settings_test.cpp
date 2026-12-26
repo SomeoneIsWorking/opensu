@@ -188,12 +188,12 @@ void installAndSources(const fs::path& root) {
     const fs::path file = root / "sources" / "settings.json";
     const Store store{file};
     const Settings fresh = store.load();
-    expect(fresh.uiSounds && !fresh.homeMode && fresh.romFolders.empty() &&
+    expect(fresh.interfaceVolume == 100 && !fresh.homeMode && fresh.romFolders.empty() &&
                fresh.steamRoots.empty() &&
                fresh.installFolders == opensu::settings::InstallFolders{},
            "sounds are on and nothing else is set by default");
     Settings saved;
-    saved.uiSounds = false;
+    saved.interfaceVolume = 35;
     saved.homeMode = opensu::config::HomeMode::Pages;
     saved.romFolders = {"/mnt/roms", "/home/p/Roms"};
     saved.findRomFolders = false;
@@ -203,6 +203,9 @@ void installAndSources(const fs::path& root) {
     std::string error;
     expect(store.save(saved, error), "the sources save");
     expect(store.load() == saved, "sounds, scroll mode, folders and install folders round trip");
+    std::ofstream{root / "switch.json"} << R"({"uiSounds": false})";
+    expect(Store{root / "switch.json"}.load().interfaceVolume == 0,
+           "sounds turned off before they had a volume stay off");
     expect(read(file).find("\"epic\": \"") == std::string::npos,
            "a store that follows the default writes no folder");
 

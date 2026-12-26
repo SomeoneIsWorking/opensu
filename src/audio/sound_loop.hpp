@@ -25,6 +25,8 @@ class SoundLoop {
     SoundLoop(SoundLoop&&) = delete;
     SoundLoop& operator=(SoundLoop&&) = delete;
 
+    /// How loud it plays, 1 as the clip is.
+    void setGain(float gain) noexcept;
     /// Plays or stops it.
     void play(bool on) noexcept;
     [[nodiscard]] bool playing() const noexcept {
@@ -39,6 +41,7 @@ class SoundLoop {
     std::shared_ptr<const void> hold_;
     SoundClip clip_;
     SDL_AudioStream* stream_{nullptr};
+    float gain_{1.0f};
     std::atomic<bool> playing_{false};
     /// The next byte of the clip to play; the audio thread's alone.
     std::size_t at_{0};

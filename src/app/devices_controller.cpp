@@ -38,6 +38,7 @@ constexpr const char* sourceLevelPrefix = "level.source:";
 constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* remapId = "pads.remap";
+constexpr const char* interfaceSoundsId = "audio.interface";
 constexpr const char* joyConSplitPrefix = "joycons.split:";
 constexpr const char* joyConJoinPrefix = "joycons.join:";
 constexpr const char* padUpPrefix = "pads.up:";
@@ -519,6 +520,8 @@ ui::SettingsCategory DevicesController::controllersTab() const {
 ui::SettingsCategory DevicesController::audioTab() const {
     ui::SettingsCategory tab{audioTabId, "Audio", {}};
     addSystem(tab.rows, {SystemControl::Volume, SystemControl::Mute});
+    tab.rows.push_back(ui::makeRow(interfaceSoundsId, RowKind::Action, "Interface sounds",
+                                   "Their volume, which ones play, and the menu music", "Open"));
     if (const std::optional<ScreenSound::Reading>& reading = screenSound_.reading();
         reading && !reading->sinks.empty()) {
         const bool following = screenSound_.chosen().empty();
@@ -807,7 +810,9 @@ void DevicesController::run(const std::string& id, int step) {
     } else if (id.starts_with(padUpPrefix)) {
         hooks_.movePadUp(id.substr(std::string_view{padUpPrefix}.size()));
     } else if (id == remapId) {
-        hooks_.openShortcuts();
+        hooks_.openSettings("controls");
+    } else if (id == interfaceSoundsId) {
+        hooks_.openSettings("audio");
     } else if (id == disconnectId) {
         refuse(disconnectPad(controllers_.lastPressed()));
     } else if (id.starts_with("wifi")) {

@@ -392,10 +392,19 @@ ui::SettingsCategory SettingsController::emulatorsPage() const {
 
 ui::SettingsCategory SettingsController::audioPage() const {
     ui::SettingsCategory page{"audio", "Audio", {}};
-    page.rows.push_back(ui::makeToggle(soundsId, "UI sounds", "The sounds menus and launches make",
-                                       preferences_.values().uiSounds));
+    page.rows.push_back(ui::makeHeading("Interface"));
+    const int volume = preferences_.values().interfaceVolume;
+    page.rows.push_back(ui::makeSlider(soundsId, "Interface sounds volume",
+                                       volume == 0 ? "Off: the menus make no sound"
+                                                   : "The menus' sounds and music, not the games'",
+                                       ui::SliderRange{.level = volume,
+                                                       .low = 0,
+                                                       .high = settings::maxInterfaceVolume,
+                                                       .step = settings::interfaceVolumeStep,
+                                                       .unit = "%"}));
     page.rows.push_back(interfaceSounds_.row());
     page.rows.push_back(interfaceSounds_.musicRow());
+    page.rows.push_back(ui::makeHeading("Everything you hear"));
     for (const SystemControl setting : {SystemControl::Volume, SystemControl::Mute}) {
         std::ranges::move(system_.rows(setting), std::back_inserter(page.rows));
     }
@@ -760,6 +769,11 @@ void SettingsController::setLevel(const std::string& id, int level) {
     } else if (id == keyboardSizeId) {
         preferences_.values().keyboard.size = settings::offeredKeyboardSize(level);
         changed();
+    } else if (id == soundsId) {
+        preferences_.values().interfaceVolume = settings::offeredInterfaceVolume(level);
+        changed();
+        // Heard at the new volume.
+        sounds_.play(audio::Effect::Navigation);
     } else if (id == seeThroughId) {
         preferences_.values().keyboard.seeThrough = settings::offeredSeeThrough(level);
         changed();
@@ -945,10 +959,6 @@ void SettingsController::run(const std::string& id, int step) {
     } else if (id == RomFolderSettings::addId || id == steamAddId ||
                id == GameFolderSettings::addId || id.starts_with(installStoreId)) {
         chooseFolder(id);
-    } else if (id == soundsId) {
-        preferences_.values().uiSounds = !preferences_.values().uiSounds;
-        changed();
-        return;
     } else if (id == heroPagesId) {
         preferences_.values().heroPages = !preferences_.values().heroPages;
         changed();

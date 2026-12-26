@@ -73,8 +73,8 @@ class DevicesController final : public ui::RowActions {
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// Opens the Settings screen on its shortcut remapping.
-        std::function<void()> openShortcuts;
+        /// Opens the Settings screen on its category `category`.
+        std::function<void(const std::string& category)> openSettings;
         /// The output's size and refresh rate as a line ("2560 x 1440 at 60 Hz").
         std::function<std::string()> output;
         /// The real Wii Remotes there are now (`device::findWiiRemotes`).

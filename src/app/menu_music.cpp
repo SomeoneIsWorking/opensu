@@ -25,6 +25,9 @@ void MenuMusic::service(const std::shared_ptr<const theme::InterfaceTheme>& them
             }
         }
     }
+    if (loop_ != nullptr) {
+        loop_->setGain(sounds_.gain());
+    }
     const bool play = wanted && loop_ != nullptr;
     if (loop_ != nullptr && play != loop_->playing()) {
         loop_->play(play);

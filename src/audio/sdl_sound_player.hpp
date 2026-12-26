@@ -72,28 +72,29 @@ class SdlSoundPlayer {
     /// Whether the effect has a decoded clip.
     [[nodiscard]] bool loaded(Effect effect) const noexcept;
 
-    /// Silences every effect, or lets them play again.
-    void setMuted(bool muted) noexcept {
-        muted_ = muted;
+    /// How loud every effect and loop plays, 0 to 100 percent of its clip, 0 silent; at once, also
+    /// what already plays. Live sound keeps its own.
+    void setVolume(int percent) noexcept;
+    [[nodiscard]] int volume() const noexcept {
+        return volume_;
     }
-    [[nodiscard]] bool muted() const noexcept {
-        return muted_;
-    }
+    /// `setVolume`'s level as SDL's gain, squared so that even steps sound even.
+    [[nodiscard]] float gain() const noexcept;
 
     /// Asks for the effect in this loop pass.
     void play(Effect effect) noexcept;
 
     /// Plays the effect that prevails among those asked for since the last call, from its start,
-    /// unless muted, silent, without a file or dropped by its debounce. Whether one started.
+    /// unless the volume is 0, silent, without a file or dropped by its debounce. Whether one
+    /// started.
     bool playAsked();
 
     /// A stream of live sound at `rate` with `channels` on the device, which must outlive it;
-    /// none without a device, a refused one being tried again first. Muting the UI sounds leaves it
-    /// playing.
+    /// none without a device, a refused one being tried again first.
     [[nodiscard]] std::unique_ptr<LiveSound> live(int rate, int channels);
 
     /// `clip` looped on the device, which must outlive it, stopped; none without a device or for
-    /// a clip SDL cannot route. Muting the UI sounds leaves it playing.
+    /// a clip SDL cannot route. Its owner keeps it at `gain()`.
     [[nodiscard]] std::unique_ptr<SoundLoop> loop(SoundClip clip);
 
   private:
@@ -123,7 +124,7 @@ class SdlSoundPlayer {
     bool resting_{false};
     /// Held by each live sound and loop, which need the device open.
     std::shared_ptr<const bool> holds_{std::make_shared<const bool>(true)};
-    bool muted_{false};
+    int volume_{100};
     /// Empty PCM for an effect with no file.
     std::array<SoundClip, allEffects.size()> clips_{};
     std::array<SDL_AudioStream*, allEffects.size()> streams_{};

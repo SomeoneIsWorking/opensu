@@ -28,6 +28,13 @@ SoundLoop::~SoundLoop() {
     SDL_DestroyAudioStream(stream_);
 }
 
+void SoundLoop::setGain(float gain) noexcept {
+    if (gain != gain_) {
+        gain_ = gain;
+        SDL_SetAudioStreamGain(stream_, gain);
+    }
+}
+
 void SoundLoop::play(bool on) noexcept {
     playing_.store(on, std::memory_order_relaxed);
 }

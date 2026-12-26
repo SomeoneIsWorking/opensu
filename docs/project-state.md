@@ -296,7 +296,7 @@ game's playtime was zeroed.
 openSU's own sets (`assets/sounds/<set>/`: marimba, glass, pluck; MIT, synthesized by
 `tools/sounds/`): one 48 kHz mono Ogg Vorbis per effect, loudness-matched by category, peaks under
 -1 dBFS, loaded by `audio::SdlSoundPlayer::loadSet` and played one stream per effect. openSU
-downloads none of iiSU's sounds. Settings › Audio › UI sounds mutes them; Settings › Audio ›
+downloads none of iiSU's sounds. Settings › Audio › Interface sounds volume sets how loud they and the menu music play, 0 being off; Settings › Audio ›
 Interface sounds (`settings::SoundSet`) picks Marimba (default), Glass, Pluck or iiSU's
 (`app::InterfaceSounds`), read through `artwork::IisuPack` from iiSU's release APK placed in
 `<data dir>/themes/iiSU/` (`artwork::IisuInstall`), offered only while it is there; an effect the

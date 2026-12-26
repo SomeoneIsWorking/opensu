@@ -2725,9 +2725,9 @@ class ShellApp final {
             [this](const std::string& text, bool isError) {
                 shell_.setToast(text, isError);
             },
-            [this] {
+            [this](const std::string& category) {
                 devicesScreen_.close();
-                settingsScreen_.openCategory("controls");
+                settingsScreen_.openCategory(category);
             },
             [this] {
                 return outputLine();

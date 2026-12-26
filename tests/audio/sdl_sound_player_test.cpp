@@ -161,9 +161,11 @@ void playerWithoutDevice(const fs::path& wav, const fs::path& ogg) {
     expect(!player.playAsked(), "nothing asked, nothing plays");
     player.play(Effect::Open);
     expect(!player.playAsked(), "nothing plays without a device");
-    player.setMuted(true);
-    player.play(Effect::Open);
-    expect(player.muted() && !player.playAsked(), "nothing plays muted");
+    expect(player.gain() == 1.0f, "a clip plays as it is until a volume is set");
+    player.setVolume(50);
+    expect(player.volume() == 50 && player.gain() == 0.25f, "half the volume is a quarter's gain");
+    player.setVolume(0);
+    expect(player.gain() == 0.0f, "0 is silence");
     expect(player.loop(need(decodeSound(ogg), "the OGG decodes")) == nullptr,
            "nothing loops without a device");
 }
@@ -194,6 +196,19 @@ void refusedDeviceIsTriedForLiveSound() {
     expect(player.live(48000, 2) == nullptr, "no live sound without a device");
     SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
     expect(player.live(48000, 2) != nullptr, "live sound tries a refused device again");
+}
+
+void volumeZeroIsOff(const fs::path& wav) {
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    SdlSoundPlayer player;
+    expect(player.load(Effect::Open, wav), "the effect loads");
+    player.open();
+    player.setVolume(0);
+    player.play(Effect::Open);
+    expect(!player.playAsked(), "nothing plays at 0");
+    player.setVolume(5);
+    player.play(Effect::Open);
+    expect(player.playAsked(), "the lowest step above it plays at once");
 }
 
 void quietOnceTheEffectIsOver(const fs::path& wav) {
@@ -227,6 +242,7 @@ int main() try {
     playerWithoutDevice(wav, ogg);
     refusedDeviceIsTriedAgain();
     refusedDeviceIsTriedForLiveSound();
+    volumeZeroIsOff(wav);
     quietOnceTheEffectIsOver(wav);
     std::printf("sdl_sound_player: all checks passed\n");
     return 0;

@@ -37,6 +37,8 @@ constexpr const char* folderTabsKey = "folderTabs";
 constexpr const char* versionsKey = "versions";
 constexpr const char* homeModeKey = "homeMode";
 constexpr const char* facePositionsKey = "facePositions";
+constexpr const char* interfaceVolumeKey = "interfaceVolume";
+/// The switch that was before the volume: off is read as 0.
 constexpr const char* uiSoundsKey = "uiSounds";
 constexpr const char* friendsShownAsKey = "friendsShownAs";
 constexpr const char* romFoldersKey = "romFolders";
@@ -715,7 +717,11 @@ Settings readDocument(const json& document, const std::string& file,
     read.boolean(heroPagesKey, settings.heroPages, "a game's page shows its cover");
     read.boolean(wifiPercentKey, settings.wifiPercent, "Wi-Fi shows its icon alone");
     read.boolean(facePositionsKey, settings.facePositions, "prompts show the letters");
-    read.boolean(uiSoundsKey, settings.uiSounds, "the sounds play");
+    bool soundsOn = true;
+    read.boolean(uiSoundsKey, soundsOn, "the sounds play");
+    settings.interfaceVolume = soundsOn ? maxInterfaceVolume : 0;
+    read.integer(interfaceVolumeKey, 0, maxInterfaceVolume, settings.interfaceVolume,
+                 "the interface sounds play in full");
     read.text(friendsShownAsKey, settings.friendsShownAs, "invisible to friends");
     read.boolean(embeddedRunnerKey, settings.embeddedRunner, "games keep their own window");
     read.paths(romFoldersKey, settings.romFolders, "using the discovered ROM folders");
@@ -960,7 +966,7 @@ json documentOf(const Settings& settings) {
                   {facePositionsKey, settings.facePositions},
                   {heroPagesKey, settings.heroPages},
                   {wifiPercentKey, settings.wifiPercent},
-                  {uiSoundsKey, settings.uiSounds},
+                  {interfaceVolumeKey, settings.interfaceVolume},
                   {friendsShownAsKey, settings.friendsShownAs},
                   {romFoldersKey, listOf(settings.romFolders)},
                   {findRomFoldersKey, settings.findRomFolders},
@@ -1231,6 +1237,8 @@ struct OfferedSizes {
 constexpr OfferedSizes uiScales{.low = minUiScale, .high = maxUiScale, .step = uiScaleStep};
 constexpr OfferedSizes keyboardSizes{
     .low = input::minKeyboardSize, .high = input::maxKeyboardSize, .step = input::keyboardSizeStep};
+constexpr OfferedSizes interfaceVolumes{
+    .low = 0, .high = maxInterfaceVolume, .step = interfaceVolumeStep};
 constexpr OfferedSizes seeThroughs{
     .low = input::minSeeThrough, .high = input::maxSeeThrough, .step = input::seeThroughStep};
 
@@ -1246,6 +1254,10 @@ int offeredUiScale(int percent) noexcept {
 
 int offeredKeyboardSize(int percent) noexcept {
     return keyboardSizes.nearest(percent);
+}
+
+int offeredInterfaceVolume(int percent) noexcept {
+    return interfaceVolumes.nearest(percent);
 }
 
 int offeredSeeThrough(int percent) noexcept {

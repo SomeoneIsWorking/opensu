@@ -432,7 +432,7 @@ void ShellApp::applyLayout() {
         standing_ = chosen.portrait;
         screen_orientation::stand(chosen.portrait);
     }
-    sounds_.setMuted(!chosen.uiSounds);
+    sounds_.setVolume(chosen.interfaceVolume);
     interfaceSounds_.apply(chosen, interfaceThemeSettings_.current());
     const bool pagesChanged = std::exchange(heroPages_, chosen.heroPages) != chosen.heroPages;
     const bool styled = shell_.setStyle(interfaceThemeSettings_.style());
