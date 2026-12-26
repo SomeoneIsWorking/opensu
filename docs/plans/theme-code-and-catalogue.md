@@ -31,7 +31,7 @@ The user holds the form loosely.
 1. Backlit, Marquee, Cartridge and Field (558) as folders like any other, noting what `theme.json`
    cannot say: those gaps decide the script's calls.
    Done 2026-12-26. Data was enough for square covers, a Showcase without art, names under covers and
-   Cartridge's labelled cards; the slanted edge and the contours were not.
+   Cartridge's labelled cards (that theme was dropped the same day); the slanted edge and the contours were not.
 2. The script's calls, on Marquee's slanted edge and Field's contours first.
    Done 2026-12-26: `theme.lua` (`docs/design/interface-themes.md`), two layers and three calls. It records
    shapes when the window or layout changes rather than drawing each frame. Pictures, text and layers for

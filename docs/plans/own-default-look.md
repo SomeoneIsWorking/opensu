@@ -66,6 +66,10 @@ Marquee, Cartridge and Field were built the same day, each light and dark: Marqu
 covers under a slanted edge; large covers without art over map contours), Cartridge in Tiles. They keep their own
 colours rather than the game's, since the colours are what each is.
 
+The user does not like Cartridge or its dark counterpart (2026-12-26), so both were taken out of what ships the
+same day. Whoever had one chosen gets Backlit, as for any theme that is gone, and keeps the other settings. The
+labelled tiles (`tiles.style: "label"`) stay in the format for downloaded themes.
+
 Left: the README's pictures and the trailer, with the next release.
 
 At phone size (2728x1264, 3 px per dp) all three were looked at on 2026-12-26: Cartridge starts from two rows, so

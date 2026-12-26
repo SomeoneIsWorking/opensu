@@ -283,6 +283,8 @@ void idsNameOnlyThemeFolders(const fs::path& root) {
     const std::shared_ptr<const InterfaceTheme> broken = themes.openOrDefault("user/bad");
     expect(broken != nullptr && broken->id == "backlit",
            "a broken choice falls back to the default");
+    expect(themes.openOrDefault("withdrawn")->id == "backlit",
+           "a shipped theme that is gone falls back to the default");
 }
 
 void soundFilesStayInTheFolder(const fs::path& root) {

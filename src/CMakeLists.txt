@@ -85,11 +85,15 @@ endif()
 # Assets sit at share/opensu (Resources/opensu on macOS) beside the executable's directory, in the
 # build tree as installed.
 file(GLOB_RECURSE opensu_asset_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets/*")
+# The list changes when an asset is removed, which no file's date tells.
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/assets.list" CONTENT "${opensu_asset_files}\n" @ONLY)
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf
+            "$<TARGET_FILE_DIR:opensu>/../${CMAKE_INSTALL_DATADIR}/opensu"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_SOURCE_DIR}/assets"
             "$<TARGET_FILE_DIR:opensu>/../${CMAKE_INSTALL_DATADIR}/opensu"
     COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp"
-    DEPENDS ${opensu_asset_files})
+    DEPENDS ${opensu_asset_files} "${CMAKE_CURRENT_BINARY_DIR}/assets.list")
 add_custom_target(opensu_assets ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/assets.stamp")
 add_dependencies(opensu opensu_assets)
 

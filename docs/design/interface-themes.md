@@ -12,8 +12,8 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 - Shipped: `assets/interface-themes/<id>/`. `backlit` (Backlit: dark, every
   colour the chosen game's, starting in Showcase; `docs/plans/own-default-look.md`) is the default, listed
-  first, and `backlit-light` its light counterpart; `marquee`, `cartridge` and `field`
-  (each with a `-dark`) are three looks of their own; `glass` is the look openSU had before, and `channels`
+  first, and `backlit-light` its light counterpart; `marquee` and `field`
+  (each with a `-dark`) are two looks of their own; `glass` is the look openSU had before, and `channels`
   (`docs/plans/channels-theme.md`) has pages of wide tiles; `glass-dark` and `channels-dark` are their dark
   counterparts (`docs/plans/dark-themes.md`). All are plain themes in the same format.
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
