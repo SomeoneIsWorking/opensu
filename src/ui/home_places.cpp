@@ -89,7 +89,7 @@ std::vector<HomePlace> homePlaces(const std::vector<DockTab>& tabs, const HomeSt
         if (!under.empty()) {
             out.push_back({.id = std::string{id},
                            .label = std::move(label),
-                           .press = {.kind = Kind::Guide, .group = std::string{id}},
+                           .press = {.kind = Kind::Group, .group = std::string{id}},
                            .icon = icon,
                            .group = true});
             std::ranges::move(under, std::back_inserter(out));

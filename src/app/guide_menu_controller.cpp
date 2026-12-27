@@ -77,13 +77,19 @@ std::string idOf(const StageWindow& window) {
 const gpu2d::ui::Screen* GuideMenuController::menu() const {
     const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
     const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const GuideMenuScreen*>(screen) != nullptr;
+        return dynamic_cast<const GuideMenuScreen*>(screen) != nullptr ||
+               dynamic_cast<const GuideListScreen*>(screen) != nullptr;
     });
     return found == open.end() ? nullptr : *found;
 }
 
 bool GuideMenuController::isOpen() const {
     return menu() != nullptr;
+}
+
+bool GuideMenuController::atMenu() const {
+    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
+    return !open.empty() && dynamic_cast<const GuideMenuScreen*>(open.back()) != nullptr;
 }
 
 bool GuideMenuController::inFront() const {
@@ -117,13 +123,17 @@ void GuideMenuController::toggle() {
         close();
         return;
     }
+    context_ = hooks_.context();
+    opening();
+    navigator_.push(std::make_unique<GuideMenuScreen>(*this));
+}
+
+void GuideMenuController::opening() {
     // input-sound.md 3.4 OpenContextMenu: a menu becomes visible (r90.java).
     sounds_.play(audio::Effect::OpenContextMenu);
     closeShown_ = {};
-    context_ = hooks_.context();
     hooks_.keepScreenTurn();
     read();
-    navigator_.push(std::make_unique<GuideMenuScreen>(*this));
 }
 
 void GuideMenuController::close() {
@@ -524,10 +534,18 @@ void GuideMenuController::runPower(const std::string& id) {
 }
 
 void GuideMenuController::openGroup(const std::string& group) {
-    const auto place = std::ranges::find(context_.places, group, &ui::HomePlace::id);
-    if (isOpen() && place != context_.places.end()) {
-        openPage(rowOf(*place));
+    const bool alone = !isOpen();
+    if (alone) {
+        context_ = hooks_.context();
     }
+    const auto place = std::ranges::find(context_.places, group, &ui::HomePlace::id);
+    if (place == context_.places.end()) {
+        return;
+    }
+    if (alone) {
+        opening();
+    }
+    openPage(rowOf(*place));
 }
 
 void GuideMenuController::openPage(const std::string& id) {

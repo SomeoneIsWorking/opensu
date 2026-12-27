@@ -524,9 +524,9 @@ void ShellApp::pressHome() {
         break;
     case Kind::Guide:
         toggleGuide();
-        if (!press.group.empty()) {
-            guideMenu_.openGroup(press.group);
-        }
+        break;
+    case Kind::Group:
+        guideMenu_.openGroup(press.group);
         break;
     case Kind::Nothing:
         home.pressFocused();
@@ -1260,7 +1260,7 @@ void ShellApp::handlePointer() {
         }
         // A TV's Back has to end at the TV's own home screen, and a remote has no Guide button: on
         // Home it opens the Guide menu, and there it leaves openSU.
-        const bool leaves = window_->television() && guideMenu_.inFront() && !guideMenu_.inGame();
+        const bool leaves = window_->television() && guideMenu_.atMenu() && !guideMenu_.inGame();
         // A remote game has no use for it, as a game on the runner has none: it opens the menu.
         actOn(remoteHasControls() || relay_.forwarding() ? gamepad::Button::Guide
                                                          : gamepad::Button::B);

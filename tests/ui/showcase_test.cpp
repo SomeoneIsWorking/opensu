@@ -218,6 +218,11 @@ void theWordsSayWhatIsKnown() {
     const auto fingers = ui::showcaseSections({}, {.touching = true, .back = true});
     expect(fingers.front().press.kind == Kind::Back && fingers.back().press.kind == Kind::Guide,
            "a finger gets Back and the Guide menu");
+    for (std::size_t i = 0; i < fingers.size(); ++i) {
+        for (std::size_t j = 0; j < i; ++j) {
+            expect(fingers[i].press != fingers[j].press, "each section has its own place");
+        }
+    }
 }
 
 } // namespace

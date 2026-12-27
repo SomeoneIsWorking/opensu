@@ -24,12 +24,10 @@ struct HomePlace {
     std::string console{};
     /// Marked with a menu's three lines.
     bool lines{false};
-    /// Stands for the places under it, which the Guide menu shows.
+    /// Stands for the places under it, listed on a page of their own.
     bool group{false};
     /// The group it is under; empty for one of its own.
     std::string under{};
-    /// Whether it stands at the foot.
-    bool foot{false};
 };
 
 /// Every place, those under a group after it. Library says it is every game where the style shows

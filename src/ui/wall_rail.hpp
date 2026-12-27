@@ -1,11 +1,13 @@
 // wall_rail — Wall's rail of icons at the left: the Guide menu's three lines, then every place that
-// stands under no other, and Settings at the foot. A narrow window has none.
+// stands under no other. The one under the mouse says its name. A narrow window has none.
 #pragma once
 
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include "gpu2d/ui/typesetter.hpp"
 
 #include "console_art.hpp"
 #include "home_layout.hpp"
@@ -30,8 +32,8 @@ class WallRail {
         bool narrow{false};
     };
 
-    WallRail(IconAtlas& icons, ConsoleArt& consoleArt) noexcept
-        : icons_{icons}, consoleArt_{consoleArt} {
+    WallRail(gpu2d::ui::Typesetter& text, IconAtlas& icons, ConsoleArt& consoleArt) noexcept
+        : text_{text}, icons_{icons}, consoleArt_{consoleArt} {
     }
 
     void setFrame(const Frame& frame);
@@ -58,7 +60,7 @@ class WallRail {
         return scroll_.value();
     }
 
-    /// `pointed` is the entry under the mouse.
+    /// `pointed` is the entry under the mouse, which shows its name.
     void paint(Canvas& canvas, const NightColours& colours, std::optional<std::size_t> pointed,
                float alpha) const;
 
@@ -68,10 +70,15 @@ class WallRail {
     [[nodiscard]] std::vector<Rect> boxes() const;
     /// Where they stand now.
     [[nodiscard]] std::vector<Rect> placed() const;
-    /// The part the list scrolls in, over the foot.
+    /// The part the list scrolls in.
     [[nodiscard]] Rect listArea() const;
     [[nodiscard]] float mostScroll() const;
 
+    /// The name of the entry whose box is `box`, beside it.
+    void paintName(Canvas& canvas, const NightColours& colours, const std::string& name,
+                   const Rect& box, float alpha) const;
+
+    gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;
     ConsoleArt& consoleArt_;
     Frame frame_;

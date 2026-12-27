@@ -292,6 +292,24 @@ void thePlacesAreInTheMenu() {
     expect(!rig.controller.isOpen(), "Right goes back to Home beside it");
 }
 
+void aGroupOpensByItself() {
+    Rig rig;
+    rig.controller.openGroup("stores");
+    rig.ui.frame(1.0);
+    expect(rig.controller.isOpen() && !rig.controller.atMenu() &&
+               rig.ui.navigator.screens().size() == 1,
+           "the stores' page without the menu under it");
+    rig.press(Action::Back);
+    expect(!rig.controller.isOpen(), "Back leads to where it was opened from");
+    rig.controller.openGroup("stores");
+    rig.ui.frame(1.0);
+    rig.choose("guide.place/launcher:gog");
+    expect(rig.calls == std::vector<std::string>{"go to launcher:gog"} && !rig.controller.isOpen(),
+           "a store chosen closes it and goes there");
+    rig.controller.openGroup("none");
+    expect(!rig.controller.isOpen(), "a group that is gone opens nothing");
+}
+
 void aPressBesideItClosesIt() {
     Rig rig;
     rig.open();
@@ -546,6 +564,7 @@ void withoutPowerOrSessionPowerOnlyLeaves() {
 int main() try {
     homePlacesReachTheirHooks();
     thePlacesAreInTheMenu();
+    aGroupOpensByItself();
     aPressBesideItClosesIt();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();

@@ -61,7 +61,7 @@ std::string captionOf(const Tile& tile) {
 Wall::Wall(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
            ConsoleArt& consoleArt, gpu2d::ImageLoader& images)
     : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images},
-      rail_{icons, consoleArt} {
+      rail_{text, icons, consoleArt} {
 }
 
 void Wall::setIconSize(int level) {

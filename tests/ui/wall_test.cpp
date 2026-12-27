@@ -171,22 +171,43 @@ void aNarrowWindowHasTheMenuOnItsLine() {
 void thePointerReachesEverySpot() {
     Rig rig;
     const std::size_t count = rig.tiles.tiles().size();
-    // The search, the sort, then the menu's lines, Home, Library, Favourites, Party, the consoles,
-    // the stores and Settings.
-    for (std::size_t index = count; index < count + 10; ++index) {
+    // The search, the sort, then the menu's lines, Home, Library, Favourites, Party, the consoles
+    // and the stores.
+    for (std::size_t index = count; index < count + 9; ++index) {
         expect(rig.spot(index).has_value(), "each control is under some point");
     }
-    expect(rig.spot(8).has_value() && !rig.spot(count + 10), "and nothing past them");
+    expect(rig.spot(8).has_value() && !rig.spot(count + 9), "and nothing past them");
     rig.style.focus(count + 2);
-    expect(rig.style.pressed().kind == Kind::Guide && rig.style.pressed().group.empty(),
-           "a click on the lines opens the menu");
+    expect(rig.style.pressed().kind == Kind::Guide, "a click on the lines opens the menu");
     rig.style.focus(count + 3);
     expect(rig.style.pressed().tab.section == Section::Home, "one on an icon goes there");
     rig.style.focus(count + 7);
-    expect(rig.style.pressed().kind == Kind::Guide && rig.style.pressed().group == "consoles",
-           "the consoles are in the menu");
+    expect(rig.style.pressed().kind == Kind::Group && rig.style.pressed().group == "consoles",
+           "one on the consoles opens their list");
     expect(!rig.style.back(), "nothing opened for Back to close");
     expect(rig.style.isTile(0) && !rig.style.isTile(count), "only a tile has a menu of its own");
+}
+
+/// The control past the tiles leads to a place no other one does, whatever the window's width.
+void noTwoControlsLeadToTheSamePlace() {
+    for (const int width : {1280, 540}) {
+        Rig rig{40, width, 800};
+        rig.style.setTouch({.touching = true, .back = true});
+        const std::size_t count = rig.tiles.tiles().size();
+        std::vector<ui::HomeStyle::Press> seen;
+        for (std::size_t index = count; index < count + 20; ++index) {
+            if (!rig.spot(index)) {
+                continue;
+            }
+            rig.style.focus(index);
+            const ui::HomeStyle::Press press = rig.style.pressed();
+            expect(std::ranges::find(seen, press) == seen.end(), "each control has its own place");
+            seen.push_back(press);
+        }
+        expect(seen.size() == (width == 540 ? 4 : 10) &&
+                   std::ranges::count(seen, Kind::Guide, &ui::HomeStyle::Press::kind) == 1,
+               "and one leads to the Guide menu");
+    }
 }
 
 void aFingerHasBackOnTheLine() {
@@ -265,6 +286,7 @@ int main() try {
     anEmptyShelfLeavesTheControls();
     aNarrowWindowHasTheMenuOnItsLine();
     thePointerReachesEverySpot();
+    noTwoControlsLeadToTheSamePlace();
     aFingerHasBackOnTheLine();
     aDragScrollsTheCovers();
     theLineSaysWhereTheGamesAreFrom();

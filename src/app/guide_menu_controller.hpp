@@ -154,13 +154,16 @@ class GuideMenuController final : public ui::RowActions {
 
     /// Opens the menu over what the hooks say it is over, or closes it when open.
     void toggle();
-    /// Opens the page of the places under `group` over the open menu.
+    /// Opens the page of the places under `group`: over the open menu, else by itself, and Back
+    /// then leads to where it was opened from.
     void openGroup(const std::string& group);
     /// Closes the menu and what it opened over itself, with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;
     /// Open with no page over it, so it has the buttons.
     [[nodiscard]] bool inFront() const;
+    /// The menu itself is on top, no list of its own over it, so Back leaves it.
+    [[nodiscard]] bool atMenu() const;
     /// Once a loop pass: a page over the menu having gone, its rows show what is true now. A game
     /// ending needs none of this: the shell closes the menu then (`closePages`).
     void service();
@@ -193,8 +196,10 @@ class GuideMenuController final : public ui::RowActions {
     void openPage(const std::string& id) override;
 
   private:
-    /// The menu on the stack, or null.
+    /// The menu on the stack, or the page opened without it; null for neither.
     [[nodiscard]] const gpu2d::ui::Screen* menu() const;
+    /// What opening makes ready, `context_` being read.
+    void opening();
     /// Reads what the rows show that is slow to read: the game's state.
     void read();
     /// Closes the page `id` opened over the menu.

@@ -28,7 +28,7 @@ What the player ran into with two menus:
 - Over a game the game's own actions stay first, and the places stand as before under them.
 - Wall keeps its rail of icons and nothing opens over it but the Guide menu: Left from the covers
   and the three lines open the menu, an icon goes straight to its place, and Consoles and Stores
-  open the menu on that page. A narrow window has the three lines alone.
+  open their lists by themselves (587). A narrow window has the three lines alone.
 - Split's place name and Left from its list open the Guide menu; its own list of places goes.
 - A tap beside the menu closes it, and so does Right.
 

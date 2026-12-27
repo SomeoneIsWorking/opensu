@@ -6,6 +6,7 @@
 #include "place_mark.hpp"
 #include "round_shape.hpp"
 #include "wall_layout.hpp"
+#include "words_at.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -16,8 +17,11 @@ constexpr float boxSize = 44.0f;
 constexpr float boxGap = 10.0f;
 constexpr float boxRadius = 12.0f;
 constexpr float listTop = 5.0f;
-constexpr float footBottom = 5.0f;
+constexpr float listBottom = 5.0f;
 constexpr float markSize = 22.0f;
+constexpr float nameSize = 14.0f;
+constexpr float nameHeight = 30.0f;
+constexpr float namePad = 12.0f;
 
 constexpr float fill = 0.69f;
 constexpr float darker = 0.50f;
@@ -39,11 +43,6 @@ void WallRail::setPlaces(const std::vector<HomePlace>& places, const std::string
     std::ranges::copy_if(places, std::back_inserter(listed_), [](const HomePlace& place) {
         return place.under.empty();
     });
-    listed_.push_back({.id = "settings",
-                       .label = "Settings",
-                       .press = {Kind::Settings},
-                       .icon = Icon::Gear,
-                       .foot = true});
     const auto at = std::ranges::find(places, shown, &HomePlace::id);
     shown_ = at == places.end() || at->under.empty() ? shown : at->under;
     scroll_.snap(std::clamp(scroll_.target(), 0.0f, mostScroll()));
@@ -57,48 +56,32 @@ Rect WallRail::body() const noexcept {
 std::vector<Rect> WallRail::boxes() const {
     const float size = boxSize * frame_.unit;
     const float pitch = (boxSize + boxGap) * frame_.unit;
-    const auto feet = static_cast<float>(std::ranges::count_if(listed_, &HomePlace::foot));
     float y = frame_.top + listTop * frame_.unit;
-    float foot = frame_.height - frame_.bottom - (footBottom - boxGap) * frame_.unit - feet * pitch;
     std::vector<Rect> out;
     out.reserve(listed_.size());
-    for (const HomePlace& place : listed_) {
-        float& at = place.foot ? foot : y;
-        out.push_back(Rect{frame_.left + boxInset * frame_.unit, at, size, size});
-        at += pitch;
+    for (std::size_t i = 0; i < listed_.size(); ++i) {
+        out.push_back(Rect{frame_.left + boxInset * frame_.unit, y, size, size});
+        y += pitch;
     }
     return out;
 }
 
 std::vector<Rect> WallRail::placed() const {
     std::vector<Rect> out = boxes();
-    for (std::size_t i = 0; i < listed_.size(); ++i) {
-        if (!listed_[i].foot) {
-            out[i].y -= scroll_.value() * frame_.unit;
-        }
+    for (Rect& box : out) {
+        box.y -= scroll_.value() * frame_.unit;
     }
     return out;
 }
 
 Rect WallRail::listArea() const {
-    const std::vector<Rect> at = boxes();
-    float bottom = frame_.height;
-    for (std::size_t i = 0; i < listed_.size(); ++i) {
-        if (listed_[i].foot) {
-            bottom = std::min(bottom, at[i].y - boxGap * frame_.unit);
-        }
-    }
+    const float bottom = frame_.height - frame_.bottom - listBottom * frame_.unit;
     return Rect{0.0f, frame_.top, body().width, std::max(bottom - frame_.top, 0.0f)};
 }
 
 float WallRail::mostScroll() const {
     const std::vector<Rect> at = boxes();
-    float end = 0.0f;
-    for (std::size_t i = 0; i < listed_.size(); ++i) {
-        if (!listed_[i].foot) {
-            end = std::max(end, at[i].bottom());
-        }
-    }
+    const float end = at.empty() ? 0.0f : at.back().bottom();
     return std::max(end - listArea().bottom(), 0.0f) / frame_.unit;
 }
 
@@ -107,15 +90,14 @@ bool WallRail::covers(Point at) const {
 }
 
 std::optional<std::size_t> WallRail::at(Point at) const {
-    if (!covers(at)) {
+    const Rect area = listArea();
+    if (!area.contains(at.x, at.y)) {
         return std::nullopt;
     }
     const std::vector<Rect> boxes = placed();
-    const Rect area = listArea();
     const float reach = boxGap * 0.5f * frame_.unit;
     for (std::size_t i = 0; i < listed_.size(); ++i) {
-        const bool inside = listed_[i].foot || (at.y >= area.y && at.y < area.bottom());
-        if (inside && at.y >= boxes[i].y - reach && at.y < boxes[i].bottom() + reach) {
+        if (at.y >= boxes[i].y - reach && at.y < boxes[i].bottom() + reach) {
             return i;
         }
     }
@@ -164,17 +146,27 @@ void WallRail::paint(Canvas& canvas, const NightColours& colours,
                        Point{box.centreX(), box.centreY()}, markSize * frame_.unit,
                        withAlpha(chosen ? colours.onAccent : pointedInk, alpha));
     };
-    for (std::size_t i = 0; i < listed_.size(); ++i) {
-        if (listed_[i].foot) {
+    {
+        const ScopedClip list{canvas, listArea()};
+        for (std::size_t i = 0; i < listed_.size(); ++i) {
             paintEntry(i);
         }
     }
-    const ScopedClip list{canvas, listArea()};
-    for (std::size_t i = 0; i < listed_.size(); ++i) {
-        if (!listed_[i].foot) {
-            paintEntry(i);
-        }
+    if (pointed && *pointed < listed_.size()) {
+        paintName(canvas, colours, listed_[*pointed].label, boxes[*pointed], alpha);
     }
+}
+
+void WallRail::paintName(Canvas& canvas, const NightColours& colours, const std::string& name,
+                         const Rect& box, float alpha) const {
+    const float unit = frame_.unit;
+    const float size = nameSize * unit;
+    const gpu2d::Rect pill{box.right() + boxInset * unit, box.centreY() - nameHeight * 0.5f * unit,
+                           text_.measure(name, size) + 2.0f * namePad * unit, nameHeight * unit};
+    canvas.fillRoundRect(pill, pill.height * 0.5f,
+                         withAlpha(mix(colours.ground, black, darker), alpha));
+    wordsAt(canvas, text_, name, Point{pill.x + namePad * unit, box.centreY()}, size,
+            withAlpha(white, alpha));
 }
 
 } // namespace opensu::ui

@@ -16,7 +16,8 @@ Settings › Appearance › Interface style chooses how Home and Library look; u
 interface theme's, Showcase for the default theme. In **Showcase**, A on a game
 opens its details, and Up from the first row reaches Home, Library and Settings along the top. In **Wall**, Left from the first column
 opens the Guide menu, which has the places, and Up from the first row reaches Search and the sort. The
-icons at the left go straight to a place with a mouse or a finger; on a narrow window a menu button on
+icons at the left, each named under the mouse, go straight to a place with a mouse or a finger, the console and the shop to
+their lists, and Settings is in the menu; on a narrow window a menu button on
 that line stands for them. Library is every game there, named All games, since its folders are in the
 menu, so X does nothing there.
 

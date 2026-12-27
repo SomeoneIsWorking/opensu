@@ -87,8 +87,10 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
             Settings,
             Search,
             Back,
-            /// Opens the Guide menu, on the places of `group` when it names one.
+            /// Opens the Guide menu.
             Guide,
+            /// Opens the list of the places under `group`.
+            Group,
             /// Opens the focused game's settings.
             GameSettings,
             /// Puts the focused game in Favourites, or takes it out.
@@ -104,6 +106,8 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
         std::optional<library::Folder> folder{};
         std::string gameId{};
         std::string group{};
+
+        bool operator==(const Press&) const = default;
     };
     /// Library's folders, for a style that lists them beside the tiles, those open from the tab
     /// inwards, and what the games are sorted by.
