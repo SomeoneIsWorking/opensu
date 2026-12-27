@@ -536,6 +536,19 @@ void aFailedCheckIsTriedAgainSoon(const fs::path& root) {
     expect(rig.downloads.check().failures.empty(), "after a whole check the next waits its day");
 }
 
+/// The details page names the settings a game keeps of its own.
+void aGamesChangedSettingsAreNamed(const fs::path& root) {
+    Rig rig{root};
+    const app::EditorContext game = rig.layered.forGame(rig.game());
+    const settings::Schema schema = rig.layered.schemaOf(game);
+    const settings::Setting* preset = schema.find("framegen.preset");
+    expect(preset != nullptr, "the game offers frame generation");
+    expect(rig.layered.changed(rig.game()).empty(), "nothing is changed yet");
+    rig.layered.set(game, game.scopes.back(), preset->key, "adaptive-2");
+    expect(rig.layered.changed(rig.game()) == std::vector<std::string>{"Frame generation"},
+           "the changed setting is named by its label");
+}
+
 /// On a game's page a value goes to that game alone, and "Use … from every game" takes it back.
 void aGamesSheetSetsThatGame(const fs::path& root) {
     Rig rig{root};
@@ -599,6 +612,7 @@ int main() try {
         detailsCancels(root / "cancel");
         settingsUpdateRemoveAndDefault(root / "settings");
         aFailedCheckIsTriedAgainSoon(root / "retry");
+        aGamesChangedSettingsAreNamed(root / "changed");
         aGamesSheetSetsThatGame(root / "sheet");
         fs::remove_all(root, ec);
         std::puts("emulator_flow: ok");

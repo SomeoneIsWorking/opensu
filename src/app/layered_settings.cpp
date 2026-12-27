@@ -230,7 +230,8 @@ std::vector<settings::ScopedValue> LayeredSettings::rows(const settings::Schema&
 
 bool LayeredSettings::offers(const library::Game& game) const {
     const EditorContext context = forGame(game);
-    return !rows(schemaOf(context), context, context.scopes.back()).empty();
+    const settings::Schema schema = schemaOf(context);
+    return !rows(schema, context, context.scopes.back()).empty();
 }
 
 std::string LayeredSettings::sectionsOf(const library::Game& game) const {
@@ -249,9 +250,9 @@ std::string LayeredSettings::sectionsOf(const library::Game& game) const {
 
 std::vector<std::string> LayeredSettings::changed(const library::Game& game) const {
     const EditorContext context = forGame(game);
+    const settings::Schema schema = schemaOf(context);
     std::vector<std::string> labels;
-    for (const settings::ScopedValue& row :
-         rows(schemaOf(context), context, context.scopes.back())) {
+    for (const settings::ScopedValue& row : rows(schema, context, context.scopes.back())) {
         if (row.own) {
             labels.push_back(row.setting->label);
         }
@@ -260,7 +261,8 @@ std::vector<std::string> LayeredSettings::changed(const library::Game& game) con
 }
 
 std::size_t LayeredSettings::kept(const EditorContext& context) const {
-    return settings::keptCount(rows(schemaOf(context), context, context.scopes.back()));
+    const settings::Schema schema = schemaOf(context);
+    return settings::keptCount(rows(schema, context, context.scopes.back()));
 }
 
 std::string LayeredSettings::scopeName(const Layer& scope) const {

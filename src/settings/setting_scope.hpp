@@ -18,6 +18,7 @@ namespace opensu::settings {
 
 /// One setting as a scope shows it.
 struct ScopedValue {
+    /// In the schema the row was made from, which must outlive it.
     const Setting* setting{nullptr};
     /// In effect at the scope: its own value, else what it inherits.
     std::string value;
@@ -43,6 +44,8 @@ struct ScopedValue {
 [[nodiscard]] std::vector<ScopedValue> scopedValues(const Schema& schema,
                                                     const SettingLayers& layers,
                                                     const LayerKeys& keys, const Layer& scope);
+std::vector<ScopedValue> scopedValues(Schema&& schema, const SettingLayers& layers,
+                                      const LayerKeys& keys, const Layer& scope) = delete;
 
 /// How many of `rows` the scope keeps.
 [[nodiscard]] std::size_t keptCount(const std::vector<ScopedValue>& rows);

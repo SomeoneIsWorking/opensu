@@ -99,6 +99,8 @@ class LayeredSettings {
     [[nodiscard]] std::vector<settings::ScopedValue> rows(const settings::Schema& schema,
                                                           const EditorContext& context,
                                                           const settings::Layer& scope) const;
+    std::vector<settings::ScopedValue> rows(settings::Schema&& schema, const EditorContext& context,
+                                            const settings::Layer& scope) const = delete;
     /// A scope's name: "Global", "Game Boy Advance", "mGBA", "This game".
     [[nodiscard]] std::string scopeName(const settings::Layer& scope) const;
     /// The game the context was opened for, as the library has it now.
