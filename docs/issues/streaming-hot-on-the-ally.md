@@ -36,9 +36,11 @@ setting afterwards. `docs/plans/remote-frame-generation.md` has it follow every 
 Told by the player later the same day: turning it off is to work in the stream that is running, and generating frames
 should not take this much power in the first place.
 
-The stream's own counters by then: 127128 real frames in, 107234 generated, 61499 of those dropped without being shown,
-`ready-need` 21.2 ms where a real frame comes every 16.7, and 41 ms from decoded to submitted. So more than half of the
-work was thrown away.
+The stream's own counters by then: 127128 real frames in; 186902 pictures shown, 107234 of them generated and so 79668
+real; 61499 outputs dropped by the pacer. `generated` counts the generated ones shown (`PacedFrames::summary`), so about
+47460 of the drops are real frames and about 14000 generated ones: some 12% of the generated frames were wasted, not
+more than half as first written here. `ready-need` was 21.2 ms where a real frame comes every 16.7, and 41 ms passed from
+decoded to submitted.
 
 ## Next
 
