@@ -18,4 +18,5 @@ The main thread was inside `gpu2d::Text::shape` for good, on the label "1 change
 
 Fix: the schema outlives its rows, and `rows` and `scopedValues` refuse a temporary one at compile time; gpu2d 9a319db
 steps over a zero byte. Tests: `emulator_flow` (`aGamesChangedSettingsAreNamed`), gpu2d `text` (`zeroByteIsSteppedOver`,
-which hangs without the fix). Left: seen working on the Ally.
+which hangs without the fix). Installed on the Ally (rebooted, home screen drawing) and on
+Fedora as 0.7.2-1045 on 2026-12-27. Left: the page of a game with changed settings opened on the Ally.
