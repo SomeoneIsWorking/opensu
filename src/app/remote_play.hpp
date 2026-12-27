@@ -270,6 +270,9 @@ class RemotePlay {
     /// The screen could not sample a picture where it was decoded: the rest of the session's are
     /// read back.
     void readPicturesBack();
+    /// The player's settings changed: the stream here takes the frame generation they now give.
+    /// Main loop only.
+    void settingsChanged();
     /// Ends the session this one plays. Main loop only.
     void end();
     /// Whether this one plays another's game, or is asking to. Main loop only.
@@ -533,6 +536,13 @@ class RemotePlay {
     void serviceGuest();
     /// Opens frame generation once the host's shaders came.
     void serviceFrameGen();
+    /// Takes the game's frame generation settings into `generation_`; false when the session
+    /// already follows them.
+    bool chooseFrameGen();
+    /// Starts what `generation_` asks for: Fixed at once, Adaptive through `gateFrameGen`.
+    void beginFrameGen();
+    /// Ends the generator, or the ask for its shaders; the pictures go straight to the screen.
+    void stopFrameGen();
     /// Starts the session's generator: openSU's at once, Lossless once its host sends the
     /// shaders.
     void engageFrameGen();
@@ -604,6 +614,8 @@ class RemotePlay {
     /// The session's frame generation: as set, the host's answer for its shaders while asked, the
     /// generator, and why it is off when it was wanted.
     settings::FrameGenSettings generation_;
+    /// What the settings last gave, which `fillSlowed` does not change.
+    settings::FrameGenSettings chosen_;
     /// openSU's generator starts when this guest asks for fewer frames to keep up.
     bool fillsSlowed_{false};
     /// The generator running is the one started for a slowed stream (`slowFill`), which stops

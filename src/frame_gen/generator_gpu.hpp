@@ -44,6 +44,10 @@ class GeneratorDevice final : public framegen::IQueue {
     [[nodiscard]] const std::string& name() const noexcept {
         return name_;
     }
+    /// Whether the GPU is part of the processor, sharing its power and heat.
+    [[nodiscard]] bool integrated() const noexcept {
+        return integrated_;
+    }
     [[nodiscard]] std::uint32_t family() const noexcept {
         return family_;
     }
@@ -99,6 +103,7 @@ class GeneratorDevice final : public framegen::IQueue {
     VkInstance instance_{VK_NULL_HANDLE};
     VkPhysicalDevice physical_{VK_NULL_HANDLE};
     std::string name_;
+    bool integrated_{false};
     std::uint32_t family_{0};
     bool float16_{false};
     /// Vulkan 1.2 or later; before it timeline semaphores and FP16 are extensions.

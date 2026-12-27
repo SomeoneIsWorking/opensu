@@ -42,9 +42,20 @@ real; 61499 outputs dropped by the pacer. `generated` counts the generated ones 
 more than half as first written here. `ready-need` was 21.2 ms where a real frame comes every 16.7, and 41 ms passed from
 decoded to submitted.
 
+Measured on the Ally at 14:08 (`opensu-framegen-pairs --measure time`, 1920x1080, 20 generated frames, GPU ms for one
+real frame's ingest plus one generated frame): Lossless balanced with motion at 100% 11.4, balanced at 50% 6.3,
+performance at 100% 7.1, performance at 50% 4.9. At 60 real frames a second the first is 69% of the GPU at that clock,
+nearly all of the 74% seen during play. The presets always took it.
+
+Fixed in the code, not yet seen in a stream there: a preset's generation on a guest with an integrated GPU takes the
+performance size and motion at 50% (`FrameGenSettings::light`); Custom keeps what it says. A change of the settings reaches
+the running stream (`RemotePlay::settingsChanged`).
+
+Asked by the user on 2026-12-27: frame generation stays off on the Ally until it costs less. Its global preset is set to
+off there (the file before is `game-settings.json.before-framegen-off` beside it).
+
 ## Next
 
-- `RemotePlay` follows the game's frame generation while it streams: off lets the generator go, a new value opens it again.
-- Measure the Ally's draw and graphics load with generation off, on the same stream, to know what decoding, scaling and
-  showing cost by themselves. Not known yet, so generation is the likely main cost, not the proven one.
-- Then decide whether a stream should follow the Global frame generation on a handheld at all: the player's call.
+- On the player's next stream: the load, heat and whether Balanced is enough with generation off, then with the light
+  detail once the player turns it on again.
+- Off picked during a stream stops its generation at once (not yet seen in a running stream).

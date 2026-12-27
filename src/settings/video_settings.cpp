@@ -37,6 +37,7 @@ nlohmann::json frameGenJson(const std::optional<FrameGenSettings>& settings) {
         {"generator", settings->generator == FrameGenGenerator::OpenSU ? "opensu" : "lossless"},
         {"performance", settings->performance},
         {"flow-scale", settings->flowScalePercent},
+        {"light-on-shared-gpu", settings->lightOnSharedGpu},
         {"ratio", settings->ratioThousandths},
         {"target", settings->targetThousandths},
         {"max", settings->maxGenerated},
@@ -69,8 +70,9 @@ bool parseFrameGen(const nlohmann::json& found, std::optional<FrameGenSettings>&
     }
     const auto performance = found.find("performance");
     const auto flowScale = found.find("flow-scale");
+    const auto light = found.find("light-on-shared-gpu");
     if (performance == found.end() || !performance->is_boolean() || flowScale == found.end() ||
-        !flowScale->is_number_unsigned()) {
+        !flowScale->is_number_unsigned() || light == found.end() || !light->is_boolean()) {
         return refused();
     }
     std::array<std::uint32_t, 4> numbers{};
@@ -90,6 +92,7 @@ bool parseFrameGen(const nlohmann::json& found, std::optional<FrameGenSettings>&
         .toleranceThousandths = numbers[3],
         .performance = performance->get<bool>(),
         .flowScalePercent = flowScale->get<std::uint32_t>(),
+        .lightOnSharedGpu = light->get<bool>(),
     };
     return true;
 }

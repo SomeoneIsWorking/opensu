@@ -216,6 +216,7 @@ FrameGenSettings resolveFrameGen(const SettingLookup& applies, std::string_view 
             .targetThousandths = 0,
             .maxGenerated = thousandths(most) / 1000,
             .toleranceThousandths = thousandths(presetTolerance),
+            .lightOnSharedGpu = true,
         };
     }
     const std::string_view target = spelling(Key::Target);

@@ -1186,6 +1186,7 @@ class ShellApp final {
                                [this] {
                                    remoteScaled_ = false;
                                    applyRumble(shell_.inGame() ? &launches_.front() : nullptr);
+                                   remotePlay_.settingsChanged();
                                },
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);

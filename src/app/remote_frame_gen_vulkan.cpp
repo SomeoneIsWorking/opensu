@@ -114,6 +114,12 @@ frame_gen::Nv12Picture nv12Of(const gpu2d::ImportedYcbcr& picture, stream::Ycbcr
                                   .owner = picture.owner};
 }
 
+/// `settings` with the detail `gpu` generates at.
+settings::FrameGenSettings detailOn(const frame_gen::GeneratorDevice& gpu,
+                                    const settings::FrameGenSettings& settings) {
+    return settings.lightOnSharedGpu && gpu.integrated() ? settings.light() : settings;
+}
+
 /// The Lossless generator on `gpu`, its sizes from the game's settings; throws when it cannot run.
 std::unique_ptr<frame_gen::Interpolator>
 losslessOf(frame_gen::GeneratorDevice& gpu, const settings::FrameGenSettings& settings,
@@ -150,14 +156,16 @@ class VulkanFrameGen final : public RemoteFrameGen {
     VulkanFrameGen(const settings::FrameGenSettings& settings,
                    std::shared_ptr<const framegen::LosslessModules_t> modules,
                    stream::GuestVideo& video, std::function<void()> planned)
-        : frames_{gpu_, generatorOf(gpu_, settings, std::move(modules)), settings,
+        : frames_{gpu_, generatorOf(gpu_, detailOn(gpu_, settings), std::move(modules)), settings,
                   frame_gen::SourcePixel{}, frame_gen::GeneratedOut::Dmabuf},
           video_{video}, planned_{std::move(planned)} {
+        const settings::FrameGenSettings detail = detailOn(gpu_, settings);
         lucent::info("framegen", "generating with {} on {}, up to {} per real frame",
                      settings.generator == settings::FrameGenGenerator::OpenSU
                          ? std::string{OPENSU_DISPLAY_NAME "'s generator"}
-                         : std::format("Lossless, {} size mode",
-                                       settings.performance ? "performance" : "balanced"),
+                         : std::format("Lossless, {} size mode, motion at {}%",
+                                       detail.performance ? "performance" : "balanced",
+                                       detail.flowScalePercent),
                      gpu_.name(), frames_.maxGenerated());
         feeding_ = std::jthread{[this](const std::stop_token& stop) {
             feed(stop);

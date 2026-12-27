@@ -1064,23 +1064,8 @@ void RemotePlay::serviceGuest() {
             hooks_.say(game_.hostName + " is not at an IPv4 address", true);
             return;
         }
-        // A build with no generator has no frame generation settings to follow.
-        const bool generates = RemoteFrameGen::built();
-        generation_ =
-            generates && hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
-        fillsSlowed_ = generates && hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
         priority_ = hooks_.priority ? hooks_.priority(game_) : stream::StreamPriority::Balanced;
-        if (priority_ == stream::StreamPriority::Quality && fillsSlowed_ &&
-            generation_.mode == settings::FrameGenMode::Off) {
-            // The host sends fewer frames to keep the picture whole; openSU's generator fills them
-            // while they come short of the display's rate.
-            generation_ =
-                settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
-                                           .generator = settings::FrameGenGenerator::OpenSU};
-        }
-        // Adaptive generation waits for the stream to fall short of its target.
-        gated_ = generation_.mode == settings::FrameGenMode::Adaptive;
-        shortfall_ = {};
+        chooseFrameGen();
         try {
             link_ = std::make_unique<stream::LinkHold>();
             video_ = std::make_unique<stream::GuestVideo>(pictures_, hooks_.pictureCame);
@@ -1133,9 +1118,7 @@ void RemotePlay::serviceGuest() {
         } else if (joined_) {
             hooks_.say("Joined " + game_.title + " on " + game_.hostName, false);
         }
-        if (generation_.mode == settings::FrameGenMode::Fixed) {
-            engageFrameGen();
-        }
+        beginFrameGen();
         return;
     }
     gateFrameGen();
@@ -1159,6 +1142,55 @@ void RemotePlay::serviceGuest() {
             drop();
         }
     }
+}
+
+void RemotePlay::settingsChanged() {
+    if (!guest_ || !chooseFrameGen()) {
+        return;
+    }
+    lucent::info("framegen", "the stream's frame generation is now: {}",
+                 settings::frameGenSummary(generation_));
+    stopFrameGen();
+    beginFrameGen();
+}
+
+bool RemotePlay::chooseFrameGen() {
+    // A build with no generator has no frame generation settings to follow.
+    const bool generates = RemoteFrameGen::built();
+    const bool fills = generates && hooks_.fillsSlowed && hooks_.fillsSlowed(game_);
+    settings::FrameGenSettings chosen =
+        generates && hooks_.frameGen ? hooks_.frameGen(game_) : settings::FrameGenSettings{};
+    if (priority_ == stream::StreamPriority::Quality && fills &&
+        chosen.mode == settings::FrameGenMode::Off) {
+        // The host sends fewer frames to keep the picture whole; openSU's generator fills them
+        // while they come short of the display's rate.
+        chosen = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
+                                            .generator = settings::FrameGenGenerator::OpenSU};
+    }
+    if (guest_ && chosen == chosen_ && fills == fillsSlowed_) {
+        return false;
+    }
+    chosen_ = chosen;
+    generation_ = chosen;
+    fillsSlowed_ = fills;
+    return true;
+}
+
+void RemotePlay::beginFrameGen() {
+    // Adaptive generation waits for the stream to fall short of its target.
+    gated_ = generation_.mode == settings::FrameGenMode::Adaptive;
+    shortfall_ = {};
+    if (generation_.mode == settings::FrameGenMode::Fixed) {
+        engageFrameGen();
+    }
+}
+
+void RemotePlay::stopFrameGen() {
+    frameGen_.reset();
+    filling_ = false;
+    modulesAsked_ = false;
+    frameGenOff_.clear();
+    video_->setMemory(pictures_);
 }
 
 void RemotePlay::engageFrameGen() {
@@ -1204,11 +1236,7 @@ void RemotePlay::gateFrameGen() {
         return;
     case stream::RateShortfall::Verdict::MetAgain:
         lucent::info("framegen", "the stream comes at {:.1f} fps again: generation stops", real);
-        frameGen_.reset();
-        filling_ = false;
-        modulesAsked_ = false;
-        frameGenOff_.clear();
-        video_->setMemory(pictures_);
+        stopFrameGen();
         return;
     }
 }
@@ -1239,9 +1267,7 @@ void RemotePlay::fillSlowed() {
                   .framesPerSecond = video_->framesPerSecondFit()});
     if (step == SlowFill::Stop) {
         lucent::info("framegen", "the stream comes at its full rate again: generation stops");
-        frameGen_.reset();
-        filling_ = false;
-        video_->setMemory(pictures_);
+        stopFrameGen();
         return;
     }
     if (step != SlowFill::Start) {

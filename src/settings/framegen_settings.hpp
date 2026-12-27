@@ -43,6 +43,17 @@ struct FrameGenSettings {
     bool performance{false};
     /// The resolution motion is estimated at, in percent of the frame.
     std::uint32_t flowScalePercent{100};
+    /// A preset's: a guest whose GPU shares the processor's power takes the light detail below.
+    bool lightOnSharedGpu{false};
+
+    /// Lossless at its lightest that still follows motion: the performance size mode, motion at
+    /// half the frame.
+    [[nodiscard]] FrameGenSettings light() const {
+        FrameGenSettings out = *this;
+        out.performance = true;
+        out.flowScalePercent = 50;
+        return out;
+    }
 
     bool operator==(const FrameGenSettings&) const = default;
 };

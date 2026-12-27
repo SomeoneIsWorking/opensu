@@ -309,6 +309,7 @@ void GeneratorDevice::choose() {
         if (why.empty()) {
             physical_ = candidate;
             name_ = properties.deviceName;
+            integrated_ = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
             return;
         }
         missing = std::format("{} lacks {}", properties.deviceName, why);
