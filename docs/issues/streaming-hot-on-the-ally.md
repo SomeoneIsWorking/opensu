@@ -33,6 +33,13 @@ state at 13:43:27, "generating"), nothing says that it stopped, and the 74% abov
 Cause: `src/app/remote_play.cpp` resolves `generation_` once, where the host's offer is answered, and nothing follows the
 setting afterwards. `docs/plans/remote-frame-generation.md` has it follow every change.
 
+Told by the player later the same day: turning it off is to work in the stream that is running, and generating frames
+should not take this much power in the first place.
+
+The stream's own counters by then: 127128 real frames in, 107234 generated, 61499 of those dropped without being shown,
+`ready-need` 21.2 ms where a real frame comes every 16.7, and 41 ms from decoded to submitted. So more than half of the
+work was thrown away.
+
 ## Next
 
 - `RemotePlay` follows the game's frame generation while it streams: off lets the generator go, a new value opens it again.
