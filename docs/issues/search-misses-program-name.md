@@ -11,11 +11,10 @@ updated: 2026-12-27
 
 Reported by the player 2026-12-27: searching for Country-Box finds nothing, on the PC or on the Ally.
 
-On the PC, `own-games.json` holds both games Country-Box runs, under their own titles: "Donkey Kong Country Returns HD"
+On the PC and the Ally, `own-games.json` holds both games Country-Box runs, under their own titles: "Donkey Kong Country Returns HD"
 and "Donkey Kong Country: Tropical Freeze". Neither title has "Country-Box" in it.
 
 Cause: `src/library/library_query.cpp:searchShelf` matches a game's title alone, never the file or the program an added
-game starts. Read from the code and the library file; not reproduced in the product. What the Ally's library holds was
-not checked.
+game starts. Read from the code and the library file; not reproduced in the product.
 
 Next: with the player's go, an added game also matches by its program's file name, ranked after title matches.
