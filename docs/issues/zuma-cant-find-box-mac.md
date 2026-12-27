@@ -1,12 +1,12 @@
 ---
 id: 580
 title: Zuma's Revenge stops at a cut-off "Can't find" box on the Mac
-status: investigating
+status: resolved
 symptom: a black screen with a small white box reading only "Can't find", its button cut off at the lower edge
 state_items: []
 tags: [macos, wine]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Zuma's Revenge stops at a cut-off "Can't find" box on the Mac
@@ -24,4 +24,4 @@ faults are the runner's (geproton-mac issues 16 and 17):
   out too small. Fixed in the Wine fork, `f3389c0`.
 
 On a local build of the runner, 2026-12-26, a hidden run of the game reaches its title screen, and a box with the same text
-has its text and button whole. Waits for the hosted release `wine-arm64-f3389c0-fex-829c048`.
+has its text and button whole. Both are in the release `wine-arm64-1f91ea0-fex-829c048`, installed on the Mac 2026-12-27.

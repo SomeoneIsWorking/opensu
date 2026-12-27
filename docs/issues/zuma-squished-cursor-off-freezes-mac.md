@@ -6,7 +6,7 @@ symptom: the picture is squished, the cursor is misaligned and can't go further 
 state_items: []
 tags: [macos, wine]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Zuma's Revenge is squished in openSU's window, its cursor is off and stops short, and it freezes on the Mac
@@ -60,5 +60,5 @@ to its own queue: half are taken within 2 ms. How it feels in the game waits for
 
 A fault in the runner's Direct3D 9 (geproton-mac issue 20), found 2026-12-26 in a hidden run with shortened levels. The new level opens
 as a frog-shaped hole in the score screen. DXMT gave the game's shader 0,0 for every point of the score screen, so one corner pixel of blue sky
-filled the display. Fixed in the DXMT fork, `ca7df2d`: the same run shows the hole opening over the score screen. The fix waits for a runner
-release.
+filled the display. Fixed in the DXMT fork, `ca7df2d`: the same run shows the hole opening over the score screen. The fix is in
+the release `wine-arm64-1f91ea0-fex-829c048`, installed on the Mac 2026-12-27, where the same hidden run passes. Only the feel of the mouse is left to confirm.
