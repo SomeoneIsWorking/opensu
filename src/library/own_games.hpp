@@ -143,6 +143,10 @@ class Records {
 /// under Wine, here or in Lutris's prefix.
 [[nodiscard]] bool nativeOwn(const Game& game) noexcept;
 
+/// The program that runs `game`, one of the player's own in an AppImage, where its name is not the
+/// game's ("Country-Box" for Tropical Freeze); empty for any other game.
+[[nodiscard]] std::string programOf(const Game& game);
+
 /// Lists the entries, what the games folders hold as games and the Flatpak games `flatpakExports`
 /// export; absent while there are none. A found game whose file is an entry's already is that
 /// entry. An entry added from a shortcut takes how it starts from the shortcut on each listing.

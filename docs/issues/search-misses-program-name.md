@@ -20,4 +20,10 @@ game starts. Read from the code and the library file; not reproduced in the prod
 The player agreed on 2026-12-27 that search should match the program too, and asked that Play name it: "Play
 (Country-Box)" where it says "Play (Linux)" now.
 
-Next: one owner gives an added game's program name from its file; search matches it after titles, and Play shows it.
+Done 2026-12-27: `own::programOf` names the program of an added game that runs in an AppImage, from its file
+(`identify::programName`). `searchShelf` lists the games it runs after title matches, on any version of the game, and
+`versionLabel` shows it. An AppImage started by a command is now marked as one (`own::gameOf`), so its label is no
+longer plain "Linux". A program with the game's own name, or one that is no AppImage, keeps the platform.
+
+Focused tests pass (`library_query`, `own_games`, `game_details`, `game_identify`). Not yet seen in the running product.
+A paired device's listing still says the platform it is given (`versionPlatform`).

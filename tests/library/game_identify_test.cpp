@@ -143,6 +143,12 @@ void fileNamesAreTitles() {
                identify::fileTitle("Little Kitty, Big City.exe") == "Little Kitty, Big City" &&
                identify::fileTitle("start.sh").empty(),
            "build words dropped, separators spaced, a launcher name is no title");
+    expect(identify::programName("Country-Box-linux-x86_64.AppImage") == "Country-Box" &&
+               identify::programName("Bloodborne-bbport-0.7-x86_64.AppImage") ==
+                   "Bloodborne-bbport" &&
+               identify::programName("COGBox.AppImage") == "COGBox" &&
+               identify::programName("AppRun").empty(),
+           "a program keeps its own spelling, without its version and build");
 }
 
 void gamesAreIdentified(const fs::path& games) {

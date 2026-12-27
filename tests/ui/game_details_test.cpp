@@ -448,6 +448,11 @@ void versionLabels() {
     own.source = Source::Own;
     own.appImage = true;
     expect(versionLabel(own) == system + " \xC2\xB7 AppImage", "an AppImage says so");
+    own.title = "Tropical Freeze";
+    own.file = "/g/Country-Box-linux-x86_64.AppImage";
+    expect(versionLabel(own) == "Country-Box", "a game another program runs names the program");
+    own.title = "Country Box";
+    expect(versionLabel(own) == system + " \xC2\xB7 AppImage", "one that is the program does not");
     own.appImage = false;
     own.fromLutris = true;
     expect(versionLabel(own) == system, "a native Lutris game is this OS's, Lutris unnamed");

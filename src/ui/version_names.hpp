@@ -10,8 +10,9 @@
 namespace opensu::ui {
 
 /// Where a version comes from as its page names it: "PlayStation 2 · LRPS2", "Windows · Wine",
-/// "Linux · AppImage", "Linux", "Steam", "On Desk"; a Lutris game as what it is, as openSU
-/// runs it from Lutris's settings itself.
+/// "Country-Box" (the program that runs an added game, `own::programOf`), "Linux · AppImage",
+/// "Linux", "Steam", "On Desk"; a Lutris game as what it is, as openSU runs it from Lutris's
+/// settings itself.
 [[nodiscard]] std::string versionLabel(const library::Game& game);
 
 /// The `versionLabel` of each of one game's `versions`. Those that share one say how they differ

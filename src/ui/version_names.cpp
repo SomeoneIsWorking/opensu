@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 
+#include "library/own_games.hpp"
 #include "library/rom_titles.hpp"
 #include "library/titles.hpp"
 
@@ -40,6 +41,9 @@ constexpr std::array<Mark, 3> marks{
 } // namespace
 
 std::string versionLabel(const library::Game& game) {
+    if (std::string program = library::own::programOf(game); !program.empty()) {
+        return program;
+    }
     const std::string platform = library::versionPlatform(game);
     if (game.source == library::Source::Remote) {
         return with(with("On " + game.hostName, platform), game.remote.option);

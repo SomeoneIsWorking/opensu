@@ -14,11 +14,13 @@
 
 #include "fileio/atomic_write.hpp"
 #include "game_folder.hpp"
+#include "game_identify.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lutris_games.hpp"
 #include "shell_word.hpp"
 #include "store_builds.hpp"
+#include "titles.hpp"
 
 namespace opensu::library::own {
 namespace {
@@ -367,6 +369,14 @@ bool nativeOwn(const Game& game) noexcept {
     return game.source == Source::Own && !game.windowsInstall && game.winePrefix.empty();
 }
 
+std::string programOf(const Game& game) {
+    if (!nativeOwn(game) || !game.appImage) {
+        return {};
+    }
+    std::string program = identify::programName(game.file);
+    return titleKey(program) == titleKey(game.title) ? std::string{} : program;
+}
+
 Game gameOf(const Entry& entry) {
     Game game;
     game.id = key(Source::Own) + ":" + entry.id;
@@ -395,11 +405,12 @@ Game gameOf(const Entry& entry) {
             entry.file.string() + " is not there any more; pick its file again with Change file";
         return game;
     }
+    const std::optional<Kind> kind = kindOf(entry.file);
     if (!entry.command.empty()) {
         commandLaunch(entry, game);
+        game.appImage = kind == Kind::AppImage;
         return game;
     }
-    const std::optional<Kind> kind = kindOf(entry.file);
     if (!kind) {
         game.unavailable = refusal(entry.file);
         return game;

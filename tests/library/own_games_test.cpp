@@ -154,6 +154,13 @@ void launchesFollowTheKind(const fs::path& dir) {
     const Game shortcut = own::gameOf(
         {.id = "7", .title = "D", .file = flatpak, .command = {"/usr/bin/godot", "--path", "."}});
     expect(shortcut.processHint == "godot", "another shortcut is watched by its program");
+    const fs::path box = file(dir / "Country-Box-linux-x86_64.AppImage", "x", true);
+    const Game boxed = own::gameOf({.id = "9",
+                                    .title = "Tropical Freeze",
+                                    .file = box,
+                                    .command = {"env", "A=1", box.string(), "--freeze"}});
+    expect(boxed.appImage && own::programOf(boxed) == "Country-Box",
+           "an AppImage started by a command is one, and names the program");
     const auto hintOfLine = [&flatpak](const std::string& line) {
         return own::gameOf(
                    {.id = "8", .title = "S", .file = flatpak, .command = {"sh", "-c", line}})

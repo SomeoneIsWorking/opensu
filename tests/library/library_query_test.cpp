@@ -124,6 +124,35 @@ void searchRanksPrefixThenWordThenInside() {
     expect(searchShelf(view, PlayerFolders{}, "zzzz").empty(), "an unmatched text finds nothing");
 }
 
+void searchFindsAProgramAfterTitles() {
+    std::vector<Game> games = catalog();
+    Game freeze;
+    freeze.source = Source::Own;
+    freeze.id = "own:30";
+    freeze.sourceId = "30";
+    freeze.title = "Donkey Kong Country: Tropical Freeze";
+    freeze.file = "/g/Country-Box-linux-x86_64.AppImage";
+    freeze.appImage = true;
+    freeze.installed = true;
+    Game rom;
+    rom.source = Source::Rom;
+    rom.id = "rom:/r/freeze.nsp";
+    rom.sourceId = "switch";
+    rom.title = freeze.title;
+    rom.installed = true;
+    rom.lastPlayed = std::chrono::system_clock::now();
+    Game titled;
+    titled.source = Source::Steam;
+    titled.id = "steam:9";
+    titled.sourceId = "9";
+    titled.title = "My Country-Box";
+    games.insert(games.end(), {freeze, rom, titled});
+    const LibraryView view{games, sources()};
+    expect(gameTitles(searchShelf(view, PlayerFolders{}, "country-box")) ==
+               std::vector<std::string>{"My Country-Box", "Donkey Kong Country: Tropical Freeze"},
+           "a game is found by the program that runs one of its versions, after the titles");
+}
+
 void searchFindsFoldersBeforeGames() {
     LibraryView view{catalog(), sources()};
     const auto items = searchShelf(view, PlayerFolders{}, "steam");
@@ -489,6 +518,7 @@ void playHistoryKeepsTheLaterTime() {
 int main() try {
     foldingIgnoresCaseAccentsAndMarks();
     searchRanksPrefixThenWordThenInside();
+    searchFindsAProgramAfterTitles();
     searchFindsFoldersBeforeGames();
     filtersNarrowTheView();
     sortsOrderTheView();

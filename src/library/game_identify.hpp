@@ -71,6 +71,10 @@ struct Guess {
 /// `-Shipping`) dropped; empty for a generic launcher name (`start.sh`, `AppRun`, `game`).
 [[nodiscard]] std::string fileTitle(const std::filesystem::path& file);
 
+/// The program a file is, as it writes its name: the file's name up to its version and build words
+/// ("Country-Box" of `Country-Box-linux-x86_64.AppImage`); empty for a generic launcher name.
+[[nodiscard]] std::string programName(const std::filesystem::path& file);
+
 /// What the files around `file` say, reading no folder above `stopAt`, the folder that holds the
 /// game, when one is given.
 [[nodiscard]] Clues cluesOf(const std::filesystem::path& file,

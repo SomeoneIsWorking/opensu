@@ -8,6 +8,7 @@
 #include <utility>
 #include <variant>
 
+#include "own_games.hpp"
 #include "player_folders.hpp"
 #include "rom_systems.hpp"
 #include "sections.hpp"
@@ -103,6 +104,22 @@ struct Hit {
     int rank;
     bool folder;
 };
+
+/// The ranks `matchRank` gives a title, below which a program's name ranks.
+constexpr int titleRanks = 3;
+
+/// How well the program that runs one of a game's `versions` matches folded `needle`, after any
+/// title; nothing when none does.
+std::optional<int> programRank(const std::vector<const Game*>& versions, std::string_view needle) {
+    std::optional<int> best;
+    for (const Game* version : versions) {
+        const std::optional<int> rank = matchRank(foldText(own::programOf(*version)), needle);
+        if (rank && (!best || titleRanks + *rank < *best)) {
+            best = titleRanks + *rank;
+        }
+    }
+    return best;
+}
 
 } // namespace
 
@@ -236,8 +253,14 @@ std::vector<ShelfItem> searchShelf(const LibraryView& view, const PlayerFolders&
         }
         consider(item, folder ? name(*folder) : tile, true);
     }
+    const TitleCopies titles{view.games};
     for (ShelfItem& item : everyGameShelf(view.games)) {
-        consider(item, std::get<Game>(item).title, false);
+        const Game& game = std::get<Game>(item);
+        if (matchRank(foldText(game.title), needle)) {
+            consider(item, game.title, false);
+        } else if (const std::optional<int> rank = programRank(titles.ordered(game), needle)) {
+            hits.push_back(Hit{std::move(item), *rank, false});
+        }
     }
     std::ranges::stable_sort(hits, [](const Hit& a, const Hit& b) {
         if (a.rank != b.rank) {

@@ -19,5 +19,8 @@ Cause: Country-Box's `core/runtime/ov_movie.c:h264_lib` accepts any `libopenh264
 The Ally's is Fedora's `noopenh264`, a stand-in that decodes nothing, so the check before the game starts passes and
 `h264_open` fails at the first movie. Fedora has the real `openh264`, where Returns HD ran on 2026-12-25.
 
-Next: `h264_lib` takes only a library whose decoder initialises, and Country-Box on Linux gets Cisco's build as it
-does on Windows.
+Done 2026-12-27: Country-Box 100d43f takes only a library whose decoder initialises; a check of the shipping functions
+refuses the Ally's stand-in and takes Fedora's and Cisco's builds. It is not in a release yet. On the Ally, Cisco's
+2.6.0 build is beside both games' programs, where the installed Country-Box looks first.
+
+Left: a video seen playing on the Ally, and Prepare getting the codec on Linux as it does on Windows.

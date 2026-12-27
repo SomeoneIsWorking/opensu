@@ -106,7 +106,8 @@ struct LibraryView {
 
 /// What a search for `text` finds in `view`: the folders (the player's at any depth among them) and
 /// the games whose names hold it, those that begin with it first, then those with a word that does,
-/// then the rest; each group in the view's order, folders before games.
+/// then the rest, then the games a program of that name runs (`own::programOf`); each group in the
+/// view's order, folders before games.
 [[nodiscard]] std::vector<ShelfItem>
 searchShelf(const LibraryView& view, const PlayerFolders& folders, std::string_view text);
 

@@ -239,6 +239,31 @@ std::string fileTitle(const fs::path& file) {
     return title;
 }
 
+std::string programName(const fs::path& file) {
+    const std::string stem = file.stem().string();
+    if (among(launcherNames, lowered(stem))) {
+        return {};
+    }
+    constexpr std::string_view separators = "-_. ";
+    std::size_t end = stem.find_first_of(separators, 1);
+    while (end != std::string::npos) {
+        const std::size_t next = stem.find_first_not_of(separators, end);
+        if (next == std::string::npos) {
+            break;
+        }
+        const std::size_t after = stem.find_first_of(separators, next);
+        const std::string word = lowered(stem.substr(next, after - next));
+        const std::size_t digit = word.starts_with('v') ? 1 : 0;
+        const bool version =
+            digit < word.size() && std::isdigit(static_cast<unsigned char>(word[digit])) != 0;
+        if (version || among(buildWords, word)) {
+            break;
+        }
+        end = after;
+    }
+    return stem.substr(0, end);
+}
+
 Clues cluesOf(const fs::path& file, const fs::path& stopAt) {
     Clues clues;
     std::vector<Clue> folders;
