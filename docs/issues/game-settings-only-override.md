@@ -14,8 +14,9 @@ settings any more; every change there only overrides for that game. They had not
 
 Cause: `src/app/layered_editor.cpp:LayeredEditor::change` opens `GameValueSheet`, which writes the game's layer alone,
 where it opened `SettingSheet`, which shows all games and each override in one place. dd74722ad (2026-12-23) did it, from
-the design in `docs/plans/game-settings-split.md`, whose "no level sheet on a game's page" was the agent's own choice and
-was never put to the player by name. What is left is Defaults for other games, last on the page, two screens away.
+the design in `docs/plans/game-settings-split.md`. The agent proposed on 2026-12-02 that a game's page should only write
+that game's overrides, and told the player so. They answered that they were too tired to think about it and to just do
+something, which is a go-ahead for the split, not a choice of this part. What is left is Defaults for other games, last on the page, two screens away.
 
 Next: a game's rows open `SettingSheet` again, `GameValueSheet` goes, and the plan's line is corrected. X on a row, the
 chips and the rest of the split stay. To be settled with the player first.
