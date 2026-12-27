@@ -418,10 +418,13 @@ std::string displayName(std::string_view name) {
         return "Wine " + std::string{name.substr(android::buildName.size())};
     }
     if (constexpr std::string_view arm64 = "wine-arm64-"; name.starts_with(arm64)) {
-        name.remove_prefix(arm64.size());
-        const std::size_t fex = name.find("-fex-");
-        return "Wine arm64 " + std::string{name.substr(0, fex)} +
-               (fex == std::string_view::npos ? "" : "-" + std::string{name.substr(fex + 5)});
+        std::string commits{name.substr(arm64.size())};
+        for (const std::string_view part : {"-fex-", "-dxmt-"}) {
+            if (const std::size_t at = commits.find(part); at != std::string::npos) {
+                commits.replace(at, part.size(), "-");
+            }
+        }
+        return "Wine arm64 " + commits;
     }
     for (const std::string_view cpu : {"-x86_64", "-aarch64"}) {
         if (name.ends_with(cpu)) {

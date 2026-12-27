@@ -72,3 +72,6 @@ The Direct3D 9 part never waited for the display: 100 frames a second were drawn
 runner (geproton-mac issue 21): 60 frames a second, all shown. What is left is Zuma's own: it updates 100 times a second, so
 each frame moves the pointer and the balls by one step or two. With the game's own pointer switched off (`CustomCursors=0` in its registry
 settings) openSU shows the Mac's pointer instead, which doesn't depend on the game's frames. Neither is confirmed by the player yet.
+
+That runner changes only its DXMT, so its release name carries that commit too (`wine-arm64-<wine>-fex-<fex>-dxmt-<dxmt>`), which openSU accepts
+and shows since 2026-12-27, as the user asked. An older openSU doesn't list it.

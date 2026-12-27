@@ -459,6 +459,9 @@ void aMacHasTwoLinesOfWine(const fs::path& dir) {
 }
 
 void namesReadAsWords() {
+    expect(wine::displayName("wine-arm64-1f91ea0-fex-829c048-dxmt-69135d6") ==
+               "Wine arm64 1f91ea0-829c048-69135d6",
+           "an arm64 build that names its DXMT shows that commit too");
     expect(wine::displayName("wine-arm64-df571d4-fex-829c048") == "Wine arm64 df571d4-829c048",
            "an arm64 Wine is named for its commits");
     expect(wine::displayName("GE-Proton11-5-x86_64") == "GE-Proton 11-5", "CPU suffix dropped");

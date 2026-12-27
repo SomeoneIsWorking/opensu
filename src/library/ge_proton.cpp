@@ -60,8 +60,9 @@ constexpr std::string_view arm64Api =
     "https://api.github.com/repos/SomeoneIsWorking/geproton-mac/releases";
 constexpr std::string_view arm64Downloads =
     "https://github.com/SomeoneIsWorking/geproton-mac/releases/download/";
-/// Releases from before FEX was in them have no `-fex-` and run no games.
-constexpr const char* arm64Tag = "wine-arm64-[0-9a-f]+-fex-[0-9a-f]+";
+/// Releases from before FEX was in them have no `-fex-` and run no games. DXMT's commit is there
+/// when a release changes only that.
+constexpr const char* arm64Tag = "wine-arm64-[0-9a-f]+-fex-[0-9a-f]+(-dxmt-[0-9a-f]+)?";
 constexpr const char* arm64Tarball = R"(wine-arm64\.tar\.gz)";
 /// In an arm64 build openSU downloaded: when its release was published.
 constexpr const char* publishedNote = ".opensu-published";

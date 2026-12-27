@@ -39,7 +39,7 @@ constexpr ge::MacVersion current{.major = 26, .minor = 4};
 constexpr ge::MacVersion old{.major = 15, .minor = 6};
 constexpr const char* firstTag = "wine-arm64-1a76d2f-fex-abc1333";
 constexpr const char* secondTag = "wine-arm64-df571d4-fex-829c048";
-constexpr const char* thirdTag = "wine-arm64-0000001-fex-0000002";
+constexpr const char* thirdTag = "wine-arm64-0000001-fex-0000002-dxmt-0000003";
 
 void expect(bool condition, const char* what) {
     if (!condition) {
