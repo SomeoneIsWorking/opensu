@@ -17,4 +17,7 @@ and "Donkey Kong Country: Tropical Freeze". Neither title has "Country-Box" in i
 Cause: `src/library/library_query.cpp:searchShelf` matches a game's title alone, never the file or the program an added
 game starts. Read from the code and the library file; not reproduced in the product.
 
-Next: with the player's go, an added game also matches by its program's file name, ranked after title matches.
+The player agreed on 2026-12-27 that search should match the program too, and asked that Play name it: "Play
+(Country-Box)" where it says "Play (Linux)" now.
+
+Next: one owner gives an added game's program name from its file; search matches it after titles, and Play shows it.
