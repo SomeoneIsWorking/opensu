@@ -1,7 +1,7 @@
 ---
 id: 595
 title: Search does not find an added game by the program that runs it
-status: open
+status: resolved
 symptom: Search for "Country-Box" on the PC or the Ally lists no games
 created: 2026-12-27
 updated: 2026-12-27
@@ -25,5 +25,6 @@ Done 2026-12-27: `own::programOf` names the program of an added game that runs i
 `versionLabel` shows it. An AppImage started by a command is now marked as one (`own::gameOf`), so its label is no
 longer plain "Linux". A program with the game's own name, or one that is no AppImage, keeps the platform.
 
-Focused tests pass (`library_query`, `own_games`, `game_details`, `game_identify`). Not yet seen in the running product.
+Focused tests pass (`library_query`, `own_games`, `game_details`, `game_identify`). In a hidden run on
+Fedora 2026-12-27, "country-box" finds both games, and Tropical Freeze's page calls that version "Country-Box".
 A paired device's listing still says the platform it is given (`versionPlatform`).

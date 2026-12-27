@@ -23,4 +23,7 @@ Done 2026-12-27: Country-Box 100d43f takes only a library whose decoder initiali
 refuses the Ally's stand-in and takes Fedora's and Cisco's builds. It is not in a release yet. On the Ally, Cisco's
 2.6.0 build is beside both games' programs, where the installed Country-Box looks first.
 
-Left: a video seen playing on the Ally, and Prepare getting the codec on Linux as it does on Windows.
+The player's own run on the Ally at 15:23 opened and configured the H.264 decoder where both earlier runs ended, and went
+on.
+
+Left: a video seen playing to its end on the Ally, and Prepare getting the codec on Linux as it does on Windows.
