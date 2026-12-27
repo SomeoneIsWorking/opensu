@@ -65,6 +65,10 @@ the release `wine-arm64-1f91ea0-fex-829c048`, installed on the Mac 2026-12-27, w
 
 ## The mouse, played
 
-Reported 2026-12-27 on the Mac: better, but not perfectly smooth, which may be the game itself. A lead not followed yet: the game
-reads its cursor's picture back from the graphics chip twice a frame, about 6.8 ms of waiting, and presents 75 to 100 frames a second on a 60 Hz
-display, so its frames are shown unevenly.
+Reported 2026-12-27 on the Mac: better, but not perfectly smooth, which may be the game itself. The user then asked
+for the frames to be fixed before any frame generation.
+
+The Direct3D 9 part never waited for the display: 100 frames a second were drawn on a 60 Hz display and an uneven share of them shown. Fixed in the
+runner (geproton-mac issue 21): 60 frames a second, all shown. What is left is Zuma's own: it updates 100 times a second, so
+each frame moves the pointer and the balls by one step or two. With the game's own pointer switched off (`CustomCursors=0` in its registry
+settings) openSU shows the Mac's pointer instead, which doesn't depend on the game's frames. Neither is confirmed by the player yet.
