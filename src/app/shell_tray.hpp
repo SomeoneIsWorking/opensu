@@ -1,7 +1,7 @@
-// shell_tray — openSU's icon in the desktop's tray, so it can run with its window put away
-// and go on serving its library and remote play: closing the window hides it, and the menu shows or
-// hides it and quits openSU. SDL's tray: a StatusNotifierItem through libappindicator on
-// Linux, the notification area on Windows, the menu bar on macOS.
+// shell_tray — openSU's icon in the desktop's tray while it hosts games (`WindowAway`), so it can
+// run with its window put away: closing the window hides it, and the menu shows or hides it and
+// quits openSU. SDL's tray: a StatusNotifierItem through libappindicator on Linux, the notification
+// area on Windows.
 #pragma once
 
 #include <cstdint>
@@ -20,8 +20,8 @@ namespace opensu::app {
 class ShellTray {
   public:
     /// The tray with the icon drawn from `icon` (an SVG), putting away `window` through
-    /// `session`; nothing where the session cannot hide the window or the desktop has no tray,
-    /// which is logged. Made on the thread that pumps SDL's events, which calls the menu back.
+    /// `session`, which can hide it; nothing where the desktop has no tray, which is logged. Made
+    /// on the thread that pumps SDL's events, which calls the menu back.
     [[nodiscard]] static std::unique_ptr<ShellTray> open(const std::filesystem::path& icon,
                                                          ShellSession& session, SDL_Window* window);
     ~ShellTray();
@@ -34,6 +34,9 @@ class ShellTray {
     /// Hides the window when its close was asked and does what the menu asked since the last
     /// call: true when that was to quit openSU.
     [[nodiscard]] bool service(bool windowClosed);
+
+    /// Puts the window back where it is hidden.
+    void showWindow();
 
   private:
     enum class Ask : std::uint8_t { None, Toggle, Quit };

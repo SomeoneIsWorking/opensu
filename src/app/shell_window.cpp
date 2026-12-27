@@ -128,7 +128,7 @@ ShellWindow::ShellWindow(const Options& options)
     }
     // The system's on-screen keyboard shows only when a field asks for it (`takeText`).
     SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
-    // The window's close is told apart from a quit: with a tray it only hides the window.
+    // The window's close is told apart from a quit: while hosting games it only hides the window.
     SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     // SDL inhibits the screensaver with its first window; openSU asks only while a game plays.
     keepScreenOn(false);

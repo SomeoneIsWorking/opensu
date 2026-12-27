@@ -8,7 +8,7 @@ X11), where fullscreen has no title bar and a GL child window is part of its win
 Started from a desktop, openSU is a fullscreen window there, drawn by the desktop like any
 other (its cursor, its scaling). Steam and games run on a headless Gamescope of openSU's own,
 the stage, whose picture openSU draws in its window. Alt+F4 over a game closes the game; at
-rest, with the tray, it puts the window away. From Launch until the game is over everything stays in
+rest, on a device that hosts games, it puts the window away. From Launch until the game is over everything stays in
 openSU's window: a launcher or splash, and any gap while a game swaps one window for another,
 shows openSU's own screen, never the desktop. With `--session`
 openSU is the login session itself. Windows, macOS and Android have no Gamescope; there openSU is a

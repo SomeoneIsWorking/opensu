@@ -2149,16 +2149,14 @@ bool ShellApp::resumeGameHere(const std::string& id) {
 
 bool ShellApp::stillOpen(bool closeAsked) {
     // The window's close (Alt+F4) over a game closes the game; at rest, a device that hosts games
-    // for others goes on serving them from the tray.
+    // for others goes on serving them with its window put away.
     bool windowClosed = window_->takeWindowClose();
     if (windowClosed && launches_.running() && !quitting_) {
         closeRunningGame();
         windowClosed = false;
     }
-    if (tray_) {
-        const bool staysInTray = windowClosed && hostsForOthers();
-        closeAsked = tray_->service(staysInTray) || closeAsked;
-        windowClosed = windowClosed && !staysInTray;
+    if (windowAway_) {
+        windowClosed = windowAway_->service(windowClosed, hostsForOthers());
     }
     closeAsked = closeAsked || windowClosed;
     // The control channel's close stays asked, so it counts once.
@@ -3484,8 +3482,8 @@ int ShellApp::run() {
         focusFollow_.attach(session_->focusSource(), window_->x11Window());
         padOwner_.serveDesktop(session_->hidesWindow());
         if (!settings_.hidden) {
-            tray_ = ShellTray::open(environment_.assetsDir / "icons" / "opensu.svg", *session_,
-                                    window_->sdlWindow());
+            windowAway_ = std::make_unique<WindowAway>(
+                environment_.assetsDir / "icons" / "opensu.svg", *session_, window_->sdlWindow());
         }
     }
     if (settings_.playSounds) {

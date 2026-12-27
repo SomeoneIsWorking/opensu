@@ -23,9 +23,6 @@ constexpr const char* hideLabel = "Hide " OPENSU_DISPLAY_NAME;
 
 std::unique_ptr<ShellTray> ShellTray::open(const std::filesystem::path& icon, ShellSession& session,
                                            SDL_Window* window) {
-    if (!session.hidesWindow()) {
-        return nullptr;
-    }
     std::optional<std::vector<unsigned char>> pixels = svg::rasterise(icon, iconPixels, iconPixels);
     if (!pixels) {
         lucent::warn("tray", "no tray: " OPENSU_DISPLAY_NAME "'s icon {} cannot be read",
@@ -97,6 +94,12 @@ bool ShellTray::service(bool windowClosed) {
         return false;
     }
     return false;
+}
+
+void ShellTray::showWindow() {
+    if (hidden_) {
+        hide(false);
+    }
 }
 
 void ShellTray::hide(bool hidden) {

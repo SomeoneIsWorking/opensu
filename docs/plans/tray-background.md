@@ -3,7 +3,7 @@ id: 129
 title: openSU in the system tray
 status: done
 created: 2026-12-01
-updated: 2026-12-23
+updated: 2026-12-27
 ---
 
 # openSU in the system tray
@@ -48,3 +48,8 @@ it ends openSU ([game-server-toggle](game-server-toggle.md)).
 
 Done 2026-12-23 for Linux, shown above. The stray SIGTERM has not come back since 2026-12-01. On
 Windows the tray is SDL's own and has not been looked at.
+
+## Only while hosting (2026-12-27)
+
+The icon is there only while Host games for other devices is on, and never on the Mac, where closing the window hides openSU and
+the Dock shows it again ([issue 589](../issues/tray-icon-only-while-hosting-on-linux.md)). `app/window_away` owns it.

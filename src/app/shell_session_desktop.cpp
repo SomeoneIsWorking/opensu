@@ -1,8 +1,7 @@
+#include "desktop_window_away.hpp"
 #include "launch/desktop_windows.hpp"
 #include "lucent/log.h"
 #include "shell_session.hpp"
-
-#include <SDL3/SDL_video.h>
 
 namespace opensu::app {
 namespace {
@@ -28,13 +27,11 @@ class DesktopSession final : public ShellSession {
     [[nodiscard]] bool hidesWindow() const noexcept override {
         return true;
     }
+    [[nodiscard]] bool bringsWindowBack() const noexcept override {
+        return desktopBringsWindowBack();
+    }
     void hideWindow(SDL_Window* shell, bool hidden) override {
-        if (hidden) {
-            SDL_HideWindow(shell);
-        } else {
-            SDL_ShowWindow(shell);
-            SDL_RaiseWindow(shell);
-        }
+        putDesktopWindowAway(shell, hidden);
     }
     [[nodiscard]] std::optional<display::GameDisplaySource> stageDisplay() const override {
         return std::nullopt;

@@ -47,6 +47,10 @@ class ShellSession {
     /// Whether the shell's window can leave the desktop while openSU goes on running: a
     /// desktop window, not a session of its own.
     [[nodiscard]] virtual bool hidesWindow() const noexcept = 0;
+    /// Whether the system shows a window put away again itself, as macOS's Dock does.
+    [[nodiscard]] virtual bool bringsWindowBack() const noexcept {
+        return false;
+    }
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
     /// `hidesWindow`.
     virtual void hideWindow(SDL_Window* shell, bool hidden) = 0;

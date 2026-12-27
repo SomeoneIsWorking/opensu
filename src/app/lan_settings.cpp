@@ -111,7 +111,7 @@ ui::SettingsRow LanSettings::hostingRow() const {
         std::string{shareGamesId}, "Host games for other devices",
         "Paired " OPENSU_DISPLAY_NAME "s"
         " play, close and install games here. This device stays awake for them, and "
-        "closing its window keeps it in the tray. It plays theirs either way",
+        "closing its window leaves it running. It plays theirs either way",
         preferences_.values().lanShareGames);
 }
 

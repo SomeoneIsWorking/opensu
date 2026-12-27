@@ -411,6 +411,11 @@ if(APPLE)
     add_test(NAME cocoa_input_wait COMMAND cocoa_input_wait_test)
 endif()
 
+add_executable(window_away_test window_away_test.cpp)
+target_link_libraries(window_away_test PRIVATE opensu::app)
+opensu_warnings(window_away_test)
+add_test(NAME window_away COMMAND window_away_test)
+
 add_executable(opening_splash_test opening_splash_test.cpp)
 target_link_libraries(opening_splash_test PRIVATE opensu::app)
 opensu_warnings(opening_splash_test)
