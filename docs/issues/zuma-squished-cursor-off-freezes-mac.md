@@ -1,7 +1,7 @@
 ---
 id: 583
 title: Zuma's Revenge is squished in openSU's window, its cursor is off and stops short, and it freezes on the Mac
-status: investigating
+status: resolved
 symptom: the picture is squished, the cursor is misaligned and can't go further right and is clipped, and the game often freezes
 state_items: []
 tags: [macos, wine]
@@ -71,7 +71,9 @@ for the frames to be fixed before any frame generation.
 The Direct3D 9 part never waited for the display: 100 frames a second were drawn on a 60 Hz display and an uneven share of them shown. Fixed in the
 runner (geproton-mac issue 21): 60 frames a second, all shown. What is left is Zuma's own: it updates 100 times a second, so
 each frame moves the pointer and the balls by one step or two. With the game's own pointer switched off (`CustomCursors=0` in its registry
-settings) openSU shows the Mac's pointer instead, which doesn't depend on the game's frames. Neither is confirmed by the player yet.
+settings) openSU shows the Mac's pointer instead, which doesn't depend on the game's frames.
 
 That runner changes only its DXMT, so its release name carries that commit too (`wine-arm64-<wine>-fex-<fex>-dxmt-<dxmt>`), which openSU accepts
 and shows since 2026-12-27, as the user asked. An older openSU doesn't list it.
+
+Reported 2026-12-27 on the Mac, playing on that runner: the mouse is smooth now.
