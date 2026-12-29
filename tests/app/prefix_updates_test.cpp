@@ -74,11 +74,25 @@ int main() try {
     const fs::path dir = scratch.path() / "prefix";
     fs::create_directories(dir);
     const PrefixUpdate outdated = prefixIn(dir);
+    // As Lutris leaves a prefix, one link's file gone already and one link not Lutris's.
+    const PrefixUpdates::FromLutris lutris{.data = scratch.path() / "lutris", .prefixes = {dir}};
+    const fs::path extras = lutris.data / "runtime" / "d3d_extras";
+    const fs::path system = dir / "drive_c" / "windows" / "system32";
+    fs::create_directories(extras);
+    fs::create_directories(system);
+    std::ofstream{extras / "d3dx9_43.dll"} << "a DLL";
+    std::ofstream{scratch.path() / "protons.dll"} << "Proton's";
+    fs::create_symlink(extras / "d3dx9_43.dll", system / "d3dx9_43.dll");
+    fs::create_symlink(extras / "gone.dll", system / "gone.dll");
+    fs::create_symlink(scratch.path() / "protons.dll", system / "protons.dll");
     bool playing = false;
     const PrefixUpdates::Hooks hooks{.outdated =
                                          [&outdated] {
                                              return std::vector<PrefixUpdate>{outdated};
                                          },
+                                     .fromLutris = [&lutris]() -> PrefixUpdates::FromLutris {
+                                         return {.data = lutris.data, .prefixes = lutris.prefixes};
+                                     },
                                      .busy =
                                          [&playing] {
                                              return playing;
@@ -111,6 +125,12 @@ int main() try {
                return textOf(dir / "starts") == "virtual\n";
            }),
            "the session starts, told of the pads as a game's is");
+
+    fs::remove_all(lutris.data);
+    expect(textOf(system / "d3dx9_43.dll") == "a DLL",
+           "with Lutris deleted its game still has the DLL it linked");
+    expect(fs::is_symlink(system / "gone.dll") && fs::is_symlink(system / "protons.dll"),
+           "other links stay");
 
     bool joined = false;
     std::jthread game{[&sessions, &outdated, &joined] {

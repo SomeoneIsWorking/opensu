@@ -4,6 +4,8 @@
 
 #include "lucent/log.h"
 
+#include "library/lutris_prefix.hpp"
+
 namespace opensu::app {
 
 void PrefixUpdates::service() {
@@ -15,7 +17,11 @@ void PrefixUpdates::service() {
     std::erase_if(outdated, [this](const library::wine::PrefixUpdate& found) {
         return !tried_.emplace(found.prefix.string(), found.runner.wine.string()).second;
     });
-    if (outdated.empty()) {
+    FromLutris lutris = hooks_.fromLutris();
+    std::erase_if(lutris.prefixes, [this](const std::filesystem::path& prefix) {
+        return !madeWhole_.insert(prefix).second;
+    });
+    if (outdated.empty() && lutris.prefixes.empty()) {
         return;
     }
     const std::vector<std::string> pads = hooks_.padEnvironment();
@@ -24,7 +30,9 @@ void PrefixUpdates::service() {
         environment.insert(environment.end(), pads.begin(), pads.end());
     }
     running_ = true;
-    worker_ = std::jthread{[this, outdated = std::move(outdated)](const std::stop_token& stop) {
+    worker_ = std::jthread{[this, outdated = std::move(outdated),
+                            lutris = std::move(lutris)](const std::stop_token& stop) {
+        keepFiles(lutris);
         for (const library::wine::PrefixUpdate& found : outdated) {
             if (!stop.stop_requested()) {
                 update(found, stop);
@@ -32,6 +40,19 @@ void PrefixUpdates::service() {
         }
         running_ = false;
     }};
+}
+
+void PrefixUpdates::keepFiles(const FromLutris& lutris) {
+    for (const std::filesystem::path& prefix : lutris.prefixes) {
+        std::string failure;
+        if (const std::size_t kept = library::lutris::replaceLinks(prefix, lutris.data, failure);
+            kept != 0) {
+            lucent::info("wine", "{} keeps {} of Lutris's files itself", prefix.string(), kept);
+        }
+        if (!failure.empty()) {
+            lucent::warn("wine", "a file of Lutris's stays a link: {}", failure);
+        }
+    }
 }
 
 void PrefixUpdates::update(const library::wine::PrefixUpdate& outdated,

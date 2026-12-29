@@ -21,6 +21,7 @@
 #include "library/wine.hpp"
 #include "observe/observable.hpp"
 #include "preferences.hpp"
+#include "prefix_updates.hpp"
 #include "settings/integrations.hpp"
 #include "ui/setting_row.hpp"
 #include "wine_runners.hpp"
@@ -82,6 +83,9 @@ class WineSettings {
     /// The prefixes whose games now run under another Proton build than the last there
     /// (`library::wine::prefixUpdates`), by the runners last found.
     [[nodiscard]] std::vector<library::wine::PrefixUpdate> prefixUpdates() const;
+    /// The prefixes of the player's own games that may link into Lutris's folder, while it is
+    /// there.
+    [[nodiscard]] PrefixUpdates::FromLutris fromLutris() const;
 
     /// The GE-Proton builds a rotation must keep and why: a running game's, the player's pick,
     /// the games pinned to one.

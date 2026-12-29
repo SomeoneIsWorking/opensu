@@ -14,6 +14,7 @@
 #include "library/game_fixes.hpp"
 #include "library/ge_proton.hpp"
 #include "library/lutris_config.hpp"
+#include "library/lutris_prefix.hpp"
 #include "library/steam.hpp"
 #include "library/steam_compat.hpp"
 #include "lucent/log.h"
@@ -580,6 +581,17 @@ void WineSettings::test() {
 
 std::vector<library::wine::PrefixUpdate> WineSettings::prefixUpdates() const {
     return library::wine::prefixUpdates(hooks_.games(), choice());
+}
+
+PrefixUpdates::FromLutris WineSettings::fromLutris() const {
+    PrefixUpdates::FromLutris lutris{
+        .data = library::lutris::foldersOf(config_.xdgDataHome, config_.xdgConfigHome).data,
+        .prefixes = {}};
+    std::error_code error;
+    if (std::filesystem::is_directory(lutris.data, error)) {
+        lutris.prefixes = library::lutris::prefixesOf(hooks_.games());
+    }
+    return lutris;
 }
 
 bool WineSettings::lacksRunner(const library::Game& game) {

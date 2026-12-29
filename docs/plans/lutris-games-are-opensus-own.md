@@ -1,7 +1,7 @@
 ---
 id: 621
 title: Games imported from Lutris are openSU's own and need nothing of Lutris
-status: in-progress
+status: done
 created: 2026-12-29
 ---
 
@@ -70,7 +70,8 @@ Settled on 2026-12-30 by reading the entries, as the player asked; no more games
 Lutris's data, cache and launch scripts were deleted on both machines the same day on the player's yes, and GE-Proton10-34 on the Ally.
 The PC's `lutris` package is the player's to remove. Both prefixes stay: they hold the saves.
 
-Left:
-
-- openSU does not do this with the links itself: another player who removes Lutris after the import loses those DLLs. The take-over should
-  put the files in place of the links.
+openSU does the same with the links itself since 2026-12-30, so removing Lutris after the import costs no game its DLLs: while
+Lutris's data folder is there, each prefix of the player's own games gets the files in place of its links into that folder
+(`library::lutris::replaceLinks`), once a run, off the main loop, never while a game runs or in a hidden run
+(`app::PrefixUpdates`). A link whose file is gone already stays as it is. The `prefix_updates` test shows the DLL still there
+once Lutris's folder is deleted. It was not seen on a real library: neither machine has Lutris's folder any more.

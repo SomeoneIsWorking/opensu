@@ -2,10 +2,13 @@
 // them: each one another build set up last (`library::wine::prefixUpdates`) has its shared session
 // joined and left on a thread, as a game would, so Proton updates it then. A game started
 // meanwhile joins the same session. Waits while a game runs or a runner downloads; each prefix is
-// tried once per build and run. Never in a hidden run or without the display games show on.
+// tried once per build and run. A prefix taken over from Lutris first gets Lutris's files in place
+// of its links to them (`library::lutris::replaceLinks`), once a run. Never in a hidden run or
+// without the display games show on.
 #pragma once
 
 #include <atomic>
+#include <filesystem>
 #include <functional>
 #include <set>
 #include <stop_token>
@@ -21,9 +24,16 @@ namespace opensu::app {
 
 class PrefixUpdates {
   public:
+    /// The prefixes Lutris had, and its data folder.
+    struct FromLutris {
+        std::filesystem::path data;
+        std::vector<std::filesystem::path> prefixes;
+    };
     struct Hooks {
         /// The prefixes to update now.
         std::function<std::vector<library::wine::PrefixUpdate>()> outdated;
+        /// The prefixes that may link into Lutris's folder; none once that is gone.
+        std::function<FromLutris()> fromLutris;
         /// Whether a game runs, whose session an update could meet under another build, or a
         /// runner is being checked, downloaded or tested.
         std::function<bool()> busy;
@@ -50,12 +60,17 @@ class PrefixUpdates {
   private:
     void update(const library::wine::PrefixUpdate& outdated, const std::stop_token& stop);
 
+    /// Puts Lutris's files in place of the prefixes' links to them.
+    static void keepFiles(const FromLutris& lutris);
+
     launch::SharedSessions& sessions_;
     bool allowed_;
     Hooks hooks_;
     bool due_{false};
     /// The prefix and the Proton build of each update started in this run.
     std::set<std::pair<std::string, std::string>> tried_;
+    /// The prefixes whose links into Lutris's folder were looked at in this run.
+    std::set<std::filesystem::path> madeWhole_;
     std::atomic<bool> running_{false};
     /// Last, so it stops before what it uses goes.
     std::jthread worker_;

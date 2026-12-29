@@ -3920,6 +3920,10 @@ class ShellApp final {
                                  [this] {
                                      return wineSettings_.prefixUpdates();
                                  },
+                             .fromLutris =
+                                 [this] {
+                                     return wineSettings_.fromLutris();
+                                 },
                              .busy =
                                  [this] {
                                      return launches_.running() || wineRunners_.busy();
