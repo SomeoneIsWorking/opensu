@@ -1,7 +1,9 @@
 // The example port: a square crossing a window, with three options and quick saves that openSU
 // shows and does through the SDK. The C key is the port's own menu: it picks the next colour.
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -211,7 +213,7 @@ bool playInWindow(Game& game, Link& link) {
 } // namespace
 } // namespace opensu::port::example
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     const std::vector<std::string_view> given{argv + 1, argv + argc};
     const bool unseen = given.size() == 2 && given[1] == "--no-window";
     if (given.empty() || given[0] == "--help" || (given.size() > 1 && !unseen)) {
@@ -227,4 +229,7 @@ int main(int argc, char** argv) {
         opensu::port::example::playUnseen(game, link);
     }
     return opensu::port::example::playInWindow(game, link) ? EXIT_SUCCESS : EXIT_FAILURE;
+} catch (const std::exception& error) {
+    std::fputs(error.what(), stderr);
+    return EXIT_FAILURE;
 }

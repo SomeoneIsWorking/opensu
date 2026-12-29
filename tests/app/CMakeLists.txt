@@ -510,3 +510,14 @@ if(TARGET epic_stand_in)
     add_test(NAME plugin_accounts COMMAND plugin_account_job_test)
     set_tests_properties(plugin_accounts PROPERTIES TIMEOUT 120)
 endif()
+
+if(TARGET example_port)
+    add_executable(port_session_test port_session_test.cpp)
+    target_link_libraries(port_session_test PRIVATE opensu::app)
+    opensu_warnings(port_session_test)
+    add_dependencies(port_session_test example_port)
+    target_compile_definitions(port_session_test PRIVATE
+        OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
+        OPENSU_EXAMPLE_PORT="$<TARGET_FILE:example_port>")
+    add_test(NAME port_session COMMAND port_session_test)
+endif()

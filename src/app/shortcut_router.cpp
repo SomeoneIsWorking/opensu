@@ -16,6 +16,14 @@ void ShortcutRouter::route(input::Action action, bool pressed, std::vector<gamep
 
 void ShortcutRouter::perform(input::Action action, const std::string& source) {
     using input::Action;
+    const auto quickSave = [this](port::PortLink::Act act, RetroSession::Command command) {
+        onGame([this, act, command] {
+            if (!hooks_.portAct(act)) {
+                const RetroSession::Outcome outcome = retro_.perform(command);
+                hooks_.say(outcome.text, outcome.error);
+            }
+        });
+    };
     const auto retro = [this](RetroSession::Command command) {
         onGame([this, command] {
             const RetroSession::Outcome outcome = retro_.perform(command);
@@ -35,10 +43,10 @@ void ShortcutRouter::perform(input::Action action, const std::string& source) {
         onGame(hooks_.closeGame);
         break;
     case Action::SaveState:
-        retro(RetroSession::Command::SaveState);
+        quickSave(port::PortLink::Act::Save, RetroSession::Command::SaveState);
         break;
     case Action::LoadState:
-        retro(RetroSession::Command::LoadState);
+        quickSave(port::PortLink::Act::Load, RetroSession::Command::LoadState);
         break;
     case Action::ResetGame:
         retro(RetroSession::Command::Reset);

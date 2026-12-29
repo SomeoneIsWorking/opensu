@@ -224,7 +224,8 @@ the menu on the same row, over the game if one is running.
 
 Guide over a running game opens the menu over it: Resume or Close game (B or Guide resumes), Game
 settings, for a libretro core's game Save state, Load state and Reset game
-([libretro.md](libretro.md)), then Downloads, Settings and Power. The game gets no
+([libretro.md](libretro.md)), for a fan port with the port SDK Save state, Load state and Undo load (its
+own quick saves; its options are in Game settings), then Downloads, Settings and Power. The game gets no
 controller input while it is open.
 
 On Linux, a game or program with more than one window has **Windows** there too: its windows by
@@ -306,7 +307,7 @@ that one, with what the chord does beside it ("Nothing" when unbound);
 A on it puts up the picker on System functions: Quick settings, the volume, the brightness, Screen
 off, Close game, Save state, Load state, Reset game, Game settings, Now playing, Screenshot (saved
 in Pictures/openSU), Swap screens, Wi-Fi and Bluetooth, Home, Downloads, Keyboard and Guide to the game, with Remove when the
-chord is set. A single button of a game's mapping can do any of these too; the game then does not
+chord is set. Save state and Load state also do the quick saves of a fan port with the port SDK. A single button of a game's mapping can do any of these too; the game then does not
 get that button. Hold, on the strip under the controller, picks another button to
 hold, and the chips then show the chords on that one; chords held on other buttons are on the
 strip, and + Add chord takes one by pressing it (hold any button and press another). An action can

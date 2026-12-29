@@ -1,6 +1,7 @@
 #include "guide_menu_controller.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <iterator>
 #include <memory>
@@ -33,6 +34,7 @@ constexpr std::string_view windowsId = "guide.windows";
 constexpr std::string_view windowPrefix = "guide.window/";
 constexpr const char* saveStateId = "guide.saveState";
 constexpr const char* loadStateId = "guide.loadState";
+constexpr const char* undoLoadId = "guide.undoLoad";
 constexpr const char* resetGameId = "guide.resetGame";
 constexpr const char* rotateScreenId = "guide.rotateScreen";
 constexpr std::string_view placePrefix = "guide.place/";
@@ -234,6 +236,7 @@ std::vector<SettingsRow> GuideMenuController::places() const {
                                            retroStatus_->resumeRefused, {}));
             }
         }
+        std::ranges::move(portSaveRows(), std::back_inserter(rows));
         rows.push_back(ui::makeHeading(OPENSU_DISPLAY_NAME));
     }
     std::ranges::move(placesUnder({}), std::back_inserter(rows));
@@ -249,6 +252,36 @@ std::vector<SettingsRow> GuideMenuController::places() const {
     rows.push_back(ui::withIcon(action(settingsId, "Settings"), ui::Icon::Gear));
     if (!power().empty()) {
         rows.push_back(ui::withIcon(ui::makePage(powerId, "Power", {}, {}), ui::Icon::PowerButton));
+    }
+    return rows;
+}
+
+std::vector<SettingsRow> GuideMenuController::portSaveRows() const {
+    const std::optional<port::Saves> saves =
+        context_.remote || retroStatus_ ? std::nullopt : hooks_.portSaves();
+    if (!saves) {
+        return {};
+    }
+    std::vector<SettingsRow> rows;
+    rows.push_back(ui::withIcon(
+        saves->save ? action(saveStateId, "Save state")
+                    : ui::makeRow(saveStateId, RowKind::Info, "Save state", saves->reason, {}),
+        ui::Icon::Bookmark));
+    SettingsRow load = asking(loadStateId, "Load state",
+                              "The game goes back to its last quick save, and anything you "
+                              "played since is lost.",
+                              "Load");
+    if (saves->saved) {
+        load.note = "Saved " + ui::momentText(std::chrono::system_clock::time_point{
+                                   std::chrono::seconds{*saves->saved}});
+    }
+    if (!saves->load) {
+        load = ui::makeRow(loadStateId, RowKind::Info, "Load state",
+                           saves->saved ? saves->reason : "No state saved", {});
+    }
+    rows.push_back(ui::withIcon(std::move(load), ui::Icon::StateLoad));
+    if (saves->undoLoad) {
+        rows.push_back(ui::withIcon(action(undoLoadId, "Undo load"), ui::Icon::Back));
     }
     return rows;
 }
@@ -422,7 +455,7 @@ void GuideMenuController::run(const std::string& id, int step) {
     } else if (id == keyboardId) {
         leave(hooks_.openKeyboard);
     } else if (id == closeGameId || id == saveAndCloseId || id == saveStateId ||
-               id == loadStateId || id == resetGameId || id == rotateScreenId) {
+               id == loadStateId || id == undoLoadId || id == resetGameId || id == rotateScreenId) {
         runGame(id);
     } else if (id.starts_with(placePrefix)) {
         const auto place = std::ranges::find_if(context_.places, [&id](const ui::HomePlace& each) {
@@ -466,6 +499,13 @@ void GuideMenuController::runGame(const std::string& id) {
             return;
         }
         leave(hooks_.closeGame);
+        return;
+    }
+    if (!retroStatus_ && (id == saveStateId || id == loadStateId || id == undoLoadId)) {
+        using Act = port::PortLink::Act;
+        hooks_.portAct(id == saveStateId   ? Act::Save
+                       : id == loadStateId ? Act::Load
+                                           : Act::UndoLoad);
         return;
     }
     const RetroSession::Command command = id == saveStateId   ? RetroSession::Command::SaveState

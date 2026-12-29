@@ -1897,6 +1897,12 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         }
         environment.push_back("OPENSU_ACHIEVEMENTS_FILE=" + list.string());
     }
+    // A program of this system may be a fan port with the SDK; any other ignores the socket.
+    if (library::own::nativeOwn(game) || (game.source.info().plugin && !game.windowsInstall)) {
+        if (std::optional<std::string> socket = ports_.begin(game)) {
+            environment.push_back(std::move(*socket));
+        }
+    }
     environment.insert(environment.end(), wine.environment.begin(), wine.environment.end());
     environment.insert(environment.end(), started.launch.environment.begin(),
                        started.launch.environment.end());
@@ -1927,6 +1933,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                                          builtIn != nullptr, std::move(convert), std::move(setup));
     if (!running) {
         embed_.close();
+        ports_.ended(game);
     }
     if (running) {
         playingAs_ = std::move(request.profile);
@@ -3464,6 +3471,7 @@ bool ShellApp::takeGamePicture() {
 /// that touches the window or the shell happens here, on the loop's thread.
 void ShellApp::serviceRequests() {
     const bool launching = launches_.running();
+    ports_.service();
     std::vector<std::string> playing;
     for (const GameLaunch::Running& here : launches_.games()) {
         playing.push_back(here.game.id);
@@ -3475,6 +3483,7 @@ void ShellApp::serviceRequests() {
     });
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
         embed_.close();
+        ports_.ended(*ended);
         layered_.keepScreenTurn(*ended);
         lanNetplay_.ended(*ended);
         lanDrive_.ended(*ended);

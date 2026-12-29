@@ -97,6 +97,13 @@ struct Rig {
                                                 [this] {
                                                     ++screenshots;
                                                 },
+                                            .portAct =
+                                                [this](port::PortLink::Act act) {
+                                                    if (portRuns) {
+                                                        portActs.push_back(act);
+                                                    }
+                                                    return portRuns;
+                                                },
                                             .swapScreens =
                                                 [this] {
                                                     ++swaps;
@@ -157,6 +164,9 @@ struct Rig {
     int nowPlayings{0};
     int gameSettings{0};
     int screenshots{0};
+    /// The running game is a fan port with the SDK.
+    bool portRuns{false};
+    std::vector<port::PortLink::Act> portActs;
     int swaps{0};
     int lit{0};
     std::vector<std::pair<std::string, bool>> said;
@@ -241,6 +251,11 @@ void gameActionsTakeChords() {
     chord(rig, Button::Guide, Button::R3);
     expect(rig.said.back() == std::pair<std::string, bool>{"the game has no control channel", true},
            "Save state on a game not on opensu-retro is refused with a toast");
+    rig.portRuns = true;
+    const std::size_t told = rig.said.size();
+    chord(rig, Button::Guide, Button::R3);
+    expect(rig.portActs == std::vector{port::PortLink::Act::Save} && rig.said.size() == told,
+           "on a fan port with the SDK it makes the port's own quick save");
     expect(rig.shortcuts
                .addChord(input::Action::DisconnectController,
                          input::PadChord{Button::Guide, Button::Select})

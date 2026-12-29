@@ -2,8 +2,9 @@
 
 Status: design of 2026-12-29 for plan [603](../plans/port-sdk.md), online play
 added the same day. Built: what a port declares
-([stores.md](../guide/stores.md#your-own-games), 601), and the SDK with its example port and checker
-([sdk/port](../../sdk/port/README.md)). openSU does not speak to a port yet, and the pilot is not started.
+([stores.md](../guide/stores.md#your-own-games), 601), the SDK with its example port and checker
+([sdk/port](../../sdk/port/README.md)), and openSU's side of it (`src/port`, `src/app/port_session.*`). The pilot, online play
+and the plugin are not started.
 
 Two parts that do not need each other. The **plugin** finds, installs and updates ports. The **SDK** is a small library a
 port builds in, so that openSU shows the port's options and does its quick saves, however the port was installed.
@@ -95,14 +96,15 @@ does not report another version yet, which it has to first.
 - Guide over the running port: Save state, Load state and Undo load, and Game settings with the port's own sections under
   its label. The global chords for saving and loading act on it too, as they do on a libretro core's game.
 - The game's details page, not running: the rows as the port last gave them. A change is kept and sent with `hello`
-  at the next start. Before a first start there is nothing to show, and the page says so.
+  at the next start (`<data>/ports/<game>.json`, with the rows). Before a first start openSU cannot know that a game has the
+  SDK, so the page shows no rows for it.
 - Save and close is not offered: a quick save is not a resume point until the port says it can start from one.
 
 ## Limits
 
 - Linux and macOS at first. A Windows port under Wine cannot reach the socket, and Android ports are apps of their own.
-- A Flatpak port sees the socket only if openSU passes the folder to it, which it does for that one start.
-- A streamed port works from the guest as a libretro game's Guide does, through the host.
+- A Flatpak port does not see the socket yet: openSU has to pass it the folder for that one start.
+- A streamed port's rows are not shown on the guest yet; a libretro game's Guide does it through the host.
 
 ## Order
 

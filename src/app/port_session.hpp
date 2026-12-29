@@ -1,0 +1,89 @@
+// port_session — openSU's side of the options and quick saves a fan port with the SDK (sdk/port)
+// shows: a socket for each game started here (`port::PortLink`), what a running port says of
+// itself, and, for one that is closed, the options it last gave with the changes made since, which
+// it gets as it starts again (`<data>/ports/<game>.json`). The port keeps its options and its saves
+// itself.
+#pragma once
+
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "library/game.hpp"
+#include "port/port_link.hpp"
+#include "ui/setting_row.hpp"
+
+namespace opensu::app {
+
+class PortSession {
+  public:
+    using Act = port::PortLink::Act;
+    /// Tells the player something; `error` marks a refusal.
+    using Say = std::function<void(const std::string& text, bool error)>;
+
+    /// The sockets go in `sockets`, what is kept of each port in `folder`.
+    PortSession(std::filesystem::path sockets, std::filesystem::path folder, Say say)
+        : sockets_{std::move(sockets)}, folder_{std::move(folder)}, say_{std::move(say)} {
+    }
+
+    /// Makes the socket for `game`'s launch: the `NAME=value` for its environment, or nothing where
+    /// there is none to make.
+    [[nodiscard]] std::optional<std::string> begin(const library::Game& game);
+    void ended(const library::Game& game);
+    /// Once a loop pass: keeps the options the running ports give, and says how requests came out.
+    void service();
+
+    /// What can be saved and loaded in `game` now; nothing unless it runs with the SDK.
+    [[nodiscard]] std::optional<port::Saves> saves(const library::Game& game) const;
+    /// Asks `game` to save or load; false when it does not run with the SDK.
+    bool act(const library::Game& game, Act act);
+
+    /// `game`'s options under its name, with the sections as headings; nothing for a game that
+    /// never gave any. The rows are `ui::copyRowId`'s.
+    [[nodiscard]] std::optional<ui::SettingsCategory> rowsOf(const library::Game& game) const;
+    /// Whether the row `id` (without its game) is one of these.
+    [[nodiscard]] static bool owns(std::string_view id);
+    /// Moves the option of row `id` `step` places on, a press being 0.
+    void step(const library::Game& game, std::string_view id, int step);
+    /// Puts the slider of row `id` at `level`.
+    void setLevel(const library::Game& game, std::string_view id, int level);
+
+  private:
+    /// What is kept of a port.
+    struct Kept {
+        std::string name;
+        std::vector<port::Option> options;
+        /// Made while it was closed.
+        std::vector<port::Change> changes;
+
+        bool operator==(const Kept&) const = default;
+    };
+    struct Running {
+        std::unique_ptr<port::PortLink> link;
+        /// The changes it gets as it connects; nothing once it did.
+        std::optional<std::vector<port::Change>> waiting;
+    };
+
+    [[nodiscard]] std::filesystem::path fileOf(const std::string& gameId) const;
+    [[nodiscard]] const Kept& keptOf(const std::string& gameId) const;
+    void keep(const std::string& gameId, Kept kept);
+    /// The options as they are now: the running port's, else those kept.
+    [[nodiscard]] std::vector<port::Option> optionsOf(const std::string& gameId) const;
+    void set(const library::Game& game, const port::Option& option, port::Value value);
+    void tell(const std::vector<port::PortLink::Outcome>& outcomes) const;
+
+    std::filesystem::path sockets_;
+    std::filesystem::path folder_;
+    Say say_;
+    std::map<std::string, Running, std::less<>> running_;
+    /// Each port's file as last read or written.
+    mutable std::map<std::string, Kept, std::less<>> kept_;
+    unsigned launches_{0};
+};
+
+} // namespace opensu::app

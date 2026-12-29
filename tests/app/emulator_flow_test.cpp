@@ -99,6 +99,8 @@ struct Rig {
     app::GameSettings gameSettings{settings::GameSettingsStore{root / "game-settings.json"},
                                    root / "settings.json", [](const std::string&) {
                                    }};
+    app::PortSession ports{root, root / "ports", [](const std::string&, bool) {
+                           }};
     std::vector<std::pair<std::string, bool>> said;
     std::vector<std::string> launched;
     test::InterfaceRig face;
@@ -185,7 +187,8 @@ struct Rig {
     library::Game shown = game();
     app::DetailsController details{
         app::DetailsController::Place{face.navigator, chrome, images}, sounds,
-        app::DetailsController::Services{preferences, gameSettings, downloads, uninstall, update},
+        app::DetailsController::Services{preferences, gameSettings, ports, downloads, uninstall,
+                                         update},
         app::DetailsController::Hooks{
             [this] {
                 return &shown;

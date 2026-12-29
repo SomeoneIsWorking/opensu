@@ -1,0 +1,215 @@
+#include "messages.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <utility>
+
+#include <nlohmann/json.hpp>
+
+namespace opensu::port {
+namespace {
+
+using nlohmann::json;
+
+/// `read`, whose JSON faults become `Broken` with `what`.
+template <typename Read> auto checked(const char* what, Read read) {
+    try {
+        return read();
+    } catch (const json::exception& error) {
+        throw Broken{std::string{what} + ": " + error.what()};
+    }
+}
+
+template <typename... Parts> struct Overloaded : Parts... {
+    using Parts::operator()...;
+};
+template <typename... Parts> Overloaded(Parts...) -> Overloaded<Parts...>;
+
+std::string named(const json& object, const char* field) {
+    std::string text = object.at(field).get<std::string>();
+    if (text.empty()) {
+        throw Broken{std::string{"its "} + field + " is empty"};
+    }
+    return text;
+}
+
+std::string optionId(const json& row) {
+    std::string id = named(row, "id");
+    if (!std::ranges::all_of(id, [](unsigned char c) {
+            return std::isalnum(c) != 0 || c == '.' || c == '_' || c == '-';
+        })) {
+        throw Broken{"the id " + id + " holds more than letters, digits, '.', '_' and '-'"};
+    }
+    return id;
+}
+
+Option readOption(const json& row) {
+    Option option{.id = optionId(row),
+                  .section = named(row, "section"),
+                  .name = named(row, "name"),
+                  .description = row.value("description", std::string{}),
+                  .restart = row.value("restart", false),
+                  .value = Switch{}};
+    const auto kind = row.at("kind").get<std::string>();
+    const json& value = row.at("value");
+    if (kind == "switch") {
+        option.value = Switch{value.get<bool>()};
+    } else if (kind == "choice") {
+        Choice choice{.picked = value.get<std::string>(), .items = {}};
+        for (const json& item : row.at("choices")) {
+            choice.items.push_back(
+                {.id = item.at("id").get<std::string>(), .label = named(item, "label")});
+        }
+        option.value = std::move(choice);
+    } else if (kind == "number") {
+        const Number number{.value = value.get<double>(),
+                            .minimum = row.at("minimum").get<double>(),
+                            .maximum = row.at("maximum").get<double>(),
+                            .step = row.at("step").get<double>(),
+                            .unit = row.value("unit", std::string{})};
+        if (number.step <= 0 || number.minimum > number.maximum) {
+            throw Broken{option.id + " has no range"};
+        }
+        option.value = number;
+    } else {
+        throw Broken{option.id + " is of an unknown kind, " + kind};
+    }
+    return option;
+}
+
+json rowOf(const Option& option) {
+    json row{{"id", option.id},
+             {"section", option.section},
+             {"name", option.name},
+             {"description", option.description},
+             {"restart", option.restart}};
+    std::visit(Overloaded{[&row](const Switch& value) {
+                              row["kind"] = "switch";
+                              row["value"] = value.on;
+                          },
+                          [&row](const Choice& value) {
+                              row["kind"] = "choice";
+                              row["value"] = value.picked;
+                              row["choices"] = json::array();
+                              for (const Choice::Item& item : value.items) {
+                                  row["choices"].push_back(
+                                      {{"id", item.id}, {"label", item.label}});
+                              }
+                          },
+                          [&row](const Number& value) {
+                              row["kind"] = "number";
+                              row["value"] = value.value;
+                              row["minimum"] = value.minimum;
+                              row["maximum"] = value.maximum;
+                              row["step"] = value.step;
+                              row["unit"] = value.unit;
+                          }},
+               option.value);
+    return row;
+}
+
+} // namespace
+
+Value valueOf(const Option& option) {
+    return std::visit(Overloaded{[](const Switch& value) -> Value {
+                                     return value.on;
+                                 },
+                                 [](const Choice& value) -> Value {
+                                     return value.picked;
+                                 },
+                                 [](const Number& value) -> Value {
+                                     return value.value;
+                                 }},
+                      option.value);
+}
+
+bool assign(Option& option, const Value& value) {
+    return std::visit(Overloaded{[&value](Switch& now) {
+                                     const auto* on = std::get_if<bool>(&value);
+                                     now.on = on != nullptr ? *on : now.on;
+                                     return on != nullptr;
+                                 },
+                                 [&value](Choice& now) {
+                                     const auto* picked = std::get_if<std::string>(&value);
+                                     if (picked == nullptr ||
+                                         std::ranges::find(now.items, *picked, &Choice::Item::id) ==
+                                             now.items.end()) {
+                                         return false;
+                                     }
+                                     now.picked = *picked;
+                                     return true;
+                                 },
+                                 [&value](Number& now) {
+                                     const auto* number = std::get_if<double>(&value);
+                                     if (number == nullptr || *number < now.minimum ||
+                                         *number > now.maximum) {
+                                         return false;
+                                     }
+                                     now.value = *number;
+                                     return true;
+                                 }},
+                      option.value);
+}
+
+Hello readHello(const json& result) {
+    return checked("hello", [&result] {
+        if (const int version = result.at("contract").get<int>(); version != contractVersion) {
+            throw Broken{"it speaks contract " + std::to_string(version)};
+        }
+        return Hello{.name = named(result, "name"), .version = named(result, "version")};
+    });
+}
+
+std::vector<Option> readOptions(const json& result) {
+    return checked("options", [&result] {
+        std::vector<Option> options;
+        for (const json& row : result.at("options")) {
+            options.push_back(readOption(row));
+        }
+        return options;
+    });
+}
+
+json optionsJson(const std::vector<Option>& options) {
+    json rows = json::array();
+    for (const Option& option : options) {
+        rows.push_back(rowOf(option));
+    }
+    return json{{"options", std::move(rows)}};
+}
+
+Saves readSaves(const json& result) {
+    return checked("saves", [&result] {
+        Saves saves{.save = result.at("save").get<bool>(),
+                    .load = result.at("load").get<bool>(),
+                    .undoLoad = result.at("undo_load").get<bool>(),
+                    .reason = result.value("reason", std::string{}),
+                    .saved = std::nullopt};
+        if (result.contains("saved")) {
+            saves.saved = result.at("saved").get<std::int64_t>();
+        }
+        return saves;
+    });
+}
+
+json changeJson(const Change& change) {
+    json value;
+    std::visit(
+        [&value](const auto& given) {
+            value = given;
+        },
+        change.value);
+    return json{{"id", change.id}, {"value", std::move(value)}};
+}
+
+Change readChange(const json& change) {
+    return checked("a change", [&change] {
+        const json& value = change.at("value");
+        return Change{.id = change.at("id").get<std::string>(),
+                      .value = value.is_boolean()  ? Value{value.get<bool>()}
+                               : value.is_number() ? Value{value.get<double>()}
+                                                   : Value{value.get<std::string>()}};
+    });
+}
+
+} // namespace opensu::port

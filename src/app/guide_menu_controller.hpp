@@ -28,6 +28,7 @@
 #include "host/session_mode.hpp"
 #include "lan/peer_book.hpp"
 #include "library/sections.hpp"
+#include "port/port_link.hpp"
 #include "retro_session.hpp"
 #include "stage_front.hpp"
 #include "ui/home_places.hpp"
@@ -126,6 +127,10 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> continueHere;
         /// Puts a window of the game here in front (`StageFront::pick`); false when it closed.
         std::function<bool(std::uint64_t window)> pickWindow;
+        /// What of its quick saves the running game can do now; nothing for one that is no fan port
+        /// with the SDK (`PortSession`). And asks it for one.
+        std::function<std::optional<port::Saves>()> portSaves;
+        std::function<void(port::PortLink::Act act)> portAct;
         /// Moves openSU and its game to screen `id` (`host::Screens::use`).
         std::function<void(const std::string& id)> showOn;
     };
@@ -211,6 +216,8 @@ class GuideMenuController final : public ui::RowActions {
     /// The place shown, or the group it is under.
     [[nodiscard]] const ui::HomePlace* placeShown() const;
     void runGame(const std::string& id);
+    /// A running port's Save state, Load state and Undo load.
+    [[nodiscard]] std::vector<ui::SettingsRow> portSaveRows() const;
     void runPower(const std::string& id);
     void runTogether(const std::string& id);
     void runWindow(const std::string& id);

@@ -27,6 +27,7 @@ Each of them merges with its own game in openSU, and picking one starts it at on
   ([601](../issues/ports-stay-apart-from-their-game.md#what-a-port-declares)); the label and the merge do not wait for the SDK.
 
 The design is in [docs/design/port-sdk.md](../design/port-sdk.md), agreed on 2026-12-29, with psxport as the pilot.
+Built: the SDK and openSU's side of it. Left: the pilot, online play, the plugin, a Flatpak port's socket, a streamed port's rows.
 
 Added 2026-12-29: online play can be part of the SDK, so that openSU offers it for ports: host or join a friend from openSU,
 and the port starts straight into that game. A port stays playable online without openSU. Designed in

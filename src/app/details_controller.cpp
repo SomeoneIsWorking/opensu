@@ -61,8 +61,10 @@ std::string emulatorSourceText(library::EmulatorSource source, const library::Ga
     return "Automatic";
 }
 
-std::vector<ui::SettingsCategory> everyRow(ui::GameDetails details) {
-    std::vector<ui::SettingsCategory> rows = std::move(details.settingsRows);
+/// Game settings' own rows with the ports' options `rows` before them.
+std::vector<ui::SettingsCategory> everyRow(std::vector<ui::SettingsCategory> rows,
+                                           ui::GameDetails details) {
+    std::ranges::move(details.settingsRows, std::back_inserter(rows));
     std::ranges::move(details.libraryRows, std::back_inserter(rows));
     return rows;
 }
@@ -297,12 +299,26 @@ std::optional<library::Game> DetailsController::rowGame(const std::string& gameI
 
 std::vector<ui::SettingsCategory>
 DetailsController::settingsRowsOf(const library::Game& game) const {
-    return detailsOf(shownOf(game)).settingsRows;
+    std::vector<ui::SettingsCategory> rows = portRows(shownOf(game));
+    std::ranges::move(detailsOf(shownOf(game)).settingsRows, std::back_inserter(rows));
+    return rows;
+}
+
+std::vector<ui::SettingsCategory> DetailsController::portRows(const Shown& shown) const {
+    std::vector<ui::SettingsCategory> rows;
+    const std::vector<library::Game> alone{shown.game};
+    for (const library::Game& game : shown.copies.empty() ? alone : shown.copies) {
+        if (std::optional<ui::SettingsCategory> options = ports_.rowsOf(game)) {
+            rows.push_back(std::move(*options));
+        }
+    }
+    return rows;
 }
 
 std::vector<ui::SettingsCategory>
 DetailsController::everySettingsRowOf(const library::Game& game) const {
-    return everyRow(detailsOf(shownOf(game)));
+    const Shown shown = shownOf(game);
+    return everyRow(portRows(shown), detailsOf(shown));
 }
 
 void DetailsController::launch(const std::string& id) {
@@ -315,7 +331,7 @@ void DetailsController::start(const library::Game& game) {
     hooks_.launch(game);
 }
 
-void DetailsController::run(const std::string& rowId, int /*step*/) {
+void DetailsController::run(const std::string& rowId, int step) {
     const auto [id, gameId] = ui::copyRowOf(rowId);
     if (id == ui::detailsBackId) {
         close();
@@ -325,7 +341,9 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     if (!game) {
         return;
     }
-    if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
+    if (PortSession::owns(id)) {
+        ports_.step(*game, id, step);
+    } else if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
         start(*game);
     } else if (id == ui::detailsUpdateId) {
         update_.request(*game);
@@ -396,6 +414,13 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
     }
 }
 
+void DetailsController::setLevel(const std::string& rowId, int level) {
+    const auto [id, gameId] = ui::copyRowOf(rowId);
+    if (const std::optional<library::Game> game = rowGame(gameId)) {
+        ports_.setLevel(*game, id, level);
+    }
+}
+
 void DetailsController::openPage(const std::string& rowId) {
     const auto [id, gameId] = ui::copyRowOf(rowId);
     const std::optional<library::Game> game = rowGame(gameId);
@@ -419,7 +444,8 @@ void DetailsController::openPage(const std::string& rowId) {
         askPortOf(*game);
     } else if (id == ui::detailsSettingsId || id == ui::detailsEmulatorId) {
         hooks_.openGameSettings(*game, [this] {
-            return details_ ? everyRow(*details_) : std::vector<ui::SettingsCategory>{};
+            return details_ ? everyRow(portRows(shown_), *details_)
+                            : std::vector<ui::SettingsCategory>{};
         });
     } else if (id == ui::detailsArtworkId) {
         hooks_.chooseArtwork(*game);

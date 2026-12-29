@@ -16,6 +16,7 @@
 #include "input/pad_chords.hpp"
 #include "input/pad_gestures.hpp"
 #include "input/shortcuts.hpp"
+#include "port/port_link.hpp"
 #include "retro_session.hpp"
 #include "volume_control.hpp"
 
@@ -43,6 +44,9 @@ class ShortcutRouter {
         /// Opens the running game's settings over it.
         std::function<void()> openGameSettings;
         std::function<void()> takeScreenshot;
+        /// Asks the running game for its own quick save or load; false when it is no fan port with
+        /// the SDK (`PortSession`).
+        std::function<bool(port::PortLink::Act act)> portAct;
         /// Moves the picture to the next screen; empty, else why not.
         std::function<std::string()> swapScreens;
         /// Disconnects the pad `source` (`DevicesController::disconnectPad`); empty, else why not.

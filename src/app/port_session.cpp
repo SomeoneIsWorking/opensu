@@ -1,0 +1,308 @@
+#include "port_session.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <format>
+#include <fstream>
+#include <iterator>
+#include <utility>
+#include <variant>
+
+#include <nlohmann/json.hpp>
+
+#include "fileio/atomic_write.hpp"
+#include "launch/process_id.hpp"
+#include "lucent/log.h"
+#include "ui/game_details.hpp"
+
+namespace opensu::app {
+namespace {
+
+using nlohmann::json;
+using port::Choice;
+using port::Number;
+using port::Option;
+using port::Switch;
+
+constexpr std::string_view rowPrefix = "port.option:";
+/// A number with more stops than this gets no row of its own stops.
+constexpr double mostStops = 1000;
+
+bool whole(double number) {
+    return std::floor(number) == number && std::abs(number) < 1e6;
+}
+
+std::string textOf(const Number& number, double value) {
+    return std::format("{:g}", value) + (number.unit.empty() ? "" : " " + number.unit);
+}
+
+/// The value `place` stops above the lowest, at most the highest.
+double stopOf(const Number& number, double place) {
+    return std::clamp(number.minimum + (place * number.step), number.minimum, number.maximum);
+}
+
+double placeOf(const Number& number) {
+    return std::round((number.value - number.minimum) / number.step);
+}
+
+double stopsOf(const Number& number) {
+    return std::floor((number.maximum - number.minimum) / number.step);
+}
+
+ui::SettingsRow rowOf(const std::string& gameId, const Option& option, bool running) {
+    const std::string id = ui::copyRowId(gameId, std::string{rowPrefix} + option.id);
+    std::string note = option.description;
+    if (option.restart && running) {
+        note += (note.empty() ? "" : " ") + std::string{"Takes effect at its next start."};
+    }
+    if (const auto* on = std::get_if<Switch>(&option.value)) {
+        return ui::makeToggle(id, option.name, std::move(note), on->on);
+    }
+    if (const auto* choice = std::get_if<Choice>(&option.value)) {
+        ui::Options options;
+        for (const Choice::Item& item : choice->items) {
+            if (item.id == choice->picked) {
+                options.chosen = options.labels.size();
+            }
+            options.labels.push_back(item.label);
+        }
+        return ui::makeChoice(id, option.name, std::move(note), std::move(options));
+    }
+    const auto& number = std::get<Number>(option.value);
+    if (whole(number.minimum) && whole(number.maximum) && whole(number.step) &&
+        whole(number.value)) {
+        return ui::makeSlider(id, option.name, std::move(note),
+                              {.level = static_cast<int>(number.value),
+                               .low = static_cast<int>(number.minimum),
+                               .high = static_cast<int>(number.maximum),
+                               .step = static_cast<int>(number.step),
+                               .unit = number.unit});
+    }
+    const double stops = stopsOf(number);
+    if (stops > mostStops) {
+        return ui::makeRow(id, ui::RowKind::Info, option.name, std::move(note),
+                           textOf(number, number.value));
+    }
+    ui::Options options;
+    const auto last = static_cast<int>(stops);
+    for (int place = 0; place <= last; ++place) {
+        options.labels.push_back(textOf(number, stopOf(number, place)));
+    }
+    options.chosen = static_cast<std::size_t>(std::clamp(placeOf(number), 0.0, stops));
+    return ui::makeChoice(id, option.name, std::move(note), std::move(options));
+}
+
+const Option* named(const std::vector<Option>& options, std::string_view rowId) {
+    const auto found =
+        std::ranges::find(options, rowId.substr(rowPrefix.size()), [](const Option& option) {
+            return std::string_view{option.id};
+        });
+    return found == options.end() ? nullptr : &*found;
+}
+
+} // namespace
+
+std::filesystem::path PortSession::fileOf(const std::string& gameId) const {
+    std::string name = gameId;
+    std::ranges::replace_if(
+        name,
+        [](char c) {
+            return c == '/' || c == '\\' || c == ':';
+        },
+        '_');
+    return folder_ / (name + ".json");
+}
+
+const PortSession::Kept& PortSession::keptOf(const std::string& gameId) const {
+    if (const auto known = kept_.find(gameId); known != kept_.end()) {
+        return known->second;
+    }
+    Kept kept;
+    const std::filesystem::path file = fileOf(gameId);
+    if (std::ifstream in{file, std::ios::binary}; in) {
+        const std::string text{std::istreambuf_iterator<char>{in},
+                               std::istreambuf_iterator<char>{}};
+        try {
+            const json whole = json::parse(text);
+            kept.name = whole.at("name").get<std::string>();
+            kept.options = port::readOptions(whole);
+            for (const json& change : whole.at("changes")) {
+                kept.changes.push_back(port::readChange(change));
+            }
+        } catch (const std::exception& error) {
+            lucent::warn("ports", "{}: {}; left out until the port gives its options again",
+                         file.string(), error.what());
+            kept = {};
+        }
+    }
+    return kept_.emplace(gameId, std::move(kept)).first->second;
+}
+
+void PortSession::keep(const std::string& gameId, Kept kept) {
+    if (keptOf(gameId) == kept) {
+        return;
+    }
+    json file = port::optionsJson(kept.options);
+    file["name"] = kept.name;
+    file["changes"] = json::array();
+    for (const port::Change& change : kept.changes) {
+        file["changes"].push_back(port::changeJson(change));
+    }
+    std::string error;
+    if (!fileio::writeWhole(fileOf(gameId), file.dump(2), error)) {
+        lucent::error("ports", "cannot keep the options of {}: {}", kept.name, error);
+    }
+    kept_.insert_or_assign(gameId, std::move(kept));
+}
+
+std::optional<std::string> PortSession::begin(const library::Game& game) {
+    running_.erase(game.id);
+    const std::filesystem::path socket =
+        sockets_ / ("port-" + std::to_string(launch::ownProcessId()) + "-" +
+                    std::to_string(++launches_) + ".sock");
+    std::vector<port::Change> changes = keptOf(game.id).changes;
+    std::unique_ptr<port::PortLink> link = port::PortLink::listen(socket, changes);
+    if (link == nullptr) {
+        return std::nullopt;
+    }
+    running_.emplace(game.id, Running{std::move(link), std::move(changes)});
+    return std::string{port::PortLink::variable} + "=" + socket.string();
+}
+
+void PortSession::ended(const library::Game& game) {
+    service();
+    running_.erase(game.id);
+}
+
+void PortSession::service() {
+    for (auto& [gameId, running] : running_) {
+        if (std::optional<port::PortLink::State> state = running.link->state()) {
+            if (running.waiting) {
+                // Those made between its start and its connecting.
+                for (const port::Change& change : keptOf(gameId).changes) {
+                    if (std::ranges::find(*running.waiting, change) == running.waiting->end()) {
+                        running.link->set(change);
+                    }
+                }
+                running.waiting.reset();
+            }
+            keep(gameId, {state->port.name, std::move(state->options), {}});
+        }
+        tell(running.link->takeOutcomes());
+    }
+}
+
+void PortSession::tell(const std::vector<port::PortLink::Outcome>& outcomes) const {
+    for (const port::PortLink::Outcome& outcome : outcomes) {
+        if (!outcome.refused.empty()) {
+            say_(outcome.refused, true);
+        } else if (outcome.act) {
+            say_(*outcome.act == Act::Save   ? "State saved"
+                 : *outcome.act == Act::Load ? "State loaded"
+                                             : "Load undone",
+                 false);
+        }
+    }
+}
+
+std::optional<port::Saves> PortSession::saves(const library::Game& game) const {
+    const auto running = running_.find(game.id);
+    if (running == running_.end()) {
+        return std::nullopt;
+    }
+    std::optional<port::PortLink::State> state = running->second.link->state();
+    return state ? std::optional{std::move(state->saves)} : std::nullopt;
+}
+
+bool PortSession::act(const library::Game& game, Act act) {
+    const auto running = running_.find(game.id);
+    if (running == running_.end() || !running->second.link->state()) {
+        return false;
+    }
+    running->second.link->act(act);
+    return true;
+}
+
+std::vector<Option> PortSession::optionsOf(const std::string& gameId) const {
+    if (const auto running = running_.find(gameId); running != running_.end()) {
+        if (std::optional<port::PortLink::State> state = running->second.link->state()) {
+            return std::move(state->options);
+        }
+    }
+    return keptOf(gameId).options;
+}
+
+std::optional<ui::SettingsCategory> PortSession::rowsOf(const library::Game& game) const {
+    const std::vector<Option> options = optionsOf(game.id);
+    if (options.empty()) {
+        return std::nullopt;
+    }
+    const std::string title =
+        (game.portName.empty() ? keptOf(game.id).name : game.portName) + " options";
+    ui::SettingsCategory category{title, title, {}};
+    std::string section;
+    for (const Option& option : options) {
+        if (option.section != section) {
+            section = option.section;
+            category.rows.push_back(ui::makeHeading(section));
+        }
+        category.rows.push_back(rowOf(game.id, option, running_.contains(game.id)));
+    }
+    return category;
+}
+
+bool PortSession::owns(std::string_view id) {
+    return id.starts_with(rowPrefix);
+}
+
+void PortSession::step(const library::Game& game, std::string_view id, int step) {
+    const std::vector<Option> options = optionsOf(game.id);
+    const Option* option = named(options, id);
+    if (option == nullptr) {
+        return;
+    }
+    const int places = step == 0 ? 1 : step;
+    if (const auto* on = std::get_if<Switch>(&option->value)) {
+        set(game, *option, !on->on);
+    } else if (const auto* choice = std::get_if<Choice>(&option->value)) {
+        std::vector<std::string> ids;
+        ids.reserve(choice->items.size());
+        std::ranges::transform(choice->items, std::back_inserter(ids), &Choice::Item::id);
+        set(game, *option, ui::stepped(ids, choice->picked, step));
+    } else {
+        const auto& number = std::get<Number>(option->value);
+        const double count = stopsOf(number) + 1;
+        const double place = std::fmod(placeOf(number) + places, count);
+        set(game, *option, stopOf(number, place < 0 ? place + count : place));
+    }
+}
+
+void PortSession::setLevel(const library::Game& game, std::string_view id, int level) {
+    const std::vector<Option> options = optionsOf(game.id);
+    const Option* option = named(options, id);
+    if (option != nullptr && std::holds_alternative<Number>(option->value)) {
+        set(game, *option, static_cast<double>(level));
+    }
+}
+
+void PortSession::set(const library::Game& game, const Option& option, port::Value value) {
+    port::Change change{option.id, std::move(value)};
+    if (const auto running = running_.find(game.id);
+        running != running_.end() && running->second.link->state()) {
+        running->second.link->set(std::move(change));
+        return;
+    }
+    Kept kept = keptOf(game.id);
+    const auto shown = std::ranges::find(kept.options, option.id, &Option::id);
+    if (shown == kept.options.end() || !port::assign(*shown, change.value)) {
+        return;
+    }
+    std::erase_if(kept.changes, [&option](const port::Change& earlier) {
+        return earlier.id == option.id;
+    });
+    kept.changes.push_back(std::move(change));
+    keep(game.id, std::move(kept));
+}
+
+} // namespace opensu::app

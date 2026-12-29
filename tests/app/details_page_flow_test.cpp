@@ -59,6 +59,7 @@ struct Rig {
     audio::SdlSoundPlayer sounds;
     app::Preferences preferences;
     app::GameSettings gameSettings;
+    app::PortSession ports;
     library::Game game;
     std::vector<std::string> calls;
     bool onHome{false};
@@ -114,6 +115,9 @@ struct Rig {
                        dir / settings::settingsFile,
                        [](const std::string&) {
                        }},
+          ports{dir, dir / "ports",
+                [](const std::string&, bool) {
+                }},
           game{rom("rom:/r/Kirby.nsp")},
           downloads{library::roms::EmulatorSetup{},
                     app::EmulatorDownloads::Hooks{[](const std::string&, bool) {
@@ -154,7 +158,7 @@ struct Rig {
                                                calls.push_back("downloads " + shown.id);
                                            }}},
           controller{app::DetailsController::Place{ui.navigator, chrome, images}, sounds,
-                     app::DetailsController::Services{preferences, gameSettings, downloads,
+                     app::DetailsController::Services{preferences, gameSettings, ports, downloads,
                                                       uninstall, update},
                      app::DetailsController::Hooks{
                          [this] {

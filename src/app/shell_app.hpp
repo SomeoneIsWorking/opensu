@@ -1348,11 +1348,16 @@ class ShellApp final {
                                       const library::Game* game = ownGame(id);
                                       return game == nullptr ? std::nullopt : std::optional{*game};
                                   }}};
+    /// The options and quick saves of fan ports with the SDK.
+    PortSession ports_{environment_.runtimeDir, environment_.dataDir / "ports",
+                       [this](const std::string& text, bool error) {
+                           shell_.setToast(text, error);
+                       }};
     DetailsController details_{
         DetailsController::Place{shell_.screens().navigator(), shell_.screens().chrome(),
                                  shell_.screens().images()},
         sounds_,
-        DetailsController::Services{preferences_, gameSettings_, emulatorDownloads_,
+        DetailsController::Services{preferences_, gameSettings_, ports_, emulatorDownloads_,
                                     uninstallPrompt_, updateRequest_},
         DetailsController::Hooks{
             [this] {
@@ -1662,6 +1667,11 @@ class ShellApp final {
                               .takeScreenshot =
                                   [this] {
                                       screenshots_.take(std::chrono::steady_clock::now());
+                                  },
+                              .portAct =
+                                  [this](port::PortLink::Act act) {
+                                      return shell_.inGame() && !remotePlay_.streaming() &&
+                                             ports_.act(gamePlaying(), act);
                                   },
                               .swapScreens =
                                   [this] {
@@ -3104,6 +3114,16 @@ class ShellApp final {
             .pickWindow =
                 [this](std::uint64_t window) {
                     return stageFront_->pick(window);
+                },
+            .portSaves = [this]() -> std::optional<port::Saves> {
+                return shell_.inGame() && !remotePlay_.streaming() ? ports_.saves(gamePlaying())
+                                                                   : std::nullopt;
+            },
+            .portAct =
+                [this](port::PortLink::Act act) {
+                    if (!ports_.act(gamePlaying(), act)) {
+                        shell_.setToast("The game has closed.", true);
+                    }
                 },
             .showOn =
                 [this](const std::string& id) {

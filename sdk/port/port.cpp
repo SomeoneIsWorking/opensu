@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <deque>
 #include <mutex>
+#include <stdexcept>
 #include <string_view>
 #include <thread>
 #include <utility>
@@ -32,9 +33,11 @@ using Json = nlohmann::json;
 constexpr std::chrono::milliseconds firstLineWait{500};
 
 /// Ends a request with an error of the contract.
-struct Fault {
+struct Fault : std::runtime_error {
+    Fault(std::string_view named, const std::string& message)
+        : std::runtime_error{message}, code{named} {
+    }
     std::string_view code;
-    std::string message;
 };
 
 template <typename... Parts> struct Overloaded : Parts... {
@@ -223,7 +226,7 @@ std::optional<Json> answer(const Port& port, const Json& line) {
              answerTo(port, line["request"].get<std::string>(),
                       params != line.end() && params->is_object() ? *params : Json::object())}};
     } catch (const Fault& error) {
-        return fault(error.code, error.message);
+        return fault(error.code, error.what());
     } catch (const std::exception& error) {
         return fault("failed", error.what());
     }

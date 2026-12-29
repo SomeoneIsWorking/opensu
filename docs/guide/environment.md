@@ -52,6 +52,7 @@ All optional.
 | `OPENSU_STEAMGRIDDB_API` | SteamGridDB's API root, for pointing a test run at a stand-in. |
 | `OPENSU_ACHIEVEMENTS_SERVER` | RetroAchievements' address, for pointing a test run at a stand-in. The shell hands a launch on the built-in runner the account in `OPENSU_ACHIEVEMENTS_USER` and `OPENSU_ACHIEVEMENTS_TOKEN`. |
 | `OPENSU_ACHIEVEMENTS_FILE` | Set by the shell for an added native game: where the game may write its own achievements for openSU to show, whole at its start and at each unlock ([format](../plans/achievements.md#a-games-own-phase-7)). |
+| `OPENSU_PORT_SOCKET` | Set by the shell for an added game or a plugin's: the socket a fan port with the SDK connects to, to show its options and quick saves ([sdk/port](../../sdk/port/README.md)). |
 | `OPENSU_THEMES`, `OPENSU_THEMES_KEY` | The address of the interface themes' repository (`<address>/main/index.json`, its signature with `.sig` after it, the files at `<address>/<commit>/themes/<id>/`), and the public half in hex of the key its index is signed with, openSU's when unset. For test runs. |
 | `OPENSU_EMULATOR_SOURCES` | The address of the emulators' release sources (`assets/emulator_sources.json`, its signature at the same address with `.sig`), for pointing a test run at a stand-in. Only a file signed with openSU's key counts (`tools/emulator_sources.py sign`). |
 | `OPENSU_LIBRETRO_THUMBNAILS` | libretro-thumbnails' root, for pointing a test run at a stand-in. |

@@ -105,6 +105,14 @@ struct Rig {
                                  calls.push_back("window " + std::to_string(window));
                                  return !windowClosed;
                              },
+                         .portSaves =
+                             [this] {
+                                 return portSaves;
+                             },
+                         .portAct =
+                             [this](port::PortLink::Act act) {
+                                 calls.push_back("port " + std::to_string(static_cast<int>(act)));
+                             },
                          .showOn =
                              [this](const std::string& id) {
                                  calls.push_back("show on " + id);
@@ -192,6 +200,8 @@ struct Rig {
     app::GuideContext current;
     /// The page open, over or under the menu.
     std::string shown;
+    /// The running game is a fan port with the SDK.
+    std::optional<port::Saves> portSaves;
     /// A window picked closed before the pick reached it.
     bool windowClosed{false};
 };
@@ -225,6 +235,23 @@ void rowsAreReadAgainWhenAPageLeaves() {
     rig.ui.frame(1.0);
     rig.controller.service();
     expect(hasPlayers(), "the page gone, they show the guest who joined");
+}
+
+void aPortSavesItself() {
+    Rig rig{app::GuideContext{.inGame = true, .title = "Crossing"}};
+    rig.portSaves = port::Saves{.save = true};
+    rig.open();
+    rig.choose("guide.saveState");
+    expect(rig.calls == std::vector<std::string>{"port 0"}, "Save state makes the port's save");
+    rig.calls.clear();
+    rig.portSaves = port::Saves{.load = true, .undoLoad = true, .reason = "Not in a menu."};
+    rig.ui.frame(1.0);
+    rig.choose("guide.undoLoad");
+    expect(rig.calls == std::vector<std::string>{"port 2"}, "a load can be undone");
+    const std::vector<ui::SettingsRow> rows = rig.controller.places();
+    const auto save = std::ranges::find(rows, "guide.saveState", &ui::SettingsRow::id);
+    expect(save != rows.end() && save->kind == ui::RowKind::Info && save->note == "Not in a menu.",
+           "while the port cannot save, the row says why");
 }
 
 void homePlacesReachTheirHooks() {
@@ -564,6 +591,7 @@ void withoutPowerOrSessionPowerOnlyLeaves() {
 
 int main() try {
     homePlacesReachTheirHooks();
+    aPortSavesItself();
     thePlacesAreInTheMenu();
     aGroupOpensByItself();
     aPressBesideItClosesIt();

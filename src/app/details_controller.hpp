@@ -25,6 +25,7 @@
 #include "library/game.hpp"
 #include "observe/follows.hpp"
 #include "observe/observable.hpp"
+#include "port_session.hpp"
 #include "preferences.hpp"
 #include "retro/resume_file.hpp"
 #include "shared_saves.hpp"
@@ -161,6 +162,7 @@ class DetailsController final : public ui::RowActions {
     struct Services {
         Preferences& preferences;
         GameSettings& gameSettings;
+        PortSession& ports;
         EmulatorDownloads& downloads;
         UninstallPrompt& uninstall;
         UpdateRequest& update;
@@ -176,8 +178,8 @@ class DetailsController final : public ui::RowActions {
     DetailsController(Place place, audio::SdlSoundPlayer& sounds, Services services, Hooks hooks)
         : navigator_{place.navigator}, chrome_{place.chrome}, images_{place.images},
           sounds_{sounds}, preferences_{services.preferences}, gameSettings_{services.gameSettings},
-          downloads_{services.downloads}, uninstall_{services.uninstall}, update_{services.update},
-          hooks_{std::move(hooks)} {
+          ports_{services.ports}, downloads_{services.downloads}, uninstall_{services.uninstall},
+          update_{services.update}, hooks_{std::move(hooks)} {
     }
 
     /// Opens the page for the focused game; nothing when no game has focus.
@@ -242,6 +244,7 @@ class DetailsController final : public ui::RowActions {
     /// The launch button of game `id`, the page's or a copy of it: Play or Install.
     void launch(const std::string& id);
     void run(const std::string& id, int step) override;
+    void setLevel(const std::string& id, int level) override;
     void openPage(const std::string& id) override;
 
   private:
@@ -266,6 +269,8 @@ class DetailsController final : public ui::RowActions {
     [[nodiscard]] std::optional<library::Game> rowGame(const std::string& gameId) const;
     /// The copies with a button, in the order the page opened with.
     [[nodiscard]] std::vector<library::Game> copiesOf(const library::Game& game) const;
+    /// The options of each of `shown`'s versions that is a port with the SDK.
+    [[nodiscard]] std::vector<ui::SettingsCategory> portRows(const Shown& shown) const;
     /// Closes what is over the open page and puts the focus on Play.
     void showPlay();
     /// Starts downloading the emulator `game` is missing, or cancels its download.
@@ -288,6 +293,7 @@ class DetailsController final : public ui::RowActions {
     audio::SdlSoundPlayer& sounds_;
     Preferences& preferences_;
     GameSettings& gameSettings_;
+    PortSession& ports_;
     EmulatorDownloads& downloads_;
     UninstallPrompt& uninstall_;
     UpdateRequest& update_;
