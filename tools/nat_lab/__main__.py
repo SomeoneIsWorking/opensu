@@ -1,6 +1,7 @@
 """Runs a case of two hidden openSUs across simulated NATs, re-entering a user namespace
 first, or the Android case: an AVD's openSU meets a hidden one on this machine's own
-network."""
+network. The cases whose host streams a game make a virtual pad that every program on the machine
+sees: "all" leaves them out, and they are run by hand, one at a time, when a change needs it."""
 
 import argparse
 import os
@@ -40,7 +41,8 @@ def main() -> int:
         command = [sys.executable, "-m", "tools.nat_lab", *sys.argv[1:]]
         unshare = ["unshare", "--user", "--map-current-user", "--keep-caps", "--", *command]
         os.execvp("unshare", unshare)
-    names = list(cases.CASES) if args.case == "all" else [args.case]
+    every = [name for name in cases.CASES if name not in cases.HOSTING]
+    names = every if args.case == "all" else [args.case]
     for name in names:
         print(f"== {name}", flush=True)
         cases.CASES[name](cases.Context(args.out / name, args.build, REPO))

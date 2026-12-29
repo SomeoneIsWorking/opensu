@@ -1,7 +1,7 @@
 ---
 id: 645
 title: Tests and tools press controls the player's machine can see
-status: open
+status: resolved
 symptom: a test's virtual pad is a controller to every program on the machine; one of another project's started a game on the player's desktop on 2026-12-29, and a tool here pressed Enter there the same evening
 state_items: []
 tags: [tests, tools, input]
@@ -29,8 +29,12 @@ the same day; a first reading banned every press). The product's own virtual pad
   `tools/screenshots` and `tools/trailer` through a hidden openSU's.
 - `tools.game_run --key` presses on the headless Gamescope the run started, and refuses when that screen has the desktop's name.
 
-## Left
+## By hand only
 
-An openSU that hosts a stream makes a virtual pad for its guest (`gamepad::RemotePad`), hidden runs included, and nothing keeps that pad
-from the rest of the machine. So what hosts a stream is not run until such a host makes none: the remote play shot of `tools/trailer`
-(`--guest`) and the remote play cases of `tools/nat_lab`. Remote play is checked by its tests on plain values and by the player.
+An openSU that hosts a stream makes a virtual pad for its guest (`gamepad::RemotePad`), hidden runs included, and the whole machine sees
+it. Trying that is allowed since 2026-12-30 as a one-off by hand when a change needs it, never in a standard run:
+
+- `lan-busy` and `lan-question` of `tools/nat_lab`, which `all` leaves out (`cases.HOSTING`), the remote shot of `tools/trailer`
+  (`--guest`), and the file chooser of a streamed game.
+- The player's own openSU skips pads that carry openSU's mark (`VirtualPad::isOwn`). Other programs do not, Steam and a running game above
+  all, so such a try waits until neither runs.

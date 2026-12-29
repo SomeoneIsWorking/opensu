@@ -165,7 +165,8 @@ Play with <name> on the LAN stays on the link core.
 
 `uv run --frozen python -m tools.nat_lab <case>|all` runs two hidden shells in rootless namespaces
 across `nft` NATs with a STUN server and, for `nat-pmp` and `upnp`, a router (`gateway.py`), and keeps
-frames and logs in `scratch/wan-netplay-proof/<case>/`. Each case that plays checks each player's
+frames and logs in `scratch/wan-netplay-proof/<case>/`. `all` leaves out `lan-busy` and `lan-question`, whose host streams a game and so
+makes a virtual pad the whole machine sees; they are run by name. Each case that plays checks each player's
 held A on both screens' bands, and that no code is in a log and no socket is left. Pad B is the
 console's A: pads name buttons by place. Every shell plays on mGBA (built-in) as openSU downloads
 it (`core_cache.py`): a hidden openSU outside the namespaces downloads the catalog's pinned release

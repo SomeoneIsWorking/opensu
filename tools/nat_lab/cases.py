@@ -1103,3 +1103,7 @@ CASES: dict[str, Callable[[Context], None]] = {
     "any-core": any_core,
     "lobby": lobby,
 }
+
+# Their host streams a game, for which openSU makes a virtual pad that the whole machine sees. They
+# run only by name, never with "all".
+HOSTING = frozenset({"lan-busy", "lan-question"})
