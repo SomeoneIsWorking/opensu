@@ -68,7 +68,8 @@ void readableLogosStandAlone() {
     expect(beside(plate).a == 0, "nor behind white words on a black plate");
     expect(beside(logoOnBacking(logoOf(navy), true, margin)).a == 0,
            "nor behind a dark logo on a light ground");
-    expect(beside(logoOnBacking(logoOf(Colour{}), false, margin)).a == 0, "nor behind a clear one");
+    expect(beside(logoOnBacking(logoOf(opensu::theme::none), false, margin)).a == 0,
+           "nor behind a clear one");
 }
 
 void darkLogosGlow() {

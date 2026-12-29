@@ -324,12 +324,12 @@ void gameStepsAskFirst() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .gameSettings = true}};
     rig.open();
     expect(rig.controller.title() == "Roboquest", "the game's title heads the menu");
-    expect(rig.places() == std::vector<std::string>{"guide.resume", "guide.closeGame",
-                                                    "guide.gameSettings", "guide.place/home",
-                                                    "guide.place/library", "guide.place/consoles",
-                                                    "guide.place/stores", "guide.search",
-                                                    "guide.nowPlaying", "guide.downloads",
-                                                    "guide.settings", "guide.power"},
+    expect(rig.places() ==
+               std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.gameSettings",
+                                        "guide.place/home", "guide.place/library",
+                                        "guide.place/folders", "guide.place/consoles",
+                                        "guide.place/stores", "guide.search", "guide.nowPlaying",
+                                        "guide.downloads", "guide.settings", "guide.power"},
            "over a game: Resume, Close game, its settings, then the places and pages");
     rig.choose("guide.closeGame");
     rig.press(Action::Back);
@@ -377,9 +377,9 @@ void togetherPagesInviteAndKick() {
     expect(rig.places() ==
                std::vector<std::string>{"guide.resume", "guide.closeGame", "guide.invite",
                                         "guide.players", "guide.place/home", "guide.place/library",
-                                        "guide.place/consoles", "guide.place/stores",
-                                        "guide.search", "guide.nowPlaying", "guide.downloads",
-                                        "guide.settings", "guide.power"},
+                                        "guide.place/folders", "guide.place/consoles",
+                                        "guide.place/stores", "guide.search", "guide.nowPlaying",
+                                        "guide.downloads", "guide.settings", "guide.power"},
            "over a game that takes guests: Invite to play, and Players with guests in it");
     rig.choose("guide.invite");
     rig.choose("guide.invite/attic");

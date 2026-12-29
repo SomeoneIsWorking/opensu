@@ -43,7 +43,9 @@ The user holds the form loosely.
    (`SomeoneIsWorking/opensu-themes`, revision 1); a download from it in openSU has not been seen yet.
 
 4. Asked 2026-12-29: the themes' repository shows screenshots, and each theme has a page of its own there (Markdown) that
-   the main README links to.
+   the main README links to. Done: `docs/themes/<id>.md` there, on the player's own library as asked, made by
+   `tools.screenshots.theme_pages` and linked with a picture from the README. Broadsheet's old book face went the same day
+   (it was not liked): Libre Franklin, version 1.0.1, signed as revision 2.
 
 ## What was chosen in step 3
 

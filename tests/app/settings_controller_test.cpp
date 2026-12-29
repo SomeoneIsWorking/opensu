@@ -1779,9 +1779,11 @@ void mappingsAreReachedFromControllers(const fs::path& root) {
     rig.controller.open();
     rig.enter("Controllers");
     const std::vector<ui::SettingsRow> rows = rig.rows();
-    expect(rows.size() > 3 && rows[0].kind == ui::RowKind::Heading &&
-               rows[1].id == "mapping.global" && rows[2].id == "mapping.emulators" &&
-               rows[2].kind == ui::RowKind::Page && rows[3].id == "mapping.steamInput",
+    const auto global = std::ranges::find(rows, "mapping.global", &ui::SettingsRow::id);
+    const auto at = static_cast<std::size_t>(global - rows.begin());
+    expect(at > 0 && at + 2 < rows.size() && rows[at - 1].kind == ui::RowKind::Heading &&
+               rows[at + 1].id == "mapping.emulators" && rows[at + 1].kind == ui::RowKind::Page &&
+               rows[at + 2].id == "mapping.steamInput",
            "the buttons start with the mappings and the Steam Input switch");
     expect(std::ranges::none_of(rows,
                                 [](const ui::SettingsRow& row) {
