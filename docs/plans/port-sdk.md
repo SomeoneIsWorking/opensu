@@ -23,3 +23,5 @@ Each of them merges with its own game in openSU, and picking one starts it at on
   `crash1` to `crash3`; `spiderman1`, `spiderman2`; `toystory2`, `ctr`, `crashbash`, `c12`, `tekken3`, `megamanx4`, `vagrant`.
   Releases out now stop with exit code 2 on it, but start a game from its disc image as the only argument. So openSU has
   to know whether a port takes `--title` before it passes one, from what the port declares.
+- That declaration is `X-OpenSU-Games` in the port's `.desktop` entry
+  ([601](../issues/ports-stay-apart-from-their-game.md#what-a-port-declares)); the label and the merge do not wait for the SDK.
