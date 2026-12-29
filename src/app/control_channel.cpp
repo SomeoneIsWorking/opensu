@@ -313,6 +313,17 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
             .append(line.percent ? std::to_string(*line.percent) : std::string{"null"})
             .append("}");
     }
+    out.append("],\"gameWindows\":[");
+    for (std::size_t i = 0; i < snapshot.gameWindows.size(); ++i) {
+        const GameWindowLine& line = snapshot.gameWindows[i];
+        out.append(i == 0 ? "{" : ",{");
+        text("program", line.program);
+        text("title", line.title);
+        text("kind", line.kind);
+        number("width", line.width);
+        number("height", line.height);
+        out.append("\"main\":").append(line.main ? "true}" : "false}");
+    }
     out.append("],\"elsewhere\":[");
     for (std::size_t i = 0; i < snapshot.elsewhere.size(); ++i) {
         const ElsewhereLine& line = snapshot.elsewhere[i];

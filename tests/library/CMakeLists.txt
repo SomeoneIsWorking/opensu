@@ -44,7 +44,9 @@ add_test(NAME wine COMMAND wine_test)
 
 add_executable(game_fixes_test game_fixes_test.cpp)
 target_link_libraries(game_fixes_test PRIVATE opensu::library opensu::launch)
-target_compile_definitions(game_fixes_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+target_compile_definitions(game_fixes_test PRIVATE
+    OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
+    OPENSU_TEST_ASSETS="${PROJECT_SOURCE_DIR}/assets")
 add_test(NAME game_fixes COMMAND game_fixes_test)
 
 add_executable(titles_test titles_test.cpp)

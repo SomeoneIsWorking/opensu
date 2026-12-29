@@ -618,13 +618,15 @@ void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
     std::ofstream{proton / "proton"} << "";
     const fs::path fixes = dir / "game-fixes.json";
     std::ofstream{fixes} << R"({"egs": {"default": {"verbs": ["vcrun2022"]}},
- "steam": {"357300": {"environment": {"SteamDeck": "0"}, "arguments": ["-dx11"]}}})";
+ "steam": {"357300": {"environment": {"SteamDeck": "0"}, "arguments": ["-dx11"],
+                       "replace": [["Launcher.exe", "game.exe"]]}}})";
     const wine::Choice choice{.runner = wine,
                               .found = {{.name = "GE-Proton11-19", .wine = wine, .proton = proton}},
                               .dataDir = dir / "data",
                               .umuRun = binary(dir / "umu/umu-run"),
                               .fumarolePrefix = dir / "fumarole/prefix",
-                              .protonFixes = fixes};
+                              .protonFixes = fixes,
+                              .programSwaps = {fixes}};
     const auto has = [](const std::vector<std::string>& in, const std::string& what) {
         return std::ranges::find(in, what) != in.end();
     };
@@ -653,6 +655,8 @@ void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
     expect(steam.launch.args.size() > 2 && steam.launch.args.back() == "-dx11" &&
                steam.launch.args[steam.launch.args.size() - 2] == "--",
            "with the game's own arguments after fumarole's");
+    expect(has(prepared.environment, "FUMAROLE_PROGRAM_SWAPS=Launcher.exe|game.exe"),
+           "and its launcher passed over");
     expect(steam.launch.shared && steam.launch.shared->once.empty(),
            "and nothing runs for a fix that leaves the prefix alone");
 }

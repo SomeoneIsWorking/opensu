@@ -2884,6 +2884,15 @@ void ShellApp::publishSnapshot() {
     // What the loop has applied, not what was asked for, so a request that never reached the
     // loop cannot read as in game.
     next.inGame = shell_.inGame();
+    for (const EmbedSocket::Window& window : embed_.windows()) {
+        next.gameWindows.push_back(
+            GameWindowLine{.program = embed_.programOf(window.peer),
+                           .title = window.title,
+                           .kind = window.kind,
+                           .width = static_cast<std::size_t>(std::max(window.width, 0.0)),
+                           .height = static_cast<std::size_t>(std::max(window.height, 0.0)),
+                           .main = &window == embed_.main()});
+    }
     next.libraryOverGame = shell_.libraryOverGame();
     next.gameId = launches_.running() ? launches_.front().id : std::string{};
     for (const GameLaunch::Running& here : launches_.games()) {

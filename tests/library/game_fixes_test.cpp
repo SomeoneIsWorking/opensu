@@ -82,8 +82,21 @@ int main() try {
            "the store's defaults, the cores and the DLL orders are the launch's environment");
     expect(fix.arguments == std::vector<std::string>{"-fullscreen", "-vulkan"},
            "an argument of two words is two");
-    expect(fix.left == std::vector<std::string>{"start b.exe instead of a.exe", "shutil.copy"},
+    expect(fix.left == std::vector<std::string>{"shutil.copy"} &&
+               fix.programs == std::vector<std::string>{"start b.exe instead of a.exe"},
            "what is not applied is named");
+    const fs::path listed = scratch.path() / "listed.json";
+    std::ofstream{listed} << R"({"steam": {"49520": {"replace": [["Launcher.exe", "b.exe"]]},
+ "7": {"replace": [["a.exe", "b.exe"], ["c.exe", "d.exe"]]}, "8": {"verbs": ["xact"]}}})";
+    const fs::path assets{OPENSU_TEST_ASSETS};
+    const std::vector<fs::path> lists{game_fixes::ownList(assets), game_fixes::shipped(assets)};
+    expect(game_fixes::programSwaps({listed}, "7") == "a.exe|b.exe|c.exe|d.exe" &&
+               game_fixes::programSwaps({listed}, "8").empty() &&
+               game_fixes::programSwaps({listed, lists[1]}, "49520") == "Launcher.exe|b.exe",
+           "the first list with the game names the programs to pass over");
+    expect(game_fixes::programSwaps(lists, "21690") == "Launcher.exe|re5dx9.exe" &&
+               game_fixes::programSwaps(lists, "49520") == "Launcher.exe|Borderlands2.exe",
+           "Resident Evil 5 is in openSU's own list, Borderlands 2 in GE-Proton's");
     expect(game_fixes::read(file, "gog", "umu-1", 4).environment.size() == 2,
            "a limit the machine does not exceed sets nothing");
     expect(game_fixes::read(file, "", "umu-0", 8) == game_fixes::Fix{}, "an unknown game has none");

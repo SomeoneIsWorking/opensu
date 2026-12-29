@@ -43,6 +43,19 @@ struct DownloadLine {
     bool operator==(const DownloadLine&) const = default;
 };
 
+/// One window a Wine game shows inside openSU's on macOS, lowest first.
+struct GameWindowLine {
+    std::string program{};
+    std::string title{};
+    /// "normal", "dialog" or "popup".
+    std::string kind{};
+    std::size_t width{0};
+    std::size_t height{0};
+    /// It fills the screen; the others keep their places beside it.
+    bool main{false};
+    bool operator==(const GameWindowLine&) const = default;
+};
+
 /// One install asked of a paired device as `/state` lists it.
 struct ElsewhereLine {
     /// The device's name and the game's id there.
@@ -146,6 +159,7 @@ struct ShellSnapshot {
     bool launching{false};
     /// Whether the shell has given the screen to a running game, as the loop applied it.
     bool inGame{false};
+    std::vector<GameWindowLine> gameWindows{};
     /// Whether the home screen covers the running game, which keeps running behind it.
     bool libraryOverGame{false};
     /// The id of the game in front among those launched or running (`steam:504230`), empty for

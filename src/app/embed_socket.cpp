@@ -68,6 +68,11 @@ void EmbedSocket::close() {
     focused_ = true;
 }
 
+std::string EmbedSocket::programOf(std::uint32_t peer) const {
+    const auto hello = std::ranges::find(hellos_, peer, &Hello::peer);
+    return hello != hellos_.end() ? hello->program : std::string{};
+}
+
 bool EmbedSocket::gameSaidHello() const {
     return std::ranges::any_of(hellos_, [](const Hello& hello) {
         return !isExplorer(hello.program);
@@ -97,6 +102,20 @@ bool EmbedSocket::poll() {
                a.width == b.width && a.height == b.height && a.z == b.z;
     };
     return !std::ranges::equal(before, windows_, same);
+}
+
+const EmbedSocket::Window* EmbedSocket::main() const {
+    const Window* main = nullptr;
+    for (const Window& window : windows_) {
+        const bool better = main == nullptr ||
+                            (window.kind == "normal" && main->kind != "normal") ||
+                            (window.kind == main->kind &&
+                             window.width * window.height > main->width * main->height);
+        if (better && window.width > 0 && window.height > 0) {
+            main = &window;
+        }
+    }
+    return main;
 }
 
 void EmbedSocket::handle(std::uint32_t peer, std::string_view line) {

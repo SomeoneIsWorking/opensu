@@ -93,9 +93,14 @@ class EmbedSocket {
     [[nodiscard]] const std::vector<Window>& windows() const noexcept {
         return windows_;
     }
+    /// The game's main window, the one that fills the screen: the largest of the most important
+    /// kind; null without one.
+    [[nodiscard]] const Window* main() const;
     [[nodiscard]] const std::vector<Hello>& hellos() const noexcept {
         return hellos_;
     }
+    /// The file name of the program behind the connection `peer`; empty when it never said hello.
+    [[nodiscard]] std::string programOf(std::uint32_t peer) const;
     /// Whether a process other than Wine's own explorer.exe said hello: the game embeds.
     [[nodiscard]] bool gameSaidHello() const;
     /// Whether a window was ever reported this launch. Any thread.

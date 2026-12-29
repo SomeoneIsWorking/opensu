@@ -1,0 +1,13 @@
+{
+ "steam": {
+  "21690": {
+   "title": "Resident Evil 5",
+   "replace": [
+    [
+     "Launcher.exe",
+     "re5dx9.exe"
+    ]
+   ]
+  }
+ }
+}

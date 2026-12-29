@@ -22,6 +22,8 @@ struct Fix {
     std::string setup;
     /// What a launch does not apply, for the log.
     std::vector<std::string> left;
+    /// The launchers it passes over, for the log: only fumarole does it (`programSwaps`).
+    std::vector<std::string> programs;
     /// The id protonfixes has the fix under: `gameId`, or its Steam app id.
     std::string id;
 
@@ -37,6 +39,16 @@ struct Fix {
 /// none.
 [[nodiscard]] Fix read(const std::filesystem::path& file, std::string_view store,
                        std::string_view gameId, unsigned cores);
+
+/// openSU's own list in `assetsDir`, kept by hand in the same form for what GE-Proton's lacks.
+[[nodiscard]] std::filesystem::path ownList(const std::filesystem::path& assetsDir);
+
+/// The launchers `lists` pass over for the Steam app `app`, whatever the runner: what stands in the
+/// program's path and the game's own program in its place, alternating, joined by `|`, as fumarole
+/// takes them in `FUMAROLE_PROGRAM_SWAPS`. The first list that has the app is the one used; empty
+/// when none does.
+[[nodiscard]] std::string programSwaps(const std::vector<std::filesystem::path>& lists,
+                                       std::string_view app);
 
 /// The command that applies `setup` for `gameId` in `prefix` with the runner at `root` and marks it
 /// done; it must run while nothing else does there, as winetricks waits for the prefix's Wine to

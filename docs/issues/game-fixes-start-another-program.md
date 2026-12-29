@@ -1,7 +1,7 @@
 ---
 id: 632
 title: A game whose store entry starts a launcher shows the launcher instead of the game
-status: open
+status: resolved
 symptom: Resident Evil 5 on the Mac fills openSU's window with its launcher's black console
 state_items: [S067]
 tags: [wine, launch, mac, game-fixes]
@@ -22,3 +22,8 @@ Evil 5 has no entry.
 Wanted: the swap is applied to every launch, and openSU's own entries sit beside GE-Proton's without being lost when those are renewed.
 
 Apart from the list: openSU laid out the console and not the game's window, though the game reports one. The cause is open.
+
+Fixed for Steam games started through fumarole: `game_fixes` reads the swaps of openSU's own `assets/compatibility.json`, then those of
+`assets/game-fixes.json`, and `library::wine` hands them to the launch as `FUMAROLE_PROGRAM_SWAPS`. The black picture was the Wine driver
+hiding the game's Metal view (geproton-mac issue 26). `/state` lists the game's windows as `gameWindows`. Seen by the user on the Mac on
+2026-12-29: no console, and the menus show.

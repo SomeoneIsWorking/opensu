@@ -98,8 +98,8 @@ void add(Fix& fix, std::map<std::string, std::string>& overrides, const json& en
         addRegistry(fix.setup, value);
     }
     for (const json& pair : entry.value("replace", json::array())) {
-        fix.left.push_back("start " + pair.at(1).get<std::string>() + " instead of " +
-                           pair.at(0).get<std::string>());
+        fix.programs.push_back("start " + pair.at(1).get<std::string>() + " instead of " +
+                               pair.at(0).get<std::string>());
     }
     if (entry.contains("incomplete")) {
         fix.left.push_back(entry.at("incomplete").get<std::string>());
@@ -133,6 +133,38 @@ fs::path carriedBy(const fs::path& root) {
 
 fs::path shipped(const fs::path& assetsDir) {
     return assetsDir / "game-fixes.json";
+}
+
+fs::path ownList(const fs::path& assetsDir) {
+    return assetsDir / "compatibility.json";
+}
+
+std::string programSwaps(const std::vector<fs::path>& lists, std::string_view app) {
+    for (const fs::path& list : lists) {
+        std::string error;
+        const std::optional<std::string> text = fileio::readWhole(list, error);
+        if (!text) {
+            lucent::warn("wine", "no per-game fixes: {}", error);
+            continue;
+        }
+        try {
+            const json stores = json::parse(*text);
+            const json games = stores.value("steam", json::object());
+            const auto game = games.find(app);
+            if (game == games.end() || !game->contains("replace")) {
+                continue;
+            }
+            std::string swaps;
+            for (const json& pair : game->at("replace")) {
+                swaps += swaps.empty() ? "" : "|";
+                swaps += pair.at(0).get<std::string>() + "|" + pair.at(1).get<std::string>();
+            }
+            return swaps;
+        } catch (const json::exception& malformed) {
+            lucent::warn("wine", "{} is no list of fixes: {}", list.string(), malformed.what());
+        }
+    }
+    return {};
 }
 
 Fix read(const fs::path& file, std::string_view store, std::string_view gameId, unsigned cores) {

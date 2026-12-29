@@ -537,7 +537,8 @@ bool Records::rename(std::string_view id, const std::string& title) const {
 Records::Kept Records::keepLutris(const lutris::Folders& lutris) const {
     const auto keptOf = [](Document document) {
         return Kept{.entries = std::move(document.entries),
-                    .folderStarts = std::move(document.folderStarts).value_or({})};
+                    .folderStarts =
+                        std::move(document.folderStarts).value_or(std::vector<Entry>{})};
     };
     Document document = read();
     if (document.folderStarts && std::ranges::none_of(document.entries, &Entry::startUnknown)) {

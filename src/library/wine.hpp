@@ -146,6 +146,8 @@ struct Choice {
     const umu::Database* umu{nullptr};
     /// The per-game fixes a GE-Proton launch gets (`game_fixes::shipped`); empty for none.
     std::filesystem::path protonFixes{};
+    /// Where a Steam game's launcher is passed over, the first list first (`programSwaps`).
+    std::vector<std::filesystem::path> programSwaps{};
 };
 
 /// Why a game runs under its runner.

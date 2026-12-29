@@ -308,16 +308,7 @@ class LayerHostOverlay final : public GameOverlay {
         laidOut_ = view;
         placed_.clear();
         const std::vector<EmbedSocket::Window>& windows = embed_.windows();
-        const EmbedSocket::Window* main = nullptr;
-        for (const EmbedSocket::Window& window : windows) {
-            const bool better = main == nullptr ||
-                                (window.kind == "normal" && main->kind != "normal") ||
-                                (window.kind == main->kind &&
-                                 window.width * window.height > main->width * main->height);
-            if (better && window.width > 0 && window.height > 0) {
-                main = &window;
-            }
-        }
+        const EmbedSocket::Window* main = embed_.main();
         if (main != nullptr) {
             const double scale = std::min(view.width / main->width, view.height / main->height);
             const double left = (view.width - main->width * scale) / 2 - main->x * scale;

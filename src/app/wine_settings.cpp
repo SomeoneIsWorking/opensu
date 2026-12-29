@@ -170,7 +170,9 @@ library::wine::Choice WineSettings::choice() const {
                                  .fumarolePrefix =
                                      library::fumarole::prefixIn(config_.fumaroleDataDir),
                                  .umu = &umu_,
-                                 .protonFixes = library::game_fixes::shipped(config_.assetsDir)};
+                                 .protonFixes = library::game_fixes::shipped(config_.assetsDir),
+                                 .programSwaps = {library::game_fixes::ownList(config_.assetsDir),
+                                                  library::game_fixes::shipped(config_.assetsDir)}};
 }
 
 std::vector<library::Game> WineSettings::windowsGames() const {

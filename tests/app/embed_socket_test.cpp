@@ -122,6 +122,7 @@ void talks() {
     expect(embed.windows().size() == 2 && embed.windows()[0].id == 8 &&
                embed.windows()[1].id == 7 && embed.windows()[1].context == 1007,
            "windows are kept lowest first");
+    expect(embed.main() == &embed.windows()[1], "the largest one is the main one");
     expect(embed.sawWindow(), "a window was seen");
 
     embed.key({.down = true, .keycode = 0, .chars = "a", .modifiers = 0, .repeat = false});

@@ -337,6 +337,9 @@ std::vector<std::string> applyFix(Game& game, const Runner& runner, const Choice
     if (!fix.id.empty()) {
         lucent::info("wine", "{} gets the fix of {}", game.title, fix.id);
     }
+    if (!game.fromFumarole) {
+        std::ranges::copy(fix.programs, std::back_inserter(fix.left));
+    }
     for (const std::string& left : fix.left) {
         lucent::warn("wine", "the fix of {} asks for what openSU does not do: {}", game.title,
                      left);
@@ -721,6 +724,11 @@ Prepared prepare(Game& game, const Choice& choice) {
         }
         std::ranges::move(applyFix(game, *runner, choice, choice.fumarolePrefix, gameId),
                           std::back_inserter(environment));
+        if (std::string swaps = game_fixes::programSwaps(choice.programSwaps, game.sourceId);
+            !swaps.empty()) {
+            lucent::info("wine", "{} passes over its launcher: {}", game.title, swaps);
+            environment.push_back("FUMAROLE_PROGRAM_SWAPS=" + std::move(swaps));
+        }
         return {.refusal = {}, .environment = std::move(environment)};
     }
     ReadyPrefix ready = readyPrefix(prefixFor(choice.dataDir, game, choice.own), *runner);
