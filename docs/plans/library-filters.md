@@ -1,0 +1,53 @@
+---
+id: 640
+title: One list of filters for the shelf and the folders, easy to find
+status: in-progress
+created: 2026-12-29
+---
+
+# One list of filters for the shelf and the folders, easy to find
+
+Asked for 2026-12-29 on the Mac (issue 639): a folder of the games installed on this device, without those streamed from another; then
+wider, that whatever can be filtered by can also fill a folder. The user did not know the shelf has filters.
+
+## Today
+
+- The panel behind Select or Tab narrows the shelf by "Installed games only", the source and hidden games (`app::ShelfOptions`,
+  `library::ViewOptions`). "Installed games only" also shows games that are installed on another device alone.
+- A folder fills itself by one rule: favourites, one store tag, or, with issue 639's first part, installed on this device.
+- The prompt that opens the panel says "Layout".
+
+## Design
+
+`library::GameFilter` is the one owner of what can be filtered by. It has one value for each of these, all of which have to hold:
+
+| Filter | Values |
+|---|---|
+| Where | Anywhere, Installed on this device, On another device, Not installed |
+| Store or console | All, or one store, console or device, as the source filter lists them now |
+| Tag | Any, or one of the store tags the library carries, the most carried first |
+| Favourites only | on or off |
+| Hidden games | Left out, or shown alone; for the shelf only |
+
+- "On another device" is a game a paired openSU has installed and this device has not. "Not installed" is on no device.
+- Where and the store have to hold for the same version of a game: a game installed here from Steam and owned on GOG is not "GOG, installed
+  on this device". Tags and favourites belong to the title.
+- The shelf's filter and a folder's rule are both a `GameFilter`, spelt one way in the settings file. Saved folders and filters keep
+  working: `favourite`, `installed` and `tag:<id>` are such spellings already, and the old "Installed games only" becomes "Installed on this
+  device".
+
+### On screen
+
+- The prompt says Filter, the panel is called "Filter and layout", and the filters come first in it.
+- Under them, once one is set: "Make a folder of these", which asks for a name (the filters' own words are suggested) and makes the folder,
+  and "Clear filters".
+- While the shelf is narrowed, the page says by what ("Installed on this device · Steam"), in every interface style.
+- Add to library's "New automatic folder" opens a page with the same filter rows, how many games they hold now, and "Make the folder". The
+  list of tags that page was is the Tag row's list.
+- A folder that fills itself has "Change what fills it" in its menu, which opens the same page. Games put in or taken out by hand stay so.
+- Settings › Library shows the same rows from the same owner, or none of them.
+
+## Checks
+
+- Tests of `GameFilter` on a small library: each value, two together on one version, a streamed game, the old spellings.
+- In the running product: the folder of installed games holds no streamed game; a filter set in the panel makes a folder with the same games.
