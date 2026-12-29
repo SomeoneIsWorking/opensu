@@ -62,8 +62,7 @@ def prepare_offer(home: Path) -> None:
 
 
 def _claim(shell: HiddenShell, player: Player, ordered: Path) -> None:
-    player.do("/tab", "library")
-    player.do("/menu/pick", "Giveaways > Open")
+    player.do("/giveaways/open", "")
     player.wait_screen("giveaways")
     player.picture("giveaways")
     player.do("/screen/pick", "offer/epic:moor-offer")

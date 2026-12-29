@@ -76,7 +76,7 @@ class Player:
             ["gamescopectl", "screenshot", str(path)],
             env=environment,
             check=True,
-            capture_output=True,
+            stdout=subprocess.DEVNULL,
         )
         deadline = time.monotonic() + 20
         while not path.is_file() or path.read_bytes()[-8:-4] != b"IEND":

@@ -299,6 +299,8 @@ struct ControlCommand {
         /// Open the Friends screen as its tile does; with an `argument`, that friend's page over
         /// it.
         OpenFriends,
+        /// Open the Giveaways screen as its tile does.
+        OpenGiveaways,
         /// `argument` is a game id: open its details page.
         OpenDetails,
         /// `argument` is a game id: open its details page, then its Game settings.

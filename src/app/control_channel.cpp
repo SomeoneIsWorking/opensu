@@ -68,6 +68,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/updates/open", ControlCommand::Kind::OpenUpdates, true},
     {"/themes/open", ControlCommand::Kind::OpenThemes, false},
     {"/friends/open", ControlCommand::Kind::OpenFriends, false},
+    {"/giveaways/open", ControlCommand::Kind::OpenGiveaways, false},
     {"/install/on", ControlCommand::Kind::InstallOn, true},
     {"/install/cancel", ControlCommand::Kind::InstallOnCancel, true},
     {"/install/games", ControlCommand::Kind::InstallGames, true},
