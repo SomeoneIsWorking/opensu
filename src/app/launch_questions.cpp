@@ -43,7 +43,7 @@ void LaunchQuestions::service(const std::string& playedFrom, const std::string& 
         unanswered = std::exchange(news_->unanswered, {});
     }
     if (!unanswered.empty()) {
-        hooks_.say("Your answer did not arrive: " + unanswered, true);
+        hooks_.say("The answer did not arrive: " + unanswered, true);
     }
     const std::optional<LaunchMailbox::Question> open = mailbox_.openQuestion();
     const std::lock_guard lock{mutex_};
@@ -112,7 +112,7 @@ void LaunchQuestions::answer(const std::string& gameId, launch::SteamLaunchReply
                           news->unanswered = why;
                       });
     if (!sent) {
-        hooks_.say("Your answer did not arrive: LAN is off or busy", true);
+        hooks_.say("The answer did not arrive: LAN is off or busy", true);
     }
 }
 

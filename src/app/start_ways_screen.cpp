@@ -36,7 +36,7 @@ std::unique_ptr<tk::Widget> StartWaysScreen::build(const tk::Theme& theme) {
         kept.pad(tk::Insets::symmetric(theme.shape.focusRing + theme.shape.focusGap, 0.0f));
         kept.add<tk::Toggle>(keepId,
                              tk::Item::Text{.title = "Always use this option",
-                                            .subtitle = "You can change it in Game settings"},
+                                            .subtitle = "Can be changed in Game settings"},
                              keep_, [this](bool on) {
                                  keep_ = on;
                              });
