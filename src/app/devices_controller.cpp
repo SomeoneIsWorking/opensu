@@ -21,6 +21,7 @@ constexpr const char* networkPrefix = "wifi:";
 constexpr const char* wifiPowerId = "wifi.power";
 constexpr const char* wifiNetworksId = "wifi.networks";
 constexpr const char* wifiRescanId = "wifi.rescan";
+constexpr const char* wifiSteadyId = "wifi.steady";
 constexpr const char* passwordCardId = "devices/wifi/password";
 /// The longest WPA password, and the shortest.
 constexpr std::size_t longestPassword = 63;
@@ -369,6 +370,16 @@ std::vector<SettingsRow> DevicesController::wifiPage() const {
     }
     rows.push_back(ui::makeRow(wifiRescanId, RowKind::Action, "Look for networks again",
                                "Networks nearby show as they are found", "Look again"));
+    if (rootHelper_ != nullptr && !rootHelper_->installed()) {
+        const std::string blocker = rootHelper_->installBlocker();
+        rows.push_back(ui::makeRow(
+            wifiSteadyId, blocker.empty() ? RowKind::Action : RowKind::Info,
+            "Keep Wi-Fi steady during remote play",
+            blocker.empty() ? "Stops it looking for other networks while a game streams, which "
+                              "makes the picture stall. Asks for your password once"
+                            : blocker,
+            blocker.empty() ? "Allow" : ""));
+    }
     if (state.networks.empty()) {
         rows.push_back(
             ui::makeRow("wifi.none", RowKind::Info, "No networks found yet", "Still looking", ""));
@@ -762,6 +773,10 @@ void DevicesController::runWifi(const std::string& id) {
         wifi_->readSoon();
     } else if (id == wifiNetworksId) {
         hooks_.openWifi();
+    } else if (id == wifiSteadyId) {
+        if (hooks_.installRootHelper) {
+            hooks_.installRootHelper();
+        }
     } else if (const host::WifiNetwork* network = networkOf(id)) {
         if (network->connected) {
             refuse(wifi_->disconnect());

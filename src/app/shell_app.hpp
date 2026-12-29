@@ -130,6 +130,7 @@
 #include "library/steam_copy_picks.hpp"
 #include "library/steam_facts.hpp"
 #include "library_additions.hpp"
+#include "link_keeper.hpp"
 #include "listed_library.hpp"
 #include "look_parts.hpp"
 #include "loop_cost.hpp"
@@ -2715,6 +2716,10 @@ class ShellApp final {
                                        rootHelperInstall_->begin();
                                    }
                                }}};
+    /// The link held steady while a game streams from or to this device.
+    LinkKeeper linkKeeper_{host_.rootHelper.get(), [this] {
+                               return remotePlay_.streaming() || !remotePlay_.guests().empty();
+                           }};
     /// The screen and the stick lights off, picked or untouched for long.
     ScreenOff screenOff_{openScreenPower(settings_.loginSession && !settings_.hidden,
                                          environment_.insideGamescope,
@@ -2836,9 +2841,9 @@ class ShellApp final {
     /// What is connected, whose rows are on pages of Settings.
     DevicesController devices_{
         shell_.screens().navigator(),
-        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
-                                    padCalibration_, gyroCalibration_, host_.screens.get(),
-                                    backButtons_, wifi_.get(), &keyboardPad_},
+        DevicesController::Services{
+            bluetooth_.get(), roster_, outputs_, screenSound_, padCalibration_, gyroCalibration_,
+            host_.screens.get(), backButtons_, wifi_.get(), &keyboardPad_, host_.rootHelper.get()},
         sounds_,
         DevicesController::Hooks{
             [this](const std::string& text, bool isError) {
@@ -2874,7 +2879,12 @@ class ShellApp final {
             pads_->grabs() ? std::function<void(const std::string&)>{[this](const std::string& id) {
                 movePadUp(id);
             }}
-                           : nullptr}};
+                           : nullptr,
+            [this] {
+                if (rootHelperInstall_) {
+                    rootHelperInstall_->begin();
+                }
+            }}};
     /// Installing session mode: its question and the root step through polkit. Null where there
     /// is no session mode.
     std::unique_ptr<RootInstallController> sessionInstall_{

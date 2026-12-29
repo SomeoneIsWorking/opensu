@@ -1,6 +1,7 @@
 #!/bin/sh
 # opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL |
-#     power PROFILE WATTS [MOST] | remote-logins off | remote-logins on
+#     power PROFILE WATTS [MOST] | remote-logins off | remote-logins on |
+#     wifi-scans off | wifi-scans on
 #
 # Installed root-owned as /usr/local/libexec/opensu-root-helper and run by the user through one
 # sudoers rule (see install-root-helper.sh). Each command takes only strict arguments and writes
@@ -27,7 +28,11 @@
 # login from elsewhere with all it runs, and all that an account nobody is signed in to at the
 # machine runs. on gives back the units off took, named in /var/lib/opensu/remote-logins; a server
 # that was off before stays off.
-# OPENSU_SELECT_ROOT prefixes /sys, /dev, /var/lib and the commands remote-logins runs, but only for a non-root caller (tests): sudo drops it.
+# wifi-scans: off keeps the Wi-Fi in use from looking for other access points, which takes its radio off
+# the channel for seconds: NetworkManager has wpa_supplicant do that whenever the signal is weak. The
+# connection stays up. on puts back the rules off replaced, kept in /run/opensu-wifi-scans; joining a
+# network again brings NetworkManager's rule back too.
+# OPENSU_SELECT_ROOT prefixes /sys, /dev, /run, /var/lib and the commands remote-logins and wifi-scans run, but only for a non-root caller (tests): sudo drops it.
 
 set -eu
 umask 022
@@ -233,7 +238,55 @@ remote_logins() {
     esac
 }
 
-usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS [MOST] | remote-logins on|off"
+supplicant=fi.w1.wpa_supplicant1
+supplicant_path=/fi/w1/wpa_supplicant1
+# A threshold no signal is under, and a day between looks.
+still_rule=simple:86400:-120:86400
+
+# scan_rule NETWORK RULE: gives a network of wpa_supplicant's the rule it looks for others by.
+scan_rule() {
+    "$busctl" --system set-property "$supplicant" "$1" "$supplicant.Network" Properties \
+        'a{sv}' 1 bgscan s "$2"
+}
+
+wifi_scans() {
+    [ "$#" -eq 1 ] || fail "$usage"
+    busctl=${root:+$root/bin/}busctl
+    systemctl=${root:+$root/bin/}systemctl
+    kept=$root/run/opensu-wifi-scans
+    case $1 in
+    off)
+        # Asked for on the bus it would be started.
+        "$systemctl" is-active --quiet wpa_supplicant.service || return 0
+        for interface in $("$busctl" --system get-property "$supplicant" "$supplicant_path" \
+            "$supplicant" Interfaces | grep -o "$supplicant_path/Interfaces/[0-9]*"); do
+            network=$("$busctl" --system get-property "$supplicant" "$interface" \
+                "$supplicant.Interface" CurrentNetwork |
+                sed -n "s|^o \"\($interface/Networks/[0-9]*\)\"\$|\1|p")
+            [ -n "$network" ] || continue
+            rule=$("$busctl" --system get-property "$supplicant" "$network" \
+                "$supplicant.Network" Properties |
+                sed -n 's/.* "bgscan" s "\\"\([a-z0-9:-]*\)\\"".*/\1/p')
+            case $rule in
+            '' | "$still_rule") continue ;;
+            esac
+            echo "$network $rule" >>"$kept"
+            scan_rule "$network" "$still_rule"
+        done
+        ;;
+    on)
+        [ -f "$kept" ] || return 0
+        while read -r network rule; do
+            # A network left meanwhile is gone.
+            scan_rule "$network" "$rule" 2>/dev/null || :
+        done <"$kept"
+        rm -f "$kept"
+        ;;
+    *) fail "$usage" ;;
+    esac
+}
+
+usage="usage: opensu-root-helper ring-lights RRGGBB | ring-lights rainbow LEVEL | power PROFILE WATTS [MOST] | remote-logins on|off | wifi-scans on|off"
 [ "$#" -ge 1 ] || fail "$usage"
 command=$1
 shift
@@ -241,5 +294,6 @@ case $command in
 ring-lights) ring_lights "$@" ;;
 power) power "$@" ;;
 remote-logins) remote_logins "$@" ;;
+wifi-scans) wifi_scans "$@" ;;
 *) fail "$usage" ;;
 esac

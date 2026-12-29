@@ -3768,6 +3768,7 @@ int ShellApp::run() {
         serviceDevices(std::chrono::steady_clock::now());
         serviceUpdates(std::chrono::steady_clock::now());
         agentAccess_.service();
+        linkKeeper_.service(std::chrono::steady_clock::now());
         if (sessionInstall_) {
             static_cast<void>(sessionInstall_->service());
         }
@@ -3775,6 +3776,7 @@ int ShellApp::run() {
             ringLights_.applySaved();
             agentAccess_.applySaved();
             systemControls_.read();
+            settingsScreen_.mark(devicesWifiPage);
         }
         if (polkitPrompt_) {
             polkitPrompt_->service();

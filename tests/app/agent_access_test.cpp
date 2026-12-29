@@ -56,6 +56,9 @@ class FakeHelper final : public host::RootHelper {
         logins.push_back(allowed);
         return answer;
     }
+    std::string wifiScans(bool /*allowed*/) override {
+        return {};
+    }
 
     bool isInstalled{true};
     std::string answer;

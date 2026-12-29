@@ -169,6 +169,11 @@ opensu_warnings(agent_access_test)
 target_compile_definitions(agent_access_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME agent_access COMMAND agent_access_test)
 
+add_executable(link_keeper_test link_keeper_test.cpp)
+target_link_libraries(link_keeper_test PRIVATE opensu::app)
+opensu_warnings(link_keeper_test)
+add_test(NAME link_keeper COMMAND link_keeper_test)
+
 add_executable(ring_light_settings_test ring_light_settings_test.cpp)
 target_link_libraries(ring_light_settings_test PRIVATE opensu::app)
 opensu_warnings(ring_light_settings_test)

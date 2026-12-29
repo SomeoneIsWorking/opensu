@@ -33,6 +33,7 @@
 #include "device_pages.hpp"
 #include "gamepad/forward_map.hpp"
 #include "gyro_calibration.hpp"
+#include "host/root_helper.hpp"
 #include "host/screens.hpp"
 #include "keyboard_pad.hpp"
 #include "pad_calibration_flow.hpp"
@@ -88,6 +89,8 @@ class DevicesController final : public ui::RowActions {
         std::function<void(const std::string& page)> changed;
         /// Makes the pad `id` one player number earlier; none where openSU does not order them.
         std::function<void(const std::string& id)> movePadUp{};
+        /// Asks to install the root helper, with which Wi-Fi keeps to its channel in remote play.
+        std::function<void()> installRootHelper{};
     };
 
     /// What the rows act on.
@@ -109,6 +112,8 @@ class DevicesController final : public ui::RowActions {
         WifiSession* wifi{nullptr};
         /// Asks a network's password; null leaves secured networks to be saved elsewhere.
         KeyboardPad* keyboard{nullptr};
+        /// Whether remote play can hold Wi-Fi's scans; null where it cannot be installed.
+        const host::RootHelper* rootHelper{nullptr};
     };
 
     /// Questions and the password card go on `navigator`'s stack.
@@ -118,7 +123,7 @@ class DevicesController final : public ui::RowActions {
           outputs_{services.outputs}, screenSound_{services.screenSound},
           calibration_{services.calibration}, gyro_{services.gyro}, screens_{services.screens},
           backButtons_{services.backButtons}, wifi_{services.wifi}, keyboard_{services.keyboard},
-          sounds_{sounds}, hooks_{std::move(hooks)} {
+          rootHelper_{services.rootHelper}, sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Follows the page Settings shows, and keeps what is read from the system's files fresh while
@@ -211,6 +216,7 @@ class DevicesController final : public ui::RowActions {
     std::span<const gamepad::BackButton> backButtons_;
     WifiSession* wifi_;
     KeyboardPad* keyboard_;
+    const host::RootHelper* rootHelper_;
     /// The password the entry card edits, and the network it is for; cleared once used.
     std::string password_;
     std::string passwordFor_;

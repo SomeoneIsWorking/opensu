@@ -273,6 +273,50 @@ void remoteLoginsStopAndComeBack() {
            "anything but on or off is refused");
 }
 
+/// A wpa_supplicant whose one network has NetworkManager's rule until it is given another.
+void wifiScansAreHeldAndComeBack() {
+    const fs::path root = freshRoot("wifi-scans");
+    const std::string rule = (root / "rule").string();
+    write(root / "rule", "simple:30:-70:86400");
+    write(root / "bin/systemctl", "#!/bin/sh\n[ -e '" + rule + "' ]\n");
+    write(
+        root / "bin/busctl",
+        "#!/bin/sh\nnetwork=/fi/w1/wpa_supplicant1/Interfaces/0/Networks/3\n"
+        "case $2 in\nset-property)\n    [ \"$4\" = $network ] && [ \"$9\" = bgscan ] || exit 1\n"
+        "    shift 10\n    printf %s \"$1\" >'" +
+            rule +
+            "' ;;\n"
+            "*)\n    case $6 in\n"
+            "    Interfaces) echo 'ao 2 \"/fi/w1/wpa_supplicant1/Interfaces/0\" "
+            "\"/fi/w1/wpa_supplicant1/Interfaces/1\"' ;;\n"
+            "    CurrentNetwork)\n        case $4 in\n        */0) echo \"o \\\"$network\\\"\" ;;\n"
+            "        *) echo 'o \"/\"' ;;\n        esac ;;\n"
+            "    Properties) printf 'a{sv} 3 \"ssid\" s \"\\\\\"home\\\\\"\" \"bgscan\" s "
+            "\"\\\\\"%s\\\\\"\" \"mode\" s \"0\"\\n' \"$(cat '" +
+            rule +
+            "')\" ;;\n"
+            "    esac ;;\nesac\n");
+    for (const char* name : {"systemctl", "busctl"}) {
+        fs::permissions(root / "bin" / name, fs::perms::owner_exec, fs::perm_options::add);
+    }
+    fs::create_directories(root / "run");
+    const std::string script = (fs::path{OPENSU_PACKAGING_DIR} / "opensu-root-helper.sh").string();
+    expect(runSh({script, "wifi-scans", "off"}).status == 0 &&
+               slurp(root / "rule") == "simple:86400:-120:86400",
+           "the network in use looks for no other");
+    expect(runSh({script, "wifi-scans", "off"}).status == 0, "held twice");
+    expect(runSh({script, "wifi-scans", "on"}).status == 0 &&
+               slurp(root / "rule") == "simple:30:-70:86400",
+           "the rule it had comes back");
+    expect(!fs::exists(root / "run/opensu-wifi-scans") &&
+               runSh({script, "wifi-scans", "on"}).status == 0,
+           "and nothing is left to give back");
+    fs::remove(root / "rule");
+    expect(runSh({script, "wifi-scans", "off"}).status == 0,
+           "without wpa_supplicant nothing is done");
+    expect(runSh({script, "wifi-scans"}).status == 1, "anything but on or off is refused");
+}
+
 } // namespace
 
 int main() try {
@@ -284,6 +328,7 @@ int main() try {
     theHelperWritesFiveReportsToTheConfigurationInterface();
     powerSetsTheProfileAndTheArmouryLimits();
     remoteLoginsStopAndComeBack();
+    wifiScansAreHeldAndComeBack();
     return 0;
 } catch (...) {
     return opensu::test::escaped();

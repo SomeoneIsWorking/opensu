@@ -65,7 +65,6 @@
 #include "stream/host_input.hpp"
 #include "stream/host_stream.hpp"
 #include "stream/host_video.hpp"
-#include "stream/link_hold.hpp"
 #include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
@@ -643,7 +642,6 @@ class RemotePlay {
     std::string frameGenOff_;
     /// Before the stream, whose thread feeds them; the speaker before the sound that plays on it;
     /// the generator after the video it takes frames from.
-    std::unique_ptr<stream::LinkHold> link_;
     std::unique_ptr<stream::GuestVideo> video_;
     std::unique_ptr<RemoteFrameGen> frameGen_;
     std::unique_ptr<audio::LiveSound> speaker_;

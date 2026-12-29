@@ -62,6 +62,10 @@ class SudoRootHelper final : public RootHelper {
         return helper({"remote-logins", allowed ? "on" : "off"},
                       allowed ? "allow remote logins" : "stop remote logins");
     }
+    std::string wifiScans(bool allowed) override {
+        return helper({"wifi-scans", allowed ? "on" : "off"},
+                      allowed ? "allow Wi-Fi scans" : "hold Wi-Fi scans");
+    }
 
   private:
     std::string helper(std::vector<std::string> args, const std::string& what) {
@@ -108,6 +112,9 @@ class ReadOnlyRootHelper final : public RootHelper {
         return reason_;
     }
     std::string remoteLogins(bool /*allowed*/) override {
+        return reason_;
+    }
+    std::string wifiScans(bool /*allowed*/) override {
         return reason_;
     }
 

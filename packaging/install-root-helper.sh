@@ -1,7 +1,7 @@
 #!/bin/sh
 # install-root-helper.sh — the one root step that lets openSU do what needs root on a handheld:
-# the stick lights' colour where the kernel cannot set it, the power profile and limits, and stopping
-# remote logins while agents are not allowed. openSU builds this script in, puts it with
+# the stick lights' colour where the kernel cannot set it, the power profile and limits, stopping
+# remote logins while agents are not allowed, and Wi-Fi that stays on its channel during remote play. openSU builds this script in, puts it with
 # root-install.sh and the helper in a directory of its own (<runtime dir>/root-helper-install) and
 # runs it there through polkit:
 #
@@ -18,7 +18,7 @@ helper=/usr/local/libexec/opensu-root-helper
 rule=/etc/sudoers.d/zz-opensu-root-helper
 
 place 0755 "$here/opensu-root-helper" "$helper"
-sudoers_rule "$rule" "$user may set the stick lights and the power limits, and stop remote logins." \
+sudoers_rule "$rule" "$user may set the stick lights and the power limits, stop remote logins, and hold Wi-Fi scans." \
     "$user ALL=(root) NOPASSWD: $helper"
 relabel "$helper" "$rule"
 # The lights' own helper this one replaces, and what was placed while the project was named Painted

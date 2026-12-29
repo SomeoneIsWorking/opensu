@@ -1,9 +1,9 @@
 // root_helper — what openSU does as root on a handheld, through one root-owned helper
 // (`packaging/opensu-root-helper.sh`): the stick lights' colour where the kernel's LED class
 // cannot carry it (the ROG Ally's driver caps each packed zone at 255), the platform profile and
-// ASUS armoury power limits, and whether the machine takes remote logins. One root step installs it
-// with a sudoers rule that lets the user run that helper and nothing else, and openSU runs it
-// through `sudo -n`.
+// ASUS armoury power limits, whether the machine takes remote logins, and whether its Wi-Fi looks
+// for other access points while it is connected. One root step installs it with a sudoers rule that
+// lets the user run that helper and nothing else, and openSU runs it through `sudo -n`.
 #pragma once
 
 #include <cstdint>
@@ -51,6 +51,9 @@ class RootHelper : public RootInstall {
     /// Lets the machine take remote logins as it did before, or stops them and ends those open.
     /// It waits for the services. Empty when done.
     virtual std::string remoteLogins(bool allowed) = 0;
+    /// Lets the Wi-Fi in use look for other access points as it did before, or keeps it on its own
+    /// channel. A machine without Wi-Fi has nothing to do. Empty when done.
+    virtual std::string wifiScans(bool allowed) = 0;
 };
 
 /// The helper over `run`: pkexec to install it, `sudo -n` to run it.

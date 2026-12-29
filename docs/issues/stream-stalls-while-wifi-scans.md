@@ -24,3 +24,16 @@ Reported 2026-12-29: Astro Bot streamed from the PC (wired) to the Ally (Wi-Fi).
 
 After a burst the picture stays at a lower rate for about a minute (`the link kept up` only then), though the rate was not
 the cause.
+
+## Fix (written 2026-12-29, not built yet)
+
+The player asked for no scans while a game streams.
+
+- wpa_supplicant takes a new `bgscan` for the network in use without leaving it (`Network.Properties`, root only). The root
+  helper's `wifi-scans off` gives it a rule that never looks and keeps the old one in `/run/opensu-wifi-scans`; `on` puts it back.
+- `app::LinkKeeper` holds them while a game streams from or to this device.
+- The helper changed, so it has to be allowed once more: Settings › Devices › Wi-Fi › Keep Wi-Fi steady during remote play.
+
+To check on the Ally: `LastScan` of NetworkManager's device stays the same through a stream at -70 dBm, and no burst comes.
+
+Left: openSU OS could carry the helper, so nobody has to allow it. The rate after a burst that a lower rate did not cure.
