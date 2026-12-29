@@ -15,6 +15,7 @@
 #include "library/linked_play.hpp"
 #include "library/rom_systems.hpp"
 #include "library/store_builds.hpp"
+#include "library/titles.hpp"
 #include "library/wine.hpp"
 #include "lucent/text.h"
 #include "retro/save_paths.hpp"
@@ -371,6 +372,8 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
         hooks_.playWith(*game, id.substr(ui::detailsPlayWithPrefix.size()));
     } else if (id == ui::detailsPlayOnlineId) {
         hooks_.playOnline(*game);
+    } else if (id.starts_with(ui::detailsPortPickPrefix)) {
+        pickPortOf(*game, std::stoul(id.substr(ui::detailsPortPickPrefix.size())));
     } else if (id == ui::detailsStartFreshId) {
         if (const std::string refused = hooks_.startFresh(*game); !refused.empty()) {
             hooks_.say(refused, true);
@@ -396,6 +399,14 @@ void DetailsController::openPage(const std::string& rowId) {
             details_ ? details_->moreTitle : std::string{"More"}, [this] {
                 return details_ ? details_->more : std::vector<ui::SettingsRow>{};
             }));
+    } else if (id == ui::detailsPortsId) {
+        sounds_.play(audio::Effect::Open);
+        navigator_.push(std::make_unique<DetailsListScreen>(
+            *this, chrome_, images_, std::string{ui::detailsPortsId}, "Fan ports", [this] {
+                return details_ ? details_->ports : std::vector<ui::SettingsRow>{};
+            }));
+    } else if (id == ui::detailsPortOfId) {
+        askPortOf(*game);
     } else if (id == ui::detailsSettingsId || id == ui::detailsEmulatorId) {
         hooks_.openGameSettings(*game, [this] {
             return details_ ? details_->settingsRows : std::vector<ui::SettingsCategory>{};
@@ -415,6 +426,41 @@ void DetailsController::openPage(const std::string& rowId) {
     } else if (id == ui::detailsAchievementsId) {
         hooks_.openAchievements(*game);
     }
+}
+
+void DetailsController::askPortOf(const library::Game& game) {
+    portRows_.clear();
+    const auto add = [this, &game](std::string label, bool now) {
+        const std::string pick =
+            std::string{ui::detailsPortPickPrefix} + std::to_string(portRows_.size());
+        ui::SettingsRow row = ui::makeRow(ui::copyRowId(game.id, pick), ui::RowKind::Action,
+                                          std::move(label), {}, {});
+        row.here = now;
+        portRows_.push_back(std::move(row));
+    };
+    add("No other game", game.versionOf.empty());
+    for (std::string& title : hooks_.portCandidates(game)) {
+        const bool now = library::titleKey(title) == library::titleKey(game.versionOf);
+        add(std::move(title), now);
+    }
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(std::make_unique<DetailsListScreen>(
+        *this, chrome_, images_, std::string{ui::detailsPortOfId}, "Port of which game?", [this] {
+            return details_ ? portRows_ : std::vector<ui::SettingsRow>{};
+        }));
+}
+
+void DetailsController::pickPortOf(const library::Game& game, std::size_t place) {
+    if (place >= portRows_.size()) {
+        return;
+    }
+    const std::string title = place == 0 ? std::string{} : portRows_[place].label;
+    // The page's tile may be another version's now.
+    close();
+    hooks_.joinGame(game, title);
+    hooks_.say(title.empty() ? game.title + " is a game of its own now"
+                             : game.title + " is now a way to play " + title,
+               false);
 }
 
 void DetailsController::downloadEmulator(const library::Game& game) {

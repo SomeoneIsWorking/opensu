@@ -168,13 +168,15 @@ bool ownedOutright(const library::Game& game) {
     return game.source == library::Source::Own && !game.fromGameFolder;
 }
 
+/// A port on offer: it stands in the list of ports, not among the game's versions.
+bool offeredPort(const library::Game& game) {
+    return !game.installed && !game.versionOf.empty();
+}
+
 LaunchButton launchOf(const PageCopy& copy) {
     const library::Game& game = copy.game;
     if (game.source == library::Source::Remote) {
-        // "Play on Desk: DuckStation", or by what it runs as there when it has one way.
-        const std::string way =
-            game.remote.option.empty() ? library::versionPlatform(game) : game.remote.option;
-        return LaunchButton{launchVerb(game) + (way.empty() ? "" : ": " + way), game.id,
+        return LaunchButton{versionPlayLabel(game, copy.store), game.id,
                             library::playsStreamed(game), runnerMark(game)};
     }
     const std::optional<std::string>& installing = copy.settings.installing;
@@ -374,6 +376,23 @@ std::vector<SettingsRow> saveRows(const PageCopy& copy) {
     return rows;
 }
 
+/// Which game an added game is a port of.
+std::vector<SettingsRow> portOfRows(const PageCopy& copy) {
+    const library::Game& game = copy.game;
+    if (game.source != library::Source::Own || !game.portOf.empty()) {
+        return {};
+    }
+    SettingsRow row =
+        withIcon(makePage(copyRowId(game.id, detailsPortOfId), "Port of",
+                          "A port and its game are one entry",
+                          game.versionOf.empty() ? std::string{"No other game"} : game.versionOf),
+                 Icon::Puzzle);
+    if (copy.named) {
+        row.label = copy.store + " is a port of";
+    }
+    return {std::move(row)};
+}
+
 /// The rows of one kind for each copy: the top one's bare when it is not named, the others' under
 /// a heading per store while that copy is installed or on its way.
 std::vector<SettingsRow> perCopy(const std::vector<PageCopy>& page,
@@ -418,6 +437,9 @@ std::vector<SettingsRow> libraryRows(const std::vector<PageCopy>& page) {
             rows.push_back(withIcon(action(copyRowId(game.id, detailsChangeFileId), "Change file"),
                                     Icon::FolderDown));
         }
+    }
+    for (const PageCopy& copy : page) {
+        std::ranges::move(portOfRows(copy), std::back_inserter(rows));
     }
     std::ranges::move(perCopy(page, saveRows), std::back_inserter(rows));
     return rows;
@@ -512,6 +534,22 @@ CopyRow copyRowOf(const std::string& id) {
     return {id.substr(mark + 1), id.substr(copyRowPrefix.size(), mark - copyRowPrefix.size())};
 }
 
+bool playsNow(const library::Game& game) {
+    return game.source == library::Source::Remote ? game.hostOnline && game.unavailable.empty()
+                                                  : game.installed;
+}
+
+std::string versionPlayLabel(const library::Game& game, const std::string& name) {
+    if (game.source != library::Source::Remote) {
+        return "Play (" + name + ")";
+    }
+    // "Play on Desk: DuckStation", or by what it runs as there when it has one way.
+    const std::string way = !game.portName.empty()       ? game.portName
+                            : game.remote.option.empty() ? library::versionPlatform(game)
+                                                         : game.remote.option;
+    return launchVerb(game) + (way.empty() ? "" : ": " + way);
+}
+
 GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
                       std::chrono::system_clock::time_point now, const std::string& download,
                       bool ownWinePrefix, const GameSettingsView& settings,
@@ -520,14 +558,17 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     // their own. A game only other openSUs have is theirs to show.
     std::vector<PageCopy> page;
     std::vector<PageCopy> elsewhere;
+    std::vector<PageCopy> ports;
     std::vector<library::Game> games;
     games.reserve(copies.size());
     std::ranges::transform(copies, std::back_inserter(games), &CopyPart::game);
     const std::vector<std::string> names = versionNames(games);
     for (std::size_t at = 0; at < copies.size(); ++at) {
         const CopyPart& copy = copies[at];
-        (copy.game.source == library::Source::Remote ? elsewhere : page)
-            .push_back(PageCopy{copy.game, copy.settings, copy.ownWinePrefix, true, names[at]});
+        std::vector<PageCopy>& part = copy.game.source == library::Source::Remote ? elsewhere
+                                      : at > 0 && offeredPort(copy.game)          ? ports
+                                                                                  : page;
+        part.push_back(PageCopy{copy.game, copy.settings, copy.ownWinePrefix, true, names[at]});
     }
     if (page.empty()) {
         page = std::move(elsewhere);
@@ -549,7 +590,16 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     details.logo = game.logo;
     const PageCopy& top = page.front();
     const std::span<const PageCopy> others = std::span{page}.subspan(1);
-    details.launch = launchOf(top);
+    // Playing now goes before installing: what another openSU can stream leads a page with
+    // nothing installed here.
+    const bool here = std::ranges::any_of(page, [](const PageCopy& copy) {
+        return copy.game.installed;
+    });
+    const auto streamed =
+        here ? elsewhere.end() : std::ranges::find_if(elsewhere, [](const PageCopy& copy) {
+            return playsNow(copy.game);
+        });
+    details.launch = launchOf(streamed == elsewhere.end() ? top : *streamed);
     details.facts = factsOf(top, others, marks, now);
     if (!elsewhere.empty()) {
         std::string hosts;
@@ -567,6 +617,24 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     };
     std::vector<SettingsRow>& actions = details.actions;
+    const auto play = [&actions](const PageCopy& copy) {
+        const LaunchButton launch = launchOf(copy);
+        SettingsRow row = action(copyRowId(copy.game.id, detailsLaunchId), launch.label);
+        row.streams = launch.streams;
+        row.runner = launch.runner;
+        if (copy.game.source == library::Source::Remote) {
+            row.note = copy.game.unavailable;
+        }
+        actions.push_back(std::move(row));
+    };
+    const auto installed = [](const PageCopy& copy) {
+        return copy.game.installed || copy.game.source == library::Source::Remote;
+    };
+    for (const PageCopy& copy : others) {
+        if (installed(copy)) {
+            play(copy);
+        }
+    }
     add(actions, top, playRows(top));
     add(actions, top, updateRows(top.game, top.settings.updating));
     for (const PageCopy& copy : others) {
@@ -585,16 +653,30 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         add(actions, top, hereRows(top.game, page, marks));
     }
     for (const PageCopy& copy : elsewhere) {
-        const LaunchButton launch = launchOf(copy);
-        SettingsRow play = action(copyRowId(copy.game.id, detailsLaunchId), launch.label);
-        play.streams = launch.streams;
-        play.runner = launch.runner;
-        play.note = copy.game.unavailable;
-        actions.push_back(std::move(play));
+        if (streamed == elsewhere.end() || &copy != &*streamed) {
+            play(copy);
+        }
         for (SettingsRow& row : hereRows(copy.game, page, marks)) {
             row.id = copyRowId(copy.game.id, row.id);
             actions.push_back(std::move(row));
         }
+    }
+    for (const PageCopy& copy : ports) {
+        const std::optional<std::string>& installing = copy.settings.installing;
+        const std::string state = !installing           ? "Install"
+                                  : installing->empty() ? "Installing"
+                                                        : "Installing · " + *installing;
+        SettingsRow row =
+            action(copyRowId(copy.game.id, detailsInstallId),
+                   copy.game.portName.empty() ? copy.game.title : copy.game.portName, state);
+        row.note = copy.game.developer;
+        row.runner =
+            copy.game.artwork.empty()
+                ? runnerMark(copy.game)
+                : std::optional{RunnerMark{
+                      .icon = {}, .picture = copy.game.artwork, .letters = {}, .remote = false}};
+        details.ports.push_back(std::move(row));
+        add(actions, copy, underWayRows(copy));
     }
     if (const library::EmulatorOption* missing = emulatorToDownload(top.game)) {
         actions.push_back(withIcon(action(detailsDownloadId, "Download " + missing->name, download),
@@ -619,36 +701,25 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     }
     std::vector<SettingsRow>& more = details.more;
-    const bool versions = page.size() > 1;
-    if (versions) {
-        // What plays now on top, what installs in the middle, what removes at the bottom.
-        const auto wayToPlay = [&more, &top, &add](const PageCopy& copy) {
+    // Every version that is here plays from the page itself. What can still be installed leads
+    // More, and what removes is at its bottom.
+    for (const PageCopy& copy : page) {
+        const bool leads = &copy == &top && streamed == elsewhere.end();
+        if (!leads && !installed(copy)) {
             const LaunchButton launch = launchOf(copy);
-            SettingsRow play =
-                action(copy.game.installed ? detailsLaunchId : detailsInstallId, launch.label);
-            play.id = copyRowId(copy.game.id, play.id);
-            play.streams = launch.streams;
-            play.runner = launch.runner;
-            if (copy.game.source == library::Source::Remote && !copy.game.unavailable.empty()) {
-                play.note = copy.game.unavailable;
-            }
-            more.push_back(std::move(play));
-            if (&copy != &top) {
-                add(more, copy, updateRows(copy.game, copy.settings.updating));
-            }
-        };
-        const auto installed = [](const PageCopy& copy) {
-            return copy.game.installed || copy.game.source == library::Source::Remote;
-        };
-        for (const PageCopy& copy : page) {
-            if (installed(copy)) {
-                wayToPlay(copy);
-            }
+            SettingsRow install = action(copyRowId(copy.game.id, detailsInstallId), launch.label);
+            install.runner = launch.runner;
+            more.push_back(std::move(install));
         }
-        for (const PageCopy& copy : page) {
-            if (!installed(copy)) {
-                wayToPlay(copy);
-            }
+    }
+    if (!ports.empty()) {
+        more.push_back(withIcon(
+            makePage(std::string{detailsPortsId}, "Fan ports", {}, std::to_string(ports.size())),
+            Icon::Puzzle));
+    }
+    if (page.size() > 1) {
+        for (const PageCopy& copy : others) {
+            add(more, copy, updateRows(copy.game, copy.settings.updating));
         }
         for (const PageCopy& copy : page) {
             add(more, copy, hereRows(copy.game, page, marks));

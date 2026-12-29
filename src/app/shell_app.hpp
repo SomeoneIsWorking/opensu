@@ -124,6 +124,7 @@
 #include "library/game_folder.hpp"
 #include "library/game_saves.hpp"
 #include "library/lossless_scaling.hpp"
+#include "library/port_games.hpp"
 #include "library/romset_convert.hpp"
 #include "library/shelf.hpp"
 #include "library/steam_copy_picks.hpp"
@@ -1141,6 +1142,12 @@ class ShellApp final {
             },
             [this](const library::Game& game) {
                 return folderPlace(game);
+            },
+            [this](const library::Game& game) {
+                return copiesOffered(game);
+            },
+            [this](const library::Game& game) {
+                playOrInstall(game);
             }}};
     /// Emulator downloads, updates and removals, off the loop.
     EmulatorDownloads emulatorDownloads_{
@@ -1308,7 +1315,8 @@ class ShellApp final {
                                            [this](const library::Folder& folder) {
                                                return homeShelf_.inside(folder);
                                            }}};
-    /// A version a game's page made its default; the library is marked again at once.
+    library::KnownPorts knownPorts_{library::KnownPorts::shipped(environment_.assetsDir)};
+    /// What a game's page said of its versions; the library is marked again at once.
     GameVersions versions_{preferences_, library_.games(), [this] {
                                applyVersions();
                            }};
@@ -1486,6 +1494,12 @@ class ShellApp final {
             },
             [this](const library::Game& version) {
                 versions_.makeDefault(version);
+            },
+            [this](const library::Game& game) {
+                return library::portCandidates(library_.games(), game);
+            },
+            [this](const library::Game& game, const std::string& title) {
+                versions_.joinGame(game, title);
             },
             [this] {
                 appEntries_.read();

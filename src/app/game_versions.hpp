@@ -1,8 +1,10 @@
-// game_versions — a version a game's page made its game's default, kept in the settings
-// (`library::VersionDefaults`) and applied to the library at once.
+// game_versions — what a game's page says of its versions, kept in the settings and applied to the
+// library at once: the game's default (`library::VersionDefaults`), and which game a port the
+// player added is (`library::PortPicks`).
 #pragma once
 
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "library/game.hpp"
@@ -19,6 +21,8 @@ class GameVersions {
     }
 
     void makeDefault(const library::Game& version);
+    /// `port` is a port of the game `title`; empty for a game of its own.
+    void joinGame(const library::Game& port, const std::string& title);
 
   private:
     Preferences& preferences_;

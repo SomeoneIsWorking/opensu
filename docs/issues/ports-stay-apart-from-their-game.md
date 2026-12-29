@@ -1,7 +1,7 @@
 ---
 id: 601
 title: A fan port still shows as a game of its own beside the game it is a port of
-status: investigating
+status: resolved
 symptom: a port added by hand has its own tile next to the ROM or store copy of the same game
 state_items: []
 tags: []
@@ -37,3 +37,27 @@ What Play shows, shortest form that tells the versions apart:
 
 - "Play (Revamped)" for a port with a label. "Play (Linux)" for one without, as now.
 - "Play (Linux · Revamped)" only where two versions would otherwise read the same, with the dot the other names use.
+
+## Cause and fix
+
+`gameTitles` joined versions by equal titles, and only a plugin could say that a game is a version of another
+(`Game::versionOf`); `own::Provider` never set it for an added game. `library/port_games` sets it now: the player's pick
+(Port of, on the game's page), else what the port declares, else the shipped list `assets/ports.json`. Box art the player
+picked joins nothing.
+
+A port of several games is one version per game. One that states `X-OpenSU-Games` starts with `--title <slug>`; a listed
+one starts with the arguments the list gives, or, an AppImage known to take a disc, with the game's disc from the library;
+any other opens its own selector. A port that
+names one box art and is listed with several games keeps the several until it states them itself.
+
+Reported on the Ally the same day: Tropical Freeze offers its emulator alone, and a Country-Box tile starts Returns without
+saying so. Country-Box is one AppImage with two games, each started by its own entry. The two were joined; `ui::detailsOf`
+put the Play of the version played last alone on the page and every other version's behind More, and the tile's menu had
+none. Every installed version now has its Play by name in both places
+([616](installed-versions-hidden-under-more.md)).
+
+The separate tile was not reproduced: with the entries there, the program a games folder's scan finds is one of them. The scan
+would list it by itself without entries, and beside added games that start it with arguments; now it is those games and no
+other, and Country-Box is in the list with the arguments of both, so without entries it is both games too.
+
+Tests: `port_games`, `game_folder`, `game_details`.

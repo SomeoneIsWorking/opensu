@@ -36,7 +36,8 @@ namespace opensu::library {
 /// One game and every version of it.
 struct Title {
     /// Preferred first: the player's default first, installed before not, this machine's before
-    /// another openSU's, then Steam, GOG, Epic, the player's own, ROMs.
+    /// another openSU's, a port with a title of its own (`Game::portTitled`) after the game itself
+    /// and what cannot start after both, then Steam, GOG, Epic, the player's own, ROMs.
     std::vector<const Game*> copies;
 };
 
@@ -49,10 +50,10 @@ struct Title {
 /// (`steamAppOf`), whatever their titles, and never when they are two; otherwise when their
 /// `titleKey`s are equal (ROM titles lost their dump tags at the scan), or when one has only the
 /// `baseKey` of the other and no other subtitled game shares that base. A store or another openSU
-/// holds at most one version of a game, so two of one store with the same key stay apart. A
-/// version the player kept apart is a game of its own; one they grouped with another joins that
-/// one's game whatever its title. A game of an openSU that is offline is left out. Ordered by
-/// the catalog position of each game's preferred version. The pointers refer to `games`.
+/// holds at most one version of a game, so two of one store with the same key stay apart. A port
+/// (`Game::versionOf`) is a version of the game it names, whatever its own title and app. A game of
+/// an openSU that is offline is left out. Ordered by the catalog position of each game's preferred
+/// version. The pointers refer to `games`.
 [[nodiscard]] std::vector<Title> gameTitles(const std::vector<Game>& games);
 
 /// Every copy of `game`'s title in `games`, preferred first; `game` alone when it has no other.
@@ -81,7 +82,8 @@ class TitleCopies {
     explicit TitleCopies(const std::vector<Game>& games);
 
     /// Every version of `game`'s game, top first: the player's default first, installed before not,
-    /// this machine's before another openSU's, within that by when they were last played,
+    /// this machine's before another openSU's, named ports and what cannot start last as in
+    /// `Title::copies`, within that by when they were last played,
     /// latest first, then Steam, GOG, Epic, the player's own, ROMs. Empty for a game not in the
     /// catalog.
     [[nodiscard]] std::vector<const Game*> ordered(const Game& game) const;

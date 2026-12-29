@@ -29,7 +29,8 @@
 
 namespace opensu::app {
 
-/// The ids of the menu's entries.
+/// The ids of the menu's entries. A `menuLaunchId` followed by `:` and a game's id plays that
+/// version of the tile's game.
 inline constexpr std::string_view menuLaunchId = "menu.launch";
 inline constexpr std::string_view menuInstallId = "menu.install";
 inline constexpr std::string_view menuUpdateId = "menu.update";
@@ -69,10 +70,11 @@ struct FolderPlace {
 /// What the menu offers for `item`, first entry first. `hidden` is whether a game is hidden now;
 /// `onHome` whether the tile is on Home, nothing for one that cannot be put there; `removable`
 /// whether a store's or openSU's tile can be taken out of the library; `place` where a game
-/// sits among the player's folders.
+/// sits among the player's folders; `copies` the versions of a game, the tile's first.
 [[nodiscard]] std::vector<ui::SettingsRow>
 contextEntriesFor(const library::ShelfItem& item, bool hidden, std::optional<bool> onHome,
-                  bool removable = false, const FolderPlace& place = {});
+                  bool removable = false, const FolderPlace& place = {},
+                  const std::vector<library::Game>& copies = {});
 
 class ContextMenuController final : public ui::RowActions {
   public:
@@ -101,6 +103,10 @@ class ContextMenuController final : public ui::RowActions {
         std::function<void(const library::Launcher& launcher)> remove;
         /// Where `game` sits among the player's folders.
         std::function<FolderPlace(const library::Game& game)> place;
+        /// The versions of `game`, the one its tile plays first.
+        std::function<std::vector<library::Game>(const library::Game& game)> copies;
+        /// Plays the version `game`.
+        std::function<void(const library::Game& game)> play;
     };
 
     /// What the entries act on.
@@ -163,6 +169,8 @@ class ContextMenuController final : public ui::RowActions {
     Hooks hooks_;
     /// Where the game the menu is open for sits among the folders.
     FolderPlace place_;
+    /// The versions of that game.
+    std::vector<library::Game> copies_;
     /// The tile the menu is open for.
     std::optional<library::ShelfItem> target_;
     std::string title_;

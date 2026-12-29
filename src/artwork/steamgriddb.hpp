@@ -37,6 +37,8 @@ enum class CoverShape : std::uint8_t {
 struct SteamGridDbGame {
     std::string steamAppId;
     std::string title;
+    /// The game's own title, for a port whose name finds nothing; empty for any other game.
+    std::string portOf{};
 };
 
 /// How `game` is looked up: by the Steam app a store game is matched to, by the title of the

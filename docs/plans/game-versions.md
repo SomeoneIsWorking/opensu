@@ -23,6 +23,8 @@ Apocalypse"). They are to be one tile.
 - **Matching.** Two versions of one Steam app are one game whatever their titles, and versions of
   two Steam apps never are: a Steam game is its app, and a GOG, Epic or added game the app it is
   matched to (`steamAppOf`; a folder game's `steam_appid.txt` or the Match a different game pick).
+  A fan port is the game it names, whatever its own title
+  ([601](../issues/ports-stay-apart-from-their-game.md)).
   Otherwise two versions are one game when their titles compare equal: case, punctuation,
   trademark signs do not count, "&" reads "and", and a ROM's region, disc and revision tags never
   reach its title (`roms::cleanTitle` at the scan). A title and the same title with a subtitle
@@ -32,12 +34,13 @@ Apocalypse"). They are to be one tile.
   store id; a ROM on a paired openSU by the key shared saves use (Switch by title id, others by ROM
   name).
 - **The default version.** Play on the tile starts the group's default: the one the player made
-  default ("Make default" on Versions, kept by version id in `settings.json` `versions`), else
+  default ("Make default" on More, kept by version id in `settings.json` `versions`), else
   installed before not,
   local before remote, most recently played, then Steam, GOG, Epic, the player's own, ROMs. The
   tile's cover, title and settings follow the default.
-- **The details page's Versions** lists the Play of every version that plays now on top, the
-  Install of every one that does not below them, then Make default for the others, each named by
+- **The details page** has the Play of every installed version, first the default's, and so has the
+  tile's menu ([616](../issues/installed-versions-hidden-under-more.md)). Its More has the Install of
+  every version that is not here, then Make default for the others, each named by
   where it comes from: "PlayStation 2 · LRPS2", "Windows · Wine", "Linux · AppImage",
   "Linux", "Steam", "On Desk"; a Lutris game by what it runs as, since openSU runs it from Lutris's
   settings itself. Each version's Uninstall is at the bottom. A version on a

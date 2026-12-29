@@ -10,6 +10,7 @@
 #include <optional>
 #include <set>
 #include <string_view>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -41,24 +42,28 @@ std::string holderOf(const Game& game) {
                                     : std::string{};
 }
 
+/// The Steam app `game` is; none for a port, which is the game it names.
+std::optional<std::uint32_t> appOf(const Game& game) {
+    return game.versionOf.empty() ? steamAppOf(game) : std::nullopt;
+}
+
 /// When `copy` was last played, as `TitleCopies` orders it; another openSU's never leads by
 /// it.
 std::optional<std::chrono::system_clock::time_point> playedAt(const Game& copy) {
     return copy.source == Source::Remote ? std::nullopt : copy.lastPlayed;
 }
 
+/// Where a version stands among its game's, before play history and its source; less is first.
+std::tuple<bool, bool, bool, int> standing(const Game& game) {
+    // A port with a name of its own shows that name on the tile only as the player's default.
+    const int lead = !game.unavailable.empty() ? 2 : (game.portTitled ? 1 : 0);
+    return {!game.versionDefault, !game.installed, game.source == Source::Remote, lead};
+}
+
 /// Whether `a` goes before `b` among one game's versions, play history aside.
 bool before(const Game& a, const Game& b) {
-    if (a.versionDefault != b.versionDefault) {
-        return a.versionDefault;
-    }
-    if (a.installed != b.installed) {
-        return a.installed;
-    }
-    const bool aRemote = a.source == Source::Remote;
-    const bool bRemote = b.source == Source::Remote;
-    if (aRemote != bRemote) {
-        return bRemote;
+    if (standing(a) != standing(b)) {
+        return standing(a) < standing(b);
     }
     return a.source.info().versionPlace < b.source.info().versionPlace;
 }
@@ -104,7 +109,7 @@ class Grouping {
     /// Whether `group` holds a version of a Steam app other than `app`.
     [[nodiscard]] bool otherApp(std::size_t group, std::optional<std::uint32_t> app) const {
         return app && std::ranges::any_of(groups_[group], [&](std::size_t member) {
-                   const std::optional<std::uint32_t> theirs = steamAppOf(games_[member]);
+                   const std::optional<std::uint32_t> theirs = appOf(games_[member]);
                    return theirs && *theirs != *app;
                });
     }
@@ -112,7 +117,7 @@ class Grouping {
     /// game.
     [[nodiscard]] bool clash(std::size_t a, std::size_t b) const {
         return std::ranges::any_of(groups_[b], [&](std::size_t member) {
-            return holds(a, holderOf(games_[member])) || otherApp(a, steamAppOf(games_[member]));
+            return holds(a, holderOf(games_[member])) || otherApp(a, appOf(games_[member]));
         });
     }
     /// Moves `from`'s members into `to`; `from` is left empty.
@@ -219,10 +224,11 @@ std::string versionPlatform(const Game& game) {
 namespace {
 
 /// Whether `game`'s title may be a shortened name: one the player added, here or on another
-/// openSU. A ROM's dump name and a store's listing are full titles.
+/// openSU. A ROM's dump name, a store's listing and the game a port names are full titles.
 bool mayBeShortened(const Game& game) {
-    return game.source == Source::Own ||
-           (game.source == Source::Remote && game.remote.source == key(Source::Own));
+    return game.versionOf.empty() &&
+           (game.source == Source::Own ||
+            (game.source == Source::Remote && game.remote.source == key(Source::Own)));
 }
 
 } // namespace
@@ -245,7 +251,7 @@ std::vector<Title> gameTitles(const std::vector<Game>& games) {
         keys[at] = titleKey(gameTitle(game));
         std::vector<std::size_t>& candidates = byKey[keys[at]];
         const std::string holder = holderOf(game);
-        const std::optional<std::uint32_t> app = steamAppOf(game);
+        const std::optional<std::uint32_t> app = appOf(game);
         const auto found =
             keys[at].empty()
                 ? candidates.end()
@@ -293,7 +299,7 @@ std::vector<Title> gameTitles(const std::vector<Game>& games) {
     // One Steam app: one game, whatever the titles say.
     std::unordered_map<std::uint32_t, std::size_t> firstOfApp;
     for (std::size_t at = 0; at < games.size(); ++at) {
-        const std::optional<std::uint32_t> app = steamAppOf(games[at]);
+        const std::optional<std::uint32_t> app = appOf(games[at]);
         if (!app || !reachable(games[at])) {
             continue;
         }
@@ -424,9 +430,8 @@ std::vector<const Game*> TitleCopies::ordered(const Game& game) const {
     }
     std::vector<const Game*> copies = title->copies;
     std::ranges::stable_sort(copies, [](const Game* a, const Game* b) {
-        if (a->versionDefault != b->versionDefault || a->installed != b->installed ||
-            (a->source == Source::Remote) != (b->source == Source::Remote)) {
-            return before(*a, *b);
+        if (standing(*a) != standing(*b)) {
+            return standing(*a) < standing(*b);
         }
         return playedAt(*a) > playedAt(*b);
     });

@@ -94,6 +94,29 @@ void menuEntriesFollowTheTile() {
                ids({app::menuLaunchId, app::menuDetailsId, app::menuFavouriteId,
                     app::menuAddFolderId, app::menuHideId}),
            "a ROM is never uninstalled");
+    library::Game port;
+    port.id = "own:30";
+    port.source = library::Source::Own;
+    port.installed = true;
+    port.portName = "Country-Box";
+    rom.sourceId = "switch";
+    const std::vector<ui::SettingsRow> plays =
+        app::contextEntriesFor(rom, false, std::nullopt, false, {}, {rom, port});
+    expect(plays[0].id == app::menuLaunchId && plays[0].label != "Launch" &&
+               plays[1].id == std::string{app::menuLaunchId} + ":own:30" &&
+               plays[1].label == "Play (Country-Box)",
+           "a port beside a ROM is a Play of its own, and each says what it plays on");
+    library::Game desk;
+    desk.id = "lan:desk:steam:1";
+    desk.source = library::Source::Remote;
+    desk.hostName = "Desk";
+    desk.hostOnline = true;
+    desk.remote.platform = "Steam";
+    const std::vector<ui::SettingsRow> all =
+        app::contextEntriesFor(installed, false, std::nullopt, false, {}, {installed, rom, desk});
+    expect(all[1].id == std::string{app::menuLaunchId} + ":" + rom.id &&
+               all[2].label == "Play on Desk: Steam" && all[2].streams,
+           "every version here, and one another " OPENSU_DISPLAY_NAME " can stream, has its Play");
     expect(idsOf(app::contextEntriesFor(library::Console{}, false, std::nullopt)) ==
                ids({app::menuOpenId, app::menuConfigureId, app::menuRefreshId}),
            "a console opens and is configured");
@@ -204,6 +227,7 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                            log.push_back((error ? "refused " : "said ") + text);
                                        },
                                    .tags = {}}};
+    std::vector<library::Game> versions;
     ContextMenuController controller{
         ui.navigator,
         rig.images,
@@ -260,6 +284,14 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                  app::FolderPlace place;
                  place.filed = !made.foldersOf({.key = "id:" + game.id}).empty();
                  return place;
+             },
+         .copies =
+             [&](const library::Game&) {
+                 return versions;
+             },
+         .play =
+             [&](const library::Game& game) {
+                 log.push_back("play " + game.id);
              }}};
     const auto open = [&] {
         controller.open();
@@ -291,6 +323,17 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
            "every entry has its icon");
     press({Action::Back});
     expect(!controller.isOpen() && log.empty(), "B closes without acting");
+
+    library::Game port = hades();
+    port.id = "own:30";
+    port.source = library::Source::Own;
+    versions = {hades(), port};
+    open();
+    press({Action::Down, Action::Accept});
+    expect(!controller.isOpen() && log == std::vector<std::string>{"play own:30"},
+           "the port beside it plays from the menu");
+    log.clear();
+    versions.clear();
 
     const gpu2d::Rect window = ui.viewport;
     ui.viewport = gpu2d::Rect{0.0f, 0.0f, 917.0f, 340.0f};

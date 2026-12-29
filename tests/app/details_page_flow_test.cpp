@@ -292,6 +292,12 @@ struct Rig {
                                  return copy.id == version.id;
                              });
                          },
+                         [](const library::Game&) {
+                             return std::vector<std::string>{};
+                         },
+                         [this](const library::Game& port, const std::string& title) {
+                             calls.push_back("join " + port.id + " to " + title);
+                         },
                          [] {
                          },
                          [this](const library::Game&) {
@@ -419,6 +425,13 @@ void aRowPerStoreCopy(const fs::path& dir) {
     expect(rig.calls == std::vector<std::string>{"launch steam:1"}, "Play is the top copy's");
     rig.calls.clear();
 
+    rig.press({Action::Down});
+    expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsLaunchId),
+           "the other version's Play follows it");
+    rig.press({Action::Accept});
+    expect(rig.calls == std::vector<std::string>{"launch epic:h"}, "which plays that copy");
+    rig.calls.clear();
+
     rig.press({Action::Down, Action::Down, Action::Down});
     expect(rig.focused() == ui::detailsSettingsId &&
                ui::actionOf(*rig.controller.details(), ui::detailsSettingsId)->label ==
@@ -433,24 +446,15 @@ void aRowPerStoreCopy(const fs::path& dir) {
            "More follows it");
     rig.press({Action::Accept});
     expect(rig.top() == "details.more" &&
-               rig.focused() == ui::copyRowId("steam:1", ui::detailsLaunchId),
-           "More leads with the top version's Play");
-    rig.press({Action::Down});
-    expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsLaunchId),
-           "then the other version's Play");
+               rig.focused() == ui::copyRowId("epic:h", ui::detailsDefaultId),
+           "with every version here, More leads with Make default");
     rig.press({Action::Accept});
-    expect(rig.calls == std::vector<std::string>{"launch epic:h"}, "which plays that copy");
+    expect(rig.calls == std::vector<std::string>{"default epic:h"}, "which acts on its version");
     rig.calls.clear();
-    rig.press({Action::Down, Action::Accept});
-    expect(rig.calls == std::vector<std::string>{"default epic:h"},
-           "Make default follows the plays and acts on its version");
-    rig.calls.clear();
-    expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsLaunchId) &&
-               rig.controller.details()->launch.gameId == "epic:h" &&
-               rig.controller.details()->more[2].id ==
-                   ui::copyRowId("steam:1", ui::detailsDefaultId),
-           "the new default leads the page at once, its Play focused");
-    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Down});
+    expect(rig.controller.details()->launch.gameId == "epic:h" &&
+               rig.focused() == ui::copyRowId("steam:1", ui::detailsDefaultId),
+           "the new default leads the page at once");
+    rig.press({Action::Down, Action::Down, Action::Down, Action::Down});
     expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsUninstallId),
            "the uninstalls come last, after the library rows");
     rig.press({Action::Accept});
@@ -488,9 +492,8 @@ void nothingInstalledLeadsWithInstall(const fs::path& dir) {
     rig.controller.openPage(std::string{ui::detailsMoreId});
     rig.ui.frame(1.0);
     const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
-    expect(more.size() == 6 && more[0].id == ui::copyRowId("steam:1", ui::detailsInstallId) &&
-               more[1].id == ui::copyRowId("epic:h", ui::detailsInstallId),
-           "More has each copy's Install, the top one first");
+    expect(more.size() == 5 && more[0].id == ui::copyRowId("epic:h", ui::detailsInstallId),
+           "More leads with the other copy's Install");
 }
 
 void installShowsItsInstall(const fs::path& dir) {

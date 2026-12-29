@@ -65,6 +65,11 @@ inline constexpr std::string_view detailsInstallHereId = "details.installHere";
 inline constexpr std::string_view detailsInstallOnPrefix = "details.installOn:";
 /// A version's Make default on Versions.
 inline constexpr std::string_view detailsDefaultId = "details.default";
+/// The page naming the game an added game is a port of, and its rows: this and the row's place.
+inline constexpr std::string_view detailsPortOfId = "details.portOf";
+inline constexpr std::string_view detailsPortPickPrefix = "details.portPick:";
+/// The list of the game's ports that are not installed.
+inline constexpr std::string_view detailsPortsId = "details.ports";
 inline constexpr std::string_view detailsBackId = "details.back";
 /// The Wine prefix choice's options, the shared one first.
 inline constexpr std::string_view sharedPrefix = "Shared";
@@ -97,18 +102,23 @@ struct GameDetails {
     /// shows; empty for none.
     std::filesystem::path wide;
     std::filesystem::path logo;
-    /// The first row, focused: Play of the top copy, or Install with nothing installed.
+    /// The first row, focused: Play of the top copy; with nothing installed here, Play of the copy
+    /// another openSU can stream, else Install.
     LaunchButton launch;
     /// What is known about the game, as facts.
     std::vector<SettingsRow> facts;
-    /// The rows after it, of the top copy where a row is a copy's: the other ways to play, Update,
-    /// Download, Add to Home and Hide, Game settings, More.
+    /// The rows after it, of the top copy where a row is a copy's: the Play of every other version
+    /// installed here or on another openSU, the other ways to play, Update, Download, Add to Home
+    /// and Hide, Game settings, More.
     std::vector<SettingsRow> actions;
-    /// The rows on More: with several versions, the Play of each one that plays now, then the
-    /// Install of each one that does not, top first, with the others' Update; then the others'
-    /// Make default, then each one's Uninstall or Remove from library; with one, its Uninstall or
+    /// The rows on More: the Install of each version that is not here and does not lead the page,
+    /// Fan ports, with several versions the others' Update and Make default, then each one's
+    /// Uninstall or Remove from library; with one, its Uninstall or
     /// Remove from library. Empty, and no More row, for none.
     std::vector<SettingsRow> more;
+    /// The rows of the Fan ports list: Install of each port that is not here. Empty, and no Fan
+    /// ports row, for none.
+    std::vector<SettingsRow> ports;
     /// The More row's and page's name: "Versions" with several versions, else "More".
     std::string moreTitle;
     /// What Game settings holds besides its settings, by the category it stands in: Controls
@@ -240,6 +250,13 @@ struct GameMarks {
     /// A paired host's Steam game this device could install once signed in to Steam.
     bool needsSteamHere{false};
 };
+
+/// Whether a version starts at a press: installed here, or streamed from an openSU that can now.
+[[nodiscard]] bool playsNow(const library::Game& game);
+
+/// What the Play of a version beside others reads, `name` its `versionNames` name: "Play (Steam)",
+/// "Play on Desk: DuckStation".
+[[nodiscard]] std::string versionPlayLabel(const library::Game& game, const std::string& name);
 
 /// What the page shows for `game`, as `marks` place it. `download` is what the Download row reads:
 /// the running download's progress, or empty. `ownWinePrefix` is whether a Windows install runs in

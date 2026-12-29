@@ -145,10 +145,12 @@ the desktop's StatusNotifierItem host (KDE Plasma has one; GNOME needs the AppIn
 extension); without it the window's close quits openSU as before.
 
 A game's page lays out this device's versions as if no other openSU had it: Play, Install and
-the versions on More are this device's. Each other openSU's copy gets its own rows below Play: **Play on
+the versions are this device's. Each other openSU's copy gets its own rows below Play: **Play on
 Desk: DuckStation**, and **Copy to this device** while none is installed here. The facts say
 where else it is ("Also on: Desk"). A ROM there that it can run with more than one emulator has
-one Play per emulator. A game only other openSUs have plays there from its Play button.
+one Play per emulator. A game only other openSUs have plays there from its Play button. So does one
+that is not installed here while another openSU that has it can stream it: Play on Desk comes first and
+Install after it.
 
 Press Play on another openSU's game in Library. That openSU starts the game and sends its picture
 and sound here, and your controller, keyboard and mouse play it. A card says what it waits for until

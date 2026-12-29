@@ -88,6 +88,10 @@ struct ListedGame {
     /// What it runs as here (`library::versionPlatform`), and its source (`library::key`).
     std::string platform{};
     std::string source{};
+    /// The game it is a port of (`library::Game::versionOf`); empty for none.
+    std::string versionOf{};
+    /// What such a port's Play shows (`library::Game::portName`).
+    std::string label{};
     /// The ways it can be launched here, which `/lan/play` may name: a ROM's installed
     /// emulators. Empty for a game with one way.
     std::vector<std::string> options{};

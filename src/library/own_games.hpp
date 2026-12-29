@@ -14,6 +14,7 @@
 
 #include "game.hpp"
 #include "lutris_wine.hpp"
+#include "port_games.hpp"
 
 namespace opensu::library::own {
 
@@ -68,10 +69,16 @@ struct Entry {
     std::vector<std::string> environment{};
     /// The box art its shortcut names (`boxArtKey`), `<system>/<title>` in libretro-thumbnails, as
     /// a port that is named otherwise says which game's cover it shows; empty for none.
+    /// It also says which game a port is.
     std::string boxArt{};
-    /// Whether its entry among the installed applications says it is a game: it names box art, or
-    /// is in the Game category and neither an emulator nor a store or its shortcut; never saved.
+    /// Whether its entry among the installed applications says it is a game: it names box art or
+    /// a port's label or games, or is in the Game category and neither an emulator nor a store or
+    /// its shortcut; never saved.
     bool saysGame{false};
+    /// What its shortcut says a port's Play shows (`portLabelKey`), and the games it holds
+    /// (`portGamesKey`).
+    std::string portLabel{};
+    std::string portGames{};
     /// The game's own folder, every file of it inside, when a games folder holds it as one: its
     /// subfolder, or its `.app` bundle; never saved.
     std::filesystem::path folder{};
@@ -159,14 +166,17 @@ class Records {
 /// found game one of the player's `.desktop` entries in `applications` runs (its program, or
 /// another in its folder) takes that entry's program, name, icon, box art and command.
 /// Such an entry that names its box art is a game of its own when none of these is it.
+/// A found program that several entries start is a game for each, and none for one already added. A
+/// port known to hold several games lists each (`splitPorts`).
 class Provider final : public library::Provider {
   public:
     Provider(Records records, lutris::Folders lutris,
              std::vector<std::filesystem::path> gameFolders,
-             std::vector<std::filesystem::path> flatpakExports, std::filesystem::path applications)
+             std::vector<std::filesystem::path> flatpakExports, std::filesystem::path applications,
+             KnownPorts ports = {})
         : records_{std::move(records)}, lutris_{std::move(lutris)},
           gameFolders_{std::move(gameFolders)}, flatpakExports_{std::move(flatpakExports)},
-          applications_{std::move(applications)} {
+          applications_{std::move(applications)}, ports_{std::move(ports)} {
     }
 
     [[nodiscard]] Source source() const override {
@@ -183,6 +193,7 @@ class Provider final : public library::Provider {
     std::vector<std::filesystem::path> gameFolders_;
     std::vector<std::filesystem::path> flatpakExports_;
     std::filesystem::path applications_;
+    KnownPorts ports_;
 };
 
 } // namespace opensu::library::own

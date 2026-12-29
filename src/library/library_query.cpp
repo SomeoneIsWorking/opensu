@@ -114,6 +114,9 @@ std::string foldedTitles(const Game& game, const std::vector<const Game*>& versi
     std::string out = foldText(game.title);
     for (const Game* version : versions) {
         out += " \n " + foldText(version->title);
+        if (!version->portName.empty()) {
+            out += " \n " + foldText(version->portName);
+        }
     }
     return out;
 }

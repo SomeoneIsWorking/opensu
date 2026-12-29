@@ -604,6 +604,7 @@ std::vector<PluginInstallJob::LibraryFile> ShellApp::romFiles() const {
 
 void ShellApp::applyVersions() {
     library_.amend([this](std::vector<library::Game>& games) {
+        library::applyPorts(games, knownPorts_, preferences_.values().portPicks);
         preferences_.values().versionDefaults.apply(games);
         library::markCopies(games);
     });
@@ -659,6 +660,7 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     std::vector<library::Game>& read = snapshot.games;
     factsApplied_ = steamFacts_.arrivals();
     steamFacts_.apply(read);
+    library::applyPorts(read, knownPorts_, preferences_.values().portPicks);
     preferences_.values().versionDefaults.apply(read);
     library::markCopies(read);
     preferences_.values().lastPlayed.apply(read);
@@ -1725,6 +1727,9 @@ void ShellApp::fetchFrameArt() {
 bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                            const std::filesystem::path& saves) {
     library::Game started = game;
+    if (!started.portDisc.empty()) {
+        started.launch.args.push_back(started.portDisc.string());
+    }
     const library::wine::Prepared wine = wineSettings_.prepare(started);
     if (wine.noRunner) {
         panels_.offerWine(game);

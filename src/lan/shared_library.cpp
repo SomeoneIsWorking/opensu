@@ -65,6 +65,8 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
                                .match = library::matchTargetOf(game),
                                .platform = library::versionPlatform(game),
                                .source = library::key(game.source),
+                               .versionOf = game.versionOf,
+                               .label = game.portName,
                                .options = optionsOf(game),
                                .runner = runs == nullptr ? std::string{} : runs->name,
                                .runnerId = runs == nullptr ? std::string{} : runs->id,

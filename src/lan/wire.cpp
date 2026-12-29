@@ -228,6 +228,10 @@ std::string write(const Listing& listing) {
         if (!game.source.empty()) {
             entry["source"] = game.source;
         }
+        if (!game.versionOf.empty()) {
+            entry["versionOf"] = game.versionOf;
+            entry["label"] = game.label;
+        }
         if (!game.options.empty()) {
             entry["options"] = game.options;
         }
@@ -273,6 +277,8 @@ std::optional<Listing> readListing(std::string_view body) {
                         .match = textField(entry, "match"),
                         .platform = textField(entry, "platform"),
                         .source = textField(entry, "source"),
+                        .versionOf = textField(entry, "versionOf"),
+                        .label = textField(entry, "label"),
                         .options = textsField(entry, "options"),
                         .runner = textField(entry, "runner"),
                         .runnerId = textField(entry, "runnerId"),

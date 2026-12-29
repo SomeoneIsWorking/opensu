@@ -109,7 +109,7 @@ does not report another version yet, which it has to first.
 5. The plugin, from the recomps program, with the pilot's ports in its list. The program does not take
    AppImage releases or releases with several games yet; both come first.
 
-## To decide
+## Decided 2026-12-29
 
-- The pilot is psxport rather than fantastic-quest, for the reason above.
-- The name of the variable and the contract version are fixed once the pilot ships, so they are settled before step 1.
+- The pilot is psxport, after 601, 602 and the Epic plugin have landed.
+- Step 1 settles the name of the variable and the contract version, since both are fixed once the pilot ships.

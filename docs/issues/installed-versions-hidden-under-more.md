@@ -1,7 +1,7 @@
 ---
 id: 616
 title: A game's installed versions are tucked away under More
-status: open
+status: resolved
 symptom: the game's page shows one Play button; its other installed versions (a port, another copy) are only under More
 state_items: []
 tags: [details, versions, ports]
@@ -15,3 +15,11 @@ Asked 2026-12-29 from the Mac: every installed version of a game stands on the g
 under More. More is for the versions that are not installed and for the uninstall options. This replaces the earlier wish to keep that page short by moving them there.
 
 It is also why Country-Box could not be found on Tropical Freeze's page (601).
+
+## Cause and fix
+
+`ui::detailsOf` put every version but the default's on More. The page now has the Play of each installed version and of each one
+another openSU streams, and so does the tile's menu; More leads with the Installs of the others and Fan ports. When a stream leads
+the page, the Install here is on More as well.
+
+Tests: `game_details`, `details_page_flow`, `library_tools`.

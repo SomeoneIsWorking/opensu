@@ -44,13 +44,13 @@ SteamGridDbGame steamGridDbGameOf(const library::Game& game) {
         return {"", library::roms::cleanTitle(game.artworkKey)};
     }
     if (!game.artworkKey.empty()) {
-        return {game.artworkKey, game.title};
+        return {game.artworkKey, game.title, game.versionOf};
     }
-    return {game.source == library::Source::Steam ? game.sourceId : "", game.title};
+    return {game.source == library::Source::Steam ? game.sourceId : "", game.title, game.versionOf};
 }
 
 std::string lookupKey(const SteamGridDbGame& game) {
-    return game.steamAppId + "\t" + game.title;
+    return game.steamAppId + "\t" + game.title + (game.portOf.empty() ? "" : "\t" + game.portOf);
 }
 
 // A portrait is under 4:5, a landscape over 5:4.
@@ -179,9 +179,11 @@ SteamGridDb::Covers SteamGridDb::lookUp(const std::stop_token& stop, const net::
     if (!game.steamAppId.empty()) {
         found = listed(web, "/steam/" + encodeSegment(game.steamAppId), listing, key, stop);
     }
-    if (found.status == Status::Listed && found.covers.empty() && !game.title.empty()) {
-        const Data matches =
-            call(web, "/search/autocomplete/" + encodeSegment(game.title), key, stop);
+    for (const std::string& title : {game.title, game.portOf}) {
+        if (found.status != Status::Listed || !found.covers.empty() || title.empty()) {
+            continue;
+        }
+        const Data matches = call(web, "/search/autocomplete/" + encodeSegment(title), key, stop);
         if (matches.status != Status::Listed) {
             found = {matches.status, {}, matches.error};
         } else if (matches.data.is_array() && !matches.data.empty() &&

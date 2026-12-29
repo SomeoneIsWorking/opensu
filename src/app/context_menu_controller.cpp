@@ -1,13 +1,16 @@
 #include "context_menu_controller.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <utility>
 #include <variant>
 
 #include "context_menu_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
+#include "ui/game_details.hpp"
 #include "ui/runner_mark.hpp"
+#include "ui/version_names.hpp"
 
 namespace opensu::app {
 namespace {
@@ -21,7 +24,8 @@ ui::SettingsRow entry(std::string_view id, std::string label, ui::Icon icon) {
 
 std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, bool hidden,
                                                std::optional<bool> onHome, bool removable,
-                                               const FolderPlace& place) {
+                                               const FolderPlace& place,
+                                               const std::vector<library::Game>& copies) {
     std::vector<ui::SettingsRow> entries;
     const auto homeEntry = [onHome] {
         return *onHome ? entry(menuRemoveHomeId, "Remove from Home", ui::Icon::House)
@@ -33,7 +37,24 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
                                    : entry(menuInstallId, "Install", ui::Icon::Downloads);
         play.streams = library::playsStreamed(*game);
         play.runner = ui::runnerMark(*game);
+        const std::vector<std::string> names = ui::versionNames(copies);
+        std::vector<ui::SettingsRow> others;
+        for (std::size_t at = 1; at < copies.size(); ++at) {
+            const library::Game& copy = copies[at];
+            if (ui::playsNow(copy)) {
+                ui::SettingsRow other =
+                    entry(std::string{menuLaunchId} + ":" + copy.id,
+                          ui::versionPlayLabel(copy, names[at]), ui::Icon::QuickPlay);
+                other.streams = library::playsStreamed(copy);
+                other.runner = ui::runnerMark(copy);
+                others.push_back(std::move(other));
+            }
+        }
+        if (!others.empty() && game->installed) {
+            play.label = ui::versionPlayLabel(copies.front(), names.front());
+        }
         entries.push_back(std::move(play));
+        std::ranges::move(others, std::back_inserter(entries));
         if (game->installed && game->updateAvailable && game->source != library::Source::Rom) {
             entries.push_back(entry(menuUpdateId, "Update", ui::Icon::Downloads));
         }
@@ -120,16 +141,19 @@ void ContextMenuController::open() {
     bool hidden = false;
     title_.clear();
     place_ = {};
+    copies_.clear();
     if (const auto* game = std::get_if<library::Game>(&*target_)) {
         title_ = game->title;
         hidden = preferences_.values().hidden.contains(*game);
         place_ = hooks_.place(*game);
+        copies_ = hooks_.copies(*game);
     } else if (const std::optional<library::Folder> folder = library::folderOf(*target_)) {
         title_ = library::name(*folder);
     }
     const auto* launcher = std::get_if<library::Launcher>(&*target_);
-    entries_ = contextEntriesFor(*target_, hidden, hooks_.onHome(*target_),
-                                 launcher != nullptr && hooks_.removable(*launcher), place_);
+    entries_ =
+        contextEntriesFor(*target_, hidden, hooks_.onHome(*target_),
+                          launcher != nullptr && hooks_.removable(*launcher), place_, copies_);
     // input-sound.md 3.4 OpenContextMenu: the home context menu becomes visible.
     sounds_.play(audio::Effect::OpenContextMenu);
     navigator_.push(std::make_unique<ContextMenuScreen>(*this));
@@ -188,6 +212,12 @@ void ContextMenuController::run(const std::string& id, int /*step*/) {
         runOnFolder(id, folder->id);
     } else if (game == nullptr) {
         return;
+    } else if (id.starts_with(std::string{menuLaunchId} + ":")) {
+        const auto copy =
+            std::ranges::find(copies_, id.substr(menuLaunchId.size() + 1), &library::Game::id);
+        if (copy != copies_.end()) {
+            hooks_.play(*copy);
+        }
     } else if (id == menuUpdateId) {
         update_.request(*game);
     } else if (id == menuHideId || id == menuUnhideId) {

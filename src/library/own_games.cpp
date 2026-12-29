@@ -148,6 +148,67 @@ void commandLaunch(const Entry& entry, Game& game) {
                              .workingDirectory = entry.workingDirectory};
 }
 
+/// Gives `entry` what `shortcut` says of the port both start.
+void takeDeclaration(Entry& entry, const Entry& shortcut) {
+    if (!shortcut.boxArt.empty()) {
+        entry.boxArt = shortcut.boxArt;
+    }
+    entry.portLabel = shortcut.portLabel;
+    entry.portGames = shortcut.portGames;
+}
+
+/// Adds `game` of a games folder to `entries`: as the player's entry for it starts it, as each of
+/// them where several start its program, and not at all when `entries` has it.
+void addFound(Entry game, const std::vector<Entry>& applications, std::vector<Entry>& entries) {
+    const auto add = [&entries](Entry one) {
+        // Shortcuts sharing an interpreter are different games.
+        const bool known = std::ranges::any_of(entries, [&one](const Entry& kept) {
+            return kept.file == one.file && (one.command.empty() || kept.command == one.command);
+        });
+        if (!known) {
+            entries.push_back(std::move(one));
+        }
+    };
+    std::vector<const Entry*> starts;
+    if (game.command.empty()) {
+        for (const Entry& app : applications) {
+            if (app.file == game.file) {
+                starts.push_back(&app);
+            }
+        }
+        if (starts.empty() && !game.folder.empty()) {
+            // Or an entry runs another program in the game's folder.
+            const auto app = std::ranges::find_if(applications, [&game](const Entry& app) {
+                return app.file.parent_path() == game.folder;
+            });
+            if (app != applications.end()) {
+                starts.push_back(&*app);
+            }
+        }
+    }
+    if (starts.empty()) {
+        add(std::move(game));
+        return;
+    }
+    for (const Entry* app : starts) {
+        Entry one = game;
+        if (starts.size() > 1) {
+            one.id += "#" + titleKey(app->title);
+        }
+        one.file = app->file;
+        one.title = app->title;
+        one.icon = app->icon;
+        one.iconIndex = app->iconIndex;
+        one.command = app->command;
+        one.workingDirectory = app->workingDirectory;
+        takeDeclaration(one, *app);
+        if (!app->steamAppId.empty()) {
+            one.steamAppId = app->steamAppId;
+        }
+        add(std::move(one));
+    }
+}
+
 /// The launch of a file of `kind`; `unavailable` says why there is none.
 void fileLaunch(const Entry& entry, Kind kind, Game& game) {
     const std::string name = entry.file.filename().string();
@@ -267,7 +328,9 @@ Records::Document Records::read() const {
                     .icon = game.value("icon", ""),
                     .iconIndex = game.value("iconIndex", 0),
                     .command = game.value("command", std::vector<std::string>{}),
-                    .boxArt = game.value("boxArt", "")};
+                    .boxArt = game.value("boxArt", ""),
+                    .portLabel = game.value("portLabel", ""),
+                    .portGames = game.value("portGames", "")};
         read.entries.push_back(std::move(entry));
     }
     return read;
@@ -372,6 +435,12 @@ void Records::write(const Document& document) const {
         if (!entry.boxArt.empty()) {
             game["boxArt"] = entry.boxArt;
         }
+        if (!entry.portLabel.empty()) {
+            game["portLabel"] = entry.portLabel;
+        }
+        if (!entry.portGames.empty()) {
+            game["portGames"] = entry.portGames;
+        }
         games.push_back(std::move(game));
     }
     std::string error;
@@ -402,6 +471,8 @@ Game gameOf(const Entry& entry) {
     game.file = entry.file;
     game.artworkKey = entry.steamAppId;
     game.boxArt = entry.boxArt;
+    game.declares = {
+        .game = boxArtTitle(entry.boxArt), .label = entry.portLabel, .games = entry.portGames};
     game.iconSource = entry.icon;
     game.iconIndex = entry.iconIndex;
     game.installed = true;
@@ -496,6 +567,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
             entry.args = std::move(now->args);
             entry.command = std::move(now->command);
             entry.workingDirectory = std::move(now->workingDirectory);
+            takeDeclaration(entry, *now);
         }
     }
     std::vector<Entry> found = folder::flatpakGames(flatpakExports_);
@@ -503,31 +575,18 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
         std::ranges::move(folder::scan(gameFolder), std::back_inserter(found));
     }
     const std::vector<Entry> applications = folder::applicationEntries(applications_);
+    for (Entry& game : entries) {
+        // Two entries of one program are two games: neither speaks for the program alone.
+        const auto speaks = [&game](const Entry& app) {
+            return !game.file.empty() && app.file == game.file &&
+                   (game.command.empty() || app.command == game.command);
+        };
+        if (std::ranges::count_if(applications, speaks) == 1) {
+            takeDeclaration(game, *std::ranges::find_if(applications, speaks));
+        }
+    }
     for (Entry& game : found) {
-        // The player's entry for a found game runs its program, or another in the game's folder.
-        const auto app = std::ranges::find_if(applications, [&game](const Entry& app) {
-            return app.file == game.file ||
-                   (!game.folder.empty() && app.file.parent_path() == game.folder);
-        });
-        if (game.command.empty() && app != applications.end()) {
-            game.file = app->file;
-            game.title = app->title;
-            game.icon = app->icon;
-            game.iconIndex = app->iconIndex;
-            game.command = app->command;
-            game.workingDirectory = app->workingDirectory;
-            game.boxArt = app->boxArt;
-            if (!app->steamAppId.empty()) {
-                game.steamAppId = app->steamAppId;
-            }
-        }
-        // Shortcuts sharing an interpreter are different games.
-        const bool known = std::ranges::any_of(entries, [&game](const Entry& kept) {
-            return kept.file == game.file && kept.command == game.command;
-        });
-        if (!known) {
-            entries.push_back(std::move(game));
-        }
+        addFound(std::move(game), applications, entries);
     }
     addDeclared(applications, entries);
     if (entries.empty()) {
@@ -545,7 +604,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     for (const Entry& entry : entries) {
         games.push_back(gameOf(entry));
     }
-    return games;
+    return splitPorts(std::move(games), ports_);
 }
 
 } // namespace opensu::library::own

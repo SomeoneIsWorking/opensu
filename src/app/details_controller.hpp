@@ -131,6 +131,10 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game, const std::string& deviceId)> installOn;
         /// Makes `version` its game's default and shows the library again.
         std::function<void(const library::Game& version)> makeDefault;
+        /// The games `game` could be a port of, by title, likely ones first; and makes it a port of
+        /// `title`, or of none when that is empty.
+        std::function<std::vector<std::string>(const library::Game& game)> portCandidates;
+        std::function<void(const library::Game& game, const std::string& title)> joinGame;
         /// Reads the entries in Applications again, as the page opens.
         std::function<void()> readAppEntries;
         /// How `game`'s entry in Applications starts it, in words, empty without one; nothing for
@@ -268,6 +272,9 @@ class DetailsController final : public ui::RowActions {
     void toggleWindowsBuild(const library::Game& game);
     /// Plays `game` from the other of Steam's and fumarole's copies.
     void toggleRunsThrough(const library::Game& game);
+    /// Lists the games `game` could be a port of over the page, and takes the one at `place`.
+    void askPortOf(const library::Game& game);
+    void pickPortOf(const library::Game& game, std::size_t place);
     /// Asks before uninstalling `game`, saying what goes, or says why it cannot be.
     void uninstall(const library::Game& game);
 
@@ -289,6 +296,8 @@ class DetailsController final : public ui::RowActions {
     /// The copies' ids as the page opened, or as Make default left them: buttons never swap
     /// under a pointer by themselves.
     std::vector<std::string> openOrder_;
+    /// What Port of lists: no game, then the candidates.
+    std::vector<ui::SettingsRow> portRows_;
 };
 
 } // namespace opensu::app

@@ -190,6 +190,16 @@ struct StartRoute {
     bool operator==(const StartRoute&) const = default;
 };
 
+/// What a port says of itself, in its `.desktop` entry or its bundle.
+struct PortDeclaration {
+    /// The game it is a port of, by title; empty when it does not say.
+    std::string game{};
+    /// What its Play shows ("Revamped").
+    std::string label{};
+    /// The games it holds, as `X-OpenSU-Games` writes them; empty for a port of one game.
+    std::string games{};
+};
+
 /// One launchable entry.
 struct Game {
     /// Source-qualified, so two stores holding the same title never collide.
@@ -203,9 +213,20 @@ struct Game {
     /// The source's own name when the player renamed the game, which emulators and copies know it
     /// by; empty when not renamed (`sourceTitleOf`).
     std::string sourceTitle;
-    /// The title of the game this is another version of, as its source says; empty when it says
-    /// none.
+    /// The title of the game this is another version of, as its source, the list of known ports or
+    /// the player says (`applyPorts`); empty when none does.
     std::string versionOf;
+    /// What the source says of a port.
+    PortDeclaration declares{};
+    /// What a port's Play shows beside its game's other versions (`applyPorts`): its label, or its
+    /// title where that is not its game's; empty for one without and for any other game.
+    std::string portName;
+    /// It is a port whose title is not its game's (`applyPorts`).
+    bool portTitled{false};
+    /// The title of the port that holds this game and others (`splitPorts`); empty for any other.
+    std::string portOf;
+    /// The disc image such a port starts this game from (`applyPorts`); empty when it takes none.
+    std::filesystem::path portDisc;
     /// A ROM's game file, the one its emulator starts, or the file of a game the player added;
     /// empty for a game of a store.
     std::filesystem::path file;

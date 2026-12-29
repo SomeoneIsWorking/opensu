@@ -39,6 +39,8 @@ library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path
     game.source = library::Source::Remote;
     game.sourceId = entry.at("sourceId").get<std::string>();
     game.title = entry.at("title").get<std::string>();
+    game.versionOf = entry.value("versionOf", std::string{});
+    game.portName = entry.value("label", std::string{});
     game.hostId = entry.at("hostId").get<std::string>();
     game.hostName = entry.at("hostName").get<std::string>();
     game.hostOnline = false;
@@ -88,6 +90,8 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
     game.source = library::Source::Remote;
     game.sourceId = listed.id;
     game.title = listed.title;
+    game.versionOf = listed.versionOf;
+    game.portName = listed.label;
     game.hostId = host.id;
     game.hostName = host.name;
     game.playingAs = listed.playingAs;
@@ -148,6 +152,8 @@ void RemoteLibrary::save() const {
         list.push_back({{"id", game.id},
                         {"sourceId", game.sourceId},
                         {"title", game.title},
+                        {"versionOf", game.versionOf},
+                        {"label", game.portName},
                         {"hostId", game.hostId},
                         {"hostName", game.hostName},
                         {"artwork", savedPath(game.artwork, folder)},

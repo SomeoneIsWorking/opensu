@@ -107,6 +107,7 @@ void libraryTools(const fs::path& root) {
         {.key = "title:celeste", .rules = {std::string{opensu::library::favouriteRule}}});
     saved.folders.pin(couch);
     saved.versionDefaults.makeDefault("rom:x", {"rom:x", "own:1"});
+    saved.portPicks.set("own:1", "Harbour");
     saved.lastPlayed.record("epic:celeste", std::chrono::system_clock::from_time_t(1700000000));
     std::string error;
     expect(store.save(saved, error), "the tools save");
@@ -131,6 +132,8 @@ void libraryTools(const fs::path& root) {
     expect(loaded.versionDefaults == saved.versionDefaults &&
                loaded.versionDefaults.ids().contains("rom:x"),
            "the default versions round trip");
+    expect(loaded.portPicks == saved.portPicks && *loaded.portPicks.of("own:1") == "Harbour",
+           "and which game a port is");
 
     write(
         file,

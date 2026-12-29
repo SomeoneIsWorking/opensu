@@ -25,6 +25,7 @@
 #include "library/library_query.hpp"
 #include "library/play_history.hpp"
 #include "library/player_folders.hpp"
+#include "library/port_games.hpp"
 #include "library/sections.hpp"
 #include "library/version_defaults.hpp"
 #include "library/wine.hpp"
@@ -158,6 +159,9 @@ struct Settings {
 
     /// The version the player made each game's default.
     library::VersionDefaults versionDefaults;
+
+    /// Which game the player said a game they added is a port of.
+    library::PortPicks portPicks;
 
     /// When each game was last launched from opensu.
     library::PlayHistory lastPlayed;

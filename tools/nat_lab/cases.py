@@ -823,17 +823,10 @@ def lan_question(context: Context) -> None:
 
 
 def play_remote_version(friend: Instance) -> dict:
-    """From the focused link test tile: its page, Versions, then Play on Host; the question's
-    state."""
+    """From the focused link test tile: its page, then Play on Host; the question's state."""
     friend.press("a")
     friend.wait("on the details page", lambda state: state["detailsOpen"])
     time.sleep(1)
-    for _ in range(12):
-        if str(friend.state()["screenFocus"]).endswith("details.more"):
-            break
-        friend.press("down")
-    friend.press("a")
-    time.sleep(1.2)
     for _ in range(12):
         focus = str(friend.state()["screenFocus"])
         if focus.startswith("details.of:lan:") and focus.endswith("details.launch"):
@@ -914,13 +907,6 @@ def lan_versions(context: Context) -> None:
         time.sleep(1)
         rig.shot(friend, "5-details")
         for _ in range(12):
-            if str(friend.state()["screenFocus"]).endswith("details.more"):
-                break
-            friend.press("down")
-        friend.press("a")
-        time.sleep(1.2)
-        rig.shot(friend, "6-versions")
-        for _ in range(12):
             focus = str(friend.state()["screenFocus"])
             if focus.startswith("details.of:lan:") and focus.endswith("details.launch"):
                 break
@@ -928,13 +914,11 @@ def lan_versions(context: Context) -> None:
         print("remote play row", friend.state()["screenFocus"])
         friend.press("a")
         state = friend.wait("told why", lambda state: bool(state["toast"]), seconds=10)
-        rig.shot(friend, "7-refused")
+        rig.shot(friend, "6-refused")
         print("toast", state["toast"])
         friend.press("b")
         time.sleep(1)
-        friend.press("b")
-        time.sleep(1)
-        rig.shot(friend, "8-also-on")
+        rig.shot(friend, "7-also-on")
         print("heading", friend.state().get("focusedId"))
         friend.press("a")
         friend.wait("on the details page", lambda state: state["detailsOpen"])
@@ -958,7 +942,7 @@ def lan_versions(context: Context) -> None:
             friend.press("b")
             time.sleep(0.8)
         time.sleep(1)
-        rig.shot(friend, "9-remote-default")
+        rig.shot(friend, "8-remote-default")
 
 
 def gathered_line(who: Instance) -> str:

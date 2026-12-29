@@ -34,6 +34,12 @@ enum class Host : std::uint8_t { Windows, Linux, Mac };
 
 /// The `.desktop` key naming the box art an entry shows (`own::Entry::boxArt`).
 inline constexpr std::string_view boxArtKey = "X-OpenSU-BoxArt";
+/// The keys of a port: what its Play shows, and the games it holds. An `.app` states all three in
+/// its Info.plist.
+inline constexpr std::string_view portLabelKey = "X-OpenSU-Label";
+inline constexpr std::string_view portGamesKey = "X-OpenSU-Games";
+/// A longer label is left out.
+inline constexpr std::size_t portLabelMost = 24;
 /// The key's spelling in entries written while the project was named Painted Wall.
 inline constexpr std::string_view formerBoxArtKey = "X-PaintedWall-BoxArt";
 

@@ -368,13 +368,54 @@ void anInstalledGameIsListedByItself(const fs::path& root) {
            "and is listed once when a games folder has it too, even started another way");
 }
 
+void aProgramOfTwoGamesIsBoth(const fs::path& root) {
+    if (folder::thisHost() != Host::Linux) {
+        return;
+    }
+    const fs::path games = root / "two games";
+    const fs::path program = games / "Country-Box" / "Country-Box-linux-x86_64.AppImage";
+    writeProgram(program, "#!/bin/sh\n");
+    const fs::path applications = root / "two games applications";
+    const auto entry = [&](const std::string& name, const std::string& title,
+                           const std::string& arg) {
+        const fs::path file = applications / (name + ".desktop");
+        write(file, "[Desktop Entry]\nType=Application\nName=" + title + "\nExec=\"" +
+                        program.string() + "\" " + arg + "\n");
+        return *folder::shortcutEntry(file);
+    };
+    const own::Entry freeze = entry("a", "Tropical Freeze", "--freeze");
+    const own::Entry returns = entry("b", "Returns", "--returns");
+    const auto titles = [&](const own::Records& records, const fs::path& entries) {
+        own::Provider provider{
+            records, {root / "no-lutris", root / "no-lutris"}, {games}, {}, entries};
+        std::vector<std::string> out;
+        for (const opensu::library::Game& game : provider.list(std::stop_token{})) {
+            out.push_back(game.title);
+        }
+        std::ranges::sort(out);
+        return out;
+    };
+    const std::vector<std::string> both{"Returns", "Tropical Freeze"};
+    const own::Records none{root / "two-none.json"};
+    expect(titles(none, applications) == both, "each entry that runs a found program is a game");
+    const own::Records added{root / "two-added.json"};
+    added.add(freeze);
+    added.add(returns);
+    expect(titles(added, applications) == both, "once when both were added");
+    expect(titles(added, root / "no applications") == both,
+           "and the program they run is no third game without the entries either");
+}
+
 void macFolder(const fs::path& root) {
     const fs::path games = root / "mac";
     const fs::path app = games / "Sub" / "Grand.app";
     write(app / "Contents" / "Info.plist",
           "<plist><dict><key>CFBundleExecutable</key><string>grand</string>"
           "<key>CFBundleName</key><string>Grand Game</string>"
-          "<key>CFBundleIconFile</key><string>GrandIcon</string></dict></plist>");
+          "<key>CFBundleIconFile</key><string>GrandIcon</string>"
+          "<key>X-OpenSU-BoxArt</key><string>psx/Grand Game (USA)</string>"
+          "<key>X-OpenSU-Label</key><string>Revamped, and far too long a label</string>"
+          "<key>X-OpenSU-Games</key><string>one:psx/Grand Game (USA);</string></dict></plist>");
     writeProgram(app / "Contents" / "MacOS" / "grand", "#!/bin/sh\n");
     writeProgram(games / "Plain.app" / "Contents" / "MacOS" / "Plain", "#!/bin/sh\n");
     writeProgram(games / "Uninstaller.app" / "Contents" / "MacOS" / "Uninstaller", "#!/bin/sh\n");
@@ -384,6 +425,9 @@ void macFolder(const fs::path& root) {
     const own::Entry grand = *std::ranges::find(found, "Grand Game", &own::Entry::title);
     expect(grand.file == app / "Contents" / "MacOS" / "grand", "its bundle's executable");
     expect(grand.icon == app / "Contents" / "Resources" / "GrandIcon.icns", "its bundle's icon");
+    expect(grand.boxArt == "psx/Grand Game (USA)" && grand.portGames == "one:psx/Grand Game (USA);",
+           "its bundle says which game it is a port of");
+    expect(grand.portLabel.empty(), "a label too long to show is left out");
 }
 #endif
 
@@ -464,17 +508,25 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
     const fs::path file = root / "boxart" / "port.desktop";
     write(file, std::string{"[Desktop Entry]\nType=Application\nName=Mega Man X4 Revamped\n"
                             "Exec=/bin/true\n"} +
-                    std::string{folder::boxArtKey} + "=psx/Mega Man X4 (USA)\n");
+                    std::string{folder::boxArtKey} + "=psx/Mega Man X4 (USA)\n" +
+                    std::string{folder::portLabelKey} + "=Revamped\n" +
+                    std::string{folder::portGamesKey} + "=x4:psx/Mega Man X4 (USA);\n");
     const std::optional<own::Entry> entry = folder::shortcutEntry(file);
     expect(entry && entry->boxArt == "psx/Mega Man X4 (USA)", "a port names the box art it shows");
     if (!entry) {
         return;
     }
+    expect(entry->portLabel == "Revamped" && entry->portGames == "x4:psx/Mega Man X4 (USA);",
+           "and its label and games");
+    expect(own::gameOf(*entry).declares.game == "Mega Man X4", "which says which game it is");
     expect(own::gameOf(*entry).boxArt == "psx/Mega Man X4 (USA)",
            "its game shows that box art whatever its own name");
     const own::Records records{root / "boxart" / "records.json"};
     records.add(*entry);
-    expect(records.all().front().boxArt == entry->boxArt, "an added shortcut keeps it");
+    expect(records.all().front().boxArt == entry->boxArt &&
+               records.all().front().portLabel == entry->portLabel &&
+               records.all().front().portGames == entry->portGames,
+           "an added shortcut keeps it");
 }
 
 } // namespace
@@ -492,6 +544,7 @@ int main() try {
     anExecLineIsReadAsADesktopReadsIt(root);
     anEntryIsTheProgramItRuns(root);
     anInstalledGameIsListedByItself(root);
+    aProgramOfTwoGamesIsBoth(root);
     macFolder(root);
 #endif
     aFolderGameLaunches(root);

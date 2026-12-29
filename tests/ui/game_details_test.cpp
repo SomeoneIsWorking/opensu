@@ -4,9 +4,16 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 
 #include "check.hpp"
+#include "library/game_folder.hpp"
+#include "library/own_games.hpp"
+#include "library/rom_titles.hpp"
 #include "library/store_builds.hpp"
+#include "library/titles.hpp"
+#include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 #include "version_names.hpp"
 
@@ -140,12 +147,12 @@ void ownedInTwoStores() {
                                                                  "More", "Back"},
            "the page's rows are the top copy's");
     expect(labelsOf(details.more) ==
-               std::vector<std::string>{"Play (Steam)", "Install (Epic)", "Make default (Epic)",
+               std::vector<std::string>{"Install (Epic)", "Make default (Epic)",
                                         "Match a different game", "Choose artwork", "Rename",
                                         "Verify files (Steam)", "Uninstall (Steam)"},
-           "More has the plays, the installs, Make default, the library rows, then each copy's "
-           "Verify files and Uninstall");
-    const CopyRow install = copyRowOf(details.more[1].id);
+           "More has the installs, Make default, the library rows, then each copy's Verify files "
+           "and Uninstall");
+    const CopyRow install = copyRowOf(details.more[0].id);
     expect(install.gameId == "epic:hades" && install.id == detailsInstallId,
            "a row names its copy");
     expect(copyRowOf(std::string{detailsBackId}).gameId.empty(), "a row of the page names none");
@@ -157,10 +164,23 @@ void ownedInTwoStores() {
         detailsOf(away, GameMarks{.hidden = false}, now, {}, false, {}, uninstalled);
     expect(nothing.launch.label == "Install (Steam)" &&
                labelsOf(nothing.more) ==
-                   std::vector<std::string>{"Install (Steam)", "Install (Epic)",
-                                            "Make default (Epic)", "Match a different game",
-                                            "Choose artwork", "Rename"},
-           "with nothing installed More offers each version's Install and nothing to remove");
+                   std::vector<std::string>{"Install (Epic)", "Make default (Epic)",
+                                            "Match a different game", "Choose artwork", "Rename"},
+           "with nothing installed More offers the other version's Install and nothing to remove");
+    epic.installed = true;
+    Game rom = kirby(true);
+    rom.title = steam.title;
+    const GameDetails here = detailsOf(steam, GameMarks{}, now, {}, false, {},
+                                       {{steam, false, {}}, {epic, false, {}}, {rom, false, {}}});
+    expect(labelsOf(here.actions)[0] == "Play (Epic)" &&
+               labelsOf(here.actions)[1] == "Play (Nintendo Switch \xC2\xB7 Eden)" &&
+               copyRowOf(here.actions[1].id).id == detailsLaunchId,
+           "every installed version has its Play on the page");
+    expect(std::ranges::none_of(labelsOf(here.more),
+                                [](const std::string& label) {
+                                    return label.starts_with("Play") || label.starts_with("Inst");
+                                }),
+           "and More has none of them");
     expect(valueOf(details, "Last played") == "3 hours ago" &&
                factOf(details, "Last played (Epic)") == nullptr &&
                valueOf(details, "Other versions") == "Epic",
@@ -420,9 +440,9 @@ void ownGame() {
     expect(idsOf(details) == ids({detailsHomeId, detailsHiddenId, detailsSettingsId, detailsMoreId,
                                   detailsBackId}),
            "the same page as a store game's");
-    expect(labelsOf(details.more) == std::vector<std::string>{"Match a different game",
-                                                              "Choose artwork", "Rename",
-                                                              "Change file", "Remove from library"},
+    expect(labelsOf(details.more) ==
+               std::vector<std::string>{"Match a different game", "Choose artwork", "Rename",
+                                        "Change file", "Port of", "Remove from library"},
            "with Remove from library where Uninstall stands");
     expect(settingsRowOf(details, game.id, detailsRenameId) != nullptr &&
                settingsRowOf(details, game.id, detailsChangeFileId) != nullptr,
@@ -493,22 +513,29 @@ void remoteBeside() {
     const GameMarks marks{.hidden = false, .copying = {{desk.id, ""}}};
     const std::vector<CopyPart> copies{{desk, false, {}}, {here, false, {}}};
     const GameDetails details = detailsOf(desk, marks, now, {}, false, {}, copies);
-    expect(details.launch.label == "Install", "Play is this device's version, named as when alone");
-    expect(labelsOf(details.actions) ==
-               std::vector<std::string>{"Play on Desk: Steam", "Copy to this device", "Add to Home",
-                                        "Hide game", "Game settings", "More", "Back"},
-           "the other " OPENSU_DISPLAY_NAME "'s play and copy are rows of their own");
-    expect(details.actions[0].streams && !details.actions[1].streams && !details.launch.streams,
+    expect(details.launch.label == "Play on Desk: Steam",
+           "what can be streamed now goes before installing it here");
+    expect(labelsOf(details.actions) == std::vector<std::string>{"Copy to this device",
+                                                                 "Add to Home", "Hide game",
+                                                                 "Game settings", "More", "Back"} &&
+               details.more[0].label == "Install",
+           "the other " OPENSU_DISPLAY_NAME "'s copy is a row of its own, and Install is on More");
+    expect(!details.more[0].streams && !details.actions[0].streams && details.launch.streams,
            "only the play on the other " OPENSU_DISPLAY_NAME " streams");
-    const std::optional<RunnerMark>& launchMark = details.launch.runner;
+    const std::optional<RunnerMark>& launchMark = details.more[0].runner;
     expect(launchMark && launchMark->icon == Icon::Steam && !launchMark->remote,
-           "Play shows the library it plays from");
-    const std::optional<RunnerMark>& deskMark = details.actions[0].runner;
+           "Install shows the library it installs from");
+    const std::optional<RunnerMark>& deskMark = details.launch.runner;
     expect(deskMark && deskMark->icon == Icon::Steam && deskMark->remote,
            "the other " OPENSU_DISPLAY_NAME "'s play shows its library beside the stream icon");
-    expect(copyRowOf(details.actions[0].id).gameId == desk.id &&
-               copyRowOf(details.actions[1].id).gameId == desk.id,
-           "they act on its copy");
+    expect(details.launch.gameId == desk.id && copyRowOf(details.more[0].id).gameId == here.id &&
+               copyRowOf(details.actions[0].id).gameId == desk.id,
+           "each acts on its own copy");
+    Game offline = desk;
+    offline.unavailable = "Desk cannot stream it";
+    const GameDetails refused =
+        detailsOf(here, marks, now, {}, false, {}, {{offline, false, {}}, {here, false, {}}});
+    expect(refused.launch.label == "Install", "one that cannot be streamed now does not lead");
     expect(valueOf(details, "Also on") == "Desk" && valueOf(details, "Status") == "Not installed",
            "the facts are this device's, with where else it is");
 
@@ -517,6 +544,39 @@ void remoteBeside() {
     expect(only.launch.label == "Play on Desk: Steam" && only.launch.streams,
            "a game only another " OPENSU_DISPLAY_NAME " has plays there, streamed");
     expect(valueOf(only, "Status") == "Installed on Desk", "and is installed there, not here");
+}
+
+/// A game with two ports on offer and one installed.
+void portsBehindOneRow() {
+    const auto port = [](const char* name, bool installed) {
+        Game game = hades();
+        game.id = std::string{"plugin-recomps:"} + name;
+        game.source = Source::Own;
+        game.title = name;
+        game.portName = name;
+        game.versionOf = "Hades";
+        game.installed = installed;
+        return game;
+    };
+    const std::vector<CopyPart> copies{{hades(), false, {}},
+                                       {port("Moonglow", true), false, {}},
+                                       {port("Duskfall", false), false, {}},
+                                       {port("Starling", false), false, {}}};
+    const GameDetails details = detailsOf(hades(), GameMarks{}, now, {}, false, {}, copies);
+    const auto row = std::ranges::find(details.more, opensu::ui::detailsPortsId, &SettingsRow::id);
+    expect(row != details.more.end() && row->value == "2" &&
+               actionOf(details, opensu::ui::detailsPortsId) == nullptr,
+           "the ports that are not here stand behind one row on More");
+    expect(labelsOf(details.ports) == std::vector<std::string>{"Duskfall", "Starling"} &&
+               details.ports[0].value == "Install",
+           "which lists each with its Install");
+    expect(labelsOf(details.actions)[0] == "Play (Moonglow)",
+           "an installed one plays by its own name");
+    expect(std::ranges::none_of(details.more,
+                                [](const opensu::ui::SettingsRow& listed) {
+                                    return listed.label.find("Duskfall") != std::string::npos;
+                                }),
+           "one on offer is no version yet");
 }
 
 Game disc(const char* file) {
@@ -540,6 +600,28 @@ void versionsOfOneConsole() {
                                         "PlayStation \xC2\xB7 Europe"},
            "two discs are told apart by their tags, and only they");
     expect(versionNames({usa, steam}).front() == "PlayStation", "one alone needs none");
+    Game linux = hades();
+    linux.source = Source::Own;
+    linux.portName = "Revamped";
+    linux.file = "/ports/harbour";
+    Game packed = linux;
+    packed.appImage = true;
+    expect(versionNames({linux, usa}).front() == "Revamped", "a port goes by its label");
+    expect(versionNames({linux, packed}).front().ends_with(" \xC2\xB7 Revamped"),
+           "two of one label add what they run on");
+    Game added = linux;
+    added.portName.clear();
+    added.file = "/usr/bin/uv";
+    added.title = "Harbour II";
+    Game longer = added;
+    longer.file = "/usr/bin/python3";
+    longer.title = "Harbour II: Night";
+    const std::vector<std::string> titled = versionNames({added, longer});
+    expect(
+        titled.back() == titled.front() + " \xC2\xB7 Night",
+        "two added games go by what differs in their titles, not by the program that starts them");
+    longer.title = "Harbour III";
+    expect(versionNames({added, longer}).back().ends_with(" \xC2\xB7 III"), "in whole words");
     expect(versionNames({usa, disc("/r/psx/Harbour (USA).chd")}).back() ==
                "PlayStation \xC2\xB7 Harbour (USA).chd",
            "two of the same tags by their files");
@@ -547,7 +629,7 @@ void versionsOfOneConsole() {
            "two of the same file name by their folders");
     const std::vector<CopyPart> copies{{usa, false, {}}, {europe, false, {}}};
     const GameDetails details = detailsOf(usa, GameMarks{}, now, {}, false, {}, copies);
-    expect(details.more[1].label == "Play (PlayStation \xC2\xB7 Europe)" &&
+    expect(details.actions[0].label == "Play (PlayStation \xC2\xB7 Europe)" &&
                valueOf(details, "Other versions") == "PlayStation \xC2\xB7 Europe",
            "the page's rows say which");
 }
@@ -561,9 +643,8 @@ void anotherVersionInstalls() {
     GameSettingsView underWay;
     underWay.installing = "40%";
     std::vector<CopyPart> copies{{rom, false, {}}, {epic, false, underWay}};
-    const auto rowOf = [&copies, &rom] {
-        const GameDetails details = detailsOf(rom, GameMarks{}, now, {}, false, {}, copies);
-        return details.actions.front();
+    const auto rowOf = [&copies, &rom](std::size_t at = 0) {
+        return detailsOf(rom, GameMarks{}, now, {}, false, {}, copies).actions.at(at);
     };
     const SettingsRow row = rowOf();
     expect(row.label == "Installing (Epic)" && row.value == "40%" &&
@@ -572,9 +653,70 @@ void anotherVersionInstalls() {
     copies[1].game.installed = true;
     copies[1].game.updateAvailable = true;
     copies[1].settings.installing.reset();
-    expect(rowOf().id == detailsHomeId, "its waiting update is More's");
+    expect(rowOf().label == "Play (Epic)" && rowOf(1).id == detailsHomeId,
+           "installed, it has its Play, and its waiting update is More's");
     copies[1].settings.updating = "7%";
-    expect(rowOf().label == "Updating \xC2\xB7 7% (Epic)", "one that runs is on the page");
+    expect(rowOf(1).label == "Updating \xC2\xB7 7% (Epic)", "one that runs is on the page");
+}
+
+/// One AppImage with two games, added as both, beside the ROMs of both, one of them just played.
+void portBesideItsRom() {
+    namespace fs = std::filesystem;
+    namespace own = opensu::library::own;
+    if (opensu::library::folder::thisHost() != opensu::library::folder::Host::Linux) {
+        return;
+    }
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "port_beside_rom"};
+    const fs::path& root = scratch.path();
+    const fs::path program = root / "Games" / "Country-Box" / "Country-Box-linux-x86_64.AppImage";
+    fs::create_directories(program.parent_path());
+    fs::create_directories(root / "applications");
+    std::ofstream{program} << "#!/bin/sh\n";
+    fs::permissions(program, fs::perms::owner_all);
+    const own::Records records{root / "own-games.json"};
+    for (const auto& [title, arg] :
+         {std::pair{"Donkey Kong Country Returns HD", "--returns"},
+          std::pair{"Donkey Kong Country: Tropical Freeze", "--freeze"}}) {
+        const fs::path file = root / "applications" / (std::string{arg + 2} + ".desktop");
+        std::ofstream{file} << "[Desktop Entry]\nType=Application\nName=" << title
+                            << "\nExec=env A=1 " << program.string() << " " << arg
+                            << "\nCategories=Game;\n";
+        if (const auto entry = opensu::library::folder::shortcutEntry(file)) {
+            records.add(*entry);
+        }
+    }
+    own::Provider provider{records,
+                           {root / "no-lutris", root / "no-lutris"},
+                           {root / "Games"},
+                           {},
+                           root / "applications"};
+    std::vector<Game> games = provider.list(std::stop_token{});
+    expect(games.size() == 2, "the found AppImage is no third game");
+    for (const char* file : {"Donkey Kong Country Tropical Freeze [0100C1F0051B6000][v0]",
+                             "Donkey Kong Country Returns HD"}) {
+        Game game;
+        game.id = std::string{"rom:/roms/switch/"} + file;
+        game.source = Source::Rom;
+        game.sourceId = "switch";
+        game.title = opensu::library::roms::cleanTitle(file);
+        game.emulator = "Eden";
+        game.installed = true;
+        game.lastPlayed = now - hours{1};
+        games.push_back(std::move(game));
+    }
+    const opensu::library::TitleCopies titles{games};
+    expect(gameTitles(games).size() == 2, "each game is one entry");
+    for (const std::size_t rom : {2U, 3U}) {
+        const Game& top = *titles.top(games[rom]);
+        std::vector<CopyPart> copies;
+        for (const Game* copy : titles.ordered(top)) {
+            copies.push_back({*copy, false, {}});
+        }
+        const GameDetails details = detailsOf(top, GameMarks{}, now, {}, false, {}, copies);
+        expect(top.source == Source::Rom && copies.size() == 2, "the version played last leads");
+        expect(std::ranges::count(labelsOf(details.actions), "Play (Country-Box)") == 1,
+               "and the port's Play stands under it, on the page itself");
+    }
 }
 
 } // namespace
@@ -594,6 +736,8 @@ int main() try {
     winePrefix();
     buildChoice();
     remoteBeside();
+    portsBehindOneRow();
+    portBesideItsRom();
     std::puts("game_details: ok");
     return 0;
 } catch (...) {

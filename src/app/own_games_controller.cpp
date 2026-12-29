@@ -310,9 +310,10 @@ void OwnGamesController::changeFile(const library::Game& game) {
 void OwnGamesController::remove(const library::Game& game) {
     const std::string where = game.file.empty() ? std::string{"Lutris keeps it as it is."}
                                                 : game.file.string() + " stays where it is.";
-    navigator_.push(gpu2d::ui::confirm("Remove " + game.title + " from the library?",
+    const std::string& title = game.portOf.empty() ? game.title : game.portOf;
+    navigator_.push(gpu2d::ui::confirm("Remove " + title + " from the library?",
                                        "Only " OPENSU_DISPLAY_NAME "'s entry goes. " + where,
-                                       "Remove", [this, id = game.sourceId, title = game.title] {
+                                       "Remove", [this, id = game.sourceId, title] {
                                            apply(
                                                [this, &id] {
                                                    records_.remove(id);

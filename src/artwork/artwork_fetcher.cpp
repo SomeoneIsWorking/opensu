@@ -359,7 +359,10 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchBoxArt(const library::Game& game,
         if (names == nullptr) {
             return Outcome::Unreachable;
         }
-        const std::optional<std::string> match = confidentMatch(game.title, *names);
+        std::optional<std::string> match = confidentMatch(game.title, *names);
+        if (!match && !game.versionOf.empty()) {
+            match = confidentMatch(game.versionOf, *names);
+        }
         if (!match) {
             continue;
         }

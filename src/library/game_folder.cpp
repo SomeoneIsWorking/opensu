@@ -321,6 +321,14 @@ std::vector<std::string> execCommand(const fs::path& file, std::string_view exec
     return command;
 }
 
+/// A port's `label` when it is short enough to show; empty for one that is not.
+std::string labelOf(std::string label) {
+    const auto letters = std::ranges::count_if(label, [](char c) {
+        return (static_cast<unsigned char>(c) & 0xC0U) != 0x80U;
+    });
+    return static_cast<std::size_t>(letters) > portLabelMost ? std::string{} : std::move(label);
+}
+
 std::optional<Entry> desktopEntry(const fs::path& file) {
     const auto value = [&file](std::string_view key) {
         return iniValue(file, "Desktop Entry", key).value_or("");
@@ -345,7 +353,9 @@ std::optional<Entry> desktopEntry(const fs::path& file) {
                 .originId = file.string(),
                 .icon = fs::path{value("Icon")},
                 .command = std::move(command),
-                .boxArt = value(boxArtKey).empty() ? value(formerBoxArtKey) : value(boxArtKey)};
+                .boxArt = value(boxArtKey).empty() ? value(formerBoxArtKey) : value(boxArtKey),
+                .portLabel = labelOf(desktopString(value(portLabelKey))),
+                .portGames = value(portGamesKey)};
     for (const std::string& word : entry.command) {
         if (std::string app = steamAppOf(word); !app.empty()) {
             entry.steamAppId = std::move(app);
@@ -394,7 +404,10 @@ std::optional<Entry> bundleEntry(const fs::path& app) {
                  .file = std::move(executable),
                  .origin = own::Origin::Folder,
                  .originId = app.string(),
-                 .icon = bundle.iconFile()};
+                 .icon = bundle.iconFile(),
+                 .boxArt = bundle.value(boxArtKey),
+                 .portLabel = labelOf(bundle.value(portLabelKey)),
+                 .portGames = bundle.value(portGamesKey)};
 }
 
 /// Adds `entry` unless another way to the same file was found first.
@@ -563,9 +576,10 @@ std::vector<Entry> applicationEntries(const fs::path& applications) {
             continue;
         }
         if (std::optional<Entry> app = desktopEntry(entry.path())) {
-            app->saysGame =
-                !app->boxArt.empty() || (listsAsGame(entry.path()) && !notAGame(app->title) &&
-                                         !startedByStore(app->command));
+            app->saysGame = !app->boxArt.empty() || !app->portLabel.empty() ||
+                            !app->portGames.empty() ||
+                            (listsAsGame(entry.path()) && !notAGame(app->title) &&
+                             !startedByStore(app->command));
             entries.push_back(*std::move(app));
         }
     }

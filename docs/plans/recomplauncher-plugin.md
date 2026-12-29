@@ -82,7 +82,8 @@ Dusklight is the same game as Twilight Princess, so the two share one tile.
 - Titles alone cannot match the two. A plugin's recomp names its game; for a port the player added by hand, the recomp
   list says which game a known port is, and the player can say so for any other.
 
-Not built yet: the port's name on its version, the page's Fan ports row and its list, art by its own name, and joining a port added by hand.
+Built 2026-12-29 with 601, the shelf left out. What Play shows follows the label a port declares
+([601](../issues/ports-stay-apart-from-their-game.md)); one without shows its own name where that is not its game's.
 
 ## To build
 

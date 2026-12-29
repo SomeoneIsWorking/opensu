@@ -266,11 +266,20 @@ game is named by its shortcut, else by its folder or the program's version info.
 these, and so does Rename (every game has it under More); Change file and Remove do not, as the file is what keeps
 the game there.
 
-A `.desktop` entry can name the box art its game shows with `X-OpenSU-BoxArt=<system>/<title>`,
-the system as a ROM folder of it is named (`psx`, `3ds`) and the libretro-thumbnails name, as
-`X-OpenSU-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself
-("Mega Man X4 Revamped") then shows the cover of the game it ports and still stands apart from that
-game's disc. A cover picked in Choose artwork wins over it.
+A fan port and the game it is a port of are one entry, the port one of the ways to play it. A port
+says which game it is in its `.desktop` entry, or as strings under the same keys in a Mac app's
+`Info.plist`:
+
+| Key | Value |
+| --- | --- |
+| `X-OpenSU-BoxArt` | `<system>/<title>`: the system as a ROM folder of it is named (`psx`, `3ds`) and the libretro-thumbnails name, as `psx/Mega Man X4 (USA)`. The port shows that cover and joins that game |
+| `X-OpenSU-Label` | What Play shows, as "Play (Revamped)": at most 24 characters, no platform and no version. A longer one is left out, and without one Play shows what the port runs on ("Play (Linux)") |
+| `X-OpenSU-Games` | Only for a port that holds several games: `<slug>:<system>/<title>` for each, `;` between and after them. It joins each of them, and playing one starts the port with `--title <slug>`, which stating the key promises it takes |
+
+A game added from the port's program instead of its entry takes these from the entry in the
+applications folder that runs that program. A port that says nothing is looked up in openSU's own list
+(`assets/ports.json`). For any other, or to undo a join, the game's details page has **Port of** under
+More, which wins over both. A cover picked in Choose artwork wins over the port's and joins nothing.
 
 Every game installed in `~/.local/share/applications` is listed by itself, with no folder or Add a game: an entry in the
 Game category that is not hidden, an emulator, a store client or a shortcut a store made, or one that names its box art.

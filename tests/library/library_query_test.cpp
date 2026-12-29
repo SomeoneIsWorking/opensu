@@ -161,6 +161,27 @@ void searchFindsAProgramAfterTitles() {
            "a game is found by the program that runs one of its versions, after the titles");
 }
 
+void searchFindsAPortUnderItsGame() {
+    Game rom;
+    rom.source = Source::Rom;
+    rom.id = "rom:/r/oot3d.3ds";
+    rom.sourceId = "3ds";
+    rom.title = "The Legend of Zelda: Ocarina of Time 3D";
+    rom.installed = true;
+    Game port;
+    port.source = Source::Own;
+    port.id = "own:4";
+    port.sourceId = "4";
+    port.title = rom.title;
+    port.versionOf = rom.title;
+    port.portName = "Revamped";
+    port.installed = true;
+    const std::vector<Game> games{rom, port};
+    expect(searchShelf(LibraryView{games, sources()}, PlayerFolders{}, "zelda revamped").size() ==
+               1,
+           "a port is found by its label under the game it plays");
+}
+
 void searchFindsFoldersBeforeGames() {
     LibraryView view{catalog(), sources()};
     const auto items = searchShelf(view, PlayerFolders{}, "steam");
@@ -528,6 +549,7 @@ int main() try {
     searchRanksPrefixThenWordThenInside();
     searchFindsWordsApart();
     searchFindsAProgramAfterTitles();
+    searchFindsAPortUnderItsGame();
     searchFindsFoldersBeforeGames();
     filtersNarrowTheView();
     sortsOrderTheView();

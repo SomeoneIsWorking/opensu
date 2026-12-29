@@ -21,6 +21,9 @@ foreach(name top_bar_metrics top_bar_layout corner_hints clock_text battery_icon
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
 
+target_link_libraries(game_details_test PRIVATE opensu::library)
+target_compile_definitions(game_details_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+
 add_executable(game_tint_test game_tint_test.cpp)
 target_link_libraries(game_tint_test PRIVATE opensu::ui_theme)
 opensu_warnings(game_tint_test)

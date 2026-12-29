@@ -615,8 +615,8 @@ class Reader {
         }
     }
 
-    void versionDefaults(const char* name, library::VersionDefaults& out,
-                         const char* fallback) const {
+    void versions(const char* name, library::VersionDefaults& defaults, library::PortPicks& ports,
+                  const char* fallback) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
             return;
@@ -625,8 +625,13 @@ class Reader {
         const bool strings = ids.is_array() && std::ranges::all_of(ids, [](const json& id) {
                                  return id.is_string();
                              });
-        if (strings) {
-            out = library::VersionDefaults{ids.get<std::set<std::string>>()};
+        const json of = found->is_object() ? found->value("of", json::object()) : json{};
+        const bool titles = of.is_object() && std::ranges::all_of(of, [](const json& title) {
+                                return title.is_string();
+                            });
+        if (strings && titles) {
+            defaults = library::VersionDefaults{ids.get<std::set<std::string>>()};
+            ports = library::PortPicks{of.get<library::PortPicks::Titles>()};
         } else {
             reject(name, *found, fallback);
         }
@@ -814,8 +819,8 @@ Settings readDocument(const json& document, const std::string& file,
     settings.hidden = library::HiddenGames{std::move(hidden)};
     read.homeChoices(homeKey, settings.home, "Home holds the installed games and consoles");
     read.folders(foldersKey, folderTabsKey, settings.folders, "no folders");
-    read.versionDefaults(versionsKey, settings.versionDefaults,
-                         "each game's default follows what is installed and played");
+    read.versions(versionsKey, settings.versionDefaults, settings.portPicks,
+                  "each game's default follows what is installed and played");
     library::PlayHistory::Entries played;
     read.times(lastPlayedKey, played, "no launch is remembered");
     settings.lastPlayed = library::PlayHistory{std::move(played)};
@@ -988,71 +993,73 @@ json documentOf(const Settings& settings) {
     for (const auto& [game, runner] : settings.wineRunnerPins) {
         pins[game] = runner.string();
     }
-    json document{{pinLibraryDockKey, settings.pinLibraryDock},
-                  {embeddedRunnerKey, settings.embeddedRunner},
-                  {iconSizeKey, settings.iconSize},
-                  {sortKey, std::string{library::key(settings.view.sort)}},
-                  {installedFirstKey, settings.view.installedFirst},
-                  {installedOnlyKey, settings.view.installedOnly},
-                  {sourceKey, settings.view.source},
-                  {flatPagesKey, settings.view.flat.keys()},
-                  {hiddenKey, settings.hidden.keys()},
-                  {homeKey, home},
-                  {foldersKey, playerFolders},
-                  {folderTabsKey, settings.folders.tabs()},
-                  {versionsKey, {{"default", settings.versionDefaults.ids()}}},
-                  {lastPlayedKey, settings.lastPlayed.entries()},
-                  {facePositionsKey, settings.facePositions},
-                  {heroPagesKey, settings.heroPages},
-                  {wifiPercentKey, settings.wifiPercent},
-                  {interfaceVolumeKey, settings.interfaceVolume},
-                  {friendsShownAsKey, settings.friendsShownAs},
-                  {romFoldersKey, listOf(settings.romFolders)},
-                  {findRomFoldersKey, settings.findRomFolders},
-                  {gameFoldersKey, listOf(settings.gameFolders)},
-                  {steamRootsKey, listOf(settings.steamRoots)},
-                  {installFoldersKey, folders},
-                  {uiScaleKey, settings.uiScale},
-                  {portraitKey, settings.portrait},
-                  {keepAwakeKey, settings.keepAwake},
-                  {agentAccessKey, settings.agentAccess},
-                  {powerProfileKey, settings.powerProfile},
-                  {powerProfileOnBatteryKey, settings.powerProfileOnBattery},
-                  {powerWattsKey, settings.powerCeiling.watts},
-                  {powerCelsiusKey, settings.powerCeiling.celsius},
-                  {powerWattsOnBatteryKey, settings.powerCeilingOnBattery.watts},
-                  {powerCelsiusOnBatteryKey, settings.powerCeilingOnBattery.celsius},
-                  {screenOffAfterKey, settings.screenOffAfter},
-                  {realWiiRemotesKey, settings.realWiiRemotes},
-                  {ringLightColourKey, settings.ringLightColour},
-                  {ringLightBrightnessKey, settings.ringLightBrightness},
-                  {nightLightKey, std::string{key(settings.nightLight)}},
-                  {consoleThemeKey, settings.consoleTheme},
-                  {interfaceThemeKey, settings.interfaceTheme},
-                  {lanNameKey, settings.lanName},
-                  {streamMeterKey, settings.streamMeter},
-                  {lanShareGamesKey, settings.lanShareGames},
-                  {onlineStunServersKey, settings.onlineStunServers},
-                  {onlineLobbyRelaysKey, settings.onlineLobbyRelays},
-                  {onlineLobbyServerKey, settings.onlineLobbyServer},
-                  {onlineZeroTierKey, settings.onlineZeroTier},
-                  {onlineZeroTierRootsKey, settings.onlineZeroTierRoots.string()},
-                  {saveShareKey, std::string{key(settings.saveShare)}},
-                  {saveShareFolderKey, settings.saveShareFolder.string()},
-                  {saveShareUrlKey, settings.saveShareUrl},
-                  {saveShareUserKey, settings.saveShareUser},
-                  {menuMusicKey, settings.menuMusic},
-                  {gameColoursKey, settings.gameColours},
-                  {listSortKey, std::string{library::key(settings.listSort)}},
-                  {coverBehindKey, std::string{config::key(settings.coverBehind)}},
-                  {wineRunnerKey, settings.wineRunner.string()},
-                  {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
-                  {windowsBuildKey, settings.windowsBuilds},
-                  {throughFumaroleKey, settings.throughFumarole},
-                  {wineRunnerPinsKey, pins},
-                  {screenSinksKey, settings.screenSinks},
-                  {keepGeProtonKey, settings.keepGeProtonCurrent},
-                  {shortcutsKey, shortcuts}};
+    json document{
+        {pinLibraryDockKey, settings.pinLibraryDock},
+        {embeddedRunnerKey, settings.embeddedRunner},
+        {iconSizeKey, settings.iconSize},
+        {sortKey, std::string{library::key(settings.view.sort)}},
+        {installedFirstKey, settings.view.installedFirst},
+        {installedOnlyKey, settings.view.installedOnly},
+        {sourceKey, settings.view.source},
+        {flatPagesKey, settings.view.flat.keys()},
+        {hiddenKey, settings.hidden.keys()},
+        {homeKey, home},
+        {foldersKey, playerFolders},
+        {folderTabsKey, settings.folders.tabs()},
+        {versionsKey,
+         {{"default", settings.versionDefaults.ids()}, {"of", settings.portPicks.titles()}}},
+        {lastPlayedKey, settings.lastPlayed.entries()},
+        {facePositionsKey, settings.facePositions},
+        {heroPagesKey, settings.heroPages},
+        {wifiPercentKey, settings.wifiPercent},
+        {interfaceVolumeKey, settings.interfaceVolume},
+        {friendsShownAsKey, settings.friendsShownAs},
+        {romFoldersKey, listOf(settings.romFolders)},
+        {findRomFoldersKey, settings.findRomFolders},
+        {gameFoldersKey, listOf(settings.gameFolders)},
+        {steamRootsKey, listOf(settings.steamRoots)},
+        {installFoldersKey, folders},
+        {uiScaleKey, settings.uiScale},
+        {portraitKey, settings.portrait},
+        {keepAwakeKey, settings.keepAwake},
+        {agentAccessKey, settings.agentAccess},
+        {powerProfileKey, settings.powerProfile},
+        {powerProfileOnBatteryKey, settings.powerProfileOnBattery},
+        {powerWattsKey, settings.powerCeiling.watts},
+        {powerCelsiusKey, settings.powerCeiling.celsius},
+        {powerWattsOnBatteryKey, settings.powerCeilingOnBattery.watts},
+        {powerCelsiusOnBatteryKey, settings.powerCeilingOnBattery.celsius},
+        {screenOffAfterKey, settings.screenOffAfter},
+        {realWiiRemotesKey, settings.realWiiRemotes},
+        {ringLightColourKey, settings.ringLightColour},
+        {ringLightBrightnessKey, settings.ringLightBrightness},
+        {nightLightKey, std::string{key(settings.nightLight)}},
+        {consoleThemeKey, settings.consoleTheme},
+        {interfaceThemeKey, settings.interfaceTheme},
+        {lanNameKey, settings.lanName},
+        {streamMeterKey, settings.streamMeter},
+        {lanShareGamesKey, settings.lanShareGames},
+        {onlineStunServersKey, settings.onlineStunServers},
+        {onlineLobbyRelaysKey, settings.onlineLobbyRelays},
+        {onlineLobbyServerKey, settings.onlineLobbyServer},
+        {onlineZeroTierKey, settings.onlineZeroTier},
+        {onlineZeroTierRootsKey, settings.onlineZeroTierRoots.string()},
+        {saveShareKey, std::string{key(settings.saveShare)}},
+        {saveShareFolderKey, settings.saveShareFolder.string()},
+        {saveShareUrlKey, settings.saveShareUrl},
+        {saveShareUserKey, settings.saveShareUser},
+        {menuMusicKey, settings.menuMusic},
+        {gameColoursKey, settings.gameColours},
+        {listSortKey, std::string{library::key(settings.listSort)}},
+        {coverBehindKey, std::string{config::key(settings.coverBehind)}},
+        {wineRunnerKey, settings.wineRunner.string()},
+        {ownWinePrefixKey, settings.ownWinePrefixes.ids()},
+        {windowsBuildKey, settings.windowsBuilds},
+        {throughFumaroleKey, settings.throughFumarole},
+        {wineRunnerPinsKey, pins},
+        {screenSinksKey, settings.screenSinks},
+        {keepGeProtonKey, settings.keepGeProtonCurrent},
+        {shortcutsKey, shortcuts}};
     putKeyboardChoice(document, settings.keyboard);
     json plugins = json::object();
     for (const auto& [id, choice] : settings.plugins) {

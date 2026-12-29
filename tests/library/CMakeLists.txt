@@ -51,6 +51,11 @@ add_executable(titles_test titles_test.cpp)
 target_link_libraries(titles_test PRIVATE opensu::library)
 add_test(NAME titles COMMAND titles_test)
 
+add_executable(port_games_test port_games_test.cpp)
+target_link_libraries(port_games_test PRIVATE opensu::library)
+target_compile_definitions(port_games_test PRIVATE OPENSU_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
+add_test(NAME port_games COMMAND port_games_test)
+
 add_executable(sections_test sections_test.cpp)
 target_link_libraries(sections_test PRIVATE opensu::library)
 opensu_warnings(sections_test)
