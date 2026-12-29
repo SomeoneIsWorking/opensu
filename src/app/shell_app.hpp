@@ -210,6 +210,7 @@
 #include "theme/theme_catalogue.hpp"
 #include "themes_controller.hpp"
 #include "together_questions.hpp"
+#include "trigger_follow.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
 #include "ui/style_picker.hpp"
@@ -2789,6 +2790,28 @@ class ShellApp final {
                                        [this](const std::string& text, bool isError) {
                                            shell_.setToast(text, isError);
                                        }};
+    TriggerFollow triggerFollow_{
+        environment_.stateDir / "trigger-follow.json",
+        {.takePulls =
+             [this] {
+                 std::map<std::string, gamepad::TriggerPulls> byKey;
+                 std::map<std::string, gamepad::TriggerPulls> byPad = pads_->takePulls();
+                 for (const gamepad::PadInfo& pad : pads_->connected()) {
+                     if (const auto pulls = byPad.find(pad.id); pulls != byPad.end()) {
+                         byKey.insert_or_assign(pad.calibration, std::move(pulls->second));
+                     }
+                 }
+                 return byKey;
+             },
+         .saved = [this]() -> const gamepad::PadCalibrations& {
+             return preferences_.values().padCalibrations;
+         },
+         .keep =
+             [this](gamepad::PadCalibrations calibrations) {
+                 preferences_.values().padCalibrations = calibrations;
+                 preferences_.save();
+                 pads_->setCalibrations(std::move(calibrations));
+             }}};
     GyroCalibration gyroCalibration_{preferences_, *pads_,
                                      [this](const std::string& text, bool isError) {
                                          shell_.setToast(text, isError);

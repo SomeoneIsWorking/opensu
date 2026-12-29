@@ -26,6 +26,7 @@
 #include "wii_pointer_range.hpp"
 
 #include "rumble.hpp"
+#include "trigger_pulls.hpp"
 
 namespace opensu::gamepad {
 
@@ -142,6 +143,11 @@ class PadSource {
     /// How far each pad with motion sensors turned since the last call, by `PadInfo::id`, its
     /// gyro taken report by report (`TurnTally`); empty where pads' motion is not read.
     [[nodiscard]] virtual std::map<std::string, Turn> takeTurns() {
+        return {};
+    }
+    /// How far each connected pad's triggers were pulled since the last call, by `PadInfo::id`;
+    /// empty where pads are not calibrated.
+    [[nodiscard]] virtual std::map<std::string, TriggerPulls> takePulls() {
         return {};
     }
     /// The battery of the connected pad `pad`, or nothing for a wired pad, one that does not say,

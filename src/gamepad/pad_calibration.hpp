@@ -70,6 +70,10 @@ using PadCalibrations = std::map<std::string, PadCalibration>;
 [[nodiscard]] std::int32_t triggerValue(std::int32_t value, const AxisCalibration& axis,
                                         AxisRange to);
 
+/// The end a trigger resting at `rest` is given from `readings` of it pulled, at least one: short
+/// of where they usually end, so a light pull is a full one.
+[[nodiscard]] std::int32_t triggerFull(std::vector<std::int32_t> readings, std::int32_t rest);
+
 /// A stick at (`x`, `y`), each -1 to 1 with its axes mapped, brought onto the circle by `gate`:
 /// scaled by its direction's reach and kept inside it. Unchanged for an empty gate.
 [[nodiscard]] std::pair<float, float> ontoCircle(float x, float y, const StickGate& gate);
@@ -107,8 +111,6 @@ class CalibrationCapture {
   private:
     [[nodiscard]] std::optional<AxisCalibration> measured(std::size_t axis) const;
     [[nodiscard]] std::optional<float> measuredPull() const;
-    /// Where the trigger `axis` that rests at `rest` stays when pulled down.
-    [[nodiscard]] std::int32_t pulledTo(std::size_t axis, std::int32_t rest) const;
     /// Stick `stick`'s reach from its swept readings, over its measured axes.
     [[nodiscard]] StickGate measuredGate(std::size_t stick) const;
 

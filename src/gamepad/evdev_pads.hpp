@@ -108,6 +108,7 @@ class EvdevPads final : public PadSource {
     [[nodiscard]] std::map<std::string, PadAxes> axes() const override;
     [[nodiscard]] std::map<std::string, Motion> motions() const override;
     [[nodiscard]] std::map<std::string, Turn> takeTurns() override;
+    [[nodiscard]] std::map<std::string, TriggerPulls> takePulls() override;
 
     /// The kernel's power supply named after the pad's unique id (its Bluetooth address).
     [[nodiscard]] std::optional<device::BatteryStatus> battery(const PadInfo& pad) const override;
@@ -476,6 +477,8 @@ class EvdevPads final : public PadSource {
     std::map<std::string, Motion> motions_;
     /// Each pad's turn since `takeTurns` last took it.
     std::map<std::string, TurnTally> turns_;
+    /// Each pad's trigger pulls since `takePulls` last took them.
+    std::map<std::string, PullTally> pulls_;
     std::vector<std::filesystem::path> keptNodes_;
     /// What a sandbox sees of the kept pads, while any are kept.
     std::optional<KeptPadFolder> keptFolder_;

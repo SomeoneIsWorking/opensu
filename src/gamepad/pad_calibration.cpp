@@ -79,6 +79,16 @@ std::int32_t stickValue(std::int32_t value, const AxisCalibration& axis, AxisRan
     return along(centre, to.min, share);
 }
 
+std::int32_t triggerFull(std::vector<std::int32_t> readings, std::int32_t rest) {
+    const double least = rest + static_cast<double>(rimShare) * (std::ranges::max(readings) - rest);
+    std::erase_if(readings, [least](std::int32_t value) {
+        return value < least;
+    });
+    const auto middle = readings.begin() + static_cast<std::ptrdiff_t>(readings.size() / 2);
+    std::ranges::nth_element(readings, middle);
+    return along(rest, *middle, triggerReach);
+}
+
 std::pair<float, float> ontoCircle(float x, float y, const StickGate& gate) {
     const float radius = std::hypot(x, y);
     if (gate.size() != gateDirections || radius <= 0.0f) {
@@ -213,20 +223,6 @@ void CalibrationCapture::pull(const RawAxes& raw) {
     pulled_ = true;
 }
 
-std::int32_t CalibrationCapture::pulledTo(std::size_t axis, std::int32_t rest) const {
-    std::vector<std::int32_t> pulls = sweptPulls_[axis == leftTrigger ? 0 : 1];
-    const double least = rest + static_cast<double>(rimShare) * (high_[axis] - rest);
-    std::erase_if(pulls, [least](std::int32_t value) {
-        return value < least;
-    });
-    if (pulls.empty()) {
-        return high_[axis];
-    }
-    const auto middle = pulls.begin() + static_cast<std::ptrdiff_t>(pulls.size() / 2);
-    std::ranges::nth_element(pulls, middle);
-    return *middle;
-}
-
 std::optional<float> CalibrationCapture::measuredPull() const {
     const std::optional<AxisCalibration> x = measured(leftX);
     if (!x || !pulled_) {
@@ -270,7 +266,8 @@ std::optional<AxisCalibration> CalibrationCapture::measured(std::size_t axis) co
         return std::nullopt;
     }
     if (isTrigger[axis]) {
-        return AxisCalibration{rest, rest, along(rest, pulledTo(axis, rest), triggerReach)};
+        return AxisCalibration{rest, rest,
+                               triggerFull(sweptPulls_[axis == leftTrigger ? 0 : 1], rest)};
     }
     if (!reached(low_[axis], range.min)) {
         return std::nullopt;

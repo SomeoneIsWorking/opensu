@@ -2593,6 +2593,7 @@ void ShellApp::serviceDevices(std::chrono::steady_clock::time_point now) {
     }
     devices_.tick(now);
     padCalibration_.service(now);
+    triggerFollow_.service(launches_.running());
     gyroCalibration_.service(now);
     screenshots_.service(now);
 }

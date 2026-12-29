@@ -45,6 +45,10 @@ Not covered: the trigger goes on weakening, so it will need calibrating again.
 
 - The pad's firmware offers no calibration to Linux: `hid_asus_ally` has only an inner and outer deadzone for the triggers, which scales
   the same reading openSU already scales.
-- Next: a calibrated trigger's full travel follows its pulls down between calibrations. It moves only when the farthest of many pulls, over
-  more than one sitting, stays short of full, so a game played with light pulls does not move it, and it never goes below the share a
-  calibration accepts. The check screen says what it reads.
+- `TriggerFollow` moves a calibrated trigger's full travel after the pulls of each game. It takes what the farther reaching of the last two
+  games gives, so a game played with light pulls does not move it. It goes no higher than the calibration, comes back up when the trigger
+  reaches again, and stops at a third of the calibrated travel. A calibration by the player starts it afresh.
+- It writes the calibration into openSU's settings, which the pad service reads again, so openSU OS needs no new image for it.
+
+`trigger_follow_test` plays games with the Ally's own readings. Not tried on the Ally yet; `pads_test` cannot run there, as its box may
+not open the node it makes. After a game there, `trigger-follow.json` in openSU's state folder shows what was heard.

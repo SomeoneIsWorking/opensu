@@ -253,6 +253,15 @@ std::map<std::string, Turn> EvdevPads::takeTurns() {
     return turns;
 }
 
+std::map<std::string, TriggerPulls> EvdevPads::takePulls() {
+    const std::lock_guard lock{mutex_};
+    std::map<std::string, TriggerPulls> pulls;
+    for (auto& [id, tally] : pulls_) {
+        pulls.emplace(id, tally.take());
+    }
+    return pulls;
+}
+
 std::vector<PadInfo> EvdevPads::connected() const {
     const std::lock_guard lock{mutex_};
     return connected_;
@@ -1230,6 +1239,7 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         axes_.erase(id);
         motions_.erase(id);
         turns_.erase(id);
+        pulls_.erase(id);
         connectedIds_.erase(id);
         if (pad.lent && pad.made && reader_ == PadReader::Shell) {
             if (const auto kind = std::ranges::find(lentKinds_, pad.made->kind());
@@ -2047,6 +2057,7 @@ void EvdevPads::run(const std::stop_token& stop) {
             {
                 const std::lock_guard lock{mutex_};
                 axes_[pad.id()] = stand;
+                pulls_[pad.id()].add(stand.raw);
             }
             if (pad.live) {
                 write(pad, forward);
