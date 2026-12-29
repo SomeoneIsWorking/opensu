@@ -20,9 +20,12 @@ struct IntegrationEntry {
     std::string_view tile;
 };
 
+/// Whether this build runs the plugin Epic's games come through.
+[[nodiscard]] bool epicRuns() noexcept;
+
 /// Steam, Epic, GOG, standalone emulators, Lua plugins, the LAN: those this build can serve (Steam
-/// when `steamOffered` (`IntegrationsInForce::steamOffered`), Epic and GOG where their command-line
-/// clients run).
+/// when `steamOffered` (`IntegrationsInForce::steamOffered`), Epic where `epicRuns`, GOG where its
+/// command-line client runs).
 [[nodiscard]] std::vector<IntegrationEntry> integrationEntries(bool steamOffered);
 
 /// What Steam mode `mode` means for the player, in one line.

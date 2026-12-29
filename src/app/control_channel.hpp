@@ -172,6 +172,8 @@ struct ShellSnapshot {
     bool nightLightShown{false};
     /// openSU turned the screen off (`ScreenOff`).
     bool screenOff{false};
+    /// openSU's browser is open (`WebBrowser`).
+    bool webBrowser{false};
     /// Whether LAN is on; it packs beside the bool above.
     bool lanOn{false};
     /// The Steam client's state: stopped, initializing, ready, failed or blocked.

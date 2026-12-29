@@ -16,16 +16,17 @@ PAGE_LOADS = 2.5
 
 
 def _add(player: Player) -> None:
-    """Add downloads the plugin, and openSU asks at once whether to turn it on."""
-    player.do("/settings/open", "Plugins")
-    player.do_once(f"plugins.{PLUGIN}.get", "offered", within=20)
+    """openSU had Epic of its own before: it offers the plugin at its start, gets it and asks
+    whether to turn it on."""
     player.wait_screen("dialog")
-    player.picture("consent")
-    player.do("/screen/pick", "dialog/1")
+    player.picture("plugin-offered")
+    player.do("/screen/pick", "dialog/0")
+    player.do_once("dialog/1", "consent", within=20)
 
 
 def _sign_in(shell: HiddenShell, player: Player) -> None:
-    player.do_once(ACCOUNT, "sign-in-offered", within=20)
+    # The page opens by itself once the plugin says that nobody is signed in.
+    shell.wait_until(lambda state: state["webBrowser"], "the sign-in page", timeout=40)
     time.sleep(PAGE_LOADS)
     player.stage_picture("sign-in-page")
     shell.wait_until(lambda state: state["games"] == 2, "the account's games", timeout=40)
@@ -79,7 +80,7 @@ def _claim(shell: HiddenShell, player: Player, ordered: Path) -> None:
 
 def play(shell: HiddenShell, home: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    player = Player(shell, home / "run", out, PLUGIN)
+    player = Player(shell, home / "run", out, PLUGIN, source=PLUGIN)
     _add(player)
     _sign_in(shell, player)
     _claim(shell, player, home / ".local/share/opensu/plugin-data" / PLUGIN / "ordered")

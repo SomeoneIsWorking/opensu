@@ -14,7 +14,7 @@ iiSU themes folder) and writes only Library in it, `library-<theme>`; the defaul
 throwaway home and writes one WebP per demo scene to scratch/screenshots/demo/. With --parity DIR,
 writes a raw PNG of every scene to DIR instead, with a fixed system volume, as references for
 `tools.screenshots.compare`; the Downloads scenes run again in a home of their own with a stand-in
-`legendary`. `--scenes NAME,...` keeps only those scenes of a parity run, and `--interface-theme
+for Epic's plugin. `--scenes NAME,...` keeps only those scenes of a parity run, and `--interface-theme
 ID` runs it in that interface theme (docs/design/interface-themes.md).
 """
 
@@ -26,7 +26,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from tools.checkout import REPO
-from tools.screenshots import demo, encode, legendary, mixer, offline, real, retro
+from tools.screenshots import demo, encode, mixer, offline, real, retro, store_plugin
 from tools.screenshots.scenes import (
     DOWNLOAD_SCENES,
     README_SCENES,
@@ -218,8 +218,8 @@ def _capture(args: argparse.Namespace) -> int:
         )  # fmt: skip
     if not stores:
         return 0
-    store_tools = legendary.install(mixer.install(run / "store-tools"))
-    store = Profile(home=run / "store-home", steam_root=steam, rom_root=roms, tools=store_tools)
+    store = Profile(home=run / "store-home", steam_root=steam, rom_root=roms, tools=tools)
+    store_plugin.install(store.home)
     _run(
         args.opensu,
         store,
@@ -228,7 +228,7 @@ def _capture(args: argparse.Namespace) -> int:
         frames,
         None,
         args.out,
-        _demo_loaded(legendary.INSTALLED_COUNT),
+        _demo_loaded(store_plugin.INSTALLED_COUNT),
     )
     return 0
 

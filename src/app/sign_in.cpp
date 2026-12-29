@@ -4,9 +4,7 @@
 #include <cctype>
 #include <exception>
 #include <system_error>
-#include <vector>
-
-#include <nlohmann/json.hpp>
+#include <utility>
 
 #include "launch/command.hpp"
 #include "library/gog_token.hpp"
@@ -15,10 +13,6 @@
 
 namespace opensu::app {
 namespace {
-
-// Legendary's own sign-in page; it redirects to Epic's login with Legendary's client, and the
-// page that follows shows the authorization code as JSON.
-constexpr std::string_view epicLoginUrl = "https://legendary.gl/epiclogin";
 
 /// Epic's page after its login: JSON with the code.
 constexpr std::string_view epicEnd = "https://www.epicgames.com/id/api/redirect";
@@ -35,27 +29,23 @@ StoreSignIn::StoreSignIn(Options options)
       heroic_{options_.home, options_.configHome} {
 }
 
-std::optional<std::string> codeIn(Store store, std::string_view reached) {
+std::optional<std::string> codeIn(std::string_view reached) {
+    constexpr std::string_view key = "code=";
     std::string code;
-    if (store == Store::Gog) {
-        constexpr std::string_view key = "code=";
-        std::string_view query = reached.substr(std::min(reached.find('?'), reached.size()));
-        while (!query.empty() && code.empty()) {
-            query.remove_prefix(1);
-            const std::string_view field = query.substr(0, query.find_first_of("&#"));
-            if (field.starts_with(key)) {
-                code = field.substr(key.size());
-            }
-            query.remove_prefix(field.size());
+    std::string_view query = reached.substr(std::min(reached.find('?'), reached.size()));
+    while (!query.empty() && code.empty()) {
+        query.remove_prefix(1);
+        const std::string_view field = query.substr(0, query.find_first_of("&#"));
+        if (field.starts_with(key)) {
+            code = field.substr(key.size());
         }
-    } else {
-        const nlohmann::json answer = nlohmann::json::parse(reached, nullptr, false);
-        if (answer.is_object() && answer.contains("authorizationCode") &&
-            answer["authorizationCode"].is_string()) {
-            code = answer["authorizationCode"].get<std::string>();
-        }
+        query.remove_prefix(field.size());
     }
     return isAuthorizationCode(code) ? std::optional{std::move(code)} : std::nullopt;
+}
+
+std::optional<Store> handedOverAt(std::string_view end) {
+    return end.starts_with(epicEnd) ? std::optional{Store::Epic} : std::nullopt;
 }
 
 bool isAuthorizationCode(std::string_view text) {
@@ -69,27 +59,27 @@ bool isAuthorizationCode(std::string_view text) {
     });
 }
 
-SignInPage StoreSignIn::page(Store store) const {
-    if (store == Store::Gog) {
-        return {.url = gog_.loginUrl(),
-                .end = gog_.endpoints().embed + "/on_login_success",
-                .codeInText = false};
-    }
-    return {.url = std::string{epicLoginUrl}, .end = std::string{epicEnd}, .codeInText = true};
+SignInPage StoreSignIn::page() const {
+    return {.url = gog_.loginUrl(), .end = gog_.endpoints().embed + "/on_login_success"};
 }
 
 bool StoreSignIn::awaitsCodeAt(Store store, Clock::time_point now) const {
     return now < awaitedUntil_.at(static_cast<std::size_t>(store)).load();
 }
 
-SignInResult StoreSignIn::open(Store store) {
-    const std::string url = page(store).url;
-    std::atomic<Clock::time_point>& awaited = awaitedUntil_.at(static_cast<std::size_t>(store));
-    awaited = Clock::now() + codeWait;
+void StoreSignIn::awaitCode(Store store) {
+    if (store == Store::Epic) {
+        const std::scoped_lock lock{epicMutex_};
+        epicCode_.reset();
+    }
+    awaitedUntil_.at(static_cast<std::size_t>(store)) = Clock::now() + codeWait;
+}
+
+SignInResult StoreSignIn::open(Store store, const std::string& address) {
     const std::optional<int> status =
-        launch::runCommand(options_.browser, {url}, options_.commandTimeout);
+        launch::runCommand(options_.browser, {address}, options_.commandTimeout);
     if (!status || *status != 0) {
-        awaited = Clock::time_point{};
+        stopAwaiting(store);
         lucent::warn("signin", "{}: the browser did not open", name(store));
         return {false, "cannot open a browser with " + options_.browser};
     }
@@ -98,46 +88,43 @@ SignInResult StoreSignIn::open(Store store) {
 }
 
 SignInResult StoreSignIn::complete(Store store, std::string_view code) {
-    std::atomic<Clock::time_point>& awaited = awaitedUntil_.at(static_cast<std::size_t>(store));
-    if (store == Store::Gog) {
-        try {
-            // The player's own call, answered on the control channel's thread, which has no stop.
-            gog_.signIn(std::stop_token{}, code);
-            awaited = Clock::time_point{};
-        } catch (const std::exception& error) {
-            lucent::warn("signin", "GOG: {}", error.what());
-            return {false, error.what()};
-        }
-        return {true, "GOG signed in"};
-    }
-    // Legendary exits 0 even when Epic refuses the code; the catalog read that follows shows
-    // whether the session took.
-    const std::optional<int> status = launch::runCommand(
-        options_.legendary, {"auth", "--code", std::string{code}}, options_.commandTimeout);
-    if (!status || *status != 0) {
-        lucent::warn("signin", "Epic: legendary auth failed");
-        return {false, "legendary could not sign in"};
-    }
-    awaited = Clock::time_point{};
-    lucent::info("signin", "Epic: legendary auth finished");
-    return {true, "Epic code given to legendary"};
-}
-
-bool StoreSignIn::kept(Store store) const {
-    std::error_code error;
-    const std::filesystem::path file =
-        store == Store::Gog ? library::gog::TokenStore::under(options_.dataDir).file()
-                            : options_.legendaryConfigDir / "user.json";
-    return std::filesystem::exists(file, error);
-}
-
-std::optional<std::string> StoreSignIn::give(Store store, std::string& why) const {
-    if (!kept(store)) {
-        why = "it is not signed in to " + std::string{name(store)};
-        return std::nullopt;
-    }
     if (store == Store::Epic) {
-        return epicCode({}, why);
+        {
+            const std::scoped_lock lock{epicMutex_};
+            epicCode_ = std::string{code};
+        }
+        stopAwaiting(store);
+        return {true, "Signing in to Epic Games"};
+    }
+    try {
+        // The player's own call, answered on the control channel's thread, which has no stop.
+        gog_.signIn(std::stop_token{}, code);
+    } catch (const std::exception& error) {
+        lucent::warn("signin", "GOG: {}", error.what());
+        return {false, error.what()};
+    }
+    stopAwaiting(store);
+    return {true, "GOG signed in"};
+}
+
+std::optional<std::string> StoreSignIn::takeEpicCode() {
+    const std::scoped_lock lock{epicMutex_};
+    return std::exchange(epicCode_, std::nullopt);
+}
+
+void StoreSignIn::stopAwaiting(Store store) {
+    awaitedUntil_.at(static_cast<std::size_t>(store)) = Clock::time_point{};
+}
+
+bool StoreSignIn::kept() const {
+    std::error_code error;
+    return std::filesystem::exists(library::gog::TokenStore::under(options_.dataDir).file(), error);
+}
+
+std::optional<std::string> StoreSignIn::give(std::string& why) const {
+    if (!kept()) {
+        why = "it is not signed in to GOG";
+        return std::nullopt;
     }
     try {
         // Refreshed first when it has run out, so what is given is good.
@@ -152,76 +139,34 @@ std::optional<std::string> StoreSignIn::give(Store store, std::string& why) cons
     return std::nullopt;
 }
 
-std::optional<std::string> StoreSignIn::epicCode(const std::filesystem::path& config,
-                                                 std::string& why) const {
-    std::string program = options_.legendary;
-    std::vector<std::string> args{"get-token", "--json"};
-    if (!config.empty()) {
-        args.insert(args.begin(), {"LEGENDARY_CONFIG_PATH=" + config.string(), program});
-        program = "env";
+SignInResult StoreSignIn::take(std::string_view given) {
+    const std::optional<library::gog::Token> token = library::gog::readToken(given);
+    if (!token) {
+        return {false, "The copied GOG sign-in is not one"};
     }
-    const std::optional<launch::Captured> asked = launch::runCaptured(program, args);
-    const nlohmann::json token =
-        asked ? nlohmann::json::parse(asked->output, nullptr, false) : nlohmann::json{};
-    if (token.is_object() && token.contains("code") && token["code"].is_string()) {
-        std::string code = token["code"].get<std::string>();
-        if (isAuthorizationCode(code)) {
-            return code;
-        }
+    try {
+        library::gog::TokenStore::under(options_.dataDir).save(*token);
+        static_cast<void>(gog_.accessToken(std::stop_token{}));
+    } catch (const std::exception& error) {
+        lucent::warn("signin", "GOG: {}", error.what());
+        return {false, error.what()};
     }
-    why = asked ? "Epic refused its sign-in" : "legendary is not installed there";
-    return std::nullopt;
+    lucent::info("signin", "GOG: signed in with a copied sign-in");
+    return {true, "GOG signed in"};
 }
 
-SignInResult StoreSignIn::take(Store store, std::string_view given) {
-    if (store == Store::Gog) {
-        const std::optional<library::gog::Token> token = library::gog::readToken(given);
-        if (!token) {
-            return {false, "The copied GOG sign-in is not one"};
-        }
-        try {
-            library::gog::TokenStore::under(options_.dataDir).save(*token);
-            static_cast<void>(gog_.accessToken(std::stop_token{}));
-        } catch (const std::exception& error) {
-            lucent::warn("signin", "GOG: {}", error.what());
-            return {false, error.what()};
-        }
-        lucent::info("signin", "GOG: signed in with a copied sign-in");
-        return {true, "GOG signed in"};
-    }
-    if (!isAuthorizationCode(given)) {
-        return {false, "The copied Epic sign-in is not one"};
-    }
-    // `auth` keeps a session that still works, so an Epic already signed in stays as it is.
-    const std::optional<int> status = launch::runCommand(
-        options_.legendary, {"auth", "--token", std::string{given}}, options_.commandTimeout);
-    if (!status || *status != 0 || !kept(Store::Epic)) {
-        lucent::warn("signin", "Epic: legendary auth --token failed");
-        return {false, "legendary could not sign in"};
-    }
-    lucent::info("signin", "Epic: signed in with a copied sign-in");
-    return {true, "Epic signed in"};
+bool StoreSignIn::heroicHas() const {
+    return heroic_.gog().has_value();
 }
 
-bool StoreSignIn::heroicHas(Store store) const {
-    return store == Store::Gog ? heroic_.gog().has_value() : heroic_.epic().has_value();
-}
-
-SignInResult StoreSignIn::takeFromHeroic(Store store) {
-    std::string why = "Heroic is not signed in to " + std::string{name(store)};
-    std::optional<std::string> given;
-    if (store == Store::Gog) {
-        if (const std::optional<library::gog::Token> token = heroic_.gog()) {
-            given = library::gog::write(*token);
-        }
-    } else if (const std::optional<std::filesystem::path> config = heroic_.epic()) {
-        given = epicCode(*config, why);
+SignInResult StoreSignIn::takeFromHeroic() {
+    const std::optional<library::gog::Token> token = heroic_.gog();
+    if (!token) {
+        return {false, "Couldn't copy Heroic's sign-in: Heroic is not signed in to GOG"};
     }
-    if (!given) {
-        return {false, "Couldn't copy Heroic's sign-in: " + why};
-    }
-    SignInResult result = take(store, *given);
-    secrets::wipe(*given);
+    std::string given = library::gog::write(*token);
+    SignInResult result = take(given);
+    secrets::wipe(given);
     return result;
 }
 

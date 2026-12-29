@@ -1,6 +1,8 @@
 // programs — the program plugins that are on: each one's games as a library source, what lists
-// them, and the client its installs and starts ask. A source, once made, stays for the run, as the
-// games listed from it name it.
+// them, and the client its installs and starts ask. A plugin named as the store it serves is that
+// store's source where openSU knows it (`library::Source::Epic`), so its games keep the ids, art
+// and settings the store's games have; any other gets a source of its own, which once made stays
+// for the run, as the games listed from it name it.
 #pragma once
 
 #include <filesystem>
@@ -49,8 +51,10 @@ class Programs {
 
   private:
     struct Named;
-    /// By plugin id; an entry is never removed.
-    std::map<std::string, std::unique_ptr<Named>> named_;
+    /// Never removed, as sources point into them.
+    std::vector<std::unique_ptr<Named>> named_;
+    /// By plugin id: the one openSU knows by itself, or one of `named_`; never removed either.
+    std::map<std::string, library::Source> sources_;
     std::map<std::string, std::shared_ptr<const Client>> on_;
 };
 

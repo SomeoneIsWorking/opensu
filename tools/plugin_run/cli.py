@@ -10,8 +10,8 @@ With --recomps, the recomps plugin goes through it instead, with the made-up rec
 its repository makes (build/agent/stand-in): the disc comes from the ROM folder, and the recomp is
 updated between two starts.
 
-With --epic, the Epic plugin does, with a made-up Epic: the player adds it from a made-up plugins'
-repository, signs in on its page in openSU's
+With --epic, the Epic plugin does, with a made-up Epic: a player who had Epic on before is offered
+the plugin at the start, gets it from a made-up plugins' repository, signs in on its page in openSU's
 browser, claims a giveaway, sees their games and signs out.
 """
 
@@ -31,6 +31,7 @@ from tools.screenshots.shell import HiddenShell
 REPO = Path(__file__).resolve().parents[2]
 BUILD = REPO / "build" / "check" / "cmake"
 PLUGINS_ON = {"integrations": NOTHING_ON["integrations"] | {"plugins": True}}
+EPIC_ON = {"integrations": PLUGINS_ON["integrations"] | {"epic": True}}
 ROMS_ON = {"integrations": PLUGINS_ON["integrations"] | {"emulators": True}}
 
 
@@ -111,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
         if options.recomps is not None:
             web = _prepare_recomps(made, options.recomps.resolve())
         elif options.epic is not None:
-            _with_settings(made, PLUGINS_ON)
+            _with_settings(made, EPIC_ON)
             epic_steps.prepare_offer(made.home)
             repository = PluginRepository(root / "plugins", options.epic.resolve())
         else:

@@ -1,6 +1,5 @@
-// Install jobs: the store-neutral job's report handling through a fake installer, the Epic and GOG
-// jobs against stub `legendary` and `gogdl` programs, and which stores install.
-#include "epic_install_job.hpp"
+// Install jobs: the store-neutral job's report handling through a fake installer, fumarole's and
+// GOG's jobs against stub `fumarole` and `gogdl` programs, and which stores install.
 #include "fumarole_install_job.hpp"
 #include "gog_install_job.hpp"
 #include "install_job.hpp"
@@ -29,7 +28,6 @@ namespace {
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-using opensu::app::EpicInstallJob;
 using opensu::app::FumaroleInstallJob;
 using opensu::app::GogInstallJob;
 using opensu::app::InstallJob;
@@ -197,104 +195,61 @@ std::string firstLine(const fs::path& file) {
     return line;
 }
 
-void testEpic(const fs::path& dir) {
-    // Records its arguments, then logs as legendary does: install details, progress, a summary.
-    const fs::path ok =
-        writeStub(dir / "legendary-ok", R"(echo "$@" > ')" + (dir / "args").string() +
-                                            R"('
-echo "[cli] INFO: Install size: 2048.00 MiB" >&2
-echo "[DLManager] INFO: = Progress: 0.00% (0/4096), Running for 00:00:00, ETA: 00:00:00" >&2
-echo "[DLManager] INFO:  - Downloaded: 0.00 MiB, Written: 0.00 MiB" >&2
-echo "[DLManager] INFO: = Progress: 12.34% (505/4096), Running for 00:00:10, ETA: 00:01:11" >&2
-echo "[DLManager] INFO: = Progress: 100.00% (4096/4096), Running for 00:01:20, ETA: 00:00:00" >&2
-exit 0
-)");
-    EpicInstallJob job{ok.string()};
-    expect(job.start("Fortnite", "Fortnite"), "an Epic install starts");
-    const std::vector<InstallJob::Report> reports = drain(job);
-    expect(reports.back().finished && reports.back().failure.empty(), "it finishes installed");
-    std::ifstream args{dir / "args"};
-    std::string line;
-    std::getline(args, line);
-    expect(line == "install Fortnite -y --skip-sdl", "it runs `legendary install <app> -y`");
-
-    EpicInstallJob placed{ok.string()};
-    placed.setFolder(dir / "epic-games");
-    expect(placed.start("Fortnite", "Fortnite"), "an Epic install into a folder starts");
-    expect(drain(placed).back().failure.empty(), "it finishes installed");
-    expect(firstLine(dir / "args") ==
-               "install Fortnite -y --skip-sdl --base-path " + (dir / "epic-games").string(),
-           "legendary installs under the folder it is given");
-    // Reports are latest-wins, so only the last of a fast burst is guaranteed to be seen.
-    for (const InstallJob::Report& report : reports) {
-        if (report.fraction) {
-            expect(report.line.find('%') != std::string::npos, "a measured line shows its percent");
-            expect(!report.licence, "an Epic install never asks about a licence");
-        }
-    }
-
+void testProgramEnds(const fs::path& dir) {
     // A slow stub, so each progress report is taken as it comes.
-    const fs::path slow = writeStub(dir / "legendary-slow", R"(sleep 0.3
-echo "[DLManager] INFO: = Progress: 12.34% (505/4096), Running for 00:00:10, ETA: 00:01:11" >&2
+    const fs::path slow = writeStub(dir / "fumarole-slow", R"(sleep 0.3
+echo '{"event":"progress","bytes_done":505,"bytes_total":4040}'
 sleep 0.3
-echo "[DLManager] INFO: = Progress: 50.00% (2048/4096), Running for 00:00:20, ETA: 00:00:20" >&2
+echo '{"event":"progress","bytes_done":2048,"bytes_total":4096}'
 sleep 0.3
 )");
-    EpicInstallJob slowJob{slow.string()};
-    expect(slowJob.start("Game", "Game"), "a slow Epic install starts");
+    FumaroleInstallJob slowJob{slow.string()};
+    expect(slowJob.start("1", "Game"), "a slow install starts");
     std::vector<double> seen;
     for (const InstallJob::Report& report : drain(slowJob)) {
         if (report.fraction) {
             seen.push_back(*report.fraction);
         }
     }
-    expect(seen.size() == 2 && seen[0] == 0.1234 && seen[1] == 0.5,
-           "progress reaches the loop as legendary logs it");
+    expect(seen == std::vector<double>{0.125, 0.5}, "progress reaches the loop as it is printed");
 
-    const fs::path failing =
-        writeStub(dir / "legendary-fails",
-                  R"(echo "[cli] ERROR: Login failed! Cannot continue with download process." >&2
-echo "[cli] CRITICAL: Installation cannot proceed, exiting." >&2
+    const fs::path failing = writeStub(dir / "fumarole-fails", R"(echo "a line about nothing" >&2
+echo "[fumarole:error] the disk is full" >&2
 exit 1
 )");
-    EpicInstallJob failed{failing.string()};
-    expect(failed.start("Game", "Game"), "a failing Epic install starts");
-    expect(drain(failed).back().failure == "Login failed! Cannot continue with download process.",
-           "it fails with legendary's own reason");
+    FumaroleInstallJob failed{failing.string()};
+    expect(failed.start("1", "Game"), "a failing install starts");
+    expect(drain(failed).back().failure == "the disk is full", "it fails with the tool's reason");
 
-    const fs::path silent = writeStub(dir / "legendary-silent", "exit 4\n");
-    EpicInstallJob silentJob{silent.string()};
-    expect(silentJob.start("Game", "Game"), "a silent failing install starts");
-    expect(drain(silentJob).back().failure == "legendary stopped with status 4",
+    FumaroleInstallJob silent{writeStub(dir / "fumarole-silent", "exit 4\n").string()};
+    expect(silent.start("1", "Game"), "a silent failing install starts");
+    expect(drain(silent).back().failure == "fumarole stopped with status 4",
            "without a reason it names the status");
 
-    EpicInstallJob missing{(dir / "missing").string()};
-    expect(missing.start("Game", "Game"), "a missing legendary starts");
-    expect(drain(missing).back().failure == "legendary is not installed",
-           "a missing legendary says so");
+    FumaroleInstallJob missing{(dir / "missing").string()};
+    expect(missing.start("1", "Game"), "an install without its tool starts");
+    expect(drain(missing).back().failure == "fumarole is not installed", "and says it is missing");
 
-    // Dropping a job stops legendary and the processes it started.
-    const fs::path forever = writeStub(dir / "legendary-forever", "sleep 60\n");
+    // Dropping a job stops its program and the processes that started.
+    const fs::path forever = writeStub(dir / "fumarole-forever", "sleep 60\n");
     const Clock::time_point began = Clock::now();
     {
-        EpicInstallJob running{forever.string()};
-        expect(running.start("Game", "Game"), "a long Epic install starts");
+        FumaroleInstallJob running{forever.string()};
+        expect(running.start("1", "Game"), "a long install starts");
         std::this_thread::sleep_for(std::chrono::milliseconds{200});
     }
     expect(Clock::now() - began < std::chrono::seconds{10},
-           "a job going away does not wait for legendary");
+           "a job going away does not wait for its program");
 
-    // The player cancels a download legendary is in the middle of.
-    const fs::path busy = writeStub(
-        dir / "legendary-busy",
-        R"(echo "[DLManager] INFO: = Progress: 42.00% (42/100), Running for 00:00:10, ETA: 00:00:14" >&2
-echo $$ > ')" +
-            (dir / "busy-pid").string() + R"('
+    // The player cancels a download that is under way.
+    const fs::path busy = writeStub(dir / "fumarole-busy", R"([ "$1" = uninstall ] && exit 0
+echo '{"event":"progress","bytes_done":2,"bytes_total":4}'
+echo $$ > ')" + (dir / "busy-pid").string() + R"('
 sleep 60
 )");
-    EpicInstallJob cancelled{busy.string()};
+    FumaroleInstallJob cancelled{busy.string()};
     const Clock::time_point asked = Clock::now();
-    expect(cancelled.start("Game", "Game"), "a long Epic install starts");
+    expect(cancelled.start("1", "Game"), "a long install starts");
     const Clock::time_point until = Clock::now() + std::chrono::seconds{20};
     const auto pidWritten = [&dir] {
         return fs::exists(dir / "busy-pid") && !firstLine(dir / "busy-pid").empty();
@@ -302,17 +257,16 @@ sleep 60
     while (!(statusOf(cancelled).fraction && pidWritten()) && Clock::now() < until) {
         std::this_thread::sleep_for(std::chrono::milliseconds{2});
     }
-    expect(statusOf(cancelled).fraction == 0.42, "the state carries legendary's progress");
+    expect(statusOf(cancelled).fraction == 0.5, "the state carries the progress");
     cancelled.cancel();
     const InstallJob::Report end = drain(cancelled).back();
     expect(end.cancelled && end.failure.empty() &&
                statusOf(cancelled).phase == InstallJob::Phase::Cancelled,
-           "a cancelled Epic install ends cancelled, not failed");
-    expect(Clock::now() - asked < std::chrono::seconds{10},
-           "the cancel does not wait for legendary");
+           "a cancelled install ends cancelled, not failed");
+    expect(Clock::now() - asked < std::chrono::seconds{10}, "the cancel does not wait");
     const std::string pid = firstLine(dir / "busy-pid");
     expect(!pid.empty() && ::kill(std::stoi(pid), 0) != 0 && errno == ESRCH,
-           "legendary is stopped");
+           "the program is stopped");
 }
 
 /// A fake gogdl whose `download` records its arguments and the auth file's mode, makes a game
@@ -519,7 +473,6 @@ exit 0
                                        .steamRoots = {},
                                        .containment = opensu::launch::chooseContainment()}};
     Installs installs{steam,
-                      std::string{},
                       GogInstallJob::Options{.dataDir = dir / "data"},
                       stub.string(),
                       [&dir](Source) {
@@ -566,7 +519,6 @@ exit 0
     bool arrived = false;
     int fetched = 0;
     Installs waits{steam,
-                   std::string{},
                    GogInstallJob::Options{.dataDir = dir / "data"},
                    stub.string(),
                    [&dir](Source) {
@@ -682,7 +634,7 @@ exit 0
 }
 
 void testInstalls(const fs::path& dir) {
-    const fs::path slow = writeStub(dir / "legendary-routed", "sleep 0.3\nexit 0\n");
+    const fs::path slow = writeStub(dir / "fumarole-routed", "sleep 0.3\nexit 0\n");
     opensu::steam::Client steam{
         opensu::steam::Client::Options{.home = dir / "home",
                                        .executablePath = {},
@@ -691,9 +643,8 @@ void testInstalls(const fs::path& dir) {
                                        .containment = opensu::launch::chooseContainment()}};
     std::vector<Source> asked;
     Installs installs{steam,
-                      slow.string(),
                       GogInstallJob::Options{.dataDir = dir / "data"},
-                      std::string{},
+                      slow.string(),
                       [&asked](Source store) -> std::optional<fs::path> {
                           asked.push_back(store);
                           return std::nullopt;
@@ -708,18 +659,21 @@ void testInstalls(const fs::path& dir) {
                           return false;
                       }};
 
-    opensu::library::Game epic;
-    epic.source = Source::Epic;
-    epic.sourceId = "Fortnite";
-    epic.title = "Fortnite";
-    opensu::library::Game rom = epic;
+    opensu::library::Game fetched;
+    fetched.source = Source::Steam;
+    fetched.fromFumarole = true;
+    fetched.builds.windows = true;
+    fetched.sourceId = "Fortnite";
+    fetched.title = "Fortnite";
+    opensu::library::Game rom = fetched;
     rom.source = Source::Rom;
+    rom.fromFumarole = false;
     expect(!installs.start(rom).empty(), "a ROM is not installed");
     expect(!installs.running(), "and nothing runs for it");
-    expect(installs.start(epic).empty() && installs.running(), "an Epic game starts its installer");
-    expect(asked == std::vector<Source>{Source::Epic},
+    expect(installs.start(fetched).empty() && installs.running(), "a game starts its installer");
+    expect(asked == std::vector<Source>{Source::Steam},
            "the store's folder is asked for once, when its install starts");
-    expect(installs.start(epic).empty() && installs.waiting().empty(),
+    expect(installs.start(fetched).empty() && installs.waiting().empty(),
            "the game being installed takes no second install");
     expect(installs.title() == "Fortnite", "the running title");
     const Clock::time_point until = Clock::now() + std::chrono::seconds{20};
@@ -731,13 +685,13 @@ void testInstalls(const fs::path& dir) {
     }
     expect(finished && !installs.running(), "the report comes through the router");
     expect(installs.title() == "Fortnite", "the title outlives the install");
-    const std::optional<Installs::Status> epicEnd = installs.status();
-    expect(epicEnd && epicEnd->store == Source::Epic && epicEnd->job.appId == "Fortnite" &&
-               epicEnd->job.phase == InstallJob::Phase::Done,
+    const std::optional<Installs::Status> firstEnd = installs.status();
+    expect(firstEnd && firstEnd->store == Source::Steam && firstEnd->job.appId == "Fortnite" &&
+               firstEnd->job.phase == InstallJob::Phase::Done,
            "the last install's store and state outlive it");
 
     // A cancel reaches the store's job that runs.
-    expect(installs.start(epic).empty(), "another Epic install starts");
+    expect(installs.start(fetched).empty(), "another install starts");
     installs.cancel();
     std::optional<InstallJob::Report> cancelledEnd;
     const Clock::time_point cancelUntil = Clock::now() + std::chrono::seconds{20};
@@ -750,15 +704,16 @@ void testInstalls(const fs::path& dir) {
     const std::optional<Installs::Status> afterCancel = installs.status();
     expect(cancelledEnd && cancelledEnd->cancelled && afterCancel &&
                afterCancel->job.phase == InstallJob::Phase::Cancelled &&
-               afterCancel->job.serial == epicEnd->job.serial + 1,
+               afterCancel->job.serial == firstEnd->job.serial + 1,
            "the running install is cancelled through the router");
     installs.cancel();
     expect(!installs.running(), "a cancel with nothing running does nothing");
 
     // The listing's builds reach the GOG job: with this OS's own the install goes on to need a
     // sign-in.
-    opensu::library::Game gog = epic;
+    opensu::library::Game gog = fetched;
     gog.source = Source::Gog;
+    gog.fromFumarole = false;
     gog.sourceId = "1";
     for (const bool own : {false, true}) {
         gog.builds = {.windows = false, .linuxNative = own, .mac = own};
@@ -777,7 +732,7 @@ void testInstalls(const fs::path& dir) {
 }
 
 void testFolderRefusal(const fs::path& dir) {
-    const fs::path stub = writeStub(dir / "legendary-refusal", "exit 0\n");
+    const fs::path stub = writeStub(dir / "fumarole-refusal", "exit 0\n");
     opensu::steam::Client steam{
         opensu::steam::Client::Options{.home = dir / "home",
                                        .executablePath = {},
@@ -788,9 +743,8 @@ void testFolderRefusal(const fs::path& dir) {
     fs::create_directories(good);
     std::optional<fs::path> chosen;
     Installs installs{steam,
-                      stub.string(),
                       GogInstallJob::Options{.dataDir = dir / "data"},
-                      std::string{},
+                      stub.string(),
                       [&chosen](Source) {
                           return chosen;
                       },
@@ -828,7 +782,7 @@ int main() try {
     testJobLifecycle();
     testStoppedJob();
     testCancelWhileAsking();
-    testEpic(dir);
+    testProgramEnds(dir);
     testGog(dir);
     testFumarole(dir);
     testInstalls(dir);

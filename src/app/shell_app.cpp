@@ -588,7 +588,9 @@ library::Catalog ShellApp::catalogOf(const library::CatalogStores& stores) {
         catalog.add(lan::remoteProvider(remoteGames_));
     }
     for (std::unique_ptr<library::Provider>& provider : plugins_.programs().providers()) {
-        catalog.add(std::move(provider));
+        if (provider->source() != library::Source::Epic || integrations_.current().epic) {
+            catalog.add(std::move(provider));
+        }
     }
     return catalog;
 }
@@ -684,6 +686,7 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     }
     plugins_.listed(snapshot);
     library_.list(std::move(snapshot));
+    epicListed();
     prefixUpdates_.look();
     plugins_.request(library_.games());
     covers_.catalogChanged(library_.games());
@@ -846,6 +849,9 @@ std::vector<library::Source> ShellApp::unsignedStores() const {
             stores.push_back(status.source);
         }
     }
+    if (integrations_.choices().epic && !epicHere_ && epicRuns()) {
+        stores.push_back(library::Source::Epic);
+    }
     return stores;
 }
 
@@ -863,7 +869,9 @@ bool ShellApp::needsSteamHere(const library::Game& game) const {
 }
 
 void ShellApp::signInTo(library::Source source) {
-    if (source == library::Source::Gog || source == library::Source::Epic) {
+    if (source == library::Source::Epic && !epicHere_) {
+        addEpic();
+    } else if (source == library::Source::Gog || source == library::Source::Epic) {
         integrationWizard_.signInTo(source == library::Source::Gog ? Store::Gog : Store::Epic);
     } else if (source == library::Source::Steam) {
         integrationWizard_.signInToSteam();
@@ -872,14 +880,119 @@ void ShellApp::signInTo(library::Source source) {
     }
 }
 
-void ShellApp::changePluginAccount(library::Source source, PluginAccountJob::Task task) {
+std::string ShellApp::changePluginAccount(library::Source source, PluginAccountJob::Task task) {
     const std::shared_ptr<const plugin::program::Client> client =
         plugins_.programs().clientOf(source);
+    std::string refusal;
     if (client == nullptr || !client->can("account")) {
-        shell_.setToast(std::string{library::label(source)} + " has no sign-in.", true);
+        refusal = std::string{library::label(source)} + " has no sign-in.";
     } else if (!pluginAccount_.begin(source, client, task)) {
-        shell_.setToast("Finish signing in to " + pluginAccount_.title() + " first.", true);
+        refusal = "Finish signing in to " + pluginAccount_.title() + " first.";
     }
+    if (!refusal.empty()) {
+        shell_.setToast(refusal, true);
+    }
+    return refusal;
+}
+
+void ShellApp::copyEpicSignIn(std::string code) {
+    const std::shared_ptr<const plugin::program::Client> client =
+        plugins_.programs().clientOf(library::Source::Epic);
+    if (client == nullptr || !client->can("share_account")) {
+        secrets::wipe(code);
+        shell_.setToast("Epic's plugin can't take a copied sign-in.", true);
+    } else if (!pluginAccount_.signInShared(library::Source::Epic, client, std::move(code))) {
+        shell_.setToast("Finish signing in to " + pluginAccount_.title() + " first.", true);
+    } else {
+        shell_.setToast("Signing in to Epic");
+    }
+}
+
+void ShellApp::programsChanged() {
+    saveSharing_.usePlugins(plugins_.programs());
+    const bool epic = plugins_.programs().clientOf(library::Source::Epic) != nullptr;
+    if (!epic) {
+        epicLogin_.keep(nullptr);
+    }
+    if (epic != std::exchange(epicHere_, epic)) {
+        settings::IntegrationChoices chosen = integrations_.choices();
+        chosen.epic = epic;
+        integrations_.choose(chosen);
+        applyIntegrations();
+    }
+    catalogLoader_.replace(catalogOf(integrations_.catalogStores()));
+}
+
+void ShellApp::addEpic() {
+    epicComes_ = true;
+    settings::IntegrationChoices chosen = integrations_.choices();
+    chosen.epic = true;
+    chosen.plugins = true;
+    if (integrations_.choose(chosen)) {
+        applyIntegrations();
+    }
+    if (epicHere_) {
+        epicListed();
+        return;
+    }
+    const std::string id = library::key(library::Source::Epic);
+    if (!pluginSettings_.has(id)) {
+        shell_.setToast("Getting the plugin for Epic games");
+    }
+    pluginSettings_.bringOn(id);
+}
+
+void ShellApp::epicListed() {
+    const std::vector<library::SourceStatus>& sources = library_.sources();
+    const auto epic =
+        std::ranges::find(sources, library::Source::Epic, &library::SourceStatus::source);
+    if (epic == sources.end() || epic->availability == library::Availability::Loading) {
+        return;
+    }
+    const bool signedIn = library::isReady(sources, library::Source::Epic) && !epic->signInAgain;
+    epicLogin_.keep(signedIn ? plugins_.programs().clientOf(library::Source::Epic) : nullptr);
+    if (!std::exchange(epicComes_, false)) {
+        return;
+    }
+    if (signedIn) {
+        shell_.setToast("Epic Games added with the sign-in kept here");
+    } else if (epic->signInAgain) {
+        signInTo(library::Source::Epic);
+    }
+}
+
+void ShellApp::offerEpicPlugin() {
+    if (!integrations_.choices().epic || epicHere_ || play_ || !epicRuns() ||
+        pluginSettings_.has(library::key(library::Source::Epic))) {
+        return;
+    }
+    // input-sound.md 3.4 Open: a panel appears.
+    sounds_.play(audio::Effect::Open);
+    std::vector<gpu2d::ui::Dialog::Choice> choices;
+    choices.push_back({"Get the plugin",
+                       [this] {
+                           addEpic();
+                       },
+                       gpu2d::ui::ButtonKind::Primary});
+    choices.push_back({"Do without Epic",
+                       [this] {
+                           settings::IntegrationChoices chosen = integrations_.choices();
+                           chosen.epic = false;
+                           if (integrations_.choose(chosen)) {
+                               applyIntegrations();
+                           }
+                       },
+                       gpu2d::ui::ButtonKind::Normal});
+    choices.push_back({"Not now",
+                       [] {
+                       },
+                       gpu2d::ui::ButtonKind::Normal, true});
+    shell_.screens().navigator().push(std::make_unique<gpu2d::ui::Dialog>(
+        "Epic games come through a plugin now",
+        "Your Epic games show again once it is here. The installed ones stay where they are, with "
+        "their play time, art, settings and saves. It comes from " OPENSU_DISPLAY_NAME
+        "'s own plugins, and " OPENSU_DISPLAY_NAME " asks before it turns it on.",
+        std::move(choices)));
 }
 
 void ShellApp::orderOffer(const giveaways::Offer& offer) {
@@ -892,6 +1005,7 @@ void ShellApp::orderOffer(const giveaways::Offer& offer) {
 }
 
 void ShellApp::servicePluginAccount() {
+    serviceHandedCode();
     accountQuestions_.service();
     const std::optional<InstallJob::Report> report = pluginAccount_.take();
     if (!report || !report->finished || report->cancelled) {
@@ -920,6 +1034,13 @@ JobQuestions::Hooks ShellApp::questionHooks(std::function<std::optional<InstallJ
                 [this](const plugin::program::Question& page,
                        const std::function<void(std::optional<std::string>)>& ended) {
                     std::string failure;
+                    const std::optional<Store> outside =
+                        hostsGames_ ? std::nullopt : handedOverAt(page.end);
+                    if (outside) {
+                        handedPage_ = HandedPage{.address = page.address, .ended = ended};
+                        openSignInOutside(*outside, page.address);
+                        return failure;
+                    }
                     if (!openWebPage(page.address,
                                      BrowserRun{.watch = page.end,
                                                 .watchText = page.content,
@@ -939,6 +1060,10 @@ JobQuestions::Hooks ShellApp::questionHooks(std::function<std::optional<InstallJ
                 },
             .closePage =
                 [this] {
+                    if (std::exchange(handedPage_, std::nullopt)) {
+                        signIn_.stopAwaiting(Store::Epic);
+                        return;
+                    }
                     leaveWebPage();
                     if (webBrowser_) {
                         webBrowser_->close();
@@ -947,29 +1072,43 @@ JobQuestions::Hooks ShellApp::questionHooks(std::function<std::optional<InstallJ
 }
 
 std::string ShellApp::startSignIn(Store store) {
-    const std::string name{app::name(store)};
-    if (hostsGames_) {
-        const SignInPage page = signIn_.page(store);
-        std::string failure;
-        if (!openWebPage(
-                page.url,
-                BrowserRun{.watch = page.end, .watchText = page.codeInText, .pickImage = false},
-                WebPageEnds{.reached =
-                                [this, store](const std::string& reached) {
-                                    finishSignIn(store, reached);
-                                }},
-                failure)) {
-            shell_.setToast("Couldn't open " + name + "'s sign-in page. " + ui::sentence(failure),
-                            true);
-            return failure;
+    if (store == Store::Epic) {
+        if (handedPage_) {
+            // Asked for again, as after closing the page.
+            openSignInOutside(store, handedPage_->address);
+            return {};
         }
-        lucent::info("signin", "{}: sign-in page opened in the browser on the stage", name);
+        return changePluginAccount(library::Source::Epic, PluginAccountJob::Task::SignIn);
+    }
+    const SignInPage page = signIn_.page();
+    if (!hostsGames_) {
+        openSignInOutside(store, page.url);
         return {};
     }
+    const std::string name{app::name(store)};
+    std::string failure;
+    if (!openWebPage(page.url,
+                     BrowserRun{.watch = page.end, .watchText = false, .pickImage = false},
+                     WebPageEnds{.reached =
+                                     [this](const std::string& reached) {
+                                         finishSignIn(reached);
+                                     }},
+                     failure)) {
+        shell_.setToast("Couldn't open " + name + "'s sign-in page. " + ui::sentence(failure),
+                        true);
+        return failure;
+    }
+    lucent::info("signin", "{}: sign-in page opened in the browser on the stage", name);
+    return {};
+}
+
+void ShellApp::openSignInOutside(Store store, const std::string& address) {
+    const std::string name{app::name(store)};
     shell_.setToast("Opening " + name + "'s sign-in page in your browser");
+    signIn_.awaitCode(store);
     // The opener can take seconds to start a browser, so it runs off the loop.
-    signInOpener_ = std::jthread{[this, store, name = name] {
-        const SignInResult result = signIn_.open(store);
+    signInOpener_ = std::jthread{[this, store, address, name = name] {
+        const SignInResult result = signIn_.open(store, address);
         mailbox_.postToast(result.ok ? "Sign in to " + name +
                                            " in your browser. " OPENSU_DISPLAY_NAME
                                            "'s sign-in add-on for "
@@ -977,24 +1116,37 @@ std::string ShellApp::startSignIn(Store store) {
                                      : result.message,
                            !result.ok);
     }};
-    return {};
 }
 
-void ShellApp::finishSignIn(Store store, const std::string& reached) {
-    const std::string name{app::name(store)};
-    std::optional<std::string> code = codeIn(store, reached);
-    if (!code) {
-        lucent::warn("signin", "{}: the page it ended on has no code", name);
-        shell_.setToast(name + " didn't finish the sign-in. Try it again.", true);
+void ShellApp::serviceHandedCode() {
+    if (!handedPage_) {
         return;
     }
-    runSignIn(store, [this, store, code = std::move(*code)] {
-        return signIn_.complete(store, code);
+    // Asked first, as a code that came ends the wait.
+    const bool waits = signIn_.awaitsCode(Store::Epic);
+    const std::optional<std::string> code = signIn_.takeEpicCode();
+    if (!code && waits) {
+        return;
+    }
+    const std::optional<HandedPage> page = std::exchange(handedPage_, std::nullopt);
+    // As the page itself ends. A code has no character JSON escapes.
+    page->ended(code ? std::optional{R"({"authorizationCode":")" + *code + R"("})"} : std::nullopt);
+}
+
+void ShellApp::finishSignIn(const std::string& reached) {
+    std::optional<std::string> code = codeIn(reached);
+    if (!code) {
+        lucent::warn("signin", "GOG: the page it ended on has no code");
+        shell_.setToast("GOG didn't finish the sign-in. Try it again.", true);
+        return;
+    }
+    runSignIn([this, code = std::move(*code)] {
+        return signIn_.complete(Store::Gog, code);
     });
 }
 
-void ShellApp::runSignIn(Store store, std::function<SignInResult()> work) {
-    shell_.setToast("Signing in to " + std::string{name(store)});
+void ShellApp::runSignIn(std::function<SignInResult()> work) {
+    shell_.setToast("Signing in to GOG");
     // The store's answer can take seconds.
     signInOpener_ = std::jthread{[this, work = std::move(work)] {
         const SignInResult result = work();
@@ -1008,7 +1160,6 @@ void ShellApp::runSignIn(Store store, std::function<SignInResult()> work) {
 
 StoreSignIn::Options ShellApp::signInPlaces() const {
     return {.dataDir = environment_.dataDir,
-            .legendaryConfigDir = environment_.legendaryConfigDir,
             .home = environment_.home,
             .configHome = environment_.configDir.parent_path()};
 }
@@ -1023,10 +1174,9 @@ std::string ShellApp::missingLogin(lan::wire::LoginStore store) const {
         }
         return why.empty() ? "it is not signed in to Steam" : why;
     }
-    const Store kept = store == lan::wire::LoginStore::Epic ? Store::Epic : Store::Gog;
-    return StoreSignIn{signInPlaces()}.kept(kept)
-               ? std::string{}
-               : "it is not signed in to " + std::string{name(kept)};
+    const bool kept = store == lan::wire::LoginStore::Epic ? epicLogin_.client() != nullptr
+                                                           : StoreSignIn{signInPlaces()}.kept();
+    return kept ? std::string{} : "it is not signed in to " + std::string{lan::wire::label(store)};
 }
 
 std::optional<std::string> ShellApp::exportedLogin(lan::wire::LoginStore store,
@@ -1034,9 +1184,23 @@ std::optional<std::string> ShellApp::exportedLogin(lan::wire::LoginStore store,
     if (store == lan::wire::LoginStore::Steam) {
         return library::fumarole::Installs::find(environment_).exportedLogin(why);
     }
+    if (store == lan::wire::LoginStore::Epic) {
+        const PluginLogin::Client client = epicLogin_.client();
+        if (client == nullptr || !client->can("share_account")) {
+            why = "it is not signed in to Epic";
+            return std::nullopt;
+        }
+        try {
+            return client->shareSignIn([] {
+                return false;
+            });
+        } catch (const std::runtime_error& error) {
+            why = error.what();
+            return std::nullopt;
+        }
+    }
     // The listener outlives `signIn_`, so this thread uses one of its own.
-    return StoreSignIn{signInPlaces()}.give(
-        store == lan::wire::LoginStore::Epic ? Store::Epic : Store::Gog, why);
+    return StoreSignIn{signInPlaces()}.give(why);
 }
 
 void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
@@ -2866,6 +3030,7 @@ void ShellApp::publishSnapshot() {
     next.nightLightKelvin = static_cast<std::size_t>(nightLight_.kelvin());
     next.nightLightShown = nightLight_.active();
     next.screenOff = screenOff_.off();
+    next.webBrowser = browserInFront();
     next.folderPickerOpen = paths_.active();
     next.capturingShortcut = shortcutEditor_.capturing();
     next.mapping = shell_.mappingPage().state();
@@ -3623,6 +3788,7 @@ int ShellApp::run() {
 
     // Steam comes up in the background, in its mode, while the shell is already usable.
     integrationSwitch_.begin();
+    offerEpicPlugin();
 
     while (stillOpen(window_->pollEvents(downloadHold_.held()  ? ShellWindow::Behind::Turns
                                          : launches_.running() ? ShellWindow::Behind::Listens

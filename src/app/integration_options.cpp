@@ -10,7 +10,7 @@ namespace {
 constexpr std::array entries{
     IntegrationEntry{"steam", "Steam", "Steam games, through fumarole or the Steam client",
                      "Set up Steam"},
-    IntegrationEntry{"epic", "Epic Games", "Epic games through legendary, with a sign-in",
+    IntegrationEntry{"epic", "Epic Games", "Epic games through a plugin, with a sign-in",
                      "Set up Epic"},
     IntegrationEntry{"gog", "GOG", "GOG games through gogdl, with a sign-in", "Set up GOG"},
     IntegrationEntry{"emulators", "Standalone emulators", "Plays ROMs with PCSX2, Dolphin and more",
@@ -25,12 +25,17 @@ constexpr std::array entries{
 
 } // namespace
 
+bool epicRuns() noexcept {
+    return library::cliStoresRun();
+}
+
 std::vector<IntegrationEntry> integrationEntries(bool steamOffered) {
     std::vector<IntegrationEntry> offered;
     for (const IntegrationEntry& entry : entries) {
-        const bool served = entry.id == "steam"                       ? steamOffered
-                            : entry.id == "epic" || entry.id == "gog" ? library::cliStoresRun()
-                                                                      : true;
+        const bool served = entry.id == "steam"  ? steamOffered
+                            : entry.id == "epic" ? epicRuns()
+                            : entry.id == "gog"  ? library::cliStoresRun()
+                                                 : true;
         if (served) {
             offered.push_back(entry);
         }

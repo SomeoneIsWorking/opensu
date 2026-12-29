@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tools.game_run.silent_sink import playing_to
-from tools.game_run.store_programs import stand_in_fumarole, stand_in_legendary
+from tools.game_run.store_programs import stand_in_fumarole
 
 # The pairings, with which the run would answer other openSUs as this machine.
 PAIRINGS = ("lan.json", "lan.lock")
@@ -64,9 +64,10 @@ class PlayersHome:
             _check_token(token)
         else:
             token.unlink(missing_ok=True)
+        # Only the player's own openSU may renew Epic's; its plugin starts the game without.
+        (self._data / "plugin-data" / "epic" / "sign-in.json").unlink(missing_ok=True)
         self._bin.mkdir()
         stand_in_fumarole(self._bin, fumarole)
-        stand_in_legendary(self._bin, _under("XDG_CONFIG_HOME", ".config") / "legendary")
 
     def prepare(self) -> None:
         settings = self._config / "settings.json"

@@ -6,7 +6,6 @@ add_library(opensu_library STATIC
     steam.cpp
     fumarole_installs.cpp fumarole_workshop.cpp fumarole_lines.cpp fumarole_friends.cpp
     lossless_scaling.cpp
-    epic.cpp epic_achievements.cpp
     install_log.cpp
     gog.cpp
     gog_auth.cpp
@@ -89,7 +88,7 @@ add_library(opensu_library STATIC
 )
 add_library(opensu::library ALIAS opensu_library)
 target_link_libraries(opensu_library PRIVATE nlohmann_json::nlohmann_json)
-# Whether legendary and gogdl run here, and whether the player can add games of their own: on the
+# Whether gogdl runs here, and whether the player can add games of their own: on the
 # desktop, not on Android. What the ROM scan walks:
 # the filesystem, and on Android also the folders picked through the system picker. Which
 # Android apps are installed: none off Android. Whether the store openSU came from allows adult games.

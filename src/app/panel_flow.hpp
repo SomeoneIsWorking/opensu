@@ -61,8 +61,8 @@ class PanelFlow {
     };
 
     /// The card and the questions go on `navigator`. Installs go through `steam` for Steam
-    /// titles, `fumarole` (empty when there is none) for the Steam games only it lists, `legendary`
-    /// for Epic's and gogdl for GOG's.
+    /// titles, `fumarole` (empty when there is none) for the Steam games only it lists, and gogdl
+    /// for GOG's.
     PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
               audio::SdlSoundPlayer& sounds, steam::Client& steam,
               const std::filesystem::path& dataDir, const std::filesystem::path& fumarole,

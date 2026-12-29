@@ -56,7 +56,7 @@ add_subdirectory(browser)
 if(WIN32)
     set_target_properties(
         handoff_test process_launcher_test process_tree_test proton_wait_test command_test
-        roms_test gog_test epic_test gog_install_test config_test install_folders_test
+        roms_test gog_test gog_install_test config_test install_folders_test
         desktop_steam_test steam_client_test steam_devtools_test steamgriddb_sign_in_test
         install_job_test settings_controller_test retro_session_test game_end_test
         downloads_controller_test update_job_test pad_translator_test pads_test foreign_pads_test secret_store_test
@@ -68,7 +68,7 @@ if(WIN32)
     get_property(opensu_config_tests DIRECTORY config PROPERTY TESTS)
     set_property(TEST handoff process_launcher process_tree command DIRECTORY launch
         PROPERTY DISABLED TRUE)
-    set_property(TEST roms gog epic gog_install wine steam_compat own_games own_games_command steam mac_app_entry
+    set_property(TEST roms gog gog_install wine steam_compat own_games own_games_command steam mac_app_entry
         DIRECTORY library
         PROPERTY DISABLED TRUE)
     set_property(TEST battery ring_lights DIRECTORY device PROPERTY DISABLED TRUE)

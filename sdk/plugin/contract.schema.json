@@ -157,7 +157,7 @@
         "developer": { "type": "string" },
         "folder": { "description": "The full path of an installed game's own folder.", "type": "string" },
         "windows": {
-          "description": "What `launch` names for this installed game is a Windows program. Off Windows openSU starts it with the player's Wine or Proton.",
+          "description": "The game is a Windows build here: the installed one, whose `launch` names a Windows program, or the one an install brings. Off Windows openSU starts it with the player's Wine or Proton, and gets that before the install.",
           "type": "boolean"
         },
         "cloud_saves": { "description": "The store's cloud keeps this installed game's saves.", "type": "boolean" },

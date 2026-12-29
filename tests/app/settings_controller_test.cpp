@@ -312,7 +312,6 @@ struct Rig {
         config.xdgDataHome = root / "xdg-data";
         config.xdgCacheHome = root / "xdg-cache";
         config.xdgConfigHome = root / "xdg-config";
-        config.legendaryConfigDir = root / "legendary";
         return config;
     }
 
@@ -1420,7 +1419,7 @@ void installFoldersPersistPerStore(const fs::path& root) {
            "no default at first");
     expect(rig.rowOf("install.Epic").value == (rig.config.home / "Games").string() &&
                rig.rowOf("install.Epic").note == "Epic's own default",
-           "Epic shows legendary's own default folder, marked as the store's");
+           "Epic shows where its plugin installs by itself, marked as the store's");
     expect(rig.rowOf("install.GOG").value == (rig.config.dataDir / "gog-games").string(),
            "GOG shows where gogdl installs under " OPENSU_DISPLAY_NAME "'s data");
     expect(rig.rowOf("install.Steam").value.starts_with("Steam's default library"),

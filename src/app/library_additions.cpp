@@ -25,11 +25,7 @@ constexpr std::string_view signInPrefix = "sign-in:";
 /// The sign-in row of a store or a plugin.
 std::string signInId(library::Source source) {
     std::string id{signInPrefix};
-    if (source.info().plugin) {
-        id += library::key(source);
-    } else {
-        id += integrationOf(source);
-    }
+    id += library::key(source);
     return id;
 }
 
@@ -69,7 +65,7 @@ ui::SettingsCategory LibraryAdditions::page() const {
         }
     }
     for (const library::Source source : unsigned_) {
-        if (source.info().plugin) {
+        if (integrationOf(source).empty()) {
             page.rows.push_back(ui::makeRow(signInId(source), ui::RowKind::Action,
                                             "Sign in to " + std::string{library::label(source)},
                                             "Its games show once you sign in", {}));

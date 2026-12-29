@@ -1,7 +1,7 @@
 // source — where a game comes from, as a small value: it compares like a constant and reads what
 // the source is and what openSU can do with its games from one descriptor (`SourceInfo`). The
-// built-in ones are constants here; a program plugin's is made by its host, which keeps the
-// descriptor.
+// ones openSU knows are constants here, Epic among them though a plugin serves it; any other
+// program plugin's is made by its host, which keeps the descriptor.
 #pragma once
 
 #include <array>
@@ -49,9 +49,12 @@ struct SourceInfo {
     bool verifies{false};
     /// A program plugin's games (`plugin::program::Programs`).
     bool plugin{false};
+    /// What openSU does not know of its installs: they may ask the player anything.
+    bool asks{false};
     /// A switch of its own in Integrations, under `key`.
     bool integration{false};
-    /// For a plugin's: the key of the store its games are from; empty for no other source's.
+    /// For a plugin's that is not the store's own source: the key of the store its games are from;
+    /// empty for every other source.
     std::string_view gamesOf{};
 };
 
@@ -97,6 +100,7 @@ inline constexpr SourceInfo steamInfo{.key = "steam",
                                       .installs = true,
                                       .verifies = true,
                                       .integration = true};
+/// The plugin `epic`'s, which lists its games and does everything with them.
 inline constexpr SourceInfo epicInfo{.key = "epic",
                                      .label = "Epic",
                                      .icon = "icons/epicgames.svg",
@@ -105,6 +109,7 @@ inline constexpr SourceInfo epicInfo{.key = "epic",
                                      .cover = CoverFrom::Address,
                                      .store = true,
                                      .installs = true,
+                                     .plugin = true,
                                      .integration = true};
 inline constexpr SourceInfo gogInfo{.key = "gog",
                                     .label = "GOG",
@@ -138,7 +143,7 @@ inline constexpr Source Source::Rom{romInfo};
 inline constexpr Source Source::Own{ownInfo};
 inline constexpr Source Source::Remote{remoteInfo};
 
-/// The sources openSU itself has, in their order.
+/// The sources openSU knows by itself, in their order.
 inline constexpr std::array builtInSources{Source::Steam, Source::Epic, Source::Gog,
                                            Source::Rom,   Source::Own,  Source::Remote};
 

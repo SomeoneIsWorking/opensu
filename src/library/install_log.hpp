@@ -1,7 +1,5 @@
-// install_log — what a store's downloader (legendary, gogdl) logs while it installs.
-//
-// Both are Python programs on the same logging format, `[<logger>] <LEVEL>: <message>`, and both
-// log a `= Progress: <percent> ...` line; they differ in whether the percent carries a `%`.
+// install_log — what GOG's downloader, gogdl, logs while it installs.
+// It logs `[<logger>] <LEVEL>: <message>`.
 #pragma once
 
 #include <optional>
@@ -12,13 +10,12 @@
 
 namespace opensu::library::install_log {
 
-/// How far an install has got, 0 to 1, from one `= Progress: 12.34% (505/4096), ...` or
-/// `= Progress: 12.34 505/4096, ...` line; nothing for any other line.
+/// How far an install has got, 0 to 1, from one `= Progress: 12.34 505/4096, ...` line; nothing
+/// for any other line.
 [[nodiscard]] std::optional<double> progress(std::string_view line);
 
-/// An install's progress put together from the lines a downloader logs it in: the share and the
-/// time left on `= Progress:`, the bytes there too (gogdl) or on `Downloaded:` and `Download size:`
-/// (legendary), the rate on `+ Download`.
+/// An install's progress put together from the lines it is logged in: the share, the bytes and the
+/// time left on `= Progress:`, the rate on `+ Download`.
 class Meter {
   public:
     /// The progress with what `line` adds; nothing for a line that adds none, or before the share

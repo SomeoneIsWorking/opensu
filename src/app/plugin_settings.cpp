@@ -265,17 +265,25 @@ void PluginSettings::service(bool shown) {
 
 void PluginSettings::take(const Downloads::Ended& ended, bool shown) {
     using Outcome = Downloads::Ended::Outcome;
+    const bool wanted = ended.id == wanted_;
+    if (wanted) {
+        wanted_.clear();
+    }
     if (ended.outcome == Outcome::Failed) {
-        hooks_.say(ended.name + ": " + ended.why, true);
+        hooks_.say(wanted && downloads_.standing().reading == Downloads::Reading::Failed
+                       ? OPENSU_DISPLAY_NAME "'s plugins could not be reached. Check that this "
+                                             "device is online, then try again."
+                       : ended.name + ": " + ended.why,
+                   true);
         return;
     }
     plugins_.reread();
     switch (ended.outcome) {
     case Outcome::Installed: {
         const PluginInfo* info = find(ended.id);
-        if (shown && info != nullptr && plugins_.needsConsent(*info)) {
+        if ((shown || wanted) && info != nullptr && plugins_.needsConsent(*info)) {
             ask(*info);
-        } else {
+        } else if (info == nullptr || !plugins_.enabled(*info)) {
             hooks_.say(ended.name + " is here. Turn it on in Settings › System › Plugins.", false);
         }
         break;
@@ -288,6 +296,26 @@ void PluginSettings::take(const Downloads::Ended& ended, bool shown) {
         break;
     case Outcome::Failed:
         break;
+    }
+}
+
+void PluginSettings::bringOn(const std::string& id) {
+    if (const PluginInfo* here = find(id)) {
+        turnOn(*here);
+        return;
+    }
+    wanted_ = id;
+    downloads_.refresh();
+    downloads_.get(id);
+}
+
+void PluginSettings::turnOn(const PluginInfo& info) {
+    if (info.state == PluginInfo::State::Refused) {
+        hooks_.say(info.manifest.name + ": " + stateOf(info, false), true);
+    } else if (plugins_.needsConsent(info)) {
+        ask(info);
+    } else {
+        plugins_.setEnabled(info.manifest.id, true);
     }
 }
 
@@ -341,10 +369,8 @@ void PluginSettings::run(const std::string& id, int step) {
     }
     if (plugins_.enabled(*info)) {
         plugins_.setEnabled(info->manifest.id, false);
-    } else if (plugins_.needsConsent(*info)) {
-        ask(*info);
     } else {
-        plugins_.setEnabled(info->manifest.id, true);
+        turnOn(*info);
     }
 }
 

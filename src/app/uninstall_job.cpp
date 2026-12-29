@@ -8,7 +8,6 @@
 
 #include "launch/command.hpp"
 #include "library/fumarole_installs.hpp"
-#include "library/install_log.hpp"
 #include "lucent/log.h"
 
 namespace opensu::app {
@@ -24,10 +23,9 @@ constexpr auto steamLimit = std::chrono::minutes{2};
 
 } // namespace
 
-UninstallJob::UninstallJob(steam::Client& steam, std::string legendary, std::string fumarole,
-                           const fs::path& dataDir)
-    : steam_{steam}, legendary_{std::move(legendary)}, fumarole_{std::move(fumarole)},
-      paths_{library::gog::Paths::under(dataDir)}, records_{paths_.records} {
+UninstallJob::UninstallJob(steam::Client& steam, std::string fumarole, const fs::path& dataDir)
+    : steam_{steam}, fumarole_{std::move(fumarole)}, paths_{library::gog::Paths::under(dataDir)},
+      records_{paths_.records} {
 }
 
 UninstallJob::~UninstallJob() {
@@ -44,9 +42,6 @@ Removal UninstallJob::removal(const library::Game& game,
             return Removal{.refusal = "Steam is not running"};
         }
         return Removal{.what = "Steam uninstalls the Steam copy"};
-    }
-    if (game.source == library::Source::Epic) {
-        return Removal{.what = "legendary deletes the Epic copy"};
     }
     if (game.source == library::Source::Gog) {
         std::optional<library::gog::Installed> record;
@@ -79,8 +74,6 @@ void UninstallJob::run(const std::stop_token& stop, const std::string& appId) {
         uninstallFumarole(stop, appId);
     } else if (store_ == library::Source::Steam) {
         uninstallSteam(stop, appId);
-    } else if (store_ == library::Source::Epic) {
-        uninstallEpic(stop, appId);
     } else if (store_ == library::Source::Gog) {
         uninstallGog(appId);
     } else {
@@ -138,34 +131,6 @@ void UninstallJob::uninstallFumarole(const std::stop_token& stop, const std::str
                                                 std::to_string(*status))});
     } else {
         lucent::info("fumarole", "{} is uninstalled", title());
-        post(Report{.line = title() + " is uninstalled.", .finished = true});
-    }
-}
-
-void UninstallJob::uninstallEpic(const std::stop_token& stop, const std::string& appName) {
-    post(Report{.line = "legendary is removing it"});
-    std::optional<std::string> failure;
-    // -y answers legendary's confirm, as its stdin is closed.
-    const std::optional<int> status = launch::runStreaming(
-        legendary_, {"uninstall", appName, "-y"},
-        [&failure](std::string_view line) {
-            if (std::optional<std::string> reason = library::install_log::loggedError(line);
-                reason && !failure) {
-                failure = std::move(reason);
-            }
-        },
-        stop);
-    if (stop.stop_requested()) {
-        return;
-    }
-    if (!status) {
-        post(Report{.finished = true, .failure = "legendary is not installed"});
-    } else if (*status != 0) {
-        post(Report{.finished = true,
-                    .failure = failure.value_or("legendary stopped with status " +
-                                                std::to_string(*status))});
-    } else {
-        lucent::info("epic", "{} is uninstalled", title());
         post(Report{.line = title() + " is uninstalled.", .finished = true});
     }
 }

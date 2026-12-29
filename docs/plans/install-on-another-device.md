@@ -35,7 +35,7 @@ Not part of it: updating or uninstalling remotely, and picking the folder from a
   rows on a game's page and in Downloads, Devices › Paired devices with Install games, the licence
   agreement asked where the install was, and the probes `/install/on`, `/install/cancel` and
   `/install/games` ([lan.md](../design/lan.md#installing-on-a-paired-device)).
-- Epic's installer never asks for a licence agreement (legendary has none to show); Steam's does, and
+- Epic's installer never asks for a licence agreement (its plugin has none to show); Steam's does, and
   that one is passed on.
 - Shown between hidden openSUs on one machine with a stand-in `legendary` that downloads nothing: the
   row, the question and the choice of two devices, the percent on both sides, Cancel, a refusal in the

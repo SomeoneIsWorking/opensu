@@ -119,7 +119,6 @@
 #include "layered_settings.hpp"
 #include "library/catalog.hpp"
 #include "library/catalog_loader.hpp"
-#include "library/epic.hpp"
 #include "library/flatpak_watch.hpp"
 #include "library/fumarole_installs.hpp"
 #include "library/game_folder.hpp"
@@ -159,6 +158,7 @@
 #include "player_files.hpp"
 #include "player_profiles.hpp"
 #include "plugin/plugin_catalogue.hpp"
+#include "plugin_login.hpp"
 #include "plugin_service.hpp"
 #include "plugin_settings.hpp"
 #include "pointing_pads.hpp"
@@ -320,8 +320,8 @@ class ShellApp final {
     void serviceCatalog();
     /// Lists every store and waits for all of them; for a still render only.
     void loadCatalogNow();
-    /// The catalog of `stores`: the stores' providers, and the paired openSUs' games with LAN
-    /// on.
+    /// The catalog of `stores`: the stores' providers, the paired openSUs' games with LAN on, and
+    /// the plugins' games, Epic's while Epic is added.
     [[nodiscard]] library::Catalog catalogOf(const library::CatalogStores& stores);
     /// The files of the ROMs in the library.
     [[nodiscard]] std::vector<PluginInstallJob::LibraryFile> romFiles() const;
@@ -489,15 +489,29 @@ class ShellApp final {
     /// Feeds a physical keyboard's text into the focused text field: typed text, Backspace as
     /// Erase, Enter as Submit, Escape as Back, and Up and Down to move off the field.
     void typeIntoField(const input::TextInput& typed);
-    /// Opens a store's sign-in page: in openSU's browser on its stage, which the pad then drives
-    /// and which finishes the sign-in; without a stage in the player's own browser, off the loop.
-    /// Empty when it opens, else why not, which the player is told too.
+    /// Opens a store's sign-in page, Epic's by its plugin: in openSU's browser on its stage, which
+    /// the pad then drives and which finishes the sign-in; without a stage in the player's own
+    /// browser, off the loop. Empty when it opens, else why not, which the player is told too.
     std::string startSignIn(Store store);
-    /// Finishes a sign-in with what its page ended on, off the loop.
-    void finishSignIn(Store store, const std::string& reached);
-    /// Runs `work`, which signs in to `store`, off the loop: the library is listed again once it
-    /// has, else the player is told why not.
-    void runSignIn(Store store, std::function<SignInResult()> work);
+    /// Opens `address`, `store`'s sign-in page, in the player's own browser, off the loop.
+    void openSignInOutside(Store store, const std::string& address);
+    /// Finishes GOG's sign-in with the address its page ended on, off the loop.
+    void finishSignIn(const std::string& reached);
+    /// Runs `work`, which signs in to GOG, off the loop: the library is listed again once it has,
+    /// else the player is told why not.
+    void runSignIn(std::function<SignInResult()> work);
+    /// The program plugins that are on changed: their saves and games follow, and Epic is added or
+    /// removed with its plugin.
+    void programsChanged();
+    /// Adds Epic: turns its plugin on, downloaded first where it is not here, and asks for its
+    /// sign-in once it lists nothing for want of one.
+    void addEpic();
+    /// Goes on with `addEpic` once Epic's games were asked for, and keeps its sign-in for paired
+    /// openSUs. After each listing.
+    void epicListed();
+    /// Epic was added while openSU had its own support for it, and its plugin is not here: asks to
+    /// get it, once a start.
+    void offerEpicPlugin();
     /// Where the store sign-ins are kept here and looked for.
     [[nodiscard]] StoreSignIn::Options signInPlaces() const;
     /// Why there is no sign-in of `store` here to give a paired openSU, empty when there is one,
@@ -514,8 +528,14 @@ class ShellApp final {
     [[nodiscard]] bool needsSteamHere(const library::Game& game) const;
     /// Opens the sign-in of `source`, a store in force that lists nothing until it signs in.
     void signInTo(library::Source source);
-    /// Signs the player in to or out of the plugin `source`'s account.
-    void changePluginAccount(library::Source source, PluginAccountJob::Task task);
+    /// Signs the player in to or out of the plugin `source`'s account; empty when it began, else
+    /// why not, which the player is told too.
+    std::string changePluginAccount(library::Source source, PluginAccountJob::Task task);
+    /// Signs in to Epic with `code`, a secret a paired openSU gave.
+    void copyEpicSignIn(std::string code);
+    /// Ends the page a plugin's sign-in waits on in the player's own browser with the code that
+    /// came back, or without one once nobody waits for it.
+    void serviceHandedCode();
     /// Has the plugin of `offer`'s store take the player to its order.
     void orderOffer(const giveaways::Offer& offer);
     /// Tells how that went, and lists the plugin's games anew.
@@ -812,10 +832,14 @@ class ShellApp final {
                                  },
                              .programsChanged =
                                  [this] {
-                                     saveSharing_.usePlugins(plugins_.programs());
-                                     catalogLoader_.replace(
-                                         catalogOf(integrations_.catalogStores()));
+                                     programsChanged();
                                  }}};
+    /// Whether Epic's plugin was on at the last `programsChanged`.
+    bool epicHere_{plugins_.programs().clientOf(library::Source::Epic) != nullptr};
+    /// `addEpic` waits for Epic's first listing.
+    bool epicComes_{false};
+    /// Epic's plugin while it is signed in, for the LAN's listener.
+    PluginLogin epicLogin_;
     /// Lists every store off the loop; the loop takes what has arrived.
     library::CatalogLoader catalogLoader_;
     /// A Flatpak installed or removed while openSU runs has the player's own games listed
@@ -2157,18 +2181,17 @@ class ShellApp final {
     LanSettings lanSettings_{lan_, preferences_, shell_.screens().navigator(), keyboardPad_,
                              sounds_};
     /// Where a paired openSU's install copied here goes, and whether it can be taken over.
-    CopyPlaces copyPlaces_{CopyPlaces::Places{
-        .dataDir = environment_.dataDir,
-        .epicDefault =
-            library::epic::legendaryInstallDir(environment_.legendaryConfigDir, environment_.home),
-        .storeFolder =
-            [this](library::Source store) {
-                return preferences_.values().installFolders.effective(store);
-            },
-        .gameFolders =
-            [this] {
-                return resolved_.gameFolders;
-            }}};
+    CopyPlaces copyPlaces_{
+        CopyPlaces::Places{.dataDir = environment_.dataDir,
+                           .epicDefault = Installs::epicFolder(environment_.home),
+                           .storeFolder =
+                               [this](library::Source store) {
+                                   return preferences_.values().installFolders.effective(store);
+                               },
+                           .gameFolders =
+                               [this] {
+                                   return resolved_.gameFolders;
+                               }}};
     /// ROMs offered to paired openSUs, and those of theirs imported here.
     LanDrive lanDrive_{
         lan_.door(),
@@ -2582,6 +2605,10 @@ class ShellApp final {
                     }
                     applyIntegrations();
                 },
+            .addEpic =
+                [this] {
+                    addEpic();
+                },
             .signIn =
                 [this](Store store) {
                     startSignIn(store);
@@ -2604,24 +2631,29 @@ class ShellApp final {
                     return lan_.askLogin(std::move(peerId), store, std::move(cancel),
                                          std::move(answer));
                 },
-            .kept =
-                [this](Store store) {
-                    return signIn_.kept(store);
+            .gogKept =
+                [this] {
+                    return signIn_.kept();
                 },
             .heroicHas =
                 [this](Store store) {
-                    return signIn_.heroicHas(store);
+                    // Epic's plugin offers Heroic's sign-in itself.
+                    return store == Store::Gog && signIn_.heroicHas();
                 },
             .takeFromHeroic =
-                [this](Store store) {
-                    runSignIn(store, [this, store] {
-                        return signIn_.takeFromHeroic(store);
+                [this](Store /*store*/) {
+                    runSignIn([this] {
+                        return signIn_.takeFromHeroic();
                     });
                 },
             .take =
                 [this](Store store, std::string given) {
-                    runSignIn(store, [this, store, given = std::move(given)]() mutable {
-                        SignInResult result = signIn_.take(store, given);
+                    if (store == Store::Epic) {
+                        copyEpicSignIn(std::move(given));
+                        return;
+                    }
+                    runSignIn([this, given = std::move(given)]() mutable {
+                        SignInResult result = signIn_.take(given);
                         secrets::wipe(given);
                         return result;
                     });
@@ -3302,12 +3334,11 @@ class ShellApp final {
                 emulatorDownloads_.cancel(id);
             },
     }};
-    /// GOG's and Epic's, asked of the stores, a plugin's games', and ROMs', of RetroAchievements.
+    /// GOG's, asked of the store, a plugin's games', and ROMs', of RetroAchievements.
     /// Main loop only.
     OnlineAchievements onlineAchievements_{
         OnlineAchievements::Setup{.folder = environment_.dataDir / "achievements",
                                   .dataDir = environment_.dataDir,
-                                  .epic = {.legendaryConfig = environment_.legendaryConfigDir},
                                   .pluginOf =
                                       [this](library::Source source) {
                                           return plugins_.programs().clientOf(source);
@@ -3510,7 +3541,8 @@ class ShellApp final {
                                          .files =
                                              [this] {
                                                  return romFiles();
-                                             }},
+                                             },
+                                         .epicFolder = Installs::epicFolder(environment_.home)},
             .awaitWine =
                 [this](const library::Game& game) {
                     downloadWait_.open(game);
@@ -3821,6 +3853,12 @@ class ShellApp final {
                                  }}};
     /// The profile the game `launches_` started last plays as: the active one, or a remote guest's.
     std::string playingAs_;
+    /// A plugin's sign-in page open in the player's own browser, and what ends its question.
+    struct HandedPage {
+        std::string address;
+        std::function<void(std::optional<std::string>)> ended;
+    };
+    std::optional<HandedPage> handedPage_;
     /// Opens a store's sign-in page; after the mailbox it posts to, so it is joined first.
     std::jthread signInOpener_;
 };

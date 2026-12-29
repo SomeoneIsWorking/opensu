@@ -296,8 +296,8 @@ TargetSaves StoreCloud::run(const std::stop_token& stop, const Job& job) {
     const bool pull = sync == SyncState::Pull;
     std::optional<CloudSaveSet> now;
     if (!pull) {
-        bool safe = mark.empty() || store.keepsReplaced() || mark == last.copied ||
-                    (!last.copied.empty() && mark == last.mark);
+        bool safe =
+            mark.empty() || mark == last.copied || (!last.copied.empty() && mark == last.mark);
         if (!safe && cloudCopied(stop, job.game, *seen, error)) {
             safe = true;
             last.copied = mark;

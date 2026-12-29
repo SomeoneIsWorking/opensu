@@ -220,6 +220,7 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
     app::FumaroleSignIn fumarole{program, root / "wizard-qr" / "qr.png"};
     std::vector<std::string> toasts;
     std::vector<app::Store> signIns;
+    int epicsAdded = 0;
     app::IntegrationWizard wizard{
         inForce,
         screens.navigator,
@@ -230,6 +231,10 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
             .add =
                 [&inForce](const IntegrationChoices& choices) {
                     inForce.choose(choices);
+                },
+            .addEpic =
+                [&epicsAdded] {
+                    ++epicsAdded;
                 },
             .signIn =
                 [&signIns](app::Store store) {
@@ -351,8 +356,8 @@ void wizardAddsIntegrations(const fs::path& root, bool loginSession) {
     wizard.start("lan");
     expect(inForce.choices().lan && toasts.back() == "LAN added", "LAN is added at once");
     wizard.start("epic");
-    expect(inForce.choices().epic && signIns == std::vector<app::Store>{app::Store::Epic},
-           "Epic is added and its sign-in opens");
+    expect(epicsAdded == 1 && !inForce.choices().epic && signIns.empty(),
+           "Epic comes with its plugin, so nothing is on before that is here");
 }
 
 /// Steam's sign-in copied from a paired openSU: its row on the Login page, the page a copy
@@ -414,8 +419,8 @@ void wizardCopiesASignIn(const fs::path& root) {
                     asked = Ask{std::move(peer), store, std::move(cancel), std::move(answer)};
                     return true;
                 },
-            .kept =
-                [&keptHere](app::Store) {
+            .gogKept =
+                [&keptHere] {
                     return keptHere;
                 },
             .heroicHas =
@@ -539,9 +544,9 @@ void wizardCopiesASignIn(const fs::path& root) {
     wizard.run("wizard.login.page", 0);
     expect(taken.back() == "Epic page", "the store's own page stays one of the ways");
     keptHere = true;
-    wizard.start("epic");
+    wizard.start("gog");
     screens.frame();
-    expect(topId(screens).empty() && toasts.back() == "Epic added with the sign-in kept here",
+    expect(topId(screens).empty() && toasts.back() == "GOG added with the sign-in kept here",
            "a store with a sign-in kept here asks for none");
 }
 
@@ -689,8 +694,8 @@ void theSwitchAppliesAChange(const fs::path& root) {
         if (stores.steam) {
             catalog.add(std::make_unique<CountingProvider>(library::Source::Steam));
         }
-        if (stores.epic) {
-            catalog.add(std::make_unique<CountingProvider>(library::Source::Epic));
+        if (stores.gog) {
+            catalog.add(std::make_unique<CountingProvider>(library::Source::Gog));
         }
         catalog.add(std::make_unique<CountingProvider>(library::Source::Rom));
         return catalog;
@@ -794,8 +799,8 @@ void theSwitchAppliesAChange(const fs::path& root) {
 
     inForce.choose(IntegrationChoices{.steam = true,
                                       .steamMode = settings::SteamMode::Normal,
-                                      .epic = true,
-                                      .gog = false,
+                                      .epic = false,
+                                      .gog = true,
                                       .emulators = true,
                                       .plugins = true});
     int told = 0;
@@ -805,7 +810,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
         });
     integrationSwitch.apply();
     expect(told == static_cast<int>(!plugins.plugins().empty()), "the plugins read are told");
-    expect(built.size() == 2 && built.back().steam && built.back().epic && !built.back().gog &&
+    expect(built.size() == 2 && built.back().steam && built.back().gog &&
                built.back().standaloneEmulators,
            "the catalog is rebuilt for the stores now on");
     expect(plugins.active() && emulators.setup().standalone && emulatorChanges == 1,
@@ -821,7 +826,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
 
     inForce.choose(IntegrationChoices{});
     integrationSwitch.apply();
-    expect(built.size() == 3 && !built.back().steam && !built.back().epic, "everything off again");
+    expect(built.size() == 3 && !built.back().steam && !built.back().gog, "everything off again");
     expect(!plugins.active() && !emulators.setup().standalone, "and stopped");
     const auto snapshot = loader.take();
     expect(snapshot && snapshot->sources.size() == 1 &&

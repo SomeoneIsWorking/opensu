@@ -235,12 +235,13 @@ struct Prepared {
     std::vector<std::string> environment;
 };
 
-/// Readies the launch of a GOG or Epic game whose install is a Windows build and makes its prefix:
+/// Readies the launch of a GOG game whose install is a Windows build and makes its prefix:
 /// `--wine <binary> --wine-prefix <prefix>` for plain Wine, `--no-wine --wrapper <umu-run>` and
-/// umu's environment for a Proton build. An added `.exe` is started by the runner itself
-/// (`invocationOf`); a Steam game fumarole installed gets `--wine <binary>`, fumarole keeping its
-/// own prefix, and under a Proton build also `--wrapper <umu-run>` with `protonEnvironment`, so
-/// Proton's launcher runs the game. A game in openSU's own prefix shares that prefix's session
+/// umu's environment for a Proton build. An added `.exe` and what a plugin names for its game, an
+/// Epic one's too, are started by the runner itself (`invocationOf`); a Steam game fumarole
+/// installed gets `--wine <binary>`, fumarole keeping its own prefix, and under a Proton build also
+/// `--wrapper <umu-run>` with `protonEnvironment`, so Proton's launcher runs the game. A game in
+/// openSU's own prefix shares that prefix's session
 /// (`LaunchSpec::shared`): plain Wine's wineserver, or a holder, through umu-run under Proton and
 /// by itself under openSU's own Wine build. Any other game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);

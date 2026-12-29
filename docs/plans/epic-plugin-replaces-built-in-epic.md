@@ -14,9 +14,11 @@ Decided 2026-12-29: once the Epic plugin does the job, openSU keeps no Epic supp
    [the design](../design/plugin-programs.md#opensus-repository)); the repository `opensu-plugins` is not made yet.
 2. The plugin does everything the built-in one does, by the list below.
 3. Games installed through the built-in one are taken over where they are: no second download, the same tile with its play
-   time, art, collections, settings and saves. openSU offers the plugin when it finds such games.
+   time, art, collections, settings and saves. openSU offers the plugin at its start to a player
+   whose Epic was on before (`ShellApp::offerEpicPlugin`). Written.
 4. The built-in Epic source, its settings, docs and tests are removed, in the release that offers the plugin and not before,
    and not before every system that has Epic now has a plugin package that starts (decided 2026-12-29).
+   Written as the last commit of `wt/epic-get`, never compiled or run; the steps before it land without it.
 
 ## The order it lands in
 
@@ -56,17 +58,20 @@ Read from the code on 2026-12-29. "Written" is code that was not built, tested o
 - [ ] Achievements. Written.
 - [ ] A copy from another openSU taken over without a download, and giving one. Written (`place`).
 - [ ] The sign-in copied from Heroic or legendary, or from another openSU. Written in the plugin (`share_account`).
-- [ ] umu's fixes by Epic's name of the game (`umu_database`, store `egs`), which go by the source.
+- [ ] umu's fixes by Epic's name of the game (`umu_database`, store `egs`), which go by the source. Written.
 - [ ] A store of its own in openSU: the Epic icon, the badge in the top bar, a card in the setup wizard and on Library's Add
-  page.
+  page. Written: the plugin's games are `Source::Epic`'s, and adding Epic gets the plugin.
+- [ ] Epic games given to paired openSUs, installed from them, and the sign-in shared with them. Written.
 - [ ] Windows: openSU starts program plugins there (`launch::Conversation` over a Job Object), and the plugin builds there, finds
   legendary's and Heroic's things and knows the player's own save folders (`own_folders_win32.cpp`). Its package is
   `opensu-plugin-epic-<version>-windows-x86_64.zip`, made and started once by `tools.package windows`. Written.
 - [ ] macOS: the plugin builds for it; its package (`macos-arm64`, with the dylibs it links) is made and started once by
-  `tools.package macos`. Written, not tried there.
+  `tools.package macos`. Its sign-in needs the player's own browser with the sign-in extension, on Windows too. Written, not
+  tried there.
 
 Missing from both: the prerequisites a game names. Android has neither Epic. The plugin always brings a game's optional
-parts, and takes no part in the cloud saves of a Mac build.
+parts, and takes no part in the cloud saves of a Mac build. A folder set in Legendary's own `install_dir` is not followed for new
+installs: they go to `~/Games` or the folder set in openSU.
 
 ## How the games stay the same games
 

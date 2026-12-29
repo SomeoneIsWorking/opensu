@@ -5,7 +5,6 @@
 
 #include "launch/emulator_running.hpp"
 #include "lucent/log.h"
-#include "save_sync/epic_cloud.hpp"
 #include "save_sync/folder_share.hpp"
 #include "save_sync/gog_cloud_store.hpp"
 #include "save_sync/share_target.hpp"
@@ -48,7 +47,6 @@ SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, Clouds clouds,
     setup.changed = [news = news_] {
         news->store(true);
     };
-    addCloud(std::make_unique<save_sync::EpicCloud>(), save_sync::epicSavesFile);
     addCloud(std::make_unique<save_sync::GogCloudStore>(clouds.dataDir, std::move(clouds.gog)),
              save_sync::gogSavesFile);
     setup.inUse = [playing = playing_](const library::Game& game,

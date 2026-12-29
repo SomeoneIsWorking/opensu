@@ -63,6 +63,6 @@ iOS and tvOS.
 
 ## Non-goals
 
-- Replacing Steam or Legendary as clients for their own stores. openSU signs in to GOG itself,
-  lists the library and starts installs through `gogdl`; downloads stay with the store's tools.
+- Replacing Steam as the client of its own store. openSU signs in to GOG itself, lists the library and
+  downloads its Windows builds; `gogdl` does the rest. Epic is a plugin of its own, not part of openSU.
 - Shipping or scraping copyrighted game assets.

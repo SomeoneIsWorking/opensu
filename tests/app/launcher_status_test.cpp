@@ -35,7 +35,7 @@ std::vector<SourceStatus> stores() {
         SourceStatus{.source = Source::Steam, .availability = Availability::Ready, .detail = {}},
         SourceStatus{.source = Source::Epic,
                      .availability = Availability::Attention,
-                     .detail = "legendary is not logged in"},
+                     .detail = "Epic could not be reached"},
         SourceStatus{.source = Source::Gog, .availability = Availability::Absent, .detail = {}},
     };
 }

@@ -1,7 +1,5 @@
 #include "heroic_logins.hpp"
 
-#include <system_error>
-
 #include "library/gogdl_auth.hpp"
 
 namespace opensu::app {
@@ -18,17 +16,6 @@ std::optional<library::gog::Token> HeroicLogins::gog() const {
             library::gog::GogdlAuthFile{folder / "gog_store" / "auth.json"}.read();
         if (token) {
             return token;
-        }
-    }
-    return std::nullopt;
-}
-
-std::optional<std::filesystem::path> HeroicLogins::epic() const {
-    for (const std::filesystem::path& folder : folders_) {
-        std::filesystem::path legendary = folder / "legendaryConfig" / "legendary";
-        std::error_code error;
-        if (std::filesystem::exists(legendary / "user.json", error)) {
-            return legendary;
         }
     }
     return std::nullopt;

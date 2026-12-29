@@ -127,18 +127,17 @@ struct Rig {
                                                   [] {
                                                       return false;
                                                   }}},
-          uninstall{app::UninstallPrompt::Hooks{[this](const library::Game&) {
-                                                    return app::Removal{
-                                                        .refusal = refusal,
-                                                        .what = "legendary deletes the Epic copy"};
-                                                },
-                                                [this](const library::Game& removed) {
-                                                    calls.push_back("uninstall " + removed.id);
-                                                    return std::string{};
-                                                },
-                                                [this](const std::string& text, bool) {
-                                                    calls.push_back("say " + text);
-                                                }}},
+          uninstall{app::UninstallPrompt::Hooks{
+              [this](const library::Game&) {
+                  return app::Removal{.refusal = refusal, .what = "Epic uninstalls it"};
+              },
+              [this](const library::Game& removed) {
+                  calls.push_back("uninstall " + removed.id);
+                  return std::string{};
+              },
+              [this](const std::string& text, bool) {
+                  calls.push_back("say " + text);
+              }}},
           update{app::UpdateRequest::Hooks{[this](const library::Game& updated) {
                                                calls.push_back("update " + updated.id);
                                                return updateRefusal;

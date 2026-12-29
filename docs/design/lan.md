@@ -253,18 +253,18 @@ device signs in without a phone or a password:
    that one (`/lan/login`, `LanNode::copyLogin`) off the loop through `LanService::askLogin`
    and waits on a page of its own; Back stops waiting (the wizard's stop token ends the poll).
 2. The host refuses at once with why when it has nothing to give (`LoginCopies::Source::missing`):
-   no fumarole or `fumarole auth --export` printing nothing, no GOG token, no Legendary session.
+   no fumarole or `fumarole auth --export` printing nothing, no GOG token, no Epic plugin that is signed in.
    Otherwise its player is asked "<name> asks for your <store> sign-in", Decline focused, for up to
    120 s; one ask waits at a time.
 3. The asker polls `/status` every second. Allowed, the host reads the sign-in as the verdict is
    collected (`Source::exported`), so it leaves the store's tool only after the player said yes, and
    the sealed answer carries it. Steam: the line `fumarole auth --export` prints. Epic: a one-use
-   code `legendary get-token --json` grants, so both devices keep sessions of their own. GOG: the
+   code its plugin gets from Epic (`share_sign_in`), so both devices keep sessions of their own. GOG: the
    saved token, refreshed first when it has run out (`StoreSignIn::give`); both devices then hold
    the same refresh token.
 4. The asker pipes it into `fumarole auth --import` (`FumaroleSignIn::copy`, stdin through
    `launch::runStreaming`), which logs on with it before storing it, and Steam is added as the
-   other sign-ins add it. Epic's code goes to `legendary auth --token`, GOG's token to
+   other sign-ins add it. Epic's code goes to the plugin here (`sign_in` with `code`), GOG's token to
    `gog-token.json` (`StoreSignIn::take`). A refusal, lapse or failed Steam logon says why and stays
    on the sign-in page; a failed Epic or GOG one says why over Library.
 
@@ -857,8 +857,8 @@ sealed `/lan/roms/chunk` for `../x` or an unlisted file gets 403 and the host lo
 Installing on a paired device: `gamesAreInstalledOnAPairedOne` in `lan_node_test.cpp` covers the
 control gate, the list and covers, the progress across an absence, the licence, Cancel and a refusal;
 `aPairedDeviceInstallsHere` in `downloads_controller_test.cpp` the host's queue against a stub
-legendary; `install_elsewhere_test.cpp` the asking side and its page. In the product, pair two
-`--hidden` openSUs, the host with a stand-in `legendary` whose `install` prints progress lines and
+fumarole; `install_elsewhere_test.cpp` the asking side and its page. In the product, pair two
+`--hidden` openSUs, the host with a stand-in `fumarole` whose `install` prints progress lines and
 sleeps, then on the guest `/install/games` `<host>`, `/install/on` `<host> > <game>` and
 `/install/cancel`; `/state`'s `elsewhere` there and `downloads` on the host tell the same story.
 

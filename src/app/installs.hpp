@@ -13,7 +13,6 @@
 #include <vector>
 
 #include "config/config.hpp"
-#include "epic_install_job.hpp"
 #include "fumarole_install_job.hpp"
 #include "gog_install_job.hpp"
 #include "install_job.hpp"
@@ -57,25 +56,29 @@ class Installs {
             clientOf;
         /// The library's own files, among which a wanted one may be.
         std::function<std::vector<PluginInstallJob::LibraryFile>()> files;
+        /// Where Epic's games go while the player chose no folder for them (`epicFolder`).
+        std::filesystem::path epicFolder{};
     };
 
-    /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
-    /// each into the folder `folders` names for its store, the build `windowsBuild` picks.
+    /// Installs GOG titles with gogdl into the folder `folders` names for it, the build
+    /// `windowsBuild` picks.
     /// `playing` says which game runs, and `copying` which one is being copied here; `nearby`
     /// finds a Steam game on a paired openSU. A Windows build whose `wine` is missing fetches that
     /// first. A plugin's games go through `plugins`.
-    Installs(steam::Client& steam, const std::string& legendary, const GogInstallJob::Options& gog,
-             const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
-             Playing playing, Copying copying, NearbyCopy::Finder nearby = {}, Wine wine = {},
-             Plugins plugins = {});
+    Installs(steam::Client& steam, const GogInstallJob::Options& gog, const std::string& fumarole,
+             Folders folders, WindowsBuild windowsBuild, Playing playing, Copying copying,
+             NearbyCopy::Finder nearby = {}, Wine wine = {}, Plugins plugins = {});
 
     /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
-    /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
+    /// data dir (gogdl's `<data>/gog-games`), Epic in `epicFolder`, Steam
     /// its default library (`steamDefault`, known while Steam runs). A store not listed is not
     /// read.
     [[nodiscard]] static settings::StoreFolders
     ownFolders(const config::Config& config, std::optional<std::filesystem::path> steamDefault,
                const settings::Integrations& integrations);
+    /// Where Epic's games go when the player chose no folder: `~/Games`, where legendary put them
+    /// before the plugin did it.
+    [[nodiscard]] static std::filesystem::path epicFolder(const std::filesystem::path& home);
 
     enum class Work : std::uint8_t { Install, Update, Verify, Uninstall };
 
@@ -92,14 +95,14 @@ class Installs {
     [[nodiscard]] std::string start(const library::Game& game);
 
     /// Starts taking over a copy of `game` that another openSU's files filled `folder` with,
-    /// built for `platform` ("windows", "linux", "mac"): an Epic game with `legendary import`; a
-    /// GOG game by recording the install; a games-folder game needs nothing. Empty when it started
+    /// built for `platform` ("windows", "linux", "mac"): a plugin's game by the plugin; a GOG game
+    /// by recording the install; a games-folder game needs nothing. Empty when it started
     /// or was taken, else why not; nothing while another job runs or waits.
     [[nodiscard]] std::optional<std::string> adopt(const library::Game& game,
                                                    const std::filesystem::path& folder,
                                                    std::string_view platform);
-    /// Updates `game` through its store, now or after the jobs queued before it: Epic with
-    /// `legendary update`, GOG with `gogdl update` over its recorded install, Steam by queueing the
+    /// Updates `game` through its store, now or after the jobs queued before it: a plugin's by the
+    /// plugin, GOG with `gogdl update` over its recorded install, Steam by queueing the
     /// update in Steam. Empty when it started or waits, else why not: the refusals an uninstall
     /// has, no update known, Steam not running, a GOG game with no record. A queued job refused
     /// when its turn comes ends failed with the reason.
@@ -240,7 +243,6 @@ class Installs {
     std::function<bool()> steamComes_;
     SteamInstallJob steam_;
     SteamUpdateJob steamUpdate_;
-    EpicInstallJob epic_;
     GogInstallJob gog_;
     /// A Steam game fumarole runs, or any Steam game while no Steam client does here.
     FumaroleInstallJob fumarole_;

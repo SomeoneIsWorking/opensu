@@ -1,11 +1,12 @@
-// sign_in — the stores' account sign-ins that opensu starts and finishes itself.
+// sign_in — GOG's sign-in, which openSU starts and finishes itself, and the code of any store that
+// comes back from the player's own browser.
 //
 // The player signs in on the store's own page: in openSU's browser (`WebBrowser`) on its stage,
 // which ends on the page with the authorization code (`page`, `codeIn`); without a stage in their
 // own browser, where an extension (`extension/opensu-signin`) sees the page end on the code and
-// hands it to the control channel, which gives it to this. GOG's code becomes a token opensu keeps;
-// Epic's goes to Legendary, which keeps the session. A sign-in is also copied from Heroic on this
-// machine or from a paired openSU.
+// hands it to the control channel, which gives it to this. GOG's code becomes a token openSU keeps,
+// which is also copied from Heroic on this machine or from a paired openSU. Epic's sign-in is its
+// plugin's: this only opens the page the plugin names and keeps the code until it is asked for.
 #pragma once
 
 #include <array>
@@ -13,6 +14,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -43,13 +45,14 @@ struct SignInPage {
     std::string url;
     /// The sign-in is over at the first address that starts with it.
     std::string end;
-    /// The code is in that page's text rather than in its address.
-    bool codeInText{false};
 };
 
-/// The authorization code in what a sign-in ended on, `SignInPage`'s address or text; nothing when
-/// it holds none.
-[[nodiscard]] std::optional<std::string> codeIn(Store store, std::string_view reached);
+/// The authorization code in the address GOG's sign-in ended on; nothing when it holds none.
+[[nodiscard]] std::optional<std::string> codeIn(std::string_view reached);
+
+/// The store whose sign-in page ends at `end` with a code the browser extension sees; nothing for
+/// any other page.
+[[nodiscard]] std::optional<Store> handedOverAt(std::string_view end);
 
 /// Whether `text` can be an authorization code, and no command's option.
 [[nodiscard]] bool isAuthorizationCode(std::string_view text);
@@ -61,7 +64,7 @@ class SignInService {
 
     /// Whether openSU waits for `store`'s code from the player's own browser. Any thread.
     [[nodiscard]] virtual bool awaitsCode(Store store) const = 0;
-    /// Finishes a sign-in with the authorization code the sign-in page ended on.
+    /// Takes the authorization code the sign-in page ended on.
     [[nodiscard]] virtual SignInResult complete(Store store, std::string_view code) = 0;
 };
 
@@ -73,13 +76,10 @@ class StoreSignIn final : public SignInService {
         library::gog::Endpoints gog;
         /// Opens a URL in the player's default browser.
         std::string browser{defaultBrowser};
-        std::string legendary{"legendary"};
-        /// Where Legendary keeps its session (`user.json`).
-        std::filesystem::path legendaryConfigDir{};
-        /// The player's home and configuration folders, where Heroic's sign-ins are looked for.
+        /// The player's home and configuration folders, where Heroic's sign-in is looked for.
         std::filesystem::path home{};
         std::filesystem::path configHome{};
-        /// How long a browser opener or Legendary may take.
+        /// How long a browser opener may take.
         std::chrono::milliseconds commandTimeout{std::chrono::seconds{60}};
     };
 
@@ -89,41 +89,43 @@ class StoreSignIn final : public SignInService {
 
     explicit StoreSignIn(Options options);
 
-    /// The store's sign-in page.
-    [[nodiscard]] SignInPage page(Store store) const;
-    /// Opens it in the player's own browser, whose extension then has `codeWait` to hand over the
-    /// code.
-    [[nodiscard]] SignInResult open(Store store);
+    /// GOG's sign-in page.
+    [[nodiscard]] SignInPage page() const;
+    /// Waits `codeWait` for the browser extension to hand over `store`'s code.
+    void awaitCode(Store store);
+    /// Opens `address`, the sign-in page of `store` whose code is awaited, in the player's own
+    /// browser; the wait is over when it cannot. Any thread.
+    [[nodiscard]] SignInResult open(Store store, const std::string& address);
+    /// The code Epic's page ended on, once; nothing while none came.
+    [[nodiscard]] std::optional<std::string> takeEpicCode();
+    /// Waits for `store`'s code no longer.
+    void stopAwaiting(Store store);
     [[nodiscard]] bool awaitsCode(Store store) const override {
         return awaitsCodeAt(store, Clock::now());
     }
     [[nodiscard]] bool awaitsCodeAt(Store store, Clock::time_point now) const;
     [[nodiscard]] SignInResult complete(Store store, std::string_view code) override;
 
-    /// Whether a sign-in to `store` is kept here; the store may still refuse it.
-    [[nodiscard]] bool kept(Store store) const;
-    /// The sign-in to `store` for another openSU to `take`, a secret: GOG's token, or a code Epic
-    /// grants once for a session of its own. Nothing with why there is none.
-    [[nodiscard]] std::optional<std::string> give(Store store, std::string& why) const;
-    /// Signs in to `store` with what another openSU gave.
-    [[nodiscard]] SignInResult take(Store store, std::string_view given);
-    /// Whether Heroic on this machine is signed in to `store`.
-    [[nodiscard]] bool heroicHas(Store store) const;
-    /// Signs in to `store` with Heroic's sign-in.
-    [[nodiscard]] SignInResult takeFromHeroic(Store store);
+    /// Whether a GOG sign-in is kept here; GOG may still refuse it.
+    [[nodiscard]] bool kept() const;
+    /// GOG's token, a secret, for another openSU to `take`; nothing with why there is none.
+    [[nodiscard]] std::optional<std::string> give(std::string& why) const;
+    /// Signs in to GOG with what another openSU gave.
+    [[nodiscard]] SignInResult take(std::string_view given);
+    /// Whether Heroic on this machine is signed in to GOG.
+    [[nodiscard]] bool heroicHas() const;
+    /// Signs in to GOG with Heroic's sign-in.
+    [[nodiscard]] SignInResult takeFromHeroic();
 
   private:
-    /// The code Epic grants the session in the legendary folder `config`, or in Legendary's own
-    /// when empty; nothing with why.
-    [[nodiscard]] std::optional<std::string> epicCode(const std::filesystem::path& config,
-                                                      std::string& why) const;
-
     Options options_;
     net::WebClient web_;
     library::gog::Auth gog_;
     HeroicLogins heroic_;
     /// Until when each store's code is waited for; its control-channel thread ends the wait.
     std::array<std::atomic<Clock::time_point>, 2> awaitedUntil_{};
+    std::mutex epicMutex_;
+    std::optional<std::string> epicCode_;
 };
 
 } // namespace opensu::app

@@ -47,9 +47,9 @@ json described(const OwnedGame& game, const std::optional<Installed>& there) {
     json out{{"id", game.asset.app},
              {"title", game.entry.title},
              {"installed", there.has_value()},
-             {"version", there ? there->build : game.asset.build}};
+             {"version", there ? there->build : game.asset.build},
+             {"windows", there ? there->windows : game.asset.system == "Windows"}};
     if (there) {
-        out["windows"] = there->windows;
         out["folder"] = there->folder.string();
         out["cloud_saves"] = there->windows && !game.entry.saves.folder.empty();
         if (outdated(game, *there)) {

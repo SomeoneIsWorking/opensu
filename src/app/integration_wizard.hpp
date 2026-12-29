@@ -4,9 +4,10 @@
 // client, then its mode where there is a choice (a login session always runs openSU's own),
 // and the client asks for its login when it starts. A copy asks that openSU, whose player
 // allows it, waits on a page of its own (Back stops waiting), and pipes the sign-in into fumarole.
-// Epic and GOG are added at once; one with no sign-in kept here then asks how to sign in: on the
-// store's page, with a copy of Heroic's sign-in, or with a copy of a paired openSU's, asked for the
-// same way. With nothing to copy the store's page opens directly. The others are just added. Each
+// GOG is added at once, and with no sign-in kept here then asks how to sign in: on the store's
+// page, with a copy of Heroic's sign-in, or with a copy of a paired openSU's, asked for the same
+// way. With nothing to copy the store's page opens directly. Epic's plugin is brought first, and
+// its sign-in asks the same once its games are listed without one. The others are just added. Each
 // step is a page over the last; Back steps back, and only the last step adds anything. Steam added
 // through fumarole but not signed in opens the sign-in step on its own.
 #pragma once
@@ -45,6 +46,8 @@ class IntegrationWizard final : public ui::RowActions {
     struct Hooks {
         /// Keeps `choices` and puts them in effect.
         std::function<void(const settings::IntegrationChoices& choices)> add;
+        /// Adds Epic, whose plugin is downloaded or turned on first where it is not.
+        std::function<void()> addEpic{};
         /// Opens `store`'s sign-in.
         std::function<void(Store store)> signIn;
         std::function<void(const std::string& text, bool error)> toast;
@@ -57,9 +60,9 @@ class IntegrationWizard final : public ui::RowActions {
         std::function<bool(std::string peerId, lan::wire::LoginStore store, std::stop_token cancel,
                            LoginAnswer answer)>
             askLogin;
-        /// Whether a sign-in to `store` is kept here already (`StoreSignIn::kept`).
-        std::function<bool(Store store)> kept{};
-        /// Whether Heroic here is signed in to `store`.
+        /// Whether a GOG sign-in is kept here already (`StoreSignIn::kept`).
+        std::function<bool()> gogKept{};
+        /// Whether Heroic here has a sign-in to `store` for openSU to copy.
         std::function<bool(Store store)> heroicHas{};
         /// Signs in to `store` with Heroic's sign-in, and says how it went.
         std::function<void(Store store)> takeFromHeroic{};

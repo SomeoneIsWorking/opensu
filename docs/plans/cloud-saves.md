@@ -19,7 +19,7 @@ player picks which to keep, every replaced copy is backed up first).
 ## Where saves go, per source
 
 - Store games use their store's own cloud: Steam Cloud through fumarole (built), Epic through
-  legendary's `sync-saves`, GOG straight from its cloud storage.
+  its plugin, GOG straight from its cloud storage.
 - ROMs and standalone emulators (the runner's `.srm` and states, each emulator's save folder from
   the emulator catalog, the same owner as [save transfer](save-transfer.md)) sync to a target the
   player picks once: a folder another tool already syncs (Syncthing, Nextcloud, Dropbox), WebDAV,
@@ -60,7 +60,7 @@ player picks which to keep, every replaced copy is backed up first).
    given by the first, taken by the second before its launch and loaded by the core; both changed,
    the second shows the conflict and keeps the share's after the pick, its own backed up; a third
    with another passphrase is refused; the bundle holds none of the save in the clear.
-   Epic built (2026-11-04, `save_sync::EpicCloud` under `StoreCloud`, routed by `app::SaveSharing` for an installed
+   Epic's part is its plugin's since 2026-12-29 ([629](epic-plugin-replaces-built-in-epic.md)); what came before it: Epic built (2026-11-04, `save_sync::EpicCloud` under `StoreCloud`, routed by `app::SaveSharing` for an installed
    Epic game whose metadata names a cloud save folder, `Game::cloudSaves`; any other launches at
    once): the cloud's newest save is the one `legendary -v sync-saves <app>` with both transfers
    skipped compares with (its date as legendary reads it from the manifest's name), one request

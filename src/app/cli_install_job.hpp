@@ -1,4 +1,4 @@
-// cli_install_job — an install done by a store's downloader program (legendary, gogdl): run it,
+// cli_install_job — an install done by a store's downloader program (gogdl): run it,
 // turn the progress it logs into reports, and say why it failed. A store's job supplies the
 // command line and reads the downloader's output.
 #pragma once

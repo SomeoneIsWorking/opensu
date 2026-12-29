@@ -736,7 +736,8 @@ Prepared prepare(Game& game, const Choice& choice) {
     if (own || game.launch.ask) {
         // The player's own .exe, or what a plugin names: the runner starts it, nothing in between.
         Invocation invocation =
-            invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, "", gameId);
+            invocationOf(*runner, prefix, choice.umuRun, choice.dataDir,
+                         isGameStore(game.source) ? umuStore(game.source) : "", gameId);
         if (game.launch.ask) {
             game.launch.askedUnder = invocation.command;
         } else {

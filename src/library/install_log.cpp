@@ -11,8 +11,6 @@ namespace {
 
 constexpr std::string_view progressMarker = "= Progress: ";
 constexpr std::string_view etaMarker = "ETA: ";
-constexpr std::string_view downloadedMarker = "- Downloaded: ";
-constexpr std::string_view sizeMarker = "Download size: ";
 constexpr std::string_view rateMarker = "+ Download\t- ";
 constexpr double bytesPerMebibyte = 1024.0 * 1024.0;
 
@@ -78,8 +76,7 @@ std::optional<double> progress(std::string_view line) {
     double percent = 0.0;
     const auto [end, error] =
         lucent::text::from_chars_real(number.data(), number.data() + number.size(), percent);
-    if (error != std::errc{} || end == number.data() + number.size() ||
-        (*end != '%' && *end != ' ')) {
+    if (error != std::errc{} || end == number.data() + number.size() || *end != ' ') {
         return std::nullopt;
     }
     return std::clamp(percent / 100.0, 0.0, 1.0);
@@ -90,10 +87,8 @@ std::optional<InstallProgress> Meter::read(std::string_view line) {
     if (const std::optional<double> share = progress(line)) {
         progress_.fraction = *share;
         measured_ = true;
-        // Before anything is done both tools log an ETA of 00:00:00.
+        // Before anything is done gogdl logs an ETA of 00:00:00.
         transfer.secondsLeft = *share > 0.0 ? clockSeconds(after(line, etaMarker)) : std::nullopt;
-        // gogdl's share is of bytes ("12.34 505/4096"), legendary's of chunks ("12.34%
-        // (505/4096)").
         std::string_view bytes = after(after(line, progressMarker), " ");
         bytes = bytes.substr(0, bytes.find(','));
         if (const std::optional<std::uint64_t> done = takeNumber(bytes, '/')) {
@@ -104,15 +99,11 @@ std::optional<InstallProgress> Meter::read(std::string_view line) {
         }
         return progress_;
     }
-    if (const std::optional<std::uint64_t> size = mebibytes(after(line, sizeMarker))) {
-        transfer.total = *size;
-    } else if (const std::optional<std::uint64_t> rate = mebibytes(after(line, rateMarker))) {
-        transfer.perSecond = rate;
-    } else if (const std::optional<std::uint64_t> done = mebibytes(after(line, downloadedMarker))) {
-        transfer.done = *done;
-    } else {
+    const std::optional<std::uint64_t> rate = mebibytes(after(line, rateMarker));
+    if (!rate) {
         return std::nullopt;
     }
+    transfer.perSecond = rate;
     return measured_ ? std::optional{progress_} : std::nullopt;
 }
 

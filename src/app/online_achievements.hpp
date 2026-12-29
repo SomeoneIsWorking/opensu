@@ -1,8 +1,8 @@
-// online_achievements — the achievements of GOG's and Epic's games, asked of the store, of a
-// plugin's games, asked of the plugin, and of ROMs, asked of RetroAchievements: when a game's page
-// wants them, now and then while it is played and once more after it. Each game's are kept in one
-// file, a ROM's in the one the built-in runner writes, which the page and the notice read. The
-// asking runs on its own worker; a service that cannot be asked leaves the file as it was.
+// online_achievements — the achievements of GOG's games, asked of the store, of a plugin's games,
+// asked of the plugin, and of ROMs, asked of RetroAchievements: when a game's page wants them, now
+// and then while it is played and once more after it. Each game's are kept in one file, a ROM's in
+// the one the built-in runner writes, which the page and the notice read. The asking runs on its
+// own worker; a service that cannot be asked leaves the file as it was.
 #pragma once
 
 #include <atomic>
@@ -22,7 +22,6 @@
 #include <vector>
 
 #include "achievements/achievement.hpp"
-#include "library/epic_achievements.hpp"
 #include "library/game.hpp"
 #include "library/gog_auth.hpp"
 #include "library/retro_achievements.hpp"
@@ -41,7 +40,6 @@ class OnlineAchievements {
         std::filesystem::path folder;
         /// openSU's data dir, which holds the GOG sign-in.
         std::filesystem::path dataDir;
-        library::epic::AchievementHost epic;
         library::gog::Endpoints gog{};
         /// The client of the plugin a source is; null for another source and while it is off.
         std::function<std::shared_ptr<const plugin::program::Client>(library::Source)> pluginOf{};
@@ -62,7 +60,7 @@ class OnlineAchievements {
     OnlineAchievements(OnlineAchievements&&) = delete;
     OnlineAchievements& operator=(OnlineAchievements&&) = delete;
 
-    /// Whether `game`'s achievements are its store's to tell: an installed GOG or Epic game, or
+    /// Whether `game`'s achievements are its store's to tell: an installed GOG game, or
     /// one of a plugin that asks its store.
     [[nodiscard]] bool serves(const library::Game& game) const;
     /// Where a store's or an own game's list is kept; an own game writes its own there.

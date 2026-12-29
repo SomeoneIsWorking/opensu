@@ -8,8 +8,8 @@ installs and starts its games, and takes the player to the order of a giveaway (
 ## What a plugin is
 
 A plugin is a program of its own that openSU starts and talks to in JSON lines, plus a `plugin.json` that
-says what it offers. fumarole, legendary and gogdl already work beside openSU this way, each wired by
-hand; this is the one contract in their place.
+says what it offers. fumarole and gogdl work beside openSU this way, each wired by
+hand; this is the one contract for all others.
 
 Why a program, and neither a built-in module nor a shared library:
 
@@ -65,8 +65,9 @@ with `signed_out`, for a sign-in that ran out: openSU says so, keeps what it lis
 page. A `list` can answer with the games on the disk all the same and say `signed_out` beside them, as those play without
 the account.
 
-An installed game may say the `folder` it is in, by which openSU knows its processes, and that it is a `windows`
-program: openSU then starts what `launch` names with the player's Wine or Proton and the prefix the game has.
+An installed game may say the `folder` it is in, by which openSU knows its processes. A game may say it is a `windows`
+build, installed or as an install would bring it: openSU then gets Wine first where there is none, and starts what
+`launch` names with the player's Wine or Proton and the prefix the game has.
 
 ## Manifest
 
@@ -105,12 +106,16 @@ licence and note; commit, then `tools.plugin_index sign`, commit and push.
 ## In openSU
 
 - `library::Source` is a value that points to its descriptor (`SourceInfo`: key, label, icon, what openSU can do
-  with its games). A plugin's has the key `plugin-<id>` and is made by `plugin::program::Programs`.
+  with its games). A plugin's has the key `plugin-<id>` and is made by `plugin::program::Programs`, but the plugin
+  `epic` is served as `Source::Epic`, so its games keep the ids `epic:<Epic's name>` and all that openSU keeps under them.
+- Epic is on while that plugin is (`ShellApp::programsChanged`). A player whose settings had Epic on before is offered the
+  plugin at the start (`offerEpicPlugin`); Library's Add page gets it, turns it on and opens its sign-in (`addEpic`).
 - `src/plugin/program/` owns the process, the lines, versions and time limits (`Client`, on
   `launch::Conversation`) and the plugins' `library::Provider`. `app::PluginInstallJob` is the one install job and
   `app::JobQuestions` shows what it asks; `app::PluginAccountJob` signs in and out. `launch` is asked on the launch's own thread, so none of it runs on
   the frame loop.
-- A game of a plugin is not offered for install to paired openSUs, since its questions are answered here.
+- A game of a plugin is not offered for install to paired openSUs, since its questions are answered here (`SourceInfo::asks`);
+  Epic's are, as its plugin asks nothing in an install.
 - Settings › System › Plugins lists Lua and program plugins together.
 
 ## Order
@@ -120,7 +125,7 @@ licence and note; commit, then `tools.plugin_index sign`, commit and push.
 2. `Source` as a descriptor.
 3. `library`, `install`, `launch` and questions in openSU, shown with the example plugin.
 4. The recomp plugin (550) on it, which adds `space` and `saves`.
-5. GOG, then Epic, moved behind it with their old code removed in the same change. fumarole last: it also
+5. Epic (written, plan 629), then GOG, moved behind it with their old code removed in the same change. fumarole last: it also
    has friends, Workshop and cloud, which need capabilities of their own.
 6. Plugins that need plugins, and installing them on demand.
 

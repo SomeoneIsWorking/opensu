@@ -234,10 +234,6 @@ struct Config {
     /// Whether OPENSU_SESSION was set, which means a session already wraps this process.
     bool sessionInherited{false};
 
-    /// legendary's configuration, as legendary finds it: `LEGENDARY_CONFIG_PATH`, else
-    /// `$XDG_CONFIG_HOME/legendary`, else `~/.config/legendary`.
-    std::filesystem::path legendaryConfigDir;
-
     /// openSU's per-login files (`Locations`): `$XDG_RUNTIME_DIR/opensu`, else
     /// `/run/user/<uid>/opensu`, on Linux.
     std::filesystem::path runtimeDir;

@@ -1,7 +1,7 @@
 // Watches two sign-in endings and hands the code to openSU's control channel on loopback.
 //   GOG:  https://embed.gog.com/on_login_success?origin=client&code=<code>
 //   Epic: https://www.epicgames.com/id/api/redirect?clientId=...&responseType=code answers JSON
-//         holding "authorizationCode" (Legendary's login, https://legendary.gl/epiclogin)
+//         holding "authorizationCode" (the page the Epic plugin signs in on)
 // The code is never logged or kept; the tab closes only once opensu accepted it.
 
 // openSU's default control port (OPENSU_CONTROL_PORT); change it here if opensu runs on another.

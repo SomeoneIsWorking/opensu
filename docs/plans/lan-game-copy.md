@@ -23,7 +23,7 @@ copy's progress and goes once a copy is here.
 | ROM | the first writable ROM folder, its console's folder (`RomTree::place`) | the catalog's next read | always (built: `740fc24b`) |
 | Steam (Steam's or fumarole's install) | fumarole's apps folder, the host's folder name | `fumarole install <appid> --path <folder>`: keeps every chunk already on disk, fetches the rest | fumarole is here and signed in, and the host's install is a Windows build |
 | GOG | `Paths::gameRoot(folder, id)/<host's folder name>` | an `InstallRecords` record with the host's platform | gogdl is here; a Linux build only on Linux |
-| Epic | legendary's install dir, the host's folder name | `legendary import <app> <folder>` | legendary is here and signed in; a Windows build, or Linux on Linux |
+| Epic | the folder its games are installed into, the host's folder name | its plugin's `install` with `copy` | the plugin is on and signed in; a Windows build, or Linux on Linux |
 | Own, found in a games folder | the first games folder | the next scan of it | the host found it in its games folder; an `.exe` anywhere Wine runs, a Linux program only on Linux |
 
 Not offered: Lutris games and Steam shortcuts (their files are wherever their launcher keeps them),

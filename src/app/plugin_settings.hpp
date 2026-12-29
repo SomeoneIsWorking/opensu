@@ -49,6 +49,14 @@ class PluginSettings {
     [[nodiscard]] static bool owns(const std::string& id);
     /// Acts on row `id`: A on a plugin's switch turns it off, on, or asks first.
     void run(const std::string& id, int step);
+    /// Whether the plugin `id` is on this device, on or off; unknown, so false, while Plugins are
+    /// off as a whole.
+    [[nodiscard]] bool has(std::string_view id) const {
+        return find(id) != nullptr;
+    }
+    /// Turns the plugin `id` on, asking the player first where it has to; one that is not here is
+    /// downloaded from openSU's repository before that. While Plugins are on.
+    void bringOn(const std::string& id);
     /// Each frame, `shown` while the category is: reads the list of plugins to add when it opens,
     /// and takes what was downloaded or removed.
     void service(bool shown);
@@ -60,6 +68,7 @@ class PluginSettings {
   private:
     void addOffers(ui::SettingsCategory& page, const catalogue::Downloads::Standing& offers) const;
     void take(const catalogue::Downloads::Ended& ended, bool shown);
+    void turnOn(const plugin::PluginInfo& info);
     /// Gets the plugin `id` or its update, or calls that off while it is under way.
     void get(const std::string& id);
     void askRemove(const plugin::PluginInfo& info);
@@ -80,6 +89,8 @@ class PluginSettings {
     Hooks hooks_;
     observe::Observable<std::uint64_t> offers_;
     bool wasShown_{false};
+    /// The plugin `bringOn` downloads; empty for none.
+    std::string wanted_;
 };
 
 } // namespace opensu::app

@@ -23,7 +23,7 @@ Visible deltas from the baseline:
   Steam Big Picture has no such choice. Steam can be the player's own desktop Steam (Normal),
   openSU's own (Managed), or openSU's own in a sandbox that sees only openSU's virtual pads
   (Isolated); the login session offers Managed and Isolated.
-- Epic games (Legendary) and the player's GOG library (openSU's own sign-in) sit in the
+- Epic games (through the Epic Games plugin) and the player's GOG library (openSU's own sign-in) sit in the
   same grid as Steam; emulator ROMs sit behind one tile per console in the Library section, and
   each store behind a tile of its own there; Library holds no game tiles, and ends in one Add
   tile listing the integrations not added and what adds games.
@@ -198,7 +198,7 @@ same day: 397, 402, 398, 400, 393.
 | S004 | Launch handoff into a running game, with the shell returning | partial | S002 | G001, G003 |
 | S005 | Home grid: Standard (scrolling), Pages, Dense, List with details and Covers layouts (plan 294), top bar, prompts | partial | S001 | G002 |
 | S012 | Loopback control channel: state, injected input, frame capture | verified | S001 | G003 |
-| S006 | Epic source via Legendary: owned titles (`list --json`), install state (`list-installed --json`) | verified | — | G001 |
+| S006 | Epic source through the Epic Games plugin (`docs/plans/epic-plugin-replaces-built-in-epic.md`), which took the place of openSU's own over Legendary; written 2026-12-29, not built or run in this form | partial | — | G001 |
 | S007 | GOG source: openSU's own sign-in, token, owned-games listing, installs by itself (Linux builds through gogdl) | partial | S018 | G001 |
 | S018 | Store sign-in from the player's browser via the opensu-signin extension (GOG, Epic) | partial | S012 | G001 |
 | S008 | ROM source with per-system emulator launch, found without configuration | verified | — | G001 |
@@ -246,7 +246,7 @@ same day: 397, 402, 398, 400, 393.
 | S052 | LAN remote play (Linux both ways, Windows as a guest with PyroWave only, macOS with PyroWave or VideoToolbox, Android as a guest on hardware decoders): a paired guest asks the host over `/lan/play`, the host launches the game through its own launch path inside its Gamescope, captures Gamescope's PipeWire stream and the game's own null sink, sends PyroWave video and Opus audio over UDP sealed per packet with per-session HKDF keys and replay rejection, and plays the guest's pad (uinput), keys and pointer (XTest) into the game; the guest shows it letterboxed, Guide opens its own menu with End remote play; shown with two hidden openSUs on one machine over real Avahi on a Game Boy test ROM in a headless Gamescope: host and guest frames compared by number, A held on the guest blacking the host's screen, audio packets with none lost; step 3: HEVC/H.264 through VA-API when the link cannot carry PyroWave, picked from an opening probe and the guest's reports and switched back when a re-probe passes, shown under a 60 Mbit/s guest link cap on a full-screen moving ROM; analogue triggers, mouse buttons held, the wheel and the guest's game mapping on the host's pad shown on the host's evdev and Xwayland; between two machines: this PC to a ROG Ally (Linux guest, Wi-Fi) on the scrolling NES ROM with openSU's frame generation at 30 real and 60 shown a second, none dropped (`docs/plans/remote-frame-generation.md`); this PC to a Huawei tablet (Kirin T90A) over 2.4 GHz Wi-Fi on a GBA test ROM, HEVC through OMX.hisi at 1280x720, about 50 pictures a second decoded and 40 presented, capture to submit 38 ms p50 and 70 ms p95, the tablet's on-screen pad reaching the host, Guide as an overlay over the stream, sound playing; the link's own loss drives the rate to its floor (`docs/issues/stream-over-lossy-wifi.md`), not played with a real game there; hosting Linux only (Gamescope's PipeWire capture, a PipeWire sink, uinput, XTest; `stream::hostingMissing` keeps it out of the UI elsewhere), a macOS or Windows guest built and its PyroWave decoder checked on a frame coded on Linux in CI but not yet played against a host, no hardware codecs in the AppImage, hardware pictures kept on the GPU only with the SDL fork (not in the AppImage) (`docs/design/lan.md#remote-play`, `docs/plans/lan-remote-play.md` steps 2–3) | partial | S050 | G001 |
 | S053 | LAN ROM import: a paired host's ROMs by console with sizes and the BIOS files the runner here lacks (Settings › Network › LAN › ROMs on <host>, or Library's Import from a PC on your network tile), games or a whole console imported in sealed 2 MiB chunks into resumable parts, each file's SHA-256 checked, placed through `RomTree` into the first writable ROM folder (asked for when there is none; on Android the picked folder), the catalog reloaded as each arrives; the host serves only files it lists (`..` and unlisted paths 403); Android discovery through NSD; shown with two hidden openSUs on one machine over Avahi (import, play, resume after the host was killed, refused paths) and a Huawei tablet importing from this PC and playing the game; not an Android host for picked folders (`docs/design/lan.md#rom-import`, `docs/plans/lan-rom-import.md`) | partial | S050, S008 | G001 |
 | S054 | Shared saves through a folder or WebDAV (Settings › System › Profiles and saves): the one engine `save_sync` for every target, the LAN's peers one group, a share another; each game's status and bundle sealed with ChaCha20-Poly1305 under the scrypt of the player's passphrase, its salt and check in `opensu-saves/key.json`; passphrase and WebDAV password in the secret store; shown with two hidden openSUs at once on one scratch folder and on a stand-in WebDAV server, a pull before launch loaded by the core, a conflict picked, another passphrase refused; not against a real Nextcloud or NAS, not between two machines (`docs/plans/cloud-saves.md` step 3) | partial | S051 | G001 |
-| S055 | Epic cloud saves through legendary: before launch and after exit, the newest cloud manifest (`list-saves`) and the save folder's hash against `epic-saves.json` under the shared rule, `sync-saves --force-download` (folder backed up first) or `--force-upload`, a conflict picked on the details page; shown with two hidden openSUs and a stand-in `legendary` sharing one scratch cloud; not run against Epic; GOG cloud saves not built (`docs/plans/cloud-saves.md` step 3) | partial | S054 | G001 |
+| S055 | Store cloud saves, Epic's through its plugin (`app::PluginCloud`): before launch and after exit, the cloud's newest set and the save folder's hash against `epic-saves.json` under the shared rule, the folder backed up before the cloud's replaces it, a conflict picked on the details page; the plugin's part written 2026-12-29, checked by nothing yet and never against Epic; GOG's built (`docs/plans/cloud-saves.md` step 3) | partial | S054 | G001 |
 | S056 | Player profiles: saves per profile (the runner's folder, Copy saves, backups, the sync record), the active one picked from the Guide and at start once there are two, a Switch emulator's user per profile, LAN profiles copied with the owner's question and linked so only linked profiles' saves sync, remote play as the linked or first profile, the share per profile (`docs/plans/player-profiles.md`; built: profiles and per-profile saves with the migration, Settings › System › Profiles and saves, the Guide's Profile row and the picker at start, LAN copies with the owner's question, links and linked-only sync, a Switch emulator's user per profile for Copy saves and sync, remote play as the linked or first profile, steps 2 to 6; a Switch emulator still launches as its own current user, and the picker at start is not shown in a hidden run) | partial | S049, S051, S054 | G001 |
 | S058 | Link play on `opensu-retro`: mGBA (built-in), the `SomeoneIsWorking/mgba` fork downloaded from its pinned release (`"links": ["gba"]`), split screen with `--players`, Play linked and Play with <paired openSU> on the details page over `/lan/netplay`, which refuses a differing core revision, BIOS or core option and gives a clock cartridge the asker's time; GBA only (`docs/plans/mgba-netplay.md`) | partial | S032, S052 | G001 |
 | S059 | Play online by code with no server (`src/online/`, `docs/design/online.md`): Play online gives a code, Settings › Network › Play online joins, a reply code only when needed, UPnP or NAT-PMP with a short lease, a plain failure naming Tailscale; any built-in core, rollback where the core can and lockstep otherwise, one console on each machine; Settings › Network › Play online's ZeroTier switch turns the embedded node off and on (`onlineZeroTier`), read each time Play online opens, a node already started kept until openSU closes; shown across simulated NATs, not across two real networks (`docs/plans/wan-netplay.md`) | partial | S058 | G001 |
@@ -464,8 +464,7 @@ desktop Steam, the real API, the libsecret keyring at run time.
 Artwork that no source has on disk is downloaded in the background
 (`artwork::ArtworkFetcher`) into `<cache>/artwork` (`$XDG_CACHE_HOME/opensu`):
 a Steam game's `library_600x900.jpg`, else `header.jpg`, from Steam's CDN; an Epic
-game's key image from `Game::artworkUrl` (`epic::Provider` takes it from `legendary list
---json` `metadata.keyImages`: `DieselGameBoxTall`, else `DieselGameBox`, else `Thumbnail`),
+game's key image from `Game::artworkUrl` (its plugin's `cover`),
 kept as `epic/<app name>.jpg`; a GOG game's portrait cover, the `game.vertical_cover.url_format`
 of gamesdb's `platforms/gog/external_releases/<product id>` (public, no token) with
 `_glx_vertical_cover` and `jpg` filled in (342x482), else the library's `Game::artworkUrl` stem plus
@@ -579,7 +578,7 @@ row, ringed with the bytes moved of all of them (or their mean fraction; a spinn
 measures), which a click opens the page from. A launcher not installed has no badge; GOG is always
 there, red until the player has signed in. Epic's
 and GOG's state is the catalog's last read of them (`library::SourceStatus`): a
-store whose tool is missing is absent, one that fails to list (Legendary signed
+store whose tool or plugin is missing is absent, one that fails to list (signed
 out) needs attention. `/state` publishes them as `launchers`
 (`steam=ready epic=failed gog=ready`) and the open shelf as `shelf`. Icons are SVGs
 rasterised by nanosvg at the drawn size (`ui::IconAtlas`). Verified headless at
@@ -850,7 +849,7 @@ ones the new build lacks. Tested against a made-up GOG on loopback (`tests/libra
 hidden openSU installed Flashback from the real GOG on Fedora: 469 files, 171 MB in 56 s, each the same as in the copy
 gogdl had made.
 
-A Linux build goes through gogdl, a `CliInstallJob` like Epic's: it runs `gogdl --auth-config-path
+A Linux build goes through gogdl, a `CliInstallJob` like fumarole's: it runs `gogdl --auth-config-path
 <file> download <id> --platform linux|windows --path <data dir>/gog-games/<id>`; gogdl is
 Heroic's `heroic-gogdl` 1.3.1, installed with `uv tool install` pinned to a revision (`docs/guide/stores.md`).
 Decisions:
@@ -865,10 +864,9 @@ Decisions:
 - Platform: the library listing's `worksOn` (`{"Windows","Mac","Linux"}` per product in
   `getFilteredProducts`) is parsed into `Game::builds`; the install downloads `linux` when GOG
   lists a Linux build, else `windows`, else fails with "GOG lists no Linux or Windows build of
-  this game". Epic passes no platform.
+  this game".
 - Progress and failure: gogdl logs `[PROGRESS] INFO: = Progress: 12.34 505/4096, ...` (no `%`);
-  `library::install_log` parses that and legendary's line, and the ERROR/CRITICAL log lines of
-  both; gogdl's `Unable to proceed, ...` line (disk space) is a failure too.
+  `library::install_log` parses that and the ERROR/CRITICAL log lines; gogdl's `Unable to proceed, ...` line (disk space) is a failure too.
 - Installed state: gogdl keeps no list and picks the game folder itself, so on success the job
   records `{path, platform}` in `<data dir>/gog-installs.json` (`gog::InstallRecords`); the
   provider reads it at each listing, marks the game installed and launches it with `gogdl launch
@@ -887,18 +885,18 @@ Windows installs run under the Wine runner picked in Settings › Runners › Wi
 Sign-in is a browser flow (`app::StoreSignIn`). On the Gamescope stage the page opens in openSU's
 browser (`ShellApp::startSignIn`), which ends on the address or page text with the code; not yet
 seen with a real account. Without a stage, `open` runs `xdg-open <page>`, so the player's default browser (Zen here) is used
-and Flatpak browsers need no special case. The page is GOG's above, or Legendary's
-`https://legendary.gl/epiclogin`, which redirects to Epic's login. A WebExtension,
+and Flatpak browsers need no special case. The page is GOG's above, or the one
+Epic's plugin asks for. A WebExtension,
 `extension/opensu-signin/` (Manifest V3, Firefox/Zen 142+), watches for the two endings and
 POSTs the code to `http://127.0.0.1:7311/signin/<store>`, then closes the tab once openSU
 answered 200:
 
 - GOG: `webNavigation` on `embed.gog.com/on_login_success`, the `code` query parameter.
-- Epic: Legendary's login ends on `https://www.epicgames.com/id/api/redirect?clientId=...`,
-  which answers JSON holding `authorizationCode` (this is what `legendary auth` asks the
-  player to paste). The extension reads that response with `webRequest.filterResponseData`
-  without changing it. Epic's code goes to `legendary auth --code <code>`; Legendary exits
-  0 even when Epic refuses the code, so the Epic badge after the reload is the proof.
+- Epic: the plugin's page ends on `https://www.epicgames.com/id/api/redirect?clientId=...`,
+  which answers JSON holding `authorizationCode` (what the plugin
+  makes its sign-in from). The extension reads that response with `webRequest.filterResponseData`
+  without changing it. openSU keeps Epic's code until the
+  plugin's question takes it (`StoreSignIn::takeEpicCode`).
 
 Loading it: `about:debugging` → This Firefox → Load Temporary Add-on →
 `<datadir>/opensu/opensu-signin.xpi`, which `extension/CMakeLists.txt` packs and installs (gone at
@@ -929,7 +927,7 @@ write — frames come back as bytes over the response.
 Sign-in routes (S018), all `POST`: `/signin/gog/start` and `/signin/epic/start` open the
 store's sign-in page in the default browser; `/signin/gog` and `/signin/epic` finish a
 sign-in with the authorization code as the body (letters, digits and `-_.~` only; anything
-else is a 400). A finished sign-in answers 200 `{"ok":true,"store":...,"message":...}`
+else is a 400). Epic's start asks its plugin, and its code is answered before the plugin has signed in. A finished sign-in answers 200 `{"ok":true,"store":...,"message":...}`
 and reloads the catalog; a store that refuses the code answers 502. The code is never
 echoed or logged. There is no UI button for them yet.
 
@@ -1616,13 +1614,9 @@ here is its own copy. A store's cloud saves stay that store's.
 
 `app::InstallJob` is the store-neutral job (thread, latest report, licence answer);
 `app::SteamInstallJob` implements it; `app::CliInstallJob` is the base of the two jobs that
-drive a downloader program (`app::EpicInstallJob`, `app::GogInstallJob`, the latter described
-under S007); `app::Installs` routes by store, one install at a time. The Epic job runs `legendary install <app> -y --skip-sdl`
-(`launch::runStreaming`, stdin closed, stderr and stdout merged) and shows the percentage of
-legendary's `= Progress:` line (`library::install_log::progress`) on the same panel and
-"Installing · N%" line as Steam's; a failure shows the first ERROR/CRITICAL or
-" ! Failure:" line. Its output format is legendary 0.20.35's own, from `cli.py` and
-`downloader/mp/manager.py`; no game was installed on a real account to capture it live.
+drive a downloader program (`app::FumaroleInstallJob`, `app::GogInstallJob`, the latter described
+under S007), and `app::PluginInstallJob` asks a program plugin, Epic's among them; `app::Installs` routes by store, one install
+at a time.
 The Steam job drives Steam's own installer through `steam::InstallWizard`, the
 same `SteamClient.Installs` calls Steam's library makes: OpenInstallWizard, then
 ContinueInstall at the config step with Steam's default library folder, until the
@@ -1636,7 +1630,6 @@ says installed. Measured with the real client on this machine: Spacewar (480) op
 the wizard, reached its EULA (`480_eula_0`) and cancelled cleanly
 (`scratch/update-progress/live`). Steam's UI shows its own "Install" popup while the
 wizard is open; whether that window takes Gamescope's focus has not been measured.
-Epic titles come from Legendary; neither store is signed in on this machine.
 
 ### S008 — ROMs
 
@@ -1789,7 +1782,7 @@ or not safe live: window size, control channel port, emulator command overrides,
 (locale-derived), theme, removing a single ROM or Steam folder.
 
 Install folders: `settings/install_folders` resolves store override, else default, else the store's
-own choice. Epic passes `legendary --base-path`, GOG `gogdl --path <folder>/<id>`. Steam targets a
+own choice. Epic's plugin takes it as `into`, GOG `gogdl --path <folder>/<id>`. Steam targets a
 library through `SteamClient.InstallFolder.AddInstallFolder/GetInstallFolders` and
 `Installs.SetInstallFolder(index)` in the install wizard, and only into Steam's own libraries.
 Verified against the steamui JS and a fake DevTools Steam in tests, not live Steam.
@@ -1815,7 +1808,7 @@ a hidden run's frames of the card and Guide + B's picker.
 
 The Install folders rows show the folder each store will use and where it comes from: the store's
 override, the default folder, or the store's own (GOG `<data>/opensu/gog-games/<id>`, Epic
-legendary's `[Legendary] install_dir` else `~/Games`, Steam its default library while Steam runs).
+`~/Games`, Steam its default library while Steam runs).
 The rows and the install flows read the same `InstallFolders::resolve`.
 
 Chord list (S034): a modifier held alone for the hold delay shows its chords (partner glyph and
@@ -1875,7 +1868,7 @@ Download now, Move up, Move down and Remove for Steam through `SteamClient.Downl
 Steam's own downloads page makes), Cancel for Epic, GOG, Steam's install wizard and emulator
 downloads. Ended downloads stay listed until Clear finished or until openSU quits;
 Epic and GOG installs stay one at a time. `/state` lists the rows. Verified by unit tests through the shipping owners (stub
-`legendary`, fake release host, fake Steam DevTools), a hidden run and the `downloads` parity
+`fumarole`, fake release host, fake Steam DevTools), a hidden run and the `downloads` parity
 scene. Unverified: Steam's buttons against a real Steam client, a real Epic or GOG cancel, the page
 over a game in Gamescope. Not done: cover art on rows, Epic and GOG bytes and time left. Details
 in `docs/issues/downloads-page.md`. An uninstall (S037) is listed as Uninstalling, then
@@ -1890,10 +1883,7 @@ Update after Launch in its tile menu. Update starts at once (`app::UpdateRequest
 `Installs::update`, which refuses as an uninstall does (ROM, not installed, running, another job)
 and also with no update known, Steam not running, or a GOG game without a record.
 
-- Epic: the installed `version` (`list-installed --json`) against `asset_infos.<platform>
-  .build_version` (`list --json`), legendary's own `--check-updates` rule, from the two listings
-  `library::epic` already runs. The update runs `legendary update <app> --update-only -y
-  --skip-sdl` in `EpicInstallJob`.
+- Epic: its plugin says which version an update brings (`update` in its listing) and does it.
 - GOG: `gog-installs.json` records the build gogdl left (`gog::installedBuild`: `goggame-<id>.id`,
   else `.info` `buildId` for Windows; `gameinfo`'s version line for Linux, as `gogdl import`
   reads them); a record without one is read from those files at each listing. `library::gog`
@@ -1910,9 +1900,9 @@ and also with no update known, Steam not running, or a GOG game without a record
   when Steam has applied it or says why Steam dropped it (issue 368, not yet seen in the product).
 
 The Downloads page lists an Epic or GOG update as "Updating" with Cancel, like an install.
-Verified by unit tests through the shipping owners (legendary 0.20.35-shaped JSON fixtures, a fake
-GOG server, fixture manifests, stub `legendary` and `gogdl`, fake Steam DevTools) and the
-`update-badge` and `details-update` scenes of the store run against a stand-in `legendary`.
+Verified by unit tests through the shipping owners (a fake
+GOG server, fixture manifests, stub `fumarole` and `gogdl`, fake Steam DevTools) and the
+`update-badge` and `details-update` scenes of the store run against a stand-in for Epic's plugin.
 Unverified: a real Epic, GOG or Steam update; whether Steam starts a queued update or leaves it
 waiting (Steam's own library starts one with `ResumeAppUpdate`); whether GOG's Linux installer
 version and `gameinfo` agree for every game. Details in `docs/issues/game-updates.md`.
@@ -1920,18 +1910,18 @@ version and `gameinfo` agree for every game. Details in `docs/issues/game-update
 ### S037 — Uninstall
 
 An installed store game's details page and tile menu offer Uninstall; it asks first in a `confirm`
-dialog saying what goes ("legendary deletes the Epic copy", "deletes the GOG copy at <folder>",
+dialog saying what goes ("Epic uninstalls it", "deletes the GOG copy at <folder>",
 "forgets the GOG copy; <folder> is kept", "Steam uninstalls the Steam copy"), its Uninstall
 focused, so A, A starts it and B keeps the game. Steam's goes through `SteamClient.Installs.OpenUninstallWizard([app], true)`
-and waits for the manifest to go; Epic runs `legendary uninstall <app> -y`; GOG deletes the
+and waits for the manifest to go; Epic's plugin deletes what it installed; GOG deletes the
 recorded folder only when it lies inside `<install folder>/<id>` once symlinks are resolved, then
 forgets the record. No Wine prefix, shared or own, and no ROM is deleted; a ROM has no Uninstall. It is refused
 while the game runs, while an install or another uninstall runs, while Steam is not running and
 for a GOG game without a record. On success the catalog reloads, so the game leaves Home. The
 Downloads page lists it; `/state` has `screen` `dialog` while it asks and the row's `uninstalling` state. Verified by unit
-tests through the shipping owners (stub `legendary`, fake Steam DevTools, scratch GOG folders with
+tests through the shipping owners (stub `fumarole`, fake Steam DevTools, scratch GOG folders with
 symlinks) and the `details-uninstall` and `downloads-uninstalling` parity scenes against a
-stand-in `legendary`. Unverified: a real Steam uninstall (whether Steam raises its own confirm
+stand-in for Epic's plugin. Unverified: a real Steam uninstall (whether Steam raises its own confirm
 dialog for `OpenUninstallWizard(..., true)`), a real Epic or GOG uninstall. Details in
 `docs/issues/uninstall-games.md`.
 
@@ -2388,8 +2378,10 @@ The Epic plugin (`plugins/epic/`, plan 82) signs the player in on Epic's page in
 the account owns, with their pictures; the sign-in stays in the plugin's folder. Shown in a hidden openSU with a made-up
 Epic (`tools.plugin_run --epic`, `epic_plugin`, `plugin_accounts`). It installs, updates and uninstalls them from Epic's
 own manifests and chunks into its folder, and openSU starts them with the player's Wine or Proton, signed in through a
-code Epic gives per start. Not tried with a real account, and no game was started; no cloud saves, no installer a game
-wants first, so openSU's own Epic (Legendary) stays. A page opens only on openSU's own stage.
+code Epic gives per start. Not tried with a real account, and no game was started. Written on 2026-12-29 and neither built
+nor run yet (629): getting it from Settings or from the offer at the start, cloud saves, achievements, add-ons, the games
+Legendary installed taken over, a copied sign-in, and openSU's own Epic (over Legendary) removed, which waits until the plugin's
+Windows and macOS packages start (629, the order it lands in).
 
 Gaps: no plugin is offered for download yet; a plugin added while openSU runs shows at its next start; no pause;
 the install folder setting is not passed to a plugin; plugin games are not offered to paired openSUs; Android
@@ -2441,7 +2433,7 @@ what was shown): first run, Home, Guide, Settings, Library and a ROM's details d
 input over the control channel; a generated test ROM played on Mesen from the shell, `Handoff`
 saw it start and Close game ended it; the runner's output went to its per-launch log.
 
-Gaps: Steam, legendary and gogdl launches on Windows untested; `PATH` and `OPENSU_ROM_ROOTS` are
+Gaps: Steam and gogdl launches on Windows untested; `PATH` and `OPENSU_ROM_ROOTS` are
 split on `:` (wrong on Windows); openSU's own log on Windows needs `LUCENT_LOG_FILE`; no audio
 device in the VM, so sound is unshown.
 
@@ -2614,7 +2606,7 @@ desktop outside openSU's scope; the shell then neither holds the pads against it
 Picture. Verified by unit tests (`integrations`, `integration_flow`,
 `settings_controller`, `client`, `handoff`, `catalog_loader`, `focus_owner`) and a hidden run driven
 over the control channel with a scratch home (`scratch/integrations/drive.py`): only ROM shelves and no Steam process with all off, Steam tiles from a fake
-root in Normal and Managed with the mode in the log, Epic tiles and `legendary` calls only while
+root in Normal and Managed with the mode in the log, Epic tiles only while
 Epic is on, and a fake desktop Steam pid file found and logged (a hidden run attaches to nothing and starts nothing).
 Isolated runs openSU's Steam in bwrap (`steam::sandboxArguments`) with the real HOME and login, a
 Secret-Service-only session bus (`steam::SecretBus`) and either openSU's four kept virtual pads

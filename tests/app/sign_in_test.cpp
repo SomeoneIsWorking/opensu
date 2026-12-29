@@ -1,4 +1,4 @@
-// The sign-in owner, with a fake browser opener, a fake Legendary and a local server for GOG.
+// The sign-in owner, with a fake browser opener and a local server for GOG.
 #include "sign_in.hpp"
 
 #include <cstdio>
@@ -48,20 +48,6 @@ fs::path fakeProgram(const fs::path& dir, const std::string& name, int status) {
     return script;
 }
 
-/// A Legendary that hands out a code for the session in its folder (`LEGENDARY_CONFIG_PATH`, else
-/// `config`), saying whose, and keeps one in `config` for the code GRANTED.
-fs::path sessionLegendary(const fs::path& dir, const fs::path& config) {
-    const fs::path script = dir / "session-legendary";
-    std::ofstream out{script};
-    out << "#!/bin/sh\nc=${LEGENDARY_CONFIG_PATH:-'" << config.string() << "'}\n"
-        << "if [ \"$1\" = get-token ]; then echo \"{\\\"code\\\": \\\"$(cat "
-           "\"$c/user.json\")\\\"}\"; "
-        << "exit 0; fi\n[ \"$3\" = GRANTED ] && printf OURS > \"$c/user.json\"\nexit 0\n";
-    out.close();
-    fs::permissions(script, fs::perms::owner_all);
-    return script;
-}
-
 void put(const fs::path& file, const std::string& text) {
     fs::create_directories(file.parent_path());
     std::ofstream{file} << text;
@@ -71,47 +57,28 @@ void put(const fs::path& file, const std::string& text) {
 void signInsAreCopied(const fs::path& dir) {
     StoreSignIn::Options options;
     options.dataDir = dir / "copied-data";
-    options.legendaryConfigDir = dir / "copied-legendary";
     options.home = dir / "copied-home";
     options.configHome = options.home / ".config";
-    options.legendary = sessionLegendary(dir, options.legendaryConfigDir).string();
-    fs::create_directories(options.legendaryConfigDir);
     StoreSignIn signIn{options};
     std::string why;
-    expect(!signIn.kept(Store::Gog) && !signIn.kept(Store::Epic) && !signIn.give(Store::Gog, why) &&
-               why == "it is not signed in to GOG",
+    expect(!signIn.kept() && !signIn.give(why) && why == "it is not signed in to GOG",
            "signed out, there is nothing to give");
-    expect(!signIn.heroicHas(Store::Gog) && !signIn.heroicHas(Store::Epic) &&
-               !signIn.takeFromHeroic(Store::Epic).ok,
-           "nor anything of Heroic's to take");
+    expect(!signIn.heroicHas() && !signIn.takeFromHeroic().ok, "nor anything of Heroic's to take");
 
     const std::string token =
         R"({"access_token":"A","refresh_token":"R","user_id":"7","expires_at":99999999999})";
-    expect(!signIn.take(Store::Gog, "{}").ok && !signIn.kept(Store::Gog),
-           "what is no token signs nothing in");
-    expect(signIn.take(Store::Gog, token).ok && signIn.kept(Store::Gog), "GOG's token is taken");
-    const auto given = signIn.give(Store::Gog, why);
+    expect(!signIn.take("{}").ok && !signIn.kept(), "what is no token signs nothing in");
+    expect(signIn.take(token).ok && signIn.kept(), "GOG's token is taken");
+    const auto given = signIn.give(why);
     expect(given && contains(*given, "\"refresh_token\":\"R\""), "and given on");
-
-    expect(!signIn.take(Store::Epic, "--delete").ok && !signIn.take(Store::Epic, "WRONG").ok,
-           "what Epic did not grant signs nothing in");
-    expect(signIn.take(Store::Epic, "GRANTED").ok && signIn.kept(Store::Epic),
-           "Epic's code is taken by legendary");
-    expect(signIn.give(Store::Epic, why) == "OURS", "whose session then grants a code to give");
 
     const fs::path heroic = options.home / ".var/app/com.heroicgameslauncher.hgl/config/heroic";
     put(heroic / "gog_store/auth.json",
         R"({"46899977096215655":{"access_token":"H","refresh_token":"HR","user_id":"8",)"
         R"("loginTime":99999999999,"expires_in":3600}})");
-    put(heroic / "legendaryConfig/legendary/user.json", "GRANTED");
-    expect(signIn.heroicHas(Store::Gog) && signIn.takeFromHeroic(Store::Gog).ok &&
+    expect(signIn.heroicHas() && signIn.takeFromHeroic().ok &&
                contains(read(options.dataDir / "gog-token.json"), "\"refresh_token\":\"HR\""),
            "the Heroic Flatpak's GOG sign-in is taken");
-    fs::remove(options.legendaryConfigDir / "user.json");
-    expect(signIn.heroicHas(Store::Epic) && signIn.takeFromHeroic(Store::Epic).ok &&
-               signIn.kept(Store::Epic) &&
-               read(heroic / "legendaryConfig/legendary/user.json") == "GRANTED",
-           "and its Epic session grants openSU one of its own");
 }
 
 } // namespace
@@ -128,16 +95,15 @@ int main() try {
         return reply(400, "{}");
     }};
     const fs::path browser = fakeProgram(dir, "browser", 0);
-    const fs::path legendary = fakeProgram(dir, "legendary", 0);
     StoreSignIn::Options options;
     options.dataDir = dir / "data";
     options.gog = {gog.base(), gog.base()};
     options.browser = browser.string();
-    options.legendary = legendary.string();
     StoreSignIn signIn{options};
 
     expect(!signIn.awaitsCode(Store::Gog), "no code is waited for before a page opened");
-    const SignInResult gogPage = signIn.open(Store::Gog);
+    signIn.awaitCode(Store::Gog);
+    const SignInResult gogPage = signIn.open(Store::Gog, signIn.page().url);
     expect(signIn.awaitsCode(Store::Gog) && !signIn.awaitsCode(Store::Epic) &&
                !signIn.awaitsCodeAt(Store::Gog, StoreSignIn::Clock::now() + StoreSignIn::codeWait),
            "an open page's code is waited for, for a while");
@@ -146,27 +112,15 @@ int main() try {
                                           "%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient"
                                           "&response_type=code&layout=client2\n",
            "GOG's page opens in the browser opener");
-    const SignInResult epicPage = signIn.open(Store::Epic);
-    expect(epicPage.ok && read(dir / "browser.args") == "https://legendary.gl/epiclogin\n",
-           "Epic's page opens in the browser opener");
-
-    expect(signIn.page(Store::Gog).end == gog.base() + "/on_login_success" &&
-               !signIn.page(Store::Gog).codeInText && signIn.page(Store::Epic).codeInText,
-           "GOG's sign-in ends on an address, Epic's on a page's text");
+    expect(signIn.page().end == gog.base() + "/on_login_success", "its sign-in ends on an address");
     using opensu::app::codeIn;
-    expect(codeIn(Store::Gog, "https://embed.gog.com/on_login_success?origin=client&code=AB-1_c") ==
-                   "AB-1_c" &&
-               codeIn(Store::Gog, "https://embed.gog.com/on_login_success?code=AB#top") == "AB",
+    expect(codeIn("https://embed.gog.com/on_login_success?origin=client&code=AB-1_c") == "AB-1_c" &&
+               codeIn("https://embed.gog.com/on_login_success?code=AB#top") == "AB",
            "GOG's code is read from its address");
-    expect(!codeIn(Store::Gog, "https://embed.gog.com/on_login_success?origin=client&barcode=A") &&
-               !codeIn(Store::Gog, "https://embed.gog.com/on_login_success") &&
-               !codeIn(Store::Gog, "https://embed.gog.com/on_login_success?code=--import"),
+    expect(!codeIn("https://embed.gog.com/on_login_success?origin=client&barcode=A") &&
+               !codeIn("https://embed.gog.com/on_login_success") &&
+               !codeIn("https://embed.gog.com/on_login_success?code=--import"),
            "an address without a code gives none");
-    expect(codeIn(Store::Epic, R"({"redirectUrl":"https://x/y","authorizationCode":"0ab1"})") ==
-                   "0ab1" &&
-               !codeIn(Store::Epic, R"({"authorizationCode":null})") &&
-               !codeIn(Store::Epic, "<html>"),
-           "Epic's code is read from its page");
 
     const SignInResult gogDone = signIn.complete(Store::Gog, "GOOD-CODE");
     expect(gogDone.ok && !signIn.awaitsCode(Store::Gog), "GOG's code is exchanged, once");
@@ -176,16 +130,24 @@ int main() try {
     expect(!gogRefused.ok && !contains(gogRefused.message, "BAD-CODE"),
            "a refused GOG code fails without repeating it");
 
-    const SignInResult epicDone = signIn.complete(Store::Epic, "EPIC-CODE");
-    expect(epicDone.ok && read(dir / "legendary.args") == "auth\n--code\nEPIC-CODE\n",
-           "Epic's code goes to legendary auth");
-    expect(!contains(epicDone.message, "EPIC-CODE"), "the result never repeats the code");
+    expect(!signIn.takeEpicCode(), "no Epic code is here before one came");
+    signIn.awaitCode(Store::Epic);
+    expect(signIn.awaitsCode(Store::Epic) && !signIn.awaitsCode(Store::Gog),
+           "Epic's code is waited for on its own");
+    expect(signIn.complete(Store::Epic, "EPIC-CODE").ok && !signIn.awaitsCode(Store::Epic),
+           "the browser's code is taken once");
+    expect(signIn.takeEpicCode() == "EPIC-CODE" && !signIn.takeEpicCode(),
+           "and handed to Epic's plugin once");
+    using opensu::app::handedOverAt;
+    expect(handedOverAt("https://www.epicgames.com/id/api/redirect") == Store::Epic &&
+               !handedOverAt("https://store.example/done"),
+           "only a page the extension reads can hand its code over");
 
-    options.legendary = fakeProgram(dir, "legendary-fails", 1).string();
     options.browser = (dir / "no-such-browser").string();
     StoreSignIn failing{options};
-    expect(!failing.complete(Store::Epic, "EPIC-CODE").ok, "a failing legendary is reported");
-    expect(!failing.open(Store::Gog).ok && !failing.awaitsCode(Store::Gog),
+    failing.awaitCode(Store::Gog);
+    expect(!failing.open(Store::Gog, "https://store.example/").ok &&
+               !failing.awaitsCode(Store::Gog),
            "a missing browser opener is reported");
 
     signInsAreCopied(dir);

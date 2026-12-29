@@ -2,8 +2,8 @@
 // Epic, GOG and emulator ROMs in one grid and launches each title into the
 // runtime that already owns it.
 //
-// It is not an emulator and ships no games: Steam and Legendary keep doing their
-// own authentication, downloading and cloud sync.
+// It is not an emulator and ships no games: Steam and the stores' own services keep
+// doing their authentication, downloading and cloud saves.
 #include <cstdint>
 #include <cstdio>
 #include <exception>

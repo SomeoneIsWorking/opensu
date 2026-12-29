@@ -24,6 +24,9 @@ class PluginAccountJob final : public InstallJob {
     /// Signs in to or out of the plugin `source`. False while the job is at something.
     bool begin(library::Source source, std::shared_ptr<const plugin::program::Client> plugin,
                Task task);
+    /// Signs in to the plugin `source` with `code`, a secret another openSU gave.
+    bool signInShared(library::Source source, std::shared_ptr<const plugin::program::Client> plugin,
+                      std::string code);
     /// Takes the player to the order of `offer`, a giveaway of the plugin's store.
     bool claim(library::Source source, std::shared_ptr<const plugin::program::Client> plugin,
                plugin::program::Giveaway offer);
@@ -35,6 +38,8 @@ class PluginAccountJob final : public InstallJob {
     Task task_{Task::SignIn};
     /// What is claimed; nothing for a `Task`.
     std::optional<plugin::program::Giveaway> offer_;
+    /// What signs in instead of a page; empty for none.
+    std::string code_;
 };
 
 } // namespace opensu::app

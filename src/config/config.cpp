@@ -325,11 +325,6 @@ Config read() {
     }
     value.savesDir = value.dataDir / "saves";
     value.retroSystemDir = value.dataDir / "system";
-    if (const std::string_view legendary = env("LEGENDARY_CONFIG_PATH"); !legendary.empty()) {
-        value.legendaryConfigDir = std::filesystem::path{legendary};
-    } else {
-        value.legendaryConfigDir = value.configDir.parent_path() / "legendary";
-    }
     value.homeMode = envHomeMode("OPENSU_HOME_MODE");
     value.clock24Hour = clock::localeClock24Hour();
     value.width = envInt("OPENSU_WIDTH", value.width);

@@ -64,7 +64,6 @@ library::CatalogStores IntegrationsInForce::catalogStores() const noexcept {
     const bool steam = current().lists(library::Source::Steam);
     return library::CatalogStores{.steam = steam,
                                   .fumarole = current().steam == settings::SteamUse::Fumarole,
-                                  .epic = current().lists(library::Source::Epic),
                                   .gog = current().lists(library::Source::Gog),
                                   .standaloneEmulators = current().emulators,
                                   .lan = current().lists(library::Source::Remote)};

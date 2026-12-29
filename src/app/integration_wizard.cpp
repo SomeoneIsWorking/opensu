@@ -60,6 +60,10 @@ void IntegrationWizard::start(std::string_view entry) {
     signingIn_ = false;
     signInOnly_ = false;
     switching_ = false;
+    if (entry == "epic") {
+        hooks_.addEpic();
+        return;
+    }
     bool* on = switchOf(staged_, entry);
     if (on == nullptr) {
         return;
@@ -74,12 +78,11 @@ void IntegrationWizard::start(std::string_view entry) {
         return;
     }
     hooks_.add(staged_);
-    if (entry == "epic" || entry == "gog") {
-        const Store store = entry == "epic" ? Store::Epic : Store::Gog;
-        if (hooks_.kept && hooks_.kept(store)) {
-            hooks_.toast(std::string{name(store)} + " added with the sign-in kept here", false);
+    if (entry == "gog") {
+        if (hooks_.gogKept && hooks_.gogKept()) {
+            hooks_.toast("GOG added with the sign-in kept here", false);
         } else {
-            signInTo(store);
+            signInTo(Store::Gog);
         }
         return;
     }

@@ -38,6 +38,7 @@ library::Game gameOf(library::Source source, const ListedGame& listed,
     game.heroUrl = listed.wide;
     game.logoUrl = listed.logo;
     game.developer = listed.developer;
+    game.builds.windows = listed.windows;
     if (!listed.installed && !client->can("install")) {
         game.unavailable = std::string{library::label(source)} + " doesn't install games";
     }
@@ -132,7 +133,13 @@ class PluginLibrary final : public library::Provider {
 
 } // namespace
 
-/// A plugin's descriptor with the words it points into.
+/// The source openSU knows by itself that the plugin `id` for `store` serves; nothing for another.
+std::optional<library::Source> knownSource(const std::string& id, const std::string& store) {
+    const std::optional<library::Source> known = library::sourceOfKey(store);
+    return known && known->info().plugin && id == store ? known : std::nullopt;
+}
+
+/// The descriptor of a plugin with a source of its own, and the words it points into.
 struct Programs::Named {
     Named(const std::string& id, std::string name, std::string of, bool installs)
         : key{"plugin-" + id}, label{std::move(name)}, store{std::move(of)},
@@ -145,6 +152,7 @@ struct Programs::Named {
                .store = true,
                .installs = installs,
                .plugin = true,
+               .asks = true,
                .gamesOf = store} {
     }
     ~Named() = default;
@@ -165,10 +173,14 @@ Programs::~Programs() = default;
 void Programs::turnOn(Plugin plugin) {
     const std::string id = plugin.id;
     auto client = std::make_shared<const Client>(std::move(plugin.setup));
-    if (!named_.contains(id)) {
-        named_.emplace(id,
-                       std::make_unique<Named>(id, std::move(plugin.name), std::move(plugin.store),
-                                               client->can("install")));
+    if (!sources_.contains(id)) {
+        if (const std::optional<library::Source> known = knownSource(id, plugin.store)) {
+            sources_.emplace(id, *known);
+        } else {
+            named_.push_back(std::make_unique<Named>(
+                id, std::move(plugin.name), std::move(plugin.store), client->can("install")));
+            sources_.emplace(id, library::Source{named_.back()->info});
+        }
     }
     on_[id] = std::move(client);
 }
@@ -181,8 +193,7 @@ std::vector<std::unique_ptr<library::Provider>> Programs::providers() const {
     std::vector<std::unique_ptr<library::Provider>> all;
     for (const auto& [id, client] : on_) {
         if (client->can("library")) {
-            all.push_back(
-                std::make_unique<PluginLibrary>(library::Source{named_.at(id)->info}, client));
+            all.push_back(std::make_unique<PluginLibrary>(sources_.at(id), client));
         }
     }
     return all;
@@ -192,21 +203,21 @@ std::vector<library::Source> Programs::sources() const {
     std::vector<library::Source> all;
     all.reserve(on_.size());
     for (const auto& [id, client] : on_) {
-        all.emplace_back(named_.at(id)->info);
+        all.push_back(sources_.at(id));
     }
     return all;
 }
 
 std::optional<library::Source> Programs::sourceOf(const std::string& id) const {
-    const auto found = named_.find(id);
-    return found == named_.end() ? std::nullopt
-                                 : std::optional{library::Source{found->second->info}};
+    const auto found = sources_.find(id);
+    return found == sources_.end() ? std::nullopt : std::optional{found->second};
 }
 
 std::optional<library::Source> Programs::claimsIn(library::Source store) const {
     for (const auto& [id, client] : on_) {
-        const library::Source source{named_.at(id)->info};
-        if (source.info().gamesOf == store.info().key && client->can("claim")) {
+        const library::Source source = sources_.at(id);
+        if ((source == store || source.info().gamesOf == store.info().key) &&
+            client->can("claim")) {
             return source;
         }
     }
@@ -215,7 +226,7 @@ std::optional<library::Source> Programs::claimsIn(library::Source store) const {
 
 std::shared_ptr<const Client> Programs::clientOf(library::Source source) const {
     for (const auto& [id, client] : on_) {
-        if (library::Source{named_.at(id)->info} == source) {
+        if (sources_.at(id) == source) {
             return client;
         }
     }

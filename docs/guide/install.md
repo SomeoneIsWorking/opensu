@@ -13,7 +13,8 @@ installer, an Android APK and an early macOS app.
 | ROMs on the built-in libretro runner, shaders, setting layers, save states | yes | yes | yes | yes, the runner in its own Activity with touch controls |
 | Standalone emulators | PATH, AppImages (downloadable), Flatpaks | found and launched | found in `/Applications` and launched | launched by intent |
 | Steam | Normal, Managed, Isolated | Normal | Normal | no |
-| Epic (Legendary), GOG (gogdl) | yes, Windows builds under Wine | yes, native builds | yes, Mac builds | no |
+| Epic ([its plugin](stores.md#epic)) | yes, Windows builds under Wine | not tried | not tried | no |
+| GOG (gogdl) | yes, Windows builds under Wine | yes, native builds | yes, Mac builds | no |
 | Lua plugins | yes | yes | yes | yes |
 | Program plugins | yes | yes | yes | no |
 | LAN: pairing, shared games, ROMs and saves | yes | yes | yes | yes |

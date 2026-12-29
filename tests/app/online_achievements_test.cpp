@@ -1,5 +1,5 @@
-// GOG's, Epic's and RetroAchievements' lists against a local server standing in for all three, with
-// a stub legendary for the Epic session: the list, what is unlocked, and one that cannot be asked.
+// GOG's and RetroAchievements' lists against a local server standing in for both: the list, what is
+// unlocked, and one that cannot be asked.
 #include "app/online_achievements.hpp"
 
 #include <chrono>
@@ -64,24 +64,6 @@ class FakeStores {
         const std::scoped_lock lock{mutex_};
         const std::string target{request.target};
         const std::string signedInAs{request.header("Authorization").value_or("")};
-        if (target == "/graphql") {
-            ++asked_;
-            const bool whole = request.body.find("\"sandbox\":\"SAND\"") != std::string::npos &&
-                               request.body.find("\"account\":\"ME\"") != std::string::npos &&
-                               signedInAs == "bearer EPIC";
-            return refusing_ || !whole ? reply(500, "") : reply(200, R"({"data":{
-                "Achievement":{"productAchievementsRecordBySandbox":{"achievements":[
-                    {"achievement":{"name":"won","hidden":false,"unlockedDisplayName":"Winner",
-                     "lockedDisplayName":"Win","unlockedDescription":"You won",
-                     "lockedDescription":"Win once","unlockedIconLink":"http://p/won",
-                     "lockedIconLink":"http://p/won-grey"}},
-                    {"achievement":{"name":"egg","hidden":true,"unlockedDisplayName":"The egg",
-                     "lockedDisplayName":"???","unlockedDescription":"Found it",
-                     "lockedDescription":"???","unlockedIconLink":null,"lockedIconLink":null}}]}},
-                "PlayerAchievement":{"playerAchievementGameRecordsBySandbox":{"records":[
-                    {"playerAchievements":[{"playerAchievement":{"achievementName":"won",
-                     "unlocked":true,"unlockDate":"2026-01-02T03:04:05.000Z"}}]}]}}}})");
-        }
         if (target == "/products/7/os/windows/builds?generation=2") {
             return reply(200, R"({"items":[{"build_id":"1","branch":null,"link":")" + base() +
                                   R"(/manifest"}]})");
@@ -97,7 +79,8 @@ class FakeStores {
                         : reply(400, "");
         }
         if (target == "/clients/GAME/users/42/achievements" && signedInAs == "Bearer FOR-GAME") {
-            return reply(200, R"({"total_count":2,"items":[
+            ++asked_;
+            return refusing_ ? reply(500, "") : reply(200, R"({"total_count":2,"items":[
                 {"achievement_id":"1","achievement_key":"FIRST","name":"First","description":"Go",
                  "image_url_unlocked":"http://p/1","image_url_locked":"http://p/1g","visible":true,
                  "date_unlocked":"2026-01-02T03:04:05+0000"},
@@ -156,17 +139,6 @@ class FakeStores {
     opensu::test::LoopbackServer server_;
 };
 
-fs::path stubLegendary(const fs::path& dir) {
-    fs::create_directories(dir / "legendary-config/metadata");
-    std::ofstream{dir / "legendary-config/metadata/App.json"}
-        << R"({"metadata":{"namespace":"SAND"}})";
-    const fs::path stub = dir / "legendary";
-    std::ofstream{stub} << "#!/bin/sh\n[ \"$1\" = get-token ] && "
-                           "echo '{\"account_id\":\"ME\",\"access_token\":\"EPIC\"}'\n";
-    fs::permissions(stub, fs::perms::owner_all);
-    return stub;
-}
-
 bool until(const std::function<bool()>& holds) {
     for (int tries = 0; tries < 500; ++tries) {
         if (holds()) {
@@ -194,9 +166,6 @@ void testStores(const fs::path& dir) {
     OnlineAchievements store{
         {.folder = dir / "achievements",
          .dataDir = dir,
-         .epic = {.legendary = stubLegendary(dir).string(),
-                  .legendaryConfig = dir / "legendary-config",
-                  .store = stores.base() + "/graphql"},
          .gog = {.auth = stores.base(),
                  .embed = stores.base(),
                  .content = stores.base(),
@@ -205,30 +174,21 @@ void testStores(const fs::path& dir) {
          .retroLogin = [] {
              return std::optional<opensu::library::retro_achievements::Login>{};
          }}};
-    const Game epic = gameOf(Source::Epic, "App");
     const Game gog = gameOf(Source::Gog, "7");
-    expect(store.serves(epic) && store.serves(gog) && !store.serves(gameOf(Source::Rom, "x")),
-           "an installed Epic or GOG game's achievements are its store's");
+    expect(store.serves(gog) && !store.serves(gameOf(Source::Rom, "x")),
+           "an installed GOG game's achievements are its store's");
 
     const OnlineAchievements::Clock::time_point start{};
-    store.ask(epic, 10min, start);
     store.ask(gog, 10min, start);
     expect(until([&] {
-               return fs::exists(store.fileOf(epic)) && fs::exists(store.fileOf(gog));
+               return fs::exists(store.fileOf(gog));
            }),
-           "both stores' answers are kept");
+           "the store's answer is kept");
     expect(until([&] {
                store.service();
-               return store.kept().get() == 2;
+               return store.kept().get() == 1;
            }),
-           "each list kept is told of");
-    const std::vector<Achievement> ofEpic =
-        opensu::achievements::readAchievements(store.fileOf(epic));
-    expect(ofEpic.size() == 2 && ofEpic[0].title == "Winner" && ofEpic[0].unlocked == when &&
-               ofEpic[0].lockedPicture == "http://p/won-grey",
-           "Epic's unlocked one has its unlocked words and its time");
-    expect(ofEpic[1].secret && ofEpic[1].title == "The egg" && !ofEpic[1].unlocked,
-           "Epic's hidden one keeps its own words, marked secret");
+           "the list kept is told of");
     const std::vector<Achievement> ofGog =
         opensu::achievements::readAchievements(store.fileOf(gog));
     expect(ofGog.size() == 2 && ofGog[0].id == "FIRST" && ofGog[0].unlocked == when &&
@@ -237,19 +197,19 @@ void testStores(const fs::path& dir) {
     const auto saved = opensu::library::gog::TokenStore::under(dir).load();
     expect(saved && saved->refreshToken == "REFRESH", "the saved GOG sign-in stays as it was");
 
-    store.ask(epic, 10min, start + 9min);
-    store.ask(epic, 3min, start + 3min);
+    store.ask(gog, 10min, start + 9min);
+    store.ask(gog, 3min, start + 3min);
     expect(until([&] {
                return stores.asked() == 2;
            }),
            "a list is asked again only once it is old enough");
     stores.refuse();
-    store.ask(epic, 0min, start + 20min);
+    store.ask(gog, 0min, start + 20min);
     expect(until([&] {
                return stores.asked() == 3;
            }),
            "a store may refuse");
-    expect(opensu::achievements::readAchievements(store.fileOf(epic)) == ofEpic,
+    expect(opensu::achievements::readAchievements(store.fileOf(gog)) == ofGog,
            "a refusal leaves the list as it was");
 }
 
@@ -266,7 +226,6 @@ void testRetro(const fs::path& dir) {
     };
     OnlineAchievements online{{.folder = dir / "achievements",
                                .dataDir = dir,
-                               .epic = {},
                                .retroLogin =
                                    [&] {
                                        const std::scoped_lock lock{mutex};

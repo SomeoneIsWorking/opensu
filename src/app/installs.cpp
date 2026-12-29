@@ -4,7 +4,6 @@
 #include <stdexcept>
 #include <utility>
 
-#include "library/epic.hpp"
 #include "library/gog_installs.hpp"
 #include "library/store_builds.hpp"
 #include "settings/install_folders.hpp"
@@ -27,10 +26,10 @@ SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId
 
 } // namespace
 
-Installs::Installs(steam::Client& steam, const std::string& legendary,
-                   const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
-                   WindowsBuild windowsBuild, Playing playing, Copying copying,
-                   NearbyCopy::Finder nearby, Wine wine, Plugins plugins)
+Installs::Installs(steam::Client& steam, const GogInstallJob::Options& gog,
+                   const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
+                   Playing playing, Copying copying, NearbyCopy::Finder nearby, Wine wine,
+                   Plugins plugins)
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
@@ -44,8 +43,8 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
                                                                 return lookAt(steam, appId);
                                                             }},
                                   steam.downloadControl()},
-      epic_{legendary}, gog_{gog}, fumarole_{fumarole, std::move(nearby)},
-      hasFumarole_{!fumarole.empty()}, uninstall_{steam, legendary, fumarole, gog.dataDir},
+      gog_{gog}, fumarole_{fumarole, std::move(nearby)}, hasFumarole_{!fumarole.empty()},
+      uninstall_{steam, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
       windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)},
       copying_{std::move(copying)}, wine_{std::move(wine)}, plugins_{std::move(plugins)} {
@@ -63,13 +62,16 @@ settings::StoreFolders Installs::ownFolders(const config::Config& config,
         own.emplace(library::Source::Gog, library::gog::Paths::under(config.dataDir).games);
     }
     if (integrations.epic) {
-        own.emplace(library::Source::Epic,
-                    library::epic::legendaryInstallDir(config.legendaryConfigDir, config.home));
+        own.emplace(library::Source::Epic, epicFolder(config.home));
     }
     if (steamDefault && integrations.lists(library::Source::Steam)) {
         own.emplace(library::Source::Steam, std::move(*steamDefault));
     }
     return own;
+}
+
+std::filesystem::path Installs::epicFolder(const std::filesystem::path& home) {
+    return home / "Games";
 }
 
 std::string Installs::folderRefusal(library::Source store) const {
@@ -89,7 +91,6 @@ std::string Installs::runInstall(const library::Game& game, bool discard) {
         return refused;
     }
     fumarole_.setInto(folder);
-    epic_.setImport(std::nullopt);
     if (game.source == library::Source::Steam &&
         (game.fromFumarole || (hasFumarole_ && !steamComes_()))) {
         fumarole_.setBuilds(game.builds, windowsBuild_(game));
@@ -97,10 +98,6 @@ std::string Installs::runInstall(const library::Game& game, bool discard) {
     } else if (game.source == library::Source::Steam) {
         steam_.setFolder(folder);
         job = &steam_;
-    } else if (game.source == library::Source::Epic) {
-        epic_.setFolder(folder);
-        epic_.setUpdate(false);
-        job = &epic_;
     } else if (game.source == library::Source::Gog) {
         gog_.setBuilds(game.builds, windowsBuild_(game));
         gog_.setFolder(folder);
@@ -125,14 +122,6 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
         plugin_.set(std::move(client), PluginInstallJob::Task::Install, {}, {.copy = folder});
         return begin(plugin_, game, Work::Install) ? std::optional<std::string>{std::string{}}
                                                    : std::nullopt;
-    }
-    if (game.source == library::Source::Epic) {
-        fumarole_.setFolder(std::nullopt);
-        epic_.setUpdate(false);
-        epic_.setFolder(std::nullopt);
-        epic_.setImport(EpicInstallJob::Import{folder, platform == "mac" ? "Mac" : "Windows"});
-        return begin(epic_, game, Work::Install) ? std::optional<std::string>{std::string{}}
-                                                 : std::nullopt;
     }
     if (game.source == library::Source::Gog) {
         library::gog::Installed installed{folder,
@@ -190,9 +179,6 @@ std::string Installs::runUpdate(const library::Game& game) {
             steamUpdate_.setVerify(false);
             job = &steamUpdate_;
         }
-    } else if (game.source == library::Source::Epic) {
-        epic_.setUpdate(true);
-        job = &epic_;
     } else if (game.source == library::Source::Gog) {
         std::optional<library::gog::Installed> record;
         try {
@@ -215,7 +201,7 @@ std::string Installs::runUpdate(const library::Game& game) {
 std::string Installs::runPlugin(const library::Game& game, Work work, bool discard) {
     std::shared_ptr<const plugin::program::Client> client = plugins_.clientOf(game.source);
     if (client == nullptr) {
-        return std::string{library::label(game.source)} + " is off in Settings > Plugins.";
+        return std::string{library::label(game.source)} + " is off in Settings › System › Plugins.";
     }
     if (plugin_.running()) {
         return OPENSU_DISPLAY_NAME " can't do that to " + game.title + " yet.";
@@ -230,6 +216,9 @@ std::string Installs::runPlugin(const library::Game& game, Work work, bool disca
                 place.into.empty() ? std::string{} : settings::refusal(place.into);
             !refused.empty()) {
             return refused;
+        }
+        if (place.into.empty() && game.source == library::Source::Epic) {
+            place.into = plugins_.epicFolder;
         }
     }
     plugin_.set(std::move(client), task,
@@ -315,8 +304,8 @@ bool Installs::needsWine(const library::Game& game) const {
                   library::fumaroleInstallOs(game.builds, windowsBuild_(game)) == "windows";
     } else if (game.source == library::Source::Gog) {
         windows = library::gogInstallPlatform(game.builds, windowsBuild_(game)) == "windows";
-    } else if (game.source == library::Source::Epic) {
-        windows = !library::hasOwnBuild(game.builds);
+    } else if (game.source.info().plugin) {
+        windows = game.builds.windows && !library::hasOwnBuild(game.builds);
     }
     return windows && wine_.missing(game);
 }
@@ -573,9 +562,6 @@ InstallJob* Installs::current() {
     }
     if (steamUpdate_.running()) {
         return &steamUpdate_;
-    }
-    if (epic_.running()) {
-        return &epic_;
     }
     if (gog_.running()) {
         return &gog_;

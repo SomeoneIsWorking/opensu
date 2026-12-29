@@ -16,12 +16,12 @@ from tools.screenshots.locations import config_dir
 
 PORT_LINE = re.compile(r"control channel on http://127\.0\.0\.1:(\d+)/")
 
-# Every integration on, so every store shows.
+# Every integration that works by itself on; Epic needs its plugin (store_plugin.py).
 INTEGRATIONS = {
     "integrations": {
         "steam": True,
         "steamMode": "managed",
-        "epic": True,
+        "epic": False,
         "gog": True,
         "emulators": True,
         "plugins": True,

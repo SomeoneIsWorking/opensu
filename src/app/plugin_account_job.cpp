@@ -4,6 +4,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "secrets/secret.hpp"
+
 namespace opensu::app {
 
 using plugin::program::Client;
@@ -21,6 +23,20 @@ bool PluginAccountJob::begin(library::Source source, std::shared_ptr<const Clien
     plugin_ = std::move(plugin);
     task_ = task;
     offer_.reset();
+    secrets::wipe(code_);
+    return start(library::key(source), std::string{library::label(source)});
+}
+
+bool PluginAccountJob::signInShared(library::Source source, std::shared_ptr<const Client> plugin,
+                                    std::string code) {
+    if (running()) {
+        secrets::wipe(code);
+        return false;
+    }
+    plugin_ = std::move(plugin);
+    task_ = Task::SignIn;
+    offer_.reset();
+    code_ = std::move(code);
     return start(library::key(source), std::string{library::label(source)});
 }
 
@@ -71,7 +87,9 @@ void PluginAccountJob::run(const std::stop_token& stop, const std::string& /*plu
             post(Report{.line = "Signed out of " + title(), .finished = true});
             return;
         }
-        const std::string account = plugin_->signIn(hooks, stopped);
+        const std::string account =
+            code_.empty() ? plugin_->signIn(hooks, stopped) : plugin_->signInShared(code_, stopped);
+        secrets::wipe(code_);
         post(Report{.line = "Signed in to " + title() +
                             (account.empty() ? std::string{} : " as " + account),
                     .finished = true});

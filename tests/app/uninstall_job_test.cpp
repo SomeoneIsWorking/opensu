@@ -1,6 +1,6 @@
-// Uninstalls: the Epic job against a stub `legendary`, the GOG job's folder rule on scratch
-// folders, a Steam uninstall without Steam, and the refusals and one-at-a-time rule `Installs`
-// keeps across installs and uninstalls.
+// Uninstalls: fumarole's against a stub, the GOG job's folder rule on scratch folders, a Steam
+// uninstall without Steam, and the refusals and one-at-a-time rule `Installs` keeps across installs
+// and uninstalls.
 #include "installs.hpp"
 #include "uninstall_job.hpp"
 
@@ -100,41 +100,6 @@ Game game(Source source, const std::string& id, const std::string& title) {
     return made;
 }
 
-void testEpic(const fs::path& dir) {
-    opensu::steam::Client steam{stoppedSteam(dir)};
-    const fs::path ok =
-        writeStub(dir / "legendary-ok", R"(echo "$@" > ')" + (dir / "args").string() + R"('
-echo "[cli] INFO: Removing game files..." >&2
-exit 0
-)");
-    UninstallJob job{steam, ok.string(), "fumarole", dir / "data"};
-    job.setGame(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt);
-    expect(job.removal(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt).what ==
-               "legendary deletes the Epic copy",
-           "the confirm names what legendary removes");
-    expect(job.start("Fortnite", "Fortnite"), "an Epic uninstall starts");
-    const InstallJob::Report end = finish(job);
-    expect(end.failure.empty() && end.line == "Fortnite is uninstalled.", "it ends uninstalled");
-    expect(firstLine(dir / "args") == "uninstall Fortnite -y",
-           "it runs `legendary uninstall <app> -y`");
-    const std::optional<InstallJob::Status> status = job.status();
-    expect(status && status->phase == InstallJob::Phase::Done, "its state is done");
-
-    const fs::path failing =
-        writeStub(dir / "legendary-fails", R"(echo "[cli] ERROR: Game is not installed" >&2
-exit 1
-)");
-    UninstallJob failed{steam, failing.string(), "fumarole", dir / "data"};
-    failed.setGame(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt);
-    expect(failed.start("Fortnite", "Fortnite"), "a failing uninstall starts");
-    expect(finish(failed).failure == "Game is not installed", "it fails with legendary's reason");
-
-    UninstallJob missing{steam, (dir / "no-legendary").string(), "fumarole", dir / "data"};
-    missing.setGame(game(Source::Epic, "Fortnite", "Fortnite"), std::nullopt);
-    expect(missing.start("Fortnite", "Fortnite"), "an uninstall without legendary starts");
-    expect(finish(missing).failure == "legendary is not installed", "it says legendary is missing");
-}
-
 void testGog(const fs::path& dir) {
     opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path data = dir / "data";
@@ -149,7 +114,7 @@ void testGog(const fs::path& dir) {
     records.add("1", Installed{.path = inside, .platform = "windows"});
     fs::create_directories(paths.lists);
     std::ofstream{paths.fileList("1")} << "{}";
-    UninstallJob job{steam, "legendary", "fumarole", data};
+    UninstallJob job{steam, "fumarole", data};
     const Game one = game(Source::Gog, "1", "One");
     const fs::path shared = opensu::library::wine::sharedPrefix(data) / "drive_c";
     const fs::path ownPrefix = opensu::library::wine::ownPrefix(data, one) / "drive_c";
@@ -215,7 +180,7 @@ void testGog(const fs::path& dir) {
 
 void testSteamWithoutSteam(const fs::path& dir) {
     opensu::steam::Client steam{stoppedSteam(dir)};
-    UninstallJob job{steam, "legendary", "fumarole", dir / "data"};
+    UninstallJob job{steam, "fumarole", dir / "data"};
     expect(job.removal(game(Source::Steam, "480", "Spacewar"), std::nullopt).refusal ==
                "Steam is not running",
            "a Steam game is not uninstalled while Steam is not running");
@@ -232,7 +197,7 @@ exit 0
 )");
     Game dust = game(Source::Steam, "236090", "Dust");
     dust.fromFumarole = true;
-    UninstallJob job{steam, "legendary", ok.string(), dir / "data"};
+    UninstallJob job{steam, ok.string(), dir / "data"};
     expect(job.removal(dust, std::nullopt).what == "fumarole deletes the copy it installed",
            "a game fumarole installed is uninstalled with no Steam");
     job.setGame(dust, std::nullopt);
@@ -247,25 +212,29 @@ exit 0
         R"(echo "[2026-12-01T10:00:00Z] [fumarole:error] app 236090 is not installed by fumarole" >&2
 exit 1
 )");
-    UninstallJob failed{steam, "legendary", failing.string(), dir / "data"};
+    UninstallJob failed{steam, failing.string(), dir / "data"};
     failed.setGame(dust, std::nullopt);
     expect(failed.start("236090", "Dust"), "a failing fumarole uninstall starts");
     expect(finish(failed).failure == "app 236090 is not installed by fumarole",
            "it fails with fumarole's reason");
+
+    UninstallJob missing{steam, (dir / "no-fumarole").string(), dir / "data"};
+    missing.setGame(dust, std::nullopt);
+    expect(missing.start("236090", "Dust"), "an uninstall without fumarole starts");
+    expect(finish(missing).failure == "fumarole is not installed", "it says fumarole is missing");
 }
 
 void testInstallsRefuse(const fs::path& dir) {
     opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path slow =
-        writeStub(dir / "legendary-slow", R"(echo "$@" >> ')" + (dir / "calls").string() + R"('
+        writeStub(dir / "fumarole-slow", R"(echo "$@" >> ')" + (dir / "calls").string() + R"('
 sleep 0.5
 exit 0
 )");
     std::string playing;
     Installs installs{steam,
-                      slow.string(),
                       GogInstallJob::Options{.dataDir = dir / "data"},
-                      std::string{},
+                      slow.string(),
                       [](Source) -> std::optional<fs::path> {
                           return std::nullopt;
                       },
@@ -278,40 +247,43 @@ exit 0
                       [](const Game&) {
                           return false;
                       }};
-    const Game epic = game(Source::Epic, "Fortnite", "Fortnite");
+    Game fortnite = game(Source::Steam, "Fortnite", "Fortnite");
+    fortnite.fromFumarole = true;
+    fortnite.builds.windows = true;
 
-    Game rom = epic;
+    Game rom = fortnite;
     rom.source = Source::Rom;
+    rom.fromFumarole = false;
     expect(!installs.removal(rom).refusal.empty() && !installs.uninstall(rom).empty(),
            "a ROM is never uninstalled");
-    Game absent = epic;
+    Game absent = fortnite;
     absent.installed = false;
     expect(installs.uninstall(absent) == "Fortnite isn't installed.",
            "a game that is not installed is not uninstalled");
-    playing = epic.id;
-    expect(installs.uninstall(epic) == "Fortnite is running." && !installs.running(),
+    playing = fortnite.id;
+    expect(installs.uninstall(fortnite) == "Fortnite is running." && !installs.running(),
            "a game that runs is not uninstalled");
     playing.clear();
 
-    Game other = epic;
+    Game other = fortnite;
     other.sourceId = "Other";
     other.title = "Other";
     other.installed = false;
     expect(installs.start(other).empty(), "an install starts");
-    expect(installs.uninstall(epic).empty() && installs.waiting().size() == 1,
+    expect(installs.uninstall(fortnite).empty() && installs.waiting().size() == 1,
            "an uninstall asked for while an install runs waits");
-    expect(installs.remove(Source::Epic, "Fortnite") && installs.waiting().empty(),
+    expect(installs.remove(Source::Steam, "Fortnite") && installs.waiting().empty(),
            "and can be taken off the queue");
     expect(finish(installs).failure.empty(), "the install ends");
 
-    expect(installs.removal(epic).what == "legendary deletes the Epic copy",
+    expect(installs.removal(fortnite).what == "fumarole deletes the copy it installed",
            "with nothing running the confirm says what goes");
-    expect(installs.uninstall(epic).empty(), "the uninstall starts");
+    expect(installs.uninstall(fortnite).empty(), "the uninstall starts");
     const std::optional<Installs::Status> running = installs.status();
     expect(running && running->work == Installs::Work::Uninstall &&
-               running->store == Source::Epic && running->job.appId == "Fortnite",
+               running->store == Source::Steam && running->job.appId == "Fortnite",
            "its state says it is an uninstall");
-    expect(installs.uninstall(epic).empty() && installs.waiting().empty(),
+    expect(installs.uninstall(fortnite).empty() && installs.waiting().empty(),
            "a second uninstall of the same game is not queued");
     expect(finish(installs).line == "Fortnite is uninstalled.",
            "the uninstall's end comes through Installs");
@@ -321,15 +293,14 @@ exit 0
     std::string uninstall;
     std::getline(calls, install);
     std::getline(calls, uninstall);
-    expect(install.starts_with("install Other") && uninstall == "uninstall Fortnite -y",
-           "each job ran its own legendary command");
+    expect(install.starts_with("install Other") && uninstall == "uninstall Fortnite",
+           "each job ran its own command");
 }
 
 } // namespace
 
 int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "uninstall-job"};
-    testEpic(scratch.path() / "epic");
     testGog(scratch.path() / "gog");
     testSteamWithoutSteam(scratch.path() / "steam");
     testFumarole(scratch.path() / "fumarole");

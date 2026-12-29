@@ -1,6 +1,6 @@
 // catalog_loader — reads every store's listing off the frame thread. Each provider lists on a
-// thread of its own, so a slow store (Epic's `legendary list` takes seconds) delays neither the
-// others nor the frame, and each listing reaches the shell as it arrives.
+// thread of its own, so a slow store (a plugin that asks its store takes seconds) delays neither
+// the others nor the frame, and each listing reaches the shell as it arrives.
 #pragma once
 
 #include <condition_variable>

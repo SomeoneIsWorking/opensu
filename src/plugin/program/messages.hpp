@@ -74,7 +74,7 @@ struct ListedGame {
     std::string developer{};
     /// An installed game's own folder; empty when the plugin does not say.
     std::filesystem::path folder{};
-    /// What starts it is a Windows program.
+    /// The build here is a Windows one, or the one an install brings.
     bool windows{false};
     /// The game it is another version of; empty for none.
     std::string versionOf{};

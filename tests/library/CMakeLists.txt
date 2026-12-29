@@ -31,12 +31,6 @@ opensu_warnings(gog_test)
 target_compile_definitions(gog_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME gog COMMAND gog_test)
 
-add_executable(epic_test epic_test.cpp)
-target_link_libraries(epic_test PRIVATE opensu::library)
-target_compile_definitions(epic_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
-    OPENSU_LEGENDARY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/legendary")
-add_test(NAME epic COMMAND epic_test)
-
 add_executable(wine_test wine_test.cpp)
 target_link_libraries(wine_test PRIVATE opensu::library)
 target_compile_definitions(wine_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")

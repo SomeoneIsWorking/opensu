@@ -229,6 +229,5 @@ is double counted. Store games keep the store's value. Last played is unchanged.
   host downloads). Candidates: more emulators' play time (Ryujinx, PCSX2, DuckStation; verify each
   format from source), SteamGridDB art with a key setting, an NSP ticket reader for Switch IDs.
 - **Phase 3 (API v3)**: `register_library_source` and an argv-only, allow-listed `run`
-  permission. First restructure `Source` into a descriptor (`Source::Plugin`, `Game::origin`), then
-  move Epic's listing to a bundled plugin and delete `epic.cpp` listing in the same commit. A C++
+  permission. Epic went to a program plugin instead ([plugin-programs.md](plugin-programs.md)). A C++
   and a Lua version of one integration never coexist.

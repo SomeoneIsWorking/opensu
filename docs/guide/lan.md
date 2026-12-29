@@ -70,7 +70,7 @@ The sign-in crosses the network only sealed for the paired device, and is never 
 Allow it only for your own devices: they can then play your Steam games.
 
 Epic and GOG sign-ins copy the same way: Library › Add › Epic or GOG lists **Copy from <name>**
-beside the store's own page. That openSU must be signed in to the store itself. Both devices need an
+beside the store's own page. That openSU must be signed in to the store itself; Epic needs its plugin on both. Both devices need an
 openSU version that has this.
 
 ## Importing ROMs
@@ -93,7 +93,7 @@ soon as it arrives. Each file is checked against the other openSU's copy before 
 One game can be copied from its own page too: **Copy to this device** on a paired openSU's game.
 A ROM comes over with the BIOS files its emulator needs and lacks here. An installed game comes
 over as its whole folder and is taken over by the store here: a GOG game by openSU's own GOG
-installs, an Epic game by legendary's import, a game from a games folder into your first games
+installs, an Epic game by its plugin, a game from a games folder into your first games
 folder. A Windows build comes to any
 desktop; a Linux or Mac build only to the same OS. The row shows the progress and goes once the
 game is here. The copy is also on the Downloads page, with its progress and **Cancel**, which

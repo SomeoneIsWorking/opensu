@@ -146,7 +146,7 @@ centred.
 1. Before any change, the current build renders a fixed set of screens to PNG
    (`tools.screenshots --parity DIR`: the README scenes plus a console shelf, Settings pages, the
    Guide menu over Library, search, the dock glass over artwork, the volume OSD, the session dialog and the
-   Downloads page, in a run of its own with a stand-in `legendary`), driven
+   Downloads page, in a run of its own with a stand-in for Epic's plugin), driven
    through `--hidden` and the control channel with the demo library; each frame is taken once
    `/state` reports `artworkPending` 0, so covers still decoding never read as a difference. These are the references, kept
    under `scratch/`, never committed.

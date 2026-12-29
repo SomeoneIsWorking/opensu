@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tools.screenshots import legendary, mixer, retro
+from tools.screenshots import mixer, retro, store_plugin
 from tools.screenshots.shell import HiddenShell, Profile
 
 # Long enough for a panel's slide and the focus ring's entrance to finish.
@@ -270,9 +270,9 @@ def _chord_hint_gone(shell: HiddenShell) -> None:
 def _downloading(state: dict[str, object]) -> bool:
     downloads = state.get("downloads")
     return isinstance(downloads, list) and any(
-        line.get("key") == f"epic:{legendary.APP_NAME}"
+        line.get("key") == f"epic:{store_plugin.APP_NAME}"
         and line.get("state") == "downloading"
-        and line.get("percent") == legendary.PERCENT
+        and line.get("percent") == store_plugin.PERCENT
         for line in downloads
     )
 
@@ -313,19 +313,19 @@ def _epic_game(shell: HiddenShell, app_name: str) -> None:
 
 def _update_badge(shell: HiddenShell) -> None:
     """The installed stand-in game focused in the Epic launcher, its tile showing the update."""
-    _epic_game(shell, legendary.INSTALLED_APP_NAME)
+    _epic_game(shell, store_plugin.INSTALLED_APP_NAME)
 
 
 def _details_update(shell: HiddenShell) -> None:
     """The installed stand-in game's details with Update focused."""
-    _epic_game(shell, legendary.INSTALLED_APP_NAME)
+    _epic_game(shell, store_plugin.INSTALLED_APP_NAME)
     _details(shell)
     _down_to(shell, "details.update")
 
 
 def _arm_uninstall(shell: HiddenShell) -> None:
     """The installed stand-in game's details, More, and Uninstall's question."""
-    _epic_game(shell, legendary.INSTALLED_APP_NAME)
+    _epic_game(shell, store_plugin.INSTALLED_APP_NAME)
     _details(shell)
     _down_to(shell, "details.more")
     shell.press("a")
@@ -352,7 +352,7 @@ def _leave_store_details(shell: HiddenShell) -> None:
 
 def _start_epic_install(shell: HiddenShell) -> None:
     """Library, into the Epic launcher, the stand-in's game, Install; the panel hidden."""
-    _epic_game(shell, legendary.APP_NAME)
+    _epic_game(shell, store_plugin.APP_NAME)
     _details(shell)
     # Install on the details page, then Install on the panel it offers.
     shell.press("a", "a")
@@ -393,13 +393,13 @@ def _downloads_uninstalling(shell: HiddenShell) -> None:
     # The install's row is the only live one, focused with its one button, Cancel.
     shell.press("a")
     shell.wait_until(
-        _download_state(f"epic:{legendary.APP_NAME}", "cancelled"), "the Epic install cancelled"
+        _download_state(f"epic:{store_plugin.APP_NAME}", "cancelled"), "the Epic install cancelled"
     )
     _close_downloads_page(shell)
     _arm_uninstall(shell)
     shell.press("a")
     shell.wait_until(
-        _download_state(f"epic:{legendary.INSTALLED_APP_NAME}", "uninstalling"),
+        _download_state(f"epic:{store_plugin.INSTALLED_APP_NAME}", "uninstalling"),
         "the stand-in game uninstalling",
     )
     _leave_store_details(shell)
@@ -639,7 +639,7 @@ SCENES: tuple[Scene, ...] = (
 
 README_SCENES: tuple[Scene, ...] = tuple(scene for scene in SCENES if scene.readme)
 
-# They need a run of their own with the stand-in `legendary` (legendary.py) on PATH: its Epic
+# They need a run of their own with the stand-in for Epic's plugin (store_plugin.py): its Epic
 # launcher would change every other scene.
 # In this order: the uninstall waits for the install, which only the last scene cancels.
 DOWNLOAD_SCENES: tuple[Scene, ...] = (

@@ -31,9 +31,6 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
             steamClient && !stores.fumarole, stores.fumarole,
             config.cacheDir / "fumarole-owned.json", &steamCopies));
     }
-    if (stores.epic) {
-        catalog.add(std::make_unique<epic::Provider>());
-    }
     if (stores.gog) {
         catalog.add(std::make_unique<gog::Provider>(
             gog::TokenStore::under(config.dataDir),

@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "config/config.hpp"
-#include "epic.hpp"
 #include "game.hpp"
 #include "gog.hpp"
 #include "own_games.hpp"
@@ -23,7 +22,6 @@ struct CatalogStores {
     /// Steam is added through fumarole: no Steam client runs, so the games it installed play
     /// through fumarole, and the account's games fumarole can install are listed too.
     bool fumarole{false};
-    bool epic{false};
     bool gog{false};
     bool standaloneEmulators{false};
     /// The games of the openSUs on the LAN this one paired with.

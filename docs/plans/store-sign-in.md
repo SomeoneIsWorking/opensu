@@ -51,6 +51,9 @@ run, so the sign-in never finishes. SteamGridDB's Connect falls back to Steam's 
 - Not built: step 1 (Epic by device code), step 3 (cookies), SteamGridDB in openSU's browser, and the
   browser on other platforms, where the player's own browser and the add-on remain.
 
+- 2026-12-29: Epic's sign-in is its plugin's ([629](epic-plugin-replaces-built-in-epic.md)), on the same page; step 1 would be the
+  plugin's too. Written, not built.
+
 ## Not doing
 
 - Steam's browser or `xdg-open` for any sign-in.

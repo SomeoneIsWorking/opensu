@@ -265,9 +265,8 @@ struct Game {
     bool installed{false};
     /// The store has a newer build than the installed one; set only for an installed store game.
     bool updateAvailable{false};
-    /// The store keeps the game's saves in its cloud; set by Epic, whose metadata names a cloud
-    /// save folder (`CloudSaveFolder` or `CloudSaveFolder_MAC`), and by GOG for an installed
-    /// Windows build Galaxy's configuration names save folders of.
+    /// The store keeps the game's saves in its cloud; set by a plugin that syncs with it, and by
+    /// GOG for an installed Windows build Galaxy's configuration names save folders of.
     bool cloudSaves{false};
 
     /// Artwork on disk. The shell reads it through the artwork service rather
@@ -286,15 +285,16 @@ struct Game {
     /// game); empty when they picked none or it is not known.
     std::string matchTitle;
     /// A store's image for the game, as `https://host/stem` with no size suffix. GOG's takes
-    /// `_<size>.jpg`; Epic's is a complete image URL. Empty for a source whose art is looked up
+    /// `_<size>.jpg`; a plugin's is a complete image URL. Empty for a source whose art is looked up
     /// another way.
     std::string artworkUrl;
-    /// A store's own URLs for the wide art and the logo; set by Epic, whose metadata names them.
+    /// A store's own URLs for the wide art and the logo; set by a plugin whose store names them.
     std::string heroUrl;
     std::string logoUrl;
 
     /// The platforms the store lists builds for; set by GOG, which installs the one that runs here
-    /// (`gogInstallPlatform`), and for a Steam game fumarole lists as owned.
+    /// (`gogInstallPlatform`), for a Steam game fumarole lists as owned, and by a plugin whose
+    /// install is a Windows build.
     struct Builds {
         bool windows{false};
         bool linuxNative{false};
@@ -333,8 +333,8 @@ struct Game {
     /// Steam's store tags' ids, most voted first (`SteamFacts::apply`); the automatic folders'
     /// rules.
     std::vector<std::uint32_t> tags{};
-    /// Who made it and the year it came out, where a store says (`SteamFacts::apply`, Epic's
-    /// metadata); empty and 0 where none does.
+    /// Who made it and the year it came out, where a store says (`SteamFacts::apply`, a
+    /// plugin); empty and 0 where none does.
     std::string developer{};
     int releaseYear{0};
     /// Steam says it has a Workshop (`SteamFacts::apply`).

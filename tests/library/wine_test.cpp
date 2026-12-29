@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -57,8 +58,13 @@ Game windowsGame(Source source, const std::string& id) {
     game.title = "Game " + id;
     game.installed = true;
     game.windowsInstall = true;
-    game.launch = LaunchSpec{.program = source == Source::Gog ? "gogdl" : "legendary",
-                             .args = {"launch", id}};
+    if (source == Source::Epic) {
+        game.launch.ask = [](const std::function<bool()>&) {
+            return opensu::library::AskedCommand{.program = "/games/game.exe"};
+        };
+    } else {
+        game.launch = LaunchSpec{.program = "gogdl", .args = {"launch", id}};
+    }
     return game;
 }
 
@@ -292,7 +298,9 @@ void plainWineIsStoppedAndAsksForNothing(const fs::path& dir) {
     choice.runner = full;
     choice.found = {{"Full", full}};
     Game epic = windowsGame(Source::Epic, "Owned");
-    expect(wine::prepare(epic, choice).environment.empty() && !epic.launch.shared,
+    expect(wine::prepare(epic, choice).environment ==
+                   std::vector<std::string>{"WINEPREFIX=" + (data / "wine-prefix").string()} &&
+               !epic.launch.shared,
            "a Wine with both is left to them, and one with no wineserver beside it to its group");
 }
 
@@ -313,12 +321,13 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
     expect(fs::is_directory(data / "wine-prefix"), "the shared prefix folder is made");
 
     Game epic = windowsGame(Source::Epic, "Fortnite");
-    expect(wine::prepare(epic, choice).refusal.empty(), "a Windows Epic install is prepared");
-    expect(epic.launch.args ==
-               std::vector<std::string>{"launch", "Fortnite", "--wine", runner.string(),
-                                        "--wine-prefix",
-                                        (data / "wine-prefixes/epic-Fortnite").string()},
-           "legendary gets --wine and the game's own prefix");
+    const wine::Prepared forEpic = wine::prepare(epic, choice);
+    expect(forEpic.refusal.empty() &&
+               epic.launch.askedUnder == std::vector<std::string>{runner.string()} &&
+               std::ranges::find(forEpic.environment,
+                                 "WINEPREFIX=" + (data / "wine-prefixes/epic-Fortnite").string()) !=
+                   forEpic.environment.end(),
+           "what Epic's plugin names is started with the runner, in the game's own prefix");
 
     static constexpr opensu::library::SourceInfo madeUp{
         .key = "plugin-made-up", .label = "Made up", .plugin = true};

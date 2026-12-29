@@ -16,16 +16,19 @@ EXAMPLE = "example"
 class Player:
     """What a player does on the screens, by name, with a picture of each step."""
 
-    def __init__(self, shell: HiddenShell, runtime: Path, out: Path, plugin: str) -> None:
+    def __init__(
+        self, shell: HiddenShell, runtime: Path, out: Path, plugin: str, source: str = ""
+    ) -> None:
+        """`source` is what the plugin's games go by where openSU knows their store itself."""
         self._shell = shell
-        self._plugin = plugin
+        self._source = source or f"plugin-{plugin}"
         self._runtime = runtime
         self._out = out
         self._pictures = 0
 
     def id(self, game: str) -> str:
         """The library's id of the plugin's `game`."""
-        return f"plugin-{self._plugin}:{game}"
+        return f"{self._source}:{game}"
 
     def do(self, probe: str, what: str) -> dict:
         request = urllib.request.Request(self._shell.url + probe, data=what.encode())

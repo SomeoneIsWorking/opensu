@@ -1,8 +1,8 @@
 // copy_places — where a paired openSU's install goes when Copy to this device copies it here,
 // and whether this openSU can take it over: a GOG game under gogdl's folder for it, an Epic game in
-// legendary's install folder, a games-folder game in the first games folder; each under the host's
-// folder name. A Steam game is installed instead, from the host's files (`NearbyCopy`). A build for
-// another OS is refused, a Windows build only where Wine runs.
+// the folder Epic's games go in, a games-folder game in the first games folder; each under the
+// host's folder name. A Steam game is installed instead, from the host's files (`NearbyCopy`). A
+// build for another OS is refused, a Windows build only where Wine runs.
 #pragma once
 
 #include <filesystem>
@@ -22,7 +22,7 @@ class CopyPlaces {
     struct Places {
         /// openSU's data directory, under which gogdl's games are.
         std::filesystem::path dataDir;
-        /// legendary's install folder when the player set none.
+        /// Where Epic's games go when the player set no folder (`Installs::epicFolder`).
         std::filesystem::path epicDefault;
         /// The folder the player set for a store's installs; nothing for the store's own.
         std::function<std::optional<std::filesystem::path>(library::Source)> storeFolder;

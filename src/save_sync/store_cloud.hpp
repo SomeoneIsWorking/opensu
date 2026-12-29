@@ -75,10 +75,6 @@ class CloudStore {
                                                            const library::Game& game,
                                                            const CloudLook& seen,
                                                            std::string& error) = 0;
-    /// Whether what saves from here replace stays in the cloud, so that no copy is made of it.
-    [[nodiscard]] virtual bool keepsReplaced() const {
-        return false;
-    }
     /// Puts the cloud's saves in `into`, each named folder's in one of its name; false when it
     /// cannot. The game's own folders and the cloud are left alone.
     [[nodiscard]] virtual bool copy(const std::stop_token& stop, const library::Game& game,

@@ -29,8 +29,7 @@ OnlineAchievements::pluginFor(library::Source source) const {
 
 bool OnlineAchievements::serves(const library::Game& game) const {
     return game.installed && !game.sourceId.empty() &&
-           (game.source == library::Source::Gog || game.source == library::Source::Epic ||
-            pluginFor(game.source) != nullptr);
+           (game.source == library::Source::Gog || pluginFor(game.source) != nullptr);
 }
 
 std::filesystem::path OnlineAchievements::fileOf(const library::Game& game) const {
@@ -126,10 +125,6 @@ void OnlineAchievements::fetch(const std::stop_token& stop, const Wanted& wanted
         } catch (const plugin::program::Cancelled&) {
             throw library::RequestStopped{};
         }
-    } else if (game.source == library::Source::Epic) {
-        library::epic::AchievementHost host = setup_.epic;
-        host.client = "openSU/" + std::string{buildVersion};
-        list = library::epic::askAchievements(stop, web_, host, game.sourceId);
     } else {
         const library::gog::Auth auth{library::gog::TokenStore::under(setup_.dataDir), setup_.gog,
                                       web_};

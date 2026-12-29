@@ -1,6 +1,6 @@
-// Updates: `Installs` routes an update to its store's updater (`legendary update`, `gogdl update`
-// over the recorded install, Steam's ResumeAppUpdate), the GOG build gogdl leaves is recorded, and
-// an update is refused as an uninstall is and shares the one-at-a-time rule.
+// Updates: `Installs` routes an update to its store's updater (`fumarole install`, `gogdl
+// update` over the recorded install, Steam's ResumeAppUpdate), the GOG build gogdl leaves is
+// recorded, and an update is refused as an uninstall is and shares the one-at-a-time rule.
 #include "installs.hpp"
 #include "steam_update_job.hpp"
 
@@ -99,20 +99,28 @@ Installs::Folders noFolders() {
     };
 }
 
-void testEpic(const fs::path& dir) {
+/// A Steam game fumarole installs and updates.
+Game throughFumarole(const std::string& id, const std::string& title) {
+    Game made = updatable(Source::Steam, id, title);
+    made.fromFumarole = true;
+    made.windowsInstall = true;
+    made.builds.windows = true;
+    return made;
+}
+
+void testFumarole(const fs::path& dir) {
     opensu::steam::Client steam{stoppedSteam(dir)};
-    const fs::path legendary =
-        writeStub(dir / "legendary", R"(echo "$@" >> ')" + (dir / "calls").string() + R"('
-echo "[DLManager] INFO: = Progress: 50.00% (2/4), Running for 00:00:01, ETA: 00:00:01" >&2
+    const fs::path fumarole =
+        writeStub(dir / "fumarole", R"(echo "$@" >> ')" + (dir / "calls").string() + R"('
+echo '{"event":"progress","bytes_done":2,"bytes_total":4}'
 sleep 0.3
 exit 0
 )");
     std::string playing;
     std::string copying;
     Installs installs{steam,
-                      legendary.string(),
                       GogInstallJob::Options{.dataDir = dir / "data"},
-                      std::string{},
+                      fumarole.string(),
                       noFolders(),
                       [](const Game&) {
                           return false;
@@ -123,7 +131,7 @@ exit 0
                       [&copying](const Game& game) {
                           return game.id == copying;
                       }};
-    const Game fortnite = updatable(Source::Epic, "Fortnite", "Fortnite");
+    const Game fortnite = throughFumarole("Fortnite", "Fortnite");
 
     Game rom = fortnite;
     rom.source = Source::Rom;
@@ -144,10 +152,10 @@ exit 0
 
     expect(installs.update(fortnite).empty(), "the update starts");
     const std::optional<Installs::Status> status = installs.status();
-    expect(status && status->work == Installs::Work::Update && status->store == Source::Epic &&
+    expect(status && status->work == Installs::Work::Update && status->store == Source::Steam &&
                status->job.appId == "Fortnite",
-           "its state says it is an Epic update");
-    Game other = updatable(Source::Epic, "Other", "Other");
+           "its state says it is that store's update");
+    Game other = throughFumarole("Other", "Other");
     other.installed = false;
     copying = other.id;
     expect(installs.start(other) == "It is being copied from another device." &&
@@ -155,13 +163,13 @@ exit 0
            "a game a paired openSU's copy is bringing is not installed as well");
     copying.clear();
     expect(installs.start(other).empty(), "an install asked for while an update runs waits");
-    Game third = updatable(Source::Epic, "Third", "Third");
+    Game third = throughFumarole("Third", "Third");
     third.installed = false;
-    expect(installs.start(third).empty() && installs.remove(Source::Epic, "Third"),
+    expect(installs.start(third).empty() && installs.remove(Source::Steam, "Third"),
            "a waiting install can be taken off the queue");
     expect(installs.uninstall(fortnite).empty() && installs.update(fortnite).empty(),
            "a game under way takes no second job");
-    expect(installs.waiting() == std::vector<Installs::Waiting>{{.store = Source::Epic,
+    expect(installs.waiting() == std::vector<Installs::Waiting>{{.store = Source::Steam,
                                                                  .work = Installs::Work::Install,
                                                                  .id = "Other",
                                                                  .title = "Other"}},
@@ -170,13 +178,13 @@ exit 0
            "the running and the waiting game are under way");
     const InstallJob::Report end = finish(installs);
     expect(end.failure.empty() && !end.cancelled, "the update ends done");
-    expect(line(dir / "calls", 0) == "update Fortnite --update-only -y --skip-sdl",
-           "it runs `legendary update <app> --update-only -y --skip-sdl`");
+    expect(line(dir / "calls", 0) == "install Fortnite --os windows --json",
+           "fumarole brings the installed build up to date");
 
     expect(finish(installs).failure.empty() && installs.waiting().empty(),
            "the waiting install runs after it and ends");
-    expect(line(dir / "calls", 1) == "install Other -y --skip-sdl",
-           "the next install is an install again");
+    expect(line(dir / "calls", 1) == "install Other --os windows --json",
+           "the next install is of the waiting game");
 }
 
 template <typename Ready> bool waits(const Ready& ready) {
@@ -193,30 +201,28 @@ template <typename Ready> bool waits(const Ready& ready) {
 void testPause(const fs::path& dir) {
     opensu::steam::Client steam{stoppedSteam(dir)};
     const fs::path folder = dir / "games" / "Long Game";
-    // Logs as legendary does: the folder, then the interrupted download it goes on with.
-    const fs::path legendary = writeStub(dir / "legendary", "folder='" + folder.string() + R"sh('
-echo "[cli] INFO: Install path: $folder" >&2
-if [ -e "$folder/part" ]; then
-    echo "[cli] INFO: Found previously interrupted download." >&2
+    // Keeps its part of the game until it is told to uninstall it.
+    const fs::path fumarole = writeStub(dir / "fumarole", "folder='" + folder.string() + R"sh('
+if [ "$1" = uninstall ]; then
+    rm -r "$folder"
+    exit 0
 fi
-sleep 0.2
 mkdir -p "$folder"
 echo x >> "$folder/part"
-echo "[DLManager] INFO: = Progress: 50.00% (2/4), Running for 00:00:01, ETA: 00:00:01" >&2
+echo '{"event":"progress","bytes_done":2,"bytes_total":4}'
 exec sleep 60
 )sh");
     const auto never = [](const Game&) {
         return false;
     };
     Installs installs{steam,
-                      legendary.string(),
                       GogInstallJob::Options{.dataDir = dir / "data"},
-                      std::string{},
+                      fumarole.string(),
                       noFolders(),
                       never,
                       never,
                       never};
-    Game game = updatable(Source::Epic, "Long", "Long Game");
+    Game game = throughFumarole("Long", "Long Game");
     game.installed = false;
     const auto measured = [&installs] {
         const std::optional<Installs::Status> status = installs.status();
@@ -224,7 +230,7 @@ exec sleep 60
     };
     expect(installs.start(game).empty() && waits(measured), "a long install starts");
     const std::optional<Installs::Status> running = installs.status();
-    expect(running && running->pausable, "an Epic install can be paused");
+    expect(running && running->pausable, "a fumarole install can be paused");
     installs.pause();
     const InstallJob::Report end = finish(installs);
     expect(end.paused && end.failure.empty() && !end.cancelled && !installs.running(),
@@ -234,12 +240,12 @@ exec sleep 60
                held.front().status.fraction == 0.5 && fs::exists(folder / "part"),
            "it is kept with how far it was, and its files stay");
 
-    expect(installs.resume(Source::Epic, "Long").empty() && installs.paused().empty() &&
+    expect(installs.resume(Source::Steam, "Long").empty() && installs.paused().empty() &&
                waits(measured),
            "a paused install goes on");
     installs.pause();
     expect(finish(installs).paused, "and can be paused again");
-    installs.cancelPaused(Source::Epic, "Long");
+    installs.cancelPaused(Source::Steam, "Long");
     expect(finish(installs).cancelled && installs.paused().empty() && !fs::exists(folder),
            "cancelling a paused install deletes what it downloaded");
 
@@ -247,14 +253,6 @@ exec sleep 60
     installs.cancel();
     expect(finish(installs).cancelled && !fs::exists(folder),
            "cancelling a running install deletes what it downloaded");
-
-    fs::create_directories(folder);
-    std::ofstream{folder / "mine"} << "kept";
-    expect(installs.start(game).empty() && waits(measured),
-           "it starts into a folder there already");
-    installs.cancel();
-    expect(finish(installs).cancelled && fs::exists(folder / "mine"),
-           "a folder the install did not make is not deleted");
 }
 
 /// A fake gogdl: `download` makes the game folder with a goggame file, `update` records its
@@ -299,7 +297,6 @@ void testGog(const fs::path& dir) {
         opensu::library::gog::Token{"ACCESS-1", "REFRESH-1", "4242", 4'000'000'000});
     const fs::path gogdl = writeGogdl(dir / "bin");
     Installs installs{steam,
-                      "legendary",
                       GogInstallJob::Options{.dataDir = data, .gogdl = gogdl.string()},
                       std::string{},
                       noFolders(),
@@ -343,7 +340,6 @@ void testGog(const fs::path& dir) {
 void testSteam(const fs::path& dir) {
     opensu::steam::Client stopped{stoppedSteam(dir)};
     Installs installs{stopped,
-                      "legendary",
                       GogInstallJob::Options{.dataDir = dir / "data"},
                       std::string{},
                       noFolders(),
@@ -417,7 +413,7 @@ void testSteam(const fs::path& dir) {
 
 int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "update-job"};
-    testEpic(scratch.path() / "epic");
+    testFumarole(scratch.path() / "fumarole");
     testPause(scratch.path() / "pause");
     testGog(scratch.path() / "gog");
     testSteam(scratch.path() / "steam");

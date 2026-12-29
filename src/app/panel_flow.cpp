@@ -37,7 +37,6 @@ PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
                      Hooks hooks)
     : navigator_{navigator}, images_{images}, sounds_{sounds},
       install_{steam,
-               "legendary",
                GogInstallJob::Options{.dataDir = dataDir},
                fumarole.string(),
                hooks.installFolder,

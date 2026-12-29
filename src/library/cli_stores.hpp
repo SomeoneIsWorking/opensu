@@ -1,6 +1,5 @@
-// cli_stores — whether this OS runs the store command-line clients Epic and GOG go through
-// (legendary, gogdl): every desktop OS (`cli_stores_desktop.cpp`), not Android
-// (`cli_stores_none.cpp`).
+// cli_stores — whether this OS runs the command-line client GOG goes through (gogdl): every
+// desktop OS (`cli_stores_desktop.cpp`), not Android (`cli_stores_none.cpp`).
 #pragma once
 
 namespace opensu::library {

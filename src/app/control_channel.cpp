@@ -341,6 +341,7 @@ std::string jsonSnapshot(const ShellSnapshot& snapshot) {
     number("nightLightKelvin", snapshot.nightLightKelvin);
     flag("nightLightShown", snapshot.nightLightShown);
     flag("screenOff", snapshot.screenOff);
+    flag("webBrowser", snapshot.webBrowser);
     text("steam", snapshot.steam);
     text("launchers", snapshot.launchers);
     text("inputDevice", snapshot.inputDevice);

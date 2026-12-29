@@ -38,7 +38,8 @@ void IntegrationSwitch::begin() {
 }
 
 void IntegrationSwitch::apply() {
-    const settings::Integrations& now = integrations_.current();
+    // A copy, as plugins that come on or go may change what is in force.
+    const settings::Integrations now = integrations_.current();
     if (now == applied_) {
         return;
     }
@@ -58,7 +59,7 @@ void IntegrationSwitch::apply() {
         now.emulators != was.emulators || now.lan != was.lan) {
         lucent::info("integrations",
                      "the catalog reads steam={} fumarole={} epic={} gog={} emulators={} lan={}",
-                     stores.steam, stores.fumarole, stores.epic, stores.gog,
+                     stores.steam, stores.fumarole, now.epic, stores.gog,
                      stores.standaloneEmulators, stores.lan);
         targets_.catalog.replace(hooks_.catalog(stores));
     }

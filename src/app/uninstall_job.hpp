@@ -1,9 +1,8 @@
 // uninstall_job — one store game uninstalled, off the main loop, as an `InstallJob` so it shares
 // the install's thread, reports, state and one-at-a-time rule. Steam removes its app through its
 // own uninstaller and the job waits for the manifest to go; a Steam game fumarole installed runs
-// `fumarole uninstall <appid>`; Epic runs `legendary uninstall <app>
-// -y`; GOG deletes the recorded folder only when it lies inside the root openSU gave gogdl,
-// then forgets the record. No Wine prefix and no ROM is ever deleted.
+// `fumarole uninstall <appid>`; GOG deletes the recorded folder only when it lies inside the root
+// openSU gave gogdl, then forgets the record. No Wine prefix and no ROM is ever deleted.
 #pragma once
 
 #include <filesystem>
@@ -27,10 +26,8 @@ struct Removal {
 
 class UninstallJob final : public InstallJob {
   public:
-    /// Epic games go through `legendary`, fumarole's through `fumarole`; GOG's records and games
-    /// are under `dataDir`.
-    UninstallJob(steam::Client& steam, std::string legendary, std::string fumarole,
-                 const std::filesystem::path& dataDir);
+    /// fumarole's games go through `fumarole`; GOG's records and games are under `dataDir`.
+    UninstallJob(steam::Client& steam, std::string fumarole, const std::filesystem::path& dataDir);
     ~UninstallJob();
 
     /// The next start()'s game: its store, whether fumarole installed it, and the folder that
@@ -51,11 +48,9 @@ class UninstallJob final : public InstallJob {
     void run(const std::stop_token& stop, const std::string& appId) override;
     void uninstallSteam(const std::stop_token& stop, const std::string& appId);
     void uninstallFumarole(const std::stop_token& stop, const std::string& appId);
-    void uninstallEpic(const std::stop_token& stop, const std::string& appName);
     void uninstallGog(const std::string& gameId);
 
     steam::Client& steam_;
-    std::string legendary_;
     std::string fumarole_;
     library::gog::Paths paths_;
     library::gog::InstallRecords records_;

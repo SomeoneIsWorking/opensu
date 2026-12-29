@@ -12,7 +12,7 @@ The game's sound goes to a sink nobody hears; how loud it was is printed.
 Games, Wine prefixes, settings and saves are the player's own, read where they are and never copied:
 what the run writes lands in scratch/game-run/run-<pid> instead, removed when the run ends. So the
 run changes nothing of the player's, and it does not reach a running Steam. It holds no sign-in from
-the keyring, and an Epic game starts offline. Each --runner is a run of its own, all in one view, so
+the keyring, and an Epic game starts signed out. Each --runner is a run of its own, all in one view, so
 the times of two runners in the same prefix compare: --runner A --runner B --runner A --runner B.
 """
 

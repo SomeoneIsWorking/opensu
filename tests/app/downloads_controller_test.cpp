@@ -1,5 +1,5 @@
-// The Downloads screen's controller through the shipping owners: an Epic install against a stub
-// legendary, an emulator download against a fake release host, and Steam's queue against a fake
+// The Downloads screen's controller through the shipping owners: a store install against a stub
+// fumarole, an emulator download against a fake release host, and Steam's queue against a fake
 // Steam's DevTools. Each button reaches the owner of its row; Updates is the same screen's other
 // tab.
 #include "downloads_controller.hpp"
@@ -47,10 +47,9 @@ fs::path writeStub(const fs::path& path, const std::string& body) {
 struct Rig {
     explicit Rig(const fs::path& root)
         : root{root},
-          legendary{writeStub(
-              root / "bin" / "legendary",
-              R"(echo "[DLManager] INFO: = Progress: 42.00% (42/100), Running for 00:00:10, ETA: 00:00:14" >&2
-sleep 60
+          fumarole{writeStub(root / "bin" / "fumarole", R"([ "$1" = uninstall ] && exit 0
+echo '{"event":"progress","bytes_done":42,"bytes_total":100}'
+exec sleep 60
 )")} {
         server.publish("emu", "v1", 1, "Emu-1.AppImage",
                        std::string(std::size_t{32} * 1024 * 1024, 'x'));
@@ -116,7 +115,7 @@ sleep 60
     }
 
     fs::path root;
-    fs::path legendary;
+    fs::path fumarole;
     test::ReleaseServer server;
     test::FakeSteam fakeSteam{[](const std::string&) {
         return nlohmann::json{};
@@ -131,9 +130,8 @@ sleep 60
                                .steamRoots = {},
                                .containment = opensu::launch::chooseContainment()}};
     app::Installs installs{steamClient,
-                           legendary.string(),
                            app::GogInstallJob::Options{.dataDir = root / "data"},
-                           std::string{},
+                           fumarole.string(),
                            [](library::Source) {
                                return std::optional<fs::path>{};
                            },
@@ -333,9 +331,12 @@ sleep 60
     int listsEnded{0};
 };
 
-library::Game epicGame() {
+/// A Steam game fumarole installs.
+library::Game storeGame() {
     library::Game game;
-    game.source = library::Source::Epic;
+    game.source = library::Source::Steam;
+    game.fromFumarole = true;
+    game.builds.windows = true;
     game.sourceId = "Fortnite";
     game.title = "Fortnite";
     return game;
@@ -343,25 +344,25 @@ library::Game epicGame() {
 
 void cancelReachesEachOwner(const fs::path& root) {
     Rig rig{root};
-    expect(rig.installs.start(epicGame()).empty(), "an Epic install starts");
+    expect(rig.installs.start(storeGame()).empty(), "an install starts");
     rig.controller.open();
     rig.ui.frame(1.0);
     expect(rig.controller.isOpen(), "the screen opens");
     rig.until(
         [&rig] {
-            const DownloadRow* row = rig.controller.board().find("epic:Fortnite");
+            const DownloadRow* row = rig.controller.board().find("steam:Fortnite");
             return row != nullptr && row->state == DownloadState::Downloading;
         },
-        "the Epic install shows as downloading once legendary reports progress");
+        "the install shows as downloading once fumarole reports progress");
     expect(rig.controller.entries().size() == 1, "the install is on the page");
-    const app::DownloadsEntry& epic = rig.controller.entries()[0];
-    expect(epic.title == "Fortnite" && epic.source == "Epic" && epic.state == "Downloading" &&
-               epic.figures == "42%  ·  14 s left" &&
-               epic.actions == std::vector<std::string>{"Pause", "Cancel"},
-           "the Epic row shows its source, state, percent, Pause and Cancel");
+    const app::DownloadsEntry& first = rig.controller.entries()[0];
+    expect(first.title == "Fortnite" && first.source == "Steam" && first.state == "Downloading" &&
+               first.figures.starts_with("42%") &&
+               first.actions == std::vector<std::string>{"Pause", "Cancel"},
+           "its row shows its source, state, percent, Pause and Cancel");
 
-    library::Game second = epicGame();
-    second.id = "epic:Second";
+    library::Game second = storeGame();
+    second.id = "steam:Second";
     second.sourceId = "Second";
     second.title = "Second";
     expect(rig.installs.start(second).empty(), "a second install waits instead of being refused");
@@ -371,20 +372,20 @@ void cancelReachesEachOwner(const fs::path& root) {
         },
         "the waiting install is listed");
     const app::DownloadsEntry& queued = rig.controller.entries()[1];
-    expect(queued.key == "epic:Second" && queued.state == "Queued" &&
+    expect(queued.key == "steam:Second" && queued.state == "Queued" &&
                queued.actions == std::vector<std::string>{"Remove"},
            "it shows as Queued, after the running one, with Remove");
-    expect(rig.controller.board().figure("epic:Second") == "Queued" &&
-               rig.controller.board().figure("epic:Fortnite") == "42%",
+    expect(rig.controller.board().figure("steam:Second") == "Queued" &&
+               rig.controller.board().figure("steam:Fortnite") == "42%",
            "each game's own button shows Queued or the percent");
-    rig.press("epic:Second", "Remove");
+    rig.press("steam:Second", "Remove");
     rig.until(
         [&rig] {
             return rig.controller.entries().size() == 1 && rig.installs.waiting().empty();
         },
         "Remove takes it off the queue and the page");
 
-    rig.press("epic:Fortnite", "Cancel");
+    rig.press("steam:Fortnite", "Cancel");
     rig.until(
         [&rig] {
             // The shell's panel flow takes the reports; the install is over once the last is.
@@ -394,14 +395,14 @@ void cancelReachesEachOwner(const fs::path& root) {
         "the install ends");
     rig.until(
         [&rig] {
-            return rig.stateOf("epic:Fortnite") == DownloadState::Cancelled;
+            return rig.stateOf("steam:Fortnite") == DownloadState::Cancelled;
         },
-        "cancel on the Epic row cancels the store install");
+        "cancel on its row cancels the store install");
 
     expect(rig.emulators.start("emu").empty(), "an emulator download starts");
     rig.controller.service();
     expect(rig.stateOf("emulator:emu") == DownloadState::Downloading &&
-               rig.stateOf("epic:Fortnite") == DownloadState::Cancelled,
+               rig.stateOf("steam:Fortnite") == DownloadState::Cancelled,
            "it is listed above the cancelled install");
     rig.press("emulator:emu", "Cancel");
     rig.until(
@@ -420,7 +421,7 @@ void cancelReachesEachOwner(const fs::path& root) {
 
     const std::vector<app::DownloadLine> lines = rig.controller.lines();
     expect(lines.size() == 2 && lines[0].key == "emulator:emu" && lines[0].source == "Emulator" &&
-               lines[0].state == "cancelled" && lines[1].key == "epic:Fortnite" &&
+               lines[0].state == "cancelled" && lines[1].key == "steam:Fortnite" &&
                lines[1].percent == 42,
            "the control channel sees the same rows");
     // The ended rows leave Clear finished focused; Back goes to the tabs, then closes.
@@ -503,14 +504,14 @@ void aPairedDeviceInstallsHere(const fs::path& root) {
     Rig rig{root};
     lan::InstallDesk desk;
     const lan::Peer tablet{"tablet", "Tablet"};
-    library::Game game = epicGame();
-    game.id = "epic:Fortnite";
-    library::Game second = epicGame();
-    second.id = "epic:Second";
+    library::Game game = storeGame();
+    game.id = "steam:Fortnite";
+    library::Game second = storeGame();
+    second.id = "steam:Second";
     second.sourceId = "Second";
     second.title = "Second";
-    library::Game here = epicGame();
-    here.id = "epic:Here";
+    library::Game here = storeGame();
+    here.id = "steam:Here";
     here.sourceId = "Here";
     here.title = "Here";
     here.installed = true;
@@ -553,42 +554,42 @@ void aPairedDeviceInstallsHere(const fs::path& root) {
         peers.service();
     };
 
-    ask("epic:Fortnite");
+    ask("steam:Fortnite");
     expect(rig.installs.underWay(game), "the install is this device's own");
     expect(rig.said ==
                std::vector<std::pair<std::string, bool>>{
                    {"Tablet is installing Fortnite here.", false}},
            "a player here is told who asked, and asked nothing");
     expect(rig.ui.navigator.screens().empty(), "no question opens here");
-    becomes("epic:Fortnite", InstallStage::Downloading, "it is reported downloading");
+    becomes("steam:Fortnite", InstallStage::Downloading, "it is reported downloading");
     rig.until(
         [&] {
             peers.service();
-            return standing("epic:Fortnite").percent == 42;
+            return standing("steam:Fortnite").percent == 42;
         },
         "with the percent Downloads shows");
-    ask("epic:Second");
-    becomes("epic:Second", InstallStage::Queued, "a second one waits its turn");
-    expect(desk.cancel(tablet, "epic:Second"), "the asker calls the waiting one off");
-    becomes("epic:Second", InstallStage::Cancelled, "it leaves the queue");
+    ask("steam:Second");
+    becomes("steam:Second", InstallStage::Queued, "a second one waits its turn");
+    expect(desk.cancel(tablet, "steam:Second"), "the asker calls the waiting one off");
+    becomes("steam:Second", InstallStage::Cancelled, "it leaves the queue");
     expect(rig.installs.waiting().empty(), "and is not started");
 
-    ask("epic:Here");
-    expect(standing("epic:Here").stage == InstallStage::Failed &&
-               standing("epic:Here").note == "Here is installed already.",
+    ask("steam:Here");
+    expect(standing("steam:Here").stage == InstallStage::Failed &&
+               standing("steam:Here").note == "Here is installed already.",
            "a game installed here already is refused with why");
-    ask("epic:Gone");
-    expect(standing("epic:Gone").stage == InstallStage::Failed &&
-               !standing("epic:Gone").note.empty(),
+    ask("steam:Gone");
+    expect(standing("steam:Gone").stage == InstallStage::Failed &&
+               !standing("steam:Gone").note.empty(),
            "and one no longer in the library");
 
-    expect(desk.cancel(tablet, "epic:Fortnite"), "the asker calls the running one off");
-    becomes("epic:Fortnite", InstallStage::Cancelled, "it stops");
-    ask("epic:Fortnite");
-    expect(standing("epic:Fortnite").stage != InstallStage::Cancelled,
+    expect(desk.cancel(tablet, "steam:Fortnite"), "the asker calls the running one off");
+    becomes("steam:Fortnite", InstallStage::Cancelled, "it stops");
+    ask("steam:Fortnite");
+    expect(standing("steam:Fortnite").stage != InstallStage::Cancelled,
            "asked for again, the end before is not taken for this one's");
-    expect(desk.cancel(tablet, "epic:Fortnite"), "called off again");
-    becomes("epic:Fortnite", InstallStage::Cancelled, "it stops again");
+    expect(desk.cancel(tablet, "steam:Fortnite"), "called off again");
+    becomes("steam:Fortnite", InstallStage::Cancelled, "it stops again");
 }
 
 void updatesAreATab(const fs::path& root) {
@@ -658,8 +659,8 @@ void pressRow(Rig& rig, const std::string& id) {
 
 void updateButtonFollowsItsDownload(const fs::path& root) {
     Rig rig{root};
-    const std::string row = "game.epic:Fortnite";
-    rig.gameUpdates = {{"epic:Fortnite", "Fortnite", "Epic"}};
+    const std::string row = "game.steam:Fortnite";
+    rig.gameUpdates = {{"steam:Fortnite", "Fortnite", "Steam"}};
     rig.updates.open("games", row);
     rig.ui.frame(1.0);
     rig.updates.service();
@@ -667,13 +668,13 @@ void updateButtonFollowsItsDownload(const fs::path& root) {
     expect(buttonOf(rig.updates, "games", row) == "Update",
            "a game with nothing under way reads Update");
 
-    expect(rig.installs.start(epicGame()).empty(), "the game's job starts");
+    expect(rig.installs.start(storeGame()).empty(), "the game's job starts");
     rig.until(
         [&rig] {
-            const DownloadRow* found = rig.controller.board().find("epic:Fortnite");
+            const DownloadRow* found = rig.controller.board().find("steam:Fortnite");
             return found != nullptr && found->state == DownloadState::Downloading;
         },
-        "the job shows as downloading once legendary reports progress");
+        "the job shows as downloading once fumarole reports progress");
     rig.updates.service();
     expect(buttonOf(rig.updates, "games", row) == "Updating (42%)",
            "while its job runs the game's button reads Updating with the percent");
@@ -682,7 +683,7 @@ void updateButtonFollowsItsDownload(const fs::path& root) {
     expect(rig.gamesAsked.empty(), "pressing it does not ask for the update again");
     expect(rig.controller.isOpen() && rig.controller.pane() == app::DownloadsPane::Downloads,
            "pressing it keeps the screen open on its Downloads tab");
-    expect(rig.ui.navigator.focused() == app::downloadButtonId("epic:Fortnite", 0),
+    expect(rig.ui.navigator.focused() == app::downloadButtonId("steam:Fortnite", 0),
            "with the game's download focused");
 
     // Every page closed first, as from the details page: the screen is opened again, not left
@@ -691,7 +692,7 @@ void updateButtonFollowsItsDownload(const fs::path& root) {
     rig.updates.open("games", row);
     pressRow(rig, row);
     expect(rig.controller.isOpen() && rig.controller.pane() == app::DownloadsPane::Downloads &&
-               rig.ui.navigator.focused() == app::downloadButtonId("epic:Fortnite", 0),
+               rig.ui.navigator.focused() == app::downloadButtonId("steam:Fortnite", 0),
            "closing the pages first still leaves Downloads open on the game's download");
     rig.closeFirst = false;
 
@@ -712,7 +713,7 @@ void updateButtonFollowsItsDownload(const fs::path& root) {
            "pressing it opens the emulator's download instead of asking again");
 
     rig.press("emulator:emu", "Cancel");
-    rig.press("epic:Fortnite", "Cancel");
+    rig.press("steam:Fortnite", "Cancel");
     rig.until(
         [&rig] {
             (void)rig.installs.take();
@@ -895,8 +896,8 @@ void figures() {
     row.fraction.reset();
     row.bytesTotal = 0;
     row.secondsLeft.reset();
-    row.detail = "Waiting for legendary";
-    expect(app::entryOf(row).figures == "Waiting for legendary",
+    row.detail = "Waiting for the store";
+    expect(app::entryOf(row).figures == "Waiting for the store",
            "an unmeasured install shows its owner's line");
     row.state = DownloadState::Failed;
     row.fraction = 0.5;
@@ -913,10 +914,10 @@ void figures() {
                                .store = library::Source::Gog,
                                .title = "Gwent",
                                .state = DownloadState::Uninstalling,
-                               .detail = "legendary is removing it"};
+                               .detail = "Removing its files"};
     const app::DownloadsEntry entry = app::entryOf(removing);
-    expect(entry.state == "Uninstalling" && entry.figures == "legendary is removing it" &&
-               !entry.ended && !entry.fraction && entry.actions.empty(),
+    expect(entry.state == "Uninstalling" && entry.figures == "Removing its files" && !entry.ended &&
+               !entry.fraction && entry.actions.empty(),
            "an uninstall reads as uninstalling, with no bar and no buttons");
 }
 

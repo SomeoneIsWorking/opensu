@@ -49,6 +49,7 @@ class Rig {
 
     void begin(Task task) {
         const opensu::library::Source source = need(programs_.sourceOf("epic"), "a source");
+        expect(source == opensu::library::Source::Epic, "its games are Epic's, by their old ids");
         expect(job_.begin(source, programs_.clientOf(source), task), "it starts");
     }
     void claim() {

@@ -1,9 +1,9 @@
 # Stores, Steam and your own games
 
-openSU ships no games and does no store's work itself where the store has a client: Steam and
-Legendary keep doing their own authentication, downloading and cloud sync, and openSU reads what
-they have installed and hands launches back to them. GOG is signed in by openSU itself, and `gogdl`
-downloads its games.
+openSU ships no games and does no store's work itself where the store has a client: Steam keeps
+doing its own authentication, downloading and cloud sync, and openSU reads what it has installed and
+hands launches back to it. Epic's games come through [a plugin](#epic). GOG is signed in by openSU
+itself, and `gogdl` downloads its games.
 
 ## Integrations
 
@@ -11,7 +11,7 @@ Only the ROM library and the built-in libretro runner are on by default. Steam, 
 standalone emulators, plugins and LAN ([lan.md](lan.md)) are each added from Library's Add
 tile, which runs that integration's wizard (Steam: fumarole or the client, the client's mode, then
 the sign-in); one not added starts nothing, reads nothing and shows nothing (no client, no
-`legendary`, no tiles, no Settings pages). A fresh start goes straight to Home with all of them
+plugin, no tiles, no Settings pages). A fresh start goes straight to Home with all of them
 off. An added one's tile menu (Start) configures it, removes it or puts it on Home; integrations
 with no tile (standalone emulators, plugins, LAN) have Remove at the top of their Settings page.
 On Android standalone emulators, plugins and LAN are offered, and Steam through
@@ -43,6 +43,20 @@ the Epic or GOG tile opens that store's own page, its install folder, which foll
 default install folder until you pick one. Settings › Library › Install folders shows the folder each store
 installs into and whether it is the store's own, the default or an override.
 
+## Epic
+
+Epic's games come through the Epic Games plugin, a small program of its own that openSU downloads. Add Epic from
+Library's Add tile: openSU gets the plugin, asks before it turns it on, and opens Epic's sign-in. The plugin brings the
+games, their updates, add-ons, achievements and cloud saves, straight from Epic; Legendary, Heroic and the Epic Games
+Launcher are not needed. It works on Linux; on macOS it is not tried, and Windows and Android have none.
+
+If you had Epic in an openSU from before the plugin, openSU offers the plugin at its start. Your installed games stay in
+their folders and are the same tiles after it, with their play time, art, collections, settings, Wine prefixes and
+saves; nothing is downloaded again. Games Legendary installed by itself are taken over the same way. **Do without Epic**
+takes the games off openSU and leaves them on the disk.
+
+Turning the plugin off in Settings › System › Plugins takes Epic out of the Library; turning it on brings it back.
+
 ## Signing in to GOG and Epic
 
 Sign-in happens on the store's own page. Where openSU runs on its Gamescope stage, the page opens in
@@ -72,18 +86,18 @@ file, not the scripts beside it. The extension talks to port 7311, openSU's defa
 
 ```sh
 curl -X POST http://127.0.0.1:7311/signin/gog/start   # opens GOG's sign-in page
-curl -X POST http://127.0.0.1:7311/signin/epic/start  # opens Epic's, through Legendary's login
+curl -X POST http://127.0.0.1:7311/signin/epic/start  # opens Epic's, once its plugin is on
 ```
 
 `POST /signin/gog` and `POST /signin/epic` take the authorization code as the body; the extension
-does that for you. Epic's code is given to `legendary auth --code`. GOG's token is kept in
+does that for you. Epic's code goes to its plugin, which keeps the sign-in in a folder of its own. GOG's token is kept in
 `$XDG_DATA_HOME/opensu/gog-token.json` (default `~/.local/share/opensu`), readable by you only.
 
 Adding Epic or GOG (Library › Add) offers the sign-ins there are to copy before the store's page:
-**Copy from Heroic** when Heroic on this PC (its package or its Flatpak) is signed in to the store,
+**Copy from Heroic** when Heroic on this PC (its package or its Flatpak) is signed in to GOG,
 and **Copy from <name>** for another openSU paired with this one, which that openSU's player allows
-first ([lan.md](lan.md#copying-a-stores-sign-in)). An Epic session Legendary already keeps here is
-used as it is, with nothing to pick. Epic grants the copy a session of its own; a copied GOG sign-in
+first ([lan.md](lan.md#copying-a-stores-sign-in)). For Epic the plugin
+asks first whether to go on with the sign-in Heroic or Legendary keeps here. Epic grants the copy a session of its own; a copied GOG sign-in
 is the same one on both sides, so signing out on GOG's site ends both.
 
 ## Installing GOG games
@@ -208,8 +222,8 @@ Downloads.
 
 When the library loads, openSU checks which installed Steam, Epic and GOG games have an update: a
 small arrow on the tile marks them, and their details page and tile menu offer Update. Nothing
-updates by itself, and launching a game with an update starts the installed version. Epic games
-update through `legendary update`, GOG games in the folder they were installed to
+updates by itself, and launching a game with an update starts the installed version. Epic
+games update through the plugin, GOG games in the folder they were installed to
 (a Linux build through `gogdl update`), and a Steam game's update is put on Steam's own queue. An update is refused while the
 game runs or another install, update or uninstall is under way, and shows on the Downloads page.
 
@@ -222,10 +236,10 @@ here and in the cloud since they last synced is never overwritten: **Pick which 
 offers both with their dates, and the save replaced here is copied first into openSU's state folder
 under `save-backups/<epic or gog>/<game>/<UTC time>/`. What a store's cloud loses is copied too, into `cloud/<UTC time>/` beside
 them: the first time saves from here replace ones there, and when you keep yours over ones that never were here. Without that copy
-nothing is replaced. (Epic's own cloud keeps the older ones.)
+nothing is replaced.
 
-Epic's go through Legendary; the first time, a game whose save folder Legendary has not set yet gets
-the one Legendary works out. GOG's are a game's Windows build's, in the folders GOG names for it in
+Epic's are read and written by the plugin, for a game's Windows build, in the folder Epic names for it.
+GOG's are a game's Windows build's, in the folders GOG names for it in
 the Wine prefix it runs in. That prefix is there from its first start, so a game never started here
 takes its cloud saves at its second.
 
@@ -233,8 +247,8 @@ takes its cloud saves at its second.
 
 An installed Steam, Epic or GOG game's details page (under More) and tile menu (Select) have Uninstall. The
 first press says what will go, and a second press removes it; moving to another button cancels.
-Steam removes its own games through its own uninstaller; Epic games go through
-`legendary uninstall`. A GOG game's folder is deleted only when it is inside the folder openSU gave
+Steam removes its own games through its own uninstaller; the Epic plugin
+deletes the files it or Legendary installed, and leaves what the game or you put beside them. A GOG game's folder is deleted only when it is inside the folder openSU gave
 `gogdl` for it (`<install folder>/<id>/`); a game recorded anywhere else is only forgotten, its
 files kept. Wine prefixes and ROMs are never deleted. An uninstall is refused while the game runs
 or another install or uninstall is under way, and shows on the Downloads page while it runs.
