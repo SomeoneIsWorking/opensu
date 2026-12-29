@@ -25,3 +25,5 @@ Each of them merges with its own game in openSU, and picking one starts it at on
   to know whether a port takes `--title` before it passes one, from what the port declares.
 - That declaration is `X-OpenSU-Games` in the port's `.desktop` entry
   ([601](../issues/ports-stay-apart-from-their-game.md#what-a-port-declares)); the label and the merge do not wait for the SDK.
+
+The design is in [docs/design/port-sdk.md](../design/port-sdk.md), written 2026-12-29; the pilot waits for a yes to it.
