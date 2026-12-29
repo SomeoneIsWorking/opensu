@@ -39,8 +39,8 @@ The user holds the form loosely.
 3. The catalogue, with how to make a theme.
    Done 2026-12-26: Settings › Appearance › Get more themes (`docs/design/interface-themes.md`, Get more themes) and the
    `opensu-themes` repository with four themes (Broadsheet, Papercut, Phosphor, Skyline), its tool and the guide.
-   Shown in a hidden openSU against a stand-in repository. Left: the repository is not public yet, and until
-   it is the page says there are no themes to get.
+   Shown in a hidden openSU against a stand-in repository. Public and signed since 2026-12-29
+   (`SomeoneIsWorking/opensu-themes`, revision 1); a download from it in openSU has not been seen yet.
 
 ## What was chosen in step 3
 
