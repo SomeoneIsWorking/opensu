@@ -100,8 +100,8 @@ does and each controller keeps one node, "openSU pad", in every state.
 - It is `gamepad::EvdevPads` in its service role: every gamepad but a Wii Remote's parts and
   openSU's own pads is grabbed and given a live virtual pad with no mapping, as a held game's pads
   are. The service's translator forwards Guide and the back buttons and has no Start and Select
-  stand-in or chords; those stay the shell's. A service pad is an Xbox pad, or a DualShock 4 for a
-  pad with motion sensors, named "openSU pad", with the phys `opensu/pads/<node>` naming the
+  stand-in or chords; those stay the shell's. A service pad is an Xbox pad, with
+  the motion of a pad that has sensors, named "openSU pad", with the phys `opensu/pads/<node>` naming the
   physical node it stands for. A pad another reader holds is tried again once a second.
 - Ids: every virtual pad a controller plays, the service's and the shell's, takes the first of the
   Xbox 360 (045e:028e), Xbox One S (045e:02ea) and Xbox Series (045e:0b12) ids that no connected

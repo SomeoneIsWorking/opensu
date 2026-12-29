@@ -123,7 +123,7 @@ uinput cannot set a unique id upstream (it went in once and was reverted), so op
 carries `UI_SET_UNIQ` (SomeoneIsWorking/linux 595bbc0b3, kernel `7.3.8-ogc4.1.opensu3`). The motion
 node follows the pad's claim: at rest under the menus its gyro is held still, so a turn in progress
 stops. a4d6ced96's pass for the pad left whole is gone; the service pad's id is already allowed.
-Other pads with motion keep their DualShock 4.
+Other pads with motion kept their DualShock 4 until 2026-12-29 ([611](gyro-with-xbox-glyphs.md)).
 
 Shown on the Ally (2026-12-17 evening):
 

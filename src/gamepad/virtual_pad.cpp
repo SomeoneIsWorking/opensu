@@ -76,6 +76,9 @@ constexpr std::uint16_t microsoft = 0x045e;
 constexpr VirtualPad::UsbId xbox360{microsoft, 0x028e};
 constexpr VirtualPad::UsbId xboxOne{microsoft, 0x02ea};
 constexpr VirtualPad::UsbId xboxSeries{microsoft, 0x0b12};
+/// Bluetooth ids hid-microsoft binds; 0x02fd it reads without its Back button.
+constexpr VirtualPad::UsbId xboxSeriesWireless{microsoft, 0x0b13};
+constexpr VirtualPad::UsbId xboxOneWireless{microsoft, 0x0b20};
 constexpr std::uint16_t sony = 0x054c;
 constexpr VirtualPad::UsbId dualShock4V1{sony, 0x05c4};
 constexpr VirtualPad::UsbId dualShock4V2{sony, 0x09cc};
@@ -102,7 +105,7 @@ DualShock4Report::Mac freshMac() {
     return mac;
 }
 
-/// `mac` as hid-playstation writes it into the devices' uniq.
+/// `mac` as a Bluetooth pad's uniq has it.
 std::string uniqOf(const DualShock4Report::Mac& mac) {
     return std::format("{:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}", mac[5], mac[4], mac[3], mac[2],
                        mac[1], mac[0]);
@@ -131,6 +134,10 @@ VirtualPad::UsbId VirtualPad::idOf(Kind kind) {
         return xboxOne;
     case Kind::XboxSeries:
         return xboxSeries;
+    case Kind::XboxSeriesWireless:
+        return xboxSeriesWireless;
+    case Kind::XboxOneWireless:
+        return xboxOneWireless;
     case Kind::Xbox360:
         break;
     }
@@ -138,7 +145,11 @@ VirtualPad::UsbId VirtualPad::idOf(Kind kind) {
 }
 
 bool VirtualPad::isXbox(Kind kind) noexcept {
-    return kind == Kind::Xbox360 || kind == Kind::XboxOne || kind == Kind::XboxSeries;
+    return kind != Kind::DualShock4 && kind != Kind::DualShock4V2;
+}
+
+bool VirtualPad::isWireless(Kind kind) noexcept {
+    return kind == Kind::XboxSeriesWireless || kind == Kind::XboxOneWireless;
 }
 
 std::optional<VirtualPad::Kind> VirtualPad::xboxBeside(const std::vector<UsbId>& connected) {
@@ -169,6 +180,16 @@ std::optional<VirtualPad::Kind> VirtualPad::dualShock4Beside(const std::vector<U
     return std::nullopt;
 }
 
+std::optional<VirtualPad::Kind>
+VirtualPad::wirelessXboxBeside(const std::vector<UsbId>& connected) {
+    for (const Kind kind : {Kind::XboxSeriesWireless, Kind::XboxOneWireless}) {
+        if (std::ranges::find(connected, idOf(kind)) == connected.end()) {
+            return kind;
+        }
+    }
+    return std::nullopt;
+}
+
 PadCapabilities VirtualPad::capabilities() {
     PadCapabilities out;
     for (const int key : keys) {
@@ -181,20 +202,66 @@ PadCapabilities VirtualPad::capabilities() {
 }
 
 static_assert(VirtualPad::bus == BUS_USB);
+static_assert(VirtualPad::wirelessBus == BUS_BLUETOOTH);
 
 std::string VirtualPad::sdlGuid(Kind kind) {
     const UsbId id = idOf(kind);
-    return gamepad::sdlGuid(
-        {.bus = bus, .vendor = id.vendor, .product = id.product, .version = version, .name = name});
+    const bool wireless = isWireless(kind);
+    return gamepad::sdlGuid({.bus = wireless ? wirelessBus : bus,
+                             .vendor = id.vendor,
+                             .product = id.product,
+                             .version = wireless ? wirelessVersion : version,
+                             .name = name});
 }
 
 VirtualPad::VirtualPad(Kind kind, std::string_view serves, bool motion)
     : kind_{kind}, serves_{serves} {
-    if (isXbox(kind)) {
+    if (isWireless(kind)) {
+        makeWirelessXbox();
+    } else if (isXbox(kind)) {
         makeXbox(motion);
     } else {
         makeDualShock4();
     }
+}
+
+std::string VirtualPad::identity() const {
+    return serves_.empty() ? std::string{phys} : std::string{servicePhys} + serves_;
+}
+
+void VirtualPad::makeWirelessXbox() {
+    const std::string uniq = uniqOf(freshMac());
+    const std::string shown{serves_.empty() ? name : serviceName};
+    const UsbId id = idOf(kind_);
+    reportedWake_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    check(reportedWake_, "eventfd");
+    // First, so its node is there when a program finds the pad's. Under the pad's own id its
+    // driver would take it for a second pad.
+    uhidMotion_ =
+        std::make_unique<UhidDevice>(UhidDevice::Identity{.name = shown + std::string{motionSuffix},
+                                                          .phys = identity(),
+                                                          .uniq = uniq,
+                                                          .bus = bus,
+                                                          .vendor = 0,
+                                                          .product = 0,
+                                                          .version = 0},
+                                     XboxReport::motionDescriptor(), UhidDevice::Features{},
+                                     [](std::span<const std::uint8_t> /*output*/) {
+                                     });
+    uhid_ = std::make_unique<UhidDevice>(UhidDevice::Identity{.name = shown,
+                                                              .phys = identity(),
+                                                              .uniq = uniq,
+                                                              .bus = wirelessBus,
+                                                              .vendor = id.vendor,
+                                                              .product = id.product,
+                                                              .version = wirelessVersion},
+                                         XboxReport::descriptor(), UhidDevice::Features{},
+                                         [this](std::span<const std::uint8_t> output) {
+                                             reported(output);
+                                         });
+    awaitDriver(uniq);
+    // The sticks' centre is not the range's low end, which an unread axis reads as.
+    uhid_->input(xboxReport_.input());
 }
 
 void VirtualPad::makeDualShock4() {
@@ -209,8 +276,7 @@ void VirtualPad::makeDualShock4() {
     const bool service = !serves_.empty();
     uhid_ = std::make_unique<UhidDevice>(
         UhidDevice::Identity{.name = std::string{service ? serviceDualShock4Name : dualShock4Name},
-                             .phys =
-                                 service ? std::string{servicePhys} + serves_ : std::string{phys},
+                             .phys = identity(),
                              .bus = bus,
                              .vendor = id.vendor,
                              .product = id.product,
@@ -221,10 +287,11 @@ void VirtualPad::makeDualShock4() {
         });
     // hid-playstation reads the first report as where everything stands.
     uhid_->input(report_.input());
-    awaitDualShock4(uniqOf(mac));
+    awaitDriver(uniqOf(mac));
 }
 
-void VirtualPad::awaitDualShock4(const std::string& uniq) {
+void VirtualPad::awaitDriver(const std::string& uniq) {
+    const std::string product = std::format("{:04x}", idOf(kind_).product);
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{2};
     while (std::chrono::steady_clock::now() < deadline) {
         std::error_code error;
@@ -232,19 +299,22 @@ void VirtualPad::awaitDualShock4(const std::string& uniq) {
             const std::string name = entry.path().filename().string();
             const std::filesystem::path device = entry.path() / "device";
             if (!name.starts_with("event") || firstLine(device / "uniq") != uniq ||
+                firstLine(device / "id/product") != product ||
                 firstLine(device / "properties") != "0") {
                 continue;
             }
             node_ = std::filesystem::path{"/dev/input"} / name;
             if (::access(node_.c_str(), R_OK) == 0) {
-                lucent::info("gamepad", "{} is {} ({})", dualShock4Name, node_.string(), uniq);
+                lucent::info("gamepad", "the virtual pad {} is {} ({})", product, node_.string(),
+                             uniq);
                 return;
             }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds{10});
     }
-    lucent::warn("gamepad", "{} ({}) has no pad node open to this user; a game may not see it",
-                 dualShock4Name, uniq);
+    lucent::warn("gamepad",
+                 "the virtual pad {} ({}) has no node open to this user; a game may not see it",
+                 product, uniq);
 }
 
 void VirtualPad::makeXbox(bool motion) {
@@ -277,13 +347,12 @@ void VirtualPad::makeXbox(bool motion) {
             setup.absinfo.flat = axis.flat;
             check(ioctl(fd_, UI_ABS_SETUP, &setup), "UI_ABS_SETUP");
         }
-        const std::string identity =
-            serves_.empty() ? std::string{phys} : std::string{servicePhys} + serves_;
+        const std::string identity = this->identity();
         check(ioctl(fd_, UI_SET_PHYS, identity.c_str()), "UI_SET_PHYS");
-        // The id SDL pairs the motion node by: the pad's phys, which no other pad carries, unlike
-        // the physical pad's own id, which its kernel motion node carries too.
+        // The id SDL pairs the motion node by, which no other pad carries.
+        const std::string uniq = uniqOf(freshMac());
         if (motion) {
-            check(ioctl(fd_, UI_SET_UNIQ, identity.c_str()), "UI_SET_UNIQ");
+            check(ioctl(fd_, UI_SET_UNIQ, uniq.c_str()), "UI_SET_UNIQ");
         }
         const UsbId id = idOf(kind_);
         uinput_setup setup{};
@@ -297,7 +366,7 @@ void VirtualPad::makeXbox(bool motion) {
         check(ioctl(fd_, UI_DEV_SETUP, &setup), "UI_DEV_SETUP");
         check(ioctl(fd_, UI_DEV_CREATE), "UI_DEV_CREATE");
         if (motion) {
-            makeMotion(identity, identity, shown);
+            makeMotion(identity, uniq, shown);
         }
     } catch (...) {
         ::close(fd_);
@@ -373,7 +442,7 @@ void VirtualPad::awaitAccess() {
 
 VirtualPad::VirtualPad(Kind kind, int lent, std::filesystem::path node, int lentMotion)
     : kind_{kind}, node_{std::move(node)}, borrowed_{true} {
-    if (isXbox(kind)) {
+    if (isXbox(kind) && !isWireless(kind)) {
         fd_ = lent;
         motionFd_ = lentMotion;
         return;
@@ -385,10 +454,16 @@ VirtualPad::VirtualPad(Kind kind, int lent, std::filesystem::path node, int lent
                                          [this](std::span<const std::uint8_t> output) {
                                              reported(output);
                                          });
+    if (lentMotion >= 0) {
+        uhidMotion_ = std::make_unique<UhidDevice>(lentMotion, UhidDevice::Features{},
+                                                   [](std::span<const std::uint8_t> /*output*/) {
+                                                   });
+    }
 }
 
 VirtualPad::~VirtualPad() {
     uhid_.reset();
+    uhidMotion_.reset();
     if (reportedWake_ >= 0) {
         ::close(reportedWake_);
     }
@@ -407,12 +482,18 @@ int VirtualPad::lend() {
 }
 
 int VirtualPad::lendMotion() const {
+    if (uhidMotion_) {
+        return uhidMotion_->lend();
+    }
     return motionFd_ >= 0 ? ::fcntl(motionFd_, F_DUPFD_CLOEXEC, 0) : -1;
 }
 
 void VirtualPad::reclaim() {
     if (uhid_) {
         uhid_->reclaim();
+    }
+    if (uhidMotion_) {
+        uhidMotion_->reclaim();
     }
 }
 
@@ -421,7 +502,8 @@ int VirtualPad::rumbleFd() const noexcept {
 }
 
 void VirtualPad::reported(std::span<const std::uint8_t> output) {
-    const std::optional<Rumble> rumble = DualShock4Report::rumbleOf(output);
+    const std::optional<Rumble> rumble =
+        isXbox(kind_) ? XboxReport::rumbleOf(output) : DualShock4Report::rumbleOf(output);
     if (!rumble) {
         return;
     }
@@ -482,6 +564,14 @@ void VirtualPad::write(const std::vector<PadEvent>& events) {
         writeUinput(fd_, events);
         return;
     }
+    if (isXbox(kind_)) {
+        for (const PadEvent& event : events) {
+            if (xboxReport_.apply(event)) {
+                uhid_->input(xboxReport_.input());
+            }
+        }
+        return;
+    }
     for (const PadEvent& event : events) {
         if (report_.apply(event)) {
             uhid_->input(report_.input());
@@ -491,6 +581,10 @@ void VirtualPad::write(const std::vector<PadEvent>& events) {
 
 void VirtualPad::move(const Motion& motion) {
     moved_ = motion;
+    if (uhidMotion_) {
+        uhidMotion_->input(XboxReport::motionInput(motion));
+        return;
+    }
     if (uhid_) {
         report_.setMotion(motion);
         uhid_->input(report_.input());

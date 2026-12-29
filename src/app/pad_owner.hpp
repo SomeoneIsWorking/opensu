@@ -88,9 +88,10 @@ class PadOwner {
     }
 
     /// Holds the pads for a game playing with `map`, the real Wii Remotes as `remotes` says, the
-    /// kept pads as `kept` says; returns what the game is given (`gamepad::PadSource::hold`).
+    /// kept pads as `kept` says, each pad shown as `shown` says; returns what the game is given
+    /// (`gamepad::PadSource::hold`).
     gamepad::HeldPads hold(const input::ButtonMap& map, gamepad::WiiRemoteHold remotes,
-                           gamepad::KeptPads kept);
+                           gamepad::KeptPads kept, gamepad::PadShown shown);
     /// What the pads forward for a game playing with `map`, the shell's chords kept for openSU
     /// : what `hold` gives the local pads and remote play sends the host.
     [[nodiscard]] gamepad::ForwardMap forwarding(const input::ButtonMap& map) const;
@@ -138,7 +139,8 @@ class PadOwner {
   private:
     /// Holds the pads with `map` for the window `serves`.
     gamepad::HeldPads take(const input::ButtonMap& map, display::FocusHolder serves,
-                           gamepad::WiiRemoteHold remotes, gamepad::KeptPads kept);
+                           gamepad::WiiRemoteHold remotes, gamepad::KeptPads kept,
+                           gamepad::PadShown shown);
     /// Ends the hold in force; the pads go to the shell's claim.
     void drop();
     /// Holds the pads for the desktop's windows when it serves a desktop and nothing holds them.

@@ -33,7 +33,7 @@ void addDevice(const fs::path& inputClass, const std::string& node, const std::s
 std::vector<std::string> told(const fs::path& inputs, std::vector<UsbId> foreign) {
     EvdevPads pads{inputs,           std::nullopt, OwnVirtualPads::Skip,
                    PadReader::Shell, {},           std::move(foreign)};
-    return pads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen).environment;
+    return pads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox).environment;
 }
 
 bool keepsTo(const std::vector<std::string>& environment, const std::string& ids) {
@@ -71,8 +71,8 @@ int main() try {
            "a game is kept to an id no real pad has");
     expect(keepsTo(told(inputs, {UsbId{0x045e, 0x028e}, VirtualPad::idOf(VirtualPad::Kind::XboxOne),
                                  VirtualPad::idOf(VirtualPad::Kind::XboxSeries),
-                                 VirtualPad::idOf(VirtualPad::Kind::DualShock4),
-                                 VirtualPad::idOf(VirtualPad::Kind::DualShock4V2)}),
+                                 VirtualPad::idOf(VirtualPad::Kind::XboxSeriesWireless),
+                                 VirtualPad::idOf(VirtualPad::Kind::XboxOneWireless)}),
                    "0x0000/0x0000"),
            "with every id taken it is shown no pad");
     std::printf("foreign_pads: all checks passed\n");

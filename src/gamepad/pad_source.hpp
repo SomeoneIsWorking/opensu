@@ -88,6 +88,19 @@ enum class KeptPads : std::uint8_t {
     Read,
 };
 
+/// Which pad a game is shown for every controller.
+enum class PadShown : std::uint8_t {
+    /// An Xbox pad, which carries the motion of a controller that has it.
+    Xbox,
+    /// The Xbox pad an emulator's own bindings name by GUID and button number
+    /// (`HeldPads::padGuid`);
+    /// it carries motion only where that very pad can.
+    BoundXbox,
+    /// A DualShock 4, for a game that reads that pad's motion itself; its buttons are
+    /// PlayStation's.
+    PlayStation,
+};
+
 class VirtualPad;
 
 /// What a game that holds the pads is given.
@@ -95,8 +108,8 @@ struct HeldPads {
     /// "NAME=value" pairs it reads only the virtual pads with; empty when it reads the pads
     /// themselves.
     std::vector<std::string> environment;
-    /// The SDL GUID every virtual pad shows it (`sdlGuid`); empty when it reads the pads
-    /// themselves.
+    /// The SDL GUID of the pads made as `PadShown::BoundXbox` (`sdlGuid`); empty when the game
+    /// reads the pads themselves.
     std::string padGuid;
     /// Whether the first of them has motion sensors under that GUID.
     bool motion{false};
@@ -137,9 +150,9 @@ class PadSource {
     battery(const PadInfo& pad) const = 0;
 
     /// Claims every pad for a game (Game), its virtual pads sending what `map` says, the real Wii
-    /// Remotes as `remotes` says, the kept pads as `kept` says. Returns what the game needs to read
-    /// only the virtual pads and to know them.
-    virtual HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) = 0;
+    /// Remotes as `remotes` says, the kept pads as `kept` says, each pad made as `shown` says.
+    /// Returns what the game needs to read only the virtual pads and to know them.
+    virtual HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept, PadShown shown) = 0;
     /// The environment `hold` would give a game with the pads connected now, the kept pads Unseen,
     /// for what starts before the game does; empty where a game reads the pads themselves. Any
     /// thread.
@@ -194,10 +207,10 @@ class PadSource {
     /// no other. Null when none is free or the game held does not read them. It is free again once
     /// let go.
     virtual std::shared_ptr<VirtualPad> seatPad() = 0;
-    /// A DualShock 4 of its own for a player with no pad here whose pad has motion sensors, of the
-    /// id no pad here carries, at rest; the caller answers its rumble. Null, and the log says why,
-    /// where none can be made.
-    virtual std::shared_ptr<VirtualPad> motionPad() {
+    /// A pad of its own that carries motion, for a player with no pad here whose pad has sensors
+    /// and a game shown `shown`, of an id no pad here carries, at rest; the caller answers its
+    /// rumble. Null, and the log says why, where none can be made.
+    virtual std::shared_ptr<VirtualPad> motionPad(PadShown /*shown*/) {
         return nullptr;
     }
     /// The first pad plays `seat`, a guest's seat, in place of its own virtual pad until the game

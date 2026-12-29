@@ -49,8 +49,11 @@ UhidDevice::UhidDevice(const Identity& identity, std::span<const std::uint8_t> d
     std::array<__u8, sizeof(request.phys)> phys{};
     copyText(name, identity.name);
     copyText(phys, identity.phys);
+    std::array<__u8, sizeof(request.uniq)> uniq{};
+    copyText(uniq, identity.uniq);
     std::ranges::copy(name, std::begin(request.name));
     std::ranges::copy(phys, std::begin(request.phys));
+    std::ranges::copy(uniq, std::begin(request.uniq));
     request.rd_size = static_cast<__u16>(std::min(descriptor.size(), sizeof(request.rd_data)));
     std::copy_n(descriptor.begin(), request.rd_size, std::begin(request.rd_data));
     request.bus = identity.bus;

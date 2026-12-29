@@ -20,6 +20,9 @@ shows it as a DirectInput Sony device, and a generic DirectInput mapping puts it
 
 ## Fix
 
+Since 2026-12-29 a game gets an Xbox pad unless it is set to see a PlayStation one ([611](../plans/gyro-with-xbox-glyphs.md)),
+and the variable names that Xbox pad.
+
 `gamepad::EvdevPads::hold` gives a game `PROTON_DISABLE_HIDRAW` for the virtual DualShock 4's
 id, so Proton reads it through SDL as an XInput pad only.
 

@@ -8,6 +8,7 @@
 #include "retro_launch.hpp"
 #include "settings/core_option_settings.hpp"
 #include "settings/framegen_settings.hpp"
+#include "settings/pad_shown_setting.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "settings/shader_parameter_settings.hpp"
@@ -191,6 +192,11 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     // A game on another openSU rumbles the pads there.
     if (!game || game->hostId.empty()) {
         settings::declareRumble(schema);
+        // Steam's own games read its kept pads, and an emulator draws the buttons of its console.
+        if (game && game->source != library::Source::Rom && !library::startsThroughSteam(*game) &&
+            stream::GameStreams::supported()) {
+            settings::declarePadShown(schema);
+        }
         if (std::optional<settings::Setting> output = soundOutputOf(context)) {
             schema.add(std::move(*output));
         }

@@ -601,9 +601,9 @@ that profile's; the host's own active profile does not change.
   in its play request (`"motion": true`, `PlayChoice::motion`) and sends the pad's motion each
   time it changes (`PacketKind::PadMotion`, `wire::PadMotion`: gyro and accelerometer in
   hid-playstation's units, the sensors' timestamp); the turn stops when a menu takes the controls.
-  The host gives such a guest a DualShock 4 seat (`PadSource::motionPad`, the id no real pad
-  carries), which SDL reads with gyro and accelerometer, unless a kept pad is free (Isolated
-  Steam's sandbox sees only those) or none can be made, when it plays an Xbox pad and says so.
+  The host gives such a guest a seat that carries motion, shown as the game's own pad here would be
+  (`PadSource::motionPad`: an Xbox pad, or a DualShock 4 for a game set to see one), unless a kept pad is free (Isolated
+  Steam's sandbox sees only those) or none can be made, when its motion is dropped and the log says so.
   An older host drops the unknown kind; an older guest sends none and gets the Xbox pad. Guide
   opens this openSU's own menu, whose Close game row reads End remote play; the system's Back
   does the same while the game has the controls. With a touchscreen and no pad connected the

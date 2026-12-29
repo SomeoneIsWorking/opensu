@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <string>
@@ -52,6 +53,7 @@ using opensu::gamepad::PadEvent;
 using opensu::gamepad::PadInfo;
 using opensu::gamepad::PadReader;
 using opensu::gamepad::PadServiceLock;
+using opensu::gamepad::PadShown;
 using opensu::gamepad::VirtualKeyboard;
 using opensu::gamepad::VirtualPad;
 using opensu::gamepad::WiiRemoteHold;
@@ -603,6 +605,19 @@ bool readUntil(EvdevDevice& device, PadEvent wanted, std::vector<PadEvent>& seen
     return false;
 }
 
+/// The pad node of the input device named `name`.
+std::optional<fs::path> namedNode(std::string_view name) {
+    for (const auto& entry : fs::directory_iterator{"/sys/class/input"}) {
+        std::ifstream in{entry.path() / "device" / "name"};
+        std::string line;
+        std::getline(in, line);
+        if (entry.path().filename().string().starts_with("event") && line == name) {
+            return fs::path{"/dev/input"} / entry.path().filename();
+        }
+    }
+    return std::nullopt;
+}
+
 /// opensu-pads' reader against a fake pad, then the shell reading the service pad in its place.
 void theServiceServesEveryProgram() {
     // Marked as openSU's own, so an openSU running on this machine leaves the fakes alone; the
@@ -623,7 +638,7 @@ void theServiceServesEveryProgram() {
     calibration.axes[ABS_X] = {0, 100, 255};
     service->setCalibrations(
         {{opensu::gamepad::calibrationKey("opensu service test pad", ""), calibration}});
-    static_cast<void>(service->hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen));
+    static_cast<void>(service->hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox));
     const std::vector<fs::path> made = ownUinputNodes(fakes);
     expect(made.size() == 1, "the real pad gets a service pad");
     EvdevDevice servicePad{made.front()};
@@ -688,7 +703,7 @@ void theServiceServesEveryProgram() {
                                 }),
            "while openSU's menus have it, no program reads the press");
 
-    const HeldPads held = shell->hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
+    const HeldPads held = shell->hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox);
     expect(std::ranges::any_of(held.environment,
                                [](const std::string& entry) {
                                    return entry.find("0x045e/0x02ea") != std::string::npos;
@@ -723,6 +738,42 @@ void theServiceServesEveryProgram() {
     expect(readInOrder(servicePad, {{EV_KEY, BTN_MODE, 1}}),
            "with no game, every program reads the pad whole, Guide too");
     allyPad.send({{EV_KEY, BTN_MODE, 0}});
+
+    if (::access("/dev/uhid", W_OK) == 0) {
+        // A game set to see a PlayStation pad, beside a service pad that is an Xbox one.
+        const HeldPads sony =
+            shell->hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::PlayStation);
+        expect(std::ranges::none_of(sony.environment,
+                                    [](const std::string& entry) {
+                                        return entry.find("0x045e/0x02ea,") != std::string::npos &&
+                                               entry.find("0x054c/") == std::string::npos;
+                                    }),
+               "the game is kept to a DualShock 4");
+        expect(std::ranges::none_of(sony.environment,
+                                    [](const std::string& entry) {
+                                        return entry.starts_with("PROTON_DISABLE_HIDRAW");
+                                    }),
+               "whose raw reports Proton passes on");
+        const std::optional<fs::path> node = namedNode(VirtualPad::dualShock4Name);
+        expect(node.has_value(), "the shell makes the game a DualShock 4");
+        if (node) {
+            EvdevDevice dualShock4{*node};
+            drained.clear();
+            servicePad.read(drained);
+            drained.clear();
+            allyPad.send({{EV_KEY, BTN_SOUTH, 1}});
+            expect(readInOrder(dualShock4, {{EV_KEY, BTN_SOUTH, 1}}), "which has the presses");
+            servicePad.read(drained);
+            expect(std::ranges::find(drained, PadEvent{EV_KEY, BTN_SOUTH, 1}) == drained.end(),
+                   "and the service pad none");
+            allyPad.send({{EV_KEY, BTN_SOUTH, 0}});
+        }
+        shell->release(Claim::Free);
+        expect(!namedNode(VirtualPad::dualShock4Name), "the game over, it is gone");
+        allyPad.send({{EV_KEY, BTN_WEST, 1}});
+        expect(readInOrder(servicePad, {{EV_KEY, BTN_WEST, 1}}), "and the service pad plays again");
+        allyPad.send({{EV_KEY, BTN_WEST, 0}});
+    }
 
     // The shell ends without a word: the service takes its devices up again.
     shell.reset();
@@ -760,7 +811,7 @@ void theServiceDropsALentPadThatLeaves() {
     const PadServiceLock lock{run.path()};
     EvdevPads service{serviceInputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Service,
                       run.path()};
-    static_cast<void>(service.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen));
+    static_cast<void>(service.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox));
     service.setSessionUser(::getuid());
     const InputDir shellInputs{"lent-shell"};
     shellInputs.add(node);
@@ -800,7 +851,7 @@ void theServiceTakesAPadOnceFree() {
     const PadServiceLock lock{run.path()};
     EvdevPads service{inputs.path(), std::nullopt, OwnVirtualPads::Read, PadReader::Service,
                       run.path()};
-    static_cast<void>(service.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen));
+    static_cast<void>(service.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox));
     expect(ownUinputNodes(fakes).empty(), "the service gets no pad another reader holds");
     holder.reset();
     std::vector<fs::path> made;
@@ -992,7 +1043,7 @@ int main() try {
     inputs.add(motion.node());
     std::optional<EvdevDevice> motionNode{std::in_place, motion.node()};
     const std::vector<fs::path> fakes{physical->node(), motion.node()};
-    const HeldPads held = pads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
+    const HeldPads held = pads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox);
     expect(!held.environment.empty(), "the game is told to read only the virtual pads");
     expect(pads.gameEnvironment() == held.environment,
            "a session started without a game is told the same");
@@ -1001,8 +1052,8 @@ int main() try {
             return entry.find(text) != std::string::npos;
         });
     };
-    expect(names("EXCEPT=0x045e/0x028e,0x054c/") == names("PROTON_DISABLE_HIDRAW=0x054c/"),
-           "Proton reads the virtual DualShock 4 through SDL, not hidraw");
+    expect(names("EXCEPT=0x045e/0x028e,0x045e/0x0b") == names("PROTON_DISABLE_HIDRAW=0x045e/0x0b"),
+           "Proton reads the wireless Xbox pad through SDL, not hidraw");
     expect(held.padGuid == VirtualPad::sdlGuid(VirtualPad::Kind::Xbox360),
            "the game is told the virtual pads' GUID");
     expect(!held.motion, "a DualShock 4 is not said to give an Xbox pad's motion");
@@ -1210,7 +1261,7 @@ int main() try {
 
     // The game's mapping: A reaches the virtual pad as B, the shell still hears A.
     expect(!pads.hold(ForwardMap{{{Button::A, {Button::B}}}, {}}, WiiRemoteHold::AsPads,
-                      KeptPads::Unseen)
+                      KeptPads::Unseen, PadShown::Xbox)
                 .environment.empty(),
            "the pads are held with a mapping");
     std::vector<EvdevDevice> mappedPads = openAll(ownUinputNodes(fakes));
@@ -1354,7 +1405,7 @@ int main() try {
 
         // A game that plays the real remotes itself gets them: openSU closes every part.
         seen.clear();
-        static_cast<void>(pads.hold({}, WiiRemoteHold::ToGame, KeptPads::Unseen));
+        static_cast<void>(pads.hold({}, WiiRemoteHold::ToGame, KeptPads::Unseen, PadShown::Xbox));
         expect(collect(pads, seen,
                        [&] {
                            return has(seen, Event::Kind::Disconnected, "Nintendo Wii Remote");
@@ -1442,7 +1493,8 @@ int main() try {
 
         // Left to a Wii game: the slot is closed, and opened again after.
         heard.clear();
-        static_cast<void>(barPads.hold({}, WiiRemoteHold::ToGame, KeptPads::Unseen));
+        static_cast<void>(
+            barPads.hold({}, WiiRemoteHold::ToGame, KeptPads::Unseen, PadShown::Xbox));
         expect(serveUntil([&] {
                    return has(heard, Event::Kind::Disconnected, "Nintendo Wii Remote");
                }),
@@ -1468,7 +1520,8 @@ int main() try {
                        }),
                "the pad is listed");
         const std::vector<fs::path> before = ownUinputNodes({});
-        const HeldPads given = heldPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
+        const HeldPads given =
+            heldPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox);
         expect(!given.environment.empty(),
                "a pad held elsewhere still lets the game be told to read only the virtual pads");
         expect(ownUinputNodes({}) == before, "and gets no virtual pad");
@@ -1488,7 +1541,8 @@ int main() try {
                        }),
                "the Xbox 360 id pad is listed");
         const std::vector<fs::path> before = ownUinputNodes({});
-        const HeldPads given = xboxPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
+        const HeldPads given =
+            xboxPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox);
         const std::string keepOnly = "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x02ea";
         expect(std::ranges::any_of(given.environment,
                                    [&keepOnly](const std::string& entry) {
@@ -1544,7 +1598,8 @@ int main() try {
                        }),
                "the pad is listed");
         const std::vector<fs::path> beforeGame = ownUinputNodes({});
-        const HeldPads game = keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen);
+        const HeldPads game =
+            keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Unseen, PadShown::Xbox);
         expect(std::ranges::any_of(game.environment,
                                    [](const std::string& entry) {
                                        return entry.starts_with(
@@ -1560,7 +1615,8 @@ int main() try {
         keptPads.release(Claim::Free);
 
         const std::vector<fs::path> beforeSteam = ownUinputNodes({});
-        const HeldPads steam = keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Read);
+        const HeldPads steam =
+            keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Read, PadShown::Xbox);
         expect(steam.padGuid == VirtualPad::sdlGuid(VirtualPad::Kind::XboxSeries),
                "a Steam launch reads the kept pads");
         expect(ownUinputNodes(beforeSteam).empty(), "its controller plays a kept pad");
@@ -1573,7 +1629,7 @@ int main() try {
                    "which the sandbox sees from then on");
         }
         keptPads.release(Claim::Free);
-        static_cast<void>(keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Read));
+        static_cast<void>(keptPads.hold({}, WiiRemoteHold::AsPads, KeptPads::Read, PadShown::Xbox));
         expect(shown().size() == 1, "the next game does not see the guest who left");
         keptPads.release(Claim::Free);
         static_cast<void>(keptPads.keepVirtualPads(0, {}));

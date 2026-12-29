@@ -35,6 +35,10 @@ struct LaunchSetup {
     bool realWiiRemotes{false};
 };
 
+/// Whether the rule of the emulator `emulatorId` binds its players to the pads' GUID, SDL name or
+/// button numbers (`LaunchSetup::padGuid`), so no other pad plays it.
+[[nodiscard]] bool bindsPads(std::string_view emulatorId);
+
 /// The name SDL gives the virtual pads, from its own table for 045e:028e, which an emulator keying
 /// pads by SDL name binds.
 inline constexpr std::string_view virtualPadSdlName{"Xbox 360 Controller"};

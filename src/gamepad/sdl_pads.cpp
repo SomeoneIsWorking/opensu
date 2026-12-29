@@ -292,7 +292,8 @@ std::map<std::string, PadAxes> SdlPads::axes() const {
 
 // Nothing is grabbed or forwarded, and no Wii Remote read: the game reads the pads itself, so it
 // needs nothing.
-HeldPads SdlPads::hold(ForwardMap /*map*/, WiiRemoteHold /*remotes*/, KeptPads /*kept*/) {
+HeldPads SdlPads::hold(ForwardMap /*map*/, WiiRemoteHold /*remotes*/, KeptPads /*kept*/,
+                       PadShown /*shown*/) {
     return {};
 }
 

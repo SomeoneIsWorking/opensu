@@ -9,6 +9,7 @@
 #include "settings/core_option_settings.hpp"
 #include "settings/emulator_pick_migration.hpp"
 #include "settings/framegen_settings.hpp"
+#include "settings/pad_shown_setting.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "settings/shader_parameter_settings.hpp"
@@ -22,6 +23,7 @@ settings::Schema keptSchema() {
     settings::Schema schema;
     settings::declareVideo(schema);
     settings::declareRumble(schema);
+    settings::declarePadShown(schema);
     settings::declareFrameGen(schema);
     settings::declareRemoteStream(schema);
     settings::declareScaling(schema, std::nullopt, settings::Upscaler::Gamescope);

@@ -53,21 +53,22 @@ Claim PadOwner::claimFor(const Situation& situation) {
 }
 
 gamepad::HeldPads PadOwner::hold(const input::ButtonMap& map, gamepad::WiiRemoteHold remotes,
-                                 gamepad::KeptPads kept) {
+                                 gamepad::KeptPads kept, gamepad::PadShown shown) {
     if (situation_.game) {
         // A game's launch takes the pads back from Steam or the desktop.
         drop();
     }
-    return take(map, FocusHolder::Game, remotes, kept);
+    return take(map, FocusHolder::Game, remotes, kept, shown);
 }
 
 gamepad::HeldPads PadOwner::take(const input::ButtonMap& map, FocusHolder serves,
-                                 gamepad::WiiRemoteHold remotes, gamepad::KeptPads kept) {
+                                 gamepad::WiiRemoteHold remotes, gamepad::KeptPads kept,
+                                 gamepad::PadShown shown) {
     chords_.setGame(map.chords());
     syncChords();
     situation_.game = true;
     situation_.serves = serves;
-    gamepad::HeldPads held = pads_.hold(forwarding(map), remotes, kept);
+    gamepad::HeldPads held = pads_.hold(forwarding(map), remotes, kept, shown);
     claim_ = Claim::Game;
     // A hold starts unblocked.
     resting_ = false;
@@ -92,7 +93,8 @@ void PadOwner::serveDesktop(bool desktop) {
 void PadOwner::holdForDesktop() {
     if (situation_.desktop && !situation_.game) {
         static_cast<void>(take(input::ButtonMap{}, FocusHolder::Other,
-                               gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Unseen));
+                               gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Unseen,
+                               gamepad::PadShown::Xbox));
     }
 }
 
@@ -106,7 +108,8 @@ void PadOwner::lendToSteam(bool lend) {
             drop();
         }
         static_cast<void>(take(input::ButtonMap{}, FocusHolder::BigPicture,
-                               gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Read));
+                               gamepad::WiiRemoteHold::AsPads, gamepad::KeptPads::Read,
+                               gamepad::PadShown::Xbox));
         return;
     }
     release();

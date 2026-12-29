@@ -31,6 +31,8 @@ namespace fs = std::filesystem;
 struct LaunchRule {
     std::string_view id;
     std::vector<SettingsWrite> (*writes)(const LaunchSetup& setup);
+    /// It names the pads it is played with (`bindsPads`).
+    bool bindsPads{true};
 };
 
 constexpr std::array rules{
@@ -42,12 +44,12 @@ constexpr std::array rules{
     LaunchRule{.id = yuzuLineIds[2], .writes = yuzuWrites},
     LaunchRule{.id = ryujinxId, .writes = ryujinxWrites},
     LaunchRule{.id = azaharId, .writes = azaharWrites},
-    LaunchRule{.id = pcsx2Id, .writes = pcsx2Writes},
+    LaunchRule{.id = pcsx2Id, .writes = pcsx2Writes, .bindsPads = false},
     LaunchRule{.id = melondsId, .writes = melondsWrites},
     LaunchRule{.id = rpcs3Id, .writes = rpcs3Writes},
-    LaunchRule{.id = duckstationId, .writes = duckstationWrites},
+    LaunchRule{.id = duckstationId, .writes = duckstationWrites, .bindsPads = false},
     LaunchRule{.id = xemuId, .writes = xemuWrites},
-    LaunchRule{.id = shadps4Id, .writes = shadps4Writes},
+    LaunchRule{.id = shadps4Id, .writes = shadps4Writes, .bindsPads = false},
 };
 
 const LaunchRule* ruleOf(std::string_view id) {
@@ -74,6 +76,11 @@ std::optional<LaunchSetup> launchSetupOf(const Game& game, const roms::EmulatorC
                        .wiiRemote =
                            wiiGame ? std::optional{wii.remoteFor(game.titleId)} : std::nullopt,
                        .realWiiRemotes = wiiGame && realWiiRemotes};
+}
+
+bool bindsPads(std::string_view emulatorId) {
+    const LaunchRule* rule = ruleOf(emulatorId);
+    return rule != nullptr && rule->bindsPads;
 }
 
 std::optional<SettingsWrite>

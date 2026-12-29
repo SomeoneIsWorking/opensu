@@ -262,7 +262,7 @@ std::optional<device::BatteryStatus> EvdevPads::battery(const PadInfo& pad) cons
     return batteries_.read(pad.uniq);
 }
 
-HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
+HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept, PadShown shown) {
     std::unique_lock lock{mutex_};
     wanted_.map = std::move(map);
     wanted_.remotes = remotes;
@@ -272,6 +272,7 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
     // The kept pads take an id of their own, so a game that does not read them never sees one.
     const VirtualPad::Kind xbox = readsKept ? *keptKind_ : xboxKind(lock);
     wanted_.xbox = xboxKind(lock);
+    wanted_.shown = shown;
     request(lock, Claim::Game);
     if (keptFolder_) {
         // Those who played the last game may have left.
@@ -280,33 +281,46 @@ HeldPads EvdevPads::hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) {
     if (appliedMissed_ && !foreign_) {
         return {};
     }
-    return {.environment = environmentWith(xbox, lock),
+    return {.environment = environmentWith(xbox, shown, lock),
             .padGuid = VirtualPad::sdlGuid(xbox),
             .motion = appliedMotion_};
 }
 
 std::vector<std::string> EvdevPads::gameEnvironment() const {
     const std::unique_lock lock{mutex_};
-    return environmentWith(xboxKind(lock), lock);
+    return environmentWith(xboxKind(lock), PadShown::Xbox, lock);
 }
 
 std::vector<std::string>
-EvdevPads::environmentWith(VirtualPad::Kind xbox, const std::unique_lock<std::mutex>& held) const {
-    // Only the virtual pads: an Xbox one, and a DualShock 4 for a pad with motion sensors.
+EvdevPads::environmentWith(VirtualPad::Kind xbox, PadShown shown,
+                           const std::unique_lock<std::mutex>& held) const {
+    // Only the virtual pads: a uinput Xbox one, and the kind made through uhid.
     const VirtualPad::UsbId xboxId = VirtualPad::idOf(xbox);
     std::string allowed = std::format("0x{:04x}/0x{:04x}", xboxId.vendor, xboxId.product);
     for (const VirtualPad::Kind lent : lentKinds_) {
         // The service pads the borrowed controllers drive.
+        if (!suits(lent, shown)) {
+            continue;
+        }
         const VirtualPad::UsbId id = VirtualPad::idOf(lent);
         allowed += std::format(",0x{:04x}/0x{:04x}", id.vendor, id.product);
     }
     std::vector<std::string> environment;
-    if (const std::optional<VirtualPad::Kind> dualShock4 = dualShock4Kind(held)) {
-        const VirtualPad::UsbId id = VirtualPad::idOf(*dualShock4);
+    std::optional<VirtualPad::Kind> uhid;
+    if (shown == PadShown::PlayStation) {
+        uhid = dualShock4Kind(held);
+    } else if (shown == PadShown::Xbox) {
+        uhid = VirtualPad::wirelessXboxBeside(connectedUsbIds(held));
+    }
+    if (uhid) {
+        const VirtualPad::UsbId id = VirtualPad::idOf(*uhid);
         const std::string usb = std::format("0x{:04x}/0x{:04x}", id.vendor, id.product);
         allowed += "," + usb;
-        // Proton then reads it through SDL as an XInput pad, never as a DirectInput Sony device.
-        environment.push_back("PROTON_DISABLE_HIDRAW=" + usb);
+        if (shown == PadShown::Xbox) {
+            // Proton then reads it through SDL as an XInput pad, never as its raw HID device. A
+            // DualShock 4 is shown to a game that reads the raw one itself.
+            environment.push_back("PROTON_DISABLE_HIDRAW=" + usb);
+        }
     }
     if (foreign_ && std::ranges::find(*foreign_, xboxId) != foreign_->end()) {
         // A real pad has every id a virtual one could take: the game gets none.
@@ -321,6 +335,7 @@ void EvdevPads::release(Claim after) {
     wanted_.map = {};
     wanted_.remotes = WiiRemoteHold::AsPads;
     wanted_.kept = KeptPads::Unseen;
+    wanted_.shown = PadShown::Xbox;
     wanted_.blocked = false;
     wanted_.seat.reset();
     request(lock, after);
@@ -544,23 +559,13 @@ std::shared_ptr<VirtualPad> EvdevPads::seatPad() {
     return nullptr;
 }
 
-std::shared_ptr<VirtualPad> EvdevPads::motionPad() {
-    std::optional<VirtualPad::Kind> kind;
+std::shared_ptr<VirtualPad> EvdevPads::motionPad(PadShown shown) {
+    VirtualPad::Kind xbox{};
     {
-        std::unique_lock lock{mutex_};
-        kind = dualShock4Kind(lock);
+        const std::unique_lock lock{mutex_};
+        xbox = xboxKind(lock);
     }
-    if (!kind) {
-        lucent::warn("gamepad", "no DualShock 4 for a remote pad with motion: real pads hold both "
-                                "DualShock 4 ids");
-        return nullptr;
-    }
-    try {
-        return std::make_shared<VirtualPad>(*kind);
-    } catch (const std::system_error& failure) {
-        lucent::warn("gamepad", "no DualShock 4 for a remote pad with motion: {}", failure.what());
-        return nullptr;
-    }
+    return makeMotionPad(xbox, shown, {});
 }
 
 void EvdevPads::keep(std::size_t count) {
@@ -883,26 +888,94 @@ void EvdevPads::readMotion(Pad& pad, const std::vector<PadEvent>& read) {
     }
 }
 
-std::shared_ptr<VirtualPad> EvdevPads::makeVirtualPad(const Pad& pad, VirtualPad::Kind xbox) const {
-    const VirtualPad::Kind kind = kindFor(pad, xbox);
+std::shared_ptr<VirtualPad> EvdevPads::makeVirtualPad(const Pad& pad, VirtualPad::Kind xbox,
+                                                      PadShown shown) const {
     const std::string serves = servesOf(pad);
-    if (motionBeside(pad)) {
+    std::shared_ptr<VirtualPad> made;
+    if (pad.motion) {
+        made = makeMotionPad(xbox, shown, serves);
+    } else if (shown == PadShown::PlayStation) {
+        made = makeDualShock4(serves);
+    }
+    return made ? made : std::make_shared<VirtualPad>(xbox, serves);
+}
+
+std::shared_ptr<VirtualPad> EvdevPads::makeMotionPad(VirtualPad::Kind xbox, PadShown shown,
+                                                     const std::string& serves) const {
+    if (shown == PadShown::PlayStation) {
+        return makeDualShock4(serves);
+    }
+    try {
+        return std::make_shared<VirtualPad>(xbox, serves, true);
+    } catch (const std::system_error& failure) {
+        lucent::debug("gamepad", "no uinput pad with motion: {}", failure.what());
+    }
+    if (shown == PadShown::BoundXbox) {
+        lucent::warn("gamepad", "a pad's motion is dropped: this kernel gives the pad the emulator "
+                                "is bound to none");
+        return nullptr;
+    }
+    std::optional<VirtualPad::Kind> kind;
+    {
+        const std::unique_lock lock{mutex_};
+        kind = VirtualPad::wirelessXboxBeside(connectedUsbIds(lock));
+    }
+    if (!kind) {
+        lucent::warn("gamepad", "a pad's motion is dropped: real pads hold both wireless Xbox ids");
+        return nullptr;
+    }
+    try {
+        return std::make_shared<VirtualPad>(*kind, serves);
+    } catch (const std::system_error& failure) {
+        lucent::warn("gamepad", "a pad's motion is dropped: {}", failure.what());
+        return nullptr;
+    }
+}
+
+std::shared_ptr<VirtualPad> EvdevPads::makeDualShock4(const std::string& serves) const {
+    std::optional<VirtualPad::Kind> kind;
+    {
+        const std::unique_lock lock{mutex_};
+        kind = dualShock4Kind(lock);
+    }
+    if (!kind) {
+        lucent::warn("gamepad", "no PlayStation pad: real pads hold both DualShock 4 ids");
+        return nullptr;
+    }
+    try {
+        return std::make_shared<VirtualPad>(*kind, serves);
+    } catch (const std::system_error& failure) {
+        lucent::warn("gamepad", "no PlayStation pad: {}", failure.what());
+        return nullptr;
+    }
+}
+
+bool EvdevPads::suits(VirtualPad::Kind kind, PadShown shown) {
+    switch (shown) {
+    case PadShown::Xbox:
+        return VirtualPad::isXbox(kind);
+    case PadShown::BoundXbox:
+        return VirtualPad::isXbox(kind) && !VirtualPad::isWireless(kind);
+    case PadShown::PlayStation:
+        return !VirtualPad::isXbox(kind);
+    }
+    return true;
+}
+
+VirtualPad* EvdevPads::standInFor(Pad& pad, const Wanted& wanted, bool game) const {
+    if (!game || suits(pad.made->kind(), wanted.shown)) {
+        return pad.made.get();
+    }
+    if (!pad.own) {
         try {
-            return std::make_shared<VirtualPad>(xbox, serves, true);
+            pad.own = makeVirtualPad(pad, wanted.xbox, wanted.shown);
         } catch (const std::system_error& failure) {
-            lucent::warn("gamepad", "{} gets an Xbox pad without motion: {}", pad.name(),
-                         failure.what());
+            lucent::error("gamepad", "{} keeps its own kind of pad: {}", pad.name(),
+                          failure.what());
+            return pad.made.get();
         }
     }
-    if (kind != xbox) {
-        try {
-            return std::make_shared<VirtualPad>(kind, serves);
-        } catch (const std::system_error& failure) {
-            lucent::warn("gamepad", "{} gets an Xbox pad without motion: {}", pad.name(),
-                         failure.what());
-        }
-    }
-    return std::make_shared<VirtualPad>(xbox, serves);
+    return pad.own.get();
 }
 
 std::string EvdevPads::servesOf(const Pad& pad) const {
@@ -910,25 +983,6 @@ std::string EvdevPads::servesOf(const Pad& pad) const {
         return {};
     }
     return pad.device->node().filename().string();
-}
-
-bool EvdevPads::motionBeside(const Pad& pad) {
-    return pad.motion && pad.device && pad.device->wholeHandheld();
-}
-
-VirtualPad::Kind EvdevPads::kindFor(const Pad& pad, VirtualPad::Kind xbox) const {
-    if (!pad.motion || motionBeside(pad)) {
-        return xbox;
-    }
-    std::unique_lock lock{mutex_};
-    if (const std::optional<VirtualPad::Kind> kind = dualShock4Kind(lock)) {
-        return *kind;
-    }
-    lucent::warn("gamepad",
-                 "{} gets an Xbox pad without motion: real pads hold both "
-                 "DualShock 4 ids",
-                 pad.name());
-    return xbox;
 }
 
 std::vector<VirtualPad::UsbId>
@@ -1401,8 +1455,9 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
     pad.grabbed = true;
     const bool first = !pads_.empty() && &pad == pads_.front().get();
     const bool game = wanted.claim == Claim::Game || wanted.claim == Claim::Away;
-    VirtualPad* output = first && game && wanted.seat ? wanted.seat.get() : pad.made.get();
-    if (output == pad.made.get() && game && wanted.kept == KeptPads::Read) {
+    VirtualPad* const standIn = standInFor(pad, wanted, game);
+    VirtualPad* output = first && game && wanted.seat ? wanted.seat.get() : standIn;
+    if (output == standIn && game && wanted.kept == KeptPads::Read) {
         // A Steam launch reads only the kept pads; with the mutex, so a guest's seat and a
         // controller never take the same pad.
         const std::lock_guard lock{mutex_};
@@ -1427,12 +1482,15 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
             const std::lock_guard lock{mutex_};
             drive(pad.output);
         }
+        if (standIn != pad.own.get()) {
+            pad.own.reset();
+        }
         pad.translator.setForwarding(forwarding);
     }
     const bool lent = wanted.lent && first;
     if (lent) {
         const std::lock_guard lock{mutex_};
-        lentPad_ = pad.made;
+        lentPad_ = standIn == pad.own.get() ? pad.own : pad.made;
     }
     // Under Shell the menus have it; under Free and Away every program reads it whole.
     const bool live =
@@ -1507,7 +1565,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         }
         if (pad.output == nullptr) {
             try {
-                pad.made = makeVirtualPad(pad, wanted.xbox);
+                pad.made = makeVirtualPad(pad, wanted.xbox, wanted.shown);
             } catch (const std::system_error& failure) {
                 lucent::error("gamepad", "cannot give {} a virtual pad: {}", pad.name(),
                               failure.what());
@@ -1626,6 +1684,9 @@ void EvdevPads::run(const std::stop_token& stop) {
             // A pad lent to the shell has its motors answered there.
             if (pad->made && !(pad->lent && reader_ == PadReader::Service)) {
                 rumbling.push_back(pad->made.get());
+            }
+            if (pad->own) {
+                rumbling.push_back(pad->own.get());
             }
         }
         for (std::size_t i = 0; i < rumbling.size(); ++i) {

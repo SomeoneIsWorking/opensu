@@ -62,6 +62,13 @@ opensu_warnings(virtual_pad_motion_test)
 add_test(NAME virtual_pad_motion COMMAND virtual_pad_motion_test)
 set_tests_properties(virtual_pad_motion PROPERTIES TIMEOUT 30)
 
+add_executable(wireless_xbox_test wireless_xbox_test.cpp)
+target_link_libraries(wireless_xbox_test PRIVATE opensu::pad)
+target_include_directories(wireless_xbox_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+opensu_warnings(wireless_xbox_test)
+add_test(NAME wireless_xbox COMMAND wireless_xbox_test)
+set_tests_properties(wireless_xbox PROPERTIES TIMEOUT 30)
+
 add_executable(remote_pad_test remote_pad_test.cpp)
 target_link_libraries(remote_pad_test PRIVATE opensu::pad)
 target_include_directories(remote_pad_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

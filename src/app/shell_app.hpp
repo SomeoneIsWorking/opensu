@@ -481,6 +481,8 @@ class ShellApp final {
     void recordLaunch(const library::Game& game);
     /// Gives the pads `game`'s Vibration strength, or Global's without one.
     void applyRumble(const library::Game* game);
+    /// Which pad `game` is shown: what its emulator is bound to, or the player's choice for it.
+    [[nodiscard]] gamepad::PadShown padShownFor(const library::Game& game) const;
     /// Feeds a physical keyboard's text into the focused text field: typed text, Backspace as
     /// Erase, Enter as Submit, Escape as Back, and Up and Down to move off the field.
     void typeIntoField(const input::TextInput& typed);
@@ -1794,8 +1796,10 @@ class ShellApp final {
                     return pads_->seatPad();
                 },
             .motionPad =
-                [this] {
-                    return pads_->motionPad();
+                [this](const std::string& id) {
+                    const library::Game* game = ownGame(id);
+                    return pads_->motionPad(game != nullptr ? padShownFor(*game)
+                                                            : gamepad::PadShown::Xbox);
                 },
             .padMoves =
                 [this] {

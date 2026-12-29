@@ -168,7 +168,8 @@ class RecordingPads final : public opensu::gamepad::PadSource {
     }
     opensu::gamepad::HeldPads hold(opensu::gamepad::ForwardMap map,
                                    opensu::gamepad::WiiRemoteHold /*remotes*/,
-                                   opensu::gamepad::KeptPads /*kept*/) override {
+                                   opensu::gamepad::KeptPads /*kept*/,
+                                   opensu::gamepad::PadShown /*shown*/) override {
         ++holds;
         map_ = std::move(map);
         claim_ = Claim::Game;
@@ -328,8 +329,9 @@ void aGameTakesTheDesktopsHold() {
     opensu::input::ButtonMap map;
     expect(map.setButton(Button::A, opensu::input::PadOutput{Button::B}).empty(),
            "the game maps A to B");
-    static_cast<void>(
-        owner.hold(map, opensu::gamepad::WiiRemoteHold::AsPads, opensu::gamepad::KeptPads::Unseen));
+    static_cast<void>(owner.hold(map, opensu::gamepad::WiiRemoteHold::AsPads,
+                                 opensu::gamepad::KeptPads::Unseen,
+                                 opensu::gamepad::PadShown::Xbox));
     expect(owner.held() && pads.releases == 1 && pads.holds == 2 && pads.mapped(),
            "the launch drops the desktop's hold for the game's, with its mapping");
     owner.follow(true, FocusHolder::Game, false, false);
@@ -359,7 +361,8 @@ void theGameInFrontHasItsMapping() {
     owner.playWith(first);
     expect(!pads.mapped(), "no game holds the pads: nothing is mapped");
     static_cast<void>(owner.hold(second, opensu::gamepad::WiiRemoteHold::AsPads,
-                                 opensu::gamepad::KeptPads::Unseen));
+                                 opensu::gamepad::KeptPads::Unseen,
+                                 opensu::gamepad::PadShown::Xbox));
     expect(!pads.mapped(), "the game started last plays unmapped");
     owner.playWith(first);
     expect(pads.holds == 1 && pads.releases == 0 && pads.map() == owner.forwarding(first),

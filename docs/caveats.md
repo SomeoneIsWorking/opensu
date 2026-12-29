@@ -2,19 +2,19 @@
 
 Known limits of what ships, pending reinvestigation (`project-state`).
 
-## A pad with motion is a DualShock 4 for every game
+## An emulator bound to its pad has no gyro on an ordinary kernel
 
-2026-12-20: a pad with motion (the Ally's, as a remote guest) is played as a virtual DualShock 4 so
-gyro reaches the game. A game that detects Sony pads natively shows PlayStation prompts for an
-Xbox-layout pad even when it never reads gyro. Lifted by a DualShock 4 only for games that use
-gyro and an Xbox pad otherwise, once openSU can tell which games read motion.
+2026-12-29: emulators that bind players by GUID and button number (Eden, Dolphin, Cemu and the others whose launch rule says
+`bindsPads`) are given the wired Xbox pad, which carries motion only where uinput sets a unique id (opensu-os). Lifted for
+one when its rule also writes the wireless Xbox pad's GUID and numbers (plan 611).
 
 ## A shared Wine session keeps the first game's pad environment
 
 2026-12-20: Wine's device service starts with the prefix's shared session, so it reads the pads
 with the environment of the first game that joined it. A second game joining a live session gets
-those pad settings, not its own. Recheck if pad settings ever differ per game; lifted when the
-session restarts its device service for a game whose pad environment differs.
+those pad settings, not its own. Since 2026-12-29 they differ for a game set to see a PlayStation
+pad: joining a session another game started, it sees no pad. Lifted when the session restarts its
+device service for a game whose pad environment differs.
 
 ## On Android any app can use openSU's control channel
 

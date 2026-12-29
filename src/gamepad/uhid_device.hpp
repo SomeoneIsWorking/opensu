@@ -18,6 +18,8 @@ class UhidDevice {
     struct Identity {
         std::string name;
         std::string phys;
+        /// What programs pair devices by; empty for none.
+        std::string uniq{};
         std::uint16_t bus{};
         std::uint32_t vendor{};
         std::uint32_t product{};

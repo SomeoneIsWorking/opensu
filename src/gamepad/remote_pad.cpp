@@ -103,7 +103,7 @@ void RemotePad::follow(const PadSnapshot& pad) {
 }
 
 void RemotePad::move(const Motion& motion) {
-    if (VirtualPad::isXbox(pad_->kind())) {
+    if (!pad_->hasMotion()) {
         return;
     }
     motion_ = motion;

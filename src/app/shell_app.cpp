@@ -41,6 +41,7 @@
 #include "retro/save_paths.hpp"
 #include "retro_launch.hpp"
 #include "screen_orientation.hpp"
+#include "settings/pad_shown_setting.hpp"
 #include "settings/rumble_settings.hpp"
 #include "settings/scaling_settings.hpp"
 #include "settings/sound_settings.hpp"
@@ -1784,7 +1785,8 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         playedMap(game),
         setup && setup->realWiiRemotes ? gamepad::WiiRemoteHold::ToGame
                                        : gamepad::WiiRemoteHold::AsPads,
-        library::startsThroughSteam(game) ? gamepad::KeptPads::Read : gamepad::KeptPads::Unseen);
+        library::startsThroughSteam(game) ? gamepad::KeptPads::Read : gamepad::KeptPads::Unseen,
+        padShownFor(started));
     applyRumble(&game);
     if (setup) {
         setup->padGuid = held.padGuid;
@@ -2473,6 +2475,16 @@ void ShellApp::setOnHome(const library::ShelfItem& item, bool on) {
     const std::optional<library::Folder> folder = library::folderOf(item);
     const std::string name = game != nullptr ? game->title : folder ? library::name(*folder) : "";
     shell_.setToast(name + (on ? " added to Home" : " removed from Home"));
+}
+
+gamepad::PadShown ShellApp::padShownFor(const library::Game& game) const {
+    const library::EmulatorOption* emulator = library::runningEmulator(game);
+    if (emulator != nullptr && library::bindsPads(emulator->id)) {
+        return gamepad::PadShown::BoundXbox;
+    }
+    return settings::showsPlayStationPad(gameSettings_.layers(), library::layerKeysOf(game))
+               ? gamepad::PadShown::PlayStation
+               : gamepad::PadShown::Xbox;
 }
 
 void ShellApp::applyRumble(const library::Game* game) {

@@ -117,7 +117,7 @@ class EvdevPads final : public PadSource {
     /// controller, the grabbed ones included. Empty when a pad could not be grabbed, since hiding
     /// it would leave the game without it; a pad another reader holds alone reaches no game
     /// anyway, so it is left to that reader and gets no virtual pad.
-    HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept) override;
+    HeldPads hold(ForwardMap map, WiiRemoteHold remotes, KeptPads kept, PadShown shown) override;
     [[nodiscard]] std::vector<std::string> gameEnvironment() const override;
     /// The game is over: the map is dropped and `after` (Free or Shell) applies; the virtual pads
     /// are gone on return.
@@ -140,7 +140,7 @@ class EvdevPads final : public PadSource {
     std::shared_ptr<VirtualPad> lendPad() override;
     void returnPad() override;
     std::shared_ptr<VirtualPad> seatPad() override;
-    std::shared_ptr<VirtualPad> motionPad() override;
+    std::shared_ptr<VirtualPad> motionPad(PadShown shown) override;
     bool takeSeat(std::shared_ptr<VirtualPad> seat) override;
     void setCalibrations(PadCalibrations calibrations) override;
     void setRumbleStrength(int percent) override;
@@ -187,6 +187,8 @@ class EvdevPads final : public PadSource {
         VirtualPad* output{nullptr};
         /// The virtual pad made for this pad when no kept one was free.
         std::shared_ptr<VirtualPad> made;
+        /// A borrowed pad's virtual pad for a game shown another kind than `made`.
+        std::shared_ptr<VirtualPad> own;
         Motion moved;
         /// What its gyroscope reads at rest.
         GyroRest gyroRest{};
@@ -268,6 +270,8 @@ class EvdevPads final : public PadSource {
         WiiPointerRange pointer;
         /// The kind of the virtual Xbox pads made for the game held.
         VirtualPad::Kind xbox{VirtualPad::Kind::Xbox360};
+        /// Which pad the game held is shown.
+        PadShown shown{PadShown::Xbox};
         /// Whether the game held reads the kept pads, which the controllers then play.
         KeptPads kept{KeptPads::Unseen};
         /// How strongly the pads rumble, in percent, once told.
@@ -335,15 +339,21 @@ class EvdevPads final : public PadSource {
     void findMotion(Pad& pad) const;
     /// Takes a motion sample's events into `pad`, its virtual pad moved at each report.
     void readMotion(Pad& pad, const std::vector<PadEvent>& read);
-    /// The virtual pad a pad is given: a DualShock 4 when it has motion sensors, else `xbox`.
-    [[nodiscard]] VirtualPad::Kind kindFor(const Pad& pad, VirtualPad::Kind xbox) const;
-    /// Whether `pad`'s service pad is an Xbox pad with a motion node beside it: a handheld's pad
-    /// the kernel presents whole, with its motion sensors.
-    [[nodiscard]] static bool motionBeside(const Pad& pad);
-    /// Makes `pad`'s virtual pad: its kind, or an Xbox pad of kind `xbox` when a DualShock 4
-    /// cannot be made (no access to /dev/uhid); throws std::system_error when neither can.
-    [[nodiscard]] std::shared_ptr<VirtualPad> makeVirtualPad(const Pad& pad,
-                                                             VirtualPad::Kind xbox) const;
+    /// Makes `pad`'s virtual pad as `shown` says, with its motion when it has sensors; an Xbox pad
+    /// of kind `xbox` when that one cannot be made. Throws std::system_error when neither can.
+    [[nodiscard]] std::shared_ptr<VirtualPad> makeVirtualPad(const Pad& pad, VirtualPad::Kind xbox,
+                                                             PadShown shown) const;
+    /// A pad that carries motion for a game shown `shown`, standing for `serves`; null, and the
+    /// log says why, when none can be made.
+    [[nodiscard]] std::shared_ptr<VirtualPad> makeMotionPad(VirtualPad::Kind xbox, PadShown shown,
+                                                            const std::string& serves) const;
+    /// A DualShock 4 standing for `serves`; null, and the log says why, when none can be made.
+    [[nodiscard]] std::shared_ptr<VirtualPad> makeDualShock4(const std::string& serves) const;
+    /// Whether a game shown `shown` can play a pad of kind `kind`.
+    [[nodiscard]] static bool suits(VirtualPad::Kind kind, PadShown shown);
+    /// The virtual pad a borrowed pad plays: the service's, or under a game shown another kind one
+    /// of the shell's own.
+    VirtualPad* standInFor(Pad& pad, const Wanted& wanted, bool game) const;
     /// The file name of the physical node a pad's virtual pad stands for, under the service;
     /// empty for the shell's.
     [[nodiscard]] std::string servesOf(const Pad& pad) const;
@@ -360,9 +370,10 @@ class EvdevPads final : public PadSource {
     /// The DualShock 4 kind no connected pad shares an id with; the mutex held.
     [[nodiscard]] std::optional<VirtualPad::Kind>
     dualShock4Kind(const std::unique_lock<std::mutex>& held) const;
-    /// What keeps a game to the virtual pads, its Xbox one an `xbox`; the mutex held.
+    /// What keeps a game shown `shown` to the virtual pads, its Xbox one an `xbox`; the mutex held.
     [[nodiscard]] std::vector<std::string>
-    environmentWith(VirtualPad::Kind xbox, const std::unique_lock<std::mutex>& held) const;
+    environmentWith(VirtualPad::Kind xbox, PadShown shown,
+                    const std::unique_lock<std::mutex>& held) const;
     /// Gives `pad` its extension, or takes it away when `extension` is nothing.
     void setExtension(Pad& pad, std::optional<EvdevDevice> extension);
     /// Reads `pad` with the layout for what its remote has plugged in now.

@@ -119,7 +119,7 @@ std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::Str
                          "which carries none",
                          seat.peer.name);
         } else if (hooks_.motionPad) {
-            pad = hooks_.motionPad();
+            pad = hooks_.motionPad(hosted.gameId);
         }
         if (!pad) {
             lucent::warn("remote", "{} plays an Xbox pad here: its motion is dropped",

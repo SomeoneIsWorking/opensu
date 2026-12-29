@@ -3,7 +3,7 @@
 // that side's mapping for the game (`ForwardMap`), applied as a pad held here applies its own
 // (`PadTranslator`). Only what changed is written. A state's Guide, quick settings and back buttons
 // reach the game only as what the mapping makes of them: Guide alone belongs to the openSU it is
-// pressed on. On a DualShock 4 the other side's motion plays too, and at rest the
+// pressed on. On a pad that carries motion the other side's motion plays too, and at rest the
 // pad stops turning.
 #pragma once
 
@@ -48,7 +48,7 @@ class RemotePad {
     void setMapping(ForwardMap map, std::chrono::milliseconds holdDelay);
     /// Takes the virtual pad to `pad`.
     void follow(const PadSnapshot& pad);
-    /// Gives a DualShock 4 the other side's motion; a pad of Xbox kind has none.
+    /// Gives a pad that carries motion the other side's.
     void move(const Motion& motion);
     /// Takes it back to rest, its motion still.
     void rest();

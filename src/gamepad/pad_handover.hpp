@@ -51,7 +51,7 @@ enum class LentRole : std::uint8_t {
     Motors,
     /// Its motion sensors.
     Motion,
-    /// The controller's service pad: its uinput descriptor, or its uhid one for a DualShock 4.
+    /// The controller's service pad: its uinput descriptor, or its uhid one for a kind made through uhid.
     Output,
     /// The service pad's motion node (an Xbox pad's, `VirtualPad`'s motion), sent before `Output`.
     OutputMotion,

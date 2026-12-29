@@ -24,7 +24,7 @@ namespace opensu::stream {
 class HostInput {
   public:
     /// Opens a virtual pad, or plays `seat`: one lent by the pads here when `lent`, else one made
-    /// for this guest (a DualShock 4 for a pad with motion sensors); and the Gamescope `screen`
+    /// for this guest (one that carries motion for a pad with sensors); and the Gamescope `screen`
     /// for the keys and pointer (without one, they are dropped). Throws `std::runtime_error` (or
     /// `std::system_error` for uinput) saying why it cannot.
     HostInput(const std::optional<display::GameDisplaySource>& screen,
@@ -36,7 +36,7 @@ class HostInput {
     HostInput& operator=(HostInput&&) = delete;
 
     void pad(const wire::PadState& state);
-    /// The motion of the guest's pad, which a DualShock 4 seat plays; dropped on any other.
+    /// The motion of the guest's pad, which a seat that carries motion plays; dropped on any other.
     void motion(const wire::PadMotion& motion);
     void keys(const wire::KeyState& state);
     void mouse(const wire::MouseState& state);

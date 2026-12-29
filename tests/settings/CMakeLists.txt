@@ -32,6 +32,11 @@ target_link_libraries(rumble_settings_test PRIVATE opensu::settings lucent::luce
 opensu_warnings(rumble_settings_test)
 add_test(NAME rumble_settings COMMAND rumble_settings_test)
 
+add_executable(pad_shown_setting_test pad_shown_setting_test.cpp)
+target_link_libraries(pad_shown_setting_test PRIVATE opensu::settings lucent::lucent)
+opensu_warnings(pad_shown_setting_test)
+add_test(NAME pad_shown_setting COMMAND pad_shown_setting_test)
+
 add_executable(keyboard_setting_test keyboard_setting_test.cpp)
 target_link_libraries(keyboard_setting_test PRIVATE opensu::keyboard_setting opensu::settings lucent::lucent)
 target_compile_definitions(keyboard_setting_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")

@@ -1,11 +1,12 @@
 // virtual_pad — the gamepad a game reads in place of the grabbed physical pad: a uinput pad with
-// an Xbox pad's identity and the Xbox 360 pad's layout, or, for a pad with motion sensors, a
-// DualShock 4 made through uhid that carries the pad's motion as well. An Xbox pad can carry motion
-// too, as a uinput motion node beside it with the pad's unique id, which SDL pairs with it; that
-// needs a kernel whose uinput sets a unique id (UI_SET_UNIQ, opensu-os's). Each kind comes in more
-// than one id, so the virtual pads can take one no real pad carries and a game told to keep only
-// theirs sees no real one. Each takes the game's rumble: the Xbox 360 pad answers uinput's effect
-// uploads itself, the DualShock 4 reads its driver's output reports.
+// an Xbox pad's identity and the Xbox 360 pad's layout, or, for a game shown a PlayStation pad, a
+// DualShock 4 made through uhid that carries the pad's motion as well. An Xbox pad carries motion
+// as a motion node beside it with the pad's unique id, which SDL pairs with it. The uinput pad's
+// needs a kernel whose uinput sets a unique id (UI_SET_UNIQ, opensu-os's); on any other the
+// wireless Xbox kinds, a Bluetooth pad and its motion node made through uhid, carry it. Each kind
+// comes in more than one id, so the virtual pads can take one no real pad carries and a game told
+// to keep only theirs sees no real one. Each takes the game's rumble: the uinput pad answers
+// uinput's effect uploads itself, the uhid ones read their driver's output reports.
 #pragma once
 
 #include <cstdint>
@@ -20,6 +21,7 @@
 #include "dualshock4_report.hpp"
 #include "pad_rumble.hpp"
 #include "pad_translator.hpp"
+#include "xbox_report.hpp"
 
 namespace opensu::gamepad {
 
@@ -29,8 +31,18 @@ class VirtualPad {
   public:
     /// What a game sees: hid-playstation binds a DualShock 4 and makes its pad and motion nodes,
     /// which SDL pairs by their shared address.
-    /// The Xbox kinds are one uinput pad under three ids.
-    enum class Kind : std::uint8_t { Xbox360, XboxOne, XboxSeries, DualShock4, DualShock4V2 };
+    /// The first three Xbox kinds are one uinput pad under three ids; the wireless ones carry
+    /// motion on every kernel, with the button numbers and axes Bluetooth pads have.
+    /// opensu-pads and the shell hand each other these numbers.
+    enum class Kind : std::uint8_t {
+        Xbox360,
+        XboxOne,
+        XboxSeries,
+        DualShock4,
+        DualShock4V2,
+        XboxSeriesWireless,
+        XboxOneWireless,
+    };
     /// A vendor and product id.
     struct UsbId {
         std::uint16_t vendor{};
@@ -65,6 +77,9 @@ class VirtualPad {
     static constexpr std::uint16_t version{0x0110};
     /// BUS_USB.
     static constexpr std::uint16_t bus{0x03};
+    /// The wireless Xbox pads': BUS_BLUETOOTH and the firmware SDL's mappings know.
+    static constexpr std::uint16_t wirelessBus{0x05};
+    static constexpr std::uint16_t wirelessVersion{0x0509};
 
     /// The GUID SDL gives a virtual pad of Xbox kind `kind`, which a game's controller binding
     /// names.
@@ -73,7 +88,10 @@ class VirtualPad {
     /// Wired Xbox 360, Xbox One S and Xbox Series pads, ids every game and SDL's mapping database
     /// know, and the DualShock 4's two.
     [[nodiscard]] static UsbId idOf(Kind kind);
+    /// A game draws Xbox buttons for it.
     [[nodiscard]] static bool isXbox(Kind kind) noexcept;
+    /// One of the wireless Xbox kinds.
+    [[nodiscard]] static bool isWireless(Kind kind) noexcept;
     /// The Xbox kind no pad in `connected` shares an id with, so a game told to see only the
     /// virtual pads sees no real one; nothing when all three are taken.
     [[nodiscard]] static std::optional<Kind> xboxBeside(const std::vector<UsbId>& connected);
@@ -83,6 +101,9 @@ class VirtualPad {
     [[nodiscard]] static std::optional<Kind> keptBeside(const std::vector<UsbId>& connected);
     /// The DualShock 4 kind no pad in `connected` shares an id with; nothing when both are taken.
     [[nodiscard]] static std::optional<Kind> dualShock4Beside(const std::vector<UsbId>& connected);
+    /// The wireless Xbox kind no pad in `connected` shares an id with; nothing when both are taken.
+    [[nodiscard]] static std::optional<Kind>
+    wirelessXboxBeside(const std::vector<UsbId>& connected);
 
     /// Its keys and axes, as a pad that reads like it.
     [[nodiscard]] static PadCapabilities capabilities();
@@ -90,13 +111,14 @@ class VirtualPad {
     /// Creates the device and returns once its node is open to this user, as it is to a game;
     /// throws std::system_error when uinput or uhid is unavailable. `serves` names the physical
     /// node of a service pad (`servicePhys`), whose Xbox pad has the back buttons too; empty makes
-    /// the shell's own. An Xbox pad with `motion` has a motion node of its own, paired with it by
-    /// their shared unique id; it throws when uinput cannot set one.
+    /// the shell's own. A uinput Xbox pad with `motion` has a motion node of its own, paired with
+    /// it by their shared unique id; it throws when uinput cannot set one. The other kinds always
+    /// carry motion.
     explicit VirtualPad(Kind kind = Kind::Xbox360, std::string_view serves = {},
                         bool motion = false);
     /// opensu-pads' service pad of kind `kind` at `node`, open at `lent` (its uinput descriptor, or
-    /// its uhid one for a DualShock 4), and an Xbox pad's motion node at `lentMotion` (-1 for
-    /// none), which it now owns; never destroyed here.
+    /// its uhid one for a kind made through uhid), and an Xbox pad's motion node at `lentMotion`
+    /// (-1 for none), which it now owns; never destroyed here.
     VirtualPad(Kind kind, int lent, std::filesystem::path node, int lentMotion = -1);
     VirtualPad(const VirtualPad&) = delete;
     VirtualPad& operator=(const VirtualPad&) = delete;
@@ -108,8 +130,7 @@ class VirtualPad {
 
     /// Writes the events as the pad's input.
     void write(const std::vector<PadEvent>& events);
-    /// Gives the pad's motion now: a DualShock 4's, or an Xbox pad's motion node; an Xbox pad
-    /// without one has none.
+    /// Gives the pad's motion now; an Xbox pad without a motion node has none.
     void move(const Motion& motion);
     /// Holds the motion still where it last was: no turn, the same gravity. For a pad put at rest,
     /// whose last turn would otherwise go on.
@@ -152,10 +173,14 @@ class VirtualPad {
     /// `motionSuffix`.
     void makeMotion(const std::string& identity, const std::string& uniq, std::string_view shown);
     void makeDualShock4();
-    /// Waits for hid-playstation's pad node for the address `uniq`, open to this user.
-    void awaitDualShock4(const std::string& uniq);
+    /// The Bluetooth Xbox pad and its motion node, each a uhid device.
+    void makeWirelessXbox();
+    /// Waits for the node the driver makes for the uhid pad with `uniq`, open to this user.
+    void awaitDriver(const std::string& uniq);
+    /// Its phys: a service pad's names the physical node it stands for.
+    [[nodiscard]] std::string identity() const;
 
-    /// Takes the DualShock 4 driver's output report, on uhid's thread.
+    /// Takes the pad's driver's output report, on uhid's thread.
     void reported(std::span<const std::uint8_t> output);
 
     Kind kind_;
@@ -168,13 +193,16 @@ class VirtualPad {
     Motion moved_{};
     RumbleEffects effects_;
     int strength_{100};
-    /// The DualShock 4's motors as its driver last set them, and what wakes `rumbleFd`.
+    /// A uhid pad's motors as its driver last set them, and what wakes `rumbleFd`.
     std::mutex reportedMutex_;
     std::optional<Rumble> reported_;
     int reportedWake_{-1};
     /// Ended first: its thread calls `reported`.
     std::unique_ptr<UhidDevice> uhid_;
+    /// A wireless Xbox pad's motion node.
+    std::unique_ptr<UhidDevice> uhidMotion_;
     DualShock4Report report_;
+    XboxReport xboxReport_;
     std::filesystem::path node_;
     /// Another process made it (`lent`): never destroyed here.
     bool borrowed_{false};

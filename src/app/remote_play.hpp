@@ -138,9 +138,10 @@ class RemotePlay {
         std::function<void()> returnPad;
         /// A free kept pad for a guest (`gamepad::PadSource::seatPad`).
         std::function<std::shared_ptr<gamepad::VirtualPad>()> seatPad;
-        /// A DualShock 4 for a guest whose pad has motion sensors, when no kept pad is free
-        /// (`gamepad::PadSource::motionPad`); null where none can be made.
-        std::function<std::shared_ptr<gamepad::VirtualPad>()> motionPad;
+        /// A pad that carries motion for a guest whose pad has sensors, in the game of the id
+        /// given, when no kept pad is free (`gamepad::PadSource::motionPad`); null where none can
+        /// be made.
+        std::function<std::shared_ptr<gamepad::VirtualPad>(const std::string&)> motionPad;
         /// Whether the player's pad here has motion sensors, which it asks a host to carry.
         std::function<bool()> padMoves;
         /// The first pad here plays a guest's seat from now on (`gamepad::PadSource::takeSeat`);
@@ -404,7 +405,7 @@ class RemotePlay {
         bool withKeys{false};
         /// It is the seat of the player here, on a pad lent by the pads here.
         bool own{false};
-        /// The guest's pad has motion sensors: a seat of its own is a DualShock 4 where one can be.
+        /// The guest's pad has motion sensors: a seat of its own carries motion where one can.
         bool motion{false};
     };
     /// One guest of the host's session: who, its pad and the stream it plays over.
