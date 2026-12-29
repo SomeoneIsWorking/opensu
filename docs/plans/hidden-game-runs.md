@@ -46,3 +46,7 @@ later, was accepted: it is a limit that lifts (fumarole issue 17). Such runs sta
 2026-12-23: `--hidden --stage` gives a run the stage an ordinary run has. Without it the pads cannot be a game's mouse
 and the shell shows no picture of the game, as both go through the stage. Shown with Hello Neighbor on a stage inside
 the run's own headless Gamescope: R1 mapped as the left button is logged as pressed and let go through the stage's input.
+
+2026-12-29: `--copy` is gone, and no run copies a game or a prefix. Every run reads them where they are with its writes
+kept apart (`tools/game_run/apart.py`, issue 607), which also covers what `--copy` was for: the player's saves, prefixes
+and settings stay as they were.

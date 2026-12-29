@@ -117,3 +117,22 @@ Not measured yet: Android and the Mac.
 - Wine's own tests fail in no new place, and a fixed set of games (old and new, 32 and 64 bit, .NET, with a launcher)
   starts and plays as before each step ships.
 - Games with anti-cheat that expects a real Windows kernel are no better or worse for it.
+
+## State, 2026-12-29 (paused)
+
+One source: geproton-opensu, the fork's branch wine-opensu pins, becomes the one tree. Android moves onto it later; until
+then its changes cross over as small commits that can be picked singly.
+
+Step 2 (nothing is waited for or started that nobody asked for) is in that branch and pinned as revision 6; no runner of
+it is published or installed. A program that asks for nothing starts one process beside itself instead of seven:
+
+| | Fedora before | after | Ally before | after |
+|---|---|---|---|---|
+| Processes beside the program and the server | 7 | 1 | 7 | 1 |
+| Requests | 24,400 to 24,900 | 5,161 | 16,105 | 4,318 |
+| Until the program ran and ended | 1.8 to 1.9 s | 0.26 to 0.35 s | 1.6 to 1.9 s | 0.29 to 0.32 s |
+
+A program that asks for controllers at once gets them in its first answer, in 32 and 64 bit (Fedora; not shown on the
+Ally). Left: a program with a window still starts every service, as `explorer` registers a COM class, which waits for all
+drivers (window after 1.6 s, 2.4 s before). No game was counted with revision 6. Step 3 (which waits still use `select`
+under ntsync) is not begun.

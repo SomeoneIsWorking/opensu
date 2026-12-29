@@ -1,38 +1,36 @@
 """Run one library game hidden and capture its screen.
 
-openSU --hidden runs on the player's own home as the only client of a headless Gamescope, so
-the game it launches shows there and nothing reaches the desktop. The game is launched through the
-control channel as the player's Play would and given WAIT seconds from its first window; then
-Gamescope's composited screen is captured to OUT and the game closed. Prints the run's launch lines,
-the time from the launch to the first window and the screenshot's path; exits 1 when the game is
-over before the capture.
+openSU --hidden runs as the only client of a headless Gamescope, so the game it launches shows
+there and nothing reaches the desktop. The game is launched through the control channel as the
+player's Play would and given WAIT seconds from its first window; then Gamescope's composited
+screen is captured to OUT and the game closed. Prints the run's launch lines, the time from the
+launch to the first window and the screenshot's path; exits 1 when the game is over before the
+capture.
 
 The game's sound goes to a sink nobody hears; how loud it was is printed.
 
-With --copy, openSU runs on a copy of the player's config, Wine prefixes and GOG games instead
-(scratch/game-run/home-<pid>, removed when the run ends), which holds no Steam sign-in. An epic:
-game is copied too and starts offline, without the Epic sign-in. Each --runner is a run of its own,
-all in the one copy, so the times of two runners in the same prefix compare:
---runner A --runner B --runner A --runner B.
+Games, Wine prefixes, settings and saves are the player's own, read where they are and never copied:
+what the run writes lands in scratch/game-run/run-<pid> instead, removed when the run ends. So the
+run changes nothing of the player's, and it does not reach a running Steam. It holds no sign-in from
+the keyring, and an Epic game starts offline. Each --runner is a run of its own, all in one view, so
+the times of two runners in the same prefix compare: --runner A --runner B --runner A --runner B.
 """
 
 import argparse
 import contextlib
 import os
 import re
-import shutil
 import time
 import urllib.error
-from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from http import HTTPStatus
 from pathlib import Path
 
-from tools.game_run.copied_fumarole import installed_program
-from tools.game_run.copied_home import ADDED, CopiedHome
-from tools.game_run.silent_sink import loudness, playing_to, recorded, silent_sink
+from tools.game_run.apart import run_apart
+from tools.game_run.players_home import ADDED, PlayersHome
+from tools.game_run.silent_sink import loudness, recorded, silent_sink
 from tools.game_run.test_pad import CONTROLS, TestPad
-from tools.screenshots.shell import HeadlessGamescope, HiddenShell, Home, RealHome
+from tools.screenshots.shell import HeadlessGamescope, HiddenShell, Home
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / "scratch" / "game-run"
@@ -100,69 +98,34 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         "with several runners, -1, -2 ... goes before its extension",
     )
     parser.add_argument(
-        "--copy", action="store_true", help="run on a copy of the player's config and prefixes"
-    )
-    parser.add_argument(
         "--runner",
         type=Path,
         action="append",
         default=[],
-        help="with --copy, the Wine binary every Windows game runs under; one run for each",
+        help="the Wine binary every Windows game runs under; one run for each",
     )
     parser.add_argument(
         "--no-gog",
         action="store_true",
-        help="with --copy, run a GOG game's program as an added .exe in a copy of the shared "
-        "prefix, which needs no GOG sign-in",
+        help="run a GOG game's program as an added .exe in the shared prefix, which needs no GOG "
+        "sign-in",
     )
     parser.add_argument(
         "--fumarole",
         type=Path,
-        help="with --copy and a steam: game, the fumarole that runs it (default: the one on PATH)",
+        help="the fumarole that runs a steam: game (default: the one on PATH)",
     )
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
     args = parser.parse_args(argv)
-    if args.runner and not args.copy:
-        parser.error("--runner needs --copy: it would change the player's own pick")
-    if args.no_gog and not (args.copy and args.game.startswith("gog:")):
-        parser.error("--no-gog needs --copy and a gog: game")
-    if args.fumarole and not (args.copy and args.game.startswith("steam:")):
-        parser.error("--fumarole needs --copy and a steam: game")
+    if args.no_gog and not args.game.startswith("gog:"):
+        parser.error("--no-gog needs a gog: game")
+    if args.fumarole and not args.game.startswith("steam:"):
+        parser.error("--fumarole needs a steam: game")
     for runner in args.runner:
         if not runner.is_file():
             parser.error(f"no Wine binary at {runner}")
     return args
-
-
-@dataclass(frozen=True)
-class SilentHome(RealHome):
-    """The player's own home, with every sound sent to `sink`."""
-
-    sink: str
-
-    def environment(self) -> dict[str, str]:
-        return super().environment() | playing_to(self.sink)
-
-
-@contextlib.contextmanager
-def _copied_home(
-    added: str, steam_apps: tuple[str, ...], fumarole: Path | None, epic_app: str
-) -> Iterator[CopiedHome]:
-    """A copy that goes with the run, as it holds the player's sign-ins."""
-    copy = CopiedHome(
-        WORK / f"home-{os.getpid()}",
-        added=added,
-        steam_apps=steam_apps,
-        fumarole=fumarole,
-        epic_app=epic_app,
-    )
-    with silent_sink() as sink:
-        try:
-            copy.make()
-            yield replace(copy, sink=sink)
-        finally:
-            shutil.rmtree(copy.root, ignore_errors=True)
 
 
 def _launch(shell: HiddenShell, game: str, timeout: float = 60.0) -> float:
@@ -228,34 +191,24 @@ def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
     return running
 
 
-def _play_in_own_home(args: argparse.Namespace, out: Path) -> bool:
-    """The run on the player's own home; whether the game lasted in it."""
-    sound = out.with_suffix(".s16")
-    with silent_sink() as sink, recorded(sink, sound):
-        lasted = _play(args, SilentHome(sink), out)
-    print(f"sound: {loudness(sound)}", flush=True)
-    return lasted
-
-
-def _play_in_copy(args: argparse.Namespace, out: Path) -> bool:
-    """A run for each runner in one copied home; whether the game lasted in all of them."""
+def _play_all(args: argparse.Namespace, out: Path, folder: Path) -> int:
+    """A run for each runner in one view; 0 when the game lasted in all of them."""
     lasted = True
-    added = args.game.removeprefix("gog:") if args.no_gog else ""
-    if added:
-        args.game = ADDED
-    app = args.game.removeprefix("steam:") if args.game.startswith("steam:") else ""
-    fumarole = (args.fumarole or installed_program()) if app else None
-    epic = args.game.removeprefix("epic:") if args.game.startswith("epic:") else ""
-    with _copied_home(added, (app,) if app else (), fumarole, epic) as home:
+    with silent_sink() as sink:
+        home = PlayersHome(folder, sink)
+        if args.no_gog:
+            home.add_program(args.game.removeprefix("gog:"))
+            args.game = ADDED
+        home.make(args.game, args.fumarole)
         for number, runner in enumerate(args.runner or [None], 1):
             shot = out.with_stem(f"{out.stem}-{number}") if len(args.runner) > 1 else out
             print(f"-- {runner or 'the runner of the settings'}")
             sound = shot.with_suffix(".s16")
-            with recorded(home.sink, sound):
+            with recorded(sink, sound):
                 picked = runner.absolute() if runner else None
                 lasted &= _play(args, replace(home, runner=picked), shot)
             print(f"sound: {loudness(sound)}", flush=True)
-    return lasted
+    return 0 if lasted else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -264,5 +217,4 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
     out = args.out or WORK / f"{args.game.replace(':', '-')}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    lasted = _play_in_copy(args, out) if args.copy else _play_in_own_home(args, out)
-    return 0 if lasted else 1
+    return run_apart(WORK, [out.parent], lambda folder: _play_all(args, out, folder))
