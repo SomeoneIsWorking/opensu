@@ -512,9 +512,11 @@ void foldersFromTheMenu(const fs::path& root) {
     expect(made.find(couch)->icon == "heart", "and a pick sets it");
 
     folders.newAutoFolder();
-    expect(idsOf(folders.autoPage().rows) == ids({"folder-tag:3841", "folder-tag:1662"}) &&
-               folders.autoPage().rows.front().label == "Local Co-Op (14)",
-           "New automatic folder lists the library's tags, the most carried first");
+    expect(idsOf(folders.autoPage().rows) ==
+                   ids({"folder-installed", "folder-tag:3841", "folder-tag:1662"}) &&
+               folders.autoPage().rows.at(1).label == "Local Co-Op (14)",
+           "New automatic folder offers the installed games, then the library's tags, the most "
+           "carried first");
     folders.run("folder-tag:3841", 0);
     const library::PlayerFolder* local = made.withRule(library::tagRule(3841));
     expect(local != nullptr && local->name == "Local Co-Op" && local->icon == "people" &&
@@ -524,7 +526,7 @@ void foldersFromTheMenu(const fs::path& root) {
                !made.holds(local->id, library::GameSlot{.key = "id:y", .rules = {"tag:1662"}}),
            "it holds the games carrying the tag");
     folders.newAutoFolder();
-    expect(folders.autoPage().rows.front().value == "Made", "a tag with its folder says so");
+    expect(folders.autoPage().rows.at(1).value == "Made", "a tag with its folder says so");
     folders.run("folder-tag:3841", 0);
     expect(log.back() == "show " + local->id + " " && made.all().size() == 4,
            "and a pick opens it instead of making another");
@@ -532,6 +534,16 @@ void foldersFromTheMenu(const fs::path& root) {
     folders.run("folder-tag:1662", 0);
     expect(made.withRule(library::tagRule(1662))->icon == library::defaultFolderIcon,
            "another tag gets the folder icon");
+
+    folders.newAutoFolder();
+    folders.run("folder-installed", 0);
+    const library::PlayerFolder* here = made.withRule(library::installedRule);
+    expect(here != nullptr && here->name == "Installed" && ui.navigator.top() == nullptr,
+           "the installed games get a folder that fills itself");
+    const std::string hereId = here->id;
+    folders.newAutoFolder();
+    folders.run("folder-installed", 0);
+    expect(log.back() == "show " + hereId + " ", "which a second pick opens");
 
     folders.remove(coop);
     expect(ui.navigator.top() != nullptr && ui.navigator.top()->title() == "Delete Co-op?",

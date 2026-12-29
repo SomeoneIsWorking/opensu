@@ -191,6 +191,11 @@ GameSlot slotOf(std::span<const Game* const> versions) {
     if (std::ranges::any_of(versions, &Game::favourite)) {
         slot.rules.emplace_back(favouriteRule);
     }
+    if (std::ranges::any_of(versions, [](const Game* version) {
+            return version->installed && version->source != Source::Remote;
+        })) {
+        slot.rules.emplace_back(installedRule);
+    }
     for (const Game* version : versions) {
         for (const std::uint32_t tag : version->tags) {
             std::string rule = tagRule(tag);

@@ -810,9 +810,41 @@ void testTagFolders() {
            "an automatic folder counts the games carrying its tag");
 }
 
+void testInstalledFolder() {
+    using opensu::library::gameSlot;
+    using opensu::library::installedRule;
+    const auto holds = [](const std::vector<Game>& games, const Game& game) {
+        const std::vector<std::string> rules = gameSlot(games, game).rules;
+        return std::ranges::find(rules, installedRule) != rules.end();
+    };
+    Game here;
+    here.id = "steam:1";
+    here.source = Source::Steam;
+    here.sourceId = "1";
+    here.title = "Here";
+    here.installed = true;
+    Game streamed;
+    streamed.id = "lan:pc:steam:2";
+    streamed.source = Source::Remote;
+    streamed.hostId = "pc";
+    streamed.title = "There";
+    streamed.installed = true;
+    Game owned = here;
+    owned.id = "steam:3";
+    owned.sourceId = "3";
+    owned.title = "Owned";
+    owned.installed = false;
+    std::vector<Game> games{here, streamed, owned};
+    expect(holds(games, games[0]) && !holds(games, games[1]) && !holds(games, games[2]),
+           "the installed games' folder holds neither a streamed game nor one only owned");
+    games[1].title = "Here";
+    expect(holds(games, games[1]), "and holds a game that is here and on another device");
+}
+
 int main() try {
     try {
         testHomeShelf();
+        testInstalledFolder();
         testHomeChoices();
         testLibraryOnHome();
         testVersionsOnHome();

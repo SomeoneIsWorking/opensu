@@ -23,6 +23,7 @@ constexpr std::string_view iconPrefix = "folder-icon:";
 constexpr std::string_view movePrefix = "folder-move:";
 constexpr std::string_view nameCardId = "folder-name";
 constexpr std::string_view tagPrefix = "folder-tag:";
+constexpr std::string_view installedId = "folder-installed";
 /// The longest folder name, in bytes.
 constexpr std::size_t longestName = 64;
 
@@ -172,6 +173,10 @@ void FolderController::newAutoFolder() {
 
 ui::SettingsCategory FolderController::autoPage() const {
     ui::SettingsCategory page{"folder-auto", "New automatic folder", {}};
+    page.rows.push_back(
+        ui::makeRow(std::string{installedId}, ui::RowKind::Action, "Installed on this device",
+                    "Leaves out the games another device would stream",
+                    folders().withRule(library::installedRule) != nullptr ? "Made" : ""));
     const std::vector<library::TagCount> tags =
         hooks_.tags ? hooks_.tags() : std::vector<library::TagCount>{};
     if (tags.empty()) {
@@ -295,6 +300,9 @@ void FolderController::run(const std::string& id, int /*step*/) {
         if (folders().setIcon(folder_, pick.substr(iconPrefix.size()))) {
             preferences_.save();
         }
+    } else if (pick == installedId) {
+        navigator_.pop();
+        pickInstalled();
     } else if (pick.starts_with(tagPrefix)) {
         navigator_.pop();
         pickTag(pick.substr(tagPrefix.size()));
@@ -306,12 +314,32 @@ void FolderController::run(const std::string& id, int /*step*/) {
     }
 }
 
+bool FolderController::openFilledBy(std::string_view rule) {
+    const library::PlayerFolder* made = folders().withRule(rule);
+    if (made == nullptr) {
+        return false;
+    }
+    hooks_.show(made->id, {});
+    return true;
+}
+
+void FolderController::pickInstalled() {
+    if (openFilledBy(library::installedRule)) {
+        return;
+    }
+    if (const std::optional<std::string> id =
+            folders().create("Installed", {}, std::string{library::installedRule})) {
+        folders().setIcon(*id, "pad");
+        preferences_.save();
+        hooks_.say("Installed made: every game on this device", false);
+    }
+}
+
 void FolderController::pickTag(std::string_view number) {
     std::uint32_t tag = 0;
     std::from_chars(number.data(), number.data() + number.size(), tag);
     const std::string rule = library::tagRule(tag);
-    if (const library::PlayerFolder* made = folders().withRule(rule)) {
-        hooks_.show(made->id, {});
+    if (openFilledBy(rule)) {
         return;
     }
     const std::vector<library::TagCount> tags =

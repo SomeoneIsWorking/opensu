@@ -22,6 +22,8 @@ inline constexpr std::string_view favouritesName = "Favourites";
 inline constexpr std::string_view favouritesIcon = "star";
 /// The rule that holds the games a store marks favourite (`Game::favourite`).
 inline constexpr std::string_view favouriteRule = "favourite";
+/// The rule that holds the games installed on this device, none that another openSU streams.
+inline constexpr std::string_view installedRule = "installed";
 /// The rule that holds the games carrying store tag `tag` (`Game::tags`).
 [[nodiscard]] inline std::string tagRule(std::uint32_t tag) {
     return "tag:" + std::to_string(tag);

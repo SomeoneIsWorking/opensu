@@ -1,8 +1,8 @@
 // folder_controller — the pages that change the player's folders (`library::PlayerFolders`): Add to
 // folder (a tick per folder, so a game can be in several, and New folder), Go to folder, a name
-// card for a new or renamed folder, New automatic folder (a store tag the library carries),
-// Change icon, Move to and the question before Delete. Every
-// change is saved at once and the shelf shown again.
+// card for a new or renamed folder, New automatic folder (the games installed here, or a store tag
+// the library carries), Change icon, Move to and the question before Delete. Every change is saved
+// at once and the shelf shown again.
 #pragma once
 
 #include <functional>
@@ -67,8 +67,8 @@ class FolderController final : public ui::RowActions {
 
     /// Asks for a name and makes a folder inside `parent` (empty for the top).
     void newFolder(const std::string& parent);
-    /// The page of the tags the library carries; picking one makes the folder of its games, or
-    /// opens it when there is one.
+    /// The page of the games installed here and the tags the library carries; picking one makes
+    /// the folder of its games, or opens it when there is one.
     void newAutoFolder();
     void rename(const std::string& id);
     /// The page of the icons a folder can have.
@@ -97,8 +97,12 @@ class FolderController final : public ui::RowActions {
     }
     void pushPage(std::string id, ui::SettingsCategory (FolderController::*page)() const,
                   bool icons = false);
+    /// Makes the folder of the games installed here, or opens the one there is.
+    void pickInstalled();
     /// Makes the automatic folder of store tag `number`, or opens the one there is.
     void pickTag(std::string_view number);
+    /// Opens the folder `rule` fills; false when there is none.
+    [[nodiscard]] bool openFilledBy(std::string_view rule);
     /// Asks for a folder's name; `done` takes it.
     void askName(std::string title, std::string start, std::function<void(std::string)> done);
     void closeName();
