@@ -442,15 +442,15 @@ void FriendScreen::addMessages(tk::Column& content, const tk::Theme& theme,
             addCentred(content, on, theme.colours.inkMuted);
             day = std::move(on);
         }
-        ui::ChatBubble& bubble = content.add<ui::ChatBubble>(message.mine ? ui::ChatSide::Mine
-                                                                          : ui::ChatSide::Theirs);
+        ui::ChatBubble& bubble =
+            content.add<ui::ChatBubble>(message.mine ? ui::ChatSide::Mine : ui::ChatSide::Theirs);
         bubble.pad(inside);
         bubble.words(theme, message.text);
         const friends::Message* next = i == 0 ? nullptr : &with.messages[i - 1];
-        const bool ends = next == nullptr || next->mine != message.mine ||
-                          next->time - message.time > togetherSeconds ||
-                          ui::dayText(system_clock::time_point{std::chrono::seconds{next->time}},
-                                      now) != day;
+        const bool ends =
+            next == nullptr || next->mine != message.mine ||
+            next->time - message.time > togetherSeconds ||
+            ui::dayText(system_clock::time_point{std::chrono::seconds{next->time}}, now) != day;
         if (ends) {
             under(message.mine, ui::hourText(at));
             content.add<tk::Spacer>(0.0f).fixHeight(theme.spacing.gap);
