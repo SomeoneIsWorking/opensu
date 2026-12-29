@@ -57,6 +57,17 @@ The Ally's library, listed the same way: Supraland, SpongeBob, Cuphead FPS, Ys X
 My Little Universe's program is two folders down, where the scan of a games folder does not look. Since 2026-12-29 a kept start that lies
 deeper in a games folder is listed as its game, unless something was found in the same subfolder; nothing has to be imported by hand.
 
+Settled on 2026-12-30 by reading the entries, as the player asked; no more games are started for it:
+
+- All eight on the PC and all six on the Ally have their program, prefix and environment in openSU's records, their files are there, and
+  none names a path of Lutris's or a Wine build. They run on the newest GE-Proton openSU keeps itself (11-20). Nothing in openSU or in
+  either prefix names GE-Proton10-34.
+- Lutris had filled `system32` and `syswow64` of both prefixes with links into its own runtime folder: the DirectX extras (d3dx, 94 files)
+  and on the PC `nvofapi64.dll`. Each link was replaced by a copy of the file it led to. No other link into Lutris's folders is left.
+- Before that, hidden and with the saves unchanged, these started without Lutris: ELDEN RING, Little Kitty, Big City, Supraland,
+  SpongeBob and Cuphead FPS. Need for Speed: Most Wanted ended after a few seconds, which is left alone unless the player asks.
+
 Left:
 
-- Not yet seen: the games themselves started this way, with their saves.
+- openSU does not do this with the links itself: another player who removes Lutris after the import loses those DLLs. The take-over should
+  put the files in place of the links.
