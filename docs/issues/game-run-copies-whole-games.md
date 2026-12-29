@@ -24,4 +24,10 @@ copied, by the overlay, for as long as the run lasts.
 
 Fixed the same day: no game started in the first version, as Gamescope's X server refused `/tmp/.X11-unix`, whose owner
 looks like nobody's in the run's user namespace. A run now has a socket folder of its own there. Shown with a Game Boy
-Advance game on the Ally: played, saved and closed, played again, the player's save unchanged and nothing left behind.
+Advance game on the Ally: played, saved and closed, played again, the player's save unchanged and nothing left behind. A
+Windows game of 6 GB run by fumarole from another drive left its folder as it was: the saves Steam Cloud brought went
+with the run.
+
+A second fault the same day: a mount inside a home folder or drive, such as a disc image another program holds, stopped
+every run with "mount overlay: Invalid argument", as the kernel overlays no folder that has one. Such a folder is now
+read-only and the folders in it are kept apart one by one.

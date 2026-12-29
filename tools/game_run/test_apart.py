@@ -61,7 +61,7 @@ def test_a_run_reads_in_place_and_writes_apart(home: Path) -> None:
     assert os.listdir(home / "repo/work") == ["shot.png"]
 
 
-def _start(home: Path, act: str) -> subprocess.Popen[str]:
+def _start(home: Path, act: str, within: tuple[str, ...] = ()) -> subprocess.Popen[str]:
     code = (
         "import subprocess, time, pathlib\n"
         "from tools.game_run.apart import run_apart\n"
@@ -74,7 +74,7 @@ def _start(home: Path, act: str) -> subprocess.Popen[str]:
     )
     root = Path(__file__).resolve().parents[2]
     return subprocess.Popen(
-        [sys.executable, "-c", code], cwd=root, text=True, stdout=subprocess.PIPE
+        [*within, sys.executable, "-c", code], cwd=root, text=True, stdout=subprocess.PIPE
     )
 
 
@@ -106,4 +106,19 @@ def test_a_killed_run_is_cleared_at_the_next_start(home: Path) -> None:
     assert os.listdir(home / "repo/work") != []
     assert run_apart(home / "repo/work", [], lambda _: 0) == 0
     assert os.listdir(home / "repo/work") == []
+    assert _seen(home) == before
+
+
+def test_a_mount_inside_a_folder_is_read_and_kept_apart(home: Path) -> None:
+    disc = home / ".local/disc"
+    disc.mkdir()
+    before = _seen(home)
+    mounted = f'mount -t tmpfs none {disc} && echo theirs > {disc}/title && exec "$@"'
+    own = ("unshare", "--user", "--map-current-user", "--keep-caps", "--mount")
+    play = (
+        f"disc = pathlib.Path({str(disc)!r}); print((disc / 'title').read_text().strip()); "
+        "(disc / 'title').write_text('run'); print((disc / 'title').read_text())"
+    )
+    run = _start(home, play, (*own, "sh", "-c", mounted, "sh"))
+    assert run.communicate(timeout=60)[0] == "theirs\nrun\n"
     assert _seen(home) == before

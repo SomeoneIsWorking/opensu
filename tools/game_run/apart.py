@@ -116,7 +116,8 @@ def _enter(layers: Path, home: Path, writable: list[Path]) -> None:
     writable = [path.resolve() for path in writable]
     # Reached from before the home is read-only, so a mount of them is not.
     handles = [os.open(path, os.O_PATH) for path in writable]
-    drives = _drives()
+    mounts = _mounts()
+    drives = _drives(mounts)
     folders = sorted(path for path in home.iterdir() if path.is_dir() and not path.is_symlink())
     folders = [path for path in folders if path.stat().st_uid == uid]
     holding = {path for path in drives if any(kept.is_relative_to(path) for kept in writable)}
@@ -127,7 +128,7 @@ def _enter(layers: Path, home: Path, writable: list[Path]) -> None:
         os.close(handle)
     for path in (*drives, *folders):
         if not any(kept.is_relative_to(path) for kept in writable):
-            _overlay(path, layers)
+            _keep_apart(path, mounts, layers)
     os.chdir(Path.cwd())
 
 
@@ -140,15 +141,34 @@ def own_x_sockets(own: Path) -> None:
         _mount(str(own), str(X_SOCKETS), None, MS_BIND, None)
 
 
-def _drives() -> list[Path]:
-    """The mounted drives games may lie on."""
+def _mounts() -> list[Path]:
     lines = Path("/proc/self/mountinfo").read_text().splitlines()
     targets = {line.split()[4].encode().decode("unicode_escape") for line in lines}
-    return [
-        Path(target)
-        for target in sorted(targets)
-        if target.startswith(DRIVES) and os.access(target, os.R_OK | os.X_OK)
-    ]
+    return [Path(target) for target in sorted(targets)]
+
+
+def _drives(mounts: list[Path]) -> list[Path]:
+    """The mounted drives games may lie on, without those mounted inside another."""
+    found: list[Path] = []
+    for path in mounts:
+        inside = any(path.is_relative_to(drive) for drive in found)
+        if str(path).startswith(DRIVES) and os.access(path, os.R_OK | os.X_OK) and not inside:
+            found.append(path)
+    return found
+
+
+def _keep_apart(folder: Path, mounts: list[Path], layers: Path) -> None:
+    """Overlays `folder`. One with a mount inside takes no overlay: it is read-only, and the
+    folders in it are kept apart one by one."""
+    if not any(path != folder and path.is_relative_to(folder) for path in mounts):
+        _overlay(folder, layers)
+        return
+    _read_only(folder)
+    for path in sorted(folder.iterdir()):
+        if path.is_symlink() or not path.is_dir():
+            continue
+        if path in mounts or path.stat().st_uid == os.getuid():
+            _keep_apart(path, mounts, layers)
 
 
 def _read_only(folder: Path) -> None:
