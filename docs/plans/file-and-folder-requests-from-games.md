@@ -121,3 +121,12 @@ that Isolated Steam's bus already uses. The proxy passes everything to the deskt
 elsewhere. The desktop's portal, its settings and every program openSU did not start stay as they are. The other clean way,
 a second portal under openSU on a private bus, would cut the games off from the desktop's keyring, notifications and media
 keys, and is not proposed.
+
+## Ports ask only the system (2026-12-29)
+
+The player wants openSU to handle file selection, and the ports are dropping their own file lists. What is left here comes
+before other new features, in this order:
+
+1. A port's request in the Ally's real login session, seen there; so far only hidden runs.
+2. openSU on a desktop: the proposal above is taken, so a game openSU started asks openSU there as well.
+3. A guest of remote play sees and answers the chooser of the game they play.
