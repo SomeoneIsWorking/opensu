@@ -1,36 +1,8 @@
-"""QMP client: screenshots and keyboard and pointer input for the guest."""
+"""QMP client: the guest's screen, its power, and the key a Windows installer waits for."""
 
 import json
 import socket
-import time
 from pathlib import Path
-
-ABS_MAX = 0x7FFF
-
-_SHIFTED = {
-    "!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7", "*": "8",
-    "(": "9", ")": "0", "_": "minus", "+": "equal", "{": "bracket_left",
-    "}": "bracket_right", "|": "backslash", ":": "semicolon", '"': "apostrophe",
-    "<": "comma", ">": "dot", "?": "slash", "~": "grave_accent",
-}  # fmt: skip
-_PLAIN = {
-    " ": "spc", "\n": "ret", "\t": "tab", "-": "minus", "=": "equal", "[": "bracket_left",
-    "]": "bracket_right", "\\": "backslash", ";": "semicolon", "'": "apostrophe",
-    ",": "comma", ".": "dot", "/": "slash", "`": "grave_accent",
-}  # fmt: skip
-
-
-def keys_for_char(char: str) -> list[str]:
-    """The QMP qcodes that type one character on a US keyboard."""
-    if char.isascii() and char.isalpha():
-        return ["shift", char.lower()] if char.isupper() else [char]
-    if char.isascii() and char.isdigit():
-        return [char]
-    if char in _PLAIN:
-        return [_PLAIN[char]]
-    if char in _SHIFTED:
-        return ["shift", _SHIFTED[char]]
-    raise ValueError(f"no key for {char!r}")
 
 
 class QmpError(RuntimeError):
@@ -38,10 +10,8 @@ class QmpError(RuntimeError):
 
 
 class Qmp:
-    def __init__(self, socket_path: Path, width: int, height: int):
+    def __init__(self, socket_path: Path):
         self._path = socket_path
-        self._width = width
-        self._height = height
         self._sock: socket.socket | None = None
         self._reader = None
 
@@ -93,36 +63,6 @@ class Qmp:
             keys=[{"type": "qcode", "data": key} for key in keys],
             **{"hold-time": hold_ms},
         )
-
-    def type_text(self, text: str, delay_s: float = 0.05) -> None:
-        for char in text:
-            self.send_key(keys_for_char(char))
-            time.sleep(delay_s)
-
-    def move(self, x: int, y: int) -> None:
-        """Absolute pointer move in guest pixels."""
-        ax = round(x * ABS_MAX / max(self._width - 1, 1))
-        ay = round(y * ABS_MAX / max(self._height - 1, 1))
-        self.execute(
-            "input-send-event",
-            events=[
-                {"type": "abs", "data": {"axis": "x", "value": ax}},
-                {"type": "abs", "data": {"axis": "y", "value": ay}},
-            ],
-        )
-
-    def button(self, name: str, down: bool) -> None:
-        self.execute(
-            "input-send-event",
-            events=[{"type": "btn", "data": {"button": name, "down": down}}],
-        )
-
-    def click(self, x: int, y: int, button: str = "left") -> None:
-        self.move(x, y)
-        time.sleep(0.15)
-        self.button(button, True)
-        time.sleep(0.08)
-        self.button(button, False)
 
     def powerdown(self) -> None:
         self.execute("system_powerdown")

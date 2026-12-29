@@ -117,8 +117,8 @@ curl -H "X-OpenSU-Token: $(cat "$XDG_RUNTIME_DIR/opensu/control-7311.token")" -d
 
 The probes (`/game/*`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings*`, `/updates/open`, `/themes/open`, `/giveaways/open`, `/library/add`, `/wizard/pick`, `/folder/pick`, `/files/request`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/*`, `/browser/*`, `/covers/web`, `/install/*`) do by name what the buttons do,
 through the same code. A run that needs to get somewhere or change something uses them, and a
-missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/text` and
-`/pointer` are for testing input itself.
+missing probe is added rather than walked to with `/input`. No test or tool uses
+`/input`, `/key`, `/text` or `/pointer`.
 
 | Request | Meaning |
 | --- | --- |

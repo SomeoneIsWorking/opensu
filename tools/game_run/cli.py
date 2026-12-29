@@ -17,7 +17,6 @@ the times of two runners in the same prefix compare: --runner A --runner B --run
 """
 
 import argparse
-import contextlib
 import os
 import re
 import time
@@ -29,7 +28,6 @@ from pathlib import Path
 from tools.game_run.apart import run_apart
 from tools.game_run.players_home import ADDED, PlayersHome
 from tools.game_run.silent_sink import loudness, recorded, silent_sink
-from tools.game_run.test_pad import CONTROLS, TestPad
 from tools.screenshots.shell import HeadlessGamescope, HiddenShell, Home
 
 REPO = Path(__file__).resolve().parents[2]
@@ -37,21 +35,6 @@ WORK = REPO / "scratch" / "game-run"
 # A cold Wine on a busy machine takes this long to show a game.
 WINDOW_SECONDS = 180.0
 LAUNCH_LINE = re.compile(r"\[(launch|wine)\]")
-
-
-def _timed_key(text: str) -> tuple[float, str]:
-    key, _, seconds = text.rpartition("@")
-    if not key:
-        raise argparse.ArgumentTypeError(f"{text!r} is not KEY@SECONDS")
-    return float(seconds), key
-
-
-def _timed_control(text: str) -> tuple[float, str]:
-    seconds, control = _timed_key(text)
-    name, _, held = control.partition(":")
-    if name not in CONTROLS or not (held or "0").replace(".", "", 1).isdigit():
-        raise argparse.ArgumentTypeError(f"{control!r} is none of {', '.join(CONTROLS)}")
-    return seconds, control
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:
@@ -65,23 +48,6 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--wait", type=float, default=30.0, help="seconds from the first window to the capture"
-    )
-    parser.add_argument(
-        "--key",
-        type=_timed_key,
-        action="append",
-        default=[],
-        metavar="KEY@SECONDS",
-        help="tap an X keysym that long after the game's first window (Return@3); repeatable",
-    )
-    parser.add_argument(
-        "--pad",
-        type=_timed_control,
-        action="append",
-        default=[],
-        metavar="CONTROL[:HELD]@SECONDS",
-        help="press a control of a virtual Xbox 360 pad, for HELD seconds or a tap: "
-        f"{', '.join(CONTROLS)}; repeatable",
     )
     parser.add_argument(
         "--shot",
@@ -157,26 +123,16 @@ def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
     log = out.with_suffix(".log")
     nested = HeadlessGamescope.beside(args.opensu, args.width, args.height)
     print(f"load {os.getloadavg()[0]:.1f}")
-    with (
-        TestPad() if args.pad else contextlib.nullcontext() as pad,
-        HiddenShell(args.opensu, home, log, nested=nested) as shell,
-    ):
+    with HiddenShell(args.opensu, home, log, nested=nested) as shell:
         started = _launch(shell, args.game)
         shell.wait_for("gameId", args.game, timeout=60.0)
         shown = shell.wait_window(WINDOW_SECONDS)
         print(f"{shown[1]} shown after {shown[0] - started:.1f} s" if shown else "no window")
         opened = shown[0] if shown else time.monotonic()
-        acts = [(seconds, shell.press_in_game, key) for seconds, key in args.key]
-        if pad is not None:
-            acts += [(seconds, pad.press, control) for seconds, control in args.pad]
-        acts += [
-            (seconds, shell.screenshot, out.with_stem(f"{out.stem}-{seconds:g}s"))
-            for seconds in args.shot
-        ]
-        for seconds, act, what in sorted(acts, key=lambda each: each[0]):
+        for seconds in sorted(args.shot):
             if not _last(shell, args.game, opened + seconds):
                 break
-            act(what)
+            shell.screenshot(out.with_stem(f"{out.stem}-{seconds:g}s"))
         running = _last(shell, args.game, opened + args.wait)
         if running:
             shell.screenshot(out)

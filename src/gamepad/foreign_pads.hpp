@@ -9,8 +9,7 @@
 
 namespace opensu::gamepad {
 
-/// The ids of every input device under `inputClass` now, but those marked
-/// `EvdevDevice::leftAlonePhys`, which a run made for its game.
+/// The ids of every input device under `inputClass` now.
 [[nodiscard]] std::vector<VirtualPad::UsbId>
 foreignUsbIds(const std::filesystem::path& inputClass = "/sys/class/input");
 

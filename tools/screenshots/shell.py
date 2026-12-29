@@ -265,17 +265,6 @@ class HiddenShell:
             time.sleep(0.05)
         return None
 
-    def press_in_game(self, key: str) -> None:
-        """Taps `key` (an X keysym) in the window the nested Gamescope shows."""
-        if self._nested is None:
-            # openSU's DISPLAY is then the player's own desktop.
-            raise RuntimeError("only a run inside a HeadlessGamescope has a screen to press on")
-        tool = shutil.which("xdotool")
-        if tool is None:
-            raise SystemExit("no xdotool: install it with `sudo dnf install xdotool`")
-        environment = dict(os.environ, DISPLAY=self._variable("DISPLAY"))
-        subprocess.run([tool, "key", key], env=environment, check=True)
-
     def _x_property(self, *of: str) -> str:
         """What `xprop` says of a window's property on the nested Gamescope's X display."""
         *window, name = of

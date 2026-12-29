@@ -68,16 +68,19 @@ class _Asks:
 
     def several(self, session: Session, home: Path, out: Path) -> None:
         session.asked()
-        session.shell.press("a", "down", "a")
+        for name in ("beach.png", "list.txt"):
+            session.step(op="tick", path=str(home / "Pictures" / name))
         self._picture(session, out, "several")
-        session.shell.press("start")
+        session.step(op="take")
         answer = _told(session, self._title)
         wanted = [windows_path(home / "Pictures"), "beach.png", "list.txt"]
         expect(answer["parts"] == wanted, f"the folder and both names: {answer}")
 
     def several_old(self, session: Session, home: Path, _out: Path) -> None:
         session.asked()
-        session.shell.press("a", "down", "a", "start")
+        for name in ("beach.png", "list.txt"):
+            session.step(op="tick", path=str(home / "Pictures" / name))
+        session.step(op="take")
         answer = _told(session, self._title)
         wanted = windows_path(home / "Pictures") + " beach.png list.txt"
         expect(answer["parts"] == [wanted], f"with spaces between: {answer}")
@@ -86,30 +89,32 @@ class _Asks:
         state = session.asked()
         expect(state["name"] == "slot", f"the proposed name: {state}")
         self._picture(session, out, "save")
-        session.shell.press("a")
+        session.step(op="take")
         answer = _told(session, self._title)
         _chosen(answer, home / "Documents/slot.sav")
         expect(answer["directory"] != windows_path(home / "Documents"), f"stays: {answer}")
 
     def replace(self, session: Session, home: Path, _out: Path) -> None:
         session.asked()
-        session.shell.press("a")
+        session.step(op="take")
         expect(session.request()["shown"], "a file that exists is asked about")
-        session.shell.press("a")
+        session.shell.post("/screen/pick", "dialog/1")
         _chosen(_told(session, self._title), home / "Documents/letter.txt")
 
     def items(self, session: Session, home: Path, out: Path) -> None:
         state = session.asked()
         expect(state["files"] == ["beach.png", "Mountain.PNG"], f"only pictures: {state['files']}")
         self._picture(session, out, "items")
-        session.shell.press("a", "down", "a", "start")
+        for name in ("beach.png", "Mountain.PNG"):
+            session.step(op="tick", path=str(home / "Pictures" / name))
+        session.step(op="take")
         answer = _told(session, self._title)
         _chosen(answer, home / "Pictures/beach.png", home / "Pictures/Mountain.PNG")
 
     def item_save(self, session: Session, home: Path, _out: Path) -> None:
         session.asked()
         session.step(op="name", name="second")
-        session.shell.press("a")
+        session.step(op="take")
         _chosen(_told(session, self._title), home / "Documents/second.sav")
 
     def folder(self, session: Session, home: Path, out: Path) -> None:
@@ -124,7 +129,7 @@ class _Asks:
 
     def cancel(self, session: Session, _home: Path, _out: Path) -> None:
         session.asked()
-        session.shell.press("b")
+        session.step(op="cancel")
         answer = _told(session, self._title)
         expect(answer["response"] == "cancelled" and answer["parts"] == [], f"a cancel: {answer}")
         expect(answer.get("error", 0) in (0, CANCELLED), f"and no error: {answer}")

@@ -1,5 +1,4 @@
-// The GUID SDL gives a pad, against SDL 3's own for a uinput pad shaped like openSU's virtual
-// pad.
+// The GUID SDL gives a pad, against what SDL 3 itself gave openSU's virtual pad.
 #include "sdl_guid.hpp"
 
 #include <cstdio>

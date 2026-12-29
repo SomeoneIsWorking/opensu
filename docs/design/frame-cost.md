@@ -11,8 +11,8 @@ FILES is laid out as the game's data folder, with its subfolders; a file the gam
 at the end. A spot
 (`tools/frame_cost/spots/`) names the game, its saves and the steps to the place: `draws LOW HIGH` waits until three
 batches draw that much, `settle` until the boost a chip may take for some minutes is over (its draw is down to the lasting
-limit) and clock and power hold still, and `key`, `click`, `wait`, `picture` and `measure` do what they say. Keys and
-clicks go to the X display the game itself runs on, since openSU takes injected input for itself while the screen is dark.
+limit) and clock and power hold still, and `wait`, `picture` and `measure` do what they say. No step presses anything, so a
+spot is what the game shows by itself after its start. There is none in the repository now: the one of I Am Fish walked its menus.
 
 Every start waits until the graphics chip is down to 55 °C, since openSU holds the power of a warm device and the clock
 with it. `on_device.py` does the run there and refuses while the screen is lit, a game runs, somebody streams or agents

@@ -7,7 +7,6 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "joycon_layout.hpp"
@@ -37,13 +36,8 @@ class EvdevDevice {
     [[nodiscard]] static std::optional<EvdevDevice> openPad(const std::filesystem::path& node,
                                                             OwnVirtualPads own);
 
-    /// What a device's phys starts with to be left alone: never grabbed or read, such as another
-    /// program's test pad.
-    static constexpr std::string_view leftAlonePhys{"opensu/left-alone"};
-
     /// A controller opensu reads: a gamepad or a part of a Wii Remote, and not a virtual pad
-    /// Steam made from one nor a device marked `leftAlonePhys`; openSU's own virtual pads
-    /// count only when `own` reads them.
+    /// Steam made from one; openSU's own virtual pads count only when `own` reads them.
     [[nodiscard]] bool isPad(OwnVirtualPads own) const;
     /// A pad opensu-pads serves: a gamepad `isPad(own)` takes, not a Wii Remote's part nor one of
     /// the service's own pads.

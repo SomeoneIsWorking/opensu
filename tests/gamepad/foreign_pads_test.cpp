@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "check.hpp"
-#include "evdev_device.hpp"
 #include "evdev_pads.hpp"
 #include "foreign_pads.hpp"
 #include "support/test_main.hpp"
@@ -21,12 +20,11 @@ using opensu::test::expect;
 using UsbId = VirtualPad::UsbId;
 
 void addDevice(const fs::path& inputClass, const std::string& node, const std::string& vendor,
-               const std::string& product, const std::string& phys) {
+               const std::string& product) {
     const fs::path device = inputClass / node / "device";
     fs::create_directories(device / "id");
     std::ofstream{device / "id" / "vendor"} << vendor << "\n";
     std::ofstream{device / "id" / "product"} << product << "\n";
-    std::ofstream{device / "phys"} << phys << "\n";
 }
 
 /// What a game of a hidden run beside pads of `foreign` ids is told.
@@ -47,16 +45,14 @@ int main() try {
     const fs::path root = fs::path{OPENSU_TEST_SCRATCH} / "foreign-pads";
     fs::remove_all(root);
     const fs::path inputClass = root / "class";
-    addDevice(inputClass, "event15", "045e", "028e", "opensu/pads/event6");
-    addDevice(inputClass, "event16", "045e", "028e", "opensu/pads/event6");
-    addDevice(inputClass, "event17", "045e", "0b12", "opensu/virtual-pad");
-    addDevice(inputClass, "event18", "045e", "02ea",
-              std::string{EvdevDevice::leftAlonePhys} + "/game-run");
-    addDevice(inputClass, "js2", "054c", "0ce6", "");
+    addDevice(inputClass, "event15", "045e", "028e");
+    addDevice(inputClass, "event16", "045e", "028e");
+    addDevice(inputClass, "event17", "045e", "0b12");
+    addDevice(inputClass, "js2", "054c", "0ce6");
     const std::vector<UsbId> ids = foreignUsbIds(inputClass);
     expect(ids.size() == 2 && std::ranges::find(ids, UsbId{0x045e, 0x028e}) != ids.end() &&
                std::ranges::find(ids, UsbId{0x045e, 0x0b12}) != ids.end(),
-           "the system's devices, once each, without the pad a run made for its game");
+           "the system's devices, once each");
     expect(foreignUsbIds(root / "none").empty(), "none where there is no such directory");
 
     const fs::path inputs = root / "inputs";

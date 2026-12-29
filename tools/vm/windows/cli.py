@@ -2,7 +2,6 @@
 
 import argparse
 import sys
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -45,17 +44,8 @@ def _status(_args: argparse.Namespace) -> int:
 def _shot(args: argparse.Namespace) -> int:
     cfg = winconfig.load()
     stamp = datetime.now().strftime("%H%M%S")
-    with Qmp(cfg.qmp_socket, cfg.width, cfg.height) as qmp:
+    with Qmp(cfg.qmp_socket) as qmp:
         print(qmp.screendump(cfg.shots / f"{args.name}-{stamp}.png"))
-    return 0
-
-
-def _key(args: argparse.Namespace) -> int:
-    cfg = winconfig.load()
-    with Qmp(cfg.qmp_socket, cfg.width, cfg.height) as qmp:
-        for chord in args.chords:
-            qmp.send_key(chord.split("+"))
-            time.sleep(0.2)
     return 0
 
 
@@ -107,10 +97,6 @@ def _ui(args: argparse.Namespace) -> int:
     with Agent(cfg.agent_socket) as guest:
         if args.action == "state":
             print(opensu.state(guest))
-        elif args.action == "press":
-            for button in args.args:
-                opensu.press(guest, button)
-                time.sleep(0.4)
         else:
             stamp = datetime.now().strftime("%H%M%S")
             print(opensu.frame(guest, cfg.shots / f"{args.args[0]}-{stamp}.png"))
@@ -133,7 +119,6 @@ def main(argv: list[str] | None = None) -> int:
     add("down", _down, "power the VM off")
     add("status", _status, "is the VM running")
     add("shot", _shot, "QMP screendump of the desktop to PNG").add_argument("name")
-    add("key", _key, "send chords such as ctrl+alt+delete ret").add_argument("chords", nargs="+")
     system = add("system", _system, "a cmd.exe command as LocalSystem (session 0)")
     system.add_argument("--timeout", type=int, default=600)
     system.add_argument("command", nargs="+")
@@ -151,8 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     run = add("opensu", _opensu, "start openSU on the desktop, or stop it by PID")
     run.add_argument("action", choices=["start", "stop"])
     run.add_argument("arguments", nargs="*")
-    ui = add("ui", _ui, "openSU's control channel: state | press BUTTON... | frame NAME")
-    ui.add_argument("action", choices=["state", "press", "frame"])
+    ui = add("ui", _ui, "openSU's control channel: state | frame NAME")
+    ui.add_argument("action", choices=["state", "frame"])
     ui.add_argument("args", nargs="*")
     args = parser.parse_args(argv)
     return args.func(args)

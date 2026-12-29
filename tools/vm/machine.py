@@ -123,7 +123,7 @@ def stop(cfg: Machine, graceful_s: int = 60) -> None:
     if pid is None:
         return
     try:
-        with Qmp(cfg.qmp_socket, cfg.width, cfg.height) as qmp:
+        with Qmp(cfg.qmp_socket) as qmp:
             qmp.powerdown()
     except OSError:
         pass
@@ -132,7 +132,7 @@ def stop(cfg: Machine, graceful_s: int = 60) -> None:
         time.sleep(1)
     if running_pid(cfg) is not None:
         try:
-            with Qmp(cfg.qmp_socket, cfg.width, cfg.height) as qmp:
+            with Qmp(cfg.qmp_socket) as qmp:
                 qmp.quit()
         except OSError:
             os.kill(pid, signal.SIGKILL)

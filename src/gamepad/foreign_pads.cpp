@@ -35,8 +35,7 @@ std::vector<VirtualPad::UsbId> foreignUsbIds(const std::filesystem::path& inputC
     std::error_code error;
     for (const auto& entry : std::filesystem::directory_iterator{inputClass, error}) {
         const std::filesystem::path device = entry.path() / "device";
-        if (!entry.path().filename().string().starts_with("event") ||
-            lineOf(device / "phys").starts_with(EvdevDevice::leftAlonePhys)) {
+        if (!entry.path().filename().string().starts_with("event")) {
             continue;
         }
         const VirtualPad::UsbId id{.vendor = idIn(device / "id" / "vendor"),
