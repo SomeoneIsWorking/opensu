@@ -82,7 +82,23 @@ tk::Screen::BackReply SettingsScreen::back(tk::ActContext& context) {
     return controller_.leave();
 }
 
+bool SettingsScreen::stepOut(int by) {
+    const std::vector<ui::SettingsCategory>& categories = controller_.categories();
+    if (!out_ || categories.empty() ||
+        category_ != (by > 0 ? categories.back() : categories.front()).id) {
+        return false;
+    }
+    // Leaving drops this screen.
+    const SettingsController::StepOut out = out_;
+    static_cast<void>(controller_.leave());
+    out(by);
+    return true;
+}
+
 bool SettingsScreen::act(tk::Action action, tk::ActContext& /*context*/) {
+    if (action == tk::Action::PreviousTab || action == tk::Action::NextTab) {
+        return stepOut(action == tk::Action::NextTab ? 1 : -1);
+    }
     if (action == tk::Action::Options) {
         controller_.togglePin(category_, view().focused);
         return true;

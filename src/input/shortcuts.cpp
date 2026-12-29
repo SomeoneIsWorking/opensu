@@ -73,7 +73,7 @@ const ActionInfo& infoOf(Action action) noexcept {
 }
 
 /// The shipped key bindings; an action's first entry is the one its prompts show.
-constexpr std::array<KeyBinding, 27> defaultBindings{{
+constexpr std::array<KeyBinding, 28> defaultBindings{{
     {Action::Up, {keys::Up}},
     {Action::Down, {keys::Down}},
     {Action::Left, {keys::Left}},
@@ -87,9 +87,11 @@ constexpr std::array<KeyBinding, 27> defaultBindings{{
     {Action::Start, {keys::E}},
     {Action::Start, {keys::Menu}},
     {Action::Start, {keys::F10, false, true}},
+    // Letters first: on many layouts the bracket keys print something else.
+    {Action::L1, {keys::Q}},
     {Action::L1, {keys::LeftBracket}},
-    {Action::R1, {keys::RightBracket}},
     {Action::R1, {keys::R}},
+    {Action::R1, {keys::RightBracket}},
     {Action::Search, {keys::S}},
     {Action::Search, {keys::Slash}},
     {Action::Search, {keys::F, true, false}},
@@ -272,8 +274,14 @@ std::string Shortcuts::setChordButton(Button button) {
 
 void Shortcuts::build() {
     bindings_.clear();
+    // A key the player gave another action is theirs.
+    const auto taken = [this](const Combo& combo) {
+        return std::ranges::any_of(overrides_.keys, [&combo](const auto& own) {
+            return std::ranges::find(own.second, combo) != own.second.end();
+        });
+    };
     for (const KeyBinding& shipped : defaultBindings) {
-        if (!overrides_.keys.contains(shipped.action)) {
+        if (!overrides_.keys.contains(shipped.action) && !taken(shipped.combo)) {
             bindings_.push_back(shipped);
         }
     }

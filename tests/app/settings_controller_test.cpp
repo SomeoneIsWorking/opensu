@@ -1393,6 +1393,40 @@ void backAndStartLeave(const fs::path& root) {
     expect(!rig.controller.isOpen(), "Start closes it from anywhere");
 }
 
+void theTabsGoOnPastSettings(const fs::path& root) {
+    Rig rig{root / "tabs"};
+    std::vector<int> out;
+    const auto open = [&] {
+        rig.controller.open([&out](int by) {
+            out.push_back(by);
+        });
+        rig.screens.frame();
+    };
+    const auto step = [&rig](gpu2d::ui::Action action) {
+        rig.screens.navigator.act(action);
+        rig.screens.frame();
+    };
+    open();
+    step(gpu2d::ui::Action::PreviousTab);
+    expect(!rig.controller.isOpen() && out == std::vector{-1},
+           "LB on the first category goes back out");
+    open();
+    const std::size_t categories = rig.controller.categories().size();
+    for (std::size_t at = 1; at < categories; ++at) {
+        step(gpu2d::ui::Action::NextTab);
+    }
+    expect(rig.controller.isOpen() && out.size() == 1 &&
+               rig.controller.shownCategory() == rig.controller.categories().back().id,
+           "RB goes through every category");
+    step(gpu2d::ui::Action::NextTab);
+    expect(!rig.controller.isOpen() && out == std::vector{-1, 1}, "and on past the last");
+    rig.controller.open();
+    rig.screens.frame();
+    step(gpu2d::ui::Action::PreviousTab);
+    expect(rig.controller.isOpen(), "opened from elsewhere, the categories end there");
+    rig.controller.close();
+}
+
 /// Types `folder` into the chooser's path field and submits it.
 void choose(Rig& rig, const fs::path& folder) {
     expect(rig.paths.active(), "the chooser is up");
@@ -2847,6 +2881,7 @@ int main() try {
     togglesChoicesAndSliderPersist(root);
     viewPinsARowToQuickSettings(root);
     backAndStartLeave(root);
+    theTabsGoOnPastSettings(root);
     installFoldersPersistPerStore(root);
     refusedFoldersStayOpen(root);
     typedPathIsValidated(root);

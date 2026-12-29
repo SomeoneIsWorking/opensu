@@ -19,6 +19,7 @@
 #include "gpu2d/image_loader.hpp"
 #include "gpu2d/ui/typesetter.hpp"
 
+#include "button_glyph.hpp"
 #include "console_art.hpp"
 #include "cover_painter.hpp"
 #include "home_style.hpp"
@@ -36,7 +37,8 @@ namespace opensu::ui {
 class Showcase final : public HomeStyle {
   public:
     Showcase(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
-             ConsoleArt& consoleArt, gpu2d::ImageLoader& images, ScriptArt& scriptArt);
+             ConsoleArt& consoleArt, gpu2d::ImageLoader& images, ScriptArt& scriptArt,
+             const input::Prompts& prompts);
     ~Showcase() override = default;
     Showcase(const Showcase&) = delete;
     Showcase& operator=(const Showcase&) = delete;
@@ -56,6 +58,9 @@ class Showcase final : public HomeStyle {
     void setStatus(const Status& status) override;
     void setTouch(const Touch& touch) override;
     [[nodiscard]] bool drawsBars() const override {
+        return true;
+    }
+    [[nodiscard]] bool settingsAmongTabs() const override {
         return true;
     }
     [[nodiscard]] bool showsRows() const override {
@@ -162,7 +167,16 @@ class Showcase final : public HomeStyle {
 
     [[nodiscard]] StatusLine statusLine() const;
     [[nodiscard]] float statusLeft() const;
-    [[nodiscard]] std::vector<Placed> placedSections() const;
+    /// The sections with, at their ends, the buttons that step through them.
+    struct SectionBar {
+        std::vector<Placed> sections;
+        /// What of the line the sections may show in.
+        Rect room;
+        /// The buttons' places, empty while the device in use has none for it.
+        Rect previous;
+        Rect next;
+    };
+    [[nodiscard]] SectionBar sectionBar() const;
     /// Every tile of `line` in or near view, where it stands.
     struct Cover {
         std::size_t index{};
@@ -196,6 +210,8 @@ class Showcase final : public HomeStyle {
 
     gpu2d::ui::Typesetter& text_;
     IconAtlas& icons_;
+    const input::Prompts& prompts_;
+    ButtonGlyphPainter glyphs_;
     CoverPainter covers_;
     SceneArt art_;
     ScriptArt& scriptArt_;

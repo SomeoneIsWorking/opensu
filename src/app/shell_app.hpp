@@ -398,7 +398,12 @@ class ShellApp final {
     void leapOnHome(int by);
     /// Home, at the bottom of the navigator, and the chrome's hooks.
     void buildHome();
-    /// L1 and R1: moves `delta` sections along the dock and shows the section's shelf, with iiSU's
+    /// L1 and R1 where the home style draws its own tabs: one step, Settings among them where it
+    /// stands there.
+    void stepSection(int by);
+    /// Settings as the entry after the last tab: a step past its categories goes on to the tabs.
+    void openSettingsFromTabs();
+    /// Moves `delta` sections along the dock and shows the section's shelf, with iiSU's
     /// domino cue sized by what the section shows at once.
     void cycleSection(int delta);
     /// Launches `game` as `request` asks, or offers to install it; the request's profile's saves

@@ -192,8 +192,12 @@ class SettingsController final : public ui::RowActions {
     /// `find`'s hits as lines of the search card.
     [[nodiscard]] std::vector<SearchResult> results(std::string_view text);
 
-    /// Opens the screen on its first category.
-    void open();
+    /// Where LB before the first category (-1) and RB after the last (1) lead, once Settings has
+    /// closed.
+    using StepOut = std::function<void(int by)>;
+    /// Opens the screen on its first category. Opened from Home's tabs, where it stands after the
+    /// last one, it goes on among them through `out`.
+    void open(StepOut out = {});
     /// Opens the screen on the category or page of a group with id `id` (the first category when
     /// there is none).
     void openCategory(const std::string& id);
@@ -328,7 +332,7 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] std::optional<ui::SettingsCategory> subPage(const std::string& id) const;
     /// Pushes the root screen on `category` (its row `row` focused, if given), after reading what
     /// the categories show.
-    void show(const std::string& category, const std::string& row = {});
+    void show(const std::string& category, const std::string& row = {}, StepOut out = {});
     /// Opens page `id` by itself, over what is shown, without the categories under it.
     void openAlone(const std::string& id);
     /// Closes Settings with iiSU's Close sound.

@@ -33,8 +33,8 @@ void promptsNameTheBoundKeys() {
     expect(shortcuts.keyLabelForGlyph("Y") == "Y", "Y shows details with Y");
     expect(shortcuts.keyLabelForGlyph("-") == "Tab", "the layout prompt, Select, is Tab");
     expect(shortcuts.keyLabelForGlyph("+") == "E", "the menu prompt, Start, is E");
-    expect(shortcuts.keyLabelForGlyph("LB") == "[" && shortcuts.keyLabelForGlyph("RB") == "]",
-           "the shoulders are the brackets");
+    expect(shortcuts.keyLabelForGlyph("LB") == "Q" && shortcuts.keyLabelForGlyph("RB") == "R",
+           "the shoulders are two letters, one each way");
     expect(shortcuts.keyLabelFor(Button::Up) == "Up" &&
                shortcuts.keyLabelFor(Button::Left) == "Left",
            "a direction shows its arrow");
@@ -129,8 +129,18 @@ void shippedKeysAreUnchanged() {
 #if defined(__linux__)
     expect(evdevCode(keys::Mute) == KEY_MUTE, "the volume keys have their evdev codes");
 #endif
-    expect(!s.actionFor(Combo{keys::Q}) && !s.actionFor(Combo{keys::Q, true, false}),
-           "Q is no shortcut: the OS's own close quits " OPENSU_DISPLAY_NAME);
+    expect(!s.actionFor(Combo{keys::Q, true, false}),
+           "Ctrl+Q is no shortcut: the OS's own close quits " OPENSU_DISPLAY_NAME);
+    expect(presses(s, FakeKeys{{keys::Q}, {keys::Q}}, Action::L1) &&
+               presses(s, FakeKeys{{keys::LeftBracket}, {keys::LeftBracket}}, Action::L1) &&
+               presses(s, FakeKeys{{keys::R}, {keys::R}}, Action::R1) &&
+               presses(s, FakeKeys{{keys::RightBracket}, {keys::RightBracket}}, Action::R1),
+           "both pairs step the tabs both ways");
+    ShortcutOverrides picked;
+    picked.keys[Action::Y] = {Combo{keys::Q}};
+    const Shortcuts own{picked};
+    expect(own.actionFor(Combo{keys::Q}) == Action::Y && own.keyLabelForGlyph("LB") == "[",
+           "a key the player gave another action stays theirs");
     expect(!s.actionFor(Combo{keys::W}) && !s.actionFor(Combo{keys::A}) &&
                !s.actionFor(Combo{keys::D}),
            "only the arrows move focus: no WASD");

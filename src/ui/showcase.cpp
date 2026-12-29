@@ -25,6 +25,9 @@ constexpr float sectionSize = 16.0f;
 constexpr float sectionGap = 28.0f;
 constexpr float sectionHeight = 44.0f;
 constexpr float sectionMark = 20.0f;
+constexpr float stepGlyph = 24.0f;
+constexpr float stepGap = 18.0f;
+constexpr float stepEdge = 6.0f;
 constexpr float pillOut = 12.0f;
 constexpr float pillHeight = 34.0f;
 constexpr float statusGround = 0.78f;
@@ -57,6 +60,9 @@ constexpr float ringGap = 4.0f;
 constexpr float underDrop = 18.0f;
 constexpr float underSize = 15.0f;
 constexpr float underDot = 4.5f;
+
+constexpr std::string_view previousKey = "LB";
+constexpr std::string_view nextKey = "RB";
 
 constexpr float restWords = 0.65f;
 constexpr float restTitle = 0.75f;
@@ -102,9 +108,10 @@ Rect scaledAbout(const Rect& rect, float by) noexcept {
 } // namespace
 
 Showcase::Showcase(const ShelfTiles& shelf, gpu2d::ui::Typesetter& text, IconAtlas& icons,
-                   ConsoleArt& consoleArt, gpu2d::ImageLoader& images, ScriptArt& scriptArt)
-    : HomeStyle{shelf}, text_{text}, icons_{icons}, covers_{icons, consoleArt, text}, art_{images},
-      scriptArt_{scriptArt} {
+                   ConsoleArt& consoleArt, gpu2d::ImageLoader& images, ScriptArt& scriptArt,
+                   const input::Prompts& prompts)
+    : HomeStyle{shelf}, text_{text}, icons_{icons}, prompts_{prompts}, glyphs_{prompts, text},
+      covers_{icons, consoleArt, text}, art_{images}, scriptArt_{scriptArt} {
 }
 
 void Showcase::setIconSize(int level) {
@@ -534,10 +541,11 @@ std::optional<gpu2d::ui::CellGrid::Spot> Showcase::at(Point at) const {
     using Spot = gpu2d::ui::CellGrid::Spot;
     std::size_t index = tiles().size();
     const float reach = sectionGap * 0.5f * layout_.unit();
-    for (const Placed& each : placedSections()) {
+    const SectionBar bar = sectionBar();
+    for (const Placed& each : bar.sections) {
         const Rect hit{each.rect.x - reach, each.rect.y, each.rect.width + 2.0f * reach,
                        each.rect.height};
-        if (hit.contains(at.x, at.y)) {
+        if (hit.contains(at.x, at.y) && at.x >= bar.room.x && at.x < bar.room.right()) {
             return Spot{Spot::Kind::Cell, index};
         }
         ++index;
@@ -618,6 +626,11 @@ void Showcase::print(gpu2d::ui::PrintContext& context) const {
     context.out.add(focus_);
     context.out.add(zone_);
     context.out.add(control_);
+    context.out.add(prompts_.device.stepsTabs());
+    for (const std::string_view key : {previousKey, nextKey}) {
+        const std::optional<std::string> cap = glyphs_.capLabel(key);
+        context.out.add(std::string_view{cap ? *cap : std::string{}});
+    }
     // What a drag scrolled stands still between the finger's moves.
     for (const LineState& line : lines_) {
         context.out.add(line.scroll.value());
@@ -684,22 +697,32 @@ float Showcase::statusLeft() const {
            statusLine().width(text_, status_);
 }
 
-std::vector<Showcase::Placed> Showcase::placedSections() const {
+Showcase::SectionBar Showcase::sectionBar() const {
     const float unit = layout_.unit();
     const float height = sectionHeight * unit;
-    std::vector<Placed> out;
-    float x = layout_.left();
+    const float top = layout_.navY() - height * 0.5f;
+    SectionBar bar;
+    std::vector<Placed>& out = bar.sections;
+    const bool steps = prompts_.device.stepsTabs();
+    const float glyph = stepGlyph * unit;
+    const float lead = steps ? glyphs_.advance(previousKey, glyph) : 0.0f;
+    const float trail = steps ? glyphs_.advance(nextKey, glyph) : 0.0f;
+    const float gap = steps ? stepGap * unit : 0.0f;
+    // The first button stands in the margin where that is wide enough.
+    const float from =
+        steps ? std::max(layout_.left(), frame_.leftInset + stepEdge * unit + lead + gap)
+              : layout_.left();
+    float x = from;
     for (ShowcaseControl& control : sections()) {
         const float width = control.label.empty()
                                 ? sectionMark * unit
                                 : text_.measure(control.label, sectionSize * unit);
-        out.push_back(
-            Placed{std::move(control), Rect{x, layout_.navY() - height * 0.5f, width, height}});
+        out.push_back(Placed{std::move(control), Rect{x, top, width, height}});
         x += width + sectionGap * unit;
     }
     // Too many for the room slide, so the one that matters is in it.
     const std::size_t kept = zone_ == Zone::Sections ? control_ : chosenSection();
-    const float room = statusLeft() - sectionGap * unit;
+    const float room = statusLeft() - sectionGap * unit - trail - gap;
     if (kept < out.size() && !out.empty() && out.back().rect.right() > room) {
         const float most = out.back().rect.right() - room;
         const float ahead = kept + 1 < out.size() ? out[kept + 1].rect.right() : most + room;
@@ -708,7 +731,16 @@ std::vector<Showcase::Placed> Showcase::placedSections() const {
             each.rect.x -= shift;
         }
     }
-    return out;
+    if (!steps) {
+        bar.room = Rect{0.0f, top, statusLeft() - statusGap * unit, height};
+        return bar;
+    }
+    const float end = out.empty() ? from : std::min(out.back().rect.right(), room);
+    bar.previous = Rect{from - gap - lead, top, lead, height};
+    bar.next = Rect{end + gap, top, trail, height};
+    const float reach = pillOut * unit;
+    bar.room = Rect{from - reach, top, end - from + 2.0f * reach, height};
+    return bar;
 }
 
 void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) {
@@ -982,10 +1014,18 @@ void Showcase::paintSections(Canvas& canvas, float alpha) {
     const float unit = layout_.unit();
     const float size = sectionSize * unit;
     const std::size_t chosen = chosenSection();
-    const ScopedClip clip{canvas, Rect{0.0f, 0.0f, statusLeft() - statusGap * unit,
-                                       static_cast<float>(frame_.height)}};
+    const SectionBar bar = sectionBar();
+    if (bar.previous.width > 0.0f) {
+        const Colour ink = withAlpha(colours_.words, alpha * restWords);
+        for (const auto& [key, place] :
+             {std::pair{previousKey, bar.previous}, std::pair{nextKey, bar.next}}) {
+            glyphs_.paint(canvas, key, Point{place.centreX(), place.centreY()}, stepGlyph * unit,
+                          ink);
+        }
+    }
+    const ScopedClip clip{canvas, bar.room};
     std::size_t index = 0;
-    for (const Placed& each : placedSections()) {
+    for (const Placed& each : bar.sections) {
         const Rect& rect = each.rect;
         const bool focused = zone_ == Zone::Sections && index == control_;
         Colour ink = withAlpha(colours_.words, alpha * restWords);

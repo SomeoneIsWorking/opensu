@@ -708,7 +708,7 @@ controller, so its buttons never registered, and counted a Logitech K400 Plus as
 controller; the keyboard path moved focus on every frame a key was down.
 
 Keyboard and pointer: `input::keyBindings` is the one key table (arrows, Enter/Space, Esc,
-F, Y, Tab = Select, E = Start, `[` `]`, R, S = Search); `ShellApp::handleKeyboard` reads it and the prompts
+F, Y, Tab = Select, E = Start, Q and R or `[` `]` for the tabs, S = Search); `ShellApp::handleKeyboard` reads it and the prompts
 name its first key per button. `input::LastDevice` records which device gave the latest real
 input (a pad button, a key, a moving or clicking pointer; a still pointer, a pad connecting and
 the sticks inside the translator's threshold do not count); while it is the keyboard and mouse,

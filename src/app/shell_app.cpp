@@ -322,7 +322,7 @@ void ShellApp::buildHome() {
                               },
                           .turn =
                               [this](int by) {
-                                  cycleSection(by);
+                                  stepSection(by);
                               }}));
     shell_.topBar().setHooks(ui::TopBarChrome::Hooks{
         .crumb =
@@ -515,7 +515,7 @@ void ShellApp::pressHome() {
         openShelfPanel();
         break;
     case Kind::Settings:
-        settingsScreen_.open();
+        openSettingsFromTabs();
         break;
     case Kind::Search:
         search_.open();
@@ -1598,6 +1598,21 @@ void ShellApp::backOnHome() {
         // Back at the root of the shell has nothing to go back to; it opens the Guide menu.
         toggleGuide();
     }
+}
+
+void ShellApp::stepSection(int by) {
+    if (shell_.home().settingsAmongTabs() && browser_.atTabsEnd(by)) {
+        openSettingsFromTabs();
+        return;
+    }
+    cycleSection(by);
+}
+
+void ShellApp::openSettingsFromTabs() {
+    settingsScreen_.open([this](int by) {
+        const std::vector<library::Tab>& tabs = browser_.tabs();
+        moveToSection(by > 0 ? tabs.front() : tabs.back());
+    });
 }
 
 void ShellApp::cycleSection(int delta) {

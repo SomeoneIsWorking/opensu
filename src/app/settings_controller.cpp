@@ -665,8 +665,8 @@ ui::SettingsCategory SettingsController::aboutPage() const {
     return page;
 }
 
-void SettingsController::open() {
-    show({});
+void SettingsController::open(StepOut out) {
+    show({}, {}, std::move(out));
 }
 
 void SettingsController::openCategory(const std::string& id) {
@@ -727,7 +727,7 @@ void SettingsController::reread() {
     refresh();
 }
 
-void SettingsController::show(const std::string& category, const std::string& row) {
+void SettingsController::show(const std::string& category, const std::string& row, StepOut out) {
     reread();
     if (isOpen()) {
         dropScreens();
@@ -742,7 +742,8 @@ void SettingsController::show(const std::string& category, const std::string& ro
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     if (!listed(root)) {
-        navigator_.push(std::make_unique<SettingsScreen>(*this, chrome_, list.front().id));
+        navigator_.push(std::make_unique<SettingsScreen>(*this, chrome_, list.front().id,
+                                                         std::string{}, std::move(out)));
         return;
     }
     navigator_.push(

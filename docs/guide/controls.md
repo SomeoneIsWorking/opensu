@@ -42,7 +42,7 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | X | F | On a page with folders, shows it flat: every game in its folders, at any depth, listed once with the page's own (the Flat prompt in the bottom-left corner too); again brings the folders back. Each page keeps its choice |
 | Select | Tab | The page's layout, sort and filters in a panel at the right edge (the Layout prompt too); its last row refreshes the library |
 | Start | E, Menu key, Shift+F10, right click | The focused tile's menu |
-| LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
+| LB / RB | Q / R, or `[` / `]` | Previous / next tab: Home, Library, the folders shown as tabs, and in Showcase Settings after them. The buttons stand at the ends of the tabs. Opened from Showcase's tabs, Settings takes them for its categories; LB on the first and RB on the last go back out to the tabs |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
 | Guide | Shift+Tab | The Guide menu: Home, Library, the folders shown as tabs, Folders, Consoles and Stores, Search (off a game, over any page), Downloads, Settings, Power; places and actions only |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
@@ -111,7 +111,7 @@ Folders are yours: make one from Library's Add tile (**New folder**), or from a 
   **Remove from Favourites**, and the games Steam marks favourite are in it unless you take them
   out. It cannot be renamed, moved or deleted.
 - Any folder can be a tab on the dock after Home and Library: its menu has **Show as a tab** or
-  **Remove the tab**. LB and RB step through every tab; Favourites is one from the start.
+  **Remove the tab**. LB and RB (Q and R) step through every tab; Favourites is one from the start.
 - Folders sit first in Library, tabs too. A folder holds the folders inside it first, then its games, and the
   breadcrumb trail names the path. B goes up one folder.
 - In a folder, a game's menu has **Remove from <folder>**. Anywhere, **Go to folder…** opens the

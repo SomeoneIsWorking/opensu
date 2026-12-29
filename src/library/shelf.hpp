@@ -335,6 +335,10 @@ class ShelfBrowser {
     [[nodiscard]] int stepsTo(const Tab& to) const noexcept {
         return sections_.stepsTo(to);
     }
+    /// Whether a step of `by` from the active tab passes the tabs' end.
+    [[nodiscard]] bool atTabsEnd(int by) const noexcept {
+        return sections_.atEnd(by);
+    }
 
     /// The innermost open folder, or nothing at a section's top.
     [[nodiscard]] std::optional<Folder> folder() const {

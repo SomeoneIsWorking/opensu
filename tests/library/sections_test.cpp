@@ -27,7 +27,9 @@ void cyclingWraps() {
     expect(sections.active() == home, "the first section is Home");
     expect(sections.cycle(1) == library && sections.active() == library,
            "R1 from Home reaches Library");
+    expect(sections.atEnd(1) && !sections.atEnd(-1), "Library is the last of the two");
     expect(sections.cycle(1) == home, "R1 from the last section wraps to the first");
+    expect(sections.atEnd(-1) && !sections.atEnd(1), "and Home the first");
     expect(sections.cycle(-1) == library, "L1 from the first section wraps to the last");
     expect(sections.cycle(-1) == home, "L1 moves back one");
     expect(sections.cycle(2) == home && sections.cycle(-3) == library,

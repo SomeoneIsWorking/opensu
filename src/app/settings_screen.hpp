@@ -21,11 +21,12 @@ namespace opensu::app {
 
 class SettingsScreen final : public gpu2d::ui::Screen {
   public:
-    /// Opens on `category`, with its row `row` focused, else its tab.
+    /// Opens on `category`, with its row `row` focused, else its tab. With `out`, LB on the first
+    /// category and RB on the last close Settings and go on through it.
     SettingsScreen(SettingsController& controller, const ui::Chrome& chrome, std::string category,
-                   std::string row = {})
+                   std::string row = {}, SettingsController::StepOut out = {})
         : Screen{"settings", "Settings"}, controller_{controller}, chrome_{chrome},
-          category_{std::move(category)}, row_{std::move(row)} {
+          category_{std::move(category)}, row_{std::move(row)}, out_{std::move(out)} {
     }
 
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
@@ -47,10 +48,14 @@ class SettingsScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::string tabId() const;
 
   private:
+    /// Steps out of Settings where a step of `by` passes the categories' end and there is a way.
+    bool stepOut(int by);
+
     SettingsController& controller_;
     const ui::Chrome& chrome_;
     std::string category_;
     std::string row_;
+    SettingsController::StepOut out_;
     std::string label_;
 };
 

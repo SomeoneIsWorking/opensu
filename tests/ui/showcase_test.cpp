@@ -52,7 +52,8 @@ struct Rig {
     ui::ConsoleArt consoleArt{icons, images};
     ui::ShelfTiles tiles{images};
     ui::ScriptArt scriptArt;
-    ui::Showcase style{tiles, text, icons, consoleArt, images, scriptArt};
+    input::Prompts prompts;
+    ui::Showcase style{tiles, text, icons, consoleArt, images, scriptArt, prompts};
     ui::HomeStyle::Clock::time_point now{ui::HomeStyle::Clock::now()};
 
     explicit Rig(library::RowedShelf shelf = rows()) {

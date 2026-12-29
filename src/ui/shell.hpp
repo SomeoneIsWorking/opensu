@@ -494,7 +494,7 @@ class Shell {
     Hud hud_{prompts_, text_, icons_, scriptArt_};
     ShelfTiles shelf_{images_};
     HomeGrid grid_;
-    Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_, scriptArt_};
+    Showcase showcase_{shelf_, text_, icons_, consoleArt_, images_, scriptArt_, prompts_};
     Wall wall_{shelf_, text_, icons_, consoleArt_, images_};
     Split split_{shelf_, text_, icons_, consoleArt_, images_};
     /// The style in force: one of those above.

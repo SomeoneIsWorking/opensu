@@ -164,6 +164,10 @@ class HomeStyle : public gpu2d::ui::CellGrid::Cells {
     [[nodiscard]] virtual bool drawsBars() const {
         return false;
     }
+    /// Whether Settings stands after its last tab, so LB and RB reach it too.
+    [[nodiscard]] virtual bool settingsAmongTabs() const {
+        return false;
+    }
     /// Whether it shows the shelf in rows (`library::visibleRows`).
     [[nodiscard]] virtual bool showsRows() const {
         return false;

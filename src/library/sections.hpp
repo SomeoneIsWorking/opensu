@@ -64,6 +64,11 @@ class Sections {
     /// `cycle` takes it. 0 when `to` is no tab.
     [[nodiscard]] int stepsTo(const Tab& to) const noexcept;
 
+    /// Whether a step of `by` from the active tab passes the tabs' end.
+    [[nodiscard]] bool atEnd(int by) const noexcept {
+        return by > 0 ? active_ + 1 == tabs_.size() : active_ == 0;
+    }
+
   private:
     std::vector<Tab> tabs_{Tab{Section::Home}, Tab{Section::Library}};
     std::size_t active_{0};

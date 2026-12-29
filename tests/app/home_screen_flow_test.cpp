@@ -65,7 +65,7 @@ struct Rig {
     ui::ShelfTiles tiles{images};
     ui::HomeGrid grid{config::HomeMode::Pages, tiles, face, icons, consoleArt};
     ui::ScriptArt scriptArt;
-    ui::Showcase showcase{tiles, ui.text, icons, consoleArt, images, scriptArt};
+    ui::Showcase showcase{tiles, ui.text, icons, consoleArt, images, scriptArt, prompts};
     /// The style in force.
     ui::HomeStyle* style{&grid};
     ui::Hud hud{prompts, ui.text, icons, scriptArt};
