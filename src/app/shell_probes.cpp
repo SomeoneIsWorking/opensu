@@ -328,6 +328,12 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
                      {"status", themes_.status()},
                      {"updates", themes_.updates()}});
     }
+    case Kind::OpenGiveaways:
+        if (!giveaways_.isOpen()) {
+            closePages();
+            giveaways_.open();
+        }
+        return done({});
     case Kind::OpenFriends:
         if (!friends_.isOpen()) {
             closePages();
