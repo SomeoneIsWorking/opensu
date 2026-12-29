@@ -1,17 +1,21 @@
 // The Windows launch backends with real processes: commands through cmd.exe, a Job Object launch
-// that owns its grandchild, and the Toolhelp process table. The test runs itself as the children.
+// that owns its grandchild, a conversation, and the Toolhelp process table. The test runs itself as
+// the children.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <iostream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "launch/command.hpp"
+#include "launch/conversation.hpp"
 #include "launch/process_launcher.hpp"
 #include "launch/process_table.hpp"
 #include "launch/process_tree.hpp"
@@ -54,9 +58,19 @@ std::string readAll(const std::filesystem::path& file) {
     return {std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
 }
 
-/// Child roles: "sleep <tag>" waits a minute; "spawn <tag>" starts "sleep <tag>" and then exits.
+/// Child roles: "sleep <tag>" waits a minute; "spawn <tag>" starts "sleep <tag>" and then exits;
+/// "talk <tag>" says each line it hears back until its stdin ends, and "ignore <tag>" goes on.
 int child(const std::string& role, const std::string& tag) {
-    if (role == "sleep") {
+    if (role == "talk" || role == "ignore") {
+        std::cerr << tag << '\n';
+        for (std::string line; std::getline(std::cin, line);) {
+            std::cout << "heard " << line << '\n' << std::flush;
+        }
+        if (role == "talk") {
+            return 5;
+        }
+    }
+    if (role == "sleep" || role == "ignore") {
         Sleep(60'000);
         return 0;
     }
@@ -147,6 +161,47 @@ void jobOwnsGrandchild() {
            "the grandchild is gone");
 }
 
+void conversation(const std::filesystem::path& scratch) {
+    const std::filesystem::path log = scratch / "talk.log";
+    const std::string tag = "talk-" + std::to_string(launch::ownProcessId());
+    const auto talk = launch::Conversation::start(ownPath(), {"talk", tag}, log);
+    expect(talk != nullptr, "a program to speak with starts");
+    std::vector<std::string> heard;
+    const auto hears = [&](const std::string& line) {
+        expect(talk->say(line), "it takes a line");
+        return waitUntil(
+            [&] {
+                talk->wait(std::chrono::milliseconds{50});
+                heard = talk->heard();
+                return !heard.empty();
+            },
+            std::chrono::seconds{30});
+    };
+    expect(hears("one") && heard == std::vector<std::string>{"heard one"} && !talk->ended(),
+           "it answers a line, without the line end Windows adds");
+    const std::string turkish = "T\xC3\xBCrk\xC3\xA7"
+                                "e";
+    expect(hears(turkish) && heard.front() == "heard " + turkish, "in letters of any language");
+    expect(talk->finish(std::chrono::seconds{30}) == 5, "left, it ends by itself");
+    expect(readAll(log).find(tag) != std::string::npos, "what it logged is in the file");
+    expect(launch::Conversation::start("no-such-program-anywhere", {}) == nullptr,
+           "one that is not there starts nothing");
+
+    const std::string deaf = "deaf-" + std::to_string(launch::ownProcessId());
+    const auto began = Clock::now();
+    {
+        const auto ignores = launch::Conversation::start(ownPath(), {"ignore", deaf});
+        expect(ignores != nullptr && launch::ProcessTree::anyMatches(deaf), "another starts");
+    }
+    expect(waitUntil(
+               [&deaf] {
+                   return !launch::ProcessTree::anyMatches(deaf);
+               },
+               std::chrono::seconds{10}) &&
+               Clock::now() - began < std::chrono::seconds{20},
+           "one that does not leave is ended when openSU drops it");
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -158,6 +213,7 @@ int main(int argc, char** argv) try {
     table();
     exitCodeAndOutput(scratch.path());
     jobOwnsGrandchild();
+    conversation(scratch.path());
     std::puts("win32 launch: ok");
     return 0;
 } catch (...) {

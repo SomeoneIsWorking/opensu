@@ -17,6 +17,7 @@
 #include "hosts.hpp"
 #include "owned_games.hpp"
 #include "session.hpp"
+#include "user_folders.hpp"
 #include "web_client.hpp"
 
 namespace opensu::epic {
@@ -29,12 +30,11 @@ struct SavePlace {
     SaveRules rules;
 };
 
-/// The folder `rules` name, for a game in `game` that Windows would run as the user whose folder
-/// is `user`. Throws std::runtime_error when it is outside of both.
+/// The folder `rules` name, for a game in `game` that Windows would run as the user with the
+/// folders `user`. Throws std::runtime_error when it is outside of both.
 [[nodiscard]] std::filesystem::path saveFolder(const SaveRules& rules,
                                                const std::filesystem::path& game,
-                                               const std::filesystem::path& user,
-                                               const std::string& account);
+                                               const UserFolders& user, const std::string& account);
 
 /// Whether the file at `path` in the save folder is one of the saves.
 [[nodiscard]] bool isSave(const SaveRules& rules, std::string_view path);

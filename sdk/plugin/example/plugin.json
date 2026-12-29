@@ -5,7 +5,8 @@
   "contract": 1,
   "program": {
     "linux": ["example_plugin", "{data}"],
-    "macos": ["example_plugin", "{data}"]
+    "macos": ["example_plugin", "{data}"],
+    "windows": ["example_plugin.exe", "{data}"]
   },
   "capabilities": ["library", "install", "launch"],
   "access": ["the games it installs, in the folder openSU gives it", "the game file you pick for Ferry"]

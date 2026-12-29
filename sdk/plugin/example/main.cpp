@@ -113,8 +113,10 @@ int main(int argc, char** argv) {
                      "openSU's example plugin: keeps its games in FOLDER and answers JSON lines.\n";
         return argc == 2 ? EXIT_SUCCESS : EXIT_FAILURE;
     }
+    // Beside this program, and named as one of its system's.
+    const std::filesystem::path own = std::filesystem::absolute(argv[0]);
     const opensu::sdk::example::Games games{
-        argv[1], std::filesystem::absolute(argv[0]).parent_path() / "example_game"};
+        argv[1], (own.parent_path() / "example_game").replace_extension(own.extension())};
     Plugin plugin{"example", "1.0", {"library", "install", "launch"}};
     plugin.on("list", [&](const Request&) {
         return games.list();

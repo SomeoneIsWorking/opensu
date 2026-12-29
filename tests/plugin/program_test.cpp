@@ -125,7 +125,7 @@ void theExampleFromListToUninstall(const fs::path& root) {
     expect(games[0].installed && games[1].installed && !games[1].launch.empty(),
            "a new listing shows both installed and able to start");
     const opensu::library::AskedCommand command = games[1].launch.ask(never);
-    expect(fs::path{command.program}.filename() == "example_game" && command.args.size() == 1 &&
+    expect(fs::path{command.program}.stem() == "example_game" && command.args.size() == 1 &&
                fs::is_regular_file(command.args.front()) &&
                command.processHint == command.program + " " + command.args.front(),
            "the plugin says what starts Ferry");
@@ -185,6 +185,7 @@ void manifestsThatCannotRun(const fs::path& root) {
     info = stateWith("elsewhere", [](std::string& manifest) {
         replace(manifest, "\"linux\"", "\"elsewhere\"");
         replace(manifest, "\"macos\"", "\"nowhere\"");
+        replace(manifest, "\"windows\"", "\"anywhere\"");
     });
     expect(info.state == PluginInfo::State::Refused && has(info.problem, "this system"),
            "a plugin for other systems only is refused");
