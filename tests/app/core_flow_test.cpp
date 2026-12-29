@@ -273,6 +273,11 @@ struct Rig {
             },
             [](const library::Game&) {
             },
+            [](const library::Game&) {
+                return std::vector<std::string>{};
+            },
+            [](const library::Game&, const std::string&) {
+            },
             [] {
             },
             [](const library::Game&) {
