@@ -3,7 +3,7 @@ id: 288
 title: Hosting from the Ally on opensu-os aborts openSU when the GPU's video encoder hangs
 status: open
 created: 2026-12-15
-updated: 2026-12-23
+updated: 2026-12-30
 ---
 
 # Hosting from the Ally on opensu-os aborts openSU when the GPU's video encoder hangs
@@ -38,6 +38,14 @@ Image side (opensu-os, 2026-12-15):
   apart: the s2idle cycle before the hang, and openSU's own encode (its settings, frames from the
   stage, decode running alongside). The script is opensu-os `scratch/vcn-encode-test.sh`.
 
-Left: the encode test again on the Ally right after an s2idle suspend and resume. A hang there says
-the driver's resume, none says openSU's own encode. The Ally does not host (decided 2026-12-16), so
-nothing the player uses meets it.
+It hung again on 2026-12-30 (kernel 7.3.8-ogc4.1.opensu5, mesa 26.3.2 in the build container), with no game, no stream and no
+suspend since the boot 14 hours before: `stream_test` coding 320x192 pictures with `av1_vaapi` at 20 Mbit/s and decoding them
+beside it. "ring vcn_unified_0 timeout", the encoder's "internal encoding error", then the driver's abort of the test's process. The
+ring reset succeeded and openSU, idle, went on. The same test has passed on the Ally before, so it is now and then.
+
+So a suspend is not needed, nor a driver as old as the first one's. Both hangs were openSU's own AV1 encode; ffmpeg's alone never hung.
+The Ally hosts since 2026-12-29 (600): a guest that decodes AV1, such as the PC, gets AV1 from it and can meet this, which ends
+openSU there. The Mac decodes HEVC and H.264 only.
+
+Left: what openSU's AV1 encode does that ffmpeg's does not (linear DMA-BUF pictures, decode on the same ring, the low-delay
+settings), tried on the Ally only while nobody uses it, and whether HEVC ever hangs.
