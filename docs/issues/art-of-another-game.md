@@ -1,7 +1,7 @@
 ---
 id: 637
 title: A game shows another game's art when SteamGridDB does not have its title
-status: investigating
+status: resolved
 symptom: Toy Story 2 on the PC shows with the cover, wide picture and logo of Disney Pixar's Brave
 state_items: []
 tags: [artwork, steamgriddb]
@@ -25,3 +25,7 @@ Fix (built with its tests passing): an answer counts only when `library::matchin
 Pixar is searched without it as well. Pictures already fetched carry no name, so the wrong ones stay until deleted. After the install,
 delete on each device `artwork/hero` and `artwork/logo` of both games and Toy Story 2's `fitted` files; before it, the old openSU would
 fetch them again.
+
+2026-12-29: installed on the PC and the Ally, and the wrong pictures deleted there. On the PC both games fetched their own: Toy Story 2's
+cover, wide picture and logo, and Dark Alliance's logo without the sequel's number. The Ally fetches its own when they are next shown; the
+Mac's are still to be cleared.
