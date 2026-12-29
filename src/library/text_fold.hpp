@@ -14,7 +14,7 @@ namespace opensu::library {
 [[nodiscard]] std::string foldText(std::string_view text);
 
 /// How well folded `text` matches folded `needle`: 0 when it starts with it, 1 when a word does, 2
-/// when it holds it anywhere; nothing when it does not hold it.
+/// when it holds it anywhere, 3 when it holds each of its words, in any order; nothing otherwise.
 [[nodiscard]] std::optional<int> matchRank(std::string_view text, std::string_view needle);
 
 } // namespace opensu::library

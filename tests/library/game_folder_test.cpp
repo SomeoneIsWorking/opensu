@@ -327,6 +327,37 @@ void anEntryIsTheProgramItRuns(const fs::path& root) {
            "a found program the player's .desktop runs takes that entry's name and box art");
 }
 
+void aPortsEntryIsListedByItself(const fs::path& root) {
+    if (folder::thisHost() != Host::Linux) {
+        return;
+    }
+    const fs::path applications = root / "port applications";
+    const fs::path tool = root / "bin" / "uv";
+    writeProgram(tool, "#!/bin/sh\n");
+    const auto entry = [&](const std::string& name, const std::string& exec, bool port) {
+        write(applications / (name + ".desktop"),
+              "[Desktop Entry]\nType=Application\nName=" + name + "\nExec=" + exec + "\n" +
+                  (port ? "X-OpenSU-BoxArt=3ds/Zelda\n" : ""));
+    };
+    entry("Zelda3D: Revamped", tool.string() + " run zelda", true);
+    entry("Removed port", (root / "gone" / "port").string(), true);
+    entry("Text editor", tool.string() + " run editor", false);
+    // The games folder's shortcut to the entry was left behind when the entry was renamed.
+    const fs::path games = root / "shortcuts";
+    fs::create_directories(games);
+    fs::create_symlink(root / "z3d.desktop", games / "z3d.desktop");
+    own::Provider provider{own::Records{root / "declared-records.json"},
+                           {root / "no-lutris", root / "no-lutris"},
+                           {games},
+                           {},
+                           applications};
+    const std::vector<opensu::library::Game> listed = provider.list(std::stop_token{});
+    expect(listed.size() == 1 && listed.front().title == "Zelda3D: Revamped",
+           "an entry that names its box art is a game, but not one whose program is gone");
+    fs::copy_file(applications / "Zelda3D: Revamped.desktop", games / "zelda.desktop");
+    expect(provider.list(std::stop_token{}).size() == 1, "and is listed once");
+}
+
 void macFolder(const fs::path& root) {
     const fs::path games = root / "mac";
     const fs::path app = games / "Sub" / "Grand.app";
@@ -450,6 +481,7 @@ int main() try {
     linuxFolder(root);
     anExecLineIsReadAsADesktopReadsIt(root);
     anEntryIsTheProgramItRuns(root);
+    aPortsEntryIsListedByItself(root);
     macFolder(root);
 #endif
     aFolderGameLaunches(root);

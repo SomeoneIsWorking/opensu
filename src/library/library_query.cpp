@@ -106,7 +106,17 @@ struct Hit {
 };
 
 /// The ranks `matchRank` gives a title, below which a program's name ranks.
-constexpr int titleRanks = 3;
+constexpr int titleRanks = 4;
+
+/// The titles of a game's `versions`, folded, its own first. The words of a search may be spread
+/// over them, a phrase may not.
+std::string foldedTitles(const Game& game, const std::vector<const Game*>& versions) {
+    std::string out = foldText(game.title);
+    for (const Game* version : versions) {
+        out += " \n " + foldText(version->title);
+    }
+    return out;
+}
 
 /// How well the program that runs one of a game's `versions` matches folded `needle`, after any
 /// title; nothing when none does.
@@ -234,14 +244,14 @@ std::vector<ShelfItem> searchShelf(const LibraryView& view, const PlayerFolders&
     if (needle.empty()) {
         return {};
     }
-    const auto consider = [&](ShelfItem item, const std::string& title, bool folder) {
+    const auto consider = [&](ShelfItem item, const std::string& title) {
         if (const std::optional<int> rank = matchRank(foldText(title), needle)) {
-            hits.push_back(Hit{std::move(item), *rank, folder});
+            hits.push_back(Hit{std::move(item), *rank, true});
         }
     };
     for (FolderTile& folder : everyFolderTile(view.games, folders)) {
         const std::string named = folder.name;
-        consider(std::move(folder), named, true);
+        consider(std::move(folder), named);
     }
     for (ShelfItem& item : libraryShelf(view.games, view.sources, view.adds, PlayerFolders{})) {
         const std::optional<Folder> folder = folderOf(item);
@@ -251,14 +261,17 @@ std::vector<ShelfItem> searchShelf(const LibraryView& view, const PlayerFolders&
         if (place != nullptr) {
             tile = place->name();
         }
-        consider(item, folder ? name(*folder) : tile, true);
+        consider(item, folder ? name(*folder) : tile);
     }
     const TitleCopies titles{view.games};
     for (ShelfItem& item : everyGameShelf(view.games)) {
         const Game& game = std::get<Game>(item);
-        if (matchRank(foldText(game.title), needle)) {
-            consider(item, game.title, false);
-        } else if (const std::optional<int> rank = programRank(titles.ordered(game), needle)) {
+        const std::vector<const Game*> versions = titles.ordered(game);
+        std::optional<int> rank = matchRank(foldedTitles(game, versions), needle);
+        if (!rank) {
+            rank = programRank(versions, needle);
+        }
+        if (rank) {
             hits.push_back(Hit{std::move(item), *rank, false});
         }
     }

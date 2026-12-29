@@ -155,6 +155,7 @@ class Records {
 /// Windows game whose `.exe` a Lutris game runs, which is dropped when that game is an entry. A
 /// found game one of the player's `.desktop` entries in `applications` runs (its program, or
 /// another in its folder) takes that entry's program, name, icon, box art and command.
+/// Such an entry that names its box art is a game of its own when none of these is it.
 class Provider final : public library::Provider {
   public:
     Provider(Records records, lutris::Folders lutris,

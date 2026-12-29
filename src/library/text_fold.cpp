@@ -1,5 +1,6 @@
 #include "text_fold.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -74,6 +75,18 @@ const Fold* foldOf(char32_t point) {
     return nullptr;
 }
 
+/// Whether folded `text` holds each of the space-parted `words`, in any order.
+bool holdsEveryWord(std::string_view text, std::string_view words) {
+    for (std::size_t at = 0; at < words.size();) {
+        const std::size_t end = std::min(words.find(' ', at), words.size());
+        if (text.find(words.substr(at, end - at)) == std::string_view::npos) {
+            return false;
+        }
+        at = end + 1;
+    }
+    return true;
+}
+
 } // namespace
 
 std::string foldText(std::string_view text) {
@@ -116,7 +129,7 @@ std::string foldText(std::string_view text) {
 std::optional<int> matchRank(std::string_view text, std::string_view needle) {
     const std::size_t first = text.find(needle);
     if (first == std::string_view::npos) {
-        return std::nullopt;
+        return holdsEveryWord(text, needle) ? std::optional{3} : std::nullopt;
     }
     if (first == 0) {
         return 0;

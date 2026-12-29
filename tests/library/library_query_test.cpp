@@ -124,6 +124,14 @@ void searchRanksPrefixThenWordThenInside() {
     expect(searchShelf(view, PlayerFolders{}, "zzzz").empty(), "an unmatched text finds nothing");
 }
 
+void searchFindsWordsApart() {
+    using opensu::library::matchRank;
+    expect(matchRank("zelda3d: revamped", "zelda revamped") == 3, "words with others between");
+    expect(matchRank("zelda3d: revamped", "revamped zelda") == 3, "in any order");
+    expect(matchRank("the zelda revamped", "zelda revamped") == 1, "an exact phrase ranks first");
+    expect(!matchRank("zelda3d: revamped", "zelda mario"), "each of them has to be there");
+}
+
 void searchFindsAProgramAfterTitles() {
     std::vector<Game> games = catalog();
     Game freeze;
@@ -518,6 +526,7 @@ void playHistoryKeepsTheLaterTime() {
 int main() try {
     foldingIgnoresCaseAccentsAndMarks();
     searchRanksPrefixThenWordThenInside();
+    searchFindsWordsApart();
     searchFindsAProgramAfterTitles();
     searchFindsFoldersBeforeGames();
     filtersNarrowTheView();
