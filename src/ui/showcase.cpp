@@ -239,7 +239,7 @@ void Showcase::placeArt() {
     art_.setPlaces({.art = layout_.art(),
                     .cover = layout_.wholeCover(),
                     .logo = layout_.logo(),
-                    .darkLogo = !colours_.dark});
+                    .lightGround = !colours_.dark});
 }
 
 std::size_t Showcase::columnOf(std::size_t index) const noexcept {
@@ -901,13 +901,15 @@ void Showcase::paintName(Canvas& canvas, float alpha) const {
     const float unit = layout_.unit();
     const Rect box = layout_.logo();
     if (const gpu2d::Texture* logo = art_.logo()) {
+        const auto margin = static_cast<float>(art_.logoMargin());
         const auto width = static_cast<float>(logo->width());
         const auto height = static_cast<float>(logo->height());
-        const float by = std::min({box.width / width, box.height / height, 1.0f});
-        canvas.image(
-            logo->view(), wholeOf(*logo),
-            gpu2d::Rect{box.x, box.centreY() - height * by * 0.5f, width * by, height * by},
-            withAlpha(white, alpha));
+        const float by = std::min(
+            {box.width / (width - margin * 2.0f), box.height / (height - margin * 2.0f), 1.0f});
+        canvas.image(logo->view(), wholeOf(*logo),
+                     gpu2d::Rect{box.x - margin * by, box.centreY() - height * by * 0.5f,
+                                 width * by, height * by},
+                     withAlpha(white, alpha));
         return;
     }
     if (art_.logoPending()) {

@@ -55,7 +55,7 @@ Built 2026-12-26 as designed. Decided on the way, from its pictures with real co
   red was a colour too many.
 - Showcase's chosen section is a filled pill, as drawn, and the focused one takes the menus' focus fill, in every
   theme. A dark theme's washes show under Showcase too, so the ground runs through as in the menus.
-- On light art a logo's pale parts are made dark where they stand straight on the ground (`shadedForLight`), and the
+- On light art a soft dark shade stands behind a logo whose pale parts would not read (`logoOnBacking`), and the
   clock gets a pill of the ground's colour, since the art behind it may be any colour.
 - Split and Wall write on the theme's accent in its `onAccent` instead of always white.
 - `"iisu"` was saved as the style whether or not it was picked, so it reads as not picked: an install that never

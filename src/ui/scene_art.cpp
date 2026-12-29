@@ -11,7 +11,7 @@
 #include "gpu2d/image/decode.hpp"
 #include "gpu2d/image/resize.hpp"
 
-#include "logo_light.hpp"
+#include "logo_backing.hpp"
 #include "platform.hpp"
 #include "round_shape.hpp"
 
@@ -38,6 +38,8 @@ constexpr float backdropBrightness = 0.45f;
 /// A small cover is enlarged no further than this.
 constexpr float mostEnlarged = 2.0f;
 constexpr float washAlpha = 0.45f;
+/// The room round a logo for what stands behind it, of its place's height.
+constexpr float logoMarginShare = 0.12f;
 /// A logo's pixel this clear is its margin.
 constexpr std::uint8_t clearAlpha = 12;
 
@@ -230,12 +232,12 @@ SceneArt::Scene SceneArt::sceneOf(const Tile& tile, bool wide) const {
                                return within(picture, place.width, place.height);
                            });
     }
-    scene.logo =
-        load(images_, paths.logo, "scene logo", places_.logo,
-             [place = places_.logo, dark = places_.darkLogo](const Bitmap& picture) {
-                 Bitmap logo = within(trimmed(picture), place.width, place.height);
-                 return dark ? shadedForLight(std::move(logo)) : litForDark(std::move(logo));
-             });
+    scene.logo = load(images_, paths.logo, "scene logo", places_.logo,
+                      [place = places_.logo, light = places_.lightGround,
+                       margin = logoMargin()](const Bitmap& picture) {
+                          return logoOnBacking(within(trimmed(picture), place.width, place.height),
+                                               light, margin);
+                      });
     if (paths.cover.empty() && !scene.wide && tile.platform != nullptr) {
         scene.wash = {unpack(tile.platform->strokeFrom), unpack(tile.platform->strokeTo)};
     }
@@ -249,7 +251,7 @@ void SceneArt::setPlaces(const Places& places) {
     if (!same(places.art, places_.art) || !same(places.cover, places_.cover) ||
         !same(places.logo, places_.logo) || places.blurred != places_.blurred ||
         places.across != places_.across || places.fadeFrom != places_.fadeFrom ||
-        places.darkLogo != places_.darkLogo) {
+        places.lightGround != places_.lightGround) {
         places_ = places;
         stale_ = true;
     }
@@ -315,6 +317,10 @@ float SceneArt::faded(Clock::time_point now) const noexcept {
 
 bool SceneArt::moving(Clock::time_point now) const noexcept {
     return faded(now) < 1.0f;
+}
+
+int SceneArt::logoMargin() const noexcept {
+    return static_cast<int>(std::lround(places_.logo.height * logoMarginShare));
 }
 
 const gpu2d::Texture* SceneArt::logo() const noexcept {

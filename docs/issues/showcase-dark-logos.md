@@ -26,3 +26,6 @@ Force games, Half-Life 2, Mafia and Syberia; a red one that reads well (Postal 2
 
 Shown 2026-12-23 with the store's own logo and art of Sky Force Reloaded: the navy logo is a bright blue that reads
 against the shade.
+
+Changed 2026-12-29 (issue 608): the logo's own colours stay, and a pale glow in its shape stands behind it instead. The
+same reading decides which logos get one.

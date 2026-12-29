@@ -40,7 +40,7 @@ class SceneArt {
         /// How far down the art it starts to fade out, to nothing at its foot; 1 for not at all.
         float fadeFrom{1.0f};
         /// Whether the logo stands on a light ground.
-        bool darkLogo{false};
+        bool lightGround{false};
     };
 
     explicit SceneArt(gpu2d::ImageLoader& images) noexcept : images_{images} {
@@ -59,6 +59,8 @@ class SceneArt {
     [[nodiscard]] bool moving(Clock::time_point now) const noexcept;
     /// The focused game's logo; null while it is on its way or when it has none.
     [[nodiscard]] const gpu2d::Texture* logo() const noexcept;
+    /// The clear pixels round `logo()` on each side.
+    [[nodiscard]] int logoMargin() const noexcept;
     /// Whether the logo is still on its way.
     [[nodiscard]] bool logoPending() const noexcept {
         return wanted_.logo.pending();
