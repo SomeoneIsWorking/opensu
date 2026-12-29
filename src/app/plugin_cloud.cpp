@@ -84,14 +84,25 @@ std::optional<save_sync::CloudSaveSet> PluginCloud::take(const std::stop_token& 
                  });
 }
 
+bool PluginCloud::copy(const std::stop_token& stop, const library::Game& game,
+                       const save_sync::CloudLook& seen, const std::filesystem::path& into,
+                       std::string& error) {
+    return asked(plugin(), stop, game, error,
+                 [&seen, &into](const Client& plugin, const Client::Saves& saves,
+                                const plugin::program::Stopped& stopped) {
+                     return setOf(plugin.cloudCopy(saves, seen.cloud.mark, into, stopped));
+                 })
+        .has_value();
+}
+
 std::optional<save_sync::CloudSaveSet> PluginCloud::give(const std::stop_token& stop,
                                                          const library::Game& game,
-                                                         const save_sync::CloudLook& /*seen*/,
+                                                         const save_sync::CloudLook& seen,
                                                          std::string& error) {
     return asked(plugin(), stop, game, error,
-                 [](const Client& plugin, const Client::Saves& saves,
-                    const plugin::program::Stopped& stopped) {
-                     return setOf(plugin.cloudGive(saves, stopped));
+                 [&seen](const Client& plugin, const Client::Saves& saves,
+                         const plugin::program::Stopped& stopped) {
+                     return setOf(plugin.cloudGive(saves, seen.cloud.mark, stopped));
                  });
 }
 

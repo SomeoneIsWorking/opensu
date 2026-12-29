@@ -1,9 +1,11 @@
 // store_cloud — the saves of one store's games in that store's cloud, before a game starts and
 // after it ends, with the shared rule and conflict pick. The store (`CloudStore`) finds the folders
 // and moves the files; this keeps the record (per game the content hash of the save folders and the
-// mark of the cloud's saves when they last synced), decides which side is newer by it, and backs
-// the save folders up under `<backups>/save-backups/<store>/<game>/<UTC time>/` before the cloud's
-// replace them. Work runs on a thread of its own.
+// mark of the cloud's saves when they last synced), decides which side is newer by it, and keeps a
+// copy of what is replaced under `<backups>/save-backups/<store>/<game>/`: the save folders in
+// `<UTC time>/` each time the cloud's replace them, and the cloud's saves in `cloud/<UTC time>/`
+// the first time saves from here replace them and whenever those there never were here. Without
+// that copy nothing is replaced. Work runs on a thread of its own.
 #pragma once
 
 #include <condition_variable>
@@ -73,7 +75,17 @@ class CloudStore {
                                                            const library::Game& game,
                                                            const CloudLook& seen,
                                                            std::string& error) = 0;
-    /// Puts the folders' saves in the cloud; what the cloud holds now.
+    /// Whether what saves from here replace stays in the cloud, so that no copy is made of it.
+    [[nodiscard]] virtual bool keepsReplaced() const {
+        return false;
+    }
+    /// Puts the cloud's saves in `into`, each named folder's in one of its name; false when it
+    /// cannot. The game's own folders and the cloud are left alone.
+    [[nodiscard]] virtual bool copy(const std::stop_token& stop, const library::Game& game,
+                                    const CloudLook& seen, const std::filesystem::path& into,
+                                    std::string& error) = 0;
+    /// Puts the folders' saves in the cloud; what the cloud holds now. Fails when the cloud no
+    /// longer holds what was `seen`.
     [[nodiscard]] virtual std::optional<CloudSaveSet> give(const std::stop_token& stop,
                                                            const library::Game& game,
                                                            const CloudLook& seen,
@@ -124,6 +136,9 @@ class StoreCloud {
     struct Synced {
         std::string hash;
         std::string mark;
+        /// The mark of the cloud's saves last copied before saves from here replaced them; empty
+        /// before the first time.
+        std::string copied;
     };
 
     void queue(Job job);
@@ -132,6 +147,11 @@ class StoreCloud {
     /// `folders` copied to a new backup folder; false, with `error`, when they cannot be.
     [[nodiscard]] bool backedUp(const library::Game& game, const std::vector<SaveFolder>& folders,
                                 std::string& error) const;
+    /// The cloud's saves copied to a new backup folder; false, with `error`, when they cannot be.
+    [[nodiscard]] bool cloudCopied(const std::stop_token& stop, const library::Game& game,
+                                   const CloudLook& seen, std::string& error) const;
+    /// Where `game`'s backups go.
+    [[nodiscard]] std::filesystem::path backupsOf(const library::Game& game) const;
     /// Writes the record; under `mutex_`.
     void keep() const;
 

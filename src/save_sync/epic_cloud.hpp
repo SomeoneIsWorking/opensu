@@ -45,6 +45,13 @@ class EpicCloud final : public CloudStore {
     [[nodiscard]] std::optional<CloudSaveSet> take(const std::stop_token& stop,
                                                    const library::Game& game, const CloudLook& seen,
                                                    std::string& error) override;
+    /// legendary puts up a set of its own each time and deletes none.
+    [[nodiscard]] bool keepsReplaced() const override {
+        return true;
+    }
+    [[nodiscard]] bool copy(const std::stop_token& stop, const library::Game& game,
+                            const CloudLook& seen, const std::filesystem::path& into,
+                            std::string& error) override;
     [[nodiscard]] std::optional<CloudSaveSet> give(const std::stop_token& stop,
                                                    const library::Game& game, const CloudLook& seen,
                                                    std::string& error) override;

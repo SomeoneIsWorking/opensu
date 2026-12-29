@@ -223,9 +223,13 @@ std::string CloudSaves::fetch(const std::stop_token& stop, const File& file) con
 }
 
 CloudSaves::Set CloudSaves::newest(const std::stop_token& stop, const std::string& app) const {
+    return newestOf(files(stop, app));
+}
+
+CloudSaves::Set CloudSaves::newestOf(const std::map<std::string, File>& files) {
     Set newest;
     std::pair<std::string, std::string> latest;
-    for (const auto& [path, file] : files(stop, app)) {
+    for (const auto& [path, file] : files) {
         if (!path.starts_with(setFolder) || !path.ends_with(setEnd)) {
             continue;
         }
@@ -309,7 +313,7 @@ void CloudSaves::take(const std::stop_token& stop, const SavePlace& place, const
 }
 
 CloudSaves::Set CloudSaves::give(const std::stop_token& stop, const SavePlace& place,
-                                 const Progress& progress) const {
+                                 const std::string& seen, const Progress& progress) const {
     std::vector<std::pair<std::string, std::string>> saves;
     std::chrono::sys_seconds made{};
     std::size_t size = 0;
@@ -330,6 +334,9 @@ CloudSaves::Set CloudSaves::give(const std::stop_token& stop, const SavePlace& p
         throw std::runtime_error{"There are no saves here to give."};
     }
     const std::map<std::string, File> cloud = files(stop, place.app);
+    if (newestOf(cloud).name != seen) {
+        throw std::runtime_error{"Other saves reached Epic's cloud meanwhile."};
+    }
     const auto pathOf = [](std::chrono::sys_seconds at) {
         return std::string{setFolder}.append(nameOf(at)).append(setEnd);
     };

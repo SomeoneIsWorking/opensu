@@ -167,6 +167,12 @@ std::optional<CloudSaveSet> EpicCloud::take(const std::stop_token& /*stop*/,
     return seen.cloud;
 }
 
+bool EpicCloud::copy(const std::stop_token& /*stop*/, const library::Game& /*game*/,
+                     const CloudLook& /*seen*/, const fs::path& /*into*/, std::string& error) {
+    error = "legendary brings saves only into the game's own folder";
+    return false;
+}
+
 std::optional<CloudSaveSet> EpicCloud::give(const std::stop_token& /*stop*/,
                                             const library::Game& game, const CloudLook& /*seen*/,
                                             std::string& error) {

@@ -307,7 +307,15 @@ void cloudUnderWine(const fs::path& dir) {
     const auto after = need(cloud.look({}, game, error), "and looked for again");
     expect(!given.mark.empty() && given.modified > 0 && after.cloud.mark == given.mark,
            "which has them then");
+    fs::create_directories(dir / "copy");
     write(saves / "one.sav", "lost");
+    expect(cloud.copy({}, game, after, dir / "copy", error) &&
+               fs::file_size(dir / "copy" / "one.sav") == 6 &&
+               fs::file_size(saves / "one.sav") == 4,
+           "a copy of the cloud's leaves those here alone");
+    expect(!cloud.give({}, game, before, error) &&
+               need(cloud.look({}, game, error), "looked for").cloud.mark == given.mark,
+           "nothing is given over saves nobody here has seen");
     expect(need(cloud.take({}, game, after, error), "they are taken from it").mark == given.mark &&
                fs::file_size(saves / "one.sav") == 6,
            "and are here again");

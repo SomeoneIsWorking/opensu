@@ -1,6 +1,7 @@
 // A GOG game's saves synced with a stand-in GOG: its folders found in the prefix without regard to
 // case, files given and taken with the older ones backed up, a deletion carried both ways, a change
-// on both sides left for the player, and a damaged download that touches nothing.
+// on both sides left for the player, a damaged download that touches nothing, and a copy of what
+// the cloud loses.
 
 #include <chrono>
 #include <cstdio>
@@ -11,6 +12,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -185,11 +187,18 @@ class Pc {
     [[nodiscard]] StoreCloud& cloud() {
         return *cloud_;
     }
-    [[nodiscard]] int backups() const {
-        const fs::path folder = dir_ / "save-backups/gog/7";
-        return fs::is_directory(folder)
-                   ? static_cast<int>(std::distance(fs::directory_iterator{folder}, {}))
-                   : 0;
+    /// What was kept of the saves here, and with `cloud` of those in the cloud.
+    [[nodiscard]] std::vector<fs::path> backups(bool cloud = false) const {
+        const fs::path folder = dir_ / "save-backups/gog/7" / (cloud ? "cloud" : "");
+        std::vector<fs::path> kept;
+        if (fs::is_directory(folder)) {
+            for (const fs::directory_entry& each : fs::directory_iterator{folder}) {
+                if (each.path().filename() != "cloud") {
+                    kept.push_back(each.path());
+                }
+            }
+        }
+        return kept;
     }
 
     Standing sync() {
@@ -239,14 +248,14 @@ void syncs(const fs::path& dir) {
            "another PC takes them, in the folder Wine spelt its way");
     expect(std::chrono::abs(fs::last_write_time(sofa.saves() / "slot 1.sav") - written) < 1s,
            "with the time they were written");
-    expect(sofa.backups() == 0, "nothing was there to back up");
+    expect(sofa.backups().empty(), "nothing was there to back up");
 
     put(sofa.saves() / "slot 1.sav", "two");
     fs::remove(sofa.config() / "keys.ini");
     expect(sofa.sync() == Standing::InSync && server.held() == 1 && server.writes() == 3,
            "a change goes up and a deletion with it");
     expect(desk.sync() == Standing::InSync && textOf(desk.saves() / "slot 1.sav") == "two" &&
-               !fs::exists(desk.config() / "keys.ini") && desk.backups() == 1,
+               !fs::exists(desk.config() / "keys.ini") && desk.backups().size() == 1,
            "both reach the first PC, its own saves backed up");
 
     put(desk.saves() / "slot 1.sav", "desk");
@@ -262,6 +271,39 @@ void syncs(const fs::path& dir) {
     sofa.keep(true);
     expect(textOf(sofa.saves() / "slot 1.sav") == "desk" && sofa.sync() == Standing::InSync,
            "the cloud's, once picked, are here");
+}
+
+/// Two PCs that each have saves when the sync first runs on them.
+void firstTime(const fs::path& dir) {
+    StandInGog server;
+    Pc desk{dir / "desk", server.base()};
+    Pc sofa{dir / "sofa", server.base()};
+    put(desk.saves() / "slot 1.sav", "a hundred hours");
+    put(sofa.saves() / "slot 1.sav", "a new game");
+    expect(desk.sync() == Standing::InSync && desk.backups(true).empty(),
+           "an empty cloud has nothing to keep");
+    expect(sofa.sync() == Standing::Conflict && server.writes() == 1 &&
+               textOf(sofa.saves() / "slot 1.sav") == "a new game",
+           "saves on both sides that never met are asked about, not guessed at");
+
+    server.damageDownloads(true);
+    sofa.keep(false);
+    expect(sofa.standing() == Standing::Failed && server.writes() == 1 &&
+               sofa.backups(true).empty(),
+           "the cloud's are not replaced without a copy of them");
+    server.damageDownloads(false);
+    sofa.keep(false);
+    const std::vector<fs::path> kept = sofa.backups(true);
+    expect(sofa.standing() == Standing::InSync && kept.size() == 1 &&
+               textOf(kept.front() / "saves/slot 1.sav") == "a hundred hours",
+           "the wrong pick can be undone: what the cloud held is kept");
+
+    put(sofa.saves() / "slot 1.sav", "played on");
+    expect(sofa.sync() == Standing::InSync && sofa.backups(true).size() == 1,
+           "after that, saves given from here are not copied each time");
+    expect(desk.sync() == Standing::InSync && desk.backups().size() == 1 &&
+               textOf(desk.backups().front() / "saves/slot 1.sav") == "a hundred hours",
+           "and the other PC keeps its own when it takes them");
 }
 
 void folders(const fs::path& dir) {
@@ -290,6 +332,7 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "gog-cloud"};
     folders(scratch.path() / "folders");
     syncs(scratch.path() / "syncs");
+    firstTime(scratch.path() / "first");
     std::printf("gog_cloud: all checks passed\n");
     return 0;
 } catch (...) {

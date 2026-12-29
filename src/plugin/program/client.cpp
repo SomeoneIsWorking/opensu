@@ -286,9 +286,23 @@ CloudSet Client::cloudTake(const Saves& saves, const std::string& mark,
     return set;
 }
 
-CloudSet Client::cloudGive(const Saves& saves, const Stopped& stopped) const {
+CloudSet Client::cloudCopy(const Saves& saves, const std::string& mark,
+                           const std::filesystem::path& into, const Stopped& stopped) const {
     Session session{setup_, stopped};
-    CloudSet set = readCloudSet(session.ask("cloud_give", paramsOf(saves), {}));
+    json params = paramsOf(saves);
+    params["set"] = mark;
+    params["into"] = into.string();
+    CloudSet set = readCloudSet(session.ask("cloud_copy", std::move(params), {}));
+    session.leave();
+    return set;
+}
+
+CloudSet Client::cloudGive(const Saves& saves, const std::string& mark,
+                           const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    json params = paramsOf(saves);
+    params["set"] = mark;
+    CloudSet set = readCloudSet(session.ask("cloud_give", std::move(params), {}));
     session.leave();
     return set;
 }
