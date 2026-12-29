@@ -54,6 +54,7 @@ All optional.
 | `OPENSU_ACHIEVEMENTS_FILE` | Set by the shell for an added native game: where the game may write its own achievements for openSU to show, whole at its start and at each unlock ([format](../plans/achievements.md#a-games-own-phase-7)). |
 | `OPENSU_PORT_SOCKET` | Set by the shell for an added game or a plugin's: the socket a fan port with the SDK connects to, to show its options and quick saves ([sdk/port](../../sdk/port/README.md)). |
 | `OPENSU_THEMES`, `OPENSU_THEMES_KEY` | The address of the interface themes' repository (`<address>/main/index.json`, its signature with `.sig` after it, the files at `<address>/<commit>/themes/<id>/`), and the public half in hex of the key its index is signed with, openSU's when unset. For test runs. |
+| `OPENSU_PLUGINS`, `OPENSU_PLUGINS_KEY` | The same for the plugins' repository, whose files are at `<address>/<commit>/plugins/<id>/<system>/`. For test runs. |
 | `OPENSU_EMULATOR_SOURCES` | The address of the emulators' release sources (`assets/emulator_sources.json`, its signature at the same address with `.sig`), for pointing a test run at a stand-in. Only a file signed with openSU's key counts (`tools/emulator_sources.py sign`). |
 | `OPENSU_LIBRETRO_THUMBNAILS` | libretro-thumbnails' root, for pointing a test run at a stand-in. |
 | `OPENSU_STEAM_STAND_IN` | A root standing in for Steam's store, `/cdn`, `/items` (`GetItems`) and `/assets/`, for a test run. |

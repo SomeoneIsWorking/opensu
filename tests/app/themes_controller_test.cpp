@@ -18,7 +18,7 @@
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 #include "support/theme_repository.hpp"
-#include "theme_downloads.hpp"
+#include "theme/theme_catalogue.hpp"
 #include "ui/check.hpp"
 #include "ui/screen_images.hpp"
 
@@ -30,7 +30,7 @@ using gpu2d::ui::Action;
 using nlohmann::json;
 using test::expect;
 using test::ThemeRepository;
-using Reading = app::ThemeDownloads::Reading;
+using Reading = catalogue::Downloads::Reading;
 
 struct Rig {
     Rig(const fs::path& root, const std::string& repository, const net::FeedKey& key)
@@ -42,9 +42,11 @@ struct Rig {
                    [this] {
                        ++shown;
                    }},
-          downloads{{.themes = root / "interface-themes",
+          downloads{{.folder = root / "interface-themes",
                      .index = root / "themes.json",
                      .repository = repository,
+                     .kind = theme::themeKind(),
+                     .check = theme::refusalOf,
                      .key = key}},
           pictures{root / "pictures"},
           controller{{.navigator = screens.navigator,
@@ -121,7 +123,7 @@ struct Rig {
     ui::ScreenImages images{loader, icons};
     const ui::Chrome chrome{.width = 1280.0f};
     app::InterfaceThemeSettings settings;
-    app::ThemeDownloads downloads;
+    catalogue::Downloads downloads;
     artwork::WebPictures pictures;
     app::ThemesController controller;
 };

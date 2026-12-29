@@ -1,5 +1,5 @@
-// The themes' repository on a loopback server: a signed index and the files it lists, for the
-// checks of what openSU downloads and what its page shows.
+// The themes' repository on a loopback server, or the plugins': a signed index and the files it
+// lists, for the checks of what openSU downloads and what its page shows.
 #pragma once
 
 #include <cstddef>
@@ -54,9 +54,10 @@ class ThemeRepository {
         return entry;
     }
 
-    void serve(const std::string& id, const Files& files) {
+    /// Has the files of `id`, which are in its folder under `content`.
+    void serve(const std::string& id, const Files& files, const std::string& content = "themes") {
         const std::lock_guard lock{mutex_};
-        const std::string folder = "/" + commit() + "/themes/" + id + "/";
+        const std::string folder = "/" + commit() + "/" + content + "/" + id + "/";
         for (const auto& [path, text] : files) {
             answers_[folder + path] = text;
         }

@@ -37,9 +37,8 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 | `src/theme/interface_themes.*` | The themes there are (`list`), the theme and side a choice stands for (`choiceOf`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
 | `src/theme/theme_folders.*` | Shipped and player folders, ids, `user/` |
 | `src/theme/theme_check.*` | Whether a theme is fit for others: it opens whole, its words read in any game's colours, its script draws at every window shape. The shipped themes' tests and `opensu --check-theme FOLDER` are this one check |
-| `src/theme/theme_catalogue.*` | The themes an index offers, read strictly |
-| `src/theme/installed_themes.*` | The catalogue's themes in the player's folder: putting one there whole, taking it away, telling it from the player's own |
-| `src/app/theme_downloads.*` | The worker that reads the index and gets, updates and removes themes |
+| `src/theme/theme_catalogue.*` | What is the themes' own of the catalogue: its limits, and the check a downloaded theme passes |
+| `src/catalogue/*` | An index read strictly, its entries in the player's folder (put there whole, taken away, told from the player's own), and the worker that does it. The plugins' repository goes through it too |
 | `src/app/themes_controller.*`, `themes_screen.*` | The Get more themes page and a theme's own page |
 | `src/app/interface_theme_settings.*` | The rows (the theme, Dark mode, Get more themes, Colour from the game), which start Settings › Appearance, and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
 | `src/ui/interface_theme.*` | The tokens as the toolkit's `gpu2d::ui::Theme` |

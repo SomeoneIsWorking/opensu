@@ -34,7 +34,7 @@ class ThemesScreen final : public gpu2d::ui::Screen {
 class ThemeDetails final : public gpu2d::ui::Screen {
   public:
     ThemeDetails(ThemesController& controller, const ui::Chrome& chrome, ui::ScreenImages& images,
-                 const theme::CatalogueTheme& theme);
+                 const catalogue::Entry& theme);
 
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;

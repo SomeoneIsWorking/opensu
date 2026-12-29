@@ -33,6 +33,7 @@
 #include "path_editor.hpp"
 #include "player_files.hpp"
 #include "player_profiles.hpp"
+#include "plugin/plugin_catalogue.hpp"
 #include "preferences.hpp"
 #include "profiles/profile_book.hpp"
 #include "settings_controller.hpp"
@@ -567,7 +568,14 @@ struct Rig {
                                   [] {
                                   },
                                   {}}};
-    app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home, {}};
+    /// Nothing answers there: no plugins are offered.
+    catalogue::Downloads pluginDownloads{{.folder = config.dataDir / "plugins",
+                                          .index = config.dataDir / "plugins.json",
+                                          .repository = "http://127.0.0.1:9",
+                                          .kind = plugin::pluginKind(),
+                                          .check = plugin::readied}};
+    app::PluginSettings pluginSettings{plugins, pluginDownloads, screens.navigator,
+                                       sounds,  config.home,     {}};
     app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
     /// The game in front, which the browser's shortcuts are filled for, and what they opened.
     std::optional<library::Game> playing;

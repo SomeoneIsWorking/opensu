@@ -858,6 +858,7 @@ void SettingsController::service() {
     steamLibraries_.service();
     artwork_.service();
     achievements_.service();
+    plugins_.service(shownCategory() == PluginSettings::categoryId);
     const auto* shown = dynamic_cast<const SettingsScreen*>(navigator_.top());
     const auto now = std::chrono::steady_clock::now();
     if (shown != nullptr && shown->categoryId() == devicesPerformancePage &&

@@ -1,7 +1,7 @@
 // themes_controller — the owner of Get more themes, the page Settings › Appearance opens over
-// itself: the themes there are to get (`ThemeDownloads`) and what each can do here now, and the
-// steps the page's buttons take. A theme gets used only when the player says so; removing the one
-// in use goes back to the default first, and one updated while in use is shown anew.
+// itself: the themes there are to get (`catalogue::Downloads`) and what each can do here now, and
+// the steps the page's buttons take. A theme gets used only when the player says so; removing the
+// one in use goes back to the default first, and one updated while in use is shown anew.
 #pragma once
 
 #include <cstdint>
@@ -14,15 +14,15 @@
 #include "gpu2d/ui/navigator.hpp"
 
 #include "artwork/web_pictures.hpp"
+#include "catalogue/downloads.hpp"
 #include "interface_theme_settings.hpp"
-#include "theme_downloads.hpp"
 #include "ui/screen_stack.hpp"
 
 namespace opensu::app {
 
 /// A theme as the page shows it.
 struct OfferedTheme {
-    theme::CatalogueTheme theme;
+    catalogue::Entry theme;
     /// openSU put it here, and it is as it was put.
     bool installed{false};
     /// A folder of its name is the player's own.
@@ -44,7 +44,7 @@ class ThemesController {
         const ui::Chrome& chrome;
         ui::ScreenImages& images;
         artwork::WebPictures& pictures;
-        ThemeDownloads& downloads;
+        catalogue::Downloads& downloads;
         InterfaceThemeSettings& settings;
         /// A toast.
         std::function<void(std::string text, bool error)> say;
@@ -76,7 +76,7 @@ class ThemesController {
     }
     /// The theme's picture; empty until it is here.
     [[nodiscard]] std::filesystem::path picture(const OfferedTheme& theme);
-    [[nodiscard]] bool pictureLoading(const theme::CatalogueTheme& theme) const;
+    [[nodiscard]] bool pictureLoading(const catalogue::Entry& theme) const;
     /// Changes with everything the page shows.
     [[nodiscard]] std::uint64_t revision() const;
 
@@ -92,7 +92,7 @@ class ThemesController {
 
   private:
     void rebuild();
-    void tell(const ThemeDownloads::Ended& ended);
+    void tell(const catalogue::Downloads::Ended& ended);
     [[nodiscard]] bool inUse(std::string_view id);
 
     Parts parts_;
@@ -101,7 +101,7 @@ class ThemesController {
     /// The id of the theme in force as the list was built.
     std::string current_;
     bool wasOpen_{false};
-    ThemeDownloads::Reading reading_{ThemeDownloads::Reading::NotAsked};
+    catalogue::Downloads::Reading reading_{catalogue::Downloads::Reading::NotAsked};
     std::vector<OfferedTheme> shown_;
     std::size_t updates_{0};
 };

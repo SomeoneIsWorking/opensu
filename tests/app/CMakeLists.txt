@@ -85,6 +85,15 @@ target_compile_definitions(themes_controller_test PRIVATE
     OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME themes_controller COMMAND themes_controller_test)
 
+add_executable(plugin_settings_test plugin_settings_test.cpp)
+target_link_libraries(plugin_settings_test PRIVATE opensu::app gpu2d::ui lucent::lucent
+    nlohmann_json::nlohmann_json OpenSSL::Crypto)
+target_include_directories(plugin_settings_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+opensu_warnings(plugin_settings_test)
+target_compile_definitions(plugin_settings_test PRIVATE
+    OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME plugin_settings COMMAND plugin_settings_test)
+
 add_executable(volume_control_test volume_control_test.cpp)
 target_link_libraries(volume_control_test PRIVATE opensu::app)
 opensu_warnings(volume_control_test)

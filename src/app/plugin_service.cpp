@@ -64,6 +64,18 @@ void PluginService::setActive(bool active) {
     }
 }
 
+void PluginService::reread() {
+    if (!host_) {
+        return;
+    }
+    // The old one turns its programs off before the new one turns them on.
+    host_.reset();
+    host_ = std::make_unique<plugin::PluginHost>(locations_, programs_);
+    startChosen();
+    publish();
+    hooks_.programsChanged();
+}
+
 void PluginService::startChosen() {
     for (const plugin::PluginInfo& info : host_->plugins()) {
         if (enabled(info)) {

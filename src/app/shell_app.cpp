@@ -114,6 +114,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     settingsScreen_.follow(saveSettings_.entered());
     settingsScreen_.follow(emulatorDownloads_.observed());
     settingsScreen_.follow(plugins_.observed());
+    settingsScreen_.follow(pluginSettings_.offers());
     settingsScreen_.follow(wineRunners_.observed());
     settingsScreen_.follow(wineSettings_.found());
     settingsScreen_.follow(artworkSettings_.status());

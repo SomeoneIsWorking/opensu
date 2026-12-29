@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 from tools.check import cmake, deps, process
-from tools.package import fumarole
+from tools.package import fumarole, plugins
 from tools.package.appimage import appdir, bundle, config, pack
 
 # Everything openSU installs; session mode is staged by openSU itself, naming the
@@ -30,6 +30,15 @@ def plan_for(layout: config.Layout, version: str) -> cmake.Plan:
     )
 
 
+def pack_plugins(layout: config.Layout, version: str) -> list[Path]:
+    """The plugins alone, built and packed for the plugins' repository."""
+    env = process.build_environment(layout.scratch)
+    plan = plan_for(layout, version)
+    cmake.configure(plan, env)
+    cmake.build(plan, env, tuple(plugins.PLUGINS))
+    return plugins.pack(plan.cmake_dir, layout.scratch, layout.out, env)
+
+
 def build(layout: config.Layout, version: str) -> Path:
     env = process.build_environment(layout.scratch)
     plan = plan_for(layout, version)
@@ -45,6 +54,7 @@ def build(layout: config.Layout, version: str) -> Path:
     fumarole.place(layout.appdir / "usr" / "libexec" / "opensu", layout.downloads, fumarole.LINUX)
     appdir.finish(layout.appdir)
     appimage = pack.pack(layout, version, env)
+    plugins.pack(plan.cmake_dir, layout.scratch, layout.out, env)
     # The browser loads the sign-in extension, so the release carries it beside the AppImage.
     shutil.copy2(layout.appdir / "usr" / "share" / "opensu" / SIGNIN_XPI, layout.out / SIGNIN_XPI)
     return appimage

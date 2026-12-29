@@ -15,6 +15,9 @@ you trust.
 - **Bundled**: *Eden play time* shows the play time Eden recorded on each Switch game's details
   page. It finds a game by the `[0100…]` program ID in its file name, or by its title in Eden's
   game list. Turn it off in Settings › System › Plugins.
+- **From openSU's plugins**: Settings › System › Plugins lists them under More plugins. Add downloads one, checks it and
+  asks before it is turned on; Update and Remove are on the same page. Removing a plugin leaves its games and what it keeps
+  on the disk.
 - **Your own**: put a plugin's folder (`plugin.json` with `main.lua` or its program) in
   `~/.local/share/opensu/plugins/` and start openSU again. It starts off; turning it on in Settings › System › Plugins
   shows what it can use before it runs.

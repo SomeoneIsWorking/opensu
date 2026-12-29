@@ -77,10 +77,23 @@ is a whole one. A manifest with `contract` is a program plugin's; one with `api`
 ## Trust
 
 A program plugin runs with the player's rights: unlike Lua it is not sandboxed, and `access` is a
-statement, not a barrier. The consent page says so. Plugins openSU lists are pinned by SHA-256 and offered
-as downloads (not built yet); one the player adds, for now by putting its folder in `plugins/` in openSU's data
-folder, starts off until they turn it on, and again after an update that changes its `access`. A plugin never
+statement, not a barrier. The consent page says so. A plugin starts off until the player turns it on, and again after an
+update that changes its `access`, wherever it came from: openSU's repository, or a folder the player puts in `plugins/` in
+openSU's data folder. A plugin never
 gets openSU's stored secrets or its control token, and keeps its own sign-in.
+
+## openSU's repository
+
+`opensu-plugins` on GitHub offers plugins as `opensu-themes` offers themes, through the same code (`src/catalogue/`,
+[interface-themes.md](interface-themes.md#get-more-themes)): a signed `index.json` on `main`, and each file addressed by the
+commit it was listed at, with its size and SHA-256. An entry has `builds` in place of `files`, a list for each system
+(`linux-x86_64`), read at `<repository>/<commit>/plugins/<id>/<system>/<path>`; one without files for the system is not
+offered. The list is read when Settings › System › Plugins opens. A plugin that came has to have the entry's id and a
+program this openSU can start before it is put in its place.
+
+To publish: `uv run --frozen python -m tools.package appimage plugins` packs openSU's own (every AppImage build does too),
+`tools.plugin_index add` puts the zips in a checkout of the repository, whose `plugins/<id>/about.json` has the author,
+licence and note; commit, then `tools.plugin_index sign`, commit and push.
 
 ## In openSU
 

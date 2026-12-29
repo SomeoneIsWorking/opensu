@@ -65,6 +65,22 @@ std::string PluginHost::refusalOf(const ProgramPart& program, const fs::path& di
                : "its program " + program.command.front() + " is missing";
 }
 
+ManifestRead PluginHost::read(const fs::path& dir) {
+    const std::optional<std::string> text = readSmallFile(dir / "plugin.json");
+    ManifestRead read =
+        text ? parseManifest(*text) : ManifestRead{std::nullopt, "plugin.json cannot be read"};
+    if (!read.manifest) {
+        return read;
+    }
+    if (read.manifest->program) {
+        read.error = refusalOf(*read.manifest->program, dir);
+    } else if (read.manifest->api != apiVersion) {
+        read.error = "written for API " + std::to_string(read.manifest->api) +
+                     "; this " OPENSU_DISPLAY_NAME " runs API " + std::to_string(apiVersion);
+    }
+    return read;
+}
+
 void PluginHost::discover(const fs::path& root, bool bundled) {
     std::error_code ec;
     std::vector<fs::path> dirs;
@@ -80,18 +96,9 @@ void PluginHost::discover(const fs::path& root, bool bundled) {
         info.bundled = bundled;
         info.manifest.id = dir.filename().string();
         info.manifest.name = info.manifest.id;
-        const std::optional<std::string> text = readSmallFile(dir / "plugin.json");
-        ManifestRead read =
-            text ? parseManifest(*text) : ManifestRead{std::nullopt, "plugin.json cannot be read"};
+        ManifestRead read = PluginHost::read(dir);
         if (read.manifest) {
             info.manifest = std::move(*read.manifest);
-            if (info.manifest.program) {
-                read.error = refusalOf(*info.manifest.program, dir);
-            } else if (info.manifest.api != apiVersion) {
-                read.error = "written for API " + std::to_string(info.manifest.api) +
-                             "; this " OPENSU_DISPLAY_NAME " runs API " +
-                             std::to_string(apiVersion);
-            }
             if (read.error.empty() && find(info.manifest.id) != nullptr) {
                 read.error = bundled ? "another bundled plugin has this id"
                                      : "a bundled plugin has this id, and cannot be replaced";

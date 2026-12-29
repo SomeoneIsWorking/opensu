@@ -315,6 +315,10 @@ struct Config {
     /// whose public half OPENSU_THEMES_KEY has in hex, openSU's when unset.
     std::string themesRepository;
     std::string themesKey;
+    /// The same of the plugins' repository (`plugin::pluginsRepository`), from OPENSU_PLUGINS and
+    /// OPENSU_PLUGINS_KEY.
+    std::string pluginsRepository;
+    std::string pluginsKey;
 
     /// The level a test run shows as the system battery, from OPENSU_BATTERY; nothing for the
     /// machine's own.

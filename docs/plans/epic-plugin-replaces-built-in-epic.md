@@ -10,7 +10,8 @@ created: 2026-12-29
 Decided 2026-12-29: once the Epic plugin does the job, openSU keeps no Epic support of its own. One Epic, in the plugin
 (landed in ff987a93b; downloads without Python are [82](windows-games-on-android.md)).
 
-1. Settings › System › Plugins offers the plugin with Add: downloaded and checked, no folder copied by hand.
+1. Settings › System › Plugins offers the plugin with Add: downloaded and checked, no folder copied by hand. Built 2026-12-29 (`src/catalogue/`,
+   [the design](../design/plugin-programs.md#opensus-repository)); the repository `opensu-plugins` is not made yet.
 2. The plugin does everything the built-in one does. Known to be missing: cloud saves, prerequisite installers, the shared
    install folder, Android.
 3. Games installed through the built-in one are taken over where they are: no second download, the same tile with its play
