@@ -14,11 +14,17 @@ what the run writes lands in scratch/game-run/run-<pid> instead, removed when th
 run changes nothing of the player's, and it does not reach a running Steam. It holds no sign-in from
 the keyring, and an Epic game starts offline. Each --runner is a run of its own, all in one view, so
 the times of two runners in the same prefix compare: --runner A --runner B --runner A --runner B.
+
+Where the machine has a queue for heavy work (build_turn.py, on the PATH or in ~/agents), the run
+waits there for its turn as a game that needs MEMORY; a run already in a turn starts at once.
 """
 
 import argparse
 import os
 import re
+import shutil
+import subprocess
+import sys
 import time
 import urllib.error
 from dataclasses import replace
@@ -34,6 +40,9 @@ REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / "scratch" / "game-run"
 # A cold Wine on a busy machine takes this long to show a game.
 WINDOW_SECONDS = 180.0
+QUEUE = "build_turn.py"
+# The queue sets this in what it runs.
+IN_TURN = "BUILD_TURN"
 LAUNCH_LINE = re.compile(r"\[(launch|wine)\]")
 
 
@@ -81,6 +90,14 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         type=Path,
         help="the fumarole that runs a steam: game (default: the one on PATH)",
     )
+    parser.add_argument(
+        "--memory",
+        type=int,
+        required=True,
+        metavar="MB",
+        help="what the game needs with openSU and Wine, which has to be free before it starts",
+    )
+    parser.add_argument("--jobs", type=int, default=2, help="the cores the game keeps busy")
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
     args = parser.parse_args(argv)
@@ -167,10 +184,24 @@ def _play_all(args: argparse.Namespace, out: Path, folder: Path) -> int:
     return 0 if lasted else 1
 
 
+def _in_turn(args: argparse.Namespace, argv: list[str]) -> int | None:
+    """The status of this same run in a turn of the machine's queue; None when it is to run now."""
+    places = os.pathsep.join([os.environ.get("PATH", ""), str(Path.home() / "agents")])
+    queue = shutil.which(QUEUE, path=places)
+    if IN_TURN in os.environ or queue is None:
+        return None
+    turn = ["--game", "--jobs", str(args.jobs), "--memory", str(args.memory), "opensu"]
+    again = [sys.executable, "-m", "tools.game_run", *argv]
+    return subprocess.run([sys.executable, queue, *turn, *again], check=False).returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parse(argv)
     if not args.opensu.is_file():
         raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
     out = args.out or WORK / f"{args.game.replace(':', '-')}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
+    status = _in_turn(args, sys.argv[1:] if argv is None else argv)
+    if status is not None:
+        return status
     return run_apart(WORK, [out.parent], lambda folder: _play_all(args, out, folder))
