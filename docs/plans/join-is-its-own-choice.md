@@ -41,3 +41,6 @@ shown yet: a real split-screen game with three devices (one hosting, one playing
 
 Until the host's news arrives (about a second after its game starts), Play there still starts as
 before, without the question.
+
+Left: someone who plays at the host itself, not from a guest, still loses the game to another profile's Continue here without
+being asked. The question a guest gets has to come up there too.
