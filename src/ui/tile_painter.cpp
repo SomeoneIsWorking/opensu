@@ -17,6 +17,7 @@
 #include "gpu2d/ui/text_fit.hpp"
 #include "interface_theme.hpp"
 #include "progress_spinner.hpp"
+#include "settled_lines.hpp"
 #include "theme/contrast.hpp"
 
 namespace opensu::ui {
@@ -874,9 +875,8 @@ void TilePainter::paintBlock(Canvas& canvas, const TileVisual& tile, const Rect&
     const float room = content.width - 2.0f * std::max(frame.tab, frame.stroke * 2.0f);
     const float name = text_.sizeForLineHeight(side * 0.15f);
     const float count = text_.sizeForLineHeight(side * 0.1f);
-    const std::vector<std::string_view> lines = gpu2d::ui::broken(text_, tile.title, room, name);
-    const std::vector<std::string_view> captions =
-        gpu2d::ui::broken(text_, tile.caption, room, count);
+    const std::vector<std::string_view> lines = settledLines(text_, tile.title, room, name);
+    const std::vector<std::string_view> captions = settledLines(text_, tile.caption, room, count);
     const float nameBox = text_.lineHeight(name);
     const float countBox = text_.lineHeight(count);
     // A store still listing shows a spinner on its count's line.
@@ -993,7 +993,7 @@ void TilePainter::paintName(Canvas& canvas, const TileVisual& tile, const Rect& 
     const float size = text_.sizeForLineHeight(side * channelNameLine);
     const float box = text_.lineHeight(size);
     std::vector<std::string_view> lines =
-        gpu2d::ui::broken(text_, tile.title, content.width - 2.0f * side * channelNameInset, size);
+        settledLines(text_, tile.title, content.width - 2.0f * side * channelNameInset, size);
     lines.resize(std::min(lines.size(), channelNameLines));
     const Colour ink =
         tile.chrome ? withAlpha(mix(colourOf(tiles_.edge), black, channelNameDepth), tile.alpha)

@@ -66,6 +66,11 @@ target_compile_definitions(tile_artwork_test PRIVATE OPENSU_TEST_SCRATCH="${CMAK
 opensu_warnings(tile_artwork_test)
 add_test(NAME tile_artwork COMMAND tile_artwork_test)
 
+add_executable(settled_lines_test settled_lines_test.cpp)
+target_link_libraries(settled_lines_test PRIVATE opensu::ui)
+opensu_warnings(settled_lines_test)
+add_test(NAME settled_lines COMMAND settled_lines_test)
+
 add_executable(showcase_test showcase_test.cpp)
 target_link_libraries(showcase_test PRIVATE opensu::ui)
 opensu_warnings(showcase_test)
