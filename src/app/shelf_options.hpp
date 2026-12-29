@@ -1,7 +1,7 @@
 // shelf_options — what shapes the shelf: the interface style, what stands behind covers that do
-// not fit, Home's layout, the icon size, the pin, the sort, the source and the
-// installed and hidden filters. Settings and the Guide show these rows; a change is kept at once
-// and reaches the shelf behind.
+// not fit, Home's layout, the icon size, the pin, the sort and the filter
+// (`filter_rows`). Settings and the Filter and layout panel show these rows; a change is kept at
+// once and reaches the shelf behind.
 #pragma once
 
 #include <functional>
@@ -26,10 +26,9 @@ inline constexpr std::string_view optionIconSizeId = "iconSize";
 inline constexpr std::string_view optionPinId = "pinDock";
 inline constexpr std::string_view optionSortId = "sort";
 inline constexpr std::string_view optionListSortId = "listSort";
-inline constexpr std::string_view optionSourceId = "source";
 inline constexpr std::string_view optionInstalledFirstId = "installedFirst";
-inline constexpr std::string_view optionInstalledId = "installedOnly";
-inline constexpr std::string_view optionHiddenId = "hiddenOnly";
+inline constexpr std::string_view optionMakeFolderId = "filterFolder";
+inline constexpr std::string_view optionClearFilterId = "filterClear";
 
 class ShelfOptions {
   public:
@@ -37,8 +36,10 @@ class ShelfOptions {
     struct Hooks {
         /// Gives the screen the layout, pin and icon size the settings now hold.
         std::function<void()> applyLayout;
-        /// The sources the source row steps through.
-        std::function<std::vector<library::SourceChoice>()> sourceChoices;
+        /// What the library offers to filter by.
+        std::function<library::FilterChoices()> filterChoices;
+        /// Makes a folder of the games a filter holds.
+        std::function<void(const library::GameFilter&)> makeFolder;
         /// The interface style in force, the ones the theme works in, and picking one of them.
         std::function<config::InterfaceStyle()> style;
         std::function<std::vector<config::InterfaceStyle>()> styles;
@@ -72,13 +73,13 @@ class ShelfOptions {
     [[nodiscard]] ui::SettingsRow sort(std::string note = {}) const;
     /// The order of Split's list.
     [[nodiscard]] ui::SettingsRow listSort(std::string label, std::string note = {}) const;
-    [[nodiscard]] ui::SettingsRow source(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow installedFirst(std::string note = {}) const;
-    [[nodiscard]] ui::SettingsRow installedOnly(std::string note = {}) const;
-    [[nodiscard]] ui::SettingsRow hiddenOnly(std::string note = {}) const;
+    /// The shelf's filter rows.
+    [[nodiscard]] std::vector<ui::SettingsRow> filters() const;
 
-    /// The rows that do something on `section`: with iiSU's style Home's layout there and
-    /// Library's pin elsewhere; the icon size where the style takes it; Split's own sort off Home.
+    /// The filter rows, and once one is set a folder of its games and Clear filters; then the rows
+    /// that do something on `section`: with iiSU's style Home's layout there and Library's pin
+    /// elsewhere; the icon size where the style takes it; Split's own sort off Home.
     [[nodiscard]] std::vector<ui::SettingsRow> rowsFor(library::Section section) const;
 
     /// Acts on row `id`, `step` places on; false when it is not one of these rows.

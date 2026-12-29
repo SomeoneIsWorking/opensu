@@ -230,7 +230,7 @@ RowedShelf visibleRows(ShelfBrowser& browser, const std::vector<Game>& games,
     // The page's own shelf first: it says where the browser is once emptied folders are left.
     std::vector<ShelfItem> page =
         visibleShelf(browser, games, sources, adds, options, hidden, home, folders, running);
-    const LibraryView view = applyOptions(games, sources, options, hidden);
+    const LibraryView view = applyOptions(games, sources, options, hidden, folders);
     RowedShelf shelf;
     if (options.search.empty() && browser.section() == Section::Home && !browser.folder() &&
         !options.flat.contains(browser.page())) {

@@ -149,8 +149,9 @@ ui::HomeStyle::Places HomeShelf::places() const {
                                  .sort = std::string{library::label(sort)},
                                  .byName =
                                      listSorted(parts_.browser) && sort == library::SortKey::Name};
-    const library::LibraryView view = library::applyOptions(
-        parts_.library.games(), parts_.library.sources(), chosen.view, chosen.hidden);
+    const library::LibraryView view =
+        library::applyOptions(parts_.library.games(), parts_.library.sources(), chosen.view,
+                              chosen.hidden, chosen.folders);
     for (const library::ShelfItem& item :
          library::libraryShelf(view.games, view.sources, {}, chosen.folders)) {
         if (std::optional<library::Folder> folder = library::folderOf(item)) {

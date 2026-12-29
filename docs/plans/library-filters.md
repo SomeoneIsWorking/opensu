@@ -47,6 +47,19 @@ wider, that whatever can be filtered by can also fill a folder. The user did not
 - A folder that fills itself has "Change what fills it" in its menu, which opens the same page. Games put in or taken out by hand stay so.
 - Settings › Library shows the same rows from the same owner, or none of them.
 
+## Written, not built
+
+All of the above is written on branch `filters` and has not been compiled or run. Choices made while writing it:
+
+- A store's filter also takes the copies of that store on a paired device, or "On another device · Steam" could hold nothing. Choosing a
+  paired device by name works too; before, it matched no game.
+- A folder is made of the shelf's filters without the hidden ones, so "Make a folder of these" is not offered with Hidden games only on.
+- Making a folder of filters that fill one already opens that one.
+- Changing what fills a folder is kept by its button, not at each step, so backing out changes nothing.
+- The shelf's filter and a folder's rule apply together inside a folder: a copy the shelf leaves out does not count for the folder.
+- The filters are one crumb of the trail, which iiSU's tiles, Wall and Split already show.
+- Files keep the filter under `filter`; `installedOnly` and `source` are read from older ones. The row ids stay, so pins in Quick settings do.
+
 ## Checks
 
 - Tests of `GameFilter` on a small library: each value, two together on one version, a streamed game, the old spellings.

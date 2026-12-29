@@ -31,7 +31,7 @@ PlayerFolder favourites() {
     return PlayerFolder{.id = std::string{favouritesId},
                         .name = std::string{favouritesName},
                         .icon = std::string{favouritesIcon},
-                        .rule = std::string{favouriteRule}};
+                        .filter = {.favourites = true}};
 }
 
 } // namespace
@@ -50,7 +50,7 @@ PlayerFolders::PlayerFolders(std::vector<PlayerFolder> folders,
             const PlayerFolder made = favourites();
             folder.name = made.name;
             folder.parent.clear();
-            folder.rule = made.rule;
+            folder.filter = made.filter;
         }
     }
     for (PlayerFolder& folder : folders_) {
@@ -89,7 +89,7 @@ bool PlayerFolders::within(std::string_view id, std::string_view ancestor) const
 }
 
 std::optional<std::string> PlayerFolders::create(std::string_view name, std::string_view parent,
-                                                 std::string_view rule) {
+                                                 const GameFilter& filter) {
     if (blank(name) || (!parent.empty() && find(parent) == nullptr)) {
         return std::nullopt;
     }
@@ -100,13 +100,24 @@ std::optional<std::string> PlayerFolders::create(std::string_view name, std::str
     folders_.push_back(PlayerFolder{.id = std::string{idPrefix} + std::to_string(last + 1),
                                     .name = std::string{name},
                                     .parent = std::string{parent},
-                                    .rule = std::string{rule}});
+                                    .filter = filter});
+    folders_.back().filter.hidden = false;
     return folders_.back().id;
 }
 
-const PlayerFolder* PlayerFolders::withRule(std::string_view rule) const {
-    const auto found = std::ranges::find(folders_, rule, &PlayerFolder::rule);
-    return rule.empty() || found == folders_.end() ? nullptr : &*found;
+const PlayerFolder* PlayerFolders::filledBy(const GameFilter& filter) const {
+    const auto found = std::ranges::find(folders_, filter, &PlayerFolder::filter);
+    return !filter.choosesGames() || found == folders_.end() ? nullptr : &*found;
+}
+
+bool PlayerFolders::setFilter(std::string_view id, const GameFilter& filter) {
+    PlayerFolder* folder = edit(id);
+    if (folder == nullptr || builtIn(id)) {
+        return false;
+    }
+    folder->filter = filter;
+    folder->filter.hidden = false;
+    return true;
 }
 
 bool PlayerFolders::rename(std::string_view id, std::string_view name) {
@@ -162,8 +173,13 @@ bool PlayerFolders::holds(std::string_view id, const GameSlot& game) const {
     if (listed(folder->games, game.key)) {
         return true;
     }
-    return !folder->rule.empty() && listed(game.rules, folder->rule) &&
-           !listed(folder->removed, game.key);
+    const GameFilter& filter = folder->filter;
+    if (!filter.choosesGames() || listed(folder->removed, game.key)) {
+        return false;
+    }
+    const bool favourite =
+        filter.favourites && !builtIn(id) ? holds(favouritesId, game) : game.facts.favourite;
+    return filter.holds(game.facts, favourite);
 }
 
 bool PlayerFolders::add(std::string_view id, const GameSlot& game) {

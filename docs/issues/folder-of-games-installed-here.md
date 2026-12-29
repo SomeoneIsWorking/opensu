@@ -20,8 +20,6 @@ also fill a folder. The user didn't know the shelf has filters at all. It has: S
 (`src/app/shelf_options.cpp`: "Installed games only", the source, hidden games). So filters need to be easy to find, one list of filters
 should serve both the shelf and the folders, and "Installed games only" has to say or settle whether a game streamed from another device counts.
 
-Written, not built: New automatic folder starts with "Installed on this device", above the tags, and its line on Add to library says so.
-It makes the folder Installed (rule `installed`): every game with a version installed on this device, ROMs included. Games can still be put
-in or taken out by hand.
-
-The wider design is plan 640.
+Written with plan 640, not built: New automatic folder takes any filters, "Where: Installed on this device" among them, which holds every
+game with a version installed on this device, ROMs included, and none that only streams. The shelf's "Installed games only" is that same
+filter now. Games can still be put in or taken out by hand.

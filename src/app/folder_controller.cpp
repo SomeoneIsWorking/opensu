@@ -3,12 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <charconv>
-#include <cstdint>
-#include <format>
 #include <memory>
 
 #include "gpu2d/ui/screen.hpp"
+
+#include "filter_rows.hpp"
 #include "row_page_screen.hpp"
 #include "ui/entry_screen.hpp"
 #include "ui/icon_catalogue.hpp"
@@ -22,8 +21,7 @@ constexpr std::string_view goPrefix = "folder-go:";
 constexpr std::string_view iconPrefix = "folder-icon:";
 constexpr std::string_view movePrefix = "folder-move:";
 constexpr std::string_view nameCardId = "folder-name";
-constexpr std::string_view tagPrefix = "folder-tag:";
-constexpr std::string_view installedId = "folder-installed";
+constexpr std::string_view fillId = "folder-fill";
 /// The longest folder name, in bytes.
 constexpr std::size_t longestName = 64;
 
@@ -62,6 +60,26 @@ std::string_view iconOfTag(std::string_view name) {
                                })
                ? "people"
                : library::defaultFolderIcon;
+}
+
+std::string_view iconOf(const library::GameFilter& filter, const library::FilterChoices& choices) {
+    if (filter.tag != 0) {
+        return iconOfTag(library::tagName(filter.tag, choices));
+    }
+    return filter.where == library::Where::Here ? "pad" : library::defaultFolderIcon;
+}
+
+/// The filter's words as a folder's name, as many of them as fit one.
+std::string nameOf(const library::GameFilter& filter, const library::FilterChoices& choices) {
+    std::string name = library::words(filter, choices);
+    while (name.size() > longestName) {
+        const std::size_t last = name.rfind(" \xC2\xB7 ");
+        if (last == std::string::npos) {
+            return {};
+        }
+        name.resize(last);
+    }
+    return name;
 }
 
 } // namespace
@@ -168,28 +186,73 @@ void FolderController::newFolder(const std::string& parent) {
 
 void FolderController::newAutoFolder() {
     game_.reset();
-    pushPage("folder-auto", &FolderController::autoPage);
+    folder_.clear();
+    filter_ = {};
+    pushPage("folder-auto", &FolderController::filterPage);
 }
 
-ui::SettingsCategory FolderController::autoPage() const {
-    ui::SettingsCategory page{"folder-auto", "New automatic folder", {}};
+void FolderController::changeFilter(const std::string& id) {
+    const library::PlayerFolder* folder = folders().find(id);
+    if (folder == nullptr || library::PlayerFolders::builtIn(id)) {
+        return;
+    }
+    folder_ = id;
+    filter_ = folder->filter;
+    pushPage("folder-auto", &FolderController::filterPage);
+}
+
+ui::SettingsCategory FolderController::filterPage() const {
+    const library::PlayerFolder* folder = folders().find(folder_);
+    ui::SettingsCategory page{
+        "folder-auto", folder ? "What fills " + folder->name : "New automatic folder", {}};
+    page.rows = filterRows(filter_, hooks_.choices(), FilterOf::Folder);
+    if (!filter_.choosesGames()) {
+        page.rows.push_back(ui::makeRow("folder-none", ui::RowKind::Info, "No filter set",
+                                        "Pick where, a store, a tag or favourites", {}));
+        return page;
+    }
+    page.rows.push_back(ui::makeRow("folder-count", ui::RowKind::Info, "Games now", {},
+                                    std::to_string(hooks_.count(filter_))));
+    std::string label = "Make the folder";
+    if (folder != nullptr) {
+        label = "Fill the folder with these";
+    } else if (folders().filledBy(filter_) != nullptr) {
+        label = "Open the folder of these";
+    }
     page.rows.push_back(
-        ui::makeRow(std::string{installedId}, ui::RowKind::Action, "Installed on this device",
-                    "Leaves out the games another device would stream",
-                    folders().withRule(library::installedRule) != nullptr ? "Made" : ""));
-    const std::vector<library::TagCount> tags =
-        hooks_.tags ? hooks_.tags() : std::vector<library::TagCount>{};
-    if (tags.empty()) {
-        page.rows.push_back(ui::makeRow("folder-tags-none", ui::RowKind::Info, "No tags yet",
-                                        "Steam's store tags come once the library is online", {}));
-    }
-    for (const library::TagCount& tag : tags) {
-        const library::PlayerFolder* made = folders().withRule(library::tagRule(tag.tag));
-        page.rows.push_back(ui::makeRow(
-            std::string{tagPrefix} + std::to_string(tag.tag), ui::RowKind::Action,
-            std::format("{} ({})", tag.name, tag.games), {}, made != nullptr ? "Made" : ""));
-    }
+        ui::makeRow(std::string{fillId}, ui::RowKind::Action, std::move(label),
+                    folder != nullptr ? "Games you put in or took out yourself stay so" : "", {}));
     return page;
+}
+
+void FolderController::takeFilter() {
+    if (folder_.empty()) {
+        newFolderOf(filter_);
+        return;
+    }
+    if (folders().setFilter(folder_, filter_)) {
+        preferences_.save();
+        hooks_.say(folders().find(folder_)->name + " now fills with " +
+                       library::words(filter_, hooks_.choices()),
+                   false);
+    }
+}
+
+void FolderController::newFolderOf(const library::GameFilter& filter) {
+    if (const library::PlayerFolder* made = folders().filledBy(filter)) {
+        hooks_.show(std::string{made->id}, {});
+        return;
+    }
+    game_.reset();
+    const library::FilterChoices choices = hooks_.choices();
+    askName("New automatic folder", nameOf(filter, choices),
+            [this, filter, icon = std::string{iconOf(filter, choices)}](const std::string& name) {
+                if (const std::optional<std::string> made = folders().create(name, {}, filter)) {
+                    folders().setIcon(*made, icon);
+                    preferences_.save();
+                    hooks_.say(name + " made", false);
+                }
+            });
 }
 
 void FolderController::rename(const std::string& id) {
@@ -275,7 +338,7 @@ void FolderController::remove(const std::string& id) {
                            }));
 }
 
-void FolderController::run(const std::string& id, int /*step*/) {
+void FolderController::run(const std::string& id, int step) {
     const std::string_view pick{id};
     if (pick.starts_with(pickPrefix)) {
         const std::string folder{pick.substr(pickPrefix.size())};
@@ -300,58 +363,16 @@ void FolderController::run(const std::string& id, int /*step*/) {
         if (folders().setIcon(folder_, pick.substr(iconPrefix.size()))) {
             preferences_.save();
         }
-    } else if (pick == installedId) {
+    } else if (pick == fillId && filter_.choosesGames()) {
         navigator_.pop();
-        pickInstalled();
-    } else if (pick.starts_with(tagPrefix)) {
-        navigator_.pop();
-        pickTag(pick.substr(tagPrefix.size()));
+        takeFilter();
     } else if (pick.starts_with(movePrefix)) {
         navigator_.pop();
         if (folders().setParent(folder_, pick.substr(movePrefix.size()))) {
             preferences_.save();
         }
-    }
-}
-
-bool FolderController::openFilledBy(std::string_view rule) {
-    const library::PlayerFolder* made = folders().withRule(rule);
-    if (made == nullptr) {
-        return false;
-    }
-    hooks_.show(made->id, {});
-    return true;
-}
-
-void FolderController::pickInstalled() {
-    if (openFilledBy(library::installedRule)) {
-        return;
-    }
-    if (const std::optional<std::string> id =
-            folders().create("Installed", {}, std::string{library::installedRule})) {
-        folders().setIcon(*id, "pad");
-        preferences_.save();
-        hooks_.say("Installed made: every game on this device", false);
-    }
-}
-
-void FolderController::pickTag(std::string_view number) {
-    std::uint32_t tag = 0;
-    std::from_chars(number.data(), number.data() + number.size(), tag);
-    const std::string rule = library::tagRule(tag);
-    if (openFilledBy(rule)) {
-        return;
-    }
-    const std::vector<library::TagCount> tags =
-        hooks_.tags ? hooks_.tags() : std::vector<library::TagCount>{};
-    const auto found = std::ranges::find(tags, tag, &library::TagCount::tag);
-    if (found == tags.end()) {
-        return;
-    }
-    if (const std::optional<std::string> id = folders().create(found->name, {}, rule)) {
-        folders().setIcon(*id, iconOfTag(found->name));
-        preferences_.save();
-        hooks_.say(found->name + " made: every game tagged so", false);
+    } else {
+        stepFilter(filter_, hooks_.choices(), pick, step);
     }
 }
 

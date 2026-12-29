@@ -789,7 +789,6 @@ void testTagFolders() {
     using opensu::library::FolderTile;
     using opensu::library::gameSlot;
     using opensu::library::tagCounts;
-    using opensu::library::tagRule;
     std::vector<Game> games = library();
     games.at(0).tags = {3841, 492};
     games.at(4).tags = {492};
@@ -800,51 +799,19 @@ void testTagFolders() {
                counted.at(1).name == "Local Co-Op" && counted.at(1).games == 1,
            "the tags with names, each game counted once, the most carried first");
     const GameSlot gogHades = gameSlot(games, games.at(8));
-    expect(std::ranges::find(gogHades.rules, tagRule(3841)) != gogHades.rules.end(),
-           "a copy meets the rules of the tags its Steam copy carries");
+    expect(std::ranges::find(gogHades.facts.tags, 3841U) != gogHades.facts.tags.end(),
+           "a copy has the tags its Steam copy carries");
     PlayerFolders folders;
-    const std::string indie = folders.create("Indie", {}, tagRule(492)).value();
+    const std::string indie = folders.create("Indie", {}, {.tag = 492}).value();
     const std::vector<ShelfItem> top = libraryShelf(games, allReady(), oneAdd(), folders);
     const auto* tile = std::get_if<FolderTile>(&top.at(1));
     expect(tile != nullptr && tile->id == indie && tile->games == 2,
            "an automatic folder counts the games carrying its tag");
 }
 
-void testInstalledFolder() {
-    using opensu::library::gameSlot;
-    using opensu::library::installedRule;
-    const auto holds = [](const std::vector<Game>& games, const Game& game) {
-        const std::vector<std::string> rules = gameSlot(games, game).rules;
-        return std::ranges::find(rules, installedRule) != rules.end();
-    };
-    Game here;
-    here.id = "steam:1";
-    here.source = Source::Steam;
-    here.sourceId = "1";
-    here.title = "Here";
-    here.installed = true;
-    Game streamed;
-    streamed.id = "lan:pc:steam:2";
-    streamed.source = Source::Remote;
-    streamed.hostId = "pc";
-    streamed.title = "There";
-    streamed.installed = true;
-    Game owned = here;
-    owned.id = "steam:3";
-    owned.sourceId = "3";
-    owned.title = "Owned";
-    owned.installed = false;
-    std::vector<Game> games{here, streamed, owned};
-    expect(holds(games, games[0]) && !holds(games, games[1]) && !holds(games, games[2]),
-           "the installed games' folder holds neither a streamed game nor one only owned");
-    games[1].title = "Here";
-    expect(holds(games, games[1]), "and holds a game that is here and on another device");
-}
-
 int main() try {
     try {
         testHomeShelf();
-        testInstalledFolder();
         testHomeChoices();
         testLibraryOnHome();
         testVersionsOnHome();

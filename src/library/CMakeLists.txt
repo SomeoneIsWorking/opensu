@@ -37,7 +37,7 @@ add_library(opensu_library STATIC
     shelf_order.cpp
     shelf_rows.cpp
     home_choices.cpp
-    player_folders.cpp
+    player_folders.cpp game_filter.cpp
     play_history.cpp
     play_time.cpp
     emulator_game_list.cpp

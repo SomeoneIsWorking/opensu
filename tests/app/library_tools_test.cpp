@@ -12,6 +12,7 @@
 
 #include "audio/sdl_sound_player.hpp"
 #include "context_menu_controller.hpp"
+#include "filter_rows.hpp"
 #include "folder_controller.hpp"
 #include "keyboard_pad.hpp"
 #include "preferences.hpp"
@@ -226,7 +227,8 @@ void hidingPersistsAndMenuRoutes(const fs::path& root) {
                                        [&](const std::string& text, bool error) {
                                            log.push_back((error ? "refused " : "said ") + text);
                                        },
-                                   .tags = {}}};
+                                   .choices = {},
+                                   .count = {}}};
     std::vector<library::Game> versions;
     ContextMenuController controller{
         ui.navigator,
@@ -434,30 +436,35 @@ void foldersFromTheMenu(const fs::path& root) {
     const input::LastDevice device;
     app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, rig.sounds};
     std::vector<std::string> log;
-    app::FolderController folders{{.navigator = ui.navigator,
-                                   .chrome = chrome,
-                                   .images = rig.images,
-                                   .keyboard = pad,
-                                   .sounds = rig.sounds,
-                                   .preferences = rig.preferences},
-                                  {.slotOf =
-                                       [](const library::Game& game) {
-                                           return library::GameSlot{.key = "id:" + game.id};
-                                       },
-                                   .show =
-                                       [&](const std::string& id, const std::string& gameId) {
-                                           log.push_back("show " + id + " " + gameId);
-                                       },
-                                   .say =
-                                       [&](const std::string& text, bool error) {
-                                           log.push_back((error ? "refused " : "said ") + text);
-                                       },
-                                   .tags =
-                                       [] {
-                                           return std::vector<library::TagCount>{
-                                               {.tag = 3841, .name = "Local Co-Op", .games = 14},
-                                               {.tag = 1662, .name = "Survival", .games = 3}};
-                                       }}};
+    app::FolderController folders{
+        {.navigator = ui.navigator,
+         .chrome = chrome,
+         .images = rig.images,
+         .keyboard = pad,
+         .sounds = rig.sounds,
+         .preferences = rig.preferences},
+        {.slotOf =
+             [](const library::Game& game) {
+                 return library::GameSlot{.key = "id:" + game.id};
+             },
+         .show =
+             [&](const std::string& id, const std::string& gameId) {
+                 log.push_back("show " + id + " " + gameId);
+             },
+         .say =
+             [&](const std::string& text, bool error) {
+                 log.push_back((error ? "refused " : "said ") + text);
+             },
+         .choices =
+             [] {
+                 return library::FilterChoices{
+                     .sources = {{"launcher:steam", "Steam"}},
+                     .tags = {{.tag = 3841, .name = "Local Co-Op", .games = 14}}};
+             },
+         .count =
+             [](const library::GameFilter&) {
+                 return std::size_t{14};
+             }}};
     library::PlayerFolders& made = rig.preferences.values().folders;
     const std::string coop = made.create("Co-op").value();
     const std::string couch = made.create("Couch", coop).value();
@@ -511,39 +518,17 @@ void foldersFromTheMenu(const fs::path& root) {
     folders.run("folder-icon:heart", 0);
     expect(made.find(couch)->icon == "heart", "and a pick sets it");
 
-    folders.newAutoFolder();
-    expect(idsOf(folders.autoPage().rows) ==
-                   ids({"folder-installed", "folder-tag:3841", "folder-tag:1662"}) &&
-               folders.autoPage().rows.at(1).label == "Local Co-Op (14)",
-           "New automatic folder offers the installed games, then the library's tags, the most "
-           "carried first");
-    folders.run("folder-tag:3841", 0);
-    const library::PlayerFolder* local = made.withRule(library::tagRule(3841));
-    expect(local != nullptr && local->name == "Local Co-Op" && local->icon == "people" &&
-               local->parent.empty() && ui.navigator.top() == nullptr,
-           "a pick makes the folder of the tag, the people icon for playing together");
-    expect(made.holds(local->id, library::GameSlot{.key = "id:x", .rules = {"tag:3841"}}) &&
-               !made.holds(local->id, library::GameSlot{.key = "id:y", .rules = {"tag:1662"}}),
-           "it holds the games carrying the tag");
-    folders.newAutoFolder();
-    expect(folders.autoPage().rows.at(1).value == "Made", "a tag with its folder says so");
-    folders.run("folder-tag:3841", 0);
-    expect(log.back() == "show " + local->id + " " && made.all().size() == 4,
-           "and a pick opens it instead of making another");
-    folders.newAutoFolder();
-    folders.run("folder-tag:1662", 0);
-    expect(made.withRule(library::tagRule(1662))->icon == library::defaultFolderIcon,
-           "another tag gets the folder icon");
-
-    folders.newAutoFolder();
-    folders.run("folder-installed", 0);
-    const library::PlayerFolder* here = made.withRule(library::installedRule);
-    expect(here != nullptr && here->name == "Installed" && ui.navigator.top() == nullptr,
-           "the installed games get a folder that fills itself");
-    const std::string hereId = here->id;
-    folders.newAutoFolder();
-    folders.run("folder-installed", 0);
-    expect(log.back() == "show " + hereId + " ", "which a second pick opens");
+    const library::GameFilter coopHere{.where = library::Where::Here, .tag = 3841};
+    const std::string party = made.create("Party", {}, coopHere).value();
+    folders.newFolderOf(coopHere);
+    expect(log.back() == "show " + party + " " && made.all().size() == 4,
+           "filters that fill a folder already open it instead of making another");
+    folders.changeFilter(party);
+    folders.run(std::string{app::filterWhereId}, 1);
+    folders.run("folder-fill", 0);
+    expect(made.find(party)->filter ==
+               library::GameFilter{.where = library::Where::Elsewhere, .tag = 3841},
+           "Change what fills it starts from the folder's filters and keeps the change");
 
     folders.remove(coop);
     expect(ui.navigator.top() != nullptr && ui.navigator.top()->title() == "Delete Co-op?",
@@ -557,9 +542,15 @@ void foldersFromTheMenu(const fs::path& root) {
                     app::menuFolderIconId, app::menuNewInsideId, app::menuMoveFolderId,
                     app::menuAddHomeId, app::menuDeleteFolderId}),
            "a folder's menu");
+    const std::vector<std::string> filled = idsOf(
+        app::contextEntriesFor(library::FolderTile{.id = party, .filled = true}, false, false));
+    expect(std::ranges::find(filled, app::menuFolderFilterId) != filled.end(),
+           "a folder that fills itself can be filled otherwise");
     expect(idsOf(app::contextEntriesFor(
-               library::FolderTile{
-                   .id = std::string{library::favouritesId}, .tab = true, .builtIn = true},
+               library::FolderTile{.id = std::string{library::favouritesId},
+                                   .tab = true,
+                                   .builtIn = true,
+                                   .filled = true},
                false, std::nullopt)) == ids({app::menuOpenId, app::menuUnpinTabId,
                                              app::menuFolderIconId, app::menuNewInsideId}),
            "Favourites, a tab, is never renamed, moved or deleted");

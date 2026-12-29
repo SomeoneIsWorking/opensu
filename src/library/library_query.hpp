@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "game.hpp"
+#include "game_filter.hpp"
 #include "shelf.hpp"
 
 namespace opensu::library {
@@ -37,12 +39,8 @@ struct ViewOptions {
     SortKey sort{SortKey::Recent};
     /// Installed games before the others, whatever the sort.
     bool installedFirst{true};
-    /// Only games that can be launched now.
-    bool installedOnly{false};
-    /// Only one store or one system, by its folder key ("launcher:steam", "gc"); empty for all.
-    std::string source;
-    /// Only the games the player hid.
-    bool hiddenOnly{false};
+    /// Only the games it holds.
+    GameFilter filter{};
     /// Games whose title holds this text, best match first; empty for no search.
     std::string search;
     /// The pages shown without their folders.
@@ -74,27 +72,26 @@ class HiddenGames {
     std::vector<std::string> keys_;
 };
 
-/// One entry of the source filter.
-struct SourceChoice {
-    /// The folder key, empty for every source.
-    std::string key;
-    std::string label;
+/// What the library offers to filter by: each store present, paired device and system with
+/// ROMs, in Library's order; and the tags of `tagNames` its games carry.
+[[nodiscard]] FilterChoices filterChoices(const std::vector<Game>& games,
+                                          const std::vector<SourceStatus>& sources,
+                                          const std::map<std::uint32_t, std::string>& tagNames);
 
-    bool operator==(const SourceChoice&) const = default;
-};
-
-/// "All sources", then each store present and each system with ROMs, in Library's order.
-[[nodiscard]] std::vector<SourceChoice> sourceChoices(const std::vector<Game>& games,
-                                                      const std::vector<SourceStatus>& sources);
+/// The games `filter` holds, each counted once whatever its copies, favourites being those of
+/// `folders`; the hidden ones only when it asks for them.
+[[nodiscard]] std::size_t countHeld(const std::vector<Game>& games, const GameFilter& filter,
+                                    const HiddenGames& hidden, const PlayerFolders& folders);
 
 /// Whether anything but the sort narrows the library.
 [[nodiscard]] bool narrowing(const ViewOptions& options) noexcept;
 
-/// The catalog as the options and the hidden games leave it, in the sort's order. The text search
-/// is not applied here: it ranks, which a filter does not.
+/// The catalog as the options and the hidden games leave it, in the sort's order: of a game the
+/// filter holds, the versions that are where and from what it asks for. The text search is not
+/// applied here: it ranks, which a filter does not.
 struct LibraryView {
     std::vector<Game> games;
-    /// The stores the source filter leaves out are `Absent`, so Library shows no launcher for them.
+    /// The stores the store filter leaves out are `Absent`, so Library shows no launcher for them.
     std::vector<SourceStatus> sources;
     /// The add tiles Library shows.
     std::vector<AddTile> adds;
@@ -102,7 +99,8 @@ struct LibraryView {
 
 [[nodiscard]] LibraryView applyOptions(const std::vector<Game>& games,
                                        const std::vector<SourceStatus>& sources,
-                                       const ViewOptions& options, const HiddenGames& hidden);
+                                       const ViewOptions& options, const HiddenGames& hidden,
+                                       const PlayerFolders& folders);
 
 /// What a search for `text` finds in `view`: the folders (the player's at any depth among them) and
 /// the games whose names hold it, those that begin with it first, then those with a word that does,
@@ -136,7 +134,7 @@ enum class Band : std::uint8_t { Running, Favourite, Rest };
 
 /// Whether the shelf's tiles stand for themselves and not their game's preferred version: a
 /// console's ROMs, the player's own games or another openSU's, as the open folder, or the
-/// source filter while a search or Home is shown.
+/// store filter while a search or Home is shown.
 [[nodiscard]] bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options);
 
 /// The shelf the grid shows: the search's results when there is a search, else the browser's

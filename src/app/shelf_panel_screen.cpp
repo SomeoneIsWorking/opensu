@@ -67,7 +67,10 @@ std::vector<tk::Hint> ShelfPanelScreen::hints() const {
 
 std::string ShelfPanelScreen::initialFocus() const {
     const std::vector<ui::SettingsRow> rows = options_.rowsFor(section_);
-    return rows.empty() ? std::string{refreshId} : rows.front().id;
+    const auto first = std::ranges::find_if(rows, [](const ui::SettingsRow& row) {
+        return row.kind != ui::RowKind::Heading;
+    });
+    return first == rows.end() ? std::string{refreshId} : first->id;
 }
 
 void ShelfPanelScreen::run(const std::string& id, int step) {

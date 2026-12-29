@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-#include "library/library_query.hpp"
 #include "library/sections.hpp"
 #include "library/shelf.hpp"
 #include "ui/breadcrumbs.hpp"
@@ -24,8 +23,8 @@ struct TrailState {
     std::vector<library::Folder> folders;
     /// The search whose results are showing; empty for none.
     std::string search;
-    /// What narrows the view, as the player reads it ("Installed").
-    std::vector<std::string> filters;
+    /// What the view is filtered by, as the player reads it (`library::words`); empty for nothing.
+    std::string filter;
     /// The title of the game whose details page is open; empty for none.
     std::string game;
     /// That game's Workshop is open, and the title of the item open over it (empty for none).
@@ -53,13 +52,9 @@ struct TrailState {
     std::string offer;
 };
 
-/// The trail for `state`, first level first: the section, its folders, the search, the filters, the
+/// The trail for `state`, first level first: the section, its folders, the search, the filter, the
 /// game. The Settings screen replaces them all: "Settings", then the category; the Downloads and
 /// Now playing pages are their name alone; Giveaways is Library, then "Giveaways" and the offer.
 [[nodiscard]] ui::Trail trailOf(const TrailState& state);
-
-/// The filters of `options` as the player reads them. `sources` names each source filter.
-[[nodiscard]] std::vector<std::string> filtersOf(const library::ViewOptions& options,
-                                                 const std::vector<library::SourceChoice>& sources);
 
 } // namespace opensu::app

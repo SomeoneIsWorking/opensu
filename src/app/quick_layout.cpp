@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "device_pages.hpp"
+#include "filter_rows.hpp"
 #include "shelf_options.hpp"
 
 namespace opensu::app {
@@ -111,9 +112,9 @@ QuickLayout QuickLayoutEditor::defaults() {
         tab(QuickIcon::Display,
             {QuickCategory{"Shelf",
                            {{"library", std::string{optionSortId}, "Sort by"},
-                            {"library", std::string{optionSourceId}, "Show"},
-                            {"library", std::string{optionInstalledId}, "Installed games only"},
-                            {"library", std::string{optionHiddenId}, "Hidden games only"},
+                            {"library", std::string{filterSourceId}, "Store or console"},
+                            {"library", std::string{filterWhereId}, "Where"},
+                            {"library", std::string{filterHiddenId}, "Hidden games only"},
                             {"appearance", std::string{optionIconSizeId}, "Icon size"}}}}),
         tab(QuickIcon::Gamepad,
             {QuickCategory{"Controllers", {padsPin(), mouseModePin()}},

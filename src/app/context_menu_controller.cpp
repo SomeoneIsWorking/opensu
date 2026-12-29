@@ -90,6 +90,10 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
             entries.push_back(entry(menuRenameFolderId, "Rename", ui::Icon::Pencil));
         }
         entries.push_back(entry(menuFolderIconId, "Change icon", ui::Icon::Picture));
+        if (tile->filled && !tile->builtIn) {
+            entries.push_back(
+                entry(menuFolderFilterId, "Change what fills it", ui::Icon::QuickSliders));
+        }
         entries.push_back(entry(menuNewInsideId, "New folder inside", ui::Icon::QuickPlus));
         if (!tile->builtIn) {
             entries.push_back(entry(menuMoveFolderId, "Move to…", ui::Icon::Exit));
@@ -241,6 +245,8 @@ void ContextMenuController::runOnFolder(const std::string& id, const std::string
         folders_.rename(folder);
     } else if (id == menuFolderIconId) {
         folders_.changeIcon(folder);
+    } else if (id == menuFolderFilterId) {
+        folders_.changeFilter(folder);
     } else if (id == menuNewInsideId) {
         folders_.newFolder(folder);
     } else if (id == menuMoveFolderId) {

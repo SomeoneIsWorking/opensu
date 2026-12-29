@@ -184,25 +184,37 @@ std::optional<std::pair<std::string, bool>> homeSlotOf(const std::vector<Game>& 
     return std::nullopt;
 }
 
+/// The folder keys `game` is listed under: its store or console, and before that the device it is
+/// on when that is another openSU's.
+std::vector<std::string> sourceKeysOf(const Game& game) {
+    if (game.source == Source::Rom) {
+        return {game.sourceId};
+    }
+    Launcher launcher = launcherOf(game);
+    launcher.hostId = game.hostId;
+    std::vector<std::string> keys{key(Folder{launcher})};
+    if (const std::optional<Launcher> there = hostLauncherOf(game)) {
+        // Another OS's own programs have no launcher here.
+        if (there->label.empty() || there->label == ownSystemName) {
+            keys.push_back(key(Folder{Launcher{.source = there->source, .wine = there->wine}}));
+        }
+    } else if (game.source == Source::Remote && game.remote.source == key(Source::Rom)) {
+        keys.push_back(consoleKeyOf(game.remote.platform));
+    }
+    return keys;
+}
+
 /// A game of `versions` (preferred first) as the folders see it: the key `homeSlot` keeps it
-/// under, and the rules any version meets.
+/// under, and what a filter reads of the versions.
 GameSlot slotOf(std::span<const Game* const> versions) {
     GameSlot slot{.key = homeSlot(versions).first};
-    if (std::ranges::any_of(versions, &Game::favourite)) {
-        slot.rules.emplace_back(favouriteRule);
-    }
-    if (std::ranges::any_of(versions, [](const Game* version) {
-            return version->installed && version->source != Source::Remote;
-        })) {
-        slot.rules.emplace_back(installedRule);
-    }
+    slot.facts.versions.reserve(versions.size());
     for (const Game* version : versions) {
-        for (const std::uint32_t tag : version->tags) {
-            std::string rule = tagRule(tag);
-            if (std::ranges::find(slot.rules, rule) == slot.rules.end()) {
-                slot.rules.push_back(std::move(rule));
-            }
-        }
+        slot.facts.versions.push_back(VersionFacts{.sources = sourceKeysOf(*version),
+                                                   .installed = version->installed,
+                                                   .here = version->source != Source::Remote});
+        slot.facts.favourite = slot.facts.favourite || version->favourite;
+        slot.facts.tags.insert(slot.facts.tags.end(), version->tags.begin(), version->tags.end());
     }
     return slot;
 }
@@ -234,7 +246,8 @@ FolderTile tileOf(const PlayerFolder& folder, const PlayerFolders& folders,
                                                     return folders.holds(folder.id, each.slot);
                                                 })),
                       .tab = folders.isTab(folder.id),
-                      .builtIn = PlayerFolders::builtIn(folder.id)};
+                      .builtIn = PlayerFolders::builtIn(folder.id),
+                      .filled = folder.filter.choosesGames()};
 }
 
 std::size_t countOf(const std::vector<Game>& games, const Launcher& launcher) {

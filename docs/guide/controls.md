@@ -40,7 +40,7 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | A | Enter, Space, click | Open a game's details page; Play, Install, change a ROM's emulator or Hide from there |
 | B | Escape | Back; on Home with nothing to go back to, the Guide menu |
 | X | F | On a page with folders, shows it flat: every game in its folders, at any depth, listed once with the page's own (the Flat prompt in the bottom-left corner too); again brings the folders back. Each page keeps its choice |
-| Select | Tab | The page's layout, sort and filters in a panel at the right edge (the Layout prompt too); its last row refreshes the library |
+| Select | Tab | Filter and layout: the page's filters, layout and sort in a panel at the right edge (the Filter prompt too); its last row refreshes the library |
 | Start | E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | Q / R, or `[` / `]` | Previous / next tab: Home, Library, the folders shown as tabs, and in Showcase Settings after them. The buttons stand at the ends of the tabs. Opened from Showcase's tabs, Settings takes them for its categories; LB on the first and RB on the last go back out to the tabs |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
@@ -93,12 +93,26 @@ add tiles (Add a game, Add a ROM folder, Set up <integration>), All games and on
   Library. Both are in the tile's menu (Start or a right click) and on a game's details page.
 - Consoles come first, in Library's order, then the games in the sort Quick settings picks
   (Recently played by default: the latest played, then by name). Installed games come before the
-  others in every sort, and a game that is not installed is greyed; Installed games first, in the
-  Layout panel and Settings › Library, turns the order off.
-- A hidden game stays off Home whatever you chose; the Sort and Show filters narrow Home too.
+  others in every sort, and a game that is not installed is greyed; Installed games first, in
+  Filter and layout and Settings › Library, turns the order off.
+- A hidden game stays off Home whatever you chose; the sort and the filters apply to Home too.
 - An installed game or a console you never took off stays on Home, and a game you install later or
   a console whose first ROM you add joins it unless you took it off before.
 - Settings › Library says what Home shows. The choices are kept in `settings.json` (`home`).
+
+### Filters
+
+**Filter and layout** (Select, or Tab on a keyboard) starts with the filters. Every one that is set has to hold.
+
+- **Where**: Installed on this device, On another device (a paired one has it installed and this one has not), or Not installed
+  (on no device).
+- **Store or console**: one store, console or paired device. Together with Where it means the same copy: a game installed from
+  Steam and only owned on GOG is not GOG, installed on this device. A store's games on a paired device count as that store's.
+- **Tag**: one of Steam's store tags, the most carried first, with how many games have it.
+- **Favourites only** and **Hidden games only**. Hidden games go back to hidden when openSU closes; the other filters stay.
+- While a filter is set, the page names it ("Installed on this device · Steam"). **Make a folder of these** makes a folder that
+  goes on filling itself with them, and **Clear filters** shows everything again.
+- Settings › Library has the same filters. They are kept in `settings.json` (`filter`).
 
 ### Folders
 
@@ -116,6 +130,8 @@ Folders are yours: make one from Library's Add tile (**New folder**), or from a 
   breadcrumb trail names the path. B goes up one folder.
 - In a folder, a game's menu has **Remove from <folder>**. Anywhere, **Go to folder…** opens the
   folder a game is in, or lists them when it is in several.
+- **New automatic folder** on Library's Add tile picks filters, says how many games they hold now, and makes a folder that fills
+  itself with them. Its menu has **Change what fills it**. Games you put in or take out yourself stay so.
 - A folder's menu has **Rename**, **Change icon** (openSU's own drawings), **New folder
   inside**, **Move to…** (Library's top or another folder), **Add to Home** and **Delete folder**.
   Deleting a folder keeps its games in your library and moves its folders up a level.
@@ -198,7 +214,7 @@ row that works as it does in Settings. Until you change it there are four tabs:
   ...), each opening that category's page beside the panel as Game settings does on its details
   page; changes reach the game at once. Game settings in the Guide menu opens the same categories
   as a panel of its own.
-- **View** (screen): the shelf's Sort by, Show, Installed games only, Hidden games only and Icon
+- **View** (screen): the shelf's Sort by, Store or console, Where, Hidden games only and Icon
   size, the last with every interface style but Split.
 - **Device** (pad): each connected controller with its player and battery, the mouse mode of the
   game being played, then the stick lights.

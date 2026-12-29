@@ -2701,11 +2701,8 @@ ui::Trail ShellApp::currentTrail() const {
     if (search_.searching()) {
         state.search = chosen.view.search;
     }
-    if (!chosen.view.source.empty()) {
-        state.filters =
-            filtersOf(chosen.view, library::sourceChoices(library_.games(), library_.sources()));
-    } else {
-        state.filters = filtersOf(chosen.view, {});
+    if (chosen.view.filter.any()) {
+        state.filter = library::words(chosen.view.filter, filters_.choices());
     }
     if (const ui::GameDetails* details = details_.details()) {
         state.game = details->title;

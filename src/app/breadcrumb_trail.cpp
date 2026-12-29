@@ -1,6 +1,5 @@
 #include "breadcrumb_trail.hpp"
 
-#include <algorithm>
 #include <string_view>
 
 namespace opensu::app {
@@ -72,8 +71,8 @@ ui::Trail trailOf(const TrailState& state) {
     if (!state.search.empty()) {
         trail.push_back(ui::Crumb{"Search \"" + state.search + "\"", ui::CrumbKind::Search});
     }
-    for (const std::string& filter : state.filters) {
-        trail.push_back(ui::Crumb{filter, ui::CrumbKind::Filter});
+    if (!state.filter.empty()) {
+        trail.push_back(ui::Crumb{state.filter, ui::CrumbKind::Filter});
     }
     if (!state.game.empty()) {
         trail.push_back(ui::Crumb{state.game, ui::CrumbKind::Game});
@@ -88,22 +87,6 @@ ui::Trail trailOf(const TrailState& state) {
         }
     }
     return trail;
-}
-
-std::vector<std::string> filtersOf(const library::ViewOptions& options,
-                                   const std::vector<library::SourceChoice>& sources) {
-    std::vector<std::string> filters;
-    if (!options.source.empty()) {
-        const auto named = std::ranges::find(sources, options.source, &library::SourceChoice::key);
-        filters.push_back(named == sources.end() ? options.source : named->label);
-    }
-    if (options.installedOnly) {
-        filters.emplace_back("Installed");
-    }
-    if (options.hiddenOnly) {
-        filters.emplace_back("Hidden");
-    }
-    return filters;
 }
 
 } // namespace opensu::app

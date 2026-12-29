@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <utility>
 
 #include "config/config.hpp"
 #include "config/cover_behind.hpp"
 #include "config/interface_style.hpp"
+#include "filter_rows.hpp"
 #include "settings/settings.hpp"
 
 namespace opensu::app {
@@ -116,34 +118,29 @@ ui::SettingsRow ShelfOptions::listSort(std::string label, std::string note) cons
                           sortsAt(preferences_.values().listSort));
 }
 
-ui::SettingsRow ShelfOptions::source(std::string note) const {
-    ui::Options sources;
-    for (const library::SourceChoice& choice : hooks_.sourceChoices()) {
-        if (choice.key == preferences_.values().view.source) {
-            sources.chosen = sources.labels.size();
-        }
-        sources.labels.push_back(choice.label);
-    }
-    return ui::makeChoice(std::string{optionSourceId}, "Show", std::move(note), std::move(sources));
-}
-
 ui::SettingsRow ShelfOptions::installedFirst(std::string note) const {
     return ui::makeToggle(std::string{optionInstalledFirstId}, "Installed games first",
                           std::move(note), preferences_.values().view.installedFirst);
 }
 
-ui::SettingsRow ShelfOptions::installedOnly(std::string note) const {
-    return ui::makeToggle(std::string{optionInstalledId}, "Installed games only", std::move(note),
-                          preferences_.values().view.installedOnly);
-}
-
-ui::SettingsRow ShelfOptions::hiddenOnly(std::string note) const {
-    return ui::makeToggle(std::string{optionHiddenId}, "Hidden games only", std::move(note),
-                          preferences_.values().view.hiddenOnly);
+std::vector<ui::SettingsRow> ShelfOptions::filters() const {
+    return filterRows(preferences_.values().view.filter, hooks_.filterChoices(), FilterOf::Shelf);
 }
 
 std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) const {
-    std::vector<ui::SettingsRow> rows;
+    std::vector<ui::SettingsRow> rows{ui::makeHeading("Filter")};
+    std::ranges::move(filters(), std::back_inserter(rows));
+    const library::GameFilter& filter = preferences_.values().view.filter;
+    // No folder holds the hidden games.
+    if (filter.choosesGames() && !filter.hidden) {
+        rows.push_back(ui::makeRow(std::string{optionMakeFolderId}, ui::RowKind::Action,
+                                   "Make a folder of these", "It fills itself from now on", {}));
+    }
+    if (filter.any()) {
+        rows.push_back(ui::makeRow(std::string{optionClearFilterId}, ui::RowKind::Action,
+                                   "Clear filters", {}, {}));
+    }
+    rows.push_back(ui::makeHeading("Layout"));
     if (std::optional<ui::SettingsRow> styles = style()) {
         rows.push_back(std::move(*styles));
     }
@@ -162,9 +159,6 @@ std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) con
     if (!ownSort || preferences_.values().listSort != library::SortKey::Name) {
         rows.push_back(installedFirst());
     }
-    rows.push_back(source());
-    rows.push_back(installedOnly());
-    rows.push_back(hiddenOnly());
     return rows;
 }
 
@@ -188,23 +182,16 @@ bool ShelfOptions::run(const std::string& id, int step) {
     } else if (id == optionListSortId) {
         values.listSort = ui::stepped(listOf(library::allSortKeys), values.listSort, step);
         preferences_.save();
-    } else if (id == optionSourceId) {
-        std::vector<std::string> keys;
-        for (library::SourceChoice& choice : hooks_.sourceChoices()) {
-            keys.push_back(std::move(choice.key));
-        }
-        if (!keys.empty()) {
-            values.view.source = ui::stepped(keys, values.view.source, step);
-            preferences_.save();
-        }
     } else if (id == optionInstalledFirstId) {
         values.view.installedFirst = !values.view.installedFirst;
         preferences_.save();
-    } else if (id == optionInstalledId) {
-        values.view.installedOnly = !values.view.installedOnly;
+    } else if (id == optionMakeFolderId) {
+        // A copy, as opening the folder can change the shelf's.
+        hooks_.makeFolder(library::GameFilter{values.view.filter});
+    } else if (id == optionClearFilterId) {
+        values.view.filter = {};
         preferences_.save();
-    } else if (id == optionHiddenId) {
-        values.view.hiddenOnly = !values.view.hiddenOnly;
+    } else if (stepFilter(values.view.filter, hooks_.filterChoices(), id, step)) {
         preferences_.save();
     } else {
         return false;

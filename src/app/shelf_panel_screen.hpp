@@ -1,5 +1,5 @@
-// shelf_panel_screen — the page's layout, sort and filters in a panel at the right edge, from
-// Select or the Layout prompt on Home and Library: `ShelfOptions`' rows for the section showing,
+// shelf_panel_screen — the page's filters, layout and sort in a panel at the right edge, from
+// Select or the Filter prompt on Home and Library: `ShelfOptions`' rows for the section showing,
 // each change kept at once and seen on the shelf behind, and Refresh the library. B, Select or a
 // tap beside it closes it.
 #pragma once
@@ -24,7 +24,7 @@ class ShelfPanelScreen final : public gpu2d::ui::Screen, public ui::RowActions {
 
     /// `refresh` lists the stores again.
     ShelfPanelScreen(ShelfOptions& options, library::Section section, std::function<void()> refresh)
-        : Screen{screenId, "Layout and sort"}, options_{options}, section_{section},
+        : Screen{screenId, "Filter and layout"}, options_{options}, section_{section},
           refresh_{std::move(refresh)} {
     }
 

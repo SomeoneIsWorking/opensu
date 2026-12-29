@@ -108,6 +108,8 @@ struct FolderTile {
     /// Whether it is a tab beside Home and Library, and whether it is built in (Favourites).
     bool tab{false};
     bool builtIn{false};
+    /// Whether a filter fills it.
+    bool filled{false};
 
     bool operator==(const FolderTile&) const = default;
 };
@@ -136,21 +138,12 @@ using ShelfItem = std::variant<Game, Console, Launcher, Place, AddTile, FolderTi
 [[nodiscard]] const Game* playingOn(const std::vector<Game>& games, std::string_view hostId);
 
 /// `game` as the folders see it: the key Home's choices keep it under (its first copy in `games`
-/// that is no ROM, else its preferred copy, so a change of preferred copy keeps it), and the rules
-/// any copy meets (a store's favourite, its store tags).
+/// that is no ROM, else its preferred copy, so a change of preferred copy keeps it), and what a
+/// filter reads of its copies.
 [[nodiscard]] GameSlot gameSlot(const std::vector<Game>& games, const Game& game);
-/// A title as the folders see it, from its versions, preferred first (`TitleCopies::ordered`).
+/// A title as the folders see it, from its versions, preferred first (`TitleCopies::ordered`);
+/// `GameFacts::versions` has them in that order.
 [[nodiscard]] GameSlot gameSlot(std::span<const Game* const> versions);
-
-/// A store tag the library's games carry, for making an automatic folder of it.
-struct TagCount {
-    std::uint32_t tag{0};
-    std::string name;
-    /// The games carrying it, each counted once whatever its copies.
-    std::size_t games{0};
-
-    bool operator==(const TagCount&) const = default;
-};
 
 /// The tags of `names` that the games of `games` carry, the most carried first, then by name.
 [[nodiscard]] std::vector<TagCount> tagCounts(const std::vector<Game>& games,

@@ -94,7 +94,7 @@ ui::SettingsCategory LibraryAdditions::page() const {
                                     "Group games yourself, and a game can be in several", {}));
     page.rows.push_back(ui::makeRow(std::string{newAutoFolderId}, ui::RowKind::Action,
                                     "New automatic folder",
-                                    "The games installed here, or those with a store tag", {}));
+                                    "Fills itself with the games your filters hold", {}));
     return page;
 }
 

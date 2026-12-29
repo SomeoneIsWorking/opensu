@@ -1012,30 +1012,17 @@ void trail() {
     state.tab = {library::Section::Library};
     state.folders = {library::Launcher{library::Source::Gog, 3, true, false}};
     state.search = "had";
-    state.filters = {"Installed"};
+    state.filter = "Installed on this device";
     state.game = "Hades";
     const ui::Trail full = app::trailOf(state);
     expect(full.size() == 5 && full[0].label == "Library" && full[1].label == "GOG" &&
-               full[2].label == "Search \"had\"" && full[3].label == "Installed" &&
+               full[2].label == "Search \"had\"" && full[3].label == "Installed on this device" &&
                full[4].label == "Hades",
-           "Library, the folder, the search, the filters and the game, in that order");
+           "Library, the folder, the search, the filter and the game, in that order");
     expect(full[1].kind == ui::CrumbKind::Folder && full[4].kind == ui::CrumbKind::Game,
            "each level knows what it is");
     state.folders = {library::Console{"gc", "GameCube", 1}};
     expect(app::trailOf(state)[1].label == "GameCube", "a console is a folder of Library");
-}
-
-void filters() {
-    library::ViewOptions options;
-    expect(app::filtersOf(options, {}).empty(), "no filter, none named");
-    options.installedOnly = true;
-    options.hiddenOnly = true;
-    options.source = "launcher:epic";
-    const std::vector<library::SourceChoice> sources{{"", "All sources"},
-                                                     {"launcher:epic", "Epic"}};
-    expect((app::filtersOf(options, sources) ==
-            std::vector<std::string>{"Epic", "Installed", "Hidden"}),
-           "a source is named by its label, then the other filters");
 }
 
 } // namespace
@@ -1070,7 +1057,6 @@ int main() try {
     achievementsRowOpensThem(dir / "wine");
     winePrefixIsChosenPerGame(dir / "wine");
     trail();
-    filters();
     std::puts("details_page_flow: ok");
     return 0;
 } catch (...) {

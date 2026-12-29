@@ -88,11 +88,11 @@ void libraryTools(const fs::path& root) {
     Settings saved;
     saved.iconSize = 15;
     saved.view.sort = opensu::library::SortKey::Name;
-    saved.view.installedOnly = true;
+    saved.view.filter.where = opensu::library::Where::Here;
     saved.view.installedFirst = false;
-    saved.view.source = "launcher:epic";
+    saved.view.filter.source = "launcher:epic";
     saved.view.search = "not kept";
-    saved.view.hiddenOnly = true;
+    saved.view.filter.hidden = true;
     saved.view.flat.toggle("library");
     saved.view.flat.toggle("folder:f1");
     saved.hidden.set(hades(), true);
@@ -102,9 +102,8 @@ void libraryTools(const fs::path& root) {
     const std::string couch = saved.folders.create("Couch", coop).value();
     saved.folders.setIcon(couch, "people");
     saved.folders.add(couch, {.key = "title:hades"});
-    saved.folders.take(
-        opensu::library::favouritesId,
-        {.key = "title:celeste", .rules = {std::string{opensu::library::favouriteRule}}});
+    saved.folders.take(opensu::library::favouritesId,
+                       {.key = "title:celeste", .facts = {.favourite = true}});
     saved.folders.pin(couch);
     saved.versionDefaults.makeDefault("rom:x", {"rom:x", "own:1"});
     saved.portPicks.set("own:1", "Harbour");
@@ -113,11 +112,13 @@ void libraryTools(const fs::path& root) {
     expect(store.save(saved, error), "the tools save");
     const Settings loaded = store.load();
     expect(loaded.iconSize == 15 && loaded.view.sort == opensu::library::SortKey::Name &&
-               loaded.view.installedOnly && !loaded.view.installedFirst &&
-               loaded.view.source == "launcher:epic" && loaded.view.flat == saved.view.flat &&
+               loaded.view.filter ==
+                   opensu::library::GameFilter{.where = opensu::library::Where::Here,
+                                               .source = "launcher:epic"} &&
+               !loaded.view.installedFirst && loaded.view.flat == saved.view.flat &&
                loaded.view.flat.contains("folder:f1"),
            "icon size, sort and filters round trip");
-    expect(loaded.view.search.empty() && !loaded.view.hiddenOnly,
+    expect(loaded.view.search.empty() && !loaded.view.filter.hidden,
            "the search and the hidden filter are for this session only");
     expect(loaded.hidden == saved.hidden && loaded.lastPlayed == saved.lastPlayed,
            "hidden games and play history round trip");
@@ -162,6 +163,22 @@ void formerCopyChoices(const fs::path& root) {
     std::ifstream saved{file};
     const std::string text{std::istreambuf_iterator<char>{saved}, {}};
     expect(text.find("copies") == std::string::npos, "without them");
+}
+
+// The filters were three settings, and a folder's a rule of one value.
+void theFormerFilters(const fs::path& root) {
+    const fs::path file = root / "filters" / "settings.json";
+    fs::create_directories(file.parent_path());
+    const Store store{file};
+    write(
+        file,
+        R"({"installedOnly": true, "source": "launcher:gog", "folders": [{"id": "f1", "name": "Co-op", "rule": "tag:3841"}]})");
+    const Settings loaded = store.load();
+    expect(loaded.view.filter == opensu::library::GameFilter{.where = opensu::library::Where::Here,
+                                                             .source = "launcher:gog"},
+           "the former filters stay in force");
+    expect(loaded.folders.find("f1") != nullptr && loaded.folders.find("f1")->filter.tag == 3841,
+           "and an automatic folder goes on filling itself");
 }
 
 // Library's layouts went (plan 494); a file that names one loads as if it did not.
@@ -592,6 +609,7 @@ int main() try {
     coverBehind(root);
     interfaceSounds(root);
     formerCopyChoices(root);
+    theFormerFilters(root);
     aFormerLibraryLayout(root);
     integrationChoices(root);
     resolution();

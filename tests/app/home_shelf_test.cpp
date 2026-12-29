@@ -59,7 +59,8 @@ struct Rig {
     ui::Shell shell{1280, 800, config::HomeMode::Standard, "."};
     app::ShelfOptions options{preferences,
                               {.applyLayout = {},
-                               .sourceChoices = {},
+                               .filterChoices = {},
+                               .makeFolder = {},
                                .style =
                                    [] {
                                        return config::InterfaceStyle::Tiles;

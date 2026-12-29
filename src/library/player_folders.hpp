@@ -1,38 +1,31 @@
 // player_folders — the player's folders: a name, an icon, a parent folder and the games in it. A
 // game can be in several folders, so a folder is a tag shown as a folder. A folder holds the games
-// put in it by hand and, when it has a rule, the games the rule holds less those taken out of it;
-// Favourites is one, built in, whose rule is Steam's favourites. Any folder can be a tab beside
-// Home and Library. Games are kept under the key `HomeChoices` keeps them under, so every copy of
-// a title is one game.
+// put in it by hand and, when it has a filter, the games the filter holds less those taken out of
+// it; Favourites is one, built in, whose filter is Steam's favourites. Any folder can be a tab
+// beside Home and Library. Games are kept under the key `HomeChoices` keeps them under, so every
+// copy of a title is one game.
 #pragma once
 
-#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "game_filter.hpp"
+
 namespace opensu::library {
 
 /// The icon a new folder gets.
 inline constexpr std::string_view defaultFolderIcon = "folder";
-/// The built-in Favourites folder: its id, name, icon and rule.
+/// The built-in Favourites folder: its id, name and icon.
 inline constexpr std::string_view favouritesId = "favourites";
 inline constexpr std::string_view favouritesName = "Favourites";
 inline constexpr std::string_view favouritesIcon = "star";
-/// The rule that holds the games a store marks favourite (`Game::favourite`).
-inline constexpr std::string_view favouriteRule = "favourite";
-/// The rule that holds the games installed on this device, none that another openSU streams.
-inline constexpr std::string_view installedRule = "installed";
-/// The rule that holds the games carrying store tag `tag` (`Game::tags`).
-[[nodiscard]] inline std::string tagRule(std::uint32_t tag) {
-    return "tag:" + std::to_string(tag);
-}
 
-/// A game as the folders see it: the key it is kept under and the rules that hold it.
+/// A game as the folders see it: the key it is kept under and what their filters read.
 struct GameSlot {
     std::string key{};
-    std::vector<std::string> rules{};
+    GameFacts facts{};
 };
 
 struct PlayerFolder {
@@ -43,11 +36,11 @@ struct PlayerFolder {
     std::string icon{defaultFolderIcon};
     /// The folder it sits in; empty at the top.
     std::string parent{};
-    /// What fills it besides the player's hand; empty for none.
-    std::string rule{};
+    /// What fills it besides the player's hand; one that chooses no games for none.
+    GameFilter filter{};
     /// The games put in it by hand, in the order they were.
     std::vector<std::string> games{};
-    /// The games its rule holds that the player took out.
+    /// The games its filter holds that the player took out.
     std::vector<std::string> removed{};
 
     bool operator==(const PlayerFolder&) const = default;
@@ -72,12 +65,15 @@ class PlayerFolders {
         return id == favouritesId;
     }
 
-    /// Makes a folder named `name` inside `parent` (empty for the top), filled by `rule` as well as
-    /// by hand, and gives its id; nothing when `parent` is no folder or `name` is blank.
+    /// Makes a folder named `name` inside `parent` (empty for the top), filled by `filter` as well
+    /// as by hand, and gives its id; nothing when `parent` is no folder or `name` is blank.
     std::optional<std::string> create(std::string_view name, std::string_view parent = {},
-                                      std::string_view rule = {});
-    /// The first folder filled by `rule`; null when none is.
-    [[nodiscard]] const PlayerFolder* withRule(std::string_view rule) const;
+                                      const GameFilter& filter = {});
+    /// The first folder filled by `filter`; null when none is.
+    [[nodiscard]] const PlayerFolder* filledBy(const GameFilter& filter) const;
+    /// Changes what fills the folder; the games put in it and taken out of it by hand stay so.
+    /// Refused for a built-in folder.
+    bool setFilter(std::string_view id, const GameFilter& filter);
     /// Whether the folder was there, is not built in and `name` is not blank.
     bool rename(std::string_view id, std::string_view name);
     bool setIcon(std::string_view id, std::string_view icon);
@@ -92,7 +88,8 @@ class PlayerFolders {
     bool add(std::string_view id, const GameSlot& game);
     /// Takes it out; false when it was not in it.
     bool take(std::string_view id, const GameSlot& game);
-    /// Whether the folder holds `game`: put in by hand, or held by its rule and not taken out.
+    /// Whether the folder holds `game`: put in by hand, or held by its filter and not taken out. A
+    /// filter of favourites reads the Favourites folder.
     [[nodiscard]] bool holds(std::string_view id, const GameSlot& game) const;
 
     /// The folders `game` is in, in the folders' order.

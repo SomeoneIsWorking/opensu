@@ -5,6 +5,7 @@
 #include <numeric>
 #include <optional>
 #include <span>
+#include <unordered_set>
 #include <utility>
 #include <variant>
 
@@ -19,19 +20,50 @@
 namespace opensu::library {
 namespace {
 
-/// The folder key of the store or system `game` belongs to.
-std::string sourceKeyOf(const Game& game) {
-    if (game.source == Source::Rom) {
-        return game.sourceId;
-    }
-    return key(Folder{launcherOf(game)});
-}
-
-/// Whether a launcher of `source` has the folder key `wanted`: the player's own games have two.
+/// Whether a launcher of `source` has the folder key `wanted`: the player's own games have two, and
+/// every paired device has one.
 bool keyedAs(Source source, const std::string& wanted) {
     return std::ranges::any_of(std::array{false, true}, [source, &wanted](bool wine) {
-        return key(Folder{Launcher{.source = source, .wine = wine}}) == wanted;
+        const std::string launcher = key(Folder{Launcher{.source = source, .wine = wine}});
+        return wanted == launcher ||
+               (source == Source::Remote && wanted.starts_with(launcher + ":"));
     });
+}
+
+/// `title` as the folders see it, when `filter` holds it.
+std::optional<GameSlot> heldSlot(std::span<const Game* const> title, const GameFilter& filter,
+                                 const PlayerFolders& folders) {
+    GameSlot slot = gameSlot(title);
+    const bool favourite = filter.favourites && folders.holds(favouritesId, slot);
+    return filter.holds(slot.facts, favourite) ? std::optional{std::move(slot)} : std::nullopt;
+}
+
+/// The versions among `games` that `filter` holds.
+std::unordered_set<const Game*> heldVersions(const std::vector<Game>& games,
+                                             const GameFilter& filter,
+                                             const PlayerFolders& folders) {
+    std::unordered_set<const Game*> held;
+    std::unordered_set<const Game*> titled;
+    const auto consider = [&](std::span<const Game* const> title) {
+        const std::optional<GameSlot> slot = heldSlot(title, filter, folders);
+        for (std::size_t at = 0; slot && at < title.size(); ++at) {
+            if (filter.holdsVersion(slot->facts, slot->facts.versions[at])) {
+                held.insert(title[at]);
+            }
+        }
+    };
+    for (const Title& title : gameTitles(games)) {
+        titled.insert(title.copies.begin(), title.copies.end());
+        consider(title.copies);
+    }
+    // The games of an openSU that is offline are in no title.
+    for (const Game& game : games) {
+        if (!titled.contains(&game)) {
+            const std::array<const Game*, 1> alone{&game};
+            consider(alone);
+        }
+    }
+    return held;
 }
 
 int storeRank(Source source) noexcept {
@@ -196,43 +228,55 @@ void HiddenGames::set(const Game& game, bool hidden) {
     }
 }
 
-std::vector<SourceChoice> sourceChoices(const std::vector<Game>& games,
-                                        const std::vector<SourceStatus>& sources) {
-    std::vector<SourceChoice> choices{SourceChoice{"", "All sources"}};
+FilterChoices filterChoices(const std::vector<Game>& games,
+                            const std::vector<SourceStatus>& sources,
+                            const std::map<std::uint32_t, std::string>& tagNames) {
+    FilterChoices choices{.tags = tagCounts(games, tagNames)};
     for (const ShelfItem& item : libraryShelf(games, sources, {}, PlayerFolders{})) {
         const std::optional<Folder> folder = folderOf(item);
         if (folder) {
-            choices.push_back(SourceChoice{key(*folder), name(*folder)});
+            choices.sources.push_back(SourceChoice{key(*folder), name(*folder)});
         }
     }
     return choices;
 }
 
+std::size_t countHeld(const std::vector<Game>& games, const GameFilter& filter,
+                      const HiddenGames& hidden, const PlayerFolders& folders) {
+    return static_cast<std::size_t>(
+        std::ranges::count_if(gameTitles(games), [&](const Title& title) {
+            return std::ranges::any_of(title.copies,
+                                       [&](const Game* copy) {
+                                           return hidden.contains(*copy) == filter.hidden;
+                                       }) &&
+                   heldSlot(title.copies, filter, folders).has_value();
+        }));
+}
+
 bool narrowing(const ViewOptions& options) noexcept {
-    return options.installedOnly || !options.source.empty() || options.hiddenOnly ||
-           !options.search.empty();
+    return options.filter.any() || !options.search.empty();
 }
 
 LibraryView applyOptions(const std::vector<Game>& games, const std::vector<SourceStatus>& sources,
-                         const ViewOptions& options, const HiddenGames& hidden) {
+                         const ViewOptions& options, const HiddenGames& hidden,
+                         const PlayerFolders& folders) {
+    const GameFilter& filter = options.filter;
+    std::optional<std::unordered_set<const Game*>> held;
+    if (filter.choosesGames()) {
+        held = heldVersions(games, filter, folders);
+    }
     LibraryView view;
     for (const Game& game : games) {
-        if (options.installedOnly && !game.installed) {
-            continue;
+        if ((!held || held->contains(&game)) && hidden.contains(game) == filter.hidden) {
+            view.games.push_back(game);
         }
-        if (!options.source.empty() && sourceKeyOf(game) != options.source) {
-            continue;
-        }
-        if (hidden.contains(game) != options.hiddenOnly) {
-            continue;
-        }
-        view.games.push_back(game);
     }
     sortGames(view.games, options);
     view.sources = sources;
-    if (!options.source.empty()) {
+    if (!filter.source.empty()) {
         for (SourceStatus& status : view.sources) {
-            if (!keyedAs(status.source, options.source)) {
+            // A paired device stays, as it may hold copies from the store asked for.
+            if (status.source != Source::Remote && !keyedAs(status.source, filter.source)) {
                 status.availability = Availability::Absent;
             }
         }
@@ -325,7 +369,7 @@ bool keepsOwnCopy(const ShelfBrowser& browser, const ViewOptions& options) {
                (folder && opensu::library::withinHost(ShelfItem{std::get<Launcher>(*folder)}));
     }
     return std::ranges::any_of(std::array{Source::Own, Source::Remote}, [&options](Source source) {
-        return keyedAs(source, options.source);
+        return keyedAs(source, options.filter.source);
     });
 }
 
@@ -334,7 +378,7 @@ std::vector<ShelfItem> visibleShelf(ShelfBrowser& browser, const std::vector<Gam
                                     const std::vector<AddTile>& adds, const ViewOptions& options,
                                     const HiddenGames& hidden, const HomeChoices& home,
                                     const PlayerFolders& folders, const RunningGames& running) {
-    LibraryView view = applyOptions(games, sources, options, hidden);
+    LibraryView view = applyOptions(games, sources, options, hidden, folders);
     view.adds = adds;
     std::vector<ShelfItem> shelf =
         options.search.empty()

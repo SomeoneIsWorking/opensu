@@ -27,6 +27,8 @@ constexpr const char* declinedLookPartsKey = "declinedLookParts";
 constexpr const char* iconSizeKey = "iconSize";
 constexpr const char* sortKey = "sort";
 constexpr const char* installedFirstKey = "installedFirst";
+constexpr const char* filterKey = "filter";
+/// The filters that were before the one: "Installed games only" and the store.
 constexpr const char* installedOnlyKey = "installedOnly";
 constexpr const char* sourceKey = "source";
 constexpr const char* hiddenKey = "hidden";
@@ -572,8 +574,14 @@ class Reader {
             library::PlayerFolder folder{.id = text("id"),
                                          .name = text("name"),
                                          .icon = text("icon"),
-                                         .parent = text("parent"),
-                                         .rule = text("rule")};
+                                         .parent = text("parent")};
+            const std::string rule = text("rule");
+            if (const auto filter = library::gameFilterOf(rule)) {
+                folder.filter = *filter;
+            } else {
+                lucent::warn("settings", "{}: {} fills no folder; {} keeps the games put in it",
+                             file_, rule, folder.name);
+            }
             for (const auto& [key, list] :
                  {std::pair{"games", &folder.games}, std::pair{"removed", &folder.removed}}) {
                 if (const auto field = each.find(key); field != each.end()) {
@@ -812,8 +820,20 @@ Settings readDocument(const json& document, const std::string& file,
     read.plugins(pluginsKey, settings.plugins);
     read.integrations(integrationsKey, settings.integrations);
     read.boolean(installedFirstKey, settings.view.installedFirst, "installed games come first");
-    read.boolean(installedOnlyKey, settings.view.installedOnly, "showing every game");
-    read.text(sourceKey, settings.view.source, "showing every source");
+    bool installedOnly = false;
+    read.boolean(installedOnlyKey, installedOnly, "showing every game");
+    if (installedOnly) {
+        settings.view.filter.where = library::Where::Here;
+    }
+    read.text(sourceKey, settings.view.filter.source, "showing every source");
+    std::string filterText = library::spelling(settings.view.filter);
+    read.text(filterKey, filterText, "showing every game");
+    if (const auto filter = library::gameFilterOf(filterText)) {
+        settings.view.filter = *filter;
+    } else {
+        lucent::warn("settings", "{}: {} is not a filter; showing every game", file, filterText);
+        settings.view.filter = {};
+    }
     std::vector<std::string> flat;
     read.texts(flatPagesKey, flat, "every page shows its folders");
     settings.view.flat = library::FlatPages{std::move(flat)};
@@ -988,7 +1008,7 @@ json documentOf(const Settings& settings) {
                                  {"name", folder.name},
                                  {"icon", folder.icon},
                                  {"parent", folder.parent},
-                                 {"rule", folder.rule},
+                                 {"rule", library::spelling(folder.filter)},
                                  {"games", folder.games},
                                  {"removed", folder.removed}});
     }
@@ -1003,8 +1023,7 @@ json documentOf(const Settings& settings) {
         {iconSizeKey, settings.iconSize},
         {sortKey, std::string{library::key(settings.view.sort)}},
         {installedFirstKey, settings.view.installedFirst},
-        {installedOnlyKey, settings.view.installedOnly},
-        {sourceKey, settings.view.source},
+        {filterKey, library::spelling(settings.view.filter)},
         {flatPagesKey, settings.view.flat.keys()},
         {hiddenKey, settings.hidden.keys()},
         {homeKey, home},

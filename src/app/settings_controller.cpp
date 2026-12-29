@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
@@ -428,10 +429,7 @@ ui::SettingsCategory SettingsController::libraryPage() const {
             shelf_.listSort("Sort the list by", "How Library's and a folder's games are ordered"));
     }
     page.rows.push_back(shelf_.installedFirst("Games you have not installed come after the rest"));
-    page.rows.push_back(shelf_.source("Which store's games show"));
-    page.rows.push_back(shelf_.installedOnly("Hide games you have not installed"));
-    page.rows.push_back(
-        shelf_.hiddenOnly("Only the games you hid, until " OPENSU_DISPLAY_NAME " closes"));
+    std::ranges::move(shelf_.filters(), std::back_inserter(page.rows));
     ui::SettingsRow hidden = ui::makeRow(
         hiddenId, RowKind::Action, "Show hidden games again", "Brings back every game you hid",
         v.hidden.keys().empty() ? "None hidden"

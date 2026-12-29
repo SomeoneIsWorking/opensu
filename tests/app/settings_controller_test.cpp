@@ -167,8 +167,9 @@ struct Rig {
                      ++applied;
                  },
                  [] {
-                     return std::vector<library::SourceChoice>{{"", "All sources"},
-                                                               {"launcher:epic", "Epic"}};
+                     return library::FilterChoices{.sources = {{"launcher:epic", "Epic"}}};
+                 },
+                 [](const library::GameFilter&) {
                  },
                  [this] {
                      return interfaceThemeSettings.style();
@@ -1364,11 +1365,11 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
     rig.act(Button::A);
     expect(!rig.onDisk().view.installedFirst, "until the player turns it off");
     rig.focus("installedOnly");
-    rig.act(Button::A);
-    expect(rig.onDisk().view.installedOnly, "a view filter is kept");
+    rig.pick(1);
+    expect(rig.onDisk().view.filter.where == library::Where::Here, "a filter is kept");
     rig.focus("source");
     rig.pick(1);
-    expect(rig.onDisk().view.source == "launcher:epic", "the source choice is kept");
+    expect(rig.onDisk().view.filter.source == "launcher:epic", "the source choice is kept");
     expect(rig.failures.empty(), "nothing failed to save");
 }
 

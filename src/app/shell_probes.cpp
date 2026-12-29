@@ -32,6 +32,24 @@ ControlAnswer refused(int status, std::string reason) {
     return {.status = status, .body = std::move(reason)};
 }
 
+/// A row and how far to step it.
+struct RowStep {
+    std::string id;
+    int step{0};
+};
+
+/// "system.powerProfile 1"; nothing when no step follows the row.
+std::optional<RowStep> rowStepOf(const std::string& argument) {
+    const std::size_t space = argument.rfind(' ');
+    if (space == std::string::npos) {
+        return std::nullopt;
+    }
+    RowStep row{.id = argument.substr(0, space)};
+    const char* const last = argument.data() + argument.size();
+    const auto [end, error] = std::from_chars(argument.data() + space + 1, last, row.step);
+    return error == std::errc{} && end == last ? std::optional{std::move(row)} : std::nullopt;
+}
+
 json foldersJson(const library::PlayerFolders& folders) {
     json list = json::array();
     for (const library::PlayerFolder& folder : folders.all()) {
@@ -40,7 +58,7 @@ json foldersJson(const library::PlayerFolders& folders) {
                         {"icon", folder.icon},
                         {"parent", folder.parent},
                         {"path", folders.path(folder.id)},
-                        {"rule", folder.rule},
+                        {"rule", library::spelling(folder.filter)},
                         {"games", folder.games},
                         {"removed", folder.removed}});
     }
@@ -614,18 +632,12 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (!quickPanel_.isOpen()) {
             return refused(409, "Quick settings is not open");
         }
-        const std::size_t space = argument.rfind(' ');
-        const char* const last = argument.data() + argument.size();
-        int step = 0;
-        const auto [end, error] = space == std::string::npos
-                                      ? std::from_chars_result{nullptr, std::errc::invalid_argument}
-                                      : std::from_chars(argument.data() + space + 1, last, step);
-        if (error != std::errc{} || end != last) {
+        const std::optional<RowStep> row = rowStepOf(argument);
+        if (!row) {
             return refused(400, "the body is a row id and a step, such as system.powerProfile 1");
         }
-        const std::string id = argument.substr(0, space);
-        quickPanel_.run(id, step);
-        return done({{"row", id}, {"step", step}});
+        quickPanel_.run(row->id, row->step);
+        return done({{"row", row->id}, {"step", row->step}});
     }
     case Kind::GuidePick: {
         const bool opened = !guideMenu_.isOpen();
@@ -828,7 +840,8 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (top == nullptr || !top->id().starts_with("folder-")) {
             return refused(409, "no folder page is on top");
         }
-        folders_.run(argument, 0);
+        const RowStep row = rowStepOf(argument).value_or(RowStep{.id = argument});
+        folders_.run(row.id, row.step);
         const gpu2d::ui::Screen* now = shell_.screens().navigator().top();
         return done({{"picked", argument}, {"top", now == nullptr ? "" : now->id()}});
     }
@@ -980,11 +993,17 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
     library::PlayerFolders& folders = preferences_.values().folders;
     const std::string op = text("op");
     const std::string id = text("id");
+    const std::optional<library::GameFilter> filter = library::gameFilterOf(text("rule"));
+    if (!filter) {
+        return refused(400, "no rule " + text("rule") +
+                                "; installed, elsewhere or not-installed, favourite, tag:<id>, "
+                                "source:<folder key>, joined by commas in that order");
+    }
     bool changed = false;
     json answer{{"op", op}};
     if (op == "create") {
         const std::optional<std::string> made =
-            folders.create(text("name"), text("parent"), text("rule"));
+            folders.create(text("name"), text("parent"), *filter);
         changed = made.has_value();
         if (made) {
             answer["id"] = *made;
@@ -993,6 +1012,8 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
         changed = folders.rename(id, text("name"));
     } else if (op == "icon") {
         changed = folders.setIcon(id, text("icon"));
+    } else if (op == "fill") {
+        changed = folders.setFilter(id, *filter);
     } else if (op == "parent") {
         changed = folders.setParent(id, text("parent"));
     } else if (op == "delete") {
@@ -1009,8 +1030,9 @@ ControlAnswer ShellApp::changeFolders(const std::string& argument) {
         changed = op == "add" ? folders.add(id, slot) : folders.take(id, slot);
         answer["game"] = slot.key;
     } else {
-        return refused(400, "no op " + op +
-                                "; create, rename, icon, parent, delete, pin, unpin, add, take");
+        return refused(400,
+                       "no op " + op +
+                           "; create, rename, icon, fill, parent, delete, pin, unpin, add, take");
     }
     if (!changed) {
         return refused(409, op + " changed nothing");

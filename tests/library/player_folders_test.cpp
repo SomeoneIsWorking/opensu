@@ -68,7 +68,7 @@ void nestingStaysATree() {
 
 void favouritesFollowTheStore() {
     PlayerFolders folders;
-    const GameSlot starred{.key = "title:kart", .rules = {std::string{favouriteRule}}};
+    const GameSlot starred{.key = "title:kart", .facts = {.favourite = true}};
     const GameSlot plain{.key = "title:chess"};
     expect(folders.find(favouritesId) != nullptr && folders.isTab(favouritesId),
            "Favourites is there from the start, as a tab");

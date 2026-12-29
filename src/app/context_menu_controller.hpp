@@ -49,6 +49,7 @@ inline constexpr std::string_view menuTakeOutId = "menu.takeOut";
 inline constexpr std::string_view menuGoFolderId = "menu.goFolder";
 inline constexpr std::string_view menuRenameFolderId = "menu.renameFolder";
 inline constexpr std::string_view menuFolderIconId = "menu.folderIcon";
+inline constexpr std::string_view menuFolderFilterId = "menu.folderFilter";
 inline constexpr std::string_view menuNewInsideId = "menu.newFolderInside";
 inline constexpr std::string_view menuMoveFolderId = "menu.moveFolder";
 inline constexpr std::string_view menuDeleteFolderId = "menu.deleteFolder";

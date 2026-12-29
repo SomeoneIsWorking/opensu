@@ -131,6 +131,7 @@
 #include "library/steam_copy_picks.hpp"
 #include "library/steam_facts.hpp"
 #include "library_additions.hpp"
+#include "library_filters.hpp"
 #include "link_keeper.hpp"
 #include "listed_library.hpp"
 #include "look_parts.hpp"
@@ -837,6 +838,9 @@ class ShellApp final {
     std::uint64_t factsApplied_{0};
     /// The games every screen lists.
     ListedLibrary library_;
+    LibraryFilters filters_{library_, preferences_, [this] {
+                                return steamFacts_.names();
+                            }};
     /// Home or the open folder. Main loop only.
     library::ShelfBrowser browser_;
     /// The UI sounds, played from the loop's input handling.
@@ -1001,7 +1005,10 @@ class ShellApp final {
                                 applyLayout();
                             },
                             [this] {
-                                return library::sourceChoices(library_.games(), library_.sources());
+                                return filters_.choices();
+                            },
+                            [this](const library::GameFilter& filter) {
+                                folders_.newFolderOf(filter);
                             },
                             [this] {
                                 return interfaceThemeSettings_.style();
@@ -1117,10 +1124,13 @@ class ShellApp final {
                                     [this](const std::string& text, bool isError) {
                                         shell_.setToast(text, isError);
                                     },
-                                .tags =
+                                .choices =
                                     [this] {
-                                        return library::tagCounts(library_.games(),
-                                                                  steamFacts_.names());
+                                        return filters_.choices();
+                                    },
+                                .count =
+                                    [this](const library::GameFilter& filter) {
+                                        return filters_.count(filter);
                                     }}};
     ContextMenuController contextMenu_{
         shell_.screens().navigator(), shell_.screens().images(), sounds_,

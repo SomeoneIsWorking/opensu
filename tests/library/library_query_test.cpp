@@ -192,28 +192,29 @@ void searchFindsFoldersBeforeGames() {
 void filtersNarrowTheView() {
     const HiddenGames none;
     ViewOptions options;
-    options.installedOnly = true;
-    const LibraryView installed = applyOptions(catalog(), sources(), options, none);
+    options.filter.where = Where::Here;
+    const LibraryView installed =
+        applyOptions(catalog(), sources(), options, none, PlayerFolders{});
     expect(installed.games.size() == 5, "uninstalled games drop out");
     expect(!has(titles(installed.games), "Tunic"), "Tunic is not installed");
 
     options = ViewOptions{};
-    options.source = "launcher:epic";
-    const LibraryView epic = applyOptions(catalog(), sources(), options, none);
+    options.filter.source = "launcher:epic";
+    const LibraryView epic = applyOptions(catalog(), sources(), options, none, PlayerFolders{});
     expect(titles(epic.games).size() == 2, "only Epic's games remain");
     for (const SourceStatus& status : epic.sources) {
         expect((status.source == Source::Epic) == (status.availability != Availability::Absent),
                "the other stores' launchers are left out");
     }
 
-    options.source = "gc";
-    const LibraryView gc = applyOptions(catalog(), sources(), options, none);
+    options.filter.source = "gc";
+    const LibraryView gc = applyOptions(catalog(), sources(), options, none, PlayerFolders{});
     expect(gc.games.size() == 2 && gc.games[0].source == Source::Rom, "a system filters its ROMs");
 
     options = ViewOptions{};
-    options.source = "launcher:steam";
-    options.installedOnly = true;
-    const LibraryView both = applyOptions(catalog(), sources(), options, none);
+    options.filter.source = "launcher:steam";
+    options.filter.where = Where::Here;
+    const LibraryView both = applyOptions(catalog(), sources(), options, none, PlayerFolders{});
     expect(both.games.size() == 2, "filters combine");
     expect(narrowing(options) && !narrowing(ViewOptions{}), "narrowing sees a filter");
     ViewOptions sortOnly;
@@ -225,20 +226,22 @@ void sortsOrderTheView() {
     const HiddenGames none;
     ViewOptions options;
     options.sort = SortKey::Name;
-    const auto byName = titles(applyOptions(catalog(), sources(), options, none).games);
+    const auto byName =
+        titles(applyOptions(catalog(), sources(), options, none, PlayerFolders{}).games);
     expect(byName[0] == "Celeste", "name order starts alphabetically");
     expect(byName.back() == "Tunic", "and ends with Tunic");
     expect(byName[3] == "Pok\xC3\xA9mon Legends", "an accented title sorts as its plain spelling");
 
     options.sort = SortKey::Store;
-    const LibraryView byStore = applyOptions(catalog(), sources(), options, none);
+    const LibraryView byStore = applyOptions(catalog(), sources(), options, none, PlayerFolders{});
     expect(byStore.games.front().source == Source::Steam, "Steam first");
     expect(byStore.games.back().source == Source::Rom, "ROMs last");
 
     std::vector<Game> played = catalog();
     played[4].lastPlayed = std::chrono::system_clock::now();
     options.sort = SortKey::Recent;
-    expect(applyOptions(played, sources(), options, none).games.front().title == "The Ark of Light",
+    expect(applyOptions(played, sources(), options, none, PlayerFolders{}).games.front().title ==
+               "The Ark of Light",
            "recently played comes first");
     for (const SortKey sort : allSortKeys) {
         expect(sortKeyOf(key(sort)) == sort, "a sort round-trips through its key");
@@ -257,14 +260,14 @@ void hiddenGamesLeaveEverywhereButTheHiddenFilter() {
     expect(!hidden.contains(games[6]), "another ROM is not hidden");
 
     ViewOptions options;
-    const LibraryView shown = applyOptions(games, sources(), options, hidden);
+    const LibraryView shown = applyOptions(games, sources(), options, hidden, PlayerFolders{});
     expect(!has(titles(shown.games), "Hades") && !has(titles(shown.games), "Super Mario Sunshine"),
            "hidden games leave the view");
     expect(gameTitles(searchShelf(shown, PlayerFolders{}, "hades")).empty(), "and search");
     expect(shown.games.size() == 5, "the rest stay");
 
-    options.hiddenOnly = true;
-    const LibraryView only = applyOptions(games, sources(), options, hidden);
+    options.filter.hidden = true;
+    const LibraryView only = applyOptions(games, sources(), options, hidden, PlayerFolders{});
     expect(only.games.size() == 2, "the hidden filter shows only the hidden games");
     expect(!gameTitles(searchShelf(only, PlayerFolders{}, "hades")).empty(),
            "and search finds them there");
@@ -278,9 +281,8 @@ void hiddenGamesLeaveEverywhereButTheHiddenFilter() {
            "keys are sorted and unique");
 }
 
-void sourceChoicesListWhatIsPresent() {
-    const auto choices = sourceChoices(catalog(), sources());
-    expect(choices.front().key.empty() && choices.front().label == "All sources", "all first");
+void theStoreFilterListsWhatIsPresent() {
+    const std::vector<SourceChoice> choices = filterChoices(catalog(), sources(), {}).sources;
     bool epic = false;
     bool gc = false;
     for (const SourceChoice& choice : choices) {
@@ -382,7 +384,7 @@ void pagesOfTheirOwnCopyKeepIt() {
                     0) == "own:twin",
            "and shows it past the copy last played");
     ViewOptions ownOnly;
-    ownOnly.source = "launcher:own:windows";
+    ownOnly.filter.source = "launcher:own:windows";
     expect(keepsOwnCopy(ShelfBrowser{}, ownOnly), "so does a filter to it");
 }
 
@@ -395,7 +397,7 @@ void filtersLeaveTheTopCopy() {
     ShelfBrowser browser;
 
     ViewOptions steamOnly;
-    steamOnly.source = "launcher:steam";
+    steamOnly.filter.source = "launcher:steam";
     expect(gameIdAt(visibleShelf(browser, games, sources(), {}, steamOnly, none, home,
                                  PlayerFolders{}, {}),
                     0) == "epic:twin",
@@ -403,8 +405,8 @@ void filtersLeaveTheTopCopy() {
 
     games[1].installed = false;
     ViewOptions installed;
-    installed.installedOnly = true;
-    expect(applyOptions(games, sources(), installed, none).games.size() == 1,
+    installed.filter.where = Where::Here;
+    expect(applyOptions(games, sources(), installed, none, PlayerFolders{}).games.size() == 1,
            "a title with an installed copy can be launched now");
     expect(gameIdAt(visibleShelf(browser, games, sources(), {}, installed, none, home,
                                  PlayerFolders{}, {}),
@@ -452,7 +454,7 @@ void runningThenFavouritesLead() {
     HiddenGames hidden;
     hidden.set(games.at(2), true);
     ViewOptions installedOnly;
-    installedOnly.installedOnly = true;
+    installedOnly.filter.where = Where::Here;
     ShelfBrowser onHome;
     const auto homeShelf = visibleShelf(onHome, games, sources(), {}, installedOnly, hidden, home,
                                         PlayerFolders{}, tunic);
@@ -554,7 +556,7 @@ int main() try {
     filtersNarrowTheView();
     sortsOrderTheView();
     hiddenGamesLeaveEverywhereButTheHiddenFilter();
-    sourceChoicesListWhatIsPresent();
+    theStoreFilterListsWhatIsPresent();
     resultsDescribeTheirOwner();
     visibleShelfSearchesOrBrowses();
     shelvesShowTheTopCopy();

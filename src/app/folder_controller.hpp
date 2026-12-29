@@ -1,10 +1,10 @@
 // folder_controller — the pages that change the player's folders (`library::PlayerFolders`): Add to
 // folder (a tick per folder, so a game can be in several, and New folder), Go to folder, a name
-// card for a new or renamed folder, New automatic folder (the games installed here, or a store tag
-// the library carries), Change icon, Move to and the question before Delete. Every change is saved
-// at once and the shelf shown again.
+// card for a new or renamed folder, the filters that fill an automatic folder, Change icon, Move to
+// and the question before Delete. Every change is saved at once and the shelf shown again.
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -17,8 +17,8 @@
 #include "audio/sdl_sound_player.hpp"
 #include "keyboard_pad.hpp"
 #include "library/game.hpp"
+#include "library/game_filter.hpp"
 #include "library/player_folders.hpp"
-#include "library/shelf.hpp"
 #include "preferences.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_images.hpp"
@@ -44,8 +44,10 @@ class FolderController final : public ui::RowActions {
         /// Shows folder `id` open in Library, with the game `gameId` focused when it is there.
         std::function<void(const std::string& id, const std::string& gameId)> show;
         std::function<void(const std::string& text, bool isError)> say;
-        /// The store tags the library's games carry, the most carried first.
-        std::function<std::vector<library::TagCount>()> tags;
+        /// What the library offers to filter by.
+        std::function<library::FilterChoices()> choices;
+        /// How many games a filter holds now.
+        std::function<std::size_t(const library::GameFilter&)> count;
     };
 
     FolderController(Parts parts, Hooks hooks)
@@ -67,9 +69,12 @@ class FolderController final : public ui::RowActions {
 
     /// Asks for a name and makes a folder inside `parent` (empty for the top).
     void newFolder(const std::string& parent);
-    /// The page of the games installed here and the tags the library carries; picking one makes
-    /// the folder of its games, or opens it when there is one.
+    /// The page of the filters a new folder fills itself with.
     void newAutoFolder();
+    /// The same page for folder `id`, at the filters that fill it.
+    void changeFilter(const std::string& id);
+    /// Asks for a name and makes the folder `filter` fills; opens the one there is.
+    void newFolderOf(const library::GameFilter& filter);
     void rename(const std::string& id);
     /// The page of the icons a folder can have.
     void changeIcon(const std::string& id);
@@ -86,7 +91,7 @@ class FolderController final : public ui::RowActions {
     [[nodiscard]] ui::SettingsCategory goPage() const;
     [[nodiscard]] ui::SettingsCategory iconPage() const;
     [[nodiscard]] ui::SettingsCategory movePage() const;
-    [[nodiscard]] ui::SettingsCategory autoPage() const;
+    [[nodiscard]] ui::SettingsCategory filterPage() const;
 
   private:
     [[nodiscard]] library::PlayerFolders& folders() noexcept {
@@ -97,12 +102,8 @@ class FolderController final : public ui::RowActions {
     }
     void pushPage(std::string id, ui::SettingsCategory (FolderController::*page)() const,
                   bool icons = false);
-    /// Makes the folder of the games installed here, or opens the one there is.
-    void pickInstalled();
-    /// Makes the automatic folder of store tag `number`, or opens the one there is.
-    void pickTag(std::string_view number);
-    /// Opens the folder `rule` fills; false when there is none.
-    [[nodiscard]] bool openFilledBy(std::string_view rule);
+    /// Has the filters page's filters fill the folder it is for, or a new one.
+    void takeFilter();
     /// Asks for a folder's name; `done` takes it.
     void askName(std::string title, std::string start, std::function<void(std::string)> done);
     void closeName();
@@ -117,8 +118,10 @@ class FolderController final : public ui::RowActions {
     /// The game the open page is for, and how the folders see it.
     std::optional<library::Game> game_;
     library::GameSlot slot_;
-    /// The folder the open page is for.
+    /// The folder the open page is for; empty on the filters page of a new one.
     std::string folder_;
+    /// What the filters page is at.
+    library::GameFilter filter_;
     /// The name card's text.
     std::string draft_;
     std::function<void(std::string)> named_;
