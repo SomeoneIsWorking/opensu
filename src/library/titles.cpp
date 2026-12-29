@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "game_builds.hpp"
 #include "own_games.hpp"
 #include "rom_systems.hpp"
 #include "store_builds.hpp"
@@ -444,7 +445,9 @@ const Game* TitleCopies::top(const Game& game) const {
 }
 
 bool TitleCopies::updatePending(const Game& game) const {
-    return std::ranges::any_of(ordered(game), &Game::updateAvailable);
+    return std::ranges::any_of(ordered(game), [](const Game* copy) {
+        return copy->updateAvailable || (copy->otherBuild && copy->otherBuild->updateAvailable);
+    });
 }
 
 std::vector<std::string> TitleCopies::hostsOf(const Game& game) const {
@@ -460,24 +463,18 @@ std::vector<std::string> TitleCopies::hostsOf(const Game& game) const {
 
 std::vector<Game> TitleCopies::offeredLeading(const Game& game) const {
     std::vector<Game> out = offered(game);
-    const auto lead = std::ranges::find(out, game.id, &Game::id);
-    if (lead != out.end()) {
-        std::rotate(out.begin(), lead, lead + 1);
-    }
+    std::ranges::stable_partition(out, [&game](const Game& copy) {
+        return copy.id == game.id;
+    });
     return out;
 }
 
 std::vector<Game> TitleCopies::offered(const Game& game) const {
-    const std::vector<const Game*> copies = ordered(game);
-    if (copies.size() < 2) {
-        return {};
-    }
     std::vector<Game> out;
-    out.reserve(copies.size());
-    for (const Game* copy : copies) {
-        out.push_back(*copy);
+    for (const Game* copy : ordered(game)) {
+        std::ranges::move(buildsOf(*copy), std::back_inserter(out));
     }
-    return out;
+    return out.size() < 2 ? std::vector<Game>{} : out;
 }
 
 } // namespace opensu::library

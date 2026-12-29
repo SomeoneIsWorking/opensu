@@ -9,6 +9,7 @@
 #include "launch/command.hpp"
 #include "library/fumarole_installs.hpp"
 #include "library/install_log.hpp"
+#include "library/store_builds.hpp"
 #include "lucent/log.h"
 
 namespace opensu::app {
@@ -51,14 +52,14 @@ Removal UninstallJob::removal(const library::Game& game,
     if (game.source == library::Source::Gog) {
         std::optional<library::gog::Installed> record;
         try {
-            record = records_.find(game.sourceId);
+            record = records_.of(game);
         } catch (const std::runtime_error& error) {
             return Removal{.refusal = error.what()};
         }
         if (!record) {
             return Removal{.refusal = OPENSU_DISPLAY_NAME " has no record of the GOG install"};
         }
-        if (library::gog::ownedFolder(*record, paths_.gameRoot(folder, game.sourceId))) {
+        if (owned(*record, game.sourceId, folder)) {
             return Removal{.what = "deletes the GOG copy at " + record->path.string()};
         }
         return Removal{.what = "forgets the GOG copy and keeps " + record->path.string()};
@@ -118,8 +119,15 @@ void UninstallJob::uninstallSteam(const std::stop_token& stop, const std::string
 void UninstallJob::uninstallFumarole(const std::stop_token& stop, const std::string& appId) {
     post(Report{.line = "fumarole is removing it"});
     std::optional<std::string> failure;
+    std::vector<std::string> arguments{"uninstall", appId};
+    if (build_) {
+        // Without it fumarole removes every build.
+        arguments.insert(arguments.end(), {"--os", *build_ == library::StoreBuild::Windows
+                                                       ? std::string{"windows"}
+                                                       : std::string{library::fumaroleHostOs}});
+    }
     const std::optional<int> status = launch::runStreaming(
-        fumarole_, {"uninstall", appId},
+        fumarole_, arguments,
         [&failure](std::string_view line) {
             if (std::optional<std::string> reason = library::fumarole::installFailure(line);
                 reason && !failure) {
@@ -170,34 +178,47 @@ void UninstallJob::uninstallEpic(const std::stop_token& stop, const std::string&
     }
 }
 
+std::optional<fs::path> UninstallJob::owned(const library::gog::Installed& record,
+                                            const std::string& id,
+                                            const std::optional<fs::path>& folder) const {
+    std::optional<fs::path> found = library::gog::ownedFolder(record, paths_.gameRoot(folder, id));
+    return found ? found
+                 : library::gog::ownedFolder(record, paths_.buildRoot(folder, id, record.platform));
+}
+
 void UninstallJob::uninstallGog(const std::string& gameId) {
     try {
-        const std::optional<library::gog::Installed> record = records_.find(gameId);
+        const std::string_view platform = !build_ ? std::string_view{}
+                                          : *build_ == library::StoreBuild::Windows
+                                              ? std::string_view{"windows"}
+                                              : library::gogOwnPlatform;
+        const std::optional<library::gog::Installed> record = records_.find(gameId, platform);
         if (!record) {
             post(Report{.finished = true,
                         .failure = OPENSU_DISPLAY_NAME " has no record of the GOG install"});
             return;
         }
         post(Report{.line = "Removing its files"});
-        const fs::path root = paths_.gameRoot(folder_, gameId);
         std::string line = title() + " is uninstalled.";
-        if (const std::optional<fs::path> owned = library::gog::ownedFolder(*record, root)) {
+        if (const std::optional<fs::path> made = owned(*record, gameId, folder_)) {
             std::error_code ec;
-            fs::remove_all(*owned, ec);
+            fs::remove_all(*made, ec);
             if (ec) {
                 post(Report{.finished = true,
-                            .failure = "cannot delete " + owned->string() + ": " + ec.message()});
+                            .failure = "cannot delete " + made->string() + ": " + ec.message()});
                 return;
             }
             // The game's root, once gogdl's folder was all it held.
-            fs::remove(owned->parent_path(), ec);
+            fs::remove(made->parent_path(), ec);
         } else {
             line =
                 title() + " is forgotten, and its files in " + record->path.string() + " are kept.";
         }
-        records_.remove(gameId);
-        std::error_code unlisted;
-        fs::remove(paths_.fileList(gameId), unlisted);
+        records_.remove(gameId, record->platform);
+        if (record->platform == "windows") {
+            std::error_code unlisted;
+            fs::remove(paths_.fileList(gameId), unlisted);
+        }
         lucent::info("gog", "{}", line);
         post(Report{.line = std::move(line), .finished = true});
     } catch (const std::runtime_error& error) {

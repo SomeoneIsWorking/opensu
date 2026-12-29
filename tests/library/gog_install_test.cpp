@@ -39,23 +39,40 @@ void testRecords(const fs::path& dir) {
     expect(records.all().empty() && !records.find("1"), "no file is no installs");
     records.add("1", Installed{.path = "/games/One", .platform = "linux"});
     records.add("2", Installed{.path = "/games/Two", .platform = "windows"});
-    records.add("1", Installed{.path = "/games/One2", .platform = "windows"});
+    records.add("1", Installed{.path = "/games/One2", .platform = "linux"});
     const InstallRecords again{Paths::under(dir).records};
     expect(again.all().size() == 2, "records accumulate");
     const auto one = again.find("1");
-    expect(one && one->path == "/games/One2" && one->platform == "windows",
+    expect(one && one->path == "/games/One2" && one->platform == "linux",
            "a record is replaced by the later install of its game");
     const auto two = again.find("2");
     expect(two && two->platform == "windows", "the others are kept");
 }
 
+/// Both builds of one game: the second install leaves the first, and so does removing one.
+void testTwoBuilds(const fs::path& dir) {
+    const fs::path file = Paths::under(dir).records;
+    InstallRecords{file}.add("1", Installed{.path = "/games/One", .platform = "linux"});
+    InstallRecords{file}.add("1", Installed{.path = "/games/One-w", .platform = "windows"});
+    const InstallRecords records{file};
+    const auto native = records.find("1", "linux");
+    const auto windows = records.find("1", "windows");
+    expect(native && native->path == "/games/One" && windows && windows->path == "/games/One-w",
+           "installing the other build keeps the one that is here");
+    records.remove("1", "linux");
+    const InstallRecords again{file};
+    const auto left = again.find("1");
+    expect(!again.find("1", "linux") && left && left->path == "/games/One-w",
+           "uninstalling one build leaves the other");
+}
+
 void testRemove(const fs::path& dir) {
     const InstallRecords records{Paths::under(dir).records};
-    records.remove("1");
+    records.remove("1", "linux");
     expect(records.all().empty(), "forgetting a game with no record changes nothing");
     records.add("1", Installed{.path = "/games/One", .platform = "linux"});
     records.add("2", Installed{.path = "/games/Two", .platform = "windows"});
-    records.remove("1");
+    records.remove("1", "linux");
     const InstallRecords again{Paths::under(dir).records};
     expect(!again.find("1") && again.find("2"), "a removed record is gone and the rest kept");
 }
@@ -187,6 +204,7 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "gog-install"};
     const fs::path& dir = scratch.path();
     testRecords(dir / "records");
+    testTwoBuilds(dir / "two-builds");
     testRemove(dir / "remove");
     testGameRoot();
     testStartRoutes(dir / "start-routes");

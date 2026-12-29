@@ -863,8 +863,8 @@ Decisions:
   token itself, so afterwards the job reads the file back, saves a changed refresh token into
   `TokenStore` and deletes the file.
 - Platform: the library listing's `worksOn` (`{"Windows","Mac","Linux"}` per product in
-  `getFilteredProducts`) is parsed into `Game::builds`; the install downloads `linux` when GOG
-  lists a Linux build, else `windows`, else fails with "GOG lists no Linux or Windows build of
+  `getFilteredProducts`) is parsed into `Game::builds`; the install downloads the build its button
+  names (issue 634, unbuilt), and with one on offer `linux` when GOG lists a Linux build, else `windows`, else fails with "GOG lists no Linux or Windows build of
   this game". Epic passes no platform.
 - Progress and failure: gogdl logs `[PROGRESS] INFO: = Progress: 12.34 505/4096, ...` (no `%`);
   `library::install_log` parses that and legendary's line, and the ERROR/CRITICAL log lines of

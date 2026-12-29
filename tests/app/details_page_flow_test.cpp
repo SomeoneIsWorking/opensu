@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "library/game_builds.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
@@ -127,18 +128,18 @@ struct Rig {
                                                   [] {
                                                       return false;
                                                   }}},
-          uninstall{app::UninstallPrompt::Hooks{[this](const library::Game&) {
-                                                    return app::Removal{
-                                                        .refusal = refusal,
-                                                        .what = "legendary deletes the Epic copy"};
-                                                },
-                                                [this](const library::Game& removed) {
-                                                    calls.push_back("uninstall " + removed.id);
-                                                    return std::string{};
-                                                },
-                                                [this](const std::string& text, bool) {
-                                                    calls.push_back("say " + text);
-                                                }}},
+          uninstall{app::UninstallPrompt::Hooks{
+              [this](const library::Game&) {
+                  return app::Removal{.refusal = refusal,
+                                      .what = "legendary deletes the Epic copy"};
+              },
+              [this](const library::Game& removed) {
+                  calls.push_back("uninstall " + library::buildKey(removed));
+                  return std::string{};
+              },
+              [this](const std::string& text, bool) {
+                  calls.push_back("say " + text);
+              }}},
           update{app::UpdateRequest::Hooks{[this](const library::Game& updated) {
                                                calls.push_back("update " + updated.id);
                                                return updateRefusal;
@@ -173,7 +174,7 @@ struct Rig {
                              return id == game.id ? std::optional{game} : std::nullopt;
                          },
                          [this](const library::Game& launched) {
-                             calls.push_back("launch " + launched.id);
+                             calls.push_back("launch " + library::buildKey(launched));
                          },
                          [this](const library::Game&, bool hidden) {
                              calls.push_back(hidden ? "hide" : "show");
@@ -481,6 +482,27 @@ void aRowPerStoreCopy(const fs::path& dir) {
     rig.open();
     expect(rig.controller.details()->launch.gameId == "steam:1",
            "it leads when the page opens again");
+}
+
+void aPlayPerBuild(const fs::path& dir) {
+    Rig rig{dir};
+    library::Game both = storeCopy(library::Source::Steam, "steam:1", true);
+    both.severalStores = false;
+    both.otherBuild = library::BuildInstall{.windowsInstall = true, .fromFumarole = true};
+    rig.copies = library::buildsOf(both);
+    rig.game = both;
+    rig.open();
+    rig.press({Action::Accept, Action::Down, Action::Accept});
+    expect((rig.calls == std::vector<std::string>{"launch steam:1", "launch steam:1@windows"}),
+           "each Play starts its own build");
+    rig.calls.clear();
+    rig.run(ui::copyRowId("steam:1@windows", ui::detailsUninstallId), 0);
+    rig.ui.frame(1.0);
+    expect(rig.ui.navigator.top()->title() == "Uninstall the Windows build of Hades?",
+           "the confirmation names the build");
+    rig.press({Action::Accept});
+    expect(!rig.calls.empty() && rig.calls.front() == "uninstall steam:1@windows",
+           "and only that one goes");
 }
 
 void nothingInstalledLeadsWithInstall(const fs::path& dir) {
@@ -992,6 +1014,7 @@ int main() try {
     fs::create_directories(dir);
     buttonsDoWhatTheyName(dir);
     aRowPerStoreCopy(dir / "store");
+    aPlayPerBuild(dir / "builds");
     nothingInstalledLeadsWithInstall(dir / "nothing-installed");
     aStoreSectionFollowsItsInstall(dir / "store-section");
     installShowsItsInstall(dir / "installing");

@@ -3,6 +3,7 @@
 // A real tree with one installed game, one Steam component, one known-but-absent
 // game, artwork in the modern and legacy layouts, a user profile, and a second
 // library folder reached both directly and through the install root.
+#include "library/game_builds.hpp"
 #include "library/steam.hpp"
 #include "library/steam_host.hpp"
 #include "library/store_builds.hpp"
@@ -193,6 +194,9 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                             installedBuild("357303", "macos", apps / "Mac"),
                             installedBuild("357304", "macos", apps / "macos" / "Both"),
                             installedBuild("357304", "windows", apps / "windows" / "Both"),
+                            installedBuild("357305", std::string{opensu::library::fumaroleHostOs},
+                                           apps / "macos" / "Both"),
+                            installedBuild("357305", "windows", apps / "windows" / "Both"),
                             installedBuild("999", std::string{opensu::library::fumaroleHostOs},
                                            fixture.extra / "steamapps" / "common" / "Deep Game")});
     opensu::library::steam::Provider provider{
@@ -208,7 +212,11 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
     const Game* portal = find(games, "steam:440");
     expect(portal != nullptr && portal->launch.program == "steam" && !portal->fromFumarole,
            "a game Steam has installed stays Steam's");
-    expect(portal != nullptr && portal->steamAndFumarole, "and says fumarole has a copy too");
+    // Where fumarole installs this OS's own builds, its Windows one is the game's other build.
+    const bool beside = !opensu::library::fumaroleOwnOs.empty();
+    expect(portal != nullptr && portal->steamAndFumarole == !beside &&
+               portal->otherBuild.has_value() == beside,
+           "and says fumarole has a copy too");
     expect(snakebird != nullptr && !snakebird->steamAndFumarole, "one only fumarole has does not");
     opensu::library::steam::CopyPicks picks{{"steam:440"}};
     opensu::library::steam::Provider picking{
@@ -217,10 +225,10 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
         {},      &picks};
     const std::vector<Game> picked = picking.list(std::stop_token{});
     const Game* moved = find(picked, "steam:440");
-    expect(moved != nullptr && portal != nullptr && moved->steamAndFumarole &&
-               moved->fromFumarole && moved->launch.program == program.string() &&
-               moved->installFolder == apps / "Snakebird" && moved->title == portal->title &&
-               moved->playtimeMinutes == portal->playtimeMinutes,
+    expect(beside || (moved != nullptr && portal != nullptr && moved->steamAndFumarole &&
+                      moved->fromFumarole && moved->launch.program == program.string() &&
+                      moved->installFolder == apps / "Snakebird" && moved->title == portal->title &&
+                      moved->playtimeMinutes == portal->playtimeMinutes),
            "picked, fumarole's copy is the one played, with what Steam knows of the game");
     picks.set({});
     const std::vector<Game> back = picking.list(std::stop_token{});
@@ -290,6 +298,18 @@ void fumaroleInstallsAreSteamGames(const Fixture& fixture, const Library& librar
                both->launch.args.back() == (ownOs.empty() ? "windows" : ownOs) &&
                both->windowsInstall == ownOs.empty(),
            "a game with both builds kept is listed once, as this OS's own where it runs");
+    if (opensu::library::fumaroleHostOs != "windows") {
+        const auto two = std::ranges::find(games, "steam:357305", &Game::id);
+        expect(two != games.end() && !two->windowsInstall && two->otherBuild &&
+                   two->otherBuild->windowsInstall &&
+                   two->otherBuild->launch.args.back() == "windows",
+               "with both builds installed, neither hides the other");
+        std::vector<Game> picks{*two};
+        opensu::library::applyBuildPicks(picks, {"steam:357305"}, {});
+        expect(picks[0].windowsInstall && picks[0].launch.args.back() == "windows" &&
+                   picks[0].otherBuild && !picks[0].otherBuild->windowsInstall,
+               "a game set to its Windows build before plays that one first");
+    }
     opensu::library::steam::Provider without{
         library, opensu::library::fumarole::Installs{.program = {}, .dataDir = data}, false};
     const std::vector<Game> plain = without.list(std::stop_token{});

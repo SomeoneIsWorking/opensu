@@ -530,9 +530,6 @@ exit 0
                       },
                       [](const opensu::library::Game&) {
                           return false;
-                      },
-                      [](const opensu::library::Game&) {
-                          return false;
                       }};
     opensu::library::Game fresh;
     fresh.source = Source::Steam;
@@ -571,9 +568,6 @@ exit 0
                    stub.string(),
                    [&dir](Source) {
                        return std::optional<fs::path>{dir};
-                   },
-                   [](const opensu::library::Game&) {
-                       return false;
                    },
                    [](const opensu::library::Game&) {
                        return false;
@@ -703,9 +697,6 @@ void testInstalls(const fs::path& dir) {
                       },
                       [](const opensu::library::Game&) {
                           return false;
-                      },
-                      [](const opensu::library::Game&) {
-                          return false;
                       }};
 
     opensu::library::Game epic;
@@ -793,9 +784,6 @@ void testFolderRefusal(const fs::path& dir) {
                       std::string{},
                       [&chosen](Source) {
                           return chosen;
-                      },
-                      [](const opensu::library::Game&) {
-                          return false;
                       },
                       [](const opensu::library::Game&) {
                           return false;

@@ -41,9 +41,12 @@ class Provider final : public library::Provider {
     [[nodiscard]] std::vector<Game> list(const std::stop_token& stop) override;
 
   private:
-    /// Marks `game` installed and says how it launches, when opensu installed it.
-    void applyInstall(Game& game,
-                      const std::map<std::string, Installed, std::less<>>& installs) const;
+    /// Marks `game` installed as `install` and says how that launches.
+    void applyInstall(Game& game, const Installed& install) const;
+    /// Marks `game` installed with each build in `installs`, this OS's own first.
+    void applyInstalls(const std::stop_token& stop, Game& game,
+                       const std::vector<Installed>& installs,
+                       const std::vector<std::string>& headers) const;
     /// Marks installed `game` updatable when GOG offers another build; one that cannot be asked
     /// is logged and left without.
     void checkUpdate(const std::stop_token& stop, Game& game, const Installed& install,

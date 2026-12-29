@@ -7,6 +7,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "game_builds.hpp"
 #include "gog_builds.hpp"
 #include "gog_cloud.hpp"
 #include "lucent/log.h"
@@ -74,21 +75,35 @@ Provider::Provider(TokenStore store, Setup setup)
     : auth_{std::move(store), setup.endpoints, web_}, setup_{std::move(setup)} {
 }
 
-void Provider::applyInstall(Game& game,
-                            const std::map<std::string, Installed, std::less<>>& installs) const {
-    const auto install = installs.find(game.sourceId);
-    if (install == installs.end()) {
-        return;
-    }
+void Provider::applyInstall(Game& game, const Installed& install) const {
     game.installed = true;
-    game.launch = LaunchSpec{.program = setup_.gogdl,
-                             .args = {"launch", install->second.path.string(), game.sourceId,
-                                      "--platform", install->second.platform}};
-    game.windowsInstall = !windowsBuildsNative && install->second.platform == "windows";
-    game.installFolder = install->second.path;
-    game.routes = startRoutes(install->second, game.sourceId);
+    game.launch = LaunchSpec{
+        .program = setup_.gogdl,
+        .args = {"launch", install.path.string(), game.sourceId, "--platform", install.platform}};
+    game.windowsInstall = !windowsBuildsNative && install.platform == "windows";
+    game.installFolder = install.path;
+    game.routes = startRoutes(install, game.sourceId);
     // The install folder name identifies the running game.
-    game.processHint = install->second.path.filename().string();
+    game.processHint = install.path.filename().string();
+}
+
+void Provider::applyInstalls(const std::stop_token& stop, Game& game,
+                             const std::vector<Installed>& installs,
+                             const std::vector<std::string>& headers) const {
+    const Game listed = game;
+    for (const Installed& install : installs) {
+        Game build = listed;
+        applyInstall(build, install);
+        checkUpdate(stop, build, install, headers);
+        checkCloudSaves(stop, build);
+        if (game.installed) {
+            build.otherBuild = takeInstall(game);
+        }
+        game = std::move(build);
+    }
+    if (game.otherBuild && game.windowsInstall) {
+        swapBuilds(game);
+    }
 }
 
 void Provider::checkUpdate(const std::stop_token& stop, Game& game, const Installed& install,
@@ -125,8 +140,7 @@ void Provider::checkCloudSaves(const std::stop_token& stop, Game& game) const {
 
 std::vector<Game> Provider::list(const std::stop_token& stop) {
     const std::vector<std::string> headers{"Authorization: Bearer " + auth_.accessToken(stop)};
-    const std::map<std::string, Installed, std::less<>> installs =
-        InstallRecords{setup_.paths.records}.all();
+    const InstallRecords::All installs = InstallRecords{setup_.paths.records}.all();
     std::vector<Game> games;
     int totalPages = 1;
     for (int page = 1; page <= totalPages; ++page) {
@@ -143,10 +157,8 @@ std::vector<Game> Provider::list(const std::stop_token& stop) {
         Page parsed = parsePage(*body);
         totalPages = parsed.totalPages;
         for (Game& game : parsed.games) {
-            applyInstall(game, installs);
-            if (const auto install = installs.find(game.sourceId); install != installs.end()) {
-                checkUpdate(stop, game, install->second, headers);
-                checkCloudSaves(stop, game);
+            if (const auto builds = installs.find(game.sourceId); builds != installs.end()) {
+                applyInstalls(stop, game, builds->second, headers);
             }
         }
         std::ranges::move(parsed.games, std::back_inserter(games));

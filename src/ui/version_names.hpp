@@ -15,8 +15,17 @@ namespace opensu::ui {
 [[nodiscard]] std::string versionLabel(const library::Game& game);
 
 /// The `versionLabel` of each of one game's `versions`. Those that share one say how they differ
-/// too: by their dump's tags ("PlayStation · USA"), else by what differs in added games' titles,
-/// else their file's name, else its folder's.
+/// too: the builds of one game by their system ("macOS", "Windows"), others by their dump's tags
+/// ("PlayStation · USA"), else by what differs in added games' titles, else their file's name, else
+/// its folder's.
 [[nodiscard]] std::vector<std::string> versionNames(const std::vector<library::Game>& versions);
+
+/// `verb` for the version `versionNames` calls `name`: "Play (Steam)", and "Play macOS" where the
+/// name is only the build's system.
+[[nodiscard]] std::string versionVerb(const std::string& verb, const library::Game& game,
+                                      const std::string& name);
+
+/// A port on offer: it stands in the list of ports, not among the game's versions.
+[[nodiscard]] bool offeredPort(const library::Game& game);
 
 } // namespace opensu::ui

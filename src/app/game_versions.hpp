@@ -20,6 +20,7 @@ class GameVersions {
         : preferences_{preferences}, games_{games}, changed_{std::move(changed)} {
     }
 
+    /// Of a game with two builds, its build too.
     void makeDefault(const library::Game& version);
     /// `port` is a port of the game `title`; empty for a game of its own.
     void joinGame(const library::Game& port, const std::string& title);

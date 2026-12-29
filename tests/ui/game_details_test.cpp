@@ -9,6 +9,7 @@
 #include <initializer_list>
 
 #include "check.hpp"
+#include "library/game_builds.hpp"
 #include "library/game_folder.hpp"
 #include "library/own_games.hpp"
 #include "library/rom_titles.hpp"
@@ -381,43 +382,60 @@ void winePrefix() {
            "a store with nothing of its own has no section");
 }
 
-void buildChoice() {
+/// A game whose store has a build of this OS's own and a Windows one.
+void bothBuildsOnThePage() {
+    using opensu::library::buildsOf;
     Game both = hades();
     both.id = "gog:3";
     both.source = Source::Gog;
+    both.installed = false;
     both.builds = {.windows = true, .linuxNative = true, .mac = true};
-    const auto buildOf = [](const std::vector<SettingsRow>& rows) -> const SettingsRow* {
-        const auto found = std::ranges::find(rows, "Build", &SettingsRow::label);
-        return found == rows.end() ? nullptr : &*found;
+    const std::string system{opensu::library::ownSystemName};
+    const auto pageOf = [](const std::vector<Game>& games) {
+        std::vector<CopyPart> copies;
+        for (const Game& game : games) {
+            copies.push_back({game, false, {}});
+        }
+        return detailsOf(games.front(), GameMarks{}, now, {}, false, {}, copies);
     };
-    const std::vector<SettingsRow> own = settingsPageRows(both, false);
+    const auto buttons = [](const GameDetails& details) {
+        std::vector<std::string> labels{details.launch.label};
+        for (const SettingsRow& row : details.actions) {
+            if (copyRowOf(row.id).id == detailsLaunchId) {
+                labels.push_back(row.label);
+            }
+        }
+        return labels;
+    };
     if (!opensu::library::offersBuildChoice(both.builds)) {
-        expect(buildOf(own) == nullptr,
-               "where Windows builds are this OS's own there is no choice");
+        expect(buildsOf(both).size() == 1, "where Windows builds are this OS's own there is one");
         return;
     }
-    expect(buildOf(own) != nullptr &&
-               buildOf(own)->value == std::string{opensu::library::ownSystemName} &&
-               copyRowOf(buildOf(own)->id).gameId == "gog:3",
-           "a GOG game with this OS's build and a Windows one offers the choice, its own first");
-    opensu::ui::GameSettingsView windowsPicked;
-    windowsPicked.windowsBuild = true;
-    const std::vector<SettingsRow> picked =
-        rowsOf(detailsOf(both, GameMarks{.hidden = false}, now, {}, false, windowsPicked));
-    expect(buildOf(picked) != nullptr && buildOf(picked)->value == "Windows",
-           "a game whose Windows build was picked says so");
+    expect(buttons(pageOf(buildsOf(both))) ==
+               std::vector<std::string>{"Install " + system, "Install Windows"},
+           "each build installs from the page itself");
+    both.installed = true;
+    expect(buttons(pageOf(buildsOf(both))) ==
+               std::vector<std::string>{"Play " + system, "Install Windows"},
+           "with one here, the other still installs");
+    both.otherBuild = opensu::library::BuildInstall{.windowsInstall = true};
+    const GameDetails installed = pageOf(buildsOf(both));
+    expect(buttons(installed) == std::vector<std::string>{"Play " + system, "Play Windows"},
+           "with both here, both play");
+    expect(labelsOf(installed.more) ==
+               std::vector<std::string>{"Uninstall (" + system + ")", "Uninstall (Windows)"},
+           "and each is uninstalled on its own");
+    std::vector<Game> stores = buildsOf(both);
+    stores.push_back(hades());
+    expect(buttons(pageOf(stores)) == std::vector<std::string>{"Play (GOG \xC2\xB7 " + system + ")",
+                                                               "Play (GOG \xC2\xB7 Windows)",
+                                                               "Play (Steam)"},
+           "beside another store's copy each says its store too");
     Game windowsOnly = both;
+    windowsOnly.otherBuild.reset();
     windowsOnly.builds = {.windows = true};
-    expect(buildOf(settingsPageRows(windowsOnly, false)) == nullptr,
-           "a game with one build has no choice");
-    Game steam = both;
-    steam.source = Source::Steam;
-    expect(buildOf(settingsPageRows(steam, false)) == nullptr,
-           "a store whose installs do not take the pick has no choice");
-    steam.fromFumarole = true;
-    expect((buildOf(settingsPageRows(steam, false)) != nullptr) ==
-               !opensu::library::fumaroleOwnOs.empty(),
-           "a fumarole game offers the choice where fumarole installs this OS's own build");
+    expect(buttons(detailsOf(windowsOnly, GameMarks{}, now)) == std::vector<std::string>{"Play"},
+           "a game with one system's build has one Play");
 }
 
 void ownGame() {
@@ -727,7 +745,7 @@ int main() try {
     romEmulator();
     arcadeRomset();
     winePrefix();
-    buildChoice();
+    bothBuildsOnThePage();
     remoteBeside();
     portsBehindOneRow();
     portBesideItsRom();

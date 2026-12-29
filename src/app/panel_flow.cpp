@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
+#include "library/game_builds.hpp"
 #include "lucent/log.h"
 #include "ui/message_text.hpp"
 
@@ -41,7 +42,6 @@ PanelFlow::PanelFlow(gpu2d::ui::Navigator& navigator, ui::ScreenImages& images,
                GogInstallJob::Options{.dataDir = dataDir},
                fumarole.string(),
                hooks.installFolder,
-               hooks.windowsBuild,
                hooks.playing,
                hooks.copying,
                hooks.nearby,
@@ -124,7 +124,8 @@ void PanelFlow::endLaunch() {
 void PanelFlow::startInstall(const library::Game& game) {
     // Its progress shows on the game's Play button and in Downloads, not over the screen.
     if (const std::string refused = install_.start(game); !refused.empty()) {
-        hooks_.say("Couldn't install " + game.title + ". " + ui::sentence(refused), true);
+        hooks_.say("Couldn't install " + library::buildTitle(game) + ". " + ui::sentence(refused),
+                   true);
     }
 }
 
@@ -154,7 +155,7 @@ void PanelFlow::offerInstall(const library::Game& game) {
     // input-sound.md 3.4 Open: a panel appears.
     sounds_.play(audio::Effect::Open);
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
-        game.title,
+        library::buildTitle(game),
         wine ? "This is a Windows game, and Wine runs those here. Wine downloads first, then the "
                "game."
              : "Not installed.",
@@ -321,7 +322,7 @@ void PanelFlow::workEnded(const InstallJob::Report& report, Installs::Work work)
                    false);
     } else if (report.failure.empty()) {
         if (work == Installs::Work::Uninstall) {
-            hooks_.uninstalled(install_.gameId());
+            hooks_.uninstalled(install_.game());
         }
         hooks_.reloadCatalog();
         // An uninstall's line says how it ended; an update says nothing.

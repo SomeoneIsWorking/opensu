@@ -92,7 +92,8 @@ class TitleCopies {
     /// for a game of no title, which is only itself.
     [[nodiscard]] const Game* top(const Game& game) const;
 
-    /// The versions the details page lists, top first; empty for a game of one version.
+    /// The versions the details page lists, top first, each build of a game with two as one
+    /// (`buildsOf`); empty for a game of one version.
     [[nodiscard]] std::vector<Game> offered(const Game& game) const;
 
     /// The versions the details page lists where a tile stands for `game` itself (a console's

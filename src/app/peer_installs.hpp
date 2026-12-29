@@ -37,7 +37,9 @@ class PeerInstalls {
     /// An install a peer asked for, once its game was found.
     struct Job {
         library::Source store{library::Source::Steam};
+        /// `library::buildSourceId`, and its row in Downloads.
         std::string sourceId;
+        std::string row;
         std::string title;
         /// An end of the same game's install from before, which is not this one's.
         std::optional<Installs::Status> before;

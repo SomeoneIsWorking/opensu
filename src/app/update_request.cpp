@@ -2,6 +2,7 @@
 
 #include <cstddef>
 
+#include "library/game_builds.hpp"
 #include "ui/message_text.hpp"
 
 namespace opensu::app {
@@ -12,10 +13,11 @@ void UpdateRequest::request(const library::Game& game) {
         return;
     }
     if (const std::string refused = hooks_.start(game); !refused.empty()) {
-        hooks_.say("Couldn't update " + game.title + ". " + ui::sentence(refused), true);
+        hooks_.say("Couldn't update " + library::buildTitle(game) + ". " + ui::sentence(refused),
+                   true);
         return;
     }
-    hooks_.say("Updating " + game.title + ".", false);
+    hooks_.say("Updating " + library::buildTitle(game) + ".", false);
 }
 
 void UpdateRequest::requestAll(const std::vector<library::Game>& games) {
@@ -23,7 +25,9 @@ void UpdateRequest::requestAll(const std::vector<library::Game>& games) {
     for (const library::Game& game : games) {
         if (!hooks_.underWay(game)) {
             if (const std::string refused = hooks_.start(game); !refused.empty()) {
-                hooks_.say("Couldn't update " + game.title + ". " + ui::sentence(refused), true);
+                hooks_.say("Couldn't update " + library::buildTitle(game) + ". " +
+                               ui::sentence(refused),
+                           true);
                 continue;
             }
         }
@@ -45,10 +49,12 @@ void UpdateRequest::verify(const library::Game& game) {
         return;
     }
     if (const std::string refused = hooks_.verify(game); !refused.empty()) {
-        hooks_.say("Couldn't check " + game.title + "'s files. " + ui::sentence(refused), true);
+        hooks_.say("Couldn't check " + library::buildTitle(game) + "'s files. " +
+                       ui::sentence(refused),
+                   true);
         return;
     }
-    hooks_.say("Checking " + game.title + "'s files.", false);
+    hooks_.say("Checking " + library::buildTitle(game) + "'s files.", false);
 }
 
 } // namespace opensu::app

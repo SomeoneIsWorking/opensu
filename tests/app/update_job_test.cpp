@@ -114,9 +114,6 @@ exit 0
                       GogInstallJob::Options{.dataDir = dir / "data"},
                       std::string{},
                       noFolders(),
-                      [](const Game&) {
-                          return false;
-                      },
                       [&playing](const Game& game) {
                           return game.id == playing;
                       },
@@ -208,14 +205,10 @@ exec sleep 60
     const auto never = [](const Game&) {
         return false;
     };
-    Installs installs{steam,
-                      legendary.string(),
-                      GogInstallJob::Options{.dataDir = dir / "data"},
-                      std::string{},
-                      noFolders(),
-                      never,
-                      never,
-                      never};
+    Installs installs{
+        steam,         legendary.string(), GogInstallJob::Options{.dataDir = dir / "data"},
+        std::string{}, noFolders(),        never,
+        never};
     Game game = updatable(Source::Epic, "Long", "Long Game");
     game.installed = false;
     const auto measured = [&installs] {
@@ -308,9 +301,6 @@ void testGog(const fs::path& dir) {
                       },
                       [](const Game&) {
                           return false;
-                      },
-                      [](const Game&) {
-                          return false;
                       }};
     const InstallRecords records{data / "gog-installs.json"};
 
@@ -347,9 +337,6 @@ void testSteam(const fs::path& dir) {
                       GogInstallJob::Options{.dataDir = dir / "data"},
                       std::string{},
                       noFolders(),
-                      [](const Game&) {
-                          return false;
-                      },
                       [](const Game&) {
                           return false;
                       },

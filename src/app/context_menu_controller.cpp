@@ -8,6 +8,7 @@
 
 #include "context_menu_screen.hpp"
 #include "gpu2d/ui/screen.hpp"
+#include "library/game_builds.hpp"
 #include "ui/game_details.hpp"
 #include "ui/runner_mark.hpp"
 #include "ui/version_names.hpp"
@@ -43,7 +44,7 @@ std::vector<ui::SettingsRow> contextEntriesFor(const library::ShelfItem& item, b
             const library::Game& copy = copies[at];
             if (ui::playsNow(copy)) {
                 ui::SettingsRow other =
-                    entry(std::string{menuLaunchId} + ":" + copy.id,
+                    entry(std::string{menuLaunchId} + ":" + library::buildKey(copy),
                           ui::versionPlayLabel(copy, names[at]), ui::Icon::QuickPlay);
                 other.streams = library::playsStreamed(copy);
                 other.runner = ui::runnerMark(copy);
@@ -213,8 +214,8 @@ void ContextMenuController::run(const std::string& id, int /*step*/) {
     } else if (game == nullptr) {
         return;
     } else if (id.starts_with(std::string{menuLaunchId} + ":")) {
-        const auto copy =
-            std::ranges::find(copies_, id.substr(menuLaunchId.size() + 1), &library::Game::id);
+        const std::string key = id.substr(menuLaunchId.size() + 1);
+        const auto copy = std::ranges::find(copies_, key, library::buildKey);
         if (copy != copies_.end()) {
             hooks_.play(*copy);
         }

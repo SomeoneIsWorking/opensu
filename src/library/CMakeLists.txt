@@ -61,6 +61,7 @@ add_library(opensu_library STATIC
     text_fold.cpp
     sections.cpp
     titles.cpp
+    game_builds.cpp
     version_defaults.cpp
     named_art.cpp port_games.cpp
     emulators.cpp

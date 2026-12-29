@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "downloads_controller.hpp"
+#include "library/game_builds.hpp"
 
 namespace opensu::app {
 namespace {
@@ -27,13 +28,13 @@ bool DownloadWait::lacksWine(const library::Game& game) const {
 
 bool DownloadWait::waitsFor(const library::Game& game) const {
     if (!game.installed) {
-        return board_.installing(game.id);
+        return board_.installing(library::buildKey(game));
     }
     return live(wineRow()) && lacksWine(game);
 }
 
 const DownloadRow* DownloadWait::row() const {
-    const DownloadRow* const install = board_.find(game_.id);
+    const DownloadRow* const install = board_.find(library::buildKey(game_));
     const DownloadRow* const wine = wineRow();
     if (!game_.installed) {
         // The install waits in its queue while Wine comes down before it.
@@ -133,7 +134,7 @@ void DownloadWait::service() {
         return;
     }
     if (std::optional<library::Game> now = hooks_.find(game_.id)) {
-        game_ = std::move(*now);
+        game_ = library::buildNamed(*now, library::buildKey(game_));
     }
     if (const DownloadRow* const now = row();
         !ready() && now != nullptr && now->state == DownloadState::Cancelled) {

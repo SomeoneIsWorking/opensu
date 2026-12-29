@@ -59,7 +59,8 @@ class GogInstallJob final : public CliInstallJob {
     }
 
   private:
-    /// Where gogdl is told to put game `gameId`.
+    /// Where the build being installed of game `gameId` goes: the game's root, or one of the
+    /// build's own where the game's other build is, or may come, in that one.
     [[nodiscard]] std::filesystem::path gameRoot(const std::string& gameId) const;
     void run(const std::stop_token& stop, const std::string& gameId) override;
     /// The platform of the build the job is on. Throws when GOG lists none.

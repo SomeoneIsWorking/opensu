@@ -41,7 +41,15 @@ GogInstallJob::~GogInstallJob() {
 }
 
 fs::path GogInstallJob::gameRoot(const std::string& gameId) const {
-    return paths_.gameRoot(folder_, gameId);
+    fs::path root = paths_.gameRoot(folder_, gameId);
+    if (!library::offersBuildChoice(builds_)) {
+        return root;
+    }
+    const std::string ours = platform();
+    const std::optional<library::gog::Installed> windows = records_.find(gameId, "windows");
+    // A Windows build from before the two had folders of their own is in the game's.
+    const bool taken = ours == "windows" || (windows && windows->path.parent_path() == root);
+    return taken ? paths_.buildRoot(folder_, gameId, ours) : root;
 }
 
 std::string GogInstallJob::platform() const {
@@ -115,7 +123,7 @@ std::optional<library::InstallProgress> GogInstallJob::progressIn(std::string_vi
 
 void GogInstallJob::discard(const std::string& gameId) {
     // The game's own folder under openSU's; one with a record holds a game that was installed.
-    if (!updating_ && !records_.find(gameId)) {
+    if (!updating_ && !records_.find(gameId, platform())) {
         removeDownloaded(gameRoot(gameId));
     }
 }

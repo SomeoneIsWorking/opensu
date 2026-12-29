@@ -10,6 +10,7 @@
 #include "lucent/text.h"
 
 #include "fileio/folder_size.hpp"
+#include "library/game_builds.hpp"
 #include "library/text_fold.hpp"
 #include "ui/size_text.hpp"
 #include "ui/version_names.hpp"
@@ -157,7 +158,7 @@ void GamePage::findOut() {
     const std::vector<library::Game> versions = hooks_.versions(*game);
     const std::vector<std::string> names = ui::versionNames(versions);
     for (std::size_t at = 0; at < versions.size(); ++at) {
-        if (versions[at].id != game->id) {
+        if (library::buildKey(versions[at]) != library::buildKey(*game)) {
             next.versions.push_back(ui::pageVersionOf(versions[at], *game, names[at]));
         }
     }

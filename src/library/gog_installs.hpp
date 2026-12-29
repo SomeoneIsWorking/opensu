@@ -1,7 +1,8 @@
 // gog_installs — where opensu keeps GOG installs and which ones it has made.
 //
 // gogdl downloads into a folder it names itself and keeps no list of installs, so opensu
-// records each finished install (game id, folder, platform) in `<data dir>/gog-installs.json`. The
+// records each finished install (game id, folder, platform) in `<data dir>/gog-installs.json`, one
+// per platform, so a game's own build and its Windows one stand side by side. The
 // record is what makes a GOG game installed and says how it launches; its build is what an update
 // check compares with what GOG offers now. An uninstall deletes a recorded folder only when it lies
 // inside the root openSU gave gogdl for that game; a record pointing anywhere else is only
@@ -36,6 +37,10 @@ struct Paths {
     /// The folder gogdl is given for game `id`: `<folder>/<id>`, or `<games>/<id>` with none.
     [[nodiscard]] std::filesystem::path gameRoot(const std::optional<std::filesystem::path>& folder,
                                                  std::string_view id) const;
+    /// The folder of a build of game `id` that has the other beside it: `<gameRoot>-<platform>`.
+    [[nodiscard]] std::filesystem::path
+    buildRoot(const std::optional<std::filesystem::path>& folder, std::string_view id,
+              std::string_view platform) const;
     /// The file list of game `id`.
     [[nodiscard]] std::filesystem::path fileList(std::string_view id) const;
 };
@@ -62,23 +67,32 @@ struct Installed {
 
 class InstallRecords {
   public:
+    /// The builds of each game, by its id, at most one per platform.
+    using All = std::map<std::string, std::vector<Installed>, std::less<>>;
+
     explicit InstallRecords(std::filesystem::path file);
 
-    /// The record of game `id`; nothing when it was never installed. Throws when the file is
-    /// unreadable or not a record list.
-    [[nodiscard]] std::optional<Installed> find(std::string_view id) const;
+    /// The record of game `id`'s build for `platform`, or with none given of whichever was
+    /// installed first; nothing when it was never installed. Throws when the file is unreadable or
+    /// not a record list.
+    [[nodiscard]] std::optional<Installed> find(std::string_view id,
+                                                std::string_view platform = {}) const;
+    /// The record of the build `game` stands for: of its two, or its only one.
+    [[nodiscard]] std::optional<Installed> of(const Game& game) const;
 
     /// Every record, by game id. Throws as `find` does.
-    [[nodiscard]] std::map<std::string, Installed, std::less<>> all() const;
+    [[nodiscard]] All all() const;
 
-    /// Adds or replaces the record of game `id`. Throws when it cannot be written.
+    /// Adds the record of a build of game `id`, or replaces that build's. Throws when it cannot be
+    /// written.
     void add(const std::string& id, const Installed& installed) const;
 
-    /// Forgets game `id`; nothing when it has no record. Throws as `add` does.
-    void remove(std::string_view id) const;
+    /// Forgets game `id`'s build for `platform`; nothing when it has no record. Throws as `add`
+    /// does.
+    void remove(std::string_view id, std::string_view platform) const;
 
   private:
-    void write(const std::map<std::string, Installed, std::less<>>& records) const;
+    void write(const All& records) const;
 
     std::filesystem::path file_;
 };

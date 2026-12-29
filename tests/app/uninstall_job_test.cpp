@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "library/gog_installs.hpp"
+#include "library/store_builds.hpp"
 #include "library/wine.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
@@ -208,6 +209,23 @@ void testGog(const fs::path& dir) {
     expect(finish(job).line == "Four is uninstalled." && !fs::exists(own),
            "a game under the data directory is deleted");
 
+    // Both builds of one game: the other's folder and record stay.
+    const fs::path native = paths.gameRoot(folder, "6") / "Game Six";
+    const fs::path windows = paths.buildRoot(folder, "6", "windows") / "Game Six";
+    fs::create_directories(native);
+    fs::create_directories(windows);
+    records.add(
+        "6", Installed{.path = native, .platform = std::string{opensu::library::gogOwnPlatform}});
+    records.add("6", Installed{.path = windows, .platform = "windows"});
+    if (opensu::library::gogOwnPlatform != "windows") {
+        Game six = game(Source::Gog, "6", "Six");
+        six.build = opensu::library::StoreBuild::Windows;
+        job.setGame(six, folder);
+        expect(job.start("6", "Six") && finish(job).failure.empty() && !fs::exists(windows) &&
+                   fs::exists(native) && records.find("6") && records.find("6")->path == native,
+               "uninstalling the Windows build leaves the other one");
+    }
+
     expect(job.removal(game(Source::Gog, "5", "Five"), folder).refusal == OPENSU_DISPLAY_NAME
                " has no record of the GOG install",
            "a game with no record cannot be uninstalled");
@@ -241,6 +259,12 @@ exit 0
     expect(end.failure.empty() && end.line == "Dust is uninstalled.", "it ends uninstalled");
     expect(firstLine(dir / "fumarole-args") == "uninstall 236090",
            "it runs `fumarole uninstall <appid>`");
+    dust.build = opensu::library::StoreBuild::Windows;
+    job.setGame(dust, std::nullopt);
+    expect(job.start("236090", "Dust") && finish(job).failure.empty() &&
+               firstLine(dir / "fumarole-args") == "uninstall 236090 --os windows",
+           "of a game with two builds only the one asked for goes");
+    dust.build.reset();
 
     const fs::path failing = writeStub(
         dir / "fumarole-fails",
@@ -268,9 +292,6 @@ exit 0
                       std::string{},
                       [](Source) -> std::optional<fs::path> {
                           return std::nullopt;
-                      },
-                      [](const opensu::library::Game&) {
-                          return false;
                       },
                       [&playing](const Game& game) {
                           return game.id == playing;

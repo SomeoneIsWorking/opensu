@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include "launch/command.hpp"
+#include "library/game_builds.hpp"
 #include "library/store_builds.hpp"
 
 namespace opensu::library::fumarole {
@@ -363,8 +364,13 @@ std::vector<Game> parseInstalled(std::string_view text, const fs::path& program)
         const auto kept = std::ranges::find(games, game.id, &Game::id);
         if (kept == games.end()) {
             games.push_back(std::move(game));
-        } else if (runs && (!windows || !kept->fromFumarole)) {
+        } else if (runs && !kept->fromFumarole) {
             *kept = std::move(game);
+        } else if (runs && kept->windowsInstall && !windows) {
+            game.otherBuild = takeInstall(*kept);
+            *kept = std::move(game);
+        } else if (runs && windows && !kept->windowsInstall) {
+            kept->otherBuild = takeInstall(game);
         }
     }
     std::ranges::sort(games, {}, &Game::id);

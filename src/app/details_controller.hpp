@@ -262,6 +262,8 @@ class DetailsController final : public ui::RowActions {
     /// The game's emulator source, on a built-in core its video settings, and what the Game
     /// settings row reads when the game has anything to set.
     [[nodiscard]] ui::GameSettingsView settingsOf(const library::Game& game) const;
+    /// What is under way on `game`, or on the build of it that it stands for.
+    [[nodiscard]] ui::GameSettingsView jobsOf(const library::Game& game) const;
     /// The page's game as the grid shows it now; the page closes when it is gone.
     [[nodiscard]] std::optional<library::Game> current();
     /// The game a row or button names: the page's when `gameId` is empty, else that copy of it;
@@ -277,8 +279,6 @@ class DetailsController final : public ui::RowActions {
     void downloadEmulator(const library::Game& game);
     /// Moves a Windows install between its own Wine prefix and the shared one.
     void toggleOwnPrefix(const library::Game& game);
-    /// Switches which build `game`'s next install takes, this OS's own or the Windows one.
-    void toggleWindowsBuild(const library::Game& game);
     /// Plays `game` from the other of Steam's and fumarole's copies.
     void toggleRunsThrough(const library::Game& game);
     /// Lists the games `game` could be a port of over the page, and takes the one at `place`.

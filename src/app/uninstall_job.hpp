@@ -12,6 +12,7 @@
 
 #include "install_job.hpp"
 #include "library/game.hpp"
+#include "library/game_builds.hpp"
 #include "library/gog_installs.hpp"
 #include "steam/client.hpp"
 
@@ -34,12 +35,13 @@ class UninstallJob final : public InstallJob {
     ~UninstallJob();
 
     /// The next start()'s game: its store, whether fumarole installed it, and the folder that
-    /// store installs under (GOG's root is inside it; none is openSU's data directory). Call
-    /// while idle.
+    /// store installs under (GOG's root is inside it; none is openSU's data directory). Of a game
+    /// with two builds only the one `game` stands for goes. Call while idle.
     void setGame(const library::Game& game, std::optional<std::filesystem::path> folder) {
         store_ = game.source;
         fromFumarole_ = game.fromFumarole;
         folder_ = std::move(folder);
+        build_ = library::hasTwoBuilds(game) ? std::optional{library::buildOf(game)} : std::nullopt;
     }
 
     /// What uninstalling `game` would remove, with its store's install `folder` as setStore takes
@@ -53,6 +55,11 @@ class UninstallJob final : public InstallJob {
     void uninstallFumarole(const std::stop_token& stop, const std::string& appId);
     void uninstallEpic(const std::stop_token& stop, const std::string& appName);
     void uninstallGog(const std::string& gameId);
+    /// The folder of `record` that openSU made and may delete, of game `id` under `folder`; nothing
+    /// for one it only knows.
+    [[nodiscard]] std::optional<std::filesystem::path>
+    owned(const library::gog::Installed& record, const std::string& id,
+          const std::optional<std::filesystem::path>& folder) const;
 
     steam::Client& steam_;
     std::string legendary_;
@@ -63,6 +70,8 @@ class UninstallJob final : public InstallJob {
     library::Source store_{library::Source::Steam};
     bool fromFumarole_{false};
     std::optional<std::filesystem::path> folder_;
+    /// The one build to remove of a game with two.
+    std::optional<library::StoreBuild> build_;
 };
 
 } // namespace opensu::app

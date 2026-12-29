@@ -13,10 +13,10 @@
 
 #include "details_screen.hpp"
 #include "library/emulator_choice.hpp"
+#include "library/game_builds.hpp"
 #include "library/launch_options.hpp"
 #include "library/linked_play.hpp"
 #include "library/rom_systems.hpp"
-#include "library/store_builds.hpp"
 #include "library/titles.hpp"
 #include "library/wine.hpp"
 #include "lucent/text.h"
@@ -87,17 +87,21 @@ const ui::GameDetails* DetailsController::details() const {
     return isOpen() && details_ ? &*details_ : nullptr;
 }
 
-ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) const {
+ui::GameSettingsView DetailsController::jobsOf(const library::Game& game) const {
     ui::GameSettingsView view;
-    view.continues = hooks_.continues(game);
     view.installing = hooks_.installing(game);
     view.transfer = hooks_.transfer(game);
     view.updating = hooks_.updating(game);
     view.verifying = hooks_.verifying(game);
+    return view;
+}
+
+ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) const {
+    ui::GameSettingsView view = jobsOf(game);
+    view.continues = hooks_.continues(game);
     view.appEntry = hooks_.appEntry(game);
     view.workshop = hooks_.hasWorkshop(game);
     view.achievements = hooks_.achievements(game);
-    view.windowsBuild = preferences_.values().windowsBuilds.contains(game.id);
     const settings::SettingLayers& layers = gameSettings_.layers();
     view.launchOptions = library::launchOptionsOf(layers, game);
     if (!game.emulatorOptions.empty()) {
@@ -177,9 +181,13 @@ ui::GameDetails DetailsController::detailsOf(const Shown& shown) const {
         }
     };
     copying(game);
+    std::set<std::string> seen;
     for (const library::Game& copy : shown.copies) {
         copying(copy);
-        copies.push_back(ui::CopyPart{copy, own.contains(copy.id), settingsOf(copy)});
+        // What is the game's own, its saves and achievements say, shows once for its two builds.
+        const bool first = seen.insert(copy.id).second;
+        copies.push_back(
+            ui::CopyPart{copy, own.contains(copy.id), first ? settingsOf(copy) : jobsOf(copy)});
     }
     return ui::detailsOf(game, marks, std::chrono::system_clock::now(), downloadOf(game),
                          own.contains(game.id), settingsOf(game), copies);
@@ -199,7 +207,7 @@ void DetailsController::open() {
     openOrder_.clear();
     for (const library::Game& copy : hooks_.copies(*game)) {
         hooks_.readSaves(copy);
-        openOrder_.push_back(copy.id);
+        openOrder_.push_back(library::buildKey(copy));
     }
     if (openOrder_.empty()) {
         hooks_.readSaves(*game);
@@ -277,7 +285,7 @@ std::optional<library::Game> DetailsController::current() {
 std::vector<library::Game> DetailsController::copiesOf(const library::Game& game) const {
     std::vector<library::Game> copies = hooks_.copies(game);
     std::ranges::stable_sort(copies, {}, [this](const library::Game& copy) {
-        return std::ranges::find(openOrder_, copy.id) - openOrder_.begin();
+        return std::ranges::find(openOrder_, library::buildKey(copy)) - openOrder_.begin();
     });
     return copies;
 }
@@ -286,15 +294,24 @@ std::optional<library::Game> DetailsController::rowGame(const std::string& gameI
     if (!details_) {
         // The Game settings panel over a running game names its game in each row; the grid behind
         // it may show another page.
-        return gameId.empty() ? std::nullopt : hooks_.owned(gameId);
+        const std::optional<library::Game> game =
+            gameId.empty() ? std::nullopt : hooks_.owned(library::gameOfKey(gameId));
+        return game ? std::optional{library::buildNamed(*game, gameId)} : game;
     }
     std::optional<library::Game> game = hooks_.find(details_->gameId);
-    if (!game || gameId.empty() || gameId == game->id) {
+    if (!game || gameId.empty()) {
         return game;
     }
     const std::vector<library::Game> copies = hooks_.copies(*game);
-    const auto copy = std::ranges::find(copies, gameId, &library::Game::id);
-    return copy == copies.end() ? hooks_.find(gameId) : std::optional{*copy};
+    const auto copy = std::ranges::find(copies, gameId, library::buildKey);
+    if (copy != copies.end()) {
+        return *copy;
+    }
+    if (gameId == game->id) {
+        return game;
+    }
+    game = hooks_.find(library::gameOfKey(gameId));
+    return game ? std::optional{library::buildNamed(*game, gameId)} : game;
 }
 
 std::vector<ui::SettingsCategory>
@@ -352,7 +369,7 @@ void DetailsController::run(const std::string& rowId, int step) {
         // The player's own choice re-orders the page at once.
         openOrder_.clear();
         for (const library::Game& copy : hooks_.copies(*game)) {
-            openOrder_.push_back(copy.id);
+            openOrder_.push_back(library::buildKey(copy));
         }
         refresh();
         showPlay();
@@ -368,8 +385,6 @@ void DetailsController::run(const std::string& rowId, int step) {
         downloadEmulator(*game);
     } else if (id == ui::detailsWinePrefixId) {
         toggleOwnPrefix(*game);
-    } else if (id == ui::detailsBuildId) {
-        toggleWindowsBuild(*game);
     } else if (id == ui::detailsRunsThroughId) {
         toggleRunsThrough(*game);
     } else if (id == ui::detailsHomeId) {
@@ -534,22 +549,6 @@ void DetailsController::toggleOwnPrefix(const library::Game& game) {
                false);
 }
 
-void DetailsController::toggleWindowsBuild(const library::Game& game) {
-    std::set<std::string>& picked = preferences_.values().windowsBuilds;
-    const bool windows = !picked.contains(game.id);
-    if (windows) {
-        picked.insert(game.id);
-    } else {
-        picked.erase(game.id);
-    }
-    preferences_.save();
-    const std::string build = windows ? "Windows" : std::string{library::ownSystemName};
-    hooks_.say(game.installed ? game.title + " installs its " + build +
-                                    " build next time. Uninstall it to switch now."
-                              : game.title + " installs its " + build + " build.",
-               false);
-}
-
 void DetailsController::toggleRunsThrough(const library::Game& game) {
     std::set<std::string>& picked = preferences_.values().throughFumarole;
     const bool fumarole = !game.fromFumarole;
@@ -571,7 +570,7 @@ void DetailsController::uninstall(const library::Game& game) {
         return;
     }
     navigator_.push(gpu2d::ui::confirm(
-        UninstallPrompt::question(game), *what, "Uninstall", [this, id = game.id] {
+        UninstallPrompt::question(game), *what, "Uninstall", [this, id = library::buildKey(game)] {
             if (const std::optional<library::Game> gone = rowGame(id)) {
                 uninstall_.start(*gone);
             }

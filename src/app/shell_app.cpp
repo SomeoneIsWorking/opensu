@@ -160,7 +160,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     details_.follow(downloadsScreen_.gameJobs(), [this](const DetailsController::Shown& page) {
         return page.each([this](const library::Game& game) {
             const DownloadsBoard::GameJobs& jobs = downloadsScreen_.gameJobs().get();
-            const auto job = jobs.find(game.id);
+            const auto job = jobs.find(library::buildKey(game));
             return job == jobs.end() ? std::nullopt : std::optional{job->second};
         });
     });
@@ -468,7 +468,7 @@ void ShellApp::pressHome() {
     case Kind::Play:
         home.pressFocused();
         if (const library::Game* game = home.focusedGame()) {
-            details_.launch(std::string{game->id});
+            details_.launch(library::buildKey(*game));
         }
         break;
     case Kind::Details:
@@ -606,6 +606,8 @@ void ShellApp::applyVersions() {
     library_.amend([this](std::vector<library::Game>& games) {
         library::applyPorts(games, knownPorts_, preferences_.values().portPicks);
         preferences_.values().versionDefaults.apply(games);
+        library::applyBuildPicks(games, preferences_.values().windowsBuilds,
+                                 preferences_.values().throughFumarole);
         library::markCopies(games);
     });
     // The page the pick was made on reads its game's tile next.
@@ -662,6 +664,8 @@ void ShellApp::applyCatalog(library::CatalogSnapshot snapshot) {
     steamFacts_.apply(read);
     library::applyPorts(read, knownPorts_, preferences_.values().portPicks);
     preferences_.values().versionDefaults.apply(read);
+    library::applyBuildPicks(read, preferences_.values().windowsBuilds,
+                             preferences_.values().throughFumarole);
     library::markCopies(read);
     preferences_.values().lastPlayed.apply(read);
     library::shareTitleData(read,
@@ -1134,7 +1138,7 @@ void ShellApp::showInstallsOnTiles() {
     std::map<std::string, int> percents;
     for (const auto& [id, job] : downloadsScreen_.gameJobs().get()) {
         if (!job.verify) {
-            percents.emplace(id, job.percent);
+            percents.emplace(library::gameOfKey(id), job.percent);
         }
     }
     shell_.shelf().setInstalling(std::move(percents));
@@ -2659,7 +2663,8 @@ const library::Game* ShellApp::ownGame(const std::string& id) const {
     return library_.find(id);
 }
 
-const library::Game* ShellApp::storeGame(library::Source store, const std::string& sourceId) const {
+const library::Game* ShellApp::storeGame(library::Source store, const std::string& id) const {
+    const std::string sourceId = library::gameOfKey(id);
     const auto found =
         std::ranges::find_if(library_.games(), [store, &sourceId](const library::Game& one) {
             return one.source == store && one.sourceId == sourceId;

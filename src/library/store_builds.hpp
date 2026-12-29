@@ -1,7 +1,7 @@
 // store_builds — which of a store's builds this OS runs: its own (GOG's `linux`, `windows` or
 // `osx`; fumarole's `macos`), and a Windows build natively (Windows) or under Wine (Linux, macOS);
-// and which one an install takes, this OS's own unless the player picked the Windows one for the
-// game. One set of values per build, from src/library/CMakeLists.txt.
+// and which one an install takes, this OS's own unless the Windows one is asked for
+// (`game_builds`). One set of values per build, from src/library/CMakeLists.txt.
 #pragma once
 
 #include <string_view>
@@ -43,10 +43,11 @@ inline constexpr std::string_view gogPlatformsText = OPENSU_GOG_PLATFORMS_TEXT;
     return !windowsBuildsNative && windowsBuildsRun && builds.windows && hasOwnBuild(builds);
 }
 
-/// Whether `game`'s store installs either build here: GOG, and fumarole where it installs this
-/// OS's own; and the game offers the choice.
+/// Whether `game`'s store installs either build here: GOG, and Steam where fumarole installs this
+/// OS's own (`Game::builds` is then fumarole's word); and the game offers the choice.
 [[nodiscard]] inline bool choosesBuild(const Game& game) {
-    const bool store = game.source == Source::Gog || (game.fromFumarole && !fumaroleOwnOs.empty());
+    const bool store =
+        game.source == Source::Gog || (game.source == Source::Steam && !fumaroleOwnOs.empty());
     return store && offersBuildChoice(game.builds);
 }
 

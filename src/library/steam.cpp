@@ -1,6 +1,7 @@
 #include "steam.hpp"
 #include "fileio/atomic_write.hpp"
 #include "fileio/read_whole.hpp"
+#include "game_builds.hpp"
 #include "steam_compat.hpp"
 #include "steam_host.hpp"
 #include "store_builds.hpp"
@@ -767,19 +768,30 @@ void Provider::markUpdates(std::vector<Game>& games, const std::string& listing)
             waitAfter(refused);
         }
     }
-    for (Game& game : games) {
-        game.updateAvailable = false;
-        if (!updates_ || !game.installed) {
-            continue;
+    // `install` is a `Game` or the `BuildInstall` of its other build.
+    const auto mark = [this](const std::string& appId, auto& install) {
+        install.updateAvailable = false;
+        if (!updates_) {
+            return;
         }
         for (const fumarole::InstallUpdate& update : *updates_) {
-            if (update.appId != game.sourceId || !sameFolder(update.folder, game.installFolder)) {
+            if (update.appId != appId || !sameFolder(update.folder, install.installFolder)) {
                 continue;
             }
-            game.updateAvailable = game.updateAvailable || update.behind;
-            if (game.fromFumarole) {
-                game.routes = update.routes;
+            install.updateAvailable = install.updateAvailable || update.behind;
+            if (install.fromFumarole) {
+                install.routes = update.routes;
             }
+        }
+    };
+    for (Game& game : games) {
+        if (!game.installed) {
+            game.updateAvailable = false;
+            continue;
+        }
+        mark(game.sourceId, game);
+        if (game.otherBuild) {
+            mark(game.sourceId, *game.otherBuild);
         }
     }
 }
@@ -788,13 +800,27 @@ namespace {
 
 /// `game` is played from `copy`, fumarole's install of it; what Steam knows of the game stays.
 void runFumaroles(Game& game, Game copy) {
-    game.installed = true;
-    game.updateAvailable = false;
-    game.installFolder = std::move(copy.installFolder);
-    game.windowsInstall = copy.windowsInstall;
-    game.fromFumarole = true;
-    game.launch = std::move(copy.launch);
-    game.processHint = std::move(copy.processHint);
+    if (copy.otherBuild) {
+        game.otherBuild = std::move(copy.otherBuild);
+    }
+    startFrom(game, takeInstall(copy));
+}
+
+/// fumarole has `copy` of `game` in a folder of its own beside Steam's install. Where Steam
+/// installs only this OS's own build, fumarole's Windows one is no second copy but the game's other
+/// build. Returns whether fumarole has the build Steam has as well.
+bool besideSteams(Game& game, Game& copy) {
+    if (fumaroleOwnOs.empty()) {
+        return true;
+    }
+    if (copy.windowsInstall) {
+        game.otherBuild = takeInstall(copy);
+        return false;
+    }
+    if (copy.otherBuild) {
+        game.otherBuild = std::exchange(copy.otherBuild, std::nullopt);
+    }
+    return true;
 }
 
 } // namespace
@@ -821,8 +847,15 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     }
     if (ownedListed && owned_) {
         for (const Game& game : *owned_) {
-            if (std::ranges::find(fumarole, game.id, &Game::id) == fumarole.end() &&
-                std::ranges::find(games, game.id, &Game::id) == games.end()) {
+            const auto made = std::ranges::find(fumarole, game.id, &Game::id);
+            const auto known = std::ranges::find(games, game.id, &Game::id);
+            // An install says nothing of the builds there are besides it.
+            if (made != fumarole.end()) {
+                made->builds = game.builds;
+            }
+            if (known != games.end()) {
+                known->builds = game.builds;
+            } else if (made == fumarole.end()) {
                 games.push_back(game);
             }
         }
@@ -834,6 +867,9 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
             // One install both have; where fumarole updated it, Steam's manifest may still say it
             // is behind.
             known->updateAvailable = false;
+            if (installed.otherBuild) {
+                known->otherBuild = std::exchange(installed.otherBuild, std::nullopt);
+            }
             if (installed.fromFumarole && steamClient_) {
                 known->steamAndFumarole = true;
                 if (picks_ != nullptr && picks_->fumarole(known->id)) {
@@ -846,7 +882,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
             games.push_back(std::move(installed));
         } else if (!known->installed) {
             runFumaroles(*known, std::move(installed));
-        } else {
+        } else if (besideSteams(*known, installed)) {
             known->steamAndFumarole = true;
             if (picks_ != nullptr && picks_->fumarole(known->id)) {
                 runFumaroles(*known, std::move(installed));

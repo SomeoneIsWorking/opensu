@@ -29,8 +29,6 @@ inline constexpr std::string_view detailsSettingsId = "details.settings";
 /// Opens Game settings, whose first section is the emulator.
 inline constexpr std::string_view detailsEmulatorId = "details.emulator";
 inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
-/// Which build an install takes, this OS's own or the Windows one.
-inline constexpr std::string_view detailsBuildId = "details.build";
 inline constexpr std::string_view detailsRunsThroughId = "details.runsThrough";
 inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
 inline constexpr std::string_view detailsWorkshopId = "details.workshop";
@@ -75,10 +73,11 @@ inline constexpr std::string_view detailsBackId = "details.back";
 inline constexpr std::string_view sharedPrefix = "Shared";
 inline constexpr std::string_view ownPrefix = "Own";
 
-/// The launch button: "Play", or the top copy's "Play (Steam)" or "Install (Epic)".
+/// The launch button: "Play", or the top copy's "Play (Steam)" or "Install (Epic)", or of a game
+/// with two builds "Play macOS".
 struct LaunchButton {
     std::string label;
-    /// The game it plays or installs.
+    /// The game it plays or installs (`library::buildKey`).
     std::string gameId;
     /// It plays the game streamed from another openSU, and shows the stream icon.
     bool streams{false};
@@ -109,7 +108,7 @@ struct GameDetails {
     std::vector<SettingsRow> facts;
     /// The rows after it, of the top copy where a row is a copy's: the Play of every other version
     /// installed here or on another openSU with its Update, Play from host and Copy to this device,
-    /// the other ways to play, Update, Download, Add to Home
+    /// Install of a game's other build, the other ways to play, Update, Download, Add to Home
     /// and Hide, Game settings, More.
     std::vector<SettingsRow> actions;
     /// The rows on More: the Install of each version that is not here and does not lead the page,
@@ -120,8 +119,8 @@ struct GameDetails {
     /// ports row, for none.
     std::vector<SettingsRow> ports;
     /// What Game settings holds besides its settings, by the category it stands in: Controls
-    /// (the button mapping), Compatibility (each copy's build, Wine prefix
-    /// and launch options).
+    /// (the button mapping), Compatibility (each copy's Wine prefix and
+    /// launch options).
     std::vector<SettingsCategory> settingsRows;
     /// What it holds after them while the game does not run: Name and artwork, Versions (Make
     /// default, Port of), and each copy's Files and saves.
@@ -187,8 +186,6 @@ struct GameSettingsView {
     std::string transfer{};
     /// What the player adds to its command (`library::launchOptionsOf`); empty for nothing.
     std::string launchOptions{};
-    /// The player picked its Windows build over this OS's own (`library::offersBuildChoice`).
-    bool windowsBuild{false};
     /// It is being updated, so Update reads Updating; with how far it is, as `installing`.
     std::optional<std::string> updating;
     /// Its files are being verified, so Verify files reads Verifying; as `installing`.
@@ -202,14 +199,15 @@ struct GameSettingsView {
     std::optional<std::string> achievements{};
 };
 
-/// One store copy of a title two stores own, with what its rows show.
+/// One store copy of a title two stores own, or one build of a game with two, with what its rows
+/// show.
 struct CopyPart {
     library::Game game;
     bool ownWinePrefix{false};
     GameSettingsView settings;
 };
 
-/// The id of row `id` acting on copy `gameId`.
+/// The id of row `id` acting on copy `gameId`, its `library::buildKey` where the row is a build's.
 [[nodiscard]] std::string copyRowId(std::string_view gameId, std::string_view id);
 
 /// A row's own id and the copy it acts on, empty for the page's game.
@@ -257,7 +255,7 @@ struct GameMarks {
 [[nodiscard]] bool playsNow(const library::Game& game);
 
 /// What the Play of a version beside others reads, `name` its `versionNames` name: "Play (Steam)",
-/// "Play on Desk: DuckStation", or its verb alone for one its host plays now.
+/// "Play macOS", "Play on Desk: DuckStation", or its verb alone for one its host plays now.
 [[nodiscard]] std::string versionPlayLabel(const library::Game& game, const std::string& name);
 
 /// What the page shows for `game`, as `marks` place it. `download` is what the Download row reads:

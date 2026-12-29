@@ -231,8 +231,8 @@ struct Settings {
 
     /// The games that run in a Wine prefix of their own instead of the shared one.
     library::wine::OwnPrefixes ownWinePrefixes;
-    /// The games whose next install takes their Windows build over this OS's own
-    /// (`library::gogInstallPlatform`), by game id.
+    /// The games Play starts and a tile's Install takes the Windows build of, over this OS's own,
+    /// by game id (`library::applyBuildPicks`).
     std::set<std::string> windowsBuilds;
     /// The games installed by Steam and by fumarole that run from fumarole's copy, by game id.
     std::set<std::string> throughFumarole;

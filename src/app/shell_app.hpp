@@ -121,6 +121,7 @@
 #include "library/epic.hpp"
 #include "library/flatpak_watch.hpp"
 #include "library/fumarole_installs.hpp"
+#include "library/game_builds.hpp"
 #include "library/game_folder.hpp"
 #include "library/game_saves.hpp"
 #include "library/lossless_scaling.hpp"
@@ -1089,7 +1090,7 @@ class ShellApp final {
                                  return panels_.installs().underWay(game);
                              },
                              [this](const library::Game& game) {
-                                 openDownloads(game.id);
+                                 openDownloads(library::buildKey(game));
                              }}};
     /// The pages that change the player's folders.
     FolderController folders_{
@@ -1475,27 +1476,21 @@ class ShellApp final {
             },
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
-                if (!board.installing(game.id)) {
-                    return std::nullopt;
-                }
-                return board.figure(game.id);
+                const std::string key = library::buildKey(game);
+                return board.installing(key) ? std::optional{board.figure(key)} : std::nullopt;
             },
             [this](const library::Game& game) {
-                return downloadsScreen_.board().amounts(game.id);
+                return downloadsScreen_.board().amounts(library::buildKey(game));
             },
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
-                if (!board.updating(game.id)) {
-                    return std::nullopt;
-                }
-                return board.figure(game.id);
+                const std::string key = library::buildKey(game);
+                return board.updating(key) ? std::optional{board.figure(key)} : std::nullopt;
             },
             [this](const library::Game& game) -> std::optional<std::string> {
                 const DownloadsBoard& board = downloadsScreen_.board();
-                if (!board.verifying(game.id)) {
-                    return std::nullopt;
-                }
-                return board.figure(game.id);
+                const std::string key = library::buildKey(game);
+                return board.verifying(key) ? std::optional{board.figure(key)} : std::nullopt;
             },
             [this](const library::Game& game) {
                 // A copy or an install under way is shown where it runs.
@@ -2182,54 +2177,57 @@ class ShellApp final {
                             }}};
     LanRoms lanRoms_{
         lan_, paths_, romTree_, resolved_.home,
-        LanRoms::Hooks{.say =
-                           [this](const std::string& text, bool isError) {
-                               shell_.setToast(text, isError);
-                           },
-                       .romFolders =
-                           [this] {
-                               return library::romRootsOf(resolved_);
-                           },
-                       .addRomFolder =
-                           [this](const std::filesystem::path& folder) {
-                               addRomFolder(folder);
-                           },
-                       .bios =
-                           [this](std::string_view system) {
-                               return emulatorSettings_.biosOf(system);
-                           },
-                       .biosToShare =
-                           [this](std::string_view system) {
-                               return emulatorSettings_.biosToShare(system);
-                           },
-                       .biosFolder =
-                           [this] {
-                               return emulatorSettings_.biosFolder();
-                           },
-                       .reloadCatalog =
-                           [this] {
-                               reloadCatalog();
-                           },
-                       .takesCopy =
-                           [this](std::string_view store) {
-                               return copyPlaces_.takes(store);
-                           },
-                       .installing =
-                           [this](const library::Game& game) {
-                               return std::ranges::any_of(
-                                   everyCopy(game), [this](const library::Game& copy) {
-                                       return panels_.installs().underWay(copy);
-                                   });
-                           },
-                       .copyFolder =
-                           [this](const lan::wire::InstallCopy& install, std::string& why) {
-                               return copyPlaces_.folderFor(install, why);
-                           },
-                       .adopt =
-                           [this](const library::Game& game, const std::filesystem::path& folder,
-                                  std::string_view platform) {
-                               return panels_.installs().adopt(game, folder, platform);
-                           }}};
+        LanRoms::Hooks{
+            .say =
+                [this](const std::string& text, bool isError) {
+                    shell_.setToast(text, isError);
+                },
+            .romFolders =
+                [this] {
+                    return library::romRootsOf(resolved_);
+                },
+            .addRomFolder =
+                [this](const std::filesystem::path& folder) {
+                    addRomFolder(folder);
+                },
+            .bios =
+                [this](std::string_view system) {
+                    return emulatorSettings_.biosOf(system);
+                },
+            .biosToShare =
+                [this](std::string_view system) {
+                    return emulatorSettings_.biosToShare(system);
+                },
+            .biosFolder =
+                [this] {
+                    return emulatorSettings_.biosFolder();
+                },
+            .reloadCatalog =
+                [this] {
+                    reloadCatalog();
+                },
+            .takesCopy =
+                [this](std::string_view store) {
+                    return copyPlaces_.takes(store);
+                },
+            .installing =
+                [this](const library::Game& game) {
+                    return std::ranges::any_of(everyCopy(game), [this](const library::Game& copy) {
+                        return std::ranges::any_of(library::buildsOf(copy),
+                                                   [this](const library::Game& build) {
+                                                       return panels_.installs().underWay(build);
+                                                   });
+                    });
+                },
+            .copyFolder =
+                [this](const lan::wire::InstallCopy& install, std::string& why) {
+                    return copyPlaces_.folderFor(install, why);
+                },
+            .adopt =
+                [this](const library::Game& game, const std::filesystem::path& folder,
+                       std::string_view platform) {
+                    return panels_.installs().adopt(game, folder, platform);
+                }}};
     /// Profiles copied to and from paired openSUs, and their links.
     LanProfiles lanProfiles_{
         lan_,
@@ -2770,35 +2768,26 @@ class ShellApp final {
             .games =
                 [this] {
                     std::vector<UpdatesController::GameUpdate> found;
-                    for (const library::Game& game : library_.games()) {
-                        if (game.installed && game.updateAvailable &&
-                            game.source != library::Source::Rom) {
-                            const DownloadsBoard& board = downloadsScreen_.board();
-                            found.push_back(
-                                {game.id, game.title, std::string{library::label(game.source)},
-                                 board.updating(game.id) ? board.progress(game.id) : std::nullopt,
-                                 board.updating(game.id) ? board.amounts(game.id) : std::string{}});
-                        }
+                    const DownloadsBoard& board = downloadsScreen_.board();
+                    for (const library::Game& game : library::updatable(library_.games())) {
+                        const std::string key = library::buildKey(game);
+                        const bool updating = board.updating(key);
+                        found.push_back({key, library::buildTitle(game),
+                                         std::string{library::label(game.source)},
+                                         updating ? board.progress(key) : std::nullopt,
+                                         updating ? board.amounts(key) : std::string{}});
                     }
                     return found;
                 },
             .updateGame =
                 [this](const std::string& id) {
-                    const auto found = std::ranges::find(library_.games(), id, &library::Game::id);
-                    if (found != library_.games().end()) {
-                        updateRequest_.request(*found);
+                    if (const library::Game* game = ownGame(library::gameOfKey(id))) {
+                        updateRequest_.request(library::buildNamed(*game, id));
                     }
                 },
             .updateGames =
                 [this] {
-                    std::vector<library::Game> found;
-                    for (const library::Game& game : library_.games()) {
-                        if (game.installed && game.updateAvailable &&
-                            game.source != library::Source::Rom) {
-                            found.push_back(game);
-                        }
-                    }
-                    updateRequest_.requestAll(found);
+                    updateRequest_.requestAll(library::updatable(library_.games()));
                 },
             .emulators =
                 [this] {
@@ -3438,16 +3427,17 @@ class ShellApp final {
                     reloadCatalog();
                 },
             .uninstalled =
-                [this](const std::string& id) {
-                    appEntries_.uninstalled(id);
+                [this](const library::Game& game) {
+                    // The entry stays with the build that is still here, unless it starts this one.
+                    const library::Game* listed = ownGame(game.id);
+                    const bool stays = listed != nullptr && listed->otherBuild.has_value();
+                    if (!stays || library::startsStandalone(game)) {
+                        appEntries_.uninstalled(game.id);
+                    }
                 },
             .installFolder =
                 [this](library::Source store) {
                     return preferences_.values().installFolders.effective(store);
-                },
-            .windowsBuild =
-                [this](const library::Game& game) {
-                    return preferences_.values().windowsBuilds.contains(game.id);
                 },
             .playing =
                 [this](const library::Game& game) {
@@ -3621,7 +3611,8 @@ class ShellApp final {
                             .cancel =
                                 [this](const library::Game& game) {
                                     if (!game.installed) {
-                                        downloadsScreen_.cancelInstall(game.source, game.sourceId);
+                                        downloadsScreen_.cancelInstall(
+                                            game.source, library::buildSourceId(game));
                                     }
                                     if (wineSettings_.lacksRunner(game)) {
                                         wineRunners_.cancel();

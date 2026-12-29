@@ -8,6 +8,7 @@
 #include <map>
 #include <set>
 
+#include "library/game_builds.hpp"
 #include "library/own_games.hpp"
 #include "library/rom_titles.hpp"
 #include "library/titles.hpp"
@@ -74,7 +75,33 @@ void keepWhatDiffers(std::vector<std::string>& titles) {
     }
 }
 
+/// Whether the versions of this device are the builds of one game and nothing else.
+bool buildsOnly(const std::vector<library::Game>& versions) {
+    const library::Game* first = nullptr;
+    for (const library::Game& version : versions) {
+        if (version.source == library::Source::Remote || offeredPort(version)) {
+            continue;
+        }
+        if (first != nullptr && first->id != version.id) {
+            return false;
+        }
+        first = &version;
+    }
+    return first != nullptr;
+}
+
 } // namespace
+
+bool offeredPort(const library::Game& game) {
+    return !game.installed && !game.versionOf.empty();
+}
+
+std::string versionVerb(const std::string& verb, const library::Game& game,
+                        const std::string& name) {
+    return library::hasTwoBuilds(game) && name == library::systemOf(game)
+               ? verb + " " + name
+               : verb + " (" + name + ")";
+}
 
 std::string versionLabel(const library::Game& game) {
     if (!game.portName.empty() && game.source != library::Source::Remote) {
@@ -93,9 +120,16 @@ std::string versionLabel(const library::Game& game) {
 std::vector<std::string> versionNames(const std::vector<library::Game>& versions) {
     std::vector<std::string> names;
     names.reserve(versions.size());
+    const bool onlyBuilds = buildsOnly(versions);
     std::map<std::string, std::vector<std::size_t>> sharing;
     for (const library::Game& version : versions) {
-        names.push_back(versionLabel(version));
+        if (version.source == library::Source::Remote || !library::hasTwoBuilds(version)) {
+            names.push_back(versionLabel(version));
+        } else if (onlyBuilds) {
+            names.push_back(library::systemOf(version));
+        } else {
+            names.push_back(with(versionLabel(version), library::systemOf(version)));
+        }
         sharing[names.back()].push_back(names.size() - 1);
     }
     for (const auto& [label, places] : sharing) {

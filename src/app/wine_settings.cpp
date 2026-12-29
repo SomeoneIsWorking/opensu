@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "library/fumarole_installs.hpp"
+#include "library/game_builds.hpp"
 #include "library/game_fixes.hpp"
 #include "library/ge_proton.hpp"
 #include "library/lutris_config.hpp"
@@ -176,7 +177,10 @@ library::wine::Choice WineSettings::choice() const {
 }
 
 std::vector<library::Game> WineSettings::windowsGames() const {
-    std::vector<library::Game> games = hooks_.games();
+    std::vector<library::Game> games;
+    for (const library::Game& game : hooks_.games()) {
+        std::ranges::move(library::buildsOf(game), std::back_inserter(games));
+    }
     std::erase_if(games, [](const library::Game& game) {
         return !game.windowsInstall ||
                (game.source != library::Source::Gog && game.source != library::Source::Epic &&

@@ -34,8 +34,6 @@ class Installs {
     using Folders = std::function<std::optional<std::filesystem::path>(library::Source)>;
     /// Whether a launch of this game runs now.
     using Playing = std::function<bool(const library::Game&)>;
-    /// Whether the player picked this game's Windows build over this OS's own.
-    using WindowsBuild = std::function<bool(const library::Game&)>;
     /// Whether a copy of this game is on its way from a paired openSU.
     using Copying = std::function<bool(const library::Game&)>;
     /// The Wine that Windows builds run under here.
@@ -60,14 +58,14 @@ class Installs {
     };
 
     /// Installs and uninstalls Epic titles with `legendary` and installs GOG titles with gogdl,
-    /// each into the folder `folders` names for its store, the build `windowsBuild` picks.
+    /// each into the folder `folders` names for its store, the build the game stands for
+    /// (`library::buildOf`).
     /// `playing` says which game runs, and `copying` which one is being copied here; `nearby`
     /// finds a Steam game on a paired openSU. A Windows build whose `wine` is missing fetches that
     /// first. A plugin's games go through `plugins`.
     Installs(steam::Client& steam, const std::string& legendary, const GogInstallJob::Options& gog,
-             const std::string& fumarole, Folders folders, WindowsBuild windowsBuild,
-             Playing playing, Copying copying, NearbyCopy::Finder nearby = {}, Wine wine = {},
-             Plugins plugins = {});
+             const std::string& fumarole, Folders folders, Playing playing, Copying copying,
+             NearbyCopy::Finder nearby = {}, Wine wine = {}, Plugins plugins = {});
 
     /// Where each store `integrations` lists installs when no folder is set: GOG under openSU's
     /// data dir (gogdl's `<data>/gog-games`), Epic where legendary's own default is, Steam
@@ -120,7 +118,8 @@ class Installs {
     struct Waiting {
         library::Source store{library::Source::Steam};
         Work work{Work::Install};
-        /// The store's id and the game's title.
+        /// The store's id and the game's title, each with the build of a game that has two
+        /// (`library::buildSourceId`, `buildTitle`).
         std::string id{};
         std::string title{};
 
@@ -161,6 +160,10 @@ class Installs {
     [[nodiscard]] const std::string& gameId() const noexcept {
         return gameId_;
     }
+    /// The game of the job started last, as it was then.
+    [[nodiscard]] const library::Game& game() const noexcept {
+        return running_.game;
+    }
 
     /// The running job's latest report, once; nothing when there is no news. Once the last report
     /// of a job has been taken, the next call starts the first job waiting.
@@ -176,6 +179,7 @@ class Installs {
     struct Status {
         library::Source store{library::Source::Steam};
         Work work{Work::Install};
+        /// Its `appId` is `library::buildSourceId`.
         InstallJob::Status job;
         /// It can be paused and go on later.
         bool pausable{false};
@@ -200,7 +204,7 @@ class Installs {
         InstallJob::Status status;
     };
 
-    /// Whether `held` is `store`'s game `id`.
+    /// Whether `held` is `store`'s game `id` (`library::buildSourceId`).
     [[nodiscard]] static bool isFor(const Request& request, library::Source store,
                                     std::string_view id);
     /// Runs `request` now, or queues it behind the jobs before it; empty when it started or waits.
@@ -250,7 +254,6 @@ class Installs {
     PluginInstallJob plugin_;
     library::gog::InstallRecords gogRecords_;
     Folders folders_;
-    WindowsBuild windowsBuild_;
     Playing playing_;
     Copying copying_;
     Wine wine_;
@@ -260,6 +263,8 @@ class Installs {
     bool wineAsked_{false};
     std::string title_;
     std::string gameId_;
+    /// Its `library::buildSourceId`.
+    std::string jobId_;
     /// The job started last, its store and what it does.
     InstallJob* last_{nullptr};
     library::Source lastStore_{library::Source::Steam};

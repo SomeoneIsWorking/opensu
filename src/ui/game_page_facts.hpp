@@ -26,6 +26,7 @@ struct PageAsk {
 
 /// Another version of the page's game.
 struct PageVersion {
+    /// Its `library::buildKey`.
     std::string gameId{};
     std::string name{};
     std::string note{};

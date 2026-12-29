@@ -803,7 +803,7 @@ Settings readDocument(const json& document, const std::string& file,
     read.texts(ownWinePrefixKey, ownPrefixes, "every game shares the Wine prefix");
     settings.ownWinePrefixes = library::wine::OwnPrefixes{{ownPrefixes.begin(), ownPrefixes.end()}};
     std::vector<std::string> windowsBuilds;
-    read.texts(windowsBuildKey, windowsBuilds, "every game installs this system's own build");
+    read.texts(windowsBuildKey, windowsBuilds, "this system's own build of every game plays first");
     settings.windowsBuilds = {windowsBuilds.begin(), windowsBuilds.end()};
     std::vector<std::string> throughFumarole;
     read.texts(throughFumaroleKey, throughFumarole, "every game Steam installed runs through it");

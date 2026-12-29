@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "library/game_builds.hpp"
 #include "ui/message_text.hpp"
 
 namespace opensu::app {
@@ -114,11 +115,13 @@ void PeerInstalls::start(lan::InstallDesk& desk, const lan::InstallDesk::Order& 
                     lan::InstallDesk::Clock::now());
         return;
     }
-    if (before && (!isOf(*before, game->source, game->sourceId) || !over(before->job.phase))) {
+    if (before &&
+        (!isOf(*before, game->source, library::buildSourceId(*game)) || !over(before->job.phase))) {
         before.reset();
     }
     jobs_[order.game] = Job{.store = game->source,
-                            .sourceId = game->sourceId,
+                            .sourceId = library::buildSourceId(*game),
+                            .row = library::buildKey(*game),
                             .title = game->title,
                             .before = std::move(before)};
     hooks_.say(order.by + " is installing " + game->title + " here.", false);
@@ -134,7 +137,7 @@ InstallStatus PeerInstalls::standing(const std::string& id, const Job& job) cons
     if (std::ranges::any_of(installs_.paused(), [&job](const Installs::Paused& paused) {
             return paused.job.store == job.store && paused.job.id == job.sourceId;
         })) {
-        fill(status, downloads_.board().find(id));
+        fill(status, downloads_.board().find(job.row));
         return status;
     }
     const std::optional<Installs::Status> install = installs_.status();
@@ -167,7 +170,7 @@ InstallStatus PeerInstalls::standing(const std::string& id, const Job& job) cons
         break;
     }
     status.note = install->job.line;
-    fill(status, downloads_.board().find(id));
+    fill(status, downloads_.board().find(job.row));
     return status;
 }
 

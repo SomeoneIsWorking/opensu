@@ -1,5 +1,6 @@
 #include "game_page_facts.hpp"
 
+#include "library/game_builds.hpp"
 #include "library/titles.hpp"
 
 namespace opensu::ui {
@@ -12,7 +13,10 @@ PageVersion pageVersionOf(const library::Game& version, const library::Game& sho
                 .note = version.installed ? "Installed" : "Not installed",
                 .installed = version.installed};
     }
-    PageVersion out{.gameId = version.id, .name = {}, .note = {}, .installed = version.installed};
+    PageVersion out{.gameId = library::buildKey(version),
+                    .name = {},
+                    .note = {},
+                    .installed = version.installed};
     if (library::titleKey(version.title) == library::titleKey(shown.title)) {
         out.name = name;
         out.note = version.installed ? "Installed" : "Not installed";

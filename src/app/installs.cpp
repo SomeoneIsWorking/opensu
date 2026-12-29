@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "library/epic.hpp"
+#include "library/game_builds.hpp"
 #include "library/gog_installs.hpp"
 #include "library/store_builds.hpp"
 #include "settings/install_folders.hpp"
@@ -25,12 +26,17 @@ SteamUpdateJob::Look lookAt(const steam::Client& steam, const std::string& appId
     return look;
 }
 
+/// Whether installing `game` takes its Windows build where it has this OS's own too.
+bool takesWindows(const library::Game& game) {
+    return library::buildOf(game) == library::StoreBuild::Windows;
+}
+
 } // namespace
 
 Installs::Installs(steam::Client& steam, const std::string& legendary,
                    const GogInstallJob::Options& gog, const std::string& fumarole, Folders folders,
-                   WindowsBuild windowsBuild, Playing playing, Copying copying,
-                   NearbyCopy::Finder nearby, Wine wine, Plugins plugins)
+                   Playing playing, Copying copying, NearbyCopy::Finder nearby, Wine wine,
+                   Plugins plugins)
     : steamReady_{[&steam] {
           return steam.state() == launch::SteamState::Ready;
       }},
@@ -47,8 +53,8 @@ Installs::Installs(steam::Client& steam, const std::string& legendary,
       epic_{legendary}, gog_{gog}, fumarole_{fumarole, std::move(nearby)},
       hasFumarole_{!fumarole.empty()}, uninstall_{steam, legendary, fumarole, gog.dataDir},
       gogRecords_{library::gog::Paths::under(gog.dataDir).records}, folders_{std::move(folders)},
-      windowsBuild_{std::move(windowsBuild)}, playing_{std::move(playing)},
-      copying_{std::move(copying)}, wine_{std::move(wine)}, plugins_{std::move(plugins)} {
+      playing_{std::move(playing)}, copying_{std::move(copying)}, wine_{std::move(wine)},
+      plugins_{std::move(plugins)} {
 }
 
 bool Installs::supports(library::Source source) noexcept {
@@ -92,7 +98,7 @@ std::string Installs::runInstall(const library::Game& game, bool discard) {
     epic_.setImport(std::nullopt);
     if (game.source == library::Source::Steam &&
         (game.fromFumarole || (hasFumarole_ && !steamComes_()))) {
-        fumarole_.setBuilds(game.builds, windowsBuild_(game));
+        fumarole_.setBuilds(game.builds, takesWindows(game));
         job = &fumarole_;
     } else if (game.source == library::Source::Steam) {
         steam_.setFolder(folder);
@@ -102,7 +108,7 @@ std::string Installs::runInstall(const library::Game& game, bool discard) {
         epic_.setUpdate(false);
         job = &epic_;
     } else if (game.source == library::Source::Gog) {
-        gog_.setBuilds(game.builds, windowsBuild_(game));
+        gog_.setBuilds(game.builds, takesWindows(game));
         gog_.setFolder(folder);
         gog_.setUpdate(std::nullopt);
         job = &gog_;
@@ -146,13 +152,14 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
 }
 
 bool Installs::begin(InstallJob& job, const library::Game& game, Work work, bool discard) {
-    if (!(discard ? job.startDiscard(game.sourceId, game.title)
-                  : job.start(game.sourceId, game.title))) {
+    std::string title = library::buildTitle(game);
+    if (!(discard ? job.startDiscard(game.sourceId, title) : job.start(game.sourceId, title))) {
         return false;
     }
     running_ = Request{.game = game, .work = work};
-    title_ = game.title;
+    title_ = std::move(title);
     gameId_ = game.id;
+    jobId_ = library::buildSourceId(game);
     last_ = &job;
     refused_.reset();
     refusedReport_.reset();
@@ -189,7 +196,7 @@ std::string Installs::runUpdate(const library::Game& game) {
     } else if (game.source == library::Source::Gog) {
         std::optional<library::gog::Installed> record;
         try {
-            record = gogRecords_.find(game.sourceId);
+            record = gogRecords_.of(game);
         } catch (const std::runtime_error& error) {
             return error.what();
         }
@@ -283,7 +290,7 @@ std::string Installs::request(const library::Game& game, Work work) {
         return {};
     }
     std::erase_if(paused_, [&game](const Held& held) {
-        return isFor(held.request, game.source, game.sourceId);
+        return isFor(held.request, game.source, library::buildSourceId(game));
     });
     return enqueue(Request{.game = game, .work = work});
 }
@@ -295,9 +302,9 @@ bool Installs::needsWine(const library::Game& game) const {
     bool windows = false;
     if (game.source == library::Source::Steam) {
         windows = (game.fromFumarole || (hasFumarole_ && !steamComes_())) &&
-                  library::fumaroleInstallOs(game.builds, windowsBuild_(game)) == "windows";
+                  library::fumaroleInstallOs(game.builds, takesWindows(game)) == "windows";
     } else if (game.source == library::Source::Gog) {
-        windows = library::gogInstallPlatform(game.builds, windowsBuild_(game)) == "windows";
+        windows = library::gogInstallPlatform(game.builds, takesWindows(game)) == "windows";
     } else if (game.source == library::Source::Epic) {
         windows = !library::hasOwnBuild(game.builds);
     }
@@ -347,7 +354,7 @@ std::string Installs::enqueue(Request request) {
 }
 
 bool Installs::isFor(const Request& request, library::Source store, std::string_view id) {
-    return request.game.source == store && request.game.sourceId == id;
+    return request.game.source == store && library::buildSourceId(request.game) == id;
 }
 
 std::vector<Installs::Paused> Installs::paused() const {
@@ -356,8 +363,8 @@ std::vector<Installs::Paused> Installs::paused() const {
     for (const Held& held : paused_) {
         list.push_back(Paused{.job = Waiting{.store = held.request.game.source,
                                              .work = held.request.work,
-                                             .id = held.request.game.sourceId,
-                                             .title = held.request.game.title},
+                                             .id = library::buildSourceId(held.request.game),
+                                             .title = library::buildTitle(held.request.game)},
                               .status = held.status});
     }
     return list;
@@ -438,14 +445,15 @@ void Installs::advance() {
 }
 
 void Installs::fail(const Request& request, std::string reason) {
-    title_ = request.game.title;
+    title_ = library::buildTitle(request.game);
     gameId_ = request.game.id;
+    jobId_ = library::buildSourceId(request.game);
     last_ = nullptr;
     lastStore_ = request.game.source;
     lastWork_ = request.work;
     refused_ = InstallJob::Status{.serial = ++refusals_,
-                                  .appId = request.game.sourceId,
-                                  .title = request.game.title,
+                                  .appId = jobId_,
+                                  .title = title_,
                                   .phase = InstallJob::Phase::Failed,
                                   .line = {},
                                   .fraction = {},
@@ -462,8 +470,8 @@ std::vector<Installs::Waiting> Installs::waiting() const {
         }
         list.push_back(Waiting{.store = queued.game.source,
                                .work = queued.work,
-                               .id = queued.game.sourceId,
-                               .title = queued.game.title});
+                               .id = library::buildSourceId(queued.game),
+                               .title = library::buildTitle(queued.game)});
     }
     return list;
 }
@@ -475,16 +483,16 @@ bool Installs::remove(library::Source store, std::string_view id) {
 }
 
 bool Installs::underWay(const library::Game& game) {
-    if (std::ranges::any_of(queue_, [&game](const Request& queued) {
-            return isFor(queued, game.source, game.sourceId);
+    const std::string id = library::buildSourceId(game);
+    if (std::ranges::any_of(queue_, [&game, &id](const Request& queued) {
+            return isFor(queued, game.source, id);
         })) {
         return true;
     }
     if (!running() || last_ == nullptr) {
         return false;
     }
-    const std::optional<InstallJob::Status> job = last_->status();
-    return lastStore_ == game.source && job && job->appId == game.sourceId;
+    return lastStore_ == game.source && last_->status() && jobId_ == id;
 }
 
 std::string Installs::refusal(const library::Game& game, Work work) {
@@ -529,6 +537,7 @@ std::optional<Installs::Status> Installs::status() const {
     if (!job) {
         return std::nullopt;
     }
+    job->appId = jobId_;
     // Steam pauses its own downloads, a plugin has no pause, and a check or an uninstall is not
     // stopped half way.
     const bool pausable = last_ != &steam_ && last_ != &steamUpdate_ && last_ != &plugin_ &&

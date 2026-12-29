@@ -192,6 +192,21 @@ struct StartRoute {
     bool operator==(const StartRoute&) const = default;
 };
 
+/// Which of a store's builds of a game: this OS's own, or the Windows one.
+enum class StoreBuild : std::uint8_t { Own, Windows };
+
+/// One installed build of a game: what of `Game` is that build's and not the game's.
+struct BuildInstall {
+    std::filesystem::path installFolder{};
+    bool windowsInstall{false};
+    bool fromFumarole{false};
+    bool updateAvailable{false};
+    bool cloudSaves{false};
+    std::string processHint{};
+    LaunchSpec launch{};
+    std::vector<StartRoute> routes{};
+};
+
 /// What a port says of itself, in its `.desktop` entry or its bundle.
 struct PortDeclaration {
     /// The game it is a port of, by title; empty when it does not say.
@@ -303,6 +318,14 @@ struct Game {
     /// The installed build is a Windows one this OS runs under Wine (`wine::prepare`); GOG, Epic
     /// and an added `.exe`. Never on Windows, which runs them itself (`windowsBuildsNative`).
     bool windowsInstall{false};
+    /// The second build installed here, where the store keeps this OS's own and the Windows one
+    /// side by side; what the game itself says is of the build Play starts (`swapBuilds`).
+    std::optional<BuildInstall> otherBuild{};
+    /// The player's default build is the Windows one (`applyBuildPicks`).
+    bool windowsFirst{false};
+    /// The one build this stands for, where a game's builds are listed apart (`buildsOf`); nothing
+    /// for the whole game.
+    std::optional<StoreBuild> build{};
     /// The Wine prefix another launcher kept the game in, which it stays in; empty when openSU
     /// picks one (`wine::prefixFor`).
     std::filesystem::path winePrefix;
