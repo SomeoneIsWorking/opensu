@@ -71,7 +71,7 @@ class EpicServer {
             const EpicBuild made{build, files, "-made-up \"two words\""};
             cdn_["/cdn/" + app + "/" + build + ".manifest"] = made.manifest();
             for (const auto& [place, bytes] : made.chunks()) {
-                cdn_["/cdn/" + app + "/" + place] = bytes;
+                cdn_[std::string{"/cdn/"}.append(app).append("/").append(place)] = bytes;
             }
             manifests_[app] = "/cdn/" + app + "/" + build + ".manifest";
         }

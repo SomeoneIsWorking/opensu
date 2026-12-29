@@ -1,5 +1,6 @@
 #include "download.hpp"
 
+#include <atomic>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -25,20 +26,21 @@ std::string textAt(const json& document, const char* field) {
                                                          : std::string{};
 }
 
-/// A build's chunks, on any of the servers that have them.
+/// A build's chunks, from `first` of the servers that have them, and the next once one fails.
 class Chunks final : public content::Store {
   public:
-    Chunks(const net::WebClient& web, const Manifest& manifest, std::vector<std::string> servers)
-        : web_{web}, manifest_{manifest}, servers_{std::move(servers)} {
+    Chunks(const net::WebClient& web, const Manifest& manifest, std::vector<std::string> servers,
+           std::size_t first)
+        : web_{web}, manifest_{manifest}, servers_{std::move(servers)}, server_{first} {
     }
 
     [[nodiscard]] Arrival
-    fetch(std::size_t piece, int attempt, const std::stop_token& stop,
+    fetch(std::size_t piece, int /*attempt*/, const std::stop_token& stop,
           const std::function<void(std::uint64_t arrived)>& arrived) const override {
         const content::Piece& wanted = manifest_.build.pieces[piece];
-        const std::string& server = servers_[static_cast<std::size_t>(attempt) % servers_.size()];
+        const std::size_t server = server_;
         const net::Result<net::WebClient::Answer> answer = web_.request(
-            stop, server + "/" + manifest_.chunks[piece].path, {std::string{userAgent}},
+            stop, servers_[server] + "/" + manifest_.chunks[piece].path, {std::string{userAgent}},
             {.maxBody = static_cast<std::size_t>(wanted.packedSize + aroundChunk),
              .refusal = {},
              .progress = [&arrived](std::uint64_t received, std::uint64_t) {
@@ -49,12 +51,14 @@ class Chunks final : public content::Store {
             throw content::Stopped{};
         }
         if (!answer || answer->status != 200) {
+            leave(server);
             return {.bytes = std::nullopt,
                     .reason = answer ? "HTTP " + std::to_string(answer->status) : answer.error()};
         }
         std::optional<std::string> bytes = unpackChunk(answer->body, wanted.size);
         const std::string& sum = manifest_.chunks[piece].sha1;
         if (!bytes || bytes->size() != wanted.size || (!sum.empty() && sha1(*bytes) != sum)) {
+            leave(server);
             return {.bytes = std::nullopt, .reason = "damaged on the way"};
         }
         return {.bytes = std::move(bytes), .reason = {}};
@@ -72,9 +76,15 @@ class Chunks final : public content::Store {
     }
 
   private:
+    /// Every chunk after this one goes to the next server, unless another worker moved on already.
+    void leave(std::size_t server) const {
+        server_.compare_exchange_strong(server, (server + 1) % servers_.size());
+    }
+
     const net::WebClient& web_;
     const Manifest& manifest_;
     std::vector<std::string> servers_;
+    mutable std::atomic<std::size_t> server_;
 };
 
 } // namespace
@@ -142,9 +152,10 @@ Manifest Download::into(const std::stop_token& stop, const Asset& asset,
     const Offer offer = offered(stop, asset);
     std::optional<std::string> list;
     std::string reason;
-    for (const std::string& address : offer.manifests) {
-        net::Result<net::WebClient::Answer> answer =
-            web_.request(stop, address, {std::string{userAgent}}, {.maxBody = largestManifest});
+    std::size_t server = 0;
+    for (; server < offer.manifests.size(); ++server) {
+        net::Result<net::WebClient::Answer> answer = web_.request(
+            stop, offer.manifests[server], {std::string{userAgent}}, {.maxBody = largestManifest});
         if (answer.stopped()) {
             throw Stopped{};
         }
@@ -158,7 +169,7 @@ Manifest Download::into(const std::stop_token& stop, const Asset& asset,
         throw std::runtime_error{"The game's file list did not come (" + reason + ")."};
     }
     Manifest manifest = readManifest(*list);
-    const Chunks chunks{web_, manifest, offer.servers};
+    const Chunks chunks{web_, manifest, offer.servers, server};
     try {
         content::fill(stop,
                       {.store = chunks, .build = manifest.build, .folder = folder, .record = files},

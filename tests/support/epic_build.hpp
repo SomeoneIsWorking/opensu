@@ -75,9 +75,9 @@ class EpicBuild {
         std::size_t packedSize{0};
     };
 
-    static std::string number(std::uint64_t value, int bytes) {
+    static std::string number(std::uint64_t value, unsigned bytes) {
         std::string out;
-        for (int at = 0; at < bytes; ++at) {
+        for (unsigned at = 0; at < bytes; ++at) {
             out += static_cast<char>(value >> (8 * at) & 0xFFU);
         }
         return out;
