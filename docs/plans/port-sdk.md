@@ -16,5 +16,10 @@ Added 2026-12-29: a port can hold several games (Tomba! 1 and 2, Spyro 1 to 3, Z
 Each of them merges with its own game in openSU, and picking one starts it at once, without the port's own selector.
 
 - The port says which games it holds and how each is started.
-- One start argument, the same for every port, agreed with psxport (its collections) first and then with sparks, whose
-  players asked for the same from Steam.
+- One start argument for every port, settled with psxport on 2026-12-29: `<program> --title <name>`, two arguments, the
+  name a short lower-case slug of the port's own (`tomba2`, `spyro1`); an unknown name ends with exit code 2. sparks is
+  asked to take the same.
+- psxport's collections and one-game ports take it from each one's next release: `tomba1`, `tomba2`; `spyro1` to `spyro3`;
+  `crash1` to `crash3`; `spiderman1`, `spiderman2`; `toystory2`, `ctr`, `crashbash`, `c12`, `tekken3`, `megamanx4`, `vagrant`.
+  Releases out now stop with exit code 2 on it, but start a game from its disc image as the only argument. So openSU has
+  to know whether a port takes `--title` before it passes one, from what the port declares.
