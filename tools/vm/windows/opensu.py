@@ -104,6 +104,14 @@ def state(guest: Agent) -> str:
     return _curl(guest, [f"{CONTROL_URL}/state"]).out
 
 
+def press(guest: Agent, button: str) -> str:
+    """A pad button (`a`, `down`, `guide`, ...), as `tools.vm ui press` sends it."""
+    done = _curl(guest, ["-d", button, f"{CONTROL_URL}/input"])
+    if done.code != 0:
+        raise AgentError(f"openSU refused the button {button!r}")
+    return done.out
+
+
 def frame(guest: Agent, local: Path) -> Path:
     """The shell's drawn frame as PNG."""
     remote = rf"{GUEST_DIR}\frame.png"

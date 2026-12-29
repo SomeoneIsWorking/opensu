@@ -250,6 +250,20 @@ class HiddenShell:
                 return entry.split(b"=", 1)[1].decode()
         raise RuntimeError(f"openSU {self.pid} has no {name}")
 
+    def press_in_game(self, key: str) -> None:
+        """Taps `key` (an X keysym) in the window the nested Gamescope shows, which nothing outside
+        this run sees."""
+        if self._nested is None:
+            # openSU's DISPLAY is then the player's own desktop.
+            raise RuntimeError("only a run inside a HeadlessGamescope has a screen to press on")
+        screen = self._variable("DISPLAY")
+        if not screen or screen == os.environ.get("DISPLAY"):
+            raise RuntimeError(f"the run's screen {screen!r} is the desktop's: nothing is pressed")
+        tool = shutil.which("xdotool")
+        if tool is None:
+            raise SystemExit("no xdotool: install it with `sudo dnf install xdotool`")
+        subprocess.run([tool, "key", key], env=dict(os.environ, DISPLAY=screen), check=True)
+
     def wait_window(self, timeout: float) -> tuple[float, str] | None:
         """When (`time.monotonic`) the nested Gamescope first showed a window that is not openSU's,
         and that window's WM_CLASS; None when none came in `timeout`."""

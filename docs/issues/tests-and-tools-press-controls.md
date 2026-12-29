@@ -9,8 +9,9 @@ created: 2026-12-30
 updated: 2026-12-30
 ---
 
-The rule since 2026-12-30: no test, check or tool simulates a press, a touch or a pointer move. The product's own virtual pads for
-streamed and mapped games stay.
+The rule since 2026-12-30: no simulated input that can reach another program, so no virtual pad or `uinput` device and no key, mouse or
+touch events sent to the desktop. Input that stays inside the product is fine, its control channel's press commands above all (made clear
+the same day; a first reading banned every press). The product's own virtual pads for streamed and mapped games stay.
 
 ## Gone
 
@@ -18,17 +19,18 @@ streamed and mapped games stay.
   kernel's part of `virtual_dualshock4_test`, `pad_rumble_test` and `wireless_xbox_test`, whose parts on plain values stay. Records
   that name them say what was tested then. Reading a pad, a mapped chord on the virtual pad, a Joy-Con pair and rumble through the
   kernel now have only the player's own use as their check.
-- `tools.game_run --key` and `--pad`, the pad they made, and the mark that kept openSU off such a pad (`leftAlonePhys`).
-- `HiddenShell.press_in_game`, and the `key` and `click` steps of `tools/frame_cost` with the I Am Fish spot that walked its menus.
+- `tools.game_run --pad`, the pad it made, and the mark that kept openSU off such a pad (`leftAlonePhys`).
+- The `key` and `click` steps of `tools/frame_cost`, which pressed on the player's own screen, with the I Am Fish spot that walked its menus.
 - The presses in `tools/file_requests`, which goes through `/files/request` and `/screen/pick`.
-- The press, key, text and click commands of `tools/vm`, and the presses of `tools/framegen_quality`, whose scenes are now what a game shows
-  by itself. One key stays: a Windows installer in its virtual machine waits for it before it starts.
+
+## Kept
+
+- `tools/vm` presses inside its virtual machine, `tools/framegen_quality` through its runner's own control channel, and `tools/nat_lab`,
+  `tools/screenshots` and `tools/trailer` through a hidden openSU's.
+- `tools.game_run --key` presses on the headless Gamescope the run started, and refuses when that screen has the desktop's name.
 
 ## Left
 
-These send presses to a hidden openSU's own control channel (`/input`, `/key`, `/text`), which nothing else on the machine sees. They
-are not run until they go through commands, or are deleted: `tools/nat_lab`, `tools/screenshots` and `tools/trailer`. The polkit walk in `docs/guide/environment.md` is written as presses and needs a command for its question.
-
 An openSU that hosts a stream makes a virtual pad for its guest (`gamepad::RemotePad`), hidden runs included, and nothing keeps that pad
-from the rest of the machine. So no tool hosts a stream either: the streams of `tools/screenshots` and `tools/trailer` go or change with
-the rest. Remote play is checked by its tests on plain values and by the player.
+from the rest of the machine. So what hosts a stream is not run until such a host makes none: the remote play shot of `tools/trailer`
+(`--guest`) and the remote play cases of `tools/nat_lab`. Remote play is checked by its tests on plain values and by the player.

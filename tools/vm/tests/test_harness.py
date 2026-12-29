@@ -4,12 +4,23 @@ import threading
 from pathlib import Path
 from xml.etree import ElementTree
 
+import pytest
+
 from tools.vm import fetch, hostfiles, kickstart, machine, test_rom
 from tools.vm.config import VmConfig
-from tools.vm.qmp import Qmp
+from tools.vm.qmp import Qmp, keys_for_char
 from tools.vm.windows import machine as winmachine
 from tools.vm.windows import unattend
 from tools.vm.windows.config import WinConfig
+
+
+def test_keys_for_char():
+    assert keys_for_char("a") == ["a"]
+    assert keys_for_char("A") == ["shift", "a"]
+    assert keys_for_char("!") == ["shift", "1"]
+    assert keys_for_char("-") == ["minus"]
+    with pytest.raises(ValueError):
+        keys_for_char("é")
 
 
 def test_treeinfo_checksums():
@@ -44,7 +55,7 @@ def test_command_line(tmp_path: Path):
     assert "venus=true" in venus and "egl-headless" in venus
 
 
-def test_qmp_screendump(tmp_path: Path):
+def test_qmp_screendump_and_click(tmp_path: Path):
     path = tmp_path / "qmp.sock"
     server = socket.socket(socket.AF_UNIX)
     server.bind(str(path))
@@ -62,12 +73,15 @@ def test_qmp_screendump(tmp_path: Path):
             stream.flush()
 
     threading.Thread(target=serve, daemon=True).start()
-    with Qmp(path) as qmp:
+    with Qmp(path, 1281, 801) as qmp:
         qmp.screendump(tmp_path / "out" / "a.png")
+        qmp.move(1280, 800)
     server.close()
     names = [m["execute"] for m in seen]
-    assert names == ["qmp_capabilities", "screendump"]
+    assert names == ["qmp_capabilities", "screendump", "input-send-event"]
     assert seen[1]["arguments"]["format"] == "png"
+    events = seen[2]["arguments"]["events"]
+    assert [e["data"]["value"] for e in events] == [0x7FFF, 0x7FFF]
 
 
 def test_qmp_close_releases_the_socket(tmp_path: Path):
@@ -89,7 +103,7 @@ def test_qmp_close_releases_the_socket(tmp_path: Path):
             closed.set()
 
     threading.Thread(target=serve, daemon=True).start()
-    with Qmp(path):
+    with Qmp(path, 640, 480):
         pass
     assert closed.wait(5)
     server.close()

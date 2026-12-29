@@ -46,6 +46,13 @@ IN_TURN = "BUILD_TURN"
 LAUNCH_LINE = re.compile(r"\[(launch|wine)\]")
 
 
+def _timed_key(text: str) -> tuple[float, str]:
+    key, _, seconds = text.rpartition("@")
+    if not key:
+        raise argparse.ArgumentTypeError(f"{text!r} is not KEY@SECONDS")
+    return float(seconds), key
+
+
 def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m tools.game_run", description=__doc__)
     parser.add_argument("game", help="the game's id, as /state's gameId names it (steam:3330)")
@@ -65,6 +72,15 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         default=[],
         metavar="SECONDS",
         help="also capture that long after the first window, to <out>-<SECONDS>s.png; repeatable",
+    )
+    parser.add_argument(
+        "--key",
+        type=_timed_key,
+        action="append",
+        default=[],
+        metavar="KEY@SECONDS",
+        help="tap an X keysym on the run's own hidden screen that long after the game's first "
+        "window (Return@3); repeatable",
     )
     parser.add_argument(
         "--out",
@@ -146,10 +162,15 @@ def _play(args: argparse.Namespace, home: Home, out: Path) -> bool:
         shown = shell.wait_window(WINDOW_SECONDS)
         print(f"{shown[1]} shown after {shown[0] - started:.1f} s" if shown else "no window")
         opened = shown[0] if shown else time.monotonic()
-        for seconds in sorted(args.shot):
+        acts = [(seconds, shell.press_in_game, key) for seconds, key in args.key]
+        acts += [
+            (seconds, shell.screenshot, out.with_stem(f"{out.stem}-{seconds:g}s"))
+            for seconds in args.shot
+        ]
+        for seconds, act, what in sorted(acts, key=lambda each: each[0]):
             if not _last(shell, args.game, opened + seconds):
                 break
-            shell.screenshot(out.with_stem(f"{out.stem}-{seconds:g}s"))
+            act(what)
         running = _last(shell, args.game, opened + args.wait)
         if running:
             shell.screenshot(out)

@@ -33,7 +33,7 @@ def install(cfg: WinConfig) -> None:
     machine.fresh_run_state(cfg, OVMF_VARS, None)
     machine.launch(cfg, disk, [windows, virtio, answers])
     deadline = time.monotonic() + BOOT_KEY_WINDOW_S
-    with Qmp(cfg.qmp_socket) as qmp:
+    with Qmp(cfg.qmp_socket, cfg.width, cfg.height) as qmp:
         while time.monotonic() < deadline:
             qmp.send_key(["spc"])
             time.sleep(1)
@@ -46,7 +46,7 @@ def wait(cfg: WinConfig, timeout_s: int) -> None:
         if time.monotonic() > deadline:
             raise RuntimeError(f"the install still ran after {timeout_s}s")
         try:
-            with Qmp(cfg.qmp_socket) as qmp:
+            with Qmp(cfg.qmp_socket, cfg.width, cfg.height) as qmp:
                 qmp.screendump(cfg.run / "install-progress.png")
         except OSError:
             pass

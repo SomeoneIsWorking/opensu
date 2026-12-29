@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+import time
 from datetime import datetime
 
 from tools.vm import config as vmconfig
@@ -52,7 +53,7 @@ def _ssh(args: argparse.Namespace) -> int:
 
 
 def _qmp(cfg: vmconfig.VmConfig) -> Qmp:
-    return Qmp(cfg.qmp_socket)
+    return Qmp(cfg.qmp_socket, cfg.width, cfg.height)
 
 
 def _shot(args: argparse.Namespace) -> int:
@@ -64,6 +65,26 @@ def _shot(args: argparse.Namespace) -> int:
         return 0
     with _qmp(cfg) as qmp:
         print(qmp.screendump(path))
+    return 0
+
+
+def _key(args: argparse.Namespace) -> int:
+    with _qmp(vmconfig.load()) as qmp:
+        for chord in args.chords:
+            qmp.send_key(chord.split("+"))
+            time.sleep(0.2)
+    return 0
+
+
+def _type(args: argparse.Namespace) -> int:
+    with _qmp(vmconfig.load()) as qmp:
+        qmp.type_text(args.text)
+    return 0
+
+
+def _click(args: argparse.Namespace) -> int:
+    with _qmp(vmconfig.load()) as qmp:
+        qmp.click(args.x, args.y, args.button)
     return 0
 
 
@@ -83,6 +104,14 @@ def _ui(args: argparse.Namespace) -> int:
     guest = Guest(cfg)
     if args.action == "state":
         print(control.state(guest))
+    elif args.action == "press":
+        for button in args.args:
+            control.press(guest, button)
+            time.sleep(0.4)
+    elif args.action == "key":
+        control.key(guest, args.args[0])
+    elif args.action == "text":
+        control.text(guest, args.args[0])
     else:
         stamp = datetime.now().strftime("%H%M%S")
         print(control.frame(guest, cfg.shots / f"{args.args[0]}-{stamp}.png"))
@@ -129,6 +158,12 @@ def main(argv: list[str] | None = None) -> int:
     ssh.add_argument("--sudo", action="store_true")
     ssh.add_argument("command", nargs="+")
     add("shot", _shot, "QMP screendump to PNG").add_argument("name")
+    add("key", _key, "send chords such as ctrl+alt+f2 ret").add_argument("chords", nargs="+")
+    add("type", _type, "type text").add_argument("text")
+    click = add("click", _click, "click at guest pixel X Y")
+    click.add_argument("x", type=int)
+    click.add_argument("y", type=int)
+    click.add_argument("--button", default="left")
     dep = add("deploy", _deploy, "build the current tree and install it into the guest ~/.local")
     dep.add_argument("--fork", type=lambda p: __import__("pathlib").Path(p), default=None)
     dep.add_argument(
@@ -137,9 +172,9 @@ def main(argv: list[str] | None = None) -> int:
     ui = add(
         "ui",
         _ui,
-        "the control channel: state | frame NAME",
+        "the control channel: state | press BUTTON... | key CHORD | text TEXT | frame NAME",
     )
-    ui.add_argument("action", choices=["state", "frame"])
+    ui.add_argument("action", choices=["state", "press", "key", "text", "frame"])
     ui.add_argument("args", nargs="*")
     add("session-entry", _session_entry, "the README's sudo install of the session entry")
     auto = add("autologin", _autologin, "set SDDM autologin: off, default or a session name")
