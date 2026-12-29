@@ -297,8 +297,11 @@ void aThemeHasTwoSides() {
     };
     for (const auto& [sides, why] : cases) {
         const std::string found = refusal(R"({"format": 1, "name": "X", )" + sides + "}", {});
-        expect(found.find(why) != std::string::npos,
-               sides + " is refused for \"" + why + "\", not \"" + found + "\"");
+        expect(found.find(why) != std::string::npos, std::string{sides}
+                                                         .append(" is refused for ")
+                                                         .append(why)
+                                                         .append(", not ")
+                                                         .append(found));
     }
 }
 
