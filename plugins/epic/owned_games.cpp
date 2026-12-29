@@ -264,7 +264,7 @@ std::vector<OwnedGame> OwnedGames::ask(const std::stop_token& stop,
         if (!entry) {
             unknown.push_back(games.size());
         }
-        games.push_back({.asset = std::move(asset), .entry = std::move(entry).value_or({})});
+        games.push_back({.asset = std::move(asset), .entry = std::move(entry).value_or(CatalogEntry{})});
     }
 
     std::mutex mutex;

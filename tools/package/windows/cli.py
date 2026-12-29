@@ -2,16 +2,19 @@
 
 Builds the Windows tree in D (the `tools.check --platform windows` tree, default build/windows-ci)
 with the release's version, installs it into a stage, packs the per-user Inno Setup installer
-with its .sha256 into D/package/out, then installs that silently into a scratch folder and has
-the installed opensu.exe draw a frame (D/package/smoke/frame.png) through lavapipe.
+with its .sha256 into D/package/out, and beside it each program plugin as a zip for the plugins'
+repository, started once (tools/package/plugins.py). Then it runs the installer silently into a
+scratch folder and has the installed opensu.exe draw a frame (D/package/smoke/frame.png) through lavapipe.
 """
 
 import argparse
 import subprocess
+from functools import partial
 
 from tools.check import cmake, deps, process, windows
 from tools.checkout import REPO
-from tools.package.windows import config, installer, smoke
+from tools.package import plugins
+from tools.package.windows import config, installer, plugin, smoke
 
 
 def default_version() -> str:
@@ -45,6 +48,11 @@ def main(argv: list[str] | None = None) -> int:
     cmake.build(plan, env)
     packed = installer.pack(plan, layout, version, env)
     print(f"installer: {packed}", flush=True)
+    for added in plugins.pack(
+        plan.cmake_dir, layout.root, layout.out, plugin.SYSTEM,
+        partial(plugin.finish_from, layout.stage), env,
+    ):  # fmt: skip
+        print(f"plugin: {added}", flush=True)
     frame = smoke.run(layout, packed, windows.lavapipe(plan.build_dir / "lavapipe", env))
     print(f"smoke: ok, frame {frame}", flush=True)
     return 0

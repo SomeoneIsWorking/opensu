@@ -97,7 +97,8 @@ commit it was listed at, with its size and SHA-256. An entry has `builds` in pla
 offered. The list is read when Settings › System › Plugins opens. A plugin that came has to have the entry's id and a
 program this openSU can start before it is put in its place.
 
-To publish: `uv run --frozen python -m tools.package appimage plugins` packs openSU's own (every AppImage build does too),
+To publish: `uv run --frozen python -m tools.package appimage plugins` packs openSU's own for Linux (every AppImage build does
+too), and the `windows` and `macos` jobs of `ci.yml` pack them for those systems beside openSU's own packages;
 `tools.plugin_index add` puts the zips in a checkout of the repository, whose `plugins/<id>/about.json` has the author,
 licence and note; commit, then `tools.plugin_index sign`, commit and push.
 
