@@ -3,7 +3,7 @@ id: 400
 title: The left stick as the mouse, for mouse games and setup windows
 status: in-progress
 created: 2026-12-22
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # The left stick as the mouse, for mouse games and setup windows
@@ -28,7 +28,8 @@ Written 2026-12-22:
 - Setup windows of known games (`assets/setup-windows.json`, `library::SetupWindows`): while a listed window has the
   stage's focus its game is in mouse mode (`app::SetupWindowFollow`), and that ends as another window takes the focus.
   Off by hand wins. Flashback is listed by its window's title alone: its GOG id is not recorded in this repository, so
-  "Flashback Configuration" counts in any game until the id is added under `"ids": {"gog": ...}`.
+  "Flashback Configuration" counts in any game until the id is added under `"ids": {"gog": ...}`. Binary Domain's
+  configuration tool, which takes no keys, is listed since 2026-12-29 (606).
 
 Not started: whether an online source records setup windows, and the guess for a game not listed, which waits for the
 measurements below.

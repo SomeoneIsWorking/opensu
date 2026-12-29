@@ -1,6 +1,11 @@
 {
   "games": [
     {
+      "title": "Binary Domain",
+      "ids": {"steam": "203750"},
+      "windows": [{"title": "Binary Domain Configuration"}]
+    },
+    {
       "title": "Flashback",
       "windows": [{"title": "Flashback Configuration"}]
     }

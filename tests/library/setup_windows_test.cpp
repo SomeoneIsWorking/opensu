@@ -31,6 +31,9 @@ void theShippedListIsRead() {
            "Flashback's setup window is listed");
     expect(!shipped.has(flashback, "Flashback", "anything.exe") && !shipped.has(flashback, "", ""),
            "its own window is not");
+    expect(shipped.has(game(Source::Steam, "203750"), "Binary Domain Configuration", "") &&
+               !shipped.has(game(Source::Steam, "203750"), "Binary Domain", ""),
+           "Binary Domain's configuration tool is listed, the game is not");
 }
 
 void aGameIsListedByItsIds() {
