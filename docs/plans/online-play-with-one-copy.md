@@ -41,9 +41,6 @@ is joined; and made clear the same day: a general means of fetching, as a torren
   is not passed on to the friend by the host.
 - The Google Play build does not have download lists (decided 2026-12-30); every other build does, the APK from GitHub included.
 
-Sending files of the player's own choosing is a feature of its own ([send-files-to-a-friend.md](send-files-to-a-friend.md)), apart from online
-play.
-
 ## Order
 
 1. Remote play's stream over the sealed connection online play makes, with its rate following the upload.
