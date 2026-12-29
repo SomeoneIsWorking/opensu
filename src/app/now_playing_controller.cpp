@@ -11,21 +11,10 @@
 #include "launch/process_table.hpp"
 #include "now_playing_screen.hpp"
 #include "ui/game_details.hpp"
+#include "ui/message_text.hpp"
 
 namespace opensu::app {
 namespace {
-
-/// "Ana", "Ana and Ben", "Ana, Ben and Cy".
-std::string joined(const std::vector<std::string>& names) {
-    std::string out;
-    for (std::size_t i = 0; i < names.size(); ++i) {
-        if (i > 0) {
-            out += i + 1 == names.size() ? " and " : ", ";
-        }
-        out += names[i];
-    }
-    return out;
-}
 
 std::string playersText(const std::vector<std::string>& profiles, const NowPlayingLook& look) {
     std::vector<std::string> names;
@@ -43,7 +32,7 @@ std::string playersText(const std::vector<std::string>& profiles, const NowPlayi
     } else if (others > 1) {
         names.push_back(std::to_string(others) + " profiles not here");
     }
-    return names.empty() ? std::string{"Nobody playing"} : "Played by " + joined(names);
+    return names.empty() ? std::string{"Nobody playing"} : "Played by " + ui::inOneRow(names);
 }
 
 std::string runningText(std::optional<std::chrono::system_clock::time_point> since,

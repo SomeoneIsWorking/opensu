@@ -149,8 +149,8 @@ class RemotePlay {
         /// The first pad here plays a guest's seat from now on (`gamepad::PadSource::takeSeat`);
         /// false when no pad here does.
         std::function<bool(std::shared_ptr<gamepad::VirtualPad>)> takeSeat;
-        /// The game `id` runs here with `profiles` in its seats; an empty id, none runs.
-        std::function<void(std::string id, std::vector<std::string> profiles)> seats;
+        /// The game `id` runs here, played as `seats` say; an empty id, none runs.
+        std::function<void(std::string id, lan::wire::Seats seats)> seats;
         /// A picture of the host's game came or was planned, for the loop to ask `pictureDue`
         /// again; any thread.
         std::function<void()> pictureCame;
@@ -579,7 +579,7 @@ class RemotePlay {
     std::string runningTitle_;
     std::string runningProfile_;
     /// The seats as last told to the paired openSUs.
-    std::pair<std::string, std::vector<std::string>> published_;
+    std::pair<std::string, lan::wire::Seats> published_;
 
     library::Game game_;
     stream::wire::PadMapping mapping_;

@@ -1670,6 +1670,11 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
         return true;
     }
     if (remotePlay_.playing()) {
+        const library::Game& streamed = remotePlay_.game();
+        if (streamed.hostId == game.hostId && streamed.sourceId == game.sourceId) {
+            resumeGame();
+            return true;
+        }
         shell_.setToast("A game is already running.", false);
         return false;
     }

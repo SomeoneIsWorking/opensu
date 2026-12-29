@@ -129,7 +129,7 @@ It never shares the loopback control channel's port.
 | `POST /lan/pair` | anyone | `{"id","name","commitment"}` → `{"key","nonce"}` (host's X25519 key, 16-byte nonce); 409 while another guest pairs |
 | `POST /lan/pair/reveal` | anyone | `{"id","key","nonce"}`; 409 unless it matches the commitment |
 | `POST /lan/pair/status` | anyone | `{"id"}` → `{"verdict","signature"}`: `waiting`, `accepted` or `declined` |
-| `GET /lan/library` | paired, signed | `{"games":[{"id","title","cover","match","platform","source","options","runner","runnerBuiltIn","playingAs"}],"hosting","home"}`, installed local games only; each game's `match` says what it can be matched to (`steam`, `added` or `rom:<system>`), `options` the ways it launches there, `runner`, `runnerId` and `runnerBuiltIn` what launches it there by default (name, catalog id, whether it is the built-in runner: the guest's tile badge and Play mark, with the guest's own kept icon of that emulator); `hosting` why this openSU cannot stream now (absent when it can); `home` the listed games' ids on this openSU's Home, in its order (`library::homeGameIds`) |
+| `GET /lan/library` | paired, signed | `{"games":[{"id","title","cover","match","platform","source","options","runner","runnerBuiltIn","playingAs","playingOn","playedThere","full","since"}],"hosting","home"}`, installed local games only; each game's `match` says what it can be matched to (`steam`, `added` or `rom:<system>`), `options` the ways it launches there, `runner`, `runnerId` and `runnerBuiltIn` what launches it there by default (name, catalog id, whether it is the built-in runner: the guest's tile badge and Play mark, with the guest's own kept icon of that emulator); `hosting` why this openSU cannot stream now (absent when it can); `home` the listed games' ids on this openSU's Home, in its order (`library::homeGameIds`) |
 | `GET /lan/cover/<token>` | paired, signed | one listed cover, at most 16 MiB |
 | `POST /lan/unpair` | paired, signed | the caller forgets this openSU; this one forgets it |
 | `GET /lan/profiles` | paired, signed | `{"profiles":[{"id","name","picture","linked"}]}`: this openSU's profiles, `linked` with the caller |
@@ -409,8 +409,9 @@ that profile's; the host's own active profile does not change.
   port stays; the session's sink goes and the game's sound with it to this output, captured from
   its monitor while other guests stay; the game gets this screen again; it no longer closes when
   the last guest leaves. The profile and its saves stay the ones it started as.
-- Asking for a seat: Play of a game its host plays asks here first (`BusyHost`, `RemoteSeat`):
-  Join or Continue here. Join posts `/lan/play` with `join`, and the host then skips
+- Asking for a seat (`RemoteSeat`): the details page has a row each for Join and Continue here
+  (`ui::game_details:seatRows`); where there is one button, Play of a game its host plays asks here first
+  (`BusyHost`). Join posts `/lan/play` with `join`, and the host then skips
   `continueSeat`: its player is always asked, and the seat is a new one, not linked when the profile
   has a seat there already, so a later Continue here finds the one it played. A device whose own
   seat is held gets that one back. A host from before `join` ignores the field. Taking an invitation
@@ -426,8 +427,12 @@ that profile's; the host's own active profile does not change.
   out the seat is freed as if the guest left, closing a game started for it with nobody left.
 - Continue here: `/lan/library` lists with a running game the profiles in its seats (`playingAs`,
   `SharedLibrary::playing`). `LanNode` posts `/lan/library/news` to the paired, announced openSUs
-  when they change, and they read the listing again. The details page reads Continue here while
-  the active profile is in `library::Game::playingAs`.
+  when they change, and they read the listing again. Continue here asks for the seat of the active
+  profile while that is in `library::Game::playingAs`, else for the player's.
+- Where it is played: beside `playingAs` the listing has `playingOn` (the guests' openSUs with a stream now, as
+  `{"id","name"}`), `playedThere` (the player at the host holds their own seat) and `full` (four guests), from
+  `RemotePlay::publishSeats`. The reader finds itself by id (`Game::seats`, `HostSeats::here`). An openSU from before these
+  fields lists none of them, and the page names only the host.
 - A game the player started here is streamed from the first guest on: the same capture, and the
   sound from the default output's monitor, so the guests hear what this computer plays.
 - Picture size: each report carries the pixels the guest shows the picture in. `HostVideo::fit`

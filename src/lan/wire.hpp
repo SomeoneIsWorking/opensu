@@ -71,6 +71,26 @@ struct PairVerdict {
 [[nodiscard]] std::string write(const PairVerdict& verdict);
 [[nodiscard]] std::optional<PairVerdict> readPairVerdict(std::string_view body);
 
+/// Who plays the game that runs on an openSU, and where.
+struct Seats {
+    /// The profiles (linked copies keep the id) playing a seat in it.
+    std::vector<std::string> profiles{};
+    struct Device {
+        std::string id{};
+        std::string name{};
+
+        bool operator==(const Device&) const = default;
+    };
+    /// The guests' openSUs that play it now.
+    std::vector<Device> devices{};
+    /// The player at the openSU it runs on plays it there.
+    bool atHost{false};
+    /// It takes no more guests.
+    bool full{false};
+
+    bool operator==(const Seats&) const = default;
+};
+
 /// One game of `GET /lan/library`.
 struct ListedGame {
     std::string id;
@@ -79,8 +99,8 @@ struct ListedGame {
     std::string cover;
     /// The token of its own icon, fetched as a cover is; empty when it has none.
     std::string icon{};
-    /// While it runs there, the profiles (linked copies keep the id) playing a seat in it.
-    std::vector<std::string> playingAs{};
+    /// While it runs there, who plays it and where.
+    Seats seats{};
     /// While it runs there, when it started, in seconds since the Unix epoch; 0 when not known.
     std::int64_t since{0};
     /// What it can be matched to (`library::matchTargetOf`); empty for nothing.

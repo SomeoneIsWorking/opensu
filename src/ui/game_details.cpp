@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <ctime>
 #include <iterator>
+#include <numeric>
 #include <set>
 #include <span>
 #include <utility>
@@ -17,6 +18,7 @@
 #include "library/titles.hpp"
 #include "library/wine.hpp"
 #include "lucent/text.h"
+#include "message_text.hpp"
 #include "settings/setting_schema.hpp"
 #include "version_names.hpp"
 
@@ -179,16 +181,62 @@ LaunchButton launchOf(const PageCopy& copy) {
                             library::playsStreamed(game), runnerMark(game)};
     }
     const std::optional<std::string>& installing = copy.settings.installing;
-    const std::string verb = copy.game.installed
-                                 ? (copy.settings.continues ? "Continue here" : launchVerb(game))
-                             : installing ? "Installing"
-                                          : launchVerb(game);
+    const std::string verb =
+        !copy.game.installed && installing ? std::string{"Installing"} : launchVerb(game);
     std::string label = copy.named ? versionVerb(verb, game, copy.store) : verb;
     if (!copy.game.installed && installing && !installing->empty()) {
         label += " · " + *installing;
     }
     return LaunchButton{std::move(label), library::buildKey(game), library::playsStreamed(game),
                         runnerMark(game)};
+}
+
+/// Whether another openSU runs `game` now and it can be played from here.
+bool runsWithinReach(const library::Game& game) {
+    return library::runsOnItsHost(game) && playsNow(game);
+}
+
+/// "Running on Desk, played there and on Deck"; "Running on Desk" from one that does not say
+/// where, or when it is played there alone.
+std::string runningText(const library::Game& game) {
+    std::vector<std::string> places;
+    for (const std::string& device : game.seats.on) {
+        places.push_back("on " + device);
+    }
+    if (game.seats.here) {
+        places.emplace_back("on this device");
+    }
+    if (!places.empty() && game.seats.there) {
+        places.insert(places.begin(), "there");
+    }
+    return "Running on " + game.hostName + (places.empty() ? "" : ", played " + inOneRow(places));
+}
+
+/// The ways into a game its openSU runs now, best first; each names that openSU where `several`
+/// run it.
+std::vector<SettingsRow> seatRows(const library::Game& game, bool several) {
+    std::vector<SettingsRow> rows;
+    if (game.seats.here) {
+        rows.push_back(action(detailsLaunchId, "Resume"));
+    } else {
+        if (!game.seats.full) {
+            rows.push_back(action(detailsJoinId, "Join"));
+        }
+        rows.push_back(action(detailsContinueId, "Continue here"));
+        rows.back().note = "Moves the game to this device";
+    }
+    for (SettingsRow& row : rows) {
+        row.id = copyRowId(game.id, row.id);
+        row.streams = true;
+        row.runner = runnerMark(game);
+        if (several) {
+            row.label += " (" + game.hostName + ")";
+        }
+        if (!game.unavailable.empty()) {
+            row.note = game.unavailable;
+        }
+    }
+    return rows;
 }
 
 std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& marks,
@@ -567,8 +615,24 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     std::ranges::transform(copies, std::back_inserter(games), &CopyPart::game);
     const std::vector<std::string> names = versionNames(games);
     std::set<std::string> seen;
-    for (std::size_t at = 0; at < copies.size(); ++at) {
+    // What runs now goes before the other versions.
+    std::vector<std::size_t> order(copies.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::stable_partition(order, [&copies](std::size_t at) {
+        return runsWithinReach(copies[at].game);
+    });
+    std::vector<const library::Game*> running;
+    for (const std::size_t at : order) {
         const CopyPart& copy = copies[at];
+        if (library::runsOnItsHost(copy.game)) {
+            // Its other ways to run there are no games of their own while it runs in one.
+            if (std::ranges::any_of(running, [&copy](const library::Game* one) {
+                    return one->hostId == copy.game.hostId && one->sourceId == copy.game.sourceId;
+                })) {
+                continue;
+            }
+            running.push_back(&copy.game);
+        }
         std::vector<PageCopy>& part = copy.game.source == library::Source::Remote ? elsewhere
                                       : at > 0 && offeredPort(copy.game)          ? ports
                                                                                   : page;
@@ -595,17 +659,19 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     details.logo = game.logo;
     const PageCopy& top = page.front();
     const std::span<const PageCopy> others = std::span{page}.subspan(1);
-    // Playing now goes before installing: what another openSU can stream leads a page with
-    // nothing installed here, and the Install that would have led it comes next.
+    // Playing now goes before installing: a game that runs leads, then on a page with nothing
+    // installed here what another openSU can stream, and the Install that would have led it next.
     const bool here = std::ranges::any_of(page, [](const PageCopy& copy) {
         return copy.game.installed;
     });
-    const auto streamed =
-        here ? elsewhere.end() : std::ranges::find_if(elsewhere, [](const PageCopy& copy) {
-            return playsNow(copy.game);
-        });
-    details.launch = launchOf(streamed == elsewhere.end() ? top : *streamed);
+    const auto streamed = std::ranges::find_if(elsewhere, [here](const PageCopy& copy) {
+        return here ? runsWithinReach(copy.game) : playsNow(copy.game);
+    });
+    const PageCopy& lead = streamed == elsewhere.end() ? top : *streamed;
     details.facts = factsOf(top, others, marks, now);
+    for (const library::Game* game : running) {
+        details.facts.insert(details.facts.begin(), detailsFact("Now", runningText(*game)));
+    }
     if (!elsewhere.empty()) {
         std::string hosts;
         for (const PageCopy& copy : elsewhere) {
@@ -622,7 +688,19 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     };
     std::vector<SettingsRow>& actions = details.actions;
-    const auto play = [&actions](const PageCopy& copy) {
+    if (library::runsOnItsHost(lead.game)) {
+        std::vector<SettingsRow> ways = seatRows(lead.game, running.size() > 1);
+        details.launch = LaunchButton{ways.front().label, lead.game.id, ways.front().streams,
+                                      ways.front().runner, copyRowOf(ways.front().id).id};
+        std::move(ways.begin() + 1, ways.end(), std::back_inserter(actions));
+    } else {
+        details.launch = launchOf(lead);
+    }
+    const auto play = [&actions, &running](const PageCopy& copy) {
+        if (library::runsOnItsHost(copy.game)) {
+            std::ranges::move(seatRows(copy.game, running.size() > 1), std::back_inserter(actions));
+            return;
+        }
         const LaunchButton launch = launchOf(copy);
         SettingsRow row = action(copyRowId(launch.gameId, detailsLaunchId), launch.label);
         row.streams = launch.streams;
@@ -641,8 +719,11 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         row.runner = launch.runner;
         return row;
     };
-    if (streamed != elsewhere.end() && !installed(top)) {
-        if (library::hasTwoBuilds(top.game)) {
+    const auto leads = [&lead](const PageCopy& copy) {
+        return &copy == &lead;
+    };
+    if (!leads(top)) {
+        if (installed(top) || library::hasTwoBuilds(top.game)) {
             play(top);
         } else {
             actions.push_back(install(top));
@@ -674,7 +755,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     }
     add(actions, top, hereRows(top.game, page, marks));
     for (const PageCopy& copy : elsewhere) {
-        if (streamed == elsewhere.end() || &copy != &*streamed) {
+        if (!leads(copy)) {
             play(copy);
         }
         for (SettingsRow& row : hereRows(copy.game, page, marks)) {

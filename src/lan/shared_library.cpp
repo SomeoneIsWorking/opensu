@@ -94,7 +94,7 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
     covers_ = std::move(covers);
 }
 
-void SharedLibrary::playing(std::string id, std::vector<std::string> profiles) {
+void SharedLibrary::playing(std::string id, wire::Seats seats) {
     const std::lock_guard lock{mutex_};
     if (id != playingId_) {
         playingSince_ = id.empty() ? 0
@@ -103,7 +103,7 @@ void SharedLibrary::playing(std::string id, std::vector<std::string> profiles) {
                                          .count();
     }
     playingId_ = std::move(id);
-    playingAs_ = std::move(profiles);
+    seats_ = std::move(seats);
 }
 
 wire::Listing SharedLibrary::listing() const {
@@ -111,7 +111,7 @@ wire::Listing SharedLibrary::listing() const {
     wire::Listing listing{.games = games_, .hosting = hosting_, .home = home_};
     for (wire::ListedGame& game : listing.games) {
         if (game.id == playingId_) {
-            game.playingAs = playingAs_;
+            game.seats = seats_;
             game.since = playingSince_;
         }
     }

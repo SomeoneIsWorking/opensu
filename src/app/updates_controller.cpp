@@ -264,11 +264,7 @@ std::string UpdatesController::covers() const {
     if (jobs_.flatpaks != nullptr) {
         parts.emplace_back("Flatpaks");
     }
-    std::string text = parts.front();
-    for (std::size_t i = 1; i < parts.size(); ++i) {
-        text += (i + 1 == parts.size() ? " and " : ", ") + parts[i];
-    }
-    return text;
+    return ui::inOneRow(parts);
 }
 
 const std::vector<ui::SettingsCategory>& UpdatesController::tabs() {

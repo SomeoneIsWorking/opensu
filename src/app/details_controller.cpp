@@ -98,7 +98,6 @@ ui::GameSettingsView DetailsController::jobsOf(const library::Game& game) const 
 
 ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) const {
     ui::GameSettingsView view = jobsOf(game);
-    view.continues = hooks_.continues(game);
     view.appEntry = hooks_.appEntry(game);
     view.workshop = hooks_.hasWorkshop(game);
     view.achievements = hooks_.achievements(game);
@@ -362,6 +361,10 @@ void DetailsController::run(const std::string& rowId, int step) {
         ports_.step(*game, id, step);
     } else if (id == ui::detailsLaunchId || id == ui::detailsInstallId) {
         start(*game);
+    } else if (id == ui::detailsJoinId) {
+        hooks_.sit(*game, RemoteSeat::Beside);
+    } else if (id == ui::detailsContinueId) {
+        hooks_.sit(*game, hooks_.continues(*game) ? RemoteSeat::Own : RemoteSeat::TakeOver);
     } else if (id == ui::detailsUpdateId) {
         update_.request(*game);
     } else if (id == ui::detailsDefaultId) {

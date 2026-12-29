@@ -195,6 +195,20 @@ struct StartRoute {
 /// Which of a store's builds of a game: this OS's own, or the Windows one.
 enum class StoreBuild : std::uint8_t { Own, Windows };
 
+/// Where a game running on another openSU is played, as its host tells it.
+struct HostSeats {
+    /// The other devices playing it, by name.
+    std::vector<std::string> on{};
+    /// It is played at its host itself.
+    bool there{false};
+    /// It is played on this device.
+    bool here{false};
+    /// It takes no more guests.
+    bool full{false};
+
+    bool operator==(const HostSeats&) const = default;
+};
+
 /// One installed build of a game: what of `Game` is that build's and not the game's.
 struct BuildInstall {
     std::filesystem::path installFolder{};
@@ -263,6 +277,8 @@ struct Game {
     /// A remote game running there: the profiles playing a seat in it, which one of them here can
     /// continue.
     std::vector<std::string> playingAs;
+    /// A remote game running there: on which devices; all empty from an openSU that does not say.
+    HostSeats seats;
     /// A remote game running there: when it started, as its host tells it; none when not known.
     std::optional<std::chrono::system_clock::time_point> runningSince;
     /// A remote game: what its host says it can be matched to (`matchTargetOf`).

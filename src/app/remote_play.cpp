@@ -254,7 +254,7 @@ lan::PlayOutcome RemotePlay::waitFor(const lan::Peer& peer, const std::string& g
 
 std::vector<std::string> RemotePlay::seats() const {
     const std::lock_guard lock{hostMutex_};
-    return published_.second;
+    return published_.second.profiles;
 }
 
 std::string RemotePlay::hosting() const {
@@ -896,25 +896,36 @@ void RemotePlay::hold(Hosted& hosted, Guest& guest) {
 }
 
 void RemotePlay::publishSeats() {
-    std::pair<std::string, std::vector<std::string>> seats{runningId_, {}};
-    if (!runningId_.empty()) {
-        if (!hosted_ || !hosted_->forGuest) {
-            seats.second.push_back(runningProfile_);
+    std::string running = runningId_;
+    lan::wire::Seats seats;
+    if (!running.empty()) {
+        std::vector<std::string>& profiles = seats.profiles;
+        seats.atHost = !hosted_ || !hosted_->forGuest;
+        if (seats.atHost) {
+            profiles.push_back(runningProfile_);
         }
         if (hosted_) {
             for (const std::unique_ptr<Guest>& guest : hosted_->guests) {
                 if (guest->linked) {
-                    seats.second.push_back(guest->profile);
+                    profiles.push_back(guest->profile);
+                }
+                if (guest->own) {
+                    seats.atHost = false;
+                }
+                // A held seat is played by nobody.
+                if (guest->stream) {
+                    seats.devices.push_back({.id = guest->peer.id, .name = guest->peer.name});
                 }
             }
+            seats.full = hosted_->guests.size() >= maxGuests;
         }
-        std::ranges::sort(seats.second);
-        const auto [gone, end] = std::ranges::unique(seats.second);
-        seats.second.erase(gone, end);
+        std::ranges::sort(profiles);
+        const auto [gone, end] = std::ranges::unique(profiles);
+        profiles.erase(gone, end);
     }
-    if (seats != published_) {
-        published_ = seats;
-        hooks_.seats(std::move(seats.first), std::move(seats.second));
+    if (running != published_.first || seats != published_.second) {
+        published_ = {running, seats};
+        hooks_.seats(std::move(running), std::move(seats));
     }
 }
 

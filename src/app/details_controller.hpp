@@ -22,6 +22,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "emulator_downloads.hpp"
 #include "game_settings.hpp"
+#include "launch_request.hpp"
 #include "library/game.hpp"
 #include "observe/follows.hpp"
 #include "observe/observable.hpp"
@@ -50,6 +51,8 @@ class DetailsController final : public ui::RowActions {
         std::function<std::optional<library::Game>(const std::string& id)> owned;
         /// Launches `game`, or installs it.
         std::function<void(const library::Game& game)> launch;
+        /// Plays `game`, which runs on another openSU, from `seat` there.
+        std::function<void(const library::Game& game, RemoteSeat seat)> sit;
         /// Hides or shows `game`.
         std::function<void(const library::Game& game, bool hidden)> setHidden;
         /// Whether `game` is on Home.

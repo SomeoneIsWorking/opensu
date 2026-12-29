@@ -320,9 +320,9 @@ class LanNode {
                                                         std::span<const std::uint8_t> guestSalt,
                                                         std::span<const std::uint8_t> hostSalt,
                                                         std::string& error) const;
-    /// The game `id` runs here with `profiles` in its seats (an empty id, none runs): listed so,
-    /// and the paired, announced openSUs are told to read the listing again.
-    void playing(std::string id, std::vector<std::string> profiles);
+    /// The game `id` runs here, played as `seats` say (an empty id, none runs): listed so, and the
+    /// paired, announced openSUs are told to read the listing again.
+    void playing(std::string id, wire::Seats seats);
     /// Invites the paired, announced openSU `peerId` to `game` running here. Blocks for the
     /// call, so never on the loop. False with `error` when it is gone or will not be asked.
     [[nodiscard]] bool invite(const std::stop_token& stop, const std::string& peerId,

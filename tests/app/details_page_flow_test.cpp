@@ -176,6 +176,12 @@ struct Rig {
                          [this](const library::Game& launched) {
                              calls.push_back("launch " + library::buildKey(launched));
                          },
+                         [this](const library::Game& joined, app::RemoteSeat seat) {
+                             calls.push_back((seat == app::RemoteSeat::Beside     ? "join "
+                                              : seat == app::RemoteSeat::TakeOver ? "take over "
+                                                                                  : "sit in ") +
+                                             joined.id);
+                         },
                          [this](const library::Game&, bool hidden) {
                              calls.push_back(hidden ? "hide" : "show");
                          },
@@ -503,6 +509,32 @@ void aPlayPerBuild(const fs::path& dir) {
     rig.press({Action::Accept});
     expect(!rig.calls.empty() && rig.calls.front() == "uninstall steam:1@windows",
            "and only that one goes");
+}
+
+/// The host starts the game while the page is open, then it ends.
+void theGameStartsElsewhere(const fs::path& dir) {
+    Rig rig{dir};
+    rig.copyState.reset();
+    library::Game desk = storeCopy(library::Source::Remote, "lan:desk:1", true);
+    desk.hostId = "desk";
+    desk.hostName = "Desk";
+    rig.copies = {storeCopy(library::Source::Steam, "steam:1", true), desk};
+    rig.game = rig.copies.front();
+    rig.open();
+    expect(rig.controller.details()->launch.label == "Play", "nothing runs: Play leads");
+    rig.copies[1].playingAs = {"ben"};
+    rig.copies[1].seats = {.on = {"Deck"}};
+    rig.changed();
+    rig.ui.frame(1.0);
+    expect(rig.focused() == ui::detailsLaunchId, "the first button stays under the press");
+    rig.press({Action::Accept, Action::Down, Action::Accept});
+    expect((rig.calls == std::vector<std::string>{"join lan:desk:1", "take over lan:desk:1"}),
+           "Join leads, and Continue here follows it, neither with a question on this device");
+    rig.calls.clear();
+    rig.copies[1].playingAs.clear();
+    rig.copies[1].seats = {};
+    rig.changed();
+    expect(rig.controller.details()->launch.label == "Play", "and Play again once it ended");
 }
 
 void nothingInstalledLeadsWithInstall(const fs::path& dir) {
@@ -1015,6 +1047,7 @@ int main() try {
     buttonsDoWhatTheyName(dir);
     aRowPerStoreCopy(dir / "store");
     aPlayPerBuild(dir / "builds");
+    theGameStartsElsewhere(dir / "elsewhere");
     nothingInstalledLeadsWithInstall(dir / "nothing-installed");
     aStoreSectionFollowsItsInstall(dir / "store-section");
     installShowsItsInstall(dir / "installing");

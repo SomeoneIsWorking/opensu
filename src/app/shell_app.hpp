@@ -1381,6 +1381,10 @@ class ShellApp final {
             [this](const library::Game& game) {
                 playOrInstall(game);
             },
+            [this](const library::Game& game, RemoteSeat seat) {
+                static_cast<void>(launch(
+                    game, LaunchRequest{.profile = profiles_.book().active().id, .seat = seat}));
+            },
             [this](const library::Game& game, bool hidden) {
                 setHidden(game, hidden);
             },
@@ -1857,9 +1861,9 @@ class ShellApp final {
                     return pads_->takeSeat(std::move(seat));
                 },
             .seats =
-                [this](std::string id, std::vector<std::string> profiles) {
+                [this](std::string id, lan::wire::Seats seats) {
                     closeAsks_.playing(id, launches_.running() ? launches_.front().title : "");
-                    lan_.playing(std::move(id), std::move(profiles));
+                    lan_.playing(std::move(id), std::move(seats));
                 },
             .pictureCame =
                 [this] {

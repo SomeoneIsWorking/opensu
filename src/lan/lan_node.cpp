@@ -402,8 +402,8 @@ std::optional<RomImport::Link> LanNode::linkTo(const std::string& hostId, std::s
     return RomImport::Link{Endpoint{host->address, host->port}, std::move(*secret)};
 }
 
-void LanNode::playing(std::string id, std::vector<std::string> profiles) {
-    library_.playing(std::move(id), std::move(profiles));
+void LanNode::playing(std::string id, wire::Seats seats) {
+    library_.playing(std::move(id), std::move(seats));
     tellNews();
 }
 
@@ -875,8 +875,9 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
                 onHome == listing->home.end()
                     ? std::nullopt
                     : std::optional{static_cast<std::size_t>(onHome - listing->home.begin())};
-            std::ranges::move(remoteVersions(host, listed, cover, icon, listing->hosting, home),
-                              std::back_inserter(answers.games));
+            std::ranges::move(
+                remoteVersions(host, listed, cover, icon, listing->hosting, home, book_.id()),
+                std::back_inserter(answers.games));
         }
         secrets::wipeBytes(secret->data(), secret->size());
         answers.hosts.insert(host.id);

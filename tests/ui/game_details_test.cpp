@@ -198,11 +198,6 @@ void storeGame() {
     expect(valueOf(details, "Play time") == "2 h 5 min", "play time");
     expect(factOf(details, "Emulator") == nullptr, "a store game has no emulator fact");
     expect(details.launch.label == "Play", "an installed game plays");
-    GameSettingsView seated;
-    seated.continues = true;
-    expect(detailsOf(hades(), GameMarks{.hidden = false}, now, {}, false, seated).launch.label ==
-               "Continue here",
-           "a game the player's profile is in continues");
     expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 1,
            "a one-store game's More only uninstalls it");
     GameSettingsView verifying;
@@ -549,11 +544,46 @@ void remoteBeside() {
     expect(only.launch.label == "Play on Desk: Steam" && only.launch.streams,
            "a game only another " OPENSU_DISPLAY_NAME " has plays there, streamed");
     expect(valueOf(only, "Status") == "Installed on Desk", "and is installed there, not here");
-    Game played = desk;
-    played.playingAs = {"ana"};
-    expect(detailsOf(played, marks, now, {}, false, {}, {{played, false, {}}})
-               .launch.label.starts_with("Join or continue"),
-           "a game someone plays there says it can be joined");
+}
+
+/// A game installed here that Desk runs, played on Deck.
+void runsElsewhere() {
+    const Game here = hades();
+    Game desk = hades();
+    desk.id = "lan:desk:steam:hades";
+    desk.source = Source::Remote;
+    desk.sourceId = "steam:hades";
+    desk.hostId = "desk";
+    desk.hostName = "Desk";
+    desk.remote.source = "steam";
+    desk.remote.platform = "Steam";
+    desk.playingAs = {"ana"};
+    const auto pageOf = [&here, &desk] {
+        return detailsOf(here, GameMarks{}, now, {}, false, {},
+                         {{here, false, {}}, {desk, false, {}}});
+    };
+    expect(valueOf(pageOf(), "Now") == "Running on Desk",
+           "a host that does not say where it is played is named alone");
+    desk.seats = {.on = {"Deck"}};
+    const GameDetails details = pageOf();
+    expect(valueOf(details, "Now") == "Running on Desk, played on Deck",
+           "the page says where it runs and where it is played");
+    expect(details.launch.label == "Join" && details.launch.gameId == desk.id,
+           "Join comes before the copy that is here");
+    expect(details.actions[0].label == "Continue here" && details.actions[1].label == "Play",
+           "then moving it here, then the copy here");
+    desk.seats.there = true;
+    expect(valueOf(pageOf(), "Now") == "Running on Desk, played there and on Deck",
+           "the host's own player is said too");
+    desk.seats.full = true;
+    expect(pageOf().launch.label == "Continue here", "a full game cannot be joined");
+    desk.seats = {.here = true};
+    expect(pageOf().launch.label == "Resume" &&
+               std::ranges::count(labelsOf(pageOf().actions), "Continue here") == 0,
+           "the device that plays it goes back to it");
+    desk.seats = {};
+    desk.unavailable = "Desk cannot stream it";
+    expect(pageOf().launch.label == "Play", "one that cannot be reached does not lead");
 }
 
 /// A game with two ports on offer and one installed.
@@ -747,6 +777,7 @@ int main() try {
     winePrefix();
     bothBuildsOnThePage();
     remoteBeside();
+    runsElsewhere();
     portsBehindOneRow();
     portBesideItsRom();
     std::puts("game_details: ok");

@@ -39,6 +39,9 @@ continue, the question comes up for the running game and for another, and Join a
 gives a second seat while the host's player keeps its own. `lan_node_test` covers the wire field. Not
 shown yet: a real split-screen game with three devices (one hosting, one playing, one joining).
 
+2026-12-29, issue 636: on the details page the question became two rows, Join first and Continue here after it. The
+question stays where there is one button.
+
 Until the host's news arrives (about a second after its game starts), Play there still starts as
 before, without the question.
 

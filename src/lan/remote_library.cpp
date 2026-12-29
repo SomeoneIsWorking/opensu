@@ -18,7 +18,7 @@ namespace {
 bool sameListing(const library::Game& a, const library::Game& b) {
     return a.id == b.id && a.title == b.title && a.hostName == b.hostName &&
            a.artwork == b.artwork && a.icon == b.icon && a.playingAs == b.playingAs &&
-           a.runningSince == b.runningSince && a.hostOnline == b.hostOnline &&
+           a.seats == b.seats && a.runningSince == b.runningSince && a.hostOnline == b.hostOnline &&
            a.matchAs == b.matchAs && a.remote == b.remote && a.unavailable == b.unavailable;
 }
 
@@ -84,7 +84,7 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
                                           const std::filesystem::path& cover,
                                           const std::filesystem::path& icon,
                                           const std::string& hosting,
-                                          std::optional<std::size_t> home) {
+                                          std::optional<std::size_t> home, std::string_view self) {
     library::Game game;
     game.id = "lan:" + host.id + ":" + listed.id;
     game.source = library::Source::Remote;
@@ -94,7 +94,15 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
     game.portName = listed.label;
     game.hostId = host.id;
     game.hostName = host.name;
-    game.playingAs = listed.playingAs;
+    game.playingAs = listed.seats.profiles;
+    game.seats = library::HostSeats{.there = listed.seats.atHost, .full = listed.seats.full};
+    for (const wire::Seats::Device& device : listed.seats.devices) {
+        if (device.id == self) {
+            game.seats.here = true;
+        } else {
+            game.seats.on.push_back(device.name);
+        }
+    }
     if (listed.since != 0) {
         game.runningSince =
             std::chrono::system_clock::time_point{std::chrono::seconds{listed.since}};
@@ -195,6 +203,7 @@ bool RemoteLibrary::update(Answers online, const std::vector<Peer>& paired) {
             std::ranges::find(paired, game.hostId, &Peer::id) != paired.end()) {
             game.hostOnline = false;
             game.playingAs.clear();
+            game.seats = {};
             game.runningSince.reset();
             listed.push_back(std::move(game));
         }

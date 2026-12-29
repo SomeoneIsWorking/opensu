@@ -81,8 +81,8 @@ std::unique_ptr<tk::Widget> DetailsScreen::build(const tk::Theme& theme) {
     tk::List& list = frame.body->add<tk::List>("details/actions", theme.spacing.gap * 2.0f);
     list.fixWidth(actionsDp);
     list.grow(3.0f);
-    auto launch = [this, game = details->launch.gameId] {
-        controller_.launch(game);
+    auto launch = [this, row = ui::copyRowId(details->launch.gameId, details->launch.rowId)] {
+        controller_.run(row, 0);
     };
     list.rows().add<ui::IconButton>(std::string{ui::detailsLaunchId}, details->launch.label,
                                     std::move(launch), tk::ButtonKind::Primary, images_,

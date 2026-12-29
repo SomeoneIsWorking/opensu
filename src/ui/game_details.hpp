@@ -22,6 +22,9 @@ namespace opensu::ui {
 inline constexpr std::string_view detailsLaunchId = "details.launch";
 /// A row of one copy: this, the copy's game id, "#" and the row's own id.
 inline constexpr std::string_view copyRowPrefix = "details.of:";
+/// On a game another openSU runs: a seat beside the others, and moving the game here.
+inline constexpr std::string_view detailsJoinId = "details.join";
+inline constexpr std::string_view detailsContinueId = "details.continue";
 inline constexpr std::string_view detailsUpdateId = "details.update";
 inline constexpr std::string_view detailsInstallId = "details.install";
 inline constexpr std::string_view detailsDownloadId = "details.download";
@@ -83,6 +86,8 @@ struct LaunchButton {
     bool streams{false};
     /// The mark of the library it plays from, as the game's tile shows it.
     std::optional<RunnerMark> runner;
+    /// What it does, as a row of that id would: `detailsLaunchId` or `detailsJoinId`.
+    std::string rowId{detailsLaunchId};
 
     bool operator==(const LaunchButton&) const = default;
 };
@@ -101,15 +106,15 @@ struct GameDetails {
     /// shows; empty for none.
     std::filesystem::path wide;
     std::filesystem::path logo;
-    /// The first row, focused: Play of the top copy; with nothing installed here, Play of the copy
-    /// another openSU can stream, else Install.
+    /// The first row, focused: Join of a game another openSU runs now, else Play of the top copy;
+    /// with nothing installed here, Play of the copy another openSU can stream, else Install.
     LaunchButton launch;
     /// What is known about the game, as facts.
     std::vector<SettingsRow> facts;
-    /// The rows after it, of the top copy where a row is a copy's: the Play of every other version
-    /// installed here or on another openSU with its Update, Play from host and Copy to this device,
-    /// Install of a game's other build, the other ways to play, Update, Download, Add to Home
-    /// and Hide, Game settings, More.
+    /// The rows after it, of the top copy where a row is a copy's: Continue here, the Play of every
+    /// other version installed here or on another openSU with its Update, Play from host and Copy
+    /// to this device, Install of a game's other build, the other ways to play, Update, Download,
+    /// Add to Home and Hide, Game settings, More.
     std::vector<SettingsRow> actions;
     /// The rows on More: the Install of each version that is not here and does not lead the page,
     /// Fan ports, then each version's Uninstall or Remove from library. Empty, and no More row, for
@@ -167,8 +172,6 @@ struct GameSettingsView {
     /// What the Resume fact reads while Save and close left the game a resume state ("Resumes
     /// from 2026-11-04 18:09"), with the Start fresh row; empty, and neither, while there is none.
     std::string resume;
-    /// The game runs on another openSU with a seat of the profile played here: Continue here.
-    bool continues{false};
     /// Whether the game can run on the link core: the Play linked row.
     bool linked{false};
     /// The paired openSUs to play it with, one Play with row each.

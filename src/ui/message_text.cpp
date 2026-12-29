@@ -1,6 +1,7 @@
 #include "message_text.hpp"
 
 #include <cctype>
+#include <cstddef>
 
 namespace opensu::ui {
 
@@ -19,6 +20,17 @@ std::string sentence(std::string_view text) {
         made += '.';
     }
     return made;
+}
+
+std::string inOneRow(const std::vector<std::string>& names) {
+    std::string out;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (i > 0) {
+            out += i + 1 == names.size() ? " and " : ", ";
+        }
+        out += names[i];
+    }
+    return out;
 }
 
 } // namespace opensu::ui

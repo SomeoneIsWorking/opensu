@@ -203,6 +203,47 @@ bool isCoverToken(std::string_view text) noexcept {
     return text.size() == coverTokenBytes * 2 && secrets::isLowerHex(text);
 }
 
+namespace {
+
+/// `playingAs`, `playingOn`, `playedThere` and `full`, each left out when it says nothing.
+void writeSeats(json& entry, const Seats& seats) {
+    if (!seats.profiles.empty()) {
+        entry["playingAs"] = seats.profiles;
+    }
+    for (const Seats::Device& device : seats.devices) {
+        entry["playingOn"].push_back({{"id", device.id}, {"name", device.name}});
+    }
+    if (seats.atHost) {
+        entry["playedThere"] = true;
+    }
+    if (seats.full) {
+        entry["full"] = true;
+    }
+}
+
+Seats readSeats(const json& entry) {
+    Seats seats{.profiles = textsField(entry, "playingAs"),
+                .devices = {},
+                .atHost = flagField(entry, "playedThere", false),
+                .full = flagField(entry, "full", false)};
+    const auto devices = entry.find("playingOn");
+    if (devices == entry.end() || !devices->is_array()) {
+        return seats;
+    }
+    for (const json& device : *devices) {
+        if (!device.is_object()) {
+            continue;
+        }
+        Seats::Device read{.id = textField(device, "id"), .name = textField(device, "name")};
+        if (!read.id.empty() && !read.name.empty()) {
+            seats.devices.push_back(std::move(read));
+        }
+    }
+    return seats;
+}
+
+} // namespace
+
 std::string write(const Listing& listing) {
     json list = json::array();
     for (const ListedGame& game : listing.games) {
@@ -213,9 +254,7 @@ std::string write(const Listing& listing) {
         if (!game.icon.empty()) {
             entry["icon"] = game.icon;
         }
-        if (!game.playingAs.empty()) {
-            entry["playingAs"] = game.playingAs;
-        }
+        writeSeats(entry, game.seats);
         if (game.since != 0) {
             entry["since"] = game.since;
         }
@@ -272,7 +311,7 @@ std::optional<Listing> readListing(std::string_view body) {
                         .title = textField(entry, "title"),
                         .cover = textField(entry, "cover"),
                         .icon = textField(entry, "icon"),
-                        .playingAs = textsField(entry, "playingAs"),
+                        .seats = readSeats(entry),
                         .since = signedField<std::int64_t>(entry, "since"),
                         .match = textField(entry, "match"),
                         .platform = textField(entry, "platform"),

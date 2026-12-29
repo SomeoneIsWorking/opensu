@@ -627,7 +627,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                playError) &&
                playError == "its player declined",
            "a guest the host's player declines is told so");
-    host.node.playing(listed.sourceId, {ana.id});
+    host.node.playing(listed.sourceId, {.profiles = {ana.id}});
     std::string closeError;
     expect(!guest.node.askToClose(std::stop_token{}, host.node.id(), "own:unlisted", ana.id,
                                   closeError),
@@ -1748,10 +1748,10 @@ void theListingSaysSinceWhenAGameRuns() {
             .count();
     };
     const std::int64_t before = seconds();
-    library.playing("own:1", {"ana"});
+    library.playing("own:1", {.profiles = {"ana"}});
     const std::int64_t since = library.listing().games.front().since;
     expect(since >= before && since <= seconds(), "a game starting is listed as started now");
-    library.playing("own:1", {"ana", "ben"});
+    library.playing("own:1", {.profiles = {"ana", "ben"}});
     expect(library.listing().games.front().since == since,
            "a seat taken in it keeps when it started");
     library.playing({}, {});
@@ -1863,11 +1863,20 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
     lan::wire::ListedGame seated;
     seated.id = "game";
     seated.title = "Seated game";
-    seated.playingAs = {"profile"};
+    seated.seats = {.profiles = {"profile"},
+                    .devices = {{.id = "deck", .name = "Deck"}, {.id = "mac", .name = "Mac"}},
+                    .atHost = true,
+                    .full = true};
     seated.since = 1'800'000'000;
     const auto seats = lan::wire::readListing(lan::wire::write(lan::wire::Listing{{seated}}));
-    expect(seats && seats->games.front().playingAs == std::vector<std::string>{"profile"},
-           "a running game's listing says who plays it");
+    expect(seats && seats->games.front().seats == seated.seats,
+           "a running game's listing says who plays it, on which devices, and whether it is full");
+    const library::Game onMac =
+        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, {}, std::nullopt, "mac")
+            .front();
+    expect(onMac.seats ==
+               library::HostSeats{.on = {"Deck"}, .there = true, .here = true, .full = true},
+           "a device finds itself among them");
     expect(seats && seats->games.front().since == 1'800'000'000, "and since when");
     seated.since = 0;
     seated.platform = "PlayStation";
@@ -2084,7 +2093,7 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     const lan::Peer host{"host", "Den"};
     const lan::Peer other{"other", "Loft"};
     lan::RemoteLibrary library{file};
-    const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
+    const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}};
     const auto answered = [&](std::set<std::string> hosts) {
         return lan::RemoteLibrary::Answers{
             lan::remoteVersions(host, listed, {}, {}, {}, std::nullopt), std::move(hosts)};
@@ -2111,7 +2120,7 @@ void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
     const fs::path before = scratch / "cache-before";
     const fs::path after = scratch / "cache-after";
     const lan::Peer host{"host", "Den"};
-    const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}, .playingAs = {}};
+    const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}};
     fs::create_directories(before);
     {
         lan::RemoteLibrary library{before / "lan-library.json"};
