@@ -14,5 +14,7 @@ updated: 2026-12-29
 Reported 2026-12-29 on the Mac, about Slay the Spire: the user found no way to install the Windows version, and wants it for this game
 because fullscreen misbehaves in the macOS one.
 
-Wanted: where a game has both a build for this system and a Windows one that would run here, its page lets the player pick which to
-install, and it is findable from Install.
+The choice exists as a Build row in Game settings that the next Install follows. The user finds it strange to change a setting for that.
+
+Wanted (2026-12-29, Mac): the page itself has "Install macOS" and "Install Windows", and "Play macOS" and "Play Windows" for whichever of
+them are installed, both when both are. The Build row in Game settings goes.
