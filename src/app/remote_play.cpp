@@ -194,6 +194,13 @@ std::optional<lan::PlayOutcome> RemotePlay::continueSeat(const lan::Peer& peer,
     return continued(port, true);
 }
 
+bool RemotePlay::seated(const Hosted& hosted, const std::string& profile) const {
+    return (!hosted.forGuest && runningProfile_ == profile) ||
+           std::ranges::any_of(hosted.guests, [&profile](const std::unique_ptr<Guest>& guest) {
+               return guest->linked && guest->profile == profile;
+           });
+}
+
 void RemotePlay::hostOwnGame(const std::string& gameId) {
     auto hosted = std::make_unique<Hosted>();
     hosted->gameId = gameId;
@@ -273,8 +280,10 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
                                 .refusal = std::move(why)};
     };
     try {
-        if (std::optional<lan::PlayOutcome> seat = continueSeat(peer, gameId, profile, keys)) {
-            return *seat;
+        if (!choice.join) {
+            if (std::optional<lan::PlayOutcome> seat = continueSeat(peer, gameId, profile, keys)) {
+                return *seat;
+            }
         }
     } catch (const std::runtime_error& failure) {
         lucent::warn("remote", "{} cannot continue here: {}", peer.name, failure.what());
@@ -427,7 +436,8 @@ std::optional<lan::wire::PlayVerdict> RemotePlay::playStatus(const lan::Peer& pe
                 verdict.port = admit(*hosted_,
                                      Seat{.peer = ask.peer,
                                           .profile = ask.profile,
-                                          .linked = ask.linked,
+                                          // The seat it has already is the one to continue.
+                                          .linked = ask.linked && !seated(*hosted_, ask.profile),
                                           .withKeys = false,
                                           .own = false,
                                           .motion = ask.motion},
@@ -761,7 +771,8 @@ void RemotePlay::answerInvitation(const std::string& hostId, bool join) {
 }
 
 void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mapping,
-                       stream::PictureMemory pictures, stream::PictureSize shownIn, bool takeOver) {
+                       stream::PictureMemory pictures, stream::PictureSize shownIn,
+                       RemoteSeat seat) {
     if (playing()) {
         hooks_.say("Remote play is already on.", false);
         return;
@@ -769,7 +780,7 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
     game_ = game;
     mapping_ = std::move(mapping);
     pictures_ = pictures;
-    takingOver_ = takeOver;
+    takingOver_ = seat == RemoteSeat::TakeOver;
     waiting_->store(false);
     saidWaiting_ = false;
     asking_ = hooks_.ask(
@@ -778,7 +789,8 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
                               .option = game.remote.option,
                               .screenWidth = shownIn.width,
                               .screenHeight = shownIn.height,
-                              .takeOver = takeOver,
+                              .join = seat == RemoteSeat::Beside,
+                              .takeOver = takingOver_,
                               .motion = hooks_.padMoves && hooks_.padMoves()},
         [waiting = waiting_] {
             waiting->store(true);

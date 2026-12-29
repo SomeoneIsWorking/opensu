@@ -22,11 +22,12 @@ enum class LaunchAudience : std::uint8_t {
 
 /// What Play on a game its openSU is playing asks that openSU for.
 enum class RemoteSeat : std::uint8_t {
-    /// The player is asked first, unless the profile has a seat there or that openSU lets this
-    /// one control its games (`BusyHost`).
+    /// The player here is asked which (`BusyHost`).
     Choose,
-    /// A seat of its own beside the others, or the seat the profile has.
-    Join,
+    /// A seat of its own beside the others (`PlayChoice::join`).
+    Beside,
+    /// The seat the profile has there.
+    Own,
     /// The seat of the game's player there (`PlayChoice::takeOver`).
     TakeOver,
 };

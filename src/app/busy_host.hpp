@@ -1,6 +1,7 @@
-// busy_host — a remote game asked for while its openSU plays another: the question here
-// ("<host> is playing <game>"). The player continues it here or closes it and plays the game asked
-// for; closing another profile's game asks once more.
+// busy_host — a remote game asked for while its openSU plays it or another: the question here
+// ("<host> is playing <game>"). The player joins it with a seat beside the others, continues it
+// here, or closes it and plays the other game asked for; closing another profile's game asks once
+// more.
 // The close goes to that openSU off the loop (`LanNode::askToClose`); once it closed and its
 // listing here no longer shows it playing, the game asked for starts. Now playing's Close asks the
 // same close with no game to start after it (`closeThere`).
@@ -35,7 +36,8 @@ class BusyHost {
         : navigator_{navigator}, lan_{lan}, hooks_{std::move(hooks)} {
     }
 
-    /// `wanted` was asked for while its host plays `running`: asks the player what to do.
+    /// `wanted` was asked for while its host plays `running`, which may be the same: asks the
+    /// player what to do.
     void ask(const library::Game& running, const library::Game& wanted,
              const LaunchRequest& request);
 

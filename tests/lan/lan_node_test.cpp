@@ -217,10 +217,10 @@ struct Node {
                               .refusal = refusePlay};
                   }
                   played = peer.name + " " + choice.game + " " + profile;
-                  playedScreen = std::to_string(choice.screenWidth) + "x" +
-                                 std::to_string(choice.screenHeight) +
-                                 (choice.takeOver ? " take over" : "") +
-                                 (choice.motion ? " with motion" : "");
+                  playedScreen =
+                      std::to_string(choice.screenWidth) + "x" +
+                      std::to_string(choice.screenHeight) + (choice.join ? " join" : "") +
+                      (choice.takeOver ? " take over" : "") + (choice.motion ? " with motion" : "");
                   playKeys = keys;
                   if (!joinVerdicts.empty()) {
                       return {.port = std::nullopt,
@@ -579,15 +579,18 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     const profiles::Profile ana =
         test::need(host.profiles.add("Ana", playError), "the host has a second profile");
     expect(host.profiles.link(ana.id, guest.node.id(), true, playError), "linked with the guest");
-    const std::optional<lan::LanNode::PlayOffer> again =
-        guest.node.askToPlay(std::stop_token{}, host.node.id(),
-                             lan::wire::PlayChoice{listed.sourceId}, ana.id, noWait, playError);
+    const std::optional<lan::LanNode::PlayOffer> again = guest.node.askToPlay(
+        std::stop_token{}, host.node.id(),
+        lan::wire::PlayChoice{.game = listed.sourceId, .join = true}, ana.id, noWait, playError);
     expect(again && offer && again->keys.host != offer->keys.host,
            "each session has keys of its own");
     {
         const std::lock_guard lock{host.mutex};
         expect(host.played == "Desk own:1 " + ana.id,
                "a guest playing as a profile linked with the host plays as it there");
+        expect(host.playedScreen == "0x0 join",
+               "the host learns that the guest wants a seat beside the others, so it takes none "
+               "from the profile that plays there");
     }
     std::stop_source quitting;
     quitting.request_stop();

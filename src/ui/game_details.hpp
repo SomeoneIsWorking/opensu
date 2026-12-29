@@ -134,7 +134,8 @@ struct GameDetails {
 /// Desk".
 [[nodiscard]] std::string badgeOf(const library::Game& game);
 
-/// What starting the game does, in a word or two: "Play", "Install", "Play on Desk".
+/// What starting the game does, in a word or two: "Play", "Install", "Play on Desk", "Join or
+/// continue" for one its host plays now.
 [[nodiscard]] std::string launchVerb(const library::Game& game);
 
 /// When the game was last played, in words: "Never played", "3 days ago", or the date past a month.
@@ -256,7 +257,7 @@ struct GameMarks {
 [[nodiscard]] bool playsNow(const library::Game& game);
 
 /// What the Play of a version beside others reads, `name` its `versionNames` name: "Play (Steam)",
-/// "Play on Desk: DuckStation".
+/// "Play on Desk: DuckStation", or its verb alone for one its host plays now.
 [[nodiscard]] std::string versionPlayLabel(const library::Game& game, const std::string& name);
 
 /// What the page shows for `game`, as `marks` place it. `download` is what the Download row reads:

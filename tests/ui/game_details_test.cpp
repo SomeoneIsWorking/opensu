@@ -531,6 +531,11 @@ void remoteBeside() {
     expect(only.launch.label == "Play on Desk: Steam" && only.launch.streams,
            "a game only another " OPENSU_DISPLAY_NAME " has plays there, streamed");
     expect(valueOf(only, "Status") == "Installed on Desk", "and is installed there, not here");
+    Game played = desk;
+    played.playingAs = {"ana"};
+    expect(detailsOf(played, marks, now, {}, false, {}, {{played, false, {}}})
+               .launch.label.starts_with("Join or continue"),
+           "a game someone plays there says it can be joined");
 }
 
 /// A game with two ports on offer and one installed.

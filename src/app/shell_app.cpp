@@ -1695,7 +1695,8 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             return false;
         }
         const library::Game* busy = library::playingOn(library_.games(), game.hostId);
-        if (busy != nullptr && busy->id != game.id) {
+        if (busy != nullptr &&
+            (request.seat == RemoteSeat::Choose || busy->sourceId != game.sourceId)) {
             busyHost_.ask(*busy, game, request);
             return false;
         }
@@ -1703,7 +1704,7 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             game, remoteMap(game),
             window_->importsPictures() ? stream::PictureMemory::Gpu : stream::PictureMemory::Cpu,
             stream::PictureSize{.width = window_->size().width, .height = window_->size().height},
-            request.seat == RemoteSeat::TakeOver);
+            request.seat);
         return true;
     }
     if (game.launch.empty()) {

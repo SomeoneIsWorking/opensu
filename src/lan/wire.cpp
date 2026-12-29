@@ -486,6 +486,9 @@ std::string write(const PlayRequest& request) {
     if (request.screenWidth > 0 && request.screenHeight > 0) {
         document["screen"] = json::array({request.screenWidth, request.screenHeight});
     }
+    if (request.join) {
+        document["join"] = true;
+    }
     if (request.takeOver) {
         document["takeOver"] = true;
     }
@@ -518,6 +521,8 @@ std::optional<PlayRequest> readPlayRequest(std::string_view body) {
             request.screenHeight = height;
         }
     }
+    const auto join = document->find("join");
+    request.join = join != document->end() && join->is_boolean() && join->get<bool>();
     const auto takeOver = document->find("takeOver");
     request.takeOver =
         takeOver != document->end() && takeOver->is_boolean() && takeOver->get<bool>();

@@ -1801,7 +1801,8 @@ class ShellApp final {
                             return game.source == library::Source::Remote &&
                                    game.hostId == hostId && game.sourceId == gameId;
                         });
-                    return found != library_.games().end() && launch(*found, LaunchRequest{});
+                    return found != library_.games().end() &&
+                           launch(*found, LaunchRequest{.seat = RemoteSeat::Beside});
                 },
             .facts =
                 [this] {
@@ -2066,7 +2067,7 @@ class ShellApp final {
     /// What play together asks the player here.
     TogetherQuestions togetherQuestions_{shell_.screens().navigator(), sounds_, remotePlay_,
                                          passedAsks_};
-    /// A remote game asked for while its host plays another.
+    /// A remote game asked for while its host plays it or another.
     BusyHost busyHost_{
         shell_.screens().navigator(), lan_,
         BusyHost::Hooks{.say =

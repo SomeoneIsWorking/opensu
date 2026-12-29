@@ -32,7 +32,7 @@ std::string ago(long long count, const char* unit) {
 
 std::string launchVerb(const library::Game& game) {
     if (game.source == library::Source::Remote) {
-        return "Play on " + game.hostName;
+        return library::runsOnItsHost(game) ? "Join or continue" : "Play on " + game.hostName;
     }
     return game.installed ? "Play" : "Install";
 }
@@ -547,6 +547,9 @@ bool playsNow(const library::Game& game) {
 std::string versionPlayLabel(const library::Game& game, const std::string& name) {
     if (game.source != library::Source::Remote) {
         return "Play (" + name + ")";
+    }
+    if (library::runsOnItsHost(game)) {
+        return launchVerb(game);
     }
     // "Play on Desk: DuckStation", or by what it runs as there when it has one way.
     const std::string way = !game.portName.empty()       ? game.portName

@@ -72,7 +72,7 @@ std::string_view label(NowPlayingAction action) noexcept {
     case NowPlayingAction::Resume:
         return "Resume";
     case NowPlayingAction::PlayHere:
-        return "Play here";
+        return "Join or continue";
     case NowPlayingAction::Close:
         return "Close";
     case NowPlayingAction::Stop:

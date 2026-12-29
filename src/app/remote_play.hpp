@@ -27,9 +27,11 @@
 // stream moves
 // (`takeOver`). That goes for the seat of the player here as well, whose pad is lent. A guest that
 // goes quiet leaves its seat held for `seatHold`, the game and pad waiting, for its profile to
-// come back from any device. Another device asks for the seat (`PlayChoice::takeOver`) as a join
-// is asked; the player here takes the seat back from a guest that holds it (`continueHere`), the
-// pad of a seat a game was started for handed to the first pad here.
+// come back from any device. A device that asks to join (`PlayChoice::join`) gets a seat of its own
+// and takes none, also as a profile that plays there. Another device asks for the seat
+// (`PlayChoice::takeOver`) as a join is asked; the player here takes the seat back from a guest
+// that holds it (`continueHere`), the pad of a seat a game was started for handed to the first pad
+// here.
 #pragma once
 
 #include <atomic>
@@ -48,6 +50,7 @@
 #include "game_left_empty.hpp"
 #include "lan/lan_listener.hpp"
 #include "lan/lan_node.hpp"
+#include "launch_request.hpp"
 #include "library/game.hpp"
 #include "remote_frame_gen.hpp"
 #include "settings/framegen_settings.hpp"
@@ -264,10 +267,9 @@ class RemotePlay {
 
     /// Plays `game`, another openSU's, from here, the pad with `mapping` (this openSU's
     /// for the game), its pictures decoded into `pictures` and shown in `shownIn`, which the host's
-    /// game takes as its screen; `takeOver` asks for the seat of the game's player there. Main
-    /// loop only.
+    /// game takes as its screen; `seat` is the one asked for when it runs there. Main loop only.
     void start(const library::Game& game, stream::wire::PadMapping mapping,
-               stream::PictureMemory pictures, stream::PictureSize shownIn, bool takeOver);
+               stream::PictureMemory pictures, stream::PictureSize shownIn, RemoteSeat seat);
     /// The pad plays the game asked for or streaming here with `mapping` from now on. Main loop
     /// only.
     void playWith(stream::wire::PadMapping mapping);
@@ -499,6 +501,8 @@ class RemotePlay {
     std::optional<lan::PlayOutcome> continueSeat(const lan::Peer& peer, const std::string& gameId,
                                                  const std::string& profile,
                                                  const lan::StreamKeys& keys);
+    /// Whether `profile`, linked with its device, has a seat in `hosted`. Holding `hostMutex_`.
+    [[nodiscard]] bool seated(const Hosted& hosted, const std::string& profile) const;
     /// The player's own game, streamed: its picture and this computer's output. Throws
     /// `std::runtime_error` when it cannot be captured. Holding `hostMutex_`.
     void hostOwnGame(const std::string& gameId);

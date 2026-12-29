@@ -409,9 +409,12 @@ that profile's; the host's own active profile does not change.
   port stays; the session's sink goes and the game's sound with it to this output, captured from
   its monitor while other guests stay; the game gets this screen again; it no longer closes when
   the last guest leaves. The profile and its saves stay the ones it started as.
-- Asking for a seat: a device that may not take a seat unasked (no linked profile in it, control
-  off) gets, on Play of a game its host plays, Ask to join it beside Ask to continue it here
-  (`BusyHost`, `RemoteSeat`). The latter posts `/lan/play` with `takeOver`; the host asks its player
+- Asking for a seat: Play of a game its host plays asks here first (`BusyHost`, `RemoteSeat`):
+  Join or Continue here. Join posts `/lan/play` with `join`, and the host then skips
+  `continueSeat`: its player is always asked, and the seat is a new one, not linked when the profile
+  has a seat there already, so a later Continue here finds the one it played. A device whose own
+  seat is held gets that one back. A host from before `join` ignores the field. Taking an invitation
+  posts `join` as well. Continue here with a profile that has no seat there posts `takeOver`; the host asks its player
   "Let <device> take over?" as a join is asked (passed on with `JoinAsk::takeOver`), and once
   allowed gives it the player's seat at its next poll (`takeAskedSeat`): the lead guest's, whose
   stream ends "Continued on <device>", or the host's own on the lent pad. A game started for an

@@ -235,6 +235,9 @@ struct PlayChoice {
     /// The pixels the guest shows the game in, which the game sees as its screen; 0 unknown.
     int screenWidth{0};
     int screenHeight{0};
+    /// The guest asks for a seat of its own beside the others, never for one that is taken. With
+    /// neither this nor `takeOver` it gets the seat its profile has, or asks to join.
+    bool join{false};
     /// The guest asks to take over the seat of the game's player there, not to join beside it.
     bool takeOver{false};
     /// The guest's pad has motion sensors, so its seat is a pad that carries motion.
@@ -252,7 +255,8 @@ struct PlayRequest {
     /// `PlayChoice::screenWidth` and `screenHeight`.
     int screenWidth{0};
     int screenHeight{0};
-    /// `PlayChoice::takeOver` and `motion`.
+    /// `PlayChoice::join`, `takeOver` and `motion`.
+    bool join{false};
     bool takeOver{false};
     bool motion{false};
 };

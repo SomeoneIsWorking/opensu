@@ -155,11 +155,12 @@ Install after it.
 Press Play on another openSU's game in Library. That openSU starts the game and sends its picture
 and sound here, and your controller, keyboard and mouse play it. A card says what it waits for until
 the picture comes, with Cancel; a host and guest with no video format in common end there and say so.
-While that openSU plays a game, its launcher in Library says **Playing <game>**. Asking it for
-another game asks on your device. **Continue it here** moves it to this
-device where it is (or joins it, when it is yours already), and **Close it and play** closes it (a game on a libretro core is saved first)
-and starts the one you asked for; nothing is asked over there, though closing a game another
-profile plays asks you once.
+While that openSU plays a game, its launcher in Library says **Playing <game>**, and the game's Play
+says **Join or continue**. It asks on your device what you want: **Join** gives you a seat of your
+own beside the others, once the one playing lets you in, and **Continue here** moves the game to this
+device where it is. Asking that openSU for another of its games asks the same, and **Close it and
+play** closes the one running (a game on a libretro core is saved first) and starts the one you asked
+for; closing a game another profile plays asks you once.
 An Android guest decodes H.264 and HEVC only, so a Linux host needs a driver that encodes them (on
 Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
 
@@ -200,15 +201,17 @@ Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
 
 Up to four openSUs can play one game at once, each with its own controller as its own player.
 
-- Press Play on the game another openSU is running. Its player is asked to let you in, on the
-  device they play it on: that openSU's own screen, or the device they continued it on. You wait
-  until they answer, up to two minutes.
+- Press **Join or continue** on the game another openSU is running and pick **Join**. Its player is
+  asked to let you in, on the device they play it on: that openSU's own screen, or the device they
+  continued it on. You wait until they answer, up to two minutes. Join never takes anyone's place,
+  also when you both play as the same profile.
 - Or the player there invites you: open the Guide in the game and pick **Invite to play**, then the
   openSU. It is asked **Play with** that openSU, and **Join** starts playing. An invitation lasts two
   minutes.
 - **Players** in the same Guide shows who has joined, each with **Kick**.
 - To carry on from another device, play as a profile linked with the one in the game and open the
-  game in Library: **Continue here** moves you there with no question. The game goes on; the other
+  game in Library: **Join or continue**, then **Continue here**, moves you there without asking the
+  other device. The game goes on; the other
   device says **Continued on** this one. It works for a game started at that openSU too, whose
   screen keeps showing it.
 - If your device drops out, your place is kept for two minutes and that profile can come back
