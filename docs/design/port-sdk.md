@@ -60,14 +60,19 @@ presses Join. Anyone else gets the code by whatever the player sends it with.
 | --- | --- |
 | `start` in openSU's `hello` | `host`, or `join` with the code. The port reads it before its first screen; without it, it starts as always |
 | `host`, `join`, `leave` | The same to a port already running; it refuses with a reason when it cannot now |
-| `online`, from the port | Where it stands (`waiting` with the code, `connecting`, `playing`, `ended`), the players in it, a failure in words for the player |
+| `online`, from the port | Where it stands (`waiting`, `connecting`, `playing`, `ended`), the code to give, the players in it, a failure in words for the player and whether it can be tried again |
 
 - The code is the port's own, unchanged: a friend without openSU pastes it into the port's own menu, and a code from there
   works in openSU. openSU does not read it.
 - The code goes over the socket only, never as a start argument (other programs can read those) and never to a log.
 - The port owns the connection, its rules and its versions. openSU opens no network path for it and sends nobody the code
   or an address. There is no public list of these games.
-- A question only the game can ask, such as which save to host, is the port's own screen.
+- A question only the game can ask, such as whether to leave a running level, is the port's own screen.
+- `waiting` does not mean nobody plays: a host may play on until the friend is there. A new code can come at any time, one for
+  each friend, and openSU shows the newest.
+- The joining side can have a code to give too: a reply the host has to enter, where the direct way in is closed. openSU
+  shows it with Copy, and the host's row takes it.
+- A port that is another version says so as a failure, never as `connecting` without an end.
 - A port that never connects to the socket after `start` is shown at its own menu, and openSU says to join there.
 
 **Ports without netcode.** A port for several players on one machine declares `X-OpenSU-Players=2`. Its row is Play with a
@@ -76,7 +81,9 @@ needs no copy of the port, but sees a stream, with a stream's delay, and has to 
 would need the path Lucent makes for online play; that is a plan of its own, not part of the SDK.
 
 **First port: X-Men Legends II.** It joins friends by a code over Lucent's transport, and the friend who enters the code is
-taken into the host's game. Its agent agrees to the messages above before they are fixed. Known there: two players only.
+taken into the host's game. Its agent agreed to these messages on 2026-12-29. It hosts from the newest save with no menu, and a
+join shows its loading picture until the game's own front end is up. It declares two players, the most that were tried. It
+does not report another version yet, which it has to first.
 
 ## What the player sees
 
