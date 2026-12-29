@@ -13,24 +13,26 @@ constexpr std::array<bool, 6> isTrigger{false, false, true, false, false, true};
 constexpr std::array<const char*, 6> axisNames{
     "left stick across",  "left stick up and down",  "left trigger",
     "right stick across", "right stick up and down", "right trigger"};
-/// How far towards each end of its range an axis must be swept to count as measured.
+/// How far towards each end of its range a stick must be swept to count as measured.
 constexpr double sweptEnough = 0.5;
+/// And a trigger; a worn one's sensor may stop far short of its range.
+constexpr double pulledAtAll = 0.2;
 /// The measured ends are brought this far in, so a full push reaches full travel every time.
 constexpr double endReach = 0.97;
-/// A trigger's measured end is brought further in, so it reaches full travel before it bottoms out.
-constexpr double triggerReach = 0.9;
+/// A trigger's full travel ends at this share of where it rests when pulled, so a light pull is a
+/// full one and a sensor that weakens still gets there.
+constexpr double triggerReach = 0.8;
 /// A stick's reach in a direction is the median of its readings within this share of the farthest
-/// there: where the stick rests when pushed, not the hardest push of the sweep.
+/// there: where the stick rests when pushed, not the hardest push of the sweep. A trigger's too.
 constexpr float rimShare = 0.9f;
 /// And brought in this far, so a push that rests a little short still reaches the circle.
 constexpr float stickReach = 0.88f;
-/// How far down the left trigger must be, of its swept travel, for the pull step to count.
-constexpr double pulledEnough = 0.9;
 constexpr std::size_t leftX = 0;
 constexpr std::size_t leftTrigger = 2;
 /// Each stick's x and y axes.
 constexpr std::array<std::array<std::size_t, 2>, 2> stickAxes{{{0, 1}, {3, 4}}};
-/// The swept readings kept per stick: a long sweep at a high report rate.
+constexpr std::array<std::size_t, 2> triggerAxes{leftTrigger, 5};
+/// The swept readings kept per stick and trigger: a long sweep at a high report rate.
 constexpr std::size_t keptPoints = 1 << 15;
 /// A gate needs readings in this share of its directions, the rest filled from their neighbours.
 constexpr double gateCovered = 0.75;
@@ -126,6 +128,11 @@ void CalibrationCapture::sweep(const RawAxes& raw, PadPart part) {
     }
     range_ = raw.range;
     if (part != PadPart::Sticks) {
+        for (std::size_t side = 0; side < triggerAxes.size(); ++side) {
+            if (sweptPulls_[side].size() < keptPoints) {
+                sweptPulls_[side].push_back(raw.value[triggerAxes[side]]);
+            }
+        }
         return;
     }
     for (std::size_t stick = 0; stick < stickAxes.size(); ++stick) {
@@ -197,14 +204,27 @@ StickGate CalibrationCapture::measuredGate(std::size_t stick) const {
 void CalibrationCapture::pull(const RawAxes& raw) {
     pullAsked_ = true;
     const std::optional<AxisCalibration> trigger = measured(leftTrigger);
-    if (!trigger ||
-        raw.value[leftTrigger] - trigger->rest < pulledEnough * (trigger->high - trigger->rest)) {
+    if (!trigger || raw.value[leftTrigger] < trigger->high) {
         return;
     }
     const std::int32_t x = raw.value[leftX];
     pullLow_ = pulled_ ? std::min(pullLow_, x) : x;
     pullHigh_ = pulled_ ? std::max(pullHigh_, x) : x;
     pulled_ = true;
+}
+
+std::int32_t CalibrationCapture::pulledTo(std::size_t axis, std::int32_t rest) const {
+    std::vector<std::int32_t> pulls = sweptPulls_[axis == leftTrigger ? 0 : 1];
+    const double least = rest + static_cast<double>(rimShare) * (high_[axis] - rest);
+    std::erase_if(pulls, [least](std::int32_t value) {
+        return value < least;
+    });
+    if (pulls.empty()) {
+        return high_[axis];
+    }
+    const auto middle = pulls.begin() + static_cast<std::ptrdiff_t>(pulls.size() / 2);
+    std::ranges::nth_element(pulls, middle);
+    return *middle;
 }
 
 std::optional<float> CalibrationCapture::measuredPull() const {
@@ -241,15 +261,16 @@ std::optional<AxisCalibration> CalibrationCapture::measured(std::size_t axis) co
             ? start_[axis]
             : static_cast<std::int32_t>(std::lround(static_cast<double>(restSum_[axis]) /
                                                     static_cast<double>(restCount_[axis])));
-    const auto reached = [rest](std::int32_t end, std::int32_t limit) {
+    const double enough = isTrigger[axis] ? pulledAtAll : sweptEnough;
+    const auto reached = [rest, enough](std::int32_t end, std::int32_t limit) {
         return std::abs(static_cast<double>(end) - rest) >=
-               sweptEnough * std::abs(static_cast<double>(limit) - rest);
+               enough * std::abs(static_cast<double>(limit) - rest);
     };
     if (!reached(high_[axis], range.max)) {
         return std::nullopt;
     }
     if (isTrigger[axis]) {
-        return AxisCalibration{rest, rest, along(rest, high_[axis], triggerReach)};
+        return AxisCalibration{rest, rest, along(rest, pulledTo(axis, rest), triggerReach)};
     }
     if (!reached(low_[axis], range.min)) {
         return std::nullopt;

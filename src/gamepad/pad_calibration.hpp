@@ -96,10 +96,10 @@ class CalibrationCapture {
     void still(const RawAxes& raw, PadPart part);
     /// A reading with `part` going to its ends.
     void sweep(const RawAxes& raw, PadPart part);
-    /// A reading of the step with the left trigger held; only readings with it fully down count.
+    /// A reading of the step with the left trigger held; only readings at its full travel count.
     void pull(const RawAxes& raw);
-    /// The axes measured; an axis not swept at least halfway to each end is left out, and so is
-    /// the trigger's pull when its circle was not.
+    /// The axes measured; a stick axis not swept at least halfway to each end is left out, a
+    /// trigger that barely moved, and the trigger's pull when its circle was not.
     [[nodiscard]] PadCalibration result() const;
     /// The names of what was left out of `result`.
     [[nodiscard]] std::vector<std::string> missed() const;
@@ -107,11 +107,16 @@ class CalibrationCapture {
   private:
     [[nodiscard]] std::optional<AxisCalibration> measured(std::size_t axis) const;
     [[nodiscard]] std::optional<float> measuredPull() const;
+    /// Where the trigger `axis` that rests at `rest` stays when pulled down.
+    [[nodiscard]] std::int32_t pulledTo(std::size_t axis, std::int32_t rest) const;
     /// Stick `stick`'s reach from its swept readings, over its measured axes.
     [[nodiscard]] StickGate measuredGate(std::size_t stick) const;
 
     /// Each stick's readings while swept, raw (x, y).
     std::array<std::vector<std::pair<std::int32_t, std::int32_t>>, 2> sweptPoints_;
+
+    /// Each trigger's readings while pulled.
+    std::array<std::vector<std::int32_t>, 2> sweptPulls_;
 
     std::array<std::int64_t, 6> restSum_{};
     std::array<std::size_t, 6> restCount_{};

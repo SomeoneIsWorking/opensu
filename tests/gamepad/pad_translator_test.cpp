@@ -674,10 +674,34 @@ void captureMeasuresWhatWasSwept() {
     expect(result.axes.at(ABS_RX).rest == 2700, "a stick's rest is where it was left");
     expect(result.axes.at(ABS_RX).low > -26000 && result.axes.at(ABS_RX).low < -24000,
            "its end is brought a little in, so a full push always reaches it");
-    expect(result.axes.at(ABS_RZ).high == 205,
-           "the right trigger's end is a tenth short of its pull, so it reaches full travel first");
+    expect(result.axes.at(ABS_RZ).high < 200,
+           "the right trigger is fully pulled well before it bottoms out");
     expect(!result.axes.contains(ABS_Z), "the left trigger never pulled is left out");
     expect(capture.missed() == std::vector<std::string>{"left trigger"}, "and named as missed");
+}
+
+/// The Ally's right trigger of 2026-12-28: pulled down it stayed between 122 and 142 of 255.
+void aWornTriggerStillPullsFully() {
+    using opensu::gamepad::PadPart;
+    opensu::gamepad::RawAxes raw;
+    raw.range[5] = {0, 255};
+    const auto ends = [&raw](const std::vector<std::int32_t>& pulls) {
+        opensu::gamepad::CalibrationCapture capture;
+        raw.value[5] = 0;
+        capture.still(raw, PadPart::Triggers);
+        for (const std::int32_t pull : pulls) {
+            raw.value[5] = pull;
+            capture.sweep(raw, PadPart::Triggers);
+        }
+        return capture.result().axes;
+    };
+    const auto axes = ends({40, 128, 130, 130, 8, 74, 138, 142, 140, 20, 90, 124, 126, 126, 30});
+    expect(axes.contains(ABS_RZ), "a trigger that reaches half its range is measured");
+    const opensu::gamepad::AxisCalibration& worn = axes.at(ABS_RZ);
+    expect(triggerValue(110, worn, {0, 255}) == 255, "a light pull of it is a full one");
+    expect(triggerValue(50, worn, {0, 255}) < 150, "and a half pull is still a half one");
+    expect(ends({30, 80, 82, 82, 40}).contains(ABS_RZ), "one that gives a third is measured too");
+    expect(!ends({0, 3, 5, 2}).contains(ABS_RZ), "one that was not pulled is not");
 }
 
 void eachStepMeasuresTheOtherPartsRest() {
@@ -714,7 +738,7 @@ void eachStepMeasuresTheOtherPartsRest() {
     }
     result = capture.result();
     expect(result.axes.at(ABS_X).rest == 900 && result.axes.at(ABS_Z).rest == 10 &&
-               result.axes.at(ABS_RZ).high > 200,
+               result.axes.at(ABS_RZ).high > 180,
            "the triggers step measures the sticks' rests, and the triggers' ends over the rests "
            "the sticks step measured");
 }
@@ -896,6 +920,7 @@ int main() try {
     captureMeasuresWhatWasSwept();
     eachStepMeasuresTheOtherPartsRest();
     captureMeasuresTheTriggersPull();
+    aWornTriggerStillPullsFully();
     aGateBringsTheStickOntoTheCircle();
     calibrationTakesTheHallTermsPlace();
     aMeasuredPullKeepsTheDiagonals();
