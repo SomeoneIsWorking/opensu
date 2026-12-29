@@ -285,7 +285,19 @@ void aThemeHasTwoSides() {
     const std::optional<InterfaceTheme> single =
         parseTheme(R"({"format": 1, "name": "One"})", {}, "t", Side::Dark, error);
     expect(single && !single->side, "a theme without sides has a single look");
+    const std::optional<InterfaceTheme> styled = parseTheme(
+        R"({"format": 1, "name": "One", "home": {"style": "wall", "styles": ["split", "wall"]}})",
+        {}, "t", Side::Dark, error);
+    using enum opensu::config::InterfaceStyle;
+    expect(styled && styled->home.styles == std::vector{Wall, Split} && single &&
+               single->home.styles == std::vector{Tiles, Showcase, Wall, Split},
+           "a theme works in the styles it lists, else in all: " + error);
     const std::vector<std::pair<std::string, std::string>> cases{
+        {R"("home": {"styles": "wall"})", "home.styles is not a list"},
+        {R"("home": {"styles": ["tiles", "cinema"]})", "home.styles has \"cinema\""},
+        {R"("home": {"styles": [3]})", "home.styles has 3"},
+        {R"("home": {"styles": []})", "home.styles does not have tiles"},
+        {R"("home": {"style": "showcase", "styles": ["wall"]})", "does not have showcase"},
         {R"("light": {})", "go together"},
         {R"("light": {}, "dark": 1)", "dark is not an object"},
         {R"("light": {}, "dark": {"type": {}})", "dark.type is not a key"},

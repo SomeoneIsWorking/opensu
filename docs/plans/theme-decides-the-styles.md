@@ -1,7 +1,7 @@
 ---
 id: 614
 title: The interface theme comes first and decides which interface styles there are
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -34,3 +34,19 @@ part above, and needs its own design first:
 - A style in a theme is listed under Interface style by the name the theme gives it, and works at every screen size the
   built-in ones do. A layout that fails or loses the focus falls back to the theme's built-in style, and the log says why.
 - Proof is one of the built-in styles written this way, with the same picture and the same steps as the built-in one.
+
+## Progress
+
+2026-12-29: the part under Design is built; a theme's own styles are not started.
+
+- Seen in a hidden openSU at 1280 x 720 on a real library: Settings › Appearance with the theme first in Backlit (four styles),
+  Papercut (two), Phosphor (three) and a theme with one, which has no such row; a style picked in Phosphor stood there again
+  after a turn in Broadsheet, which stayed in its own.
+- In the themes' repository Broadsheet, Papercut and Skyline list Tiles and Showcase, and Phosphor those and Split: Wall and
+  Split are dark in every theme and show none of a theme's drawing. The shipped themes list nothing, so they offer all four.
+- openSU 0.7.2 and older refuse a theme with `home.styles` as an unknown key, so those themes are published after a release
+  that knows it.
+- Seen the same way: Layout and sort (Select on Home) has Interface style in Papercut and not in the theme with one style.
+- Colour from the game is not listed in a theme that keeps its own colours. Wi-Fi signal in percent stays in Appearance:
+  Settings › Network › Wi-Fi is there only where NetworkManager runs the Wi-Fi, and the signal shows without it too.
+- Not seen: Interface style pinned in Quick settings, the theme's page in Get more themes with its styles, a narrow window.

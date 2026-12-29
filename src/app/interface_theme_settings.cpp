@@ -1,5 +1,6 @@
 #include "interface_theme_settings.hpp"
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -16,6 +17,18 @@ std::string kept(const std::string& id) {
 }
 
 } // namespace
+
+InterfaceThemeSettings::InterfaceThemeSettings(Preferences& preferences,
+                                               std::filesystem::path shipped,
+                                               std::filesystem::path user,
+                                               std::function<void()> changed)
+    : preferences_{preferences}, themes_{std::move(shipped), std::move(user)},
+      changed_{std::move(changed)} {
+    if (const std::optional<config::InterfaceStyle> former =
+            std::exchange(preferences_.values().formerStyle, std::nullopt)) {
+        preferences_.values().interfaceStyles.emplace(current()->id, *former);
+    }
+}
 
 ui::SettingsRow InterfaceThemeSettings::row() {
     const std::string shown = current()->id;
@@ -47,12 +60,12 @@ std::optional<ui::SettingsRow> InterfaceThemeSettings::darkModeRow() {
                           *theme->side == theme::Side::Dark);
 }
 
-ui::SettingsRow InterfaceThemeSettings::gameColoursRow() {
-    const std::shared_ptr<const theme::InterfaceTheme> theme = current();
+std::optional<ui::SettingsRow> InterfaceThemeSettings::gameColoursRow() {
+    if (current()->gameColours == theme::GameColourUse::None) {
+        return std::nullopt;
+    }
     return ui::makeToggle(gameColoursId, "Colour from the game",
-                          theme->gameColours != theme::GameColourUse::None
-                              ? "The screen takes the colours of the game in focus"
-                              : theme->name + " keeps its own colours",
+                          "The screen takes the colours of the game in focus",
                           preferences_.values().gameColours);
 }
 
@@ -132,7 +145,21 @@ std::shared_ptr<const theme::InterfaceTheme> InterfaceThemeSettings::current() {
 }
 
 config::InterfaceStyle InterfaceThemeSettings::style() {
-    return preferences_.values().interfaceStyle.value_or(current()->home.style);
+    const theme::InterfaceTheme& theme = *current();
+    const auto& picked = preferences_.values().interfaceStyles;
+    const auto found = picked.find(theme.id);
+    return found != picked.end() &&
+                   std::ranges::find(theme.home.styles, found->second) != theme.home.styles.end()
+               ? found->second
+               : theme.home.style;
+}
+
+const std::vector<config::InterfaceStyle>& InterfaceThemeSettings::styles() {
+    return current()->home.styles;
+}
+
+void InterfaceThemeSettings::pickStyle(config::InterfaceStyle style) {
+    preferences_.values().interfaceStyles.insert_or_assign(current()->id, style);
 }
 
 config::HomeMode InterfaceThemeSettings::homeMode(std::optional<config::HomeMode> environment) {

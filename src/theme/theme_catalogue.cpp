@@ -1,6 +1,7 @@
 #include "theme_catalogue.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <numeric>
 #include <set>
 
@@ -49,6 +50,21 @@ std::string textAt(const json& object, const char* key) {
                            return static_cast<unsigned char>(c) < 0x20;
                        });
     return plain ? text : std::string{};
+}
+
+/// The styles `entry` lists; one this openSU does not know is left out.
+std::vector<config::InterfaceStyle> stylesOf(const json& entry) {
+    std::vector<config::InterfaceStyle> styles;
+    const auto found = entry.find("styles");
+    if (found == entry.end() || !found->is_array()) {
+        return styles;
+    }
+    std::ranges::copy_if(
+        config::allInterfaceStyles, std::back_inserter(styles),
+        [&found](config::InterfaceStyle style) {
+            return std::ranges::find(*found, json(std::string{config::key(style)})) != found->end();
+        });
+    return styles;
 }
 
 std::string lower(std::string text) {
@@ -103,6 +119,7 @@ std::string readTheme(const json& entry, CatalogueTheme& theme) {
              .licence = textAt(entry, "licence"),
              .note = textAt(entry, "note"),
              .version = textAt(entry, "version"),
+             .styles = stylesOf(entry),
              .commit = textAt(entry, "commit"),
              .preview = textAt(entry, "preview"),
              .files = {}};

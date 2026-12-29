@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "config/interface_style.hpp"
 #include "icon_catalogue.hpp"
 #include "runner_mark.hpp"
 
@@ -39,8 +40,10 @@ enum class RowKind : std::uint8_t {
 /// What a row reads when the command line or the environment openSU was started with set it.
 inline constexpr std::string_view startedWith = "Set by how " OPENSU_DISPLAY_NAME " was started";
 
-/// The player's own pictures a choice's options are drawn from: covers, and one wide one.
+/// What an interface style's picture is drawn from: the player's own covers, and one wide one.
 struct PreviewArt {
+    /// The styles, in the choices' order.
+    std::vector<config::InterfaceStyle> styles;
     std::vector<std::filesystem::path> covers;
     std::filesystem::path wide;
 
@@ -121,10 +124,10 @@ struct Options {
 [[nodiscard]] SettingsRow makeChoice(std::string id, std::string label, std::string note,
                                      Options options);
 /// Every entry of `all` as a choice's options, labelled by `label`, `now` chosen.
-template <typename T, std::size_t N, typename Label>
-Options optionsOf(const std::array<T, N>& all, T now, Label label) {
+template <typename All, typename T, typename Label>
+Options optionsOf(const All& all, T now, Label label) {
     Options options;
-    for (std::size_t i = 0; i < N; ++i) {
+    for (std::size_t i = 0; i < all.size(); ++i) {
         options.labels.emplace_back(label(all[i]));
         if (all[i] == now) {
             options.chosen = i;

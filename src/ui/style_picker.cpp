@@ -17,7 +17,6 @@ namespace opensu::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
-using config::allInterfaceStyles;
 using config::InterfaceStyle;
 
 // Lengths in dp.
@@ -100,7 +99,7 @@ std::size_t StylePicker::columnsIn(const tk::Theme& theme, float width) {
 tk::Size StylePicker::measure(tk::LayoutContext& context, float maxWidth) {
     const tk::Theme& theme = context.theme;
     const std::size_t columns = columnsIn(theme, maxWidth);
-    const std::size_t full = (allInterfaceStyles.size() + columns - 1) / columns;
+    const std::size_t full = (art_.styles.size() + columns - 1) / columns;
     const auto lines = static_cast<float>(full);
     const float name = context.text.lineHeight(theme.px(theme.type.caption));
     const float line = theme.px(pictureHeight + nameGap) + name;
@@ -115,8 +114,8 @@ void StylePicker::arrange(tk::LayoutContext& context, const gpu2d::Rect& frame) 
     if (state_->focused != id()) {
         state_->remembered.erase(id());
     } else if (const auto kept = state_->remembered.find(id()); kept != state_->remembered.end()) {
-        for (std::size_t i = 0; i < allInterfaceStyles.size(); ++i) {
-            at_ = config::key(allInterfaceStyles[i]) == kept->second ? i : at_;
+        for (std::size_t i = 0; i < art_.styles.size(); ++i) {
+            at_ = config::key(art_.styles[i]) == kept->second ? i : at_;
         }
     }
     const tk::Theme& theme = context.theme;
@@ -131,7 +130,7 @@ void StylePicker::arrange(tk::LayoutContext& context, const gpu2d::Rect& frame) 
     const float top = frame.y + theme.px(padAbove + titleGap) +
                       context.text.lineHeight(theme.px(theme.type.body));
     pictures_.clear();
-    for (std::size_t i = 0; i < allInterfaceStyles.size(); ++i) {
+    for (std::size_t i = 0; i < art_.styles.size(); ++i) {
         const std::size_t row = i / columns_;
         pictures_.push_back(Rect{frame.x + pad + static_cast<float>(i % columns_) * (width + gap),
                                  top + static_cast<float>(row) * line, width, height});
@@ -165,7 +164,7 @@ std::optional<std::size_t> StylePicker::previewAt(gpu2d::Point at) const {
 void StylePicker::lookAt(std::size_t index) {
     at_ = index;
     if (state_ != nullptr) {
-        state_->remembered[id()] = config::key(allInterfaceStyles[index]);
+        state_->remembered[id()] = config::key(art_.styles[index]);
     }
 }
 
@@ -180,7 +179,7 @@ void StylePicker::pick(std::size_t index) {
 bool StylePicker::act(tk::Action action, tk::ActContext& context) {
     const auto go = [this, &context](std::ptrdiff_t by) {
         const std::ptrdiff_t to = static_cast<std::ptrdiff_t>(at_) + by;
-        if (to < 0 || to >= static_cast<std::ptrdiff_t>(allInterfaceStyles.size())) {
+        if (to < 0 || to >= static_cast<std::ptrdiff_t>(art_.styles.size())) {
             return false;
         }
         lookAt(static_cast<std::size_t>(to));
@@ -232,8 +231,8 @@ void StylePicker::paint(tk::Painter& painter) const {
     const float titleY = frame_.y + painter.px(padAbove) +
                          painter.text.lineHeight(painter.px(theme.type.body)) * 0.5f;
     painter.label(title_, gpu2d::Point{frame_.x + pad, titleY}, theme.type.body, theme.colours.ink);
-    if (said < allInterfaceStyles.size()) {
-        const InterfaceStyle style = allInterfaceStyles[said];
+    if (said < art_.styles.size()) {
+        const InterfaceStyle style = art_.styles[said];
         const float room =
             frame_.width - 3.0f * pad - painter.text.measure(title_, painter.px(theme.type.body));
         const std::string words =
@@ -245,7 +244,7 @@ void StylePicker::paint(tk::Painter& painter) const {
     const float size = painter.px(theme.type.caption);
     for (std::size_t i = 0; i < pictures_.size(); ++i) {
         const Rect& box = pictures_[i];
-        switch (allInterfaceStyles[i]) {
+        switch (art_.styles[i]) {
         case InterfaceStyle::Tiles:
             paintTiles(painter, box);
             break;
@@ -266,7 +265,7 @@ void StylePicker::paint(tk::Painter& painter) const {
             painter.canvas.strokeRoundRect(onCanvas(ring.rect), ring.radius, width,
                                            painter.fade(theme.colours.accent));
         }
-        const std::string_view name = config::label(allInterfaceStyles[i]);
+        const std::string_view name = config::label(art_.styles[i]);
         const float wide = painter.text.measure(name, size);
         const float line = painter.text.lineHeight(size);
         const float nameY = box.bottom() + painter.px(nameGap) + line * 0.5f;
@@ -383,6 +382,7 @@ void StylePicker::paintSplit(tk::Painter& painter, const Rect& box) const {
 void StylePicker::print(tk::PrintContext& context) const {
     context.out.add(std::string_view{title_});
     context.out.add(chosen_);
+    context.out.add(art_.styles.size());
     context.out.add(at_);
     context.out.add(context.focused == id());
     for (const std::filesystem::path& cover : art_.covers) {

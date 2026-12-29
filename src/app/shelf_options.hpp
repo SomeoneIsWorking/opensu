@@ -5,6 +5,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -38,8 +39,10 @@ class ShelfOptions {
         std::function<void()> applyLayout;
         /// The sources the source row steps through.
         std::function<std::vector<library::SourceChoice>()> sourceChoices;
-        /// The interface style in force: the player's, else the theme's.
+        /// The interface style in force, the ones the theme works in, and picking one of them.
         std::function<config::InterfaceStyle()> style;
+        std::function<std::vector<config::InterfaceStyle>()> styles;
+        std::function<void(config::InterfaceStyle)> pickStyle;
         /// Home's layout in force: the player's, else the environment's, else the theme's.
         std::function<config::HomeMode()> homeMode;
         /// The pictures the styles are shown with.
@@ -57,10 +60,11 @@ class ShelfOptions {
     /// Whether it orders Library and the folders by a sort of its own: Split's list.
     [[nodiscard]] bool listed() const;
 
-    // Each row, `note` under its label.
-    [[nodiscard]] ui::SettingsRow style() const;
+    /// The styles the theme works in; nothing for a theme with one.
+    [[nodiscard]] std::optional<ui::SettingsRow> style() const;
     /// The same with the pictures the styles are shown with.
-    [[nodiscard]] ui::SettingsRow picturedStyle() const;
+    [[nodiscard]] std::optional<ui::SettingsRow> picturedStyle() const;
+    // Each other row, `note` under its label.
     [[nodiscard]] ui::SettingsRow coverBehind(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow homeLayout(std::string note = {}) const;
     [[nodiscard]] ui::SettingsRow iconSize(std::string note = {}) const;

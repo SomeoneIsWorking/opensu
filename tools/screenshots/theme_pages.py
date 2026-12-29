@@ -24,7 +24,7 @@ SCRATCH = REPO / "scratch" / "screenshots" / "theme-pages"
 SIZE = (1280, 720)
 QUALITY = 88
 # What the player chose over a theme; null shows the theme's own.
-PLAYERS_LOOK = ("interfaceStyle", "iconSize", "gameColours", "uiScale")
+PLAYERS_LOOK = ("interfaceStyles", "iconSize", "gameColours", "uiScale")
 
 
 @dataclass(frozen=True)

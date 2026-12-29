@@ -174,6 +174,12 @@ struct Rig {
                      return interfaceThemeSettings.style();
                  },
                  [this] {
+                     return interfaceThemeSettings.styles();
+                 },
+                 [this](config::InterfaceStyle style) {
+                     interfaceThemeSettings.pickStyle(style);
+                 },
+                 [this] {
                      return interfaceThemeSettings.homeMode(std::nullopt);
                  },
                  [] {
@@ -259,7 +265,7 @@ struct Rig {
                           },
                       .openThemes = {},
                       .themeUpdates = {}}} {
-        preferences.values().interfaceStyle = config::InterfaceStyle::Tiles;
+        preferences.values().interfaceStyles["backlit"] = config::InterfaceStyle::Tiles;
         controller.follow(preferences.observed());
         controller.follow(inForce.observed());
         controller.follow(gameSettings.observed());
@@ -632,6 +638,8 @@ struct Rig {
                                                .invited = {},
                                                .joinAsked = {},
                                                .joinAnswered = {},
+                                               .launchAsked = {},
+                                               .launchAnswered = {},
                                                .frameGenModules = {},
                                                .logins = {},
                                                .heard = {}}};
@@ -1118,6 +1126,13 @@ void findNamesCategoriesAndRows(const fs::path& root) {
            "and a result opens Settings there");
 }
 
+/// The style kept for the default theme.
+std::optional<config::InterfaceStyle> pickedStyle(const Rig& rig) {
+    const auto styles = rig.onDisk().interfaceStyles;
+    const auto found = styles.find("backlit");
+    return found == styles.end() ? std::nullopt : std::optional{found->second};
+}
+
 void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     Rig rig{root / "style"};
     const auto listed = [&rig](std::string_view id) {
@@ -1132,7 +1147,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     expect(rig.focused() == "interfaceStyle" && rig.applied == 0,
            "Right looks at the next style and changes nothing");
     rig.act(Button::A);
-    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Showcase && rig.applied == 1,
+    expect(pickedStyle(rig) == config::InterfaceStyle::Showcase && rig.applied == 1,
            "A chooses it, kept and applied");
     expect(!listed("homeLayout") && !listed("pinDock") &&
                rig.rowOf("iconSize").label == "Cover size",
@@ -1140,7 +1155,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     expect(rig.focused() == "interfaceStyle", "the focus stays on the styles");
     rig.act(Button::Right);
     rig.act(Button::A);
-    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Wall &&
+    expect(pickedStyle(rig) == config::InterfaceStyle::Wall &&
                rig.rowOf("iconSize").label == "Cover size" && !listed("homeLayout"),
            "Wall takes the icon size alone, for its covers");
     rig.controller.run("heroPages", 0);
@@ -1153,7 +1168,7 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
            "and what stands behind covers of another shape");
     rig.act(Button::Right);
     rig.act(Button::A);
-    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Split && !listed("iconSize"),
+    expect(pickedStyle(rig) == config::InterfaceStyle::Split && !listed("iconSize"),
            "Split takes no size");
     const std::vector<ui::SettingsCategory> pages = rig.controller.categories();
     const auto library = std::ranges::find(pages, "Library", &ui::SettingsCategory::label);
@@ -1164,10 +1179,63 @@ void theInterfaceStyleIsPickedFromItsPictures(const fs::path& root) {
     rig.act(Button::Left);
     rig.act(Button::Left);
     rig.act(Button::A);
-    expect(rig.onDisk().interfaceStyle == config::InterfaceStyle::Tiles && listed("homeLayout"),
-           "and back");
+    expect(pickedStyle(rig) == config::InterfaceStyle::Tiles && listed("homeLayout"), "and back");
     rig.act(Button::Left);
     expect(rig.focused() != "interfaceStyle", "Left off the first leaves the card");
+}
+
+/// The theme comes first, offers the styles it works in, and keeps the one picked for it.
+void eachThemeHasItsStyles(const fs::path& root) {
+    Rig rig{root / "theme-styles"};
+    const auto write = [&rig](const std::string& id, const std::string& home) {
+        const fs::path folder = rig.config.home / "interface-themes" / id;
+        fs::create_directories(folder);
+        std::ofstream{folder / "theme.json"} << R"({"format": 1, "name": ")" << id
+                                             << R"(", "home": )" << home << "}";
+    };
+    write("one", R"({"style": "wall", "styles": ["wall"]})");
+    write("two", R"({"style": "split", "styles": ["split", "showcase"]})");
+    const auto show = [&rig](const std::string& id) {
+        rig.interfaceThemeSettings.choose(id);
+        return rig.interfaceThemeSettings.style();
+    };
+    rig.controller.open();
+    const std::vector<ui::SettingsRow> rows = rig.controller.categories().front().rows;
+    expect(rows.size() > 4 && rows[0].id == "appearance.interfacetheme" &&
+               rows[1].id == "appearance.darkmode" && rows[4].id == "interfaceStyle",
+           "the theme leads, its styles come after its own rows");
+    using enum config::InterfaceStyle;
+    expect(show("user/one") == Wall && !rig.shelf.style(), "a theme with one style has no row");
+    expect(show("user/two") == Split, "a theme shows in its own style");
+    const std::optional<ui::SettingsRow> styles = rig.shelf.picturedStyle();
+    expect(styles && styles->choices == std::vector<std::string>{"Showcase", "Split"} &&
+               styles->chosen == 1 && styles->previews &&
+               styles->previews->styles == std::vector{Showcase, Split},
+           "and offers the ones it works in");
+    rig.shelf.run("interfaceStyle", 1);
+    expect(rig.interfaceThemeSettings.style() == Showcase && show("user/one") == Wall &&
+               show("backlit") == Tiles && show("user/two") == Showcase,
+           "each theme comes back in the style picked for it");
+    expect(rig.onDisk().interfaceStyles ==
+               std::map<std::string, config::InterfaceStyle>{{"backlit", Tiles},
+                                                             {"user/two", Showcase}},
+           "kept on disk");
+    const auto started = [&rig](const char* id, config::InterfaceStyle former) {
+        settings::Settings& values = rig.preferences.values();
+        values.interfaceStyles.clear();
+        values.interfaceTheme = id;
+        values.formerStyle = former;
+        return app::InterfaceThemeSettings{rig.preferences,
+                                           fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
+                                           rig.config.home / "interface-themes",
+                                           {}}
+            .style();
+    };
+    expect(started("", Wall) == Wall && show("user/two") == Split,
+           "the one style kept before goes to the theme in use alone");
+    expect(started("glass-dark", Showcase) == Showcase && show("glass") == Showcase,
+           "by its id of now");
+    expect(started("user/one", Tiles) == Wall, "where the theme works in it");
 }
 
 void categoriesFollowTheSavedSettings(const fs::path& root) {
@@ -1201,7 +1269,7 @@ void togglesChoicesAndSliderPersist(const fs::path& root) {
     Rig rig{root / "persist"};
     rig.controller.open();
     rig.act(Button::A);
-    expect(rig.focused() == "interfaceStyle" && rig.applied == 0,
+    expect(rig.focused() == "appearance.interfacetheme" && rig.applied == 0,
            "A on a tab goes into its rows and changes nothing");
 
     rig.focus("pinDock");
@@ -2294,7 +2362,7 @@ void interfaceThemeIsChosen(const fs::path& root) {
     expect(!themes.choices.empty() && themes.choices.front() == "Backlit" &&
                themes.choices.back() == "Mine" && themes.chosen == 0,
            "Backlit leads and is chosen, the player's own theme is offered, a broken one not");
-    rig.preferences.values().interfaceStyle.reset();
+    rig.preferences.values().interfaceStyles.clear();
     expect(rig.interfaceThemeSettings.style() == config::InterfaceStyle::Showcase,
            "Backlit starts in Showcase");
     rig.preferences.values().interfaceSounds = settings::SoundSet::Pluck;
@@ -2323,9 +2391,10 @@ void interfaceThemeIsChosen(const fs::path& root) {
     rig.pick(1);
     rig.preferences.values().interfaceTheme = "glass-dark";
     rig.preferences.values().darkMode.reset();
+    const std::optional<ui::SettingsRow> darkMode = rig.interfaceThemeSettings.darkModeRow();
     expect(rig.interfaceThemeSettings.current()->id == "glass" &&
                rig.interfaceThemeSettings.current()->side == opensu::theme::Side::Dark &&
-               rig.interfaceThemeSettings.darkModeRow()->on,
+               darkMode && darkMode->on,
            "a former dark theme's choice is its theme with Dark mode on");
     rig.preferences.values().interfaceTheme.clear();
     expect(rig.rowOf("appearance.gamecolours").on && rig.interfaceThemeSettings.gameColours(),
@@ -2338,8 +2407,9 @@ void interfaceThemeIsChosen(const fs::path& root) {
            "Colour from the game turns off, at once and on disk");
     rig.preferences.values().gameColours = true;
     rig.preferences.values().interfaceTheme = "user/mine";
-    expect(!rig.interfaceThemeSettings.gameColours(),
-           "a player's theme with its own accent keeps its colours");
+    expect(!rig.interfaceThemeSettings.gameColours() &&
+               !rig.interfaceThemeSettings.gameColoursRow(),
+           "a player's theme with its own accent keeps its colours, with no row for it");
 }
 
 /// Settings > Audio: Interface sounds offer the theme's, openSU's three sets, and iiSU's only
@@ -2767,6 +2837,7 @@ int main() try {
     theRowsFollowTheirOwners(root);
     theVolumeRowFollowsTheVolumeKeys(root);
     theInterfaceStyleIsPickedFromItsPictures(root);
+    eachThemeHasItsStyles(root);
     groupsHoldTheirPages(root);
     aDeviceChangeIsItsPagesOwn(root);
     findNamesCategoriesAndRows(root);

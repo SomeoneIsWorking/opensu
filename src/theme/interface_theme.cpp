@@ -397,9 +397,39 @@ bool readEither(Reader& reader, std::string_view key, std::string_view on, std::
     return true;
 }
 
+/// The styles `home.styles` lists, `home.style` among them.
+bool readStyles(Reader& reader, Home& home) {
+    const Json* listed = reader.find("styles");
+    if (listed == nullptr) {
+        return true;
+    }
+    if (!listed->is_array()) {
+        return reader.fail(reader.name("styles") + " is not a list");
+    }
+    std::vector<config::InterfaceStyle> named;
+    for (const Json& each : *listed) {
+        const std::optional<config::InterfaceStyle> style =
+            each.is_string() ? config::interfaceStyleOf(each.get_ref<const std::string&>())
+                             : std::nullopt;
+        if (!style) {
+            return reader.fail(reader.name("styles") + " has " + each.dump() +
+                               ", which is not tiles, showcase, wall or split");
+        }
+        named.push_back(*style);
+    }
+    std::erase_if(home.styles, [&named](config::InterfaceStyle style) {
+        return std::ranges::find(named, style) == named.end();
+    });
+    if (std::ranges::find(home.styles, home.style) == home.styles.end()) {
+        return reader.fail(reader.name("styles") + " does not have " +
+                           std::string{config::key(home.style)} + ", the style it opens in");
+    }
+    return true;
+}
+
 bool readHome(Reader& reader, Home& home) {
-    if (!reader.only(
-            {"style", "lightArt", "scroll", "clockBar", "pillClock", "columns", "rows", "fill"})) {
+    if (!reader.only({"style", "styles", "lightArt", "scroll", "clockBar", "pillClock", "columns",
+                      "rows", "fill"})) {
         return false;
     }
     std::string style;
@@ -413,7 +443,8 @@ bool readHome(Reader& reader, Home& home) {
         }
         home.style = *named;
     }
-    return readEither(reader, "scroll", "pages", "scrolling", home.pages) &&
+    return readStyles(reader, home) &&
+           readEither(reader, "scroll", "pages", "scrolling", home.pages) &&
            readEither(reader, "fill", "rows", "columns", home.fillRows) &&
            reader.flag("lightArt", home.lightArt) && reader.flag("clockBar", home.clockBar) &&
            reader.flag("pillClock", home.pillClock) &&

@@ -53,19 +53,26 @@ bool ShelfOptions::listed() const {
     return hooks_.style() == config::InterfaceStyle::Split;
 }
 
-ui::SettingsRow ShelfOptions::style() const {
-    ui::SettingsRow row = ui::makeChoice(
-        std::string{optionStyleId}, "Interface style", {},
-        ui::optionsOf(config::allInterfaceStyles, hooks_.style(), [](config::InterfaceStyle style) {
-            return std::string{config::label(style)};
-        }));
+std::optional<ui::SettingsRow> ShelfOptions::style() const {
+    const std::vector<config::InterfaceStyle> styles = hooks_.styles();
+    if (styles.size() < 2) {
+        return std::nullopt;
+    }
+    ui::SettingsRow row =
+        ui::makeChoice(std::string{optionStyleId}, "Interface style", {},
+                       ui::optionsOf(styles, hooks_.style(), [](config::InterfaceStyle style) {
+                           return std::string{config::label(style)};
+                       }));
     row.pinnable = false;
     return row;
 }
 
-ui::SettingsRow ShelfOptions::picturedStyle() const {
-    ui::SettingsRow row = style();
-    row.previews = hooks_.previews();
+std::optional<ui::SettingsRow> ShelfOptions::picturedStyle() const {
+    std::optional<ui::SettingsRow> row = style();
+    if (row) {
+        row->previews = hooks_.previews();
+        row->previews->styles = hooks_.styles();
+    }
     return row;
 }
 
@@ -137,7 +144,9 @@ ui::SettingsRow ShelfOptions::hiddenOnly(std::string note) const {
 
 std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) const {
     std::vector<ui::SettingsRow> rows;
-    rows.push_back(style());
+    if (std::optional<ui::SettingsRow> styles = style()) {
+        rows.push_back(std::move(*styles));
+    }
     if (tiled() && section == library::Section::Home) {
         rows.push_back(homeLayout());
     }
@@ -162,8 +171,7 @@ std::vector<ui::SettingsRow> ShelfOptions::rowsFor(library::Section section) con
 bool ShelfOptions::run(const std::string& id, int step) {
     settings::Settings& values = preferences_.values();
     if (id == optionStyleId) {
-        values.interfaceStyle =
-            ui::stepped(listOf(config::allInterfaceStyles), hooks_.style(), step);
+        hooks_.pickStyle(ui::stepped(hooks_.styles(), hooks_.style(), step));
         lookChanged();
     } else if (id == optionCoverBehindId) {
         values.coverBehind = ui::stepped(listOf(config::allCoverBehinds), values.coverBehind, step);

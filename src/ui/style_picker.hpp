@@ -26,7 +26,7 @@ namespace opensu::ui {
 
 class StylePicker final : public gpu2d::ui::Widget {
   public:
-    /// The styles in `config::allInterfaceStyles`' order, the row's chosen one marked; `picked`
+    /// The styles the row's `previews` hold, its chosen one marked; `picked`
     /// gets the place of the one chosen.
     StylePicker(const SettingsRow& row, ScreenImages& images,
                 std::function<void(std::size_t)> picked);

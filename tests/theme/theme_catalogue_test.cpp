@@ -80,6 +80,13 @@ void anIndexIsReadStrictly() {
     for (const char* id : {"../up", "a/b", "", ".hidden", "Paper"}) {
         refused("id", id, "an id that is no plain folder name is refused");
     }
+    json styled = good;
+    styled["styles"] = {"split", "cinema", "tiles"};
+    const std::vector<CatalogueTheme> withStyles = read(styled);
+    expect(themes.front().styles.empty() && withStyles.size() == 1 &&
+               withStyles.front().styles ==
+                   std::vector{config::InterfaceStyle::Tiles, config::InterfaceStyle::Split},
+           "the styles it says, but for one unknown here");
     refused("commit", "main", "a branch is no commit");
     refused("preview", "../../x.png", "a picture outside its folder is refused");
     refused("files", json::array(), "a theme of no files is refused");

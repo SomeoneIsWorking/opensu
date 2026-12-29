@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "config/interface_style.hpp"
 #include "settings/sound_set.hpp"
@@ -184,6 +185,9 @@ struct Tiles {
 struct Home {
     /// The interface style the theme starts in, until the player picks one.
     config::InterfaceStyle style{config::InterfaceStyle::Tiles};
+    /// The interface styles the theme works in, `style` among them, in the order they are offered.
+    std::vector<config::InterfaceStyle> styles{config::allInterfaceStyles.begin(),
+                                               config::allInterfaceStyles.end()};
     /// Whether a light theme's Showcase is light: dark words on art that fades into its ground. A
     /// dark theme's is dark either way.
     bool lightArt{false};

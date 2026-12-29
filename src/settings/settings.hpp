@@ -287,8 +287,11 @@ struct Settings {
     /// Whether the interface's ground and accent take the colours of the focused game's art, in a
     /// theme that lets them.
     bool gameColours{true};
-    /// The style the player picked; the interface theme's until then.
-    std::optional<config::InterfaceStyle> interfaceStyle;
+    /// The style the player picked for a theme, by its id; a theme not here is in its own.
+    std::map<std::string, config::InterfaceStyle> interfaceStyles;
+    /// The one style a file from before kept for every theme: read, never written, and carried to
+    /// the theme in use (`InterfaceThemeSettings`).
+    std::optional<config::InterfaceStyle> formerStyle;
     /// How Split's list orders Library and the folders; its letters are by name.
     library::SortKey listSort{library::SortKey::Name};
     config::CoverBehind coverBehind{config::CoverBehind::Plain};

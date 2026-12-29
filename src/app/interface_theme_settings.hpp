@@ -1,9 +1,9 @@
 // interface_theme_settings — the one owner of the interface theme in force: Settings › Appearance ›
 // Interface theme steps through the themes there are (`theme::InterfaceThemes`), and `current`
 // is the chosen one opened, or the default when it does not open; of which side of it shows (Dark
-// mode, for a theme that has two); and of whether the screen takes the focused game's colours
-// (Colour from the game). Choosing a theme gives back what it sets to the theme: the scroll mode
-// and the interface sounds the player had picked.
+// mode, for a theme that has two); of its interface style, kept for each theme; and of whether the
+// screen takes the focused game's colours (Colour from the game). Choosing a theme gives back what
+// it sets to the theme: the scroll mode and the interface sounds the player had picked.
 #pragma once
 
 #include <cstddef>
@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "config/config.hpp"
 #include "preferences.hpp"
@@ -24,18 +25,15 @@ namespace opensu::app {
 class InterfaceThemeSettings {
   public:
     /// The shipped themes are read from `shipped`, the player's from `user`; `changed` runs when
-    /// the choice changed.
+    /// the choice changed. A style from before each theme kept its own goes to the theme in use.
     InterfaceThemeSettings(Preferences& preferences, std::filesystem::path shipped,
-                           std::filesystem::path user, std::function<void()> changed)
-        : preferences_{preferences}, themes_{std::move(shipped), std::move(user)},
-          changed_{std::move(changed)} {
-    }
+                           std::filesystem::path user, std::function<void()> changed);
 
     /// The Appearance page's rows: the theme, its dark side when it has two, and whether the screen
     /// takes the games' colours.
     [[nodiscard]] ui::SettingsRow row();
     [[nodiscard]] std::optional<ui::SettingsRow> darkModeRow();
-    [[nodiscard]] ui::SettingsRow gameColoursRow();
+    [[nodiscard]] std::optional<ui::SettingsRow> gameColoursRow();
     [[nodiscard]] static bool owns(const std::string& id);
     /// Steps through the themes, wrapping, A forward; or flips its side or the games' colours.
     void run(const std::string& id, int step);
@@ -65,8 +63,12 @@ class InterfaceThemeSettings {
     /// does not keep its own.
     [[nodiscard]] bool gameColours();
 
-    /// The interface style shown: the player's choice, else the theme's.
+    /// The interface style shown: the one the player picked for this theme, else the theme's own.
     [[nodiscard]] config::InterfaceStyle style();
+    /// The styles the theme works in.
+    [[nodiscard]] const std::vector<config::InterfaceStyle>& styles();
+    /// Shows this theme in `style` from now on; the caller saves it.
+    void pickStyle(config::InterfaceStyle style);
 
     /// How the home grid scrolls: the player's choice, else `environment`'s, else the theme's.
     [[nodiscard]] config::HomeMode homeMode(std::optional<config::HomeMode> environment);

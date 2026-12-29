@@ -10,6 +10,8 @@
 #include <string_view>
 #include <vector>
 
+#include "config/interface_style.hpp"
+
 namespace opensu::theme {
 
 /// The repository's files, its index at `/main/index.json` under it.
@@ -39,6 +41,8 @@ struct CatalogueTheme {
     std::string licence;
     std::string note;
     std::string version;
+    /// The interface styles it works in; empty where the index does not say.
+    std::vector<config::InterfaceStyle> styles{};
     /// The commit its files are read at.
     std::string commit;
     /// Its picture's path inside its folder; not one of `files`.

@@ -379,14 +379,18 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
 ui::SettingsCategory SettingsController::appearancePage() const {
     const settings::Settings& v = preferences_.values();
     ui::SettingsCategory page{"appearance", "Appearance", {}};
-    page.rows.push_back(shelf_.picturedStyle());
     page.rows.push_back(interfaceThemes_.row());
     if (std::optional<ui::SettingsRow> dark = interfaceThemes_.darkModeRow()) {
         page.rows.push_back(std::move(*dark));
     }
     page.rows.push_back(
         InterfaceThemeSettings::getMoreRow(hooks_.themeUpdates ? hooks_.themeUpdates() : 0));
-    page.rows.push_back(interfaceThemes_.gameColoursRow());
+    if (std::optional<ui::SettingsRow> colours = interfaceThemes_.gameColoursRow()) {
+        page.rows.push_back(std::move(*colours));
+    }
+    if (std::optional<ui::SettingsRow> styles = shelf_.picturedStyle()) {
+        page.rows.push_back(std::move(*styles));
+    }
     // The tiled Home cuts every cover to its tiles.
     if (!shelf_.tiled()) {
         page.rows.push_back(

@@ -64,6 +64,11 @@ struct Rig {
                                    [] {
                                        return config::InterfaceStyle::Tiles;
                                    },
+                               .styles =
+                                   [] {
+                                       return std::vector{config::InterfaceStyle::Tiles};
+                                   },
+                               .pickStyle = {},
                                .homeMode = {},
                                .previews = {}}};
     library::ShelfBrowser browser;

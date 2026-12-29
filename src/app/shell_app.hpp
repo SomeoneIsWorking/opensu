@@ -984,6 +984,12 @@ class ShellApp final {
                                 return interfaceThemeSettings_.style();
                             },
                             [this] {
+                                return interfaceThemeSettings_.styles();
+                            },
+                            [this](config::InterfaceStyle style) {
+                                interfaceThemeSettings_.pickStyle(style);
+                            },
+                            [this] {
                                 return interfaceThemeSettings_.homeMode(settings_.homeMode);
                             },
                             [this] {

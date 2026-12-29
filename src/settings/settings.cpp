@@ -84,7 +84,8 @@ constexpr const char* interfaceSoundsKey = "interfaceSounds";
 constexpr const char* menuMusicKey = "menuMusic";
 constexpr const char* gameColoursKey = "gameColours";
 constexpr const char* darkModeKey = "darkMode";
-constexpr const char* interfaceStyleKey = "interfaceStyle";
+constexpr const char* interfaceStylesKey = "interfaceStyles";
+constexpr const char* formerStyleKey = "interfaceStyle";
 constexpr const char* listSortKey = "listSort";
 constexpr const char* coverBehindKey = "coverBehind";
 constexpr const char* shortcutsKey = "shortcuts";
@@ -882,12 +883,19 @@ Settings readDocument(const json& document, const std::string& file,
     read.boolean(menuMusicKey, settings.menuMusic, "no menu music");
     read.boolean(gameColoursKey, settings.gameColours, "taking the games' colours");
     std::string style;
-    read.text(interfaceStyleKey, style, "showing the theme's interface style");
-    settings.interfaceStyle = config::interfaceStyleOf(style);
-    // "iisu" was written for the tiles whether or not they were picked.
-    if (!settings.interfaceStyle && !style.empty() && style != "iisu") {
-        lucent::warn("settings", "{}: {} is not an interface style; showing the theme's", file,
-                     style);
+    read.text(formerStyleKey, style, "showing the theme's interface style");
+    // Another one, as "iisu" was, is no style the player picked.
+    settings.formerStyle = config::interfaceStyleOf(style);
+    std::map<std::string, std::string> styles;
+    read.textsByName(interfaceStylesKey, styles, "showing each theme in its own interface style");
+    for (const auto& [theme, spelling] : styles) {
+        if (const std::optional<config::InterfaceStyle> known =
+                config::interfaceStyleOf(spelling)) {
+            settings.interfaceStyles.emplace(theme, *known);
+        } else {
+            lucent::warn("settings", "{}: {} is not an interface style; showing {} in its own",
+                         file, spelling, theme);
+        }
     }
     std::string behind{config::key(settings.coverBehind)};
     read.text(coverBehindKey, behind, "nothing behind covers");
@@ -1094,8 +1102,8 @@ json documentOf(const Settings& settings) {
         }
         document[browserShortcutsKey] = std::move(kept);
     }
-    if (settings.interfaceStyle) {
-        document[interfaceStyleKey] = std::string{config::key(*settings.interfaceStyle)};
+    for (const auto& [theme, picked] : settings.interfaceStyles) {
+        document[interfaceStylesKey][theme] = std::string{config::key(picked)};
     }
     if (settings.darkMode) {
         document[darkModeKey] = *settings.darkMode;

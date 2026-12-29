@@ -169,6 +169,12 @@ void ThemeDetails::addFacts(tk::Column& column, const tk::Theme& theme,
     if (!each.note.empty()) {
         column.add<tk::Label>(each.note, tk::TextRole::Body, true);
     }
+    std::string styles;
+    for (const config::InterfaceStyle style : each.styles) {
+        styles += styles.empty() ? "" : ", ";
+        styles += config::label(style);
+    }
+    muted(styles.empty() ? styles : "Interface style: " + styles, tk::TextRole::Caption);
     std::string facts = ui::sizeText(each.size());
     if (!each.version.empty()) {
         facts = "Version " + each.version + " · " + facts;

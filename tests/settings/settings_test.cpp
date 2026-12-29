@@ -397,30 +397,27 @@ void interfaceStyle(const fs::path& root) {
     using opensu::config::InterfaceStyle;
     const fs::path file = root / "style" / "settings.json";
     const Store store{file};
-    expect(!store.load().interfaceStyle, "the style is the theme's by default");
+    expect(store.load().interfaceStyles.empty(), "each theme is in its own style by default");
     Settings saved;
-    saved.interfaceStyle = InterfaceStyle::Showcase;
     std::string error;
-    saved.interfaceStyle = InterfaceStyle::Wall;
-    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Wall,
-           "Wall is kept");
-    saved.interfaceStyle = InterfaceStyle::Showcase;
-    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Showcase,
-           "the chosen style stays");
+    saved.interfaceStyles = {{"backlit", InterfaceStyle::Wall},
+                             {"user/mine", InterfaceStyle::Tiles}};
+    expect(store.save(saved, error) && store.load().interfaceStyles == saved.interfaceStyles,
+           "the style picked for each theme is kept");
     using opensu::library::SortKey;
     expect(store.load().listSort == SortKey::Name, "Split's list stands by name");
-    saved.interfaceStyle = InterfaceStyle::Split;
     saved.listSort = SortKey::Store;
-    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Split &&
-               store.load().listSort == SortKey::Store && store.load().view.sort == SortKey::Recent,
-           "Split is kept, and its own sort beside the shared one");
-    write(file, R"({"interfaceStyle": "cinema"})");
-    expect(!store.load().interfaceStyle, "an unknown one is the theme's");
+    expect(store.save(saved, error) && store.load().listSort == SortKey::Store &&
+               store.load().view.sort == SortKey::Recent,
+           "and keeps its own sort beside the shared one");
+    write(file, R"({"interfaceStyles": {"backlit": "cinema", "glass": "split"}})");
+    expect(store.load().interfaceStyles ==
+               std::map<std::string, InterfaceStyle>{{"glass", InterfaceStyle::Split}},
+           "an unknown one is the theme's own");
+    write(file, R"({"interfaceStyle": "wall"})");
+    expect(store.load().formerStyle == InterfaceStyle::Wall, "the one style kept before is read");
     write(file, R"({"interfaceStyle": "iisu"})");
-    expect(!store.load().interfaceStyle, "so is the tiles' old name, written unpicked");
-    saved.interfaceStyle = InterfaceStyle::Tiles;
-    expect(store.save(saved, error) && store.load().interfaceStyle == InterfaceStyle::Tiles,
-           "the tiles are kept once picked");
+    expect(!store.load().formerStyle, "but not the tiles' old name, written unpicked");
 }
 
 void interfaceSounds(const fs::path& root) {
