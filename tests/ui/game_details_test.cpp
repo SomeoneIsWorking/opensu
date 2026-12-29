@@ -502,21 +502,21 @@ void remoteBeside() {
     const GameDetails details = detailsOf(desk, marks, now, {}, false, {}, copies);
     expect(details.launch.label == "Play on Desk: Steam",
            "what can be streamed now goes before installing it here");
-    expect(labelsOf(details.actions) == std::vector<std::string>{"Copy to this device",
+    expect(labelsOf(details.actions) == std::vector<std::string>{"Install", "Copy to this device",
                                                                  "Add to Home", "Hide game",
-                                                                 "Game settings", "More", "Back"} &&
-               details.more[0].label == "Install",
-           "the other " OPENSU_DISPLAY_NAME "'s copy is a row of its own, and Install is on More");
-    expect(!details.more[0].streams && !details.actions[0].streams && details.launch.streams,
+                                                                 "Game settings", "Back"} &&
+               details.more.empty(),
+           "Install comes right after what streams it, on the page itself");
+    expect(!details.actions[0].streams && !details.actions[1].streams && details.launch.streams,
            "only the play on the other " OPENSU_DISPLAY_NAME " streams");
-    const std::optional<RunnerMark>& launchMark = details.more[0].runner;
+    const std::optional<RunnerMark>& launchMark = details.actions[0].runner;
     expect(launchMark && launchMark->icon == Icon::Steam && !launchMark->remote,
            "Install shows the library it installs from");
     const std::optional<RunnerMark>& deskMark = details.launch.runner;
     expect(deskMark && deskMark->icon == Icon::Steam && deskMark->remote,
            "the other " OPENSU_DISPLAY_NAME "'s play shows its library beside the stream icon");
-    expect(details.launch.gameId == desk.id && copyRowOf(details.more[0].id).gameId == here.id &&
-               copyRowOf(details.actions[0].id).gameId == desk.id,
+    expect(details.launch.gameId == desk.id && copyRowOf(details.actions[0].id).gameId == here.id &&
+               copyRowOf(details.actions[1].id).gameId == desk.id,
            "each acts on its own copy");
     Game offline = desk;
     offline.unavailable = "Desk cannot stream it";

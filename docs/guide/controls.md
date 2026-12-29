@@ -146,7 +146,8 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   not a ROM.
 - A game's details page has the Play of every installed version, and so has its tile's menu, each named by what it
   runs as ("Play (PlayStation 2 · LRPS2)"), and of every one another openSU streams. A version's Update stands after
-  its Play. **More** has only the Install of the versions that are not here ("Install (Steam)"), Fan ports, and
+  its Play. With no version here, a stream leads and Install is right below it. **More** has only the Install of the
+  other versions that are not here ("Install (Steam)"), Fan ports, and
   each version's Uninstall or Remove from library; with none of them there is no More.
 - The page's **Game settings** also has **Name and artwork** (Match a different game, Choose artwork, Rename),
   **Versions** (**Make default** for each version but the default, and Port of for a game you added) and **Files and

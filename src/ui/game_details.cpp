@@ -596,7 +596,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     const PageCopy& top = page.front();
     const std::span<const PageCopy> others = std::span{page}.subspan(1);
     // Playing now goes before installing: what another openSU can stream leads a page with
-    // nothing installed here.
+    // nothing installed here, and the Install that would have led it comes next.
     const bool here = std::ranges::any_of(page, [](const PageCopy& copy) {
         return copy.game.installed;
     });
@@ -635,6 +635,15 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     const auto installed = [](const PageCopy& copy) {
         return copy.game.installed || copy.game.source == library::Source::Remote;
     };
+    const auto install = [](const PageCopy& copy) {
+        const LaunchButton launch = launchOf(copy);
+        SettingsRow row = action(copyRowId(copy.game.id, detailsInstallId), launch.label);
+        row.runner = launch.runner;
+        return row;
+    };
+    if (streamed != elsewhere.end() && !installed(top)) {
+        actions.push_back(install(top));
+    }
     for (const PageCopy& copy : others) {
         if (installed(copy)) {
             play(copy);
@@ -706,14 +715,11 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     }
     std::vector<SettingsRow>& more = details.more;
-    // More is for what can still be installed and, at its bottom, for what removes.
-    for (const PageCopy& copy : page) {
-        const bool leads = &copy == &top && streamed == elsewhere.end();
-        if (!leads && !installed(copy)) {
-            const LaunchButton launch = launchOf(copy);
-            SettingsRow install = action(copyRowId(copy.game.id, detailsInstallId), launch.label);
-            install.runner = launch.runner;
-            more.push_back(std::move(install));
+    // More is for the other versions that can still be installed and, at its bottom, for what
+    // removes.
+    for (const PageCopy& copy : others) {
+        if (!installed(copy)) {
+            more.push_back(install(copy));
         }
     }
     if (!ports.empty()) {
