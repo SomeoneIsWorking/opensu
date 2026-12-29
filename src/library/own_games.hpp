@@ -192,7 +192,8 @@ class Records {
 /// export; absent while there are none. A found game whose file is an entry's already is that
 /// entry. An entry added from a shortcut takes how it starts from the shortcut on each listing.
 /// What the records still lack of `lutris`'s games is written down first (`Records::keepLutris`); a
-/// found `.exe` among their `folderStarts` starts so, in the prefix with its saves. A
+/// found `.exe` among their `folderStarts` starts so, in the prefix with its saves, and one
+/// deeper in a games folder than a scan reads is found by it. A
 /// found game one of the player's `.desktop` entries in `applications` runs (its program, or
 /// another in its folder) takes that entry's program, name, icon, box art and command.
 /// Such an entry that names its box art is a game of its own when none of these is it.

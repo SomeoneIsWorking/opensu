@@ -346,6 +346,38 @@ void importsAreKeptWhole(const fs::path& dir, const opensu::library::lutris::Fol
            "an import is kept whole from the start");
 }
 
+/// My Little Universe on the Ally: Lutris had it, two folders down in the games folder.
+void aDeepGameLutrisHadIsListed(const fs::path& dir) {
+    const fs::path deep = dir / "games/My.Little.Universe.v1.5.1/game/My Little Universe.exe";
+    const fs::path beside = dir / "games/Supraland/Supraland.exe";
+    const fs::path launcher = dir / "games/Supraland/bin/launcher.exe";
+    for (const fs::path& file : {deep, beside, launcher}) {
+        fs::create_directories(file.parent_path());
+        std::ofstream{file} << "MZ";
+    }
+    const fs::path file = dir / "own-games.json";
+    const auto start = [](const char* title, const fs::path& program) {
+        return R"({"id": "", "origin": "lutris", "originId": "1", "startKept": true, "title": ")" +
+               std::string{title} + R"(", "winePrefix": "/pfx", "file": ")" + program.string() +
+               "\"}";
+    };
+    std::ofstream{file} << R"({"next": 1, "games": [], "folderStarts": [)"
+                        << start("My Little Universe", deep) << ","
+                        << start("Supraland's launcher", launcher) << ","
+                        << start("Gone", dir / "games/Gone/game/gone.exe") << "]}";
+    own::Provider provider{own::Records{file},
+                           {dir / "none", dir / "none"},
+                           {dir / "games"},
+                           {},
+                           dir / "no-applications"};
+    const std::vector<Game> games = provider.list(std::stop_token{});
+    expect(games.size() == 2, "the deep game is listed, and a found game only once");
+    const auto found = std::ranges::find(games, "My Little Universe", &Game::title);
+    expect(found != games.end() && found->fromGameFolder && found->winePrefix == "/pfx" &&
+               found->launch.program == deep.string(),
+           "and starts in the prefix with its saves");
+}
+
 void lutrisConfigsAreRead(const fs::path& dir) {
     namespace lutris = opensu::library::lutris;
     const fs::path yaml = file(dir / "folded.yml",
@@ -483,6 +515,9 @@ int main() try {
     launchesFollowTheKind(scratch.path() / "launch");
     windowsRunsInItsOwnPrefix(scratch.path() / "windows");
     steamShortcutsAreRead(scratch.path() / "shortcuts");
+    if (folder::thisHost() == folder::Host::Linux) {
+        aDeepGameLutrisHadIsListed(scratch.path() / "deep");
+    }
     lutrisConfigsAreRead(scratch.path() / "lutris-config");
     lutrisGamesAreRead(scratch.path() / "lutris");
     aShortcutStartsAsItSaysNow(scratch.path() / "shortcut-now");

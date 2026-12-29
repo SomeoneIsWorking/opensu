@@ -183,6 +183,29 @@ void takeDeclaration(Entry& entry, const Entry& shortcut) {
 
 /// Adds `game` of a games folder to `entries`: as the player's entry for it starts it, as each of
 /// them where several start its program, and not at all when `entries` has it.
+/// Adds to `found` the games of `starts` that lie deeper in `gameFolder` than its scan reads, each
+/// where nothing was found in the same subfolder.
+void addDeeper(const fs::path& gameFolder, const std::vector<Entry>& starts,
+               std::vector<Entry>& found) {
+    for (const Entry& start : starts) {
+        const fs::path within = start.file.lexically_relative(gameFolder);
+        if (std::distance(within.begin(), within.end()) < 3 || *within.begin() == "..") {
+            continue;
+        }
+        const fs::path subfolder = gameFolder / *within.begin();
+        std::error_code error;
+        if (fs::is_regular_file(start.file, error) &&
+            std::ranges::find(found, subfolder, &Entry::folder) == found.end()) {
+            found.push_back(Entry{.id = folder::idOf(start.file),
+                                  .title = start.title,
+                                  .file = start.file,
+                                  .origin = Origin::Folder,
+                                  .originId = start.file.string(),
+                                  .folder = subfolder});
+        }
+    }
+}
+
 void addFound(Entry game, const std::vector<Entry>& applications, std::vector<Entry>& entries) {
     const auto add = [&entries](Entry one) {
         // Shortcuts sharing an interpreter are different games.
@@ -672,6 +695,7 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     std::vector<Entry> found = folder::flatpakGames(flatpakExports_);
     for (const fs::path& gameFolder : gameFolders_) {
         std::ranges::move(folder::scan(gameFolder), std::back_inserter(found));
+        addDeeper(gameFolder, folderStarts, found);
     }
     const std::vector<Entry> applications = folder::applicationEntries(applications_);
     for (Entry& game : entries) {

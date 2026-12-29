@@ -54,9 +54,9 @@ without them shows ELDEN RING with its file, Play and Change file.
 The Ally's library, listed the same way: Supraland, SpongeBob, Cuphead FPS, Ys X and The Smurfs – Dreams start by themselves in
 `~/.wineprefix` with Lutris out of sight. Lutris is not installed there any more, so all of them but Ys X could not start before.
 
+My Little Universe's program is two folders down, where the scan of a games folder does not look. Since 2026-12-29 a kept start that lies
+deeper in a games folder is listed as its game, unless something was found in the same subfolder; nothing has to be imported by hand.
+
 Left:
 
-- My Little Universe is not in openSU's library on the Ally: its program is two folders down, and a games folder is read
-  one down. Import it from Lutris with Add a game before Lutris's files go; picked as a file it would get a new prefix without
-  its saves.
 - Not yet seen: the games themselves started this way, with their saves.
