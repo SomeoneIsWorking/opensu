@@ -342,9 +342,12 @@ std::unique_ptr<tk::Widget> LayeredEditor::build(const tk::Theme& theme) {
         std::ranges::count_if(values, [](const settings::ScopedValue& value) {
             return value.from.has_value();
         }));
-    frame.head->add<tk::Label>(changed == 0 ? std::string{"Every setting at its default"}
-                                            : lucent::text::counted(changed, "changed setting"),
-                               tk::TextRole::Caption);
+    // A category may hold only rows of the game's own.
+    if (!values.empty()) {
+        frame.head->add<tk::Label>(changed == 0 ? std::string{"Every setting at its default"}
+                                                : lucent::text::counted(changed, "changed setting"),
+                                   tk::TextRole::Caption);
+    }
     tk::List& list = frame.body->add<tk::List>("rows", theme.spacing.gap);
     list.grow();
     addRows(list.rows(), values);
