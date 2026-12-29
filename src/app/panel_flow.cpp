@@ -7,6 +7,7 @@
 #include "gpu2d/ui/screen.hpp"
 #include "library/game_builds.hpp"
 #include "lucent/log.h"
+#include "start_ways_screen.hpp"
 #include "ui/message_text.hpp"
 
 namespace opensu::app {
@@ -25,7 +26,8 @@ class QuestionDialog final : public gpu2d::ui::Dialog {
 const gpu2d::ui::Screen* questionDialog(const gpu2d::ui::Navigator& navigator) {
     const std::vector<const gpu2d::ui::Screen*> open = navigator.screens();
     const auto found = std::ranges::find_if(open, [](const gpu2d::ui::Screen* screen) {
-        return dynamic_cast<const QuestionDialog*>(screen) != nullptr;
+        return dynamic_cast<const QuestionDialog*>(screen) != nullptr ||
+               dynamic_cast<const StartWaysScreen*>(screen) != nullptr;
     });
     return found == open.end() ? nullptr : *found;
 }
@@ -230,6 +232,15 @@ void PanelFlow::serviceLaunchQuestion() {
         return;
     }
     const std::string& id = launchQuestion_->gameId;
+    if (launchQuestion_->asked.answers.size() > 1) {
+        sounds_.play(audio::Effect::Open);
+        navigator_.push(
+            std::make_unique<StartWaysScreen>(launchQuestion_->title, launchQuestion_->asked,
+                                              [this, id](launch::SteamLaunchReply reply) {
+                                                  hooks_.answerLaunch(id, std::move(reply));
+                                              }));
+        return;
+    }
     std::vector<gpu2d::ui::Dialog::Choice> choices;
     for (const launch::SteamLaunchQuestion::Answer& answer : launchQuestion_->asked.answers) {
         choices.push_back(

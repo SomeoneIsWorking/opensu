@@ -800,11 +800,9 @@ std::string write(const LaunchQuestion& question) {
     for (const LaunchQuestion::Answer& answer : question.answers) {
         answers.push_back({{"label", answer.label}, {"value", answer.value}});
     }
-    return json{{"game", question.game},
-                {"title", question.title},
-                {"request", question.request},
-                {"text", question.text},
-                {"answers", std::move(answers)}}
+    return json{{"game", question.game},         {"title", question.title},
+                {"request", question.request},   {"text", question.text},
+                {"answers", std::move(answers)}, {"keeps", question.keeps}}
         .dump();
 }
 
@@ -817,7 +815,8 @@ std::optional<LaunchQuestion> readLaunchQuestion(std::string_view body) {
                             .title = textField(*document, "title"),
                             .request = textField(*document, "request"),
                             .text = textField(*document, "text"),
-                            .answers = {}};
+                            .answers = {},
+                            .keeps = flagField(*document, "keeps", false)};
     const auto answers = document->find("answers");
     if (question.game.empty() || question.title.empty() || answers == document->end() ||
         !answers->is_array()) {
@@ -834,7 +833,7 @@ std::optional<LaunchQuestion> readLaunchQuestion(std::string_view body) {
 }
 
 std::string write(const LaunchAnswer& answer) {
-    json document{{"game", answer.game}, {"request", answer.request}};
+    json document{{"game", answer.game}, {"request", answer.request}, {"keep", answer.keep}};
     if (answer.value) {
         document["value"] = *answer.value;
     }
@@ -848,7 +847,8 @@ std::optional<LaunchAnswer> readLaunchAnswer(std::string_view body) {
     }
     LaunchAnswer answer{.game = textField(*document, "game"),
                         .request = textField(*document, "request"),
-                        .value = std::nullopt};
+                        .value = std::nullopt,
+                        .keep = flagField(*document, "keep", false)};
     if (answer.game.empty()) {
         return std::nullopt;
     }

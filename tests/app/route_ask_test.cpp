@@ -47,9 +47,9 @@ struct Rig {
                        }} {
     }
 
-    void answer(const std::string& value) {
+    void answer(const std::string& value, bool keep = false) {
         asks.service();
-        mailbox.answer(spire().id, {.value = value});
+        mailbox.answer(spire().id, {.value = value, .keep = keep});
         asks.service();
     }
 };
@@ -72,10 +72,8 @@ void aKeptWayIsNotAskedAgain(const std::filesystem::path& dir) {
     Rig rig{dir};
     library::Game game = spire();
     expect(rig.asks.begin(game, {}), "the start is held");
-    rig.answer(app::RouteAsk::always);
-    expect(rig.played.empty(), "keeping the way still asks which");
-    rig.answer("0");
-    expect(rig.played.size() == 1, "then it starts");
+    rig.answer("0", true);
+    expect(rig.played.size() == 1, "it starts");
 
     library::Game again = spire();
     expect(!rig.asks.begin(again, {}) &&

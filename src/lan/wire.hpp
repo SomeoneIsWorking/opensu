@@ -435,6 +435,8 @@ struct LaunchQuestion {
     std::string request;
     std::string text;
     std::vector<Answer> answers;
+    /// The answer may be kept; an openSU from before this does not offer it.
+    bool keeps{false};
 };
 [[nodiscard]] std::string write(const LaunchQuestion& question);
 [[nodiscard]] std::optional<LaunchQuestion> readLaunchQuestion(std::string_view body);
@@ -445,6 +447,7 @@ struct LaunchAnswer {
     std::string game;
     std::string request;
     std::optional<std::string> value;
+    bool keep{false};
 };
 [[nodiscard]] std::string write(const LaunchAnswer& answer);
 [[nodiscard]] std::optional<LaunchAnswer> readLaunchAnswer(std::string_view body);

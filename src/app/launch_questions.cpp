@@ -13,7 +13,8 @@ lan::wire::LaunchQuestion toWire(const LaunchMailbox::Question& question) {
                                    .title = question.title,
                                    .request = question.asked.request,
                                    .text = question.asked.text,
-                                   .answers = {}};
+                                   .answers = {},
+                                   .keeps = question.asked.keeps};
     for (const launch::SteamLaunchQuestion::Answer& answer : question.asked.answers) {
         sent.answers.push_back({.label = answer.label, .value = answer.value});
     }
@@ -24,7 +25,7 @@ LaunchMailbox::Question fromWire(const lan::wire::LaunchQuestion& sent) {
     LaunchMailbox::Question question{
         .gameId = sent.game,
         .title = sent.title,
-        .asked = {.request = sent.request, .text = sent.text, .answers = {}}};
+        .asked = {.request = sent.request, .text = sent.text, .answers = {}, .keeps = sent.keeps}};
     for (const lan::wire::LaunchQuestion::Answer& answer : sent.answers) {
         question.asked.answers.push_back({.label = answer.label, .value = answer.value});
     }
@@ -100,14 +101,16 @@ void LaunchQuestions::answer(const std::string& gameId, launch::SteamLaunchReply
         mailbox_.answer(gameId, std::move(reply));
         return;
     }
-    const bool sent = hooks_.answer(
-        received->host.id,
-        lan::wire::LaunchAnswer{
-            .game = gameId, .request = received->question.asked.request, .value = reply.value},
-        [news = news_](const std::string& why) {
-            const std::lock_guard taken{news->mutex};
-            news->unanswered = why;
-        });
+    const bool sent =
+        hooks_.answer(received->host.id,
+                      lan::wire::LaunchAnswer{.game = gameId,
+                                              .request = received->question.asked.request,
+                                              .value = reply.value,
+                                              .keep = reply.keep},
+                      [news = news_](const std::string& why) {
+                          const std::lock_guard taken{news->mutex};
+                          news->unanswered = why;
+                      });
     if (!sent) {
         hooks_.say("Your answer did not arrive: LAN is off or busy", true);
     }
@@ -138,7 +141,7 @@ std::optional<std::string> LaunchQuestions::answeredThere(const lan::Peer& peer,
     }
     lucent::info("remote", "{} answers for {}: {}", peer.name, passed_->question.title,
                  answer.value.value_or("cancel"));
-    mailbox_.answer(answer.game, {.value = answer.value});
+    mailbox_.answer(answer.game, {.value = answer.value, .keep = answer.keep});
     return std::nullopt;
 }
 

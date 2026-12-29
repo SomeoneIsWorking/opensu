@@ -16,9 +16,6 @@ namespace opensu::app {
 
 class RouteAsk {
   public:
-    /// The answer that turns "Always use this option" on or off, and asks again.
-    static constexpr const char* always = "always";
-
     /// Goes on with the start of `game`, whose way is picked.
     using Play = std::function<void(const library::Game& game, LaunchRequest request)>;
 
@@ -44,7 +41,6 @@ class RouteAsk {
     struct Held {
         library::Game game;
         LaunchRequest request;
-        bool always{false};
     };
 
     [[nodiscard]] static launch::SteamLaunchQuestion questionOf(const Held& held);

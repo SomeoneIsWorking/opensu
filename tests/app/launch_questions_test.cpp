@@ -23,12 +23,13 @@ void expect(bool condition, const char* what) {
 }
 
 LaunchMailbox::Question asked() {
-    return {.gameId = "steam:1",
-            .title = "A game",
-            .asked = {
-                .request = "route",
-                .text = "How should A game start?",
-                .answers = {{.label = "Play", .value = "0"}, {.label = "Settings", .value = "1"}}}};
+    return {
+        .gameId = "steam:1",
+        .title = "A game",
+        .asked = {.request = "route",
+                  .text = "How should A game start?",
+                  .answers = {{.label = "Play", .value = "0"}, {.label = "Settings", .value = "1"}},
+                  .keeps = true}};
 }
 
 struct Pair {
@@ -76,10 +77,10 @@ void answeredByTheGuest() {
     pair.host.service("guest", "");
     expect(!pair.host.next(), "a question passed on is not asked here");
     expect(pair.guest.next() == asked(), "the player who started the game is asked");
-    pair.guest.answer("steam:1", {.value = "1"});
+    pair.guest.answer("steam:1", {.value = "1", .keep = true});
     expect(pair.refusal.empty() && !pair.guest.next(), "the answer is taken once");
     const auto reply = pair.hostBox.ask(asked());
-    expect(reply && reply->value == "1", "the launch goes on with it");
+    expect(reply && reply->value == "1" && reply->keep, "the launch goes on with it and keeps it");
 }
 
 void cancelledByTheGuest() {

@@ -1,7 +1,7 @@
 ---
 id: 644
 title: The start question shows "Always use this option" as one more answer
-status: open
+status: investigating
 symptom: The dialog asking how a game starts is a row of four like buttons, one of them a setting with its value in its label
 state_items: []
 tags: [ui, dialog, launch]
@@ -18,3 +18,16 @@ and its state is only a word in its label.
 
 The ways to start are the answers, one under the other. "Always use this option" is a checkbox set apart from them, with its state drawn.
 Cancel is not one of the ways.
+
+## Cause
+
+`SteamLaunchQuestion` could only hold answers, so `RouteAsk` sent the setting as one, and `PanelFlow` put every question on the toolkit's
+`Dialog`, a row of buttons.
+
+## Fix
+
+The question says that its answer may be kept (`keeps`) and the reply says whether it is (`keep`), over the LAN too. A question with several
+answers goes on `StartWaysScreen`: a row per way, the switch under them, Cancel among the prompts. A paired openSU from before this shows
+the ways without the switch.
+
+Looked at in a hidden run over Home and over the game's page. Waits for the user's look.

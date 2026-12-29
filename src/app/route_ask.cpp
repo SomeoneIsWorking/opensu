@@ -22,15 +22,12 @@ bool RouteAsk::begin(library::Game& game, const LaunchRequest& request) {
 }
 
 launch::SteamLaunchQuestion RouteAsk::questionOf(const Held& held) {
-    launch::SteamLaunchQuestion question{.request = "route",
-                                         .text = "How should " + held.game.title + " start?"};
+    launch::SteamLaunchQuestion question{
+        .request = "route", .text = "How should it start?", .answers = {}, .keeps = true};
     for (std::size_t route = 0; route < held.game.routes.size(); ++route) {
         question.answers.push_back(
             {.label = held.game.routes[route].label, .value = std::to_string(route)});
     }
-    question.answers.push_back(
-        {.label = std::string{"Always use this option: "} + (held.always ? "Yes" : "No"),
-         .value = always});
     return question;
 }
 
@@ -54,10 +51,6 @@ void RouteAsk::service() {
         held_.reset();
         return;
     }
-    if (*reply->value == always) {
-        held_->always = !held_->always;
-        return;
-    }
     Held held = std::move(*held_);
     held_.reset();
     for (std::size_t route = 0; route < held.game.routes.size(); ++route) {
@@ -66,7 +59,7 @@ void RouteAsk::service() {
         }
         const library::StartRoute picked = held.game.routes[route];
         lucent::info("launch", "{} starts by {}", held.game.title, picked.label);
-        if (held.always) {
+        if (reply->keep) {
             library::keepRoute(settings_.layers(), held.game, &picked);
             settings_.save();
         }

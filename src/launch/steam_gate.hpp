@@ -72,6 +72,8 @@ struct SteamLaunchQuestion {
     std::string text{};
     /// The first is the one to offer first.
     std::vector<Answer> answers{};
+    /// The player may have their answer kept, so it is not asked again.
+    bool keeps{false};
 
     bool operator==(const SteamLaunchQuestion&) const = default;
 };
@@ -79,6 +81,8 @@ struct SteamLaunchQuestion {
 /// The player's answer to one: its value, or nothing to cancel the launch.
 struct SteamLaunchReply {
     std::optional<std::string> value{};
+    /// It is to be kept (`SteamLaunchQuestion::keeps`).
+    bool keep{false};
 
     bool operator==(const SteamLaunchReply&) const = default;
 };
