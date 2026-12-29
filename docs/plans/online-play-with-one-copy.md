@@ -31,6 +31,10 @@ Said further on 2026-12-30: meant mainly for libretro games, and for games that 
   them, and a port that needs them asks the friend for their own, or is streamed.
 - Sent files go over the sealed connection of the online game, are checked by hash, and are kept only where the friend says so.
 
+Suggested on 2026-12-30: a list of downloads as Fightcade players use, a JSON file that names where each ROM is fetched from when a game
+is joined. The mechanism is taken for free games: a list gives a game's hash and its maker's download, and a friend who joins without the
+game gets it from there, so the host sends nothing. A list of commercial ROMs is not read, whoever wrote it.
+
 ## Order
 
 1. Remote play's stream over the sealed connection online play makes, with its rate following the upload.
