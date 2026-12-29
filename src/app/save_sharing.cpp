@@ -43,17 +43,10 @@ std::string hostOf(const std::string& url) {
 
 SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, Clouds clouds,
                          secrets::SecretStore secrets, const profiles::ProfileBook& profiles)
-    : secrets_{std::move(secrets)}, profiles_{profiles}, winePrefix_{std::move(clouds.winePrefix)} {
+    : secrets_{std::move(secrets)}, profiles_{profiles}, winePrefix_{std::move(clouds.winePrefix)},
+      stateDir_{std::move(clouds.stateDir)} {
     setup.changed = [news = news_] {
         news->store(true);
-    };
-    const auto addCloud = [&](std::unique_ptr<save_sync::CloudStore> store,
-                              std::string_view record) {
-        clouds_.push_back(std::make_unique<save_sync::StoreCloud>(
-            save_sync::StoreCloud::Setup{.store = std::move(store),
-                                         .recordFile = clouds.stateDir / record,
-                                         .backups = clouds.stateDir,
-                                         .changed = setup.changed}));
     };
     addCloud(std::make_unique<save_sync::EpicCloud>(), save_sync::epicSavesFile);
     addCloud(std::make_unique<save_sync::GogCloudStore>(clouds.dataDir, std::move(clouds.gog)),
@@ -72,6 +65,32 @@ SaveSharing::SaveSharing(save_sync::SaveSync::Setup setup, Clouds clouds,
         return profiles.seatOf(profile);
     };
     sync_ = std::make_unique<save_sync::SaveSync>(std::move(setup));
+}
+
+void SaveSharing::addCloud(std::unique_ptr<save_sync::CloudStore> store, std::string_view record) {
+    clouds_.push_back(std::make_unique<save_sync::StoreCloud>(
+        save_sync::StoreCloud::Setup{.store = std::move(store),
+                                     .recordFile = stateDir_ / record,
+                                     .backups = stateDir_,
+                                     .changed = [news = news_] {
+                                         news->store(true);
+                                     }}));
+}
+
+void SaveSharing::usePlugins(const plugin::program::Programs& programs) {
+    for (const library::Source source : programs.sources()) {
+        const std::shared_ptr<const plugin::program::Client> client = programs.clientOf(source);
+        if (client->can("cloud_saves") &&
+            std::ranges::find(pluginClouds_, source, &PluginCloud::source) == pluginClouds_.end()) {
+            auto store = std::make_unique<PluginCloud>(source);
+            pluginClouds_.push_back(store.get());
+            addCloud(std::move(store), library::key(source) + "-saves.json");
+        }
+    }
+    for (PluginCloud* const cloud : pluginClouds_) {
+        std::shared_ptr<const plugin::program::Client> client = programs.clientOf(cloud->source());
+        cloud->use(client != nullptr && client->can("cloud_saves") ? std::move(client) : nullptr);
+    }
 }
 
 void SaveSharing::share(const settings::Settings& settings) {

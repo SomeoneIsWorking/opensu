@@ -1,8 +1,9 @@
 // save_sharing — the shell's shared saves on its loop: the folder or WebDAV share Settings › System
 // › Profiles and saves names (`share`) and the LAN's paired openSUs while LAN is on (their group
-// set by `lan::LanNode`), both through `save_sync::SaveSync`; an Epic or GOG game's saves through
-// that store's cloud (`save_sync::StoreCloud`) instead. The saves it syncs are the active
-// profile's. A launch is held while a game's saves are taken first
+// set by `lan::LanNode`), both through `save_sync::SaveSync`; an Epic or GOG game's saves, and
+// those of a plugin whose store has a cloud, through that cloud (`save_sync::StoreCloud`) instead.
+// The saves it syncs are the active profile's. A launch is held while a game's saves are taken
+// first
 // (`before`), the game running is not replaced, and how a game's saves stand is for its details
 // page.
 #pragma once
@@ -22,6 +23,8 @@
 #include "library/gog_auth.hpp"
 #include "net/web_client.hpp"
 #include "observe/observable.hpp"
+#include "plugin/program/programs.hpp"
+#include "plugin_cloud.hpp"
 #include "profiles/profile_book.hpp"
 #include "save_sync/save_sync.hpp"
 #include "save_sync/store_cloud.hpp"
@@ -55,6 +58,8 @@ class SaveSharing {
         return *sync_;
     }
 
+    /// The games of the plugins that are on and have a cloud sync with it from now on.
+    void usePlugins(const plugin::program::Programs& programs);
     /// Shares saves with the folder or WebDAV share `settings` names from now on, or none.
     void share(const settings::Settings& settings);
     /// The installed games and the catalog their saves are found through.
@@ -100,6 +105,8 @@ class SaveSharing {
         std::function<void()> launch;
     };
 
+    /// Adds the cloud `store`, whose record is `record` in the state folder.
+    void addCloud(std::unique_ptr<save_sync::CloudStore> store, std::string_view record);
     /// The cloud `game`'s saves go to, or null.
     [[nodiscard]] save_sync::StoreCloud* cloudOf(const library::Game& game) const;
     /// `game` with the Wine prefix it runs in.
@@ -109,12 +116,15 @@ class SaveSharing {
     secrets::SecretStore secrets_;
     const profiles::ProfileBook& profiles_;
     std::function<std::filesystem::path(const library::Game&)> winePrefix_;
+    std::filesystem::path stateDir_;
     observe::Observable<std::uint64_t> changes_;
     std::shared_ptr<Playing> playing_{std::make_shared<Playing>()};
     std::shared_ptr<std::atomic<bool>> news_{std::make_shared<std::atomic<bool>>(false)};
     std::optional<Held> held_;
     /// Last, so they stop before what their callbacks reach goes.
     std::vector<std::unique_ptr<save_sync::StoreCloud>> clouds_;
+    /// Those of `clouds_` that are plugins', which stay while their plugin is off.
+    std::vector<PluginCloud*> pluginClouds_;
     std::unique_ptr<save_sync::SaveSync> sync_;
 };
 

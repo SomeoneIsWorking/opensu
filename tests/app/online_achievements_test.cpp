@@ -207,8 +207,7 @@ void testStores(const fs::path& dir) {
          }}};
     const Game epic = gameOf(Source::Epic, "App");
     const Game gog = gameOf(Source::Gog, "7");
-    expect(OnlineAchievements::serves(epic) && OnlineAchievements::serves(gog) &&
-               !OnlineAchievements::serves(gameOf(Source::Rom, "x")),
+    expect(store.serves(epic) && store.serves(gog) && !store.serves(gameOf(Source::Rom, "x")),
            "an installed Epic or GOG game's achievements are its store's");
 
     const OnlineAchievements::Clock::time_point start{};

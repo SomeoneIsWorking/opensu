@@ -206,6 +206,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
             shell_.setBattery(battery);
         }));
     shell_.shortcuts() = input::Shortcuts{preferences_.values().shortcuts, machineChordButton_};
+    saveSharing_.usePlugins(plugins_.programs());
     saveSharing_.share(preferences_.values());
     // input-sound.md 3.4: Navigation for a focus move or a press, Close for a page dismissed.
     shell_.screens().navigator().setSounds(
@@ -2103,7 +2104,7 @@ std::vector<std::filesystem::path> ShellApp::achievementFolders() const {
 
 std::optional<AchievementSource> ShellApp::achievementsOf(const library::Game& game,
                                                           std::chrono::minutes age) {
-    if (OnlineAchievements::serves(game)) {
+    if (onlineAchievements_.serves(game)) {
         onlineAchievements_.ask(game, age);
         return AchievementSource{.file = onlineAchievements_.fileOf(game)};
     }
