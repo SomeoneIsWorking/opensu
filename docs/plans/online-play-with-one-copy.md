@@ -32,12 +32,20 @@ Said further on 2026-12-30: meant mainly for libretro games, and for games that 
 - Sent files go over the sealed connection of the online game, are checked by hash, and are kept only where the friend says so.
 
 Suggested on 2026-12-30: a list of downloads as Fightcade players use, a JSON file that names where each ROM is fetched from when a game
-is joined. The mechanism is taken for free games: a list gives a game's hash and its maker's download, and a friend who joins without the
-game gets it from there, so the host sends nothing. A list of commercial ROMs is not read, whoever wrote it.
+is joined; and made clear the same day: a general means of fetching, as a torrent client is, not one for pirated games. Taken so:
+
+- **Download lists.** The player adds a list, by file or address: each entry has a file's name, system, hash and address. openSU reads
+  any list alike and does not judge what is in it, as a browser does not. Homebrew, a player's own server and mods are such lists.
+- Whoever joins an online game and lacks its file is told so, and when one of their own lists has that hash they are offered the download,
+  with the address shown. Nothing is fetched without their yes, and a file whose hash differs is thrown away.
+- openSU brings no list, names none, links to none and does not search for any; neither do its texts, its pictures or its site. A list
+  is not passed on to the friend by the host.
+- Whether the Google Play build may have it is looked up in Play's rules before it ships there; without a clear yes it is left out of it.
 
 ## Order
 
 1. Remote play's stream over the sealed connection online play makes, with its rate following the upload.
 2. In Play online: a friend whose openSU does not have the ROM is offered to play on the host's, in place of the refusal.
 3. `share` in the SDK, and sending the libretro games known to be free.
-4. A look at the delay between two real networks before it is offered for fast games.
+4. Download lists.
+5. A look at the delay between two real networks before it is offered for fast games.
