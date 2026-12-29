@@ -1,0 +1,30 @@
+# openSU port SDK
+
+For the maker of a fan port. With it, openSU shows the port's own options in its menus and does the port's quick saves,
+however the port was installed. A port started without openSU behaves as if the SDK were not there. The design is in
+[port-sdk.md](../../docs/design/port-sdk.md).
+
+- `port.hpp`, `port.cpp`: the C++20 library, MIT, needing only nlohmann/json. Copy the two files or build this folder.
+- `contract.schema.json`: every line and result, version 1. It is the contract; a port in another language writes the
+  lines itself.
+- `example/`: a small port with three options and quick saves (`example_port FOLDER`).
+
+## Adding it
+
+1. Fill an `opensu::port::Port`: the name, the version, and the callbacks the port has something for.
+2. Make a `Link` of it once the settings are read, and call `poll()` right after, before the first frame: that sets what
+   the player changed in openSU while the port was closed.
+3. Call `poll()` once a frame, on the thread that owns the settings and the saves. Every callback runs inside it.
+4. Call `optionsChanged()` when the port's own menu changes a row, and `savesChanged()` when what can be saved changes.
+
+The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
+option's id stays the same between versions.
+
+On Windows, a build of its own or one under Wine, `Link` does nothing.
+
+## Checking it
+
+    uv run --frozen python -m tools.port_check -- PROGRAM ARGS...
+
+plays openSU's side against the port and changes nothing. `--set` sets every option to another value and back, and `--saves`
+makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written.

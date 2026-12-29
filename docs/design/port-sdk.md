@@ -1,7 +1,9 @@
 # Fan ports: the plugin and the SDK
 
-Status: design of 2026-12-29 for plan [603](../plans/port-sdk.md), online play added the same day. Nothing of it is built, except what a port declares
-([stores.md](../guide/stores.md#your-own-games), 601). The pilot is not started.
+Status: design of 2026-12-29 for plan [603](../plans/port-sdk.md), online play
+added the same day. Built: what a port declares
+([stores.md](../guide/stores.md#your-own-games), 601), and the SDK with its example port and checker
+([sdk/port](../../sdk/port/README.md)). openSU does not speak to a port yet, and the pilot is not started.
 
 Two parts that do not need each other. The **plugin** finds, installs and updates ports. The **SDK** is a small library a
 port builds in, so that openSU shows the port's options and does its quick saves, however the port was installed.
@@ -25,6 +27,9 @@ another language writes its own. It draws nothing, and a port started without op
 - JSON lines both ways with an `id`, `hello` with the contract version first, unknown fields ignored: the plugin contract's
   rules, read by the same code.
 - The SDK's thread only reads and writes. The port calls `poll()` once a frame, and requests run there, between frames.
+- `hello` brings the options changed while the port was closed. The SDK waits for it at the start, half a second at most,
+  so the first `poll()` sets them before the first frame.
+- The contract is `sdk/port/contract.schema.json`, version 1.
 
 | Request | The port answers |
 | --- | --- |
@@ -89,8 +94,8 @@ does not report another version yet, which it has to first.
 
 - Guide over the running port: Save state, Load state and Undo load, and Game settings with the port's own sections under
   its label. The global chords for saving and loading act on it too, as they do on a libretro core's game.
-- The game's details page, not running: the rows as the port last gave them. A change is kept and sent with `set` at the
-  next start, before the first frame. Before a first start there is nothing to show, and the page says so.
+- The game's details page, not running: the rows as the port last gave them. A change is kept and sent with `hello`
+  at the next start. Before a first start there is nothing to show, and the page says so.
 - Save and close is not offered: a quick save is not a resume point until the port says it can start from one.
 
 ## Limits
@@ -112,4 +117,4 @@ does not report another version yet, which it has to first.
 ## Decided 2026-12-29
 
 - The pilot is psxport, after 601, 602 and the Epic plugin have landed.
-- Step 1 settles the name of the variable and the contract version, since both are fixed once the pilot ships.
+- The variable is `OPENSU_PORT_SOCKET` and the contract version 1. Both are fixed once the pilot ships.

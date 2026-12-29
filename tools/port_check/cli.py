@@ -1,0 +1,37 @@
+"""Plays openSU's side against a fan port that has the port SDK.
+
+Starts the port, a window included, and ends it again. Without --set and --saves nothing of the
+port is changed: it is greeted, asked for its options and what can be saved, and asked for things
+it has to refuse. --set gives every option another value and then its own back, and starts the port
+twice more to see that a change is kept. --saves makes a quick save, which replaces the one that is
+there, loads it and undoes the load. Prints a line for each part; exits 1 at the first fault.
+"""
+
+import argparse
+
+from tools.port_check.checks import check
+from tools.port_check.started_port import BrokenPort, StartedPort
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m tools.port_check", description=__doc__)
+    parser.add_argument("--set", action="store_true", help="change every option and change it back")
+    parser.add_argument("--saves", action="store_true", help="make, load and undo a quick save")
+    parser.add_argument("--timeout", type=float, default=30, help="seconds for each request")
+    parser.add_argument("command", nargs="+", help="the port and its arguments, after --")
+    options = parser.parse_args(argv)
+    started: list[StartedPort] = []
+
+    def start(changes: list[dict]) -> StartedPort:
+        started.append(StartedPort(options.command, options.timeout, changes))
+        return started[-1]
+
+    try:
+        check(start, options.set, options.saves, print)
+    except BrokenPort as fault:
+        print(f"FAULT: {fault}")
+        return 1
+    finally:
+        for port in started:
+            port.close()
+    return 0

@@ -1,17 +1,18 @@
-"""The plugin contract, as sdk/plugin/contract.schema.json states it."""
+"""A contract of JSON lines, as its schema in sdk/ states it."""
 
 import json
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-SCHEMA = Path(__file__).resolve().parents[2] / "sdk" / "plugin" / "contract.schema.json"
+SDK = Path(__file__).resolve().parents[2] / "sdk"
 
 
 class Contract:
-    def __init__(self) -> None:
-        self._schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-        self._line = self._validator("#/$defs/fromPlugin")
+    def __init__(self, sdk: str = "plugin", lines: str = "fromPlugin") -> None:
+        schema = SDK / sdk / "contract.schema.json"
+        self._schema = json.loads(schema.read_text(encoding="utf-8"))
+        self._line = self._validator(f"#/$defs/{lines}")
         self._results = {
             name: self._validator(f"#/$defs/results/{name}")
             for name in self._schema["$defs"]["results"]

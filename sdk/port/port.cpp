@@ -1,0 +1,462 @@
+#include "port.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstdlib>
+#include <deque>
+#include <mutex>
+#include <string_view>
+#include <thread>
+#include <utility>
+
+#include <nlohmann/json.hpp>
+
+#ifndef _WIN32
+#include <array>
+#include <cerrno>
+#include <cstring>
+
+#include <fcntl.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#endif
+
+namespace opensu::port {
+namespace {
+
+using Json = nlohmann::json;
+
+constexpr std::chrono::milliseconds firstLineWait{500};
+
+/// Ends a request with an error of the contract.
+struct Fault {
+    std::string_view code;
+    std::string message;
+};
+
+template <typename... Parts> struct Overloaded : Parts... {
+    using Parts::operator()...;
+};
+template <typename... Parts> Overloaded(Parts...) -> Overloaded<Parts...>;
+
+Json lineOf(const Option& option) {
+    Json line{{"id", option.id}, {"section", option.section}, {"name", option.name}};
+    if (!option.description.empty()) {
+        line["description"] = option.description;
+    }
+    if (option.restart) {
+        line["restart"] = true;
+    }
+    std::visit(Overloaded{[&line](const Switch& value) {
+                              line["kind"] = "switch";
+                              line["value"] = value.on;
+                          },
+                          [&line](const Choice& value) {
+                              line["kind"] = "choice";
+                              line["value"] = value.picked;
+                              line["choices"] = Json::array();
+                              for (const Choice::Item& item : value.items) {
+                                  line["choices"].push_back(
+                                      {{"id", item.id}, {"label", item.label}});
+                              }
+                          },
+                          [&line](const Number& value) {
+                              line["kind"] = "number";
+                              line["value"] = value.value;
+                              line["minimum"] = value.minimum;
+                              line["maximum"] = value.maximum;
+                              line["step"] = value.step;
+                              if (!value.unit.empty()) {
+                                  line["unit"] = value.unit;
+                              }
+                          }},
+               option.value);
+    return line;
+}
+
+/// `value` as the row takes it; nothing when it does not.
+std::optional<Value> allowed(const Option& option, const Json& value) {
+    return std::visit(Overloaded{[&value](const Switch&) -> std::optional<Value> {
+                                     return value.is_boolean()
+                                                ? std::optional<Value>{value.get<bool>()}
+                                                : std::nullopt;
+                                 },
+                                 [&value](const Choice& choice) -> std::optional<Value> {
+                                     if (!value.is_string()) {
+                                         return std::nullopt;
+                                     }
+                                     const auto picked = value.get<std::string>();
+                                     const bool listed =
+                                         std::any_of(choice.items.begin(), choice.items.end(),
+                                                     [&picked](const Choice::Item& item) {
+                                                         return item.id == picked;
+                                                     });
+                                     return listed ? std::optional<Value>{picked} : std::nullopt;
+                                 },
+                                 [&value](const Number& number) -> std::optional<Value> {
+                                     if (!value.is_number()) {
+                                         return std::nullopt;
+                                     }
+                                     const auto wanted = value.get<double>();
+                                     return wanted >= number.minimum && wanted <= number.maximum
+                                                ? std::optional<Value>{wanted}
+                                                : std::nullopt;
+                                 }},
+                      option.value);
+}
+
+Json optionsOf(const Port& port) {
+    Json rows = Json::array();
+    if (port.options) {
+        for (const Option& option : port.options()) {
+            rows.push_back(lineOf(option));
+        }
+    }
+    return {{"options", std::move(rows)}};
+}
+
+void set(const Port& port, const Json& change) {
+    const std::string id = change.is_object() && change.contains("id") && change["id"].is_string()
+                               ? change["id"].get<std::string>()
+                               : std::string{};
+    if (id.empty() || !change.contains("value")) {
+        throw Fault{"bad_params", "The change names no option or no value."};
+    }
+    const std::vector<Option> rows = port.options ? port.options() : std::vector<Option>{};
+    const auto row = std::find_if(rows.begin(), rows.end(), [&id](const Option& option) {
+        return option.id == id;
+    });
+    if (row == rows.end() || !port.set) {
+        throw Fault{"bad_params", "There is no option " + id + "."};
+    }
+    const std::optional<Value> value = allowed(*row, change["value"]);
+    if (!value) {
+        throw Fault{"bad_params", row->name + " does not take that value."};
+    }
+    port.set(id, *value);
+}
+
+Json savesOf(const Port& port) {
+    const Saves saves = port.saves ? port.saves() : Saves{};
+    Json line{{"save", saves.save && port.save != nullptr},
+              {"load", saves.load && port.load != nullptr},
+              {"undo_load", saves.undoLoad && port.undoLoad != nullptr}};
+    if (!saves.reason.empty()) {
+        line["reason"] = saves.reason;
+    }
+    if (saves.saved) {
+        line["saved"] = *saves.saved;
+    }
+    return line;
+}
+
+Json act(const Port& port, const std::function<void()>& action, const char* able) {
+    const Json now = savesOf(port);
+    if (!now[able].get<bool>()) {
+        throw Fault{"failed", now.value("reason", std::string{"That is not possible right now."})};
+    }
+    action();
+    return savesOf(port);
+}
+
+/// Changes made while the port was closed; one it no longer takes is left out, and `options` shows
+/// openSU what holds.
+Json greet(const Port& port, const Json& params) {
+    const auto changes = params.find("options");
+    if (changes != params.end() && changes->is_array()) {
+        for (const Json& change : *changes) {
+            try {
+                set(port, change);
+            } catch (const Fault&) {
+                continue;
+            } catch (const Refused&) {
+                continue;
+            }
+        }
+    }
+    return {{"contract", contractVersion}, {"name", port.name}, {"version", port.version}};
+}
+
+Json answerTo(const Port& port, const std::string& request, const Json& params) {
+    if (request == "hello") {
+        return greet(port, params);
+    }
+    if (request == "options") {
+        return optionsOf(port);
+    }
+    if (request == "set") {
+        set(port, params);
+        return optionsOf(port);
+    }
+    if (request == "saves") {
+        return savesOf(port);
+    }
+    if (request == "save") {
+        return act(port, port.save, "save");
+    }
+    if (request == "load") {
+        return act(port, port.load, "load");
+    }
+    if (request == "undo_load") {
+        return act(port, port.undoLoad, "undo_load");
+    }
+    throw Fault{"unknown_request", "This port does not know " + request + "."};
+}
+
+std::optional<Json> answer(const Port& port, const Json& line) {
+    if (!line.is_object() || !line.contains("id") || !line["id"].is_number_integer() ||
+        !line.contains("request") || !line["request"].is_string()) {
+        return std::nullopt;
+    }
+    const Json& id = line["id"];
+    const auto fault = [&id](std::string_view code, const std::string& message) {
+        return Json{{"id", id}, {"error", {{"code", code}, {"message", message}}}};
+    };
+    try {
+        const auto params = line.find("params");
+        return Json{
+            {"id", id},
+            {"result",
+             answerTo(port, line["request"].get<std::string>(),
+                      params != line.end() && params->is_object() ? *params : Json::object())}};
+    } catch (const Fault& error) {
+        return fault(error.code, error.message);
+    } catch (const std::exception& error) {
+        return fault("failed", error.what());
+    }
+}
+
+} // namespace
+
+#ifdef _WIN32
+
+class Link::Wire {
+  public:
+    static std::unique_ptr<Wire> open() {
+        return nullptr;
+    }
+    std::deque<std::string> taken() {
+        return {};
+    }
+    void write(const std::string&) {
+    }
+    void waitForLine() {
+    }
+};
+
+#else
+
+/// The socket, read and written by a thread of its own, so the game never waits for openSU.
+class Link::Wire {
+  public:
+    /// Nothing when openSU did not start the port, or is gone.
+    static std::unique_ptr<Wire> open() {
+        const char* path = std::getenv(socketVariable);
+        sockaddr_un address{};
+        if (path == nullptr || *path == '\0' || std::strlen(path) >= sizeof(address.sun_path)) {
+            return nullptr;
+        }
+        address.sun_family = AF_UNIX;
+        std::memcpy(static_cast<char*>(address.sun_path), path, std::strlen(path) + 1);
+        const int socket = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        if (socket < 0) {
+            return nullptr;
+        }
+        std::array<int, 2> wake{-1, -1};
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API asks for it
+        if (::connect(socket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0 ||
+            ::pipe(wake.data()) != 0) {
+            ::close(socket);
+            return nullptr;
+        }
+        for (const int end : {socket, wake[0], wake[1]}) {
+            ::fcntl(end, F_SETFD, FD_CLOEXEC);
+            ::fcntl(end, F_SETFL, O_NONBLOCK);
+        }
+#ifdef SO_NOSIGPIPE
+        const int on = 1;
+        ::setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+#endif
+        return std::unique_ptr<Wire>{new Wire{socket, wake}};
+    }
+
+    ~Wire() {
+        {
+            const std::lock_guard lock{mutex_};
+            leaving_ = true;
+        }
+        wakeUp();
+        thread_.join();
+        for (const int end : {socket_, wake_[0], wake_[1]}) {
+            ::close(end);
+        }
+    }
+    Wire(const Wire&) = delete;
+    Wire& operator=(const Wire&) = delete;
+    Wire(Wire&&) = delete;
+    Wire& operator=(Wire&&) = delete;
+
+    std::deque<std::string> taken() {
+        const std::lock_guard lock{mutex_};
+        return std::exchange(lines_, {});
+    }
+
+    void write(const std::string& line) {
+        {
+            const std::lock_guard lock{mutex_};
+            if (over_) {
+                return;
+            }
+            toWrite_ += line;
+            toWrite_ += '\n';
+        }
+        wakeUp();
+    }
+
+    void waitForLine() {
+        std::unique_lock lock{mutex_};
+        arrived_.wait_for(lock, firstLineWait, [this] {
+            return over_ || !lines_.empty();
+        });
+    }
+
+  private:
+    Wire(int socket, std::array<int, 2> wake)
+        : socket_{socket}, wake_{wake}, thread_{[this] {
+              work();
+          }} {
+    }
+
+    void wakeUp() const {
+        const char byte = 0;
+        // A full pipe wakes the thread as well.
+        [[maybe_unused]] const ssize_t written = ::write(wake_[1], &byte, 1);
+    }
+
+    /// Until openSU closes the socket or the port leaves.
+    void work() {
+        while (true) {
+            bool writing = false;
+            {
+                const std::lock_guard lock{mutex_};
+                if (leaving_) {
+                    // The answers of the last frame still go out, as far as they fit.
+                    send();
+                    return;
+                }
+                writing = !toWrite_.empty();
+            }
+            std::array<pollfd, 2> ends{
+                {{socket_, static_cast<short>(writing ? POLLIN | POLLOUT : POLLIN), 0},
+                 {wake_[0], POLLIN, 0}}};
+            if (::poll(ends.data(), ends.size(), -1) < 0 && errno != EINTR) {
+                break;
+            }
+            drainWake();
+            const std::lock_guard lock{mutex_};
+            if (!send() || !receive()) {
+                break;
+            }
+        }
+        const std::lock_guard lock{mutex_};
+        over_ = true;
+        toWrite_.clear();
+        arrived_.notify_all();
+    }
+
+    void drainWake() const {
+        std::array<char, 64> bytes{};
+        while (::read(wake_[0], bytes.data(), bytes.size()) > 0) {
+        }
+    }
+
+    static bool later() {
+        return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
+    }
+
+    /// False once the socket is closed.
+    bool send() {
+#ifdef MSG_NOSIGNAL
+        constexpr int flags = MSG_NOSIGNAL;
+#else
+        constexpr int flags = 0;
+#endif
+        while (!toWrite_.empty()) {
+            const ssize_t sent = ::send(socket_, toWrite_.data(), toWrite_.size(), flags);
+            if (sent <= 0) {
+                return sent < 0 && later();
+            }
+            toWrite_.erase(0, static_cast<std::size_t>(sent));
+        }
+        return true;
+    }
+
+    /// False once the socket is closed.
+    bool receive() {
+        std::array<char, 4096> bytes{};
+        while (true) {
+            const ssize_t count = ::recv(socket_, bytes.data(), bytes.size(), 0);
+            if (count <= 0) {
+                return count < 0 && later();
+            }
+            read_.append(bytes.data(), static_cast<std::size_t>(count));
+            for (std::size_t end = read_.find('\n'); end != std::string::npos;
+                 end = read_.find('\n')) {
+                lines_.push_back(read_.substr(0, end));
+                read_.erase(0, end + 1);
+            }
+            arrived_.notify_all();
+        }
+    }
+
+    int socket_;
+    std::array<int, 2> wake_;
+    std::mutex mutex_;
+    std::condition_variable arrived_;
+    std::string read_;
+    std::string toWrite_;
+    std::deque<std::string> lines_;
+    bool leaving_{false};
+    bool over_{false};
+    std::thread thread_;
+};
+
+#endif
+
+Link::Link(Port port) : port_{std::move(port)}, wire_{Wire::open()} {
+    if (wire_) {
+        wire_->waitForLine();
+    }
+}
+
+Link::~Link() = default;
+
+void Link::poll() {
+    if (!wire_) {
+        return;
+    }
+    for (const std::string& line : wire_->taken()) {
+        if (const std::optional<Json> answered = answer(port_, Json::parse(line, nullptr, false))) {
+            wire_->write(answered->dump(-1, ' ', false, Json::error_handler_t::replace));
+        }
+    }
+}
+
+void Link::optionsChanged() {
+    changed("options");
+}
+
+void Link::savesChanged() {
+    changed("saves");
+}
+
+void Link::changed(const char* what) {
+    if (wire_) {
+        wire_->write(Json{{"changed", what}}.dump());
+    }
+}
+
+} // namespace opensu::port

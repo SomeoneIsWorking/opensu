@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SomeoneIsWorking/opensu/main/sdk/port/contract.schema.json",
+  "title": "openSU port contract, version 1",
+  "description": "One JSON object a line, UTF-8. openSU makes a Unix stream socket for a game it starts and names it in OPENSU_PORT_SOCKET; the port connects once. openSU writes `fromHost` lines, `hello` first; the port writes `fromPort` lines. `results` holds the result of each request, by its name. Fields neither side knows are ignored. The game goes on when either side closes the socket.",
+  "$defs": {
+    "id": { "type": "integer", "minimum": 1 },
+    "value": { "type": ["boolean", "string", "number"] },
+    "change": {
+      "type": "object",
+      "required": ["id", "value"],
+      "properties": { "id": { "type": "string" }, "value": { "$ref": "#/$defs/value" } }
+    },
+    "fromHost": {
+      "description": "Asks for something; ids are never used twice. `hello` has `contracts`, the versions openSU speaks, and may have `options`, the changes made while the port was closed, which hold before the first frame. `set` has the fields of one change. The others have no parameters.",
+      "type": "object",
+      "required": ["id", "request"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "request": { "type": "string" },
+        "params": {
+          "type": "object",
+          "properties": {
+            "contracts": { "type": "array", "items": { "type": "integer" } },
+            "options": { "type": "array", "items": { "$ref": "#/$defs/change" } }
+          }
+        }
+      }
+    },
+    "fromPort": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["id", "result"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "result": { "type": "object" } }
+        },
+        {
+          "type": "object",
+          "required": ["id", "error"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "error": {
+              "type": "object",
+              "required": ["code", "message"],
+              "properties": {
+                "code": { "enum": ["unknown_request", "bad_params", "failed"] },
+                "message": { "description": "Shown to the player.", "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        {
+          "description": "The port's own menu changed a row, or what can be saved changed; openSU asks again.",
+          "type": "object",
+          "required": ["changed"],
+          "properties": { "changed": { "enum": ["options", "saves"] } }
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "required": ["id", "section", "name", "kind", "value"],
+      "properties": {
+        "id": { "description": "Stays the same between versions of the port.", "type": "string", "minLength": 1 },
+        "section": { "description": "The heading it stands under; the rows of one follow each other.", "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "restart": { "description": "The port has to be started again for it.", "type": "boolean" }
+      },
+      "oneOf": [
+        { "properties": { "kind": { "const": "switch" }, "value": { "type": "boolean" } } },
+        {
+          "required": ["choices"],
+          "properties": {
+            "kind": { "const": "choice" },
+            "value": { "type": "string" },
+            "choices": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "label"],
+                "properties": { "id": { "type": "string" }, "label": { "type": "string", "minLength": 1 } }
+              }
+            }
+          }
+        },
+        {
+          "required": ["minimum", "maximum", "step"],
+          "properties": {
+            "kind": { "const": "number" },
+            "value": { "type": "number" },
+            "minimum": { "type": "number" },
+            "maximum": { "type": "number" },
+            "step": { "type": "number", "exclusiveMinimum": 0 },
+            "unit": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "saves": {
+      "type": "object",
+      "required": ["save", "load", "undo_load"],
+      "properties": {
+        "save": { "type": "boolean" },
+        "load": { "type": "boolean" },
+        "undo_load": { "type": "boolean" },
+        "reason": { "description": "Why not, for the player.", "type": "string" },
+        "saved": { "description": "When the last quick save was made, in seconds since 1970.", "type": "integer" }
+      }
+    },
+    "rows": {
+      "type": "object",
+      "required": ["options"],
+      "properties": { "options": { "type": "array", "items": { "$ref": "#/$defs/option" } } }
+    },
+    "results": {
+      "hello": {
+        "type": "object",
+        "required": ["contract", "name", "version"],
+        "properties": {
+          "contract": { "const": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 }
+        }
+      },
+      "options": { "$ref": "#/$defs/rows" },
+      "set": { "description": "The rows as they are after it.", "$ref": "#/$defs/rows" },
+      "saves": { "$ref": "#/$defs/saves" },
+      "save": { "description": "What can be done after it.", "$ref": "#/$defs/saves" },
+      "load": { "$ref": "#/$defs/saves" },
+      "undo_load": { "$ref": "#/$defs/saves" }
+    }
+  }
+}

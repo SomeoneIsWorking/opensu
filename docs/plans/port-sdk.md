@@ -1,7 +1,7 @@
 ---
 id: 603
 title: A fan ports plugin, and an SDK ports use to show their options and quick saves in openSU
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -31,3 +31,6 @@ The design is in [docs/design/port-sdk.md](../design/port-sdk.md), agreed on 202
 Added 2026-12-29: online play can be part of the SDK, so that openSU offers it for ports: host or join a friend from openSU,
 and the port starts straight into that game. A port stays playable online without openSU. Designed in
 [port-sdk.md](../design/port-sdk.md#playing-online), with X-Men Legends II as the first port; built after 601, 602 and 612.
+
+Step 1 was built 2026-12-29: `sdk/port` with the example port, and `tools/port_check`, which passes on the example with its
+options set and its quick saves made. Left: openSU's side, the pilot, the plugin.
