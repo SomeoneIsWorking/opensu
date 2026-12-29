@@ -35,6 +35,8 @@ struct Offer {
     /// When it is free from and until; 0 when the store does not say.
     Seconds starts{0};
     Seconds ends{0};
+    /// Epic's namespace of it, which an order names too; empty for the other stores.
+    std::string space{};
 
     bool operator==(const Offer&) const = default;
 };

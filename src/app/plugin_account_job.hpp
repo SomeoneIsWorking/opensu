@@ -1,9 +1,11 @@
-// plugin_account_job — the player signed in to or out of a program plugin's account by the plugin
-// (`plugin::program::Client`), off the main loop; the page to sign in on is the job's question.
+// plugin_account_job — what the player does with a program plugin's account through the plugin
+// (`plugin::program::Client`), off the main loop: signing in and out, and claiming a giveaway of
+// its store, which signs in first where that is missing. The pages are the job's questions.
 #pragma once
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "install_job.hpp"
@@ -19,15 +21,20 @@ class PluginAccountJob final : public InstallJob {
     PluginAccountJob() = default;
     ~PluginAccountJob();
 
-    /// Signs in to or out of the plugin `source`. False while another is at it.
+    /// Signs in to or out of the plugin `source`. False while the job is at something.
     bool begin(library::Source source, std::shared_ptr<const plugin::program::Client> plugin,
                Task task);
+    /// Takes the player to the order of `offer`, a giveaway of the plugin's store.
+    bool claim(library::Source source, std::shared_ptr<const plugin::program::Client> plugin,
+               plugin::program::Giveaway offer);
 
   private:
     void run(const std::stop_token& stop, const std::string& plugin) override;
 
     std::shared_ptr<const plugin::program::Client> plugin_;
     Task task_{Task::SignIn};
+    /// What is claimed; nothing for a `Task`.
+    std::optional<plugin::program::Giveaway> offer_;
 };
 
 } // namespace opensu::app

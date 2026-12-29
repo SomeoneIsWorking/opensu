@@ -119,7 +119,8 @@ struct Question {
     std::string game{};
     /// The system it is for, as its ROM folder is named; empty for any.
     std::string system{};
-    /// A page's address, and what the address it is over at begins with.
+    /// A page's address, and what the address it is over at begins with; without that it is over
+    /// when the player closes it, and the answer is empty.
     std::string address{};
     std::string end{};
     /// That page's text is the answer, not its address.
@@ -135,6 +136,8 @@ struct Question {
 [[nodiscard]] ListedGame readChanged(const nlohmann::json& result);
 /// Who signed in; empty when the plugin does not say.
 [[nodiscard]] std::string readAccount(const nlohmann::json& result);
+/// Whether the player owns what they could claim.
+[[nodiscard]] bool readClaimed(const nlohmann::json& result);
 [[nodiscard]] StartCommand readStart(const nlohmann::json& result);
 [[nodiscard]] Progress readProgress(const nlohmann::json& progress);
 [[nodiscard]] Question readQuestion(const nlohmann::json& question);

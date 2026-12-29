@@ -33,6 +33,8 @@ struct ProgramPart {
     /// `{data}` is the folder openSU gives the plugin. Empty when it has none for this system.
     std::vector<std::string> command{};
     std::vector<std::string> capabilities{};
+    /// The store whose games it has, by openSU's key of it ("epic"); empty for another.
+    std::string store{};
     /// Groups of plugin ids; it needs one of each group.
     std::vector<std::vector<std::string>> needs{};
     /// What it uses, as its author tells the player.

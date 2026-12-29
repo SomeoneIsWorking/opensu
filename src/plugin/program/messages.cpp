@@ -189,6 +189,14 @@ std::string readAccount(const json& result) {
     return optionalText(objectOf(&result, "a sign-in"), "account");
 }
 
+bool readClaimed(const json& result) {
+    const json* owned = field(objectOf(&result, "a claim"), "owned");
+    if (owned == nullptr || !owned->is_boolean()) {
+        broken("a claim without saying whether the player owns it");
+    }
+    return owned->get<bool>();
+}
+
 StartCommand readStart(const json& result) {
     StartCommand start;
     start.program = text(objectOf(&result, "a start"), "program");
@@ -231,12 +239,17 @@ Question readQuestion(const json& value) {
     if (kind == "page") {
         question.kind = Question::Kind::Page;
         question.address = page(value, "address");
-        question.end = page(value, "end");
+        if (field(value, "end") != nullptr) {
+            question.end = page(value, "end");
+        }
         const json* content = field(value, "content");
         if (content != nullptr && !content->is_boolean()) {
             broken("a page whose \"content\" is not true or false");
         }
         question.content = content != nullptr && content->get<bool>();
+        if (question.content && question.end.empty()) {
+            broken("a page whose text is the answer, without its \"end\"");
+        }
         return question;
     }
     if (kind != "choice") {

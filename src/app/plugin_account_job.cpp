@@ -20,6 +20,17 @@ bool PluginAccountJob::begin(library::Source source, std::shared_ptr<const Clien
     }
     plugin_ = std::move(plugin);
     task_ = task;
+    offer_.reset();
+    return start(library::key(source), std::string{library::label(source)});
+}
+
+bool PluginAccountJob::claim(library::Source source, std::shared_ptr<const Client> plugin,
+                             plugin::program::Giveaway offer) {
+    if (running()) {
+        return false;
+    }
+    plugin_ = std::move(plugin);
+    offer_ = std::move(offer);
     return start(library::key(source), std::string{library::label(source)});
 }
 
@@ -33,10 +44,28 @@ void PluginAccountJob::run(const std::stop_token& stop, const std::string& /*plu
         return stop.stop_requested();
     };
     const auto fail = [this](const std::string& why) {
-        const char* what = task_ == Task::SignIn ? "Couldn't sign in to " : "Couldn't sign out of ";
-        post(Report{.finished = true, .failure = what + title() + ". " + why});
+        const std::string what = offer_                  ? "claim " + offer_->title
+                                 : task_ == Task::SignIn ? "sign in to " + title()
+                                                         : "sign out of " + title();
+        post(Report{.finished = true, .failure = "Couldn't " + what + ". " + why});
     };
     try {
+        if (offer_) {
+            const auto claim = [&] {
+                return plugin_->claim(*offer_, hooks, stopped);
+            };
+            bool owned = false;
+            try {
+                owned = claim();
+            } catch (const plugin::program::SignedOut&) {
+                static_cast<void>(plugin_->signIn(hooks, stopped));
+                owned = claim();
+            }
+            post(Report{.line = owned ? offer_->title + " is yours. It is in your library."
+                                      : offer_->title + " isn't in your " + title() + " library.",
+                        .finished = true});
+            return;
+        }
         if (task_ == Task::SignOut) {
             plugin_->signOut(stopped);
             post(Report{.line = "Signed out of " + title(), .finished = true});

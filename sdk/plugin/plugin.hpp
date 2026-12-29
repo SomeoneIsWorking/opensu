@@ -59,8 +59,9 @@ struct PageWanted {
     std::string text;
     /// Where it begins; https, or a server of this machine's own.
     std::string address;
-    /// It is over at the first address that begins with this.
-    std::string end;
+    /// It is over at the first address that begins with this; without it, when the player closes
+    /// it, and the answer is empty.
+    std::string end{};
     /// The answer is that page's text, not its address.
     bool content{false};
 };
@@ -74,6 +75,8 @@ class Request {
 
     /// The text parameter `name`; a missing one ends the request with `BadParams`.
     [[nodiscard]] std::string text(const std::string& name) const;
+    /// The same, empty when it is missing.
+    [[nodiscard]] std::string optionalText(const std::string& name) const;
     /// Requested once openSU cancels or leaves.
     [[nodiscard]] const std::stop_token& stop() const noexcept {
         return stop_;

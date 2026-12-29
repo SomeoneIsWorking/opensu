@@ -1,5 +1,6 @@
 """Signing in to the Epic plugin in openSU, its games, and signing out, with a made-up Epic."""
 
+import json
 import time
 from pathlib import Path
 
@@ -10,6 +11,7 @@ PLUGIN = "epic"
 NAME = "Epic Games"
 ACCOUNT = f"plugins.{PLUGIN}.account"
 GAME = "Lantern"
+OFFER = "The Long Moor"
 # The made-up page signs in by itself after four seconds.
 PAGE_LOADS = 2.5
 
@@ -42,11 +44,38 @@ def _sign_out(shell: HiddenShell, player: Player) -> None:
     player.picture("signed-out")
 
 
+def prepare_offer(home: Path) -> None:
+    """An offer the made-up Epic takes an order for, as if just read from the stores."""
+    cache = home / ".cache/opensu/giveaways/offers.json"
+    cache.parent.mkdir(parents=True)
+    now = int(time.time())
+    offer = {"store": "epic", "id": "moor-offer", "space": "giveaway", "title": OFFER, "starts": 0}
+    cache.write_text(json.dumps({"fetched": now, "offers": [offer | {"ends": now + 90_000}]}))
+
+
+def _claim(shell: HiddenShell, player: Player, ordered: Path) -> None:
+    player.do("/tab", "library")
+    player.do("/menu/pick", "Giveaways > Open")
+    player.wait_screen("giveaways")
+    player.picture("giveaways")
+    player.do("/screen/pick", "offer/epic:moor-offer")
+    player.wait_screen("giveaway")
+    player.picture("offer")
+    player.do("/screen/pick", "claim")
+    # The browser signs in with the code, and the made-up store places the order by itself.
+    shell.wait_until(lambda _: ordered.is_file(), "the order placed", timeout=40)
+    player.stage_picture("claim-ordered")
+    player.do("/browser/close", "")
+    shell.wait_until(lambda state: state["games"] == 3, "the claimed game", timeout=30)
+    player.picture("claimed")
+
+
 def play(shell: HiddenShell, home: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     player = Player(shell, home / "run", out, PLUGIN)
     turn_on(player, PLUGIN, NAME)
     _sign_in(shell, player)
+    _claim(shell, player, home / ".local/share/opensu/plugin-data" / PLUGIN / "ordered")
     _look(player)
     uninstall(player, GAME)
     _sign_out(shell, player)

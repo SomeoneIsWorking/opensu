@@ -63,7 +63,8 @@ class StageWebBrowser final : public WebBrowser {
         }
         open_ = true;
         watching_ = !run.watch.empty() || run.pickImage;
-        lucent::info("browser", "opened {}", url);
+        // What follows the path may sign someone in.
+        lucent::info("browser", "opened {}", url.substr(0, url.find('?')));
         return true;
     }
 

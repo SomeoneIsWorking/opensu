@@ -884,6 +884,15 @@ void ShellApp::changePluginAccount(library::Source source, PluginAccountJob::Tas
     }
 }
 
+void ShellApp::orderOffer(const giveaways::Offer& offer) {
+    const std::optional<library::Source> source = plugins_.programs().claimsIn(offer.store);
+    if (source &&
+        !pluginAccount_.claim(*source, plugins_.programs().clientOf(*source),
+                              {.id = offer.id, .space = offer.space, .title = offer.title})) {
+        shell_.setToast("Finish what you started with " + pluginAccount_.title() + " first.", true);
+    }
+}
+
 void ShellApp::servicePluginAccount() {
     accountQuestions_.service();
     const std::optional<InstallJob::Report> report = pluginAccount_.take();

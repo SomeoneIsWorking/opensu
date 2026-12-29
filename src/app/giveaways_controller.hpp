@@ -1,8 +1,8 @@
 // giveaways_controller — the Giveaways screens' owner: opens them over the shell (the Library
 // tile), keeps the list they show from `giveaways::GiveawayBoard` and the player's library and
 // stores (`giveaways::shownOffers`), says how fresh it is, refreshes it on X, and hands Claim to
-// `OfferClaim`. Each frame it tells the player of an offer that a refresh brought (one toast) and
-// of what a claim did.
+// the store's plugin where one takes orders, else to `OfferClaim`. Each frame it tells the player
+// of an offer that a refresh brought (one toast) and of what a claim did.
 #pragma once
 
 #include <cstdint>
@@ -34,6 +34,9 @@ class GiveawaysController {
         std::function<std::uint64_t()> libraryRevision;
         /// The stores the player has turned on.
         std::function<std::vector<library::Source>()> turnedOn;
+        /// Whether a plugin takes the player to an offer's order here, and has it do so.
+        std::function<bool(const giveaways::Offer&)> ordersHere;
+        std::function<void(const giveaways::Offer&)> order;
         /// A toast.
         std::function<void(std::string text, bool error)> say;
     };
@@ -64,8 +67,10 @@ class GiveawaysController {
     void claim(const std::string& key);
     /// Whether `offer`'s store page can be opened from here.
     [[nodiscard]] bool claimable(const giveaways::Offer& offer) const {
-        return parts_.claim.opens(offer);
+        return ordersHere(offer) || parts_.claim.opens(offer);
     }
+    /// Whether Claim opens the offer's order in openSU, by the store's plugin.
+    [[nodiscard]] bool ordersHere(const giveaways::Offer& offer) const;
     /// The title of the offer whose details are open; empty when none is.
     [[nodiscard]] std::string openOffer() const;
 

@@ -115,6 +115,9 @@ std::vector<Offer> parsePromotions(std::string_view body) {
         Offer offer;
         offer.store = library::Source::Epic;
         offer.id = element.value("id", "");
+        if (const json space = element.value("namespace", json{}); space.is_string()) {
+            offer.space = space.get<std::string>();
+        }
         offer.title = element.value("title", "");
         if (!window || offer.id.empty() || offer.title.empty() || slug.empty()) {
             continue;

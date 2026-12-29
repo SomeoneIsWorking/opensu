@@ -11,7 +11,7 @@ its repository makes (build/agent/stand-in): the disc comes from the ROM folder,
 updated between two starts.
 
 With --epic, the Epic plugin does, with a made-up Epic: the player signs in on its page in openSU's
-browser, sees their games and signs out.
+browser, claims a giveaway, sees their games and signs out.
 """
 
 import argparse
@@ -93,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             web = _prepare_recomps(made, options.recomps.resolve())
         elif options.epic is not None:
             _add_plugin(made, options.epic.resolve(), PLUGINS_ON)
+            epic_steps.prepare_offer(made.home)
         else:
             _prepare(made, options.plugin.resolve())
         home = replace(

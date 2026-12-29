@@ -368,4 +368,5 @@ logged or shown in full; Disconnect forgets it.
 
 Library's Giveaways tile lists the free-to-keep offers from Epic, GOG and Steam, read in the
 background, with art, store, when each ends and whether you own it already. Claim opens the
-store's page (Steam's in Big Picture when openSU's Steam runs).
+store's page (Steam's in Big Picture when openSU's Steam runs). With the Epic Games plugin on, Claim on an Epic game opens its
+order in openSU's own browser instead: place the order, close the page, and the game is in Library.

@@ -1,5 +1,6 @@
 // The player signed in to and out of the Epic plugin, with a made-up Epic behind it: the page it
 // asks for, the games that follow, and what a page the player leaves or a wrong code costs.
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -9,6 +10,7 @@
 #include <thread>
 #include <vector>
 
+#include "net/web_client.hpp"
 #include "plugin/program/programs.hpp"
 #include "plugin_account_job.hpp"
 #include "support/scratch_dir.hpp"
@@ -31,17 +33,27 @@ class Rig {
   public:
     explicit Rig(const fs::path& dir) {
         fs::create_directories(dir);
-        programs_.turnOn({.id = "epic",
-                          .name = "Epic Games",
-                          .setup = {.id = "epic",
-                                    .program = OPENSU_EPIC_STAND_IN,
-                                    .args = {dir.string()},
-                                    .capabilities = {"library", "install", "launch", "account"}}});
+        programs_.turnOn(
+            {.id = "epic",
+             .name = "Epic Games",
+             .store = "epic",
+             .setup = {.id = "epic",
+                       .program = OPENSU_EPIC_STAND_IN,
+                       .args = {dir.string()},
+                       .capabilities = {"library", "install", "launch", "account", "claim"}}});
     }
 
     void begin(Task task) {
         const opensu::library::Source source = need(programs_.sourceOf("epic"), "a source");
         expect(job_.begin(source, programs_.clientOf(source), task), "it starts");
+    }
+    void claim() {
+        const opensu::library::Source source =
+            need(programs_.claimsIn(opensu::library::Source::Epic), "who claims in Epic's store");
+        expect(!programs_.claimsIn(opensu::library::Source::Gog), "and nobody in GOG's");
+        expect(job_.claim(source, programs_.clientOf(source),
+                          {.id = "moor-offer", .space = "giveaway", .title = "The Long Moor"}),
+               "it starts");
     }
     /// Takes the job's news until it stands at `phase`, and gives where it stands.
     InstallJob::Status reach(Phase phase) {
@@ -140,12 +152,39 @@ void notSignedIn(const fs::path& dir) {
     expect(rig.listed().signInAgain, "and nobody is signed in");
 }
 
+void claiming(const fs::path& dir) {
+    Rig rig{dir};
+    rig.claim();
+    expect(need(rig.reach(Phase::Question).question, "it asks").end.ends_with("/id/api/redirect"),
+           "who is not signed in signs in first");
+    rig.job().answer(R"({"authorizationCode":"0123456789abcdef"})");
+    std::this_thread::sleep_for(50ms);
+    const Question order = need(rig.reach(Phase::Question).question, "it asks");
+    expect(order.address.find("/id/exchange?exchangeCode=GAME-CODE&redirectUrl=") !=
+                   std::string::npos &&
+               order.address.find("offers%3D1-giveaway-moor-offer") != std::string::npos &&
+               order.end.empty(),
+           "then the order opens, signed in, until the player closes it");
+    rig.job().answer({});
+    expect(rig.reach(Phase::Done).line == "The Long Moor isn't in your Epic Games library.",
+           "an order not placed is no claim");
+    rig.claim();
+    const std::string address = need(rig.reach(Phase::Question).question, "it asks").address;
+    const opensu::net::WebClient web;
+    static_cast<void>(web.get({}, address.substr(0, address.find("/id/")) + "/ordered", {}));
+    rig.job().answer({});
+    expect(rig.reach(Phase::Done).line == "The Long Moor is yours. It is in your library.",
+           "one placed is told");
+    expect(std::ranges::count(rig.listed().titles, "The Long Moor") == 1, "and listed");
+}
+
 } // namespace
 
 int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "plugin-accounts"};
     inAndOut(scratch.path() / "in-and-out");
     notSignedIn(scratch.path() / "not-signed-in");
+    claiming(scratch.path() / "claiming");
     std::printf("plugin accounts: all checks passed\n");
     return 0;
 } catch (...) {

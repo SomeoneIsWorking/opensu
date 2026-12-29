@@ -118,9 +118,9 @@
           }
         },
         {
-          "description": "A page openSU opens in its browser, until the player reaches an address that begins with `end`. The answer is that address, or the page's text with `content`.",
+          "description": "A page openSU opens in its browser, until the player reaches an address that begins with `end`. The answer is that address, or the page's text with `content`. Without `end` it is over when the player closes it, and the answer is empty.",
           "type": "object",
-          "required": ["kind", "text", "address", "end"],
+          "required": ["kind", "text", "address"],
           "properties": {
             "kind": { "const": "page" },
             "text": { "type": "string", "minLength": 1 },
@@ -183,7 +183,7 @@
           "capabilities": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "enum": ["library", "install", "launch", "account"] }
+            "items": { "enum": ["library", "install", "launch", "account", "claim"] }
           }
         }
       },
@@ -206,6 +206,12 @@
         "description": "The player is signed in; the page to do it on is asked with a question.",
         "type": "object",
         "properties": { "account": { "description": "Who they are there.", "type": "string" } }
+      },
+      "claim": {
+        "description": "The store's giveaway that `params` names (`offer`, its id there; `space`, what the store files it under, where it does; `title`) was offered to the player to order, and whether their account owns it now. The player places the order themselves, on a page asked for with a question.",
+        "type": "object",
+        "required": ["owned"],
+        "properties": { "owned": { "type": "boolean" } }
       },
       "sign_out": { "description": "The sign-in is forgotten.", "type": "object" },
       "launch": {

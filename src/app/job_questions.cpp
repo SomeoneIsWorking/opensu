@@ -163,6 +163,9 @@ void JobQuestions::showPage(const Question& asked) {
         }
         if (ended) {
             answer(std::move(*ended));
+        } else if (shown_->end.empty()) {
+            // Closing it is how such a page is over.
+            answer({});
         } else {
             leave();
         }

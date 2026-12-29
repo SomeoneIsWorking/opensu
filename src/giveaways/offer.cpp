@@ -32,6 +32,7 @@ std::string toJson(const std::vector<Offer>& offers, Seconds fetched) {
     for (const Offer& offer : offers) {
         list.push_back({{"store", library::key(offer.store)},
                         {"id", offer.id},
+                        {"space", offer.space},
                         {"title", offer.title},
                         {"dlc", offer.kind == OfferKind::Dlc},
                         {"art", offer.artUrl},
@@ -59,6 +60,7 @@ std::optional<Cached> fromJson(std::string_view text) {
         });
         Offer offer;
         offer.id = entry.value("id", "");
+        offer.space = entry.value("space", "");
         offer.title = entry.value("title", "");
         if (known == cachedStores.end() || offer.id.empty() || offer.title.empty()) {
             continue;

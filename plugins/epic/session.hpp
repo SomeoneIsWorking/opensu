@@ -59,6 +59,10 @@ class Session {
     [[nodiscard]] Player player() const;
     /// A code that signs a game in once, minutes at most after this. Throws as `header` does.
     [[nodiscard]] std::string gameCode(const std::stop_token& stop) const;
+    /// Epic's page that signs a browser in with such a code and goes on to `page`; `page` itself
+    /// when Epic gives no code. Throws SignedOut and Stopped.
+    [[nodiscard]] std::string signedInAt(const std::stop_token& stop,
+                                         const std::string& page) const;
     /// A header that carries the sign-in, renewed first when it has run out. Throws SignedOut when
     /// there is none to use, std::runtime_error when Epic cannot be asked.
     [[nodiscard]] std::string header(const std::stop_token& stop) const;

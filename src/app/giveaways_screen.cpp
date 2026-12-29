@@ -129,6 +129,7 @@ std::optional<std::uint64_t> GiveawayDetails::revision() const {
     out.add(shown != nullptr);
     if (shown != nullptr) {
         out.add(seen_(*shown, controller_.lineOf(shown->offer)));
+        out.add(controller_.ordersHere(shown->offer));
     }
     chrome_.print(out);
     return out.value();
@@ -164,6 +165,7 @@ std::unique_ptr<tk::Widget> GiveawayDetails::build(const tk::Theme& theme) {
                             tk::TextRole::Body)
             .colour(theme.accentInk());
     }
+    const bool here = !shown->owned && controller_.ordersHere(offer);
     if (!controller_.claimable(offer)) {
         facts
             .add<tk::Label>("Claim it on the store's website, signed in to your account.",
@@ -171,7 +173,12 @@ std::unique_ptr<tk::Widget> GiveawayDetails::build(const tk::Theme& theme) {
             .colour(theme.colours.inkMuted);
         return std::move(frame.root);
     }
-    facts.add<tk::Label>(claimText(offer), tk::TextRole::Caption, true)
+    facts
+        .add<tk::Label>(here ? "Claim opens its order here, signed in to your account. Place the "
+                               "order there, then "
+                               "close the page."
+                             : claimText(offer),
+                        tk::TextRole::Caption, true)
         .colour(theme.colours.inkMuted);
     tk::Row& buttons = facts.add<tk::Row>();
     buttons.add<tk::Button>(
