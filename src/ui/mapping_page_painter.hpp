@@ -54,6 +54,9 @@ class MappingPagePainter {
     /// The focused button's bindings, its rows scrolled to the focused one.
     void paintPanel(Canvas& canvas, const MappingPage& page, const MappingPanel& panel, float unit,
                     float alpha) const;
+    /// A panel row's button in `box`, `mark` on it `sp` large.
+    void paintRowButton(Canvas& canvas, const Rect& box, std::string_view mark, float sp,
+                        float unit, float alpha) const;
     /// The picker beside the focused chip.
     void paintPopover(Canvas& canvas, const MappingPage& page, const MappingPopover& popover,
                       float unit, float alpha) const;

@@ -26,7 +26,7 @@ constexpr float hintsTopDp = 418.0f;
 constexpr float hintsHeightDp = 28.0f;
 // The bindings panel, right of the board and the strip, from the note down.
 constexpr float panelGapDp = 24.0f;
-constexpr float panelWidthDp = 320.0f;
+constexpr float panelWidthDp = 380.0f;
 constexpr float panelLeftDp = boardBox.x + boardBox.width + panelGapDp;
 constexpr float wideCardWidthDp = panelLeftDp + panelWidthDp + sideDp;
 constexpr Rect panelBox{panelLeftDp, noteTopDp, panelWidthDp,
@@ -36,6 +36,17 @@ constexpr float panelHeaderDp = 34.0f;
 constexpr float panelRowDp = 44.0f;
 constexpr float panelHeadingDp = 28.0f;
 constexpr float panelRowGapDp = 4.0f;
+constexpr float removeWidthDp = 38.0f;
+constexpr float turnOffWidthDp = 46.0f;
+// On a frame taller than wide the board and strip take the card's width and the panel what is left
+// under them, at the frame's own size.
+constexpr float tallMarginDp = 8.0f;
+constexpr float tallSideDp = 14.0f;
+constexpr float tallTopDp = 78.0f;
+constexpr float tallPanelMostDp = 560.0f;
+constexpr float tallFootDp = 40.0f;
+constexpr Rect boardAndStrip{0.0f, boardBox.y, cardWidthDp,
+                             stripBox.y + stripBox.height - boardBox.y};
 
 // The board, relative to `boardBox`.
 constexpr float chipWidthDp = 38.0f;
@@ -364,17 +375,18 @@ MappingPopover placePopover(const MappingPick& pick, std::size_t tab, std::size_
     return popover;
 }
 
-MappingPanel placePanel(const MappingPanelRows& rows) {
+/// The panel in `box`, both in dp.
+MappingPanel placePanel(const MappingPanelRows& rows, const Rect& box) {
     MappingPanel panel;
-    panel.box = panelBox;
-    panel.header = Rect{panelBox.x + panelPadDp, panelBox.y + panelPadDp,
-                        panelBox.width - 2.0f * panelPadDp, panelHeaderDp};
+    panel.box = box;
+    panel.header =
+        Rect{box.x + panelPadDp, box.y + panelPadDp, box.width - 2.0f * panelPadDp, panelHeaderDp};
     panel.body = Rect{panel.header.x, panel.header.bottom(), panel.header.width,
-                      panelBox.bottom() - panelPadDp - panel.header.bottom()};
+                      box.bottom() - panelPadDp - panel.header.bottom()};
     std::vector<Rect> placed;
     float y = 0.0f;
-    for (const bool heading : rows.headings) {
-        const float height = heading ? panelHeadingDp : panelRowDp;
+    for (const MappingItem& row : rows.rows) {
+        const float height = row.heading ? panelHeadingDp : panelRowDp;
         placed.push_back(Rect{panel.body.x, y, panel.body.width, height});
         y += height + panelRowGapDp;
     }
@@ -382,17 +394,92 @@ MappingPanel placePanel(const MappingPanelRows& rows) {
     if (rows.focus < placed.size()) {
         // The focused row in view, with its level's heading when that fits.
         float top = placed[rows.focus].y;
-        if (rows.focus > 0 && rows.headings[rows.focus - 1]) {
+        if (rows.focus > 0 && rows.rows[rows.focus - 1].heading) {
             top = placed[rows.focus - 1].y;
         }
         scroll =
             std::max(scrollFor(top, placed[rows.focus].bottom(), 0.0f, panel.body.height), 0.0f);
     }
-    for (Rect& row : placed) {
+    for (std::size_t i = 0; i < placed.size(); ++i) {
+        Rect& row = placed[i];
         row.y += panel.body.y - scroll;
+        float right = row.right();
+        const auto atRight = [&](bool has, float width) {
+            if (!has) {
+                return Rect{};
+            }
+            right -= width;
+            return Rect{right, row.y, width, row.height};
+        };
+        panel.removes.push_back(atRight(rows.rows[i].removable, removeWidthDp));
+        panel.offs.push_back(atRight(rows.rows[i].turnsOff, turnOffWidthDp));
     }
     panel.rows = std::move(placed);
     return panel;
+}
+
+/// Where the card and its parts go: the design-size card for the board, the strip and the picker,
+/// and the rest in dp from the card's corner.
+struct CardPlaces {
+    float unit{};
+    float words{};
+    /// In pixels.
+    Rect card;
+    /// The design-size card's corner, in pixels.
+    Rect design;
+    float designWidth{};
+    Rect title;
+    Rect note;
+    Rect hints;
+    Rect panel;
+};
+
+/// The whole card at design size, scaled down to fit, the panel right of the board.
+CardPlaces wideCard(const Rect& frame, float dp, bool panel) {
+    const float width = panel ? wideCardWidthDp : cardWidthDp;
+    const float fit = std::min({1.0f, (frame.width / dp - 2.0f * frameMarginDp) / width,
+                                (frame.height / dp - 2.0f * frameMarginDp) / cardHeightDp});
+    const float across = width - 2.0f * sideDp;
+    CardPlaces card;
+    card.unit = dp * std::max(fit, 0.1f);
+    card.words = card.unit;
+    const float drawnWidth = width * card.unit;
+    const float drawnHeight = cardHeightDp * card.unit;
+    card.card = Rect{frame.x + (frame.width - drawnWidth) * 0.5f,
+                     frame.y + (frame.height - drawnHeight) * 0.5f, drawnWidth, drawnHeight};
+    card.design = card.card;
+    card.designWidth = width;
+    card.title = Rect{sideDp, titleTopDp, across, titleHeightDp};
+    // With the panel, the note runs above the board only.
+    card.note = Rect{sideDp, noteTopDp, panel ? boardBox.width : across, noteHeightDp};
+    card.hints = Rect{sideDp, hintsTopDp, across, hintsHeightDp};
+    card.panel = panelBox;
+    return card;
+}
+
+/// The board and strip as wide as the frame, the panel under them.
+CardPlaces tallCard(const Rect& frame, float dp) {
+    const float width = frame.width / dp - 2.0f * tallMarginDp;
+    const float across = width - 2.0f * tallSideDp;
+    CardPlaces card;
+    card.words = dp;
+    card.unit = dp * std::min(1.0f, width / cardWidthDp);
+    const float panelTop = tallTopDp + boardAndStrip.height * card.unit / dp + 2.0f * panelRowGapDp;
+    const float room = frame.height / dp - 2.0f * tallMarginDp - panelTop - tallFootDp;
+    const float panelHeight =
+        std::clamp(room, panelHeaderDp + 2.0f * (panelRowDp + panelPadDp), tallPanelMostDp);
+    const float height = panelTop + panelHeight + tallFootDp;
+    card.card = Rect{frame.x + tallMarginDp * dp, frame.y + (frame.height - height * dp) * 0.5f,
+                     width * dp, height * dp};
+    card.design = Rect{card.card.centreX() - cardWidthDp * card.unit * 0.5f,
+                       card.card.y + tallTopDp * dp - boardAndStrip.y * card.unit, 0.0f, 0.0f};
+    card.designWidth = cardWidthDp;
+    card.title = Rect{tallSideDp, titleTopDp, across, titleHeightDp};
+    card.note = Rect{tallSideDp, noteTopDp, across, noteHeightDp};
+    card.panel = Rect{tallSideDp, panelTop, across, panelHeight};
+    card.hints = Rect{tallSideDp, panelTop + panelHeight + (tallFootDp - hintsHeightDp) * 0.5f,
+                      across, hintsHeightDp};
+    return card;
 }
 
 } // namespace
@@ -470,36 +557,35 @@ MappingLayout layoutMapping(const std::vector<MappingItem>& items, MappingPad pa
         }
     }
 
-    const float cardWidth = panel ? wideCardWidthDp : cardWidthDp;
-    const float fit = std::min({1.0f, (frame.width / dp - 2.0f * frameMarginDp) / cardWidth,
-                                (frame.height / dp - 2.0f * frameMarginDp) / cardHeightDp});
+    const CardPlaces placed = panel && frame.width < frame.height
+                                  ? tallCard(frame, dp)
+                                  : wideCard(frame, dp, panel.has_value());
+    const Scaler at{placed.design, placed.unit};
+    const Scaler words{placed.card, placed.words};
+    const Rect card{0.0f, 0.0f, placed.designWidth, cardHeightDp};
     MappingLayout layout;
-    layout.unit = dp * std::max(fit, 0.1f);
-    const float width = cardWidth * layout.unit;
-    const float height = cardHeightDp * layout.unit;
-    layout.card = Rect{frame.x + (frame.width - width) * 0.5f,
-                       frame.y + (frame.height - height) * 0.5f, width, height};
-    const Scaler at{layout.card, layout.unit};
-    const Rect card{0.0f, 0.0f, cardWidth, cardHeightDp};
-    const float across = cardWidth - 2.0f * sideDp;
-    layout.radius = radiusDp * layout.unit;
-    layout.title = at(Rect{sideDp, titleTopDp, across, titleHeightDp});
-    // With the panel, the note runs above the board only.
-    layout.note = at(Rect{sideDp, noteTopDp, panel ? boardBox.width : across, noteHeightDp});
+    layout.unit = placed.unit;
+    layout.words = placed.words;
+    layout.card = placed.card;
+    layout.radius = radiusDp * placed.words;
+    layout.title = words(placed.title);
+    layout.note = words(placed.note);
+    layout.hints = words(placed.hints);
     layout.board = at(boardBox);
     layout.drawing = at(Rect{boardBox.x, boardBox.centreY() - boardBox.width * 0.5f, boardBox.width,
                              boardBox.width});
     layout.chordWindow = at(window);
-    layout.hints = at(Rect{sideDp, hintsTopDp, across, hintsHeightDp});
     if (panel) {
-        MappingPanel placed = placePanel(*panel);
-        placed.box = at(placed.box);
-        placed.header = at(placed.header);
-        placed.body = at(placed.body);
-        for (Rect& row : placed.rows) {
-            row = at(row);
+        MappingPanel bindings = placePanel(*panel, placed.panel);
+        bindings.box = words(bindings.box);
+        bindings.header = words(bindings.header);
+        bindings.body = words(bindings.body);
+        for (std::vector<Rect>* boxes : {&bindings.rows, &bindings.removes, &bindings.offs}) {
+            for (Rect& box : *boxes) {
+                box = box.width > 0.0f ? words(box) : Rect{};
+            }
         }
-        layout.panel = std::move(placed);
+        layout.panel = std::move(bindings);
     }
     if (pick != nullptr && focus < slots.size()) {
         MappingPopover popover =

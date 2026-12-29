@@ -341,15 +341,17 @@ its emulator's, which replaces the one for every game. Each button can send anot
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
 they behave like the Guide chords and are listed when their button is held. The board shows what
 each button does in the end, with the level that sets it on the note line. A focused button's
-bindings show in the panel at the card's right, a heading per level (the game, its emulator, its
-console, every game; the most specific first), and under each what the button sends there, each
-chord it is in there, and Chord; each row says "Set here", "Turned off here", or where it is
-inherited from. The d-pad and the face buttons move as diamonds: from Left, Up goes to Up. A on the
-button moves into the panel (B back to the board); Up and Down walk its rows. A on a row changes it
-at that row's level: a button's output, or a chord's, with Off (an override that turns an inherited
-chord off at that level alone) and Remove override (the level's own goes, so the level under it
-applies again) as separate tiles; Chord asks for the other button (the next one pressed; B cancels)
-and makes the chord with the button at that level. The strip under the board has Steam Input, the
+bindings show in the panel at the card's right, under the board on a screen taller than wide. They
+read as a setting's sheet does: what the button does in all games, its chords included, then each
+level that overrides something (its console, its emulator, the game) with only what it overrides;
+where another level decides, the row says which. A row's × (X) removes what its level sets, so the
+level under it applies again, and a chord of all games goes for good; Off (Y) leaves the button or
+an inherited chord doing nothing at that level. Under Add override is a row for each level that has
+none of its own for the button or a chord; one just removed is offered back there. Add chord has a
+row for each level: it asks for the other button (the next one pressed; B cancels) and makes the
+chord. The d-pad and the face buttons move as diamonds: from Left, Up goes to Up. A on the button
+moves into the panel (B back to the board); Up and Down walk its rows, and A on one changes it at its
+level. The strip under the board has Steam Input, the
 gyro mouse's speed and a Clear for each level that sets anything. The card draws the controller's
 glyphs, whatever was used last. A panel row puts up a picker in tabs, as Steam Input's: Controller buttons, Keyboard keys (every key a
 mapping can press), Frequent shortcuts (Esc, Enter, Tab, Space, Alt+Tab, Alt+F4, Alt+Enter and

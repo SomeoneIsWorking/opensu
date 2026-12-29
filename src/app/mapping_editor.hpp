@@ -2,11 +2,12 @@
 // resolved for a game as it launches (`forGame`), and edited on the mapping page over the levels it
 // was opened on (a game's: All games, its console, its emulator and the game, also from Settings
 // while that game plays; an emulator's: All games and the emulator; All games alone). The board
-// shows what each button does in the end; the focused button's bindings panel shows it at every
-// level, the most specific first: its output and each chord it is in there, set at that level or
-// inherited from the one under it. A row's pick sets it at the row's level. Off on a chord is an
-// override of its own that turns it off at that level; Remove override takes the level's own away,
-// so the level under it applies again. A button's or chord's output is picked
+// shows what each button does in the end; the focused button's bindings panel reads as a setting's
+// sheet does (`SettingSheet`): what it does for all games, then what each level overrides, its
+// chords included, then Add override with a row for each binding a level has none of its own for,
+// and Add chord with a row per level. A row's pick sets it at the row's level; X (its x) removes
+// what the level sets, so the level under it applies again, offered back this run; Y (Off) makes
+// the button or chord do nothing there. A button's or chord's output is picked
 // from the page's tabbed tiles (`MappingOffer`); a chord is added by holding a button and pressing
 // another (`ChordCapture`), then picking what it does. A stick is set from its click's panel (L3's
 // or R3's): itself or the mouse. While Steam Input has a game, its mapping is
@@ -32,6 +33,7 @@
 #include "library/emulator_choice.hpp"
 #include "library/game.hpp"
 #include "library/titles.hpp"
+#include "mapping_binding.hpp"
 #include "mapping_choices.hpp"
 #include "observe/observable.hpp"
 #include "settings/mapping_store.hpp"
@@ -108,8 +110,11 @@ class MappingEditor {
     /// Acts on the item `id` as A on it does: its picker, or a button's bindings panel; a row of
     /// the focused button's panel (`<kind>:button.up`, `<kind>:stick.left`, `<kind>:gyro`,
     /// `<kind>:chord.start.up`, `<kind>:withChord`, `kind` being global, system, emulator or game)
-    /// acts at that level. False when the page is closed or has no such item or row.
-    bool runItem(std::string_view id);
+    /// acts at that level, or as `with` does: X removes, Y turns off. False when the page is closed
+    /// or has no such item or row.
+    bool runItem(std::string_view id, gamepad::Button with = gamepad::Button::A);
+    /// Focuses the board item `id`, out of the bindings panel; false when the page has none.
+    bool focusItem(std::string_view id);
     void close();
     [[nodiscard]] bool active() const noexcept {
         return page_.isOpen();
@@ -187,16 +192,25 @@ class MappingEditor {
     /// What `what` does in the end and the level that sets it: "Square sends Cross, set for mGBA".
     [[nodiscard]] std::string sourceLine(const std::string& what, const std::string& does,
                                          const std::optional<settings::Layer>& from) const;
-    /// A panel row's second line: set at its level (`own`; turned off when `off`), or inherited
-    /// from `from`, or the default.
-    [[nodiscard]] std::string originOf(bool own, bool off,
-                                       const std::optional<settings::Layer>& from) const;
     /// The board's chips with what each button does in the end, then the strip's settings and a
     /// Clear for each level that sets anything.
     [[nodiscard]] std::vector<ui::MappingItem> items() const;
-    /// `button`'s bindings panel: a heading per level, the most specific first, with the button's
-    /// output there, its stick there for L3 and R3, each chord it is in there, and Chord.
+    /// `button`'s bindings panel: all games' and each level's overrides, least specific first, then
+    /// the rows that add an override or a chord.
     [[nodiscard]] std::vector<ui::MappingItem> panelRows(gamepad::Button button) const;
+    /// What `button`'s panel is about: its output, its stick for L3 and R3, and each chord it is in
+    /// at a level, or was this run.
+    [[nodiscard]] std::vector<MappingBinding> bindingsOf(gamepad::Button button) const;
+    /// What level `at` sets of `bindings`, under its name.
+    void addLevelRows(std::vector<ui::MappingItem>& rows,
+                      const std::vector<MappingBinding>& bindings, std::size_t at) const;
+    /// A row per level and binding it could override, or lost this run.
+    void addOverrideRows(std::vector<ui::MappingItem>& rows,
+                         const std::vector<MappingBinding>& bindings) const;
+    /// Whether `binding` can be made to do nothing at level `at`, apart from removing it there.
+    [[nodiscard]] bool canTurnOff(std::size_t at, const MappingBinding& binding) const;
+    /// What a panel row's id starts with at `level`.
+    [[nodiscard]] static std::string markOf(const settings::Layer& level);
     /// Puts the focused board button's bindings in the panel.
     void showPanel();
     /// Whether Steam Input has the game the page is on.
@@ -210,6 +224,16 @@ class MappingEditor {
     /// Acts on the bindings panel's focused row: the button's picker, a chord's, or listening for
     /// a partner to make a chord with the button.
     void runPanelRow();
+    /// Makes the panel's focused row's level the one edited; what the row sets there, or nothing
+    /// when it cannot be edited.
+    std::optional<std::string_view> editPanelRow();
+    /// Removes what the focused row's level sets.
+    void removePanelRow();
+    /// Makes the focused row's button or chord do nothing at its level.
+    void turnOffPanelRow();
+    /// Does `change` to the focused row's binding at its level, when the row has `offered`.
+    void changePanelRow(bool ui::MappingItem::* offered,
+                        void (MappingBinding::*change)(input::ButtonMap&) const);
     void runGuideChordItem(const ui::MappingItem& item);
     /// Puts up what `button` can send.
     void pickButton(gamepad::Button button);
@@ -256,6 +280,7 @@ class MappingEditor {
     std::span<const gamepad::BackButton> back_;
     Hooks hooks_;
     input::MappingScopes scopes_;
+    RemovedBindings removed_;
     observe::Observable<input::MappingScopes> saved_;
     /// What the page edits while it is open.
     Target target_;

@@ -3,9 +3,10 @@
 // from, or why it cannot be changed. Under it a controller board, each pad button a chip in its
 // place with what it does in the end beside it, and a strip of settings (Steam Input, the gyro
 // mouse's speed, Clear for each level that sets anything). A page of button mappings has a
-// bindings panel right of the board: for the focused button, each level it can be set at (the most
-// specific first) under its own heading, with the button's output there, each chord it is in, and
-// Chord to make one there; A on a button moves focus into it. The editor fills the panel
+// bindings panel right of the board, or under it on a screen taller than wide: for the focused
+// button, rows under headings (each level's overrides, Add override, Add chord), a row with the
+// buttons that take its override away and turn it off; A on a button moves focus into it. The
+// editor fills the panel
 // (`showPanel`). Picking an output opens a popover of tiles next to the focused chip; adding a
 // chord dims the board and asks for it. Focus moves spatially on the layout at its design size
 // (`mapping_board_layout`), the d-pad and the face buttons as the diamonds they are. iiSU has no
@@ -45,6 +46,10 @@ enum class MappingPress : std::uint8_t {
     Focused,
     /// The focus moved there and A on it is asked for.
     Accept,
+    /// The focus moved to a panel row whose x was pressed: X on it.
+    Remove,
+    /// The focus moved to a panel row whose Off was pressed: Y on it.
+    TurnOff,
     /// Beside the card or the picker, or while a chord is listened for: B.
     Back,
 };
@@ -132,8 +137,9 @@ class MappingPage {
     }
     /// The panel row focused while in the panel, or picking or listening from it; null otherwise.
     [[nodiscard]] const MappingItem* panelItem() const;
-    /// Moves focus into the focused button's bindings, on their first row; false when it has none.
-    bool openPanel();
+    /// Moves focus into the focused button's bindings, on row `id`, else their first; false when it
+    /// has none.
+    bool openPanel(std::string_view id = {});
     /// Back to the board from the panel.
     void closePanel() noexcept;
     /// Focuses the panel row `id`; false when the panel shown has none.

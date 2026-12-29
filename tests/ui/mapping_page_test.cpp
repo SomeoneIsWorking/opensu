@@ -207,6 +207,10 @@ void theBoardFitsTheCard() {
 
 MappingPick buttonPick();
 
+Point centreOf(const Rect& box) {
+    return Point{box.centreX(), box.centreY()};
+}
+
 /// A panel row: a level's heading when `heading`, else a binding (`glyphs` set) or Chord.
 MappingItem panelRow(std::string id, bool heading, std::vector<std::string> glyphs = {}) {
     MappingItem row;
@@ -280,6 +284,33 @@ void theBindingsPanelSitsRightOfTheBoard() {
            "closing the panel leaves focus on the button");
     page.showPanel({});
     expect(!page.openPanel(), "with no rows there is no panel to enter");
+}
+
+/// On a phone held upright the bindings are under the board, big enough to press.
+void theBindingsPanelGoesUnderTheBoardOnATallScreen() {
+    MappingPage page;
+    page.open("Controls · Kirby", gameItems(0), "This game's own mapping", true);
+    std::vector<MappingItem> rows = aRows();
+    rows[2].removable = true;
+    rows[2].turnsOff = true;
+    page.showPanel(rows);
+    const Rect frame{0, 0, 1080, 2400};
+    const float dp = 2.625f;
+    const MappingLayout layout = page.layout(frame, dp);
+    const MappingPanel& panel = need(layout.panel, "the page has the panel");
+    expect(inside(layout.card, frame) && inside(panel.box, layout.card) &&
+               panel.box.y >= layout.chordWindow.bottom(),
+           "the card fits the screen, the bindings under the board and the strip");
+    for (const MappingSlot& slot : layout.slots) {
+        expect(inside(slot.chip, layout.card), "every chip is on the card");
+    }
+    expect(panel.rows[2].height >= 40.0f * dp, "a row is a finger high");
+    expect(page.press(centreOf(panel.removes[2]), frame, dp) == MappingPress::Remove &&
+               page.focusName() == "game:chord.l2.a" &&
+               page.press(centreOf(panel.offs[2]), frame, dp) == MappingPress::TurnOff &&
+               page.press(Point{panel.rows[2].x + 4.0f, panel.rows[2].centreY()}, frame, dp) ==
+                   MappingPress::Accept,
+           "a press on a row's x removes, on its Off turns off, elsewhere opens it");
 }
 
 MappingPick buttonPick() {
@@ -454,10 +485,6 @@ void thePickerHasTabsAndShowsMoreBelow() {
     expect(page.tabName().empty(), "back on the board no tab is named");
 }
 
-Point centreOf(const Rect& box) {
-    return Point{box.centreX(), box.centreY()};
-}
-
 void aPressWorksWhatIsUnderIt() {
     const Rect frame{0.0f, 0.0f, 1280.0f, 800.0f};
     const float dp = 1.5f;
@@ -575,6 +602,7 @@ int main() try {
     aHandheldHasItsOwnBoard();
     thePickerIsAGrid();
     theBindingsPanelSitsRightOfTheBoard();
+    theBindingsPanelGoesUnderTheBoardOnATallScreen();
     thePopoverStaysInsideTheCardBesideTheChip();
     thePickerHasTabsAndShowsMoreBelow();
     std::printf("mapping_page: all checks passed\n");

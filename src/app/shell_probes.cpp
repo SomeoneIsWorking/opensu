@@ -716,8 +716,13 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (!mappings_.active()) {
             return refused(409, "the mapping card is not open");
         }
-        const std::vector<std::string> parts = steps(argument);
-        if (!mappings_.runItem(parts.front())) {
+        std::vector<std::string> parts = steps(argument);
+        gamepad::Button with = gamepad::Button::A;
+        if (parts.size() == 2 && (parts[1] == "remove" || parts[1] == "off")) {
+            with = parts[1] == "remove" ? gamepad::Button::X : gamepad::Button::Y;
+            parts.pop_back();
+        }
+        if (!mappings_.runItem(parts.front(), with)) {
             std::string items;
             for (const ui::MappingItem& item : shell_.mappingPage().items()) {
                 items += (items.empty() ? "" : ", ") + item.id;

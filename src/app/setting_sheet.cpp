@@ -8,6 +8,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "override_words.hpp"
 #include "shader_preset_tree.hpp"
 
 namespace opensu::app {
@@ -37,8 +38,6 @@ int levelOf(const std::string& value, const Setting& setting) {
     return std::clamp(setting.levelIn(value).value_or(setting.range.low), setting.range.low,
                       setting.range.high);
 }
-
-constexpr std::string_view removeMark = "\xC3\x97";
 
 /// The round button that removes an override, its × as large as a title.
 class RemoveButton final : public tk::Button {
@@ -169,7 +168,7 @@ std::unique_ptr<tk::Widget> SettingSheet::build(const tk::Theme& theme) {
         }
     }
     if (!open.empty()) {
-        rows.add<tk::SectionHeading>("Add override");
+        rows.add<tk::SectionHeading>(std::string{addOverrideHeading});
     }
     for (const auto& [level, value] : open) {
         addOverride(rows, value, level);
@@ -182,17 +181,13 @@ void SettingSheet::addLevel(tk::Column& rows, const settings::ScopedValue& value
     const Setting& setting = *value.setting;
     const std::string id = levelId(level);
     const Layer::Kind kind = level.kind;
-    std::string subtitle;
+    std::optional<DecidedBy> over;
     if (value.overriddenBy) {
-        subtitle = levelName(*value.overriddenBy) + " uses " +
-                   valueLabel(setting, value.overridingValue) + " over this";
-    } else if (level.kind == Layer::Kind::Global) {
-        subtitle = value.own ? std::string{"Every game, unless overridden below"}
-                             : std::string{"The default, for every game"};
-    } else {
-        subtitle = "Override, in effect";
+        over =
+            DecidedBy{levelName(*value.overriddenBy), valueLabel(setting, value.overridingValue)};
     }
-    const tk::Item::Text text{levelTitle(level), std::move(subtitle)};
+    const tk::Item::Text text{levelTitle(level),
+                              levelLine(level.kind == Layer::Kind::Global, value.own, over)};
     // Beside the row, an × removes what the level keeps; X does it from the pad.
     tk::Container* line = &rows;
     if (value.own) {
@@ -265,11 +260,11 @@ void SettingSheet::addOverride(tk::Column& rows, const settings::ScopedValue& va
     const Layer::Kind kind = level.kind;
     const std::string* removed = settings_.removed(level, key_);
     const std::string now = valueLabel(setting, value.value);
-    rows.add<tk::Item>(
-            addId(level),
-            tk::Item::Text{levelTitle(level), removed != nullptr
-                                                  ? "Puts back " + valueLabel(setting, *removed)
-                                                  : "Uses " + now + " now"})
+    rows.add<tk::Item>(addId(level),
+                       tk::Item::Text{levelTitle(level),
+                                      addLine(now, removed != nullptr ? std::optional{valueLabel(
+                                                                            setting, *removed)}
+                                                                      : std::nullopt)})
         .onPress(
             [this, kind, restore = removed != nullptr, path = setting.type == SettingType::Path,
              start = value.value] {

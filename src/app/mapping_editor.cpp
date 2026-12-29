@@ -7,6 +7,8 @@
 #include "gamepad/event.hpp"
 #include "library/titles.hpp"
 #include "lucent/log.h"
+#include "mapping_binding.hpp"
+#include "override_words.hpp"
 
 namespace opensu::app {
 namespace {
@@ -16,8 +18,6 @@ using Kind = settings::Layer::Kind;
 
 constexpr std::string_view steamRow = "steam";
 constexpr std::string_view buttonRow = "button.";
-constexpr std::string_view stickRow = "stick.";
-constexpr std::string_view chordRow = "chord.";
 constexpr std::string_view addRow = "add";
 constexpr std::string_view resetRow = "reset";
 /// A Clear chip's id: `clear.<kind>`.
@@ -40,37 +40,14 @@ constexpr std::string_view steamRefusal =
     "Steam Input has this game's controls. Turn it off here to map its buttons";
 
 std::string chordId(const input::PadChord& chord) {
-    return std::string{chordRow} + std::string{gamepad::name(chord.modifier)} + "." +
-           std::string{gamepad::name(chord.trigger)};
+    return MappingBinding{chord}.id();
 }
 
 std::optional<input::PadChord> chordOfId(std::string_view id) {
-    if (!id.starts_with(chordRow)) {
-        return std::nullopt;
-    }
-    const std::string_view pair = id.substr(chordRow.size());
-    const std::size_t dot = pair.find('.');
-    if (dot == std::string_view::npos) {
-        return std::nullopt;
-    }
-    return input::PadChord{gamepad::buttonNamed(pair.substr(0, dot)),
-                           gamepad::buttonNamed(pair.substr(dot + 1))};
-}
-
-/// The stick `button` is the click of.
-std::optional<gamepad::Stick> stickOf(Button button) {
-    if (button == Button::L3) {
-        return gamepad::Stick::Left;
-    }
-    if (button == Button::R3) {
-        return gamepad::Stick::Right;
-    }
-    return std::nullopt;
-}
-
-/// The stick's glyph key, drawn as a cap with this name.
-std::string stickGlyph(gamepad::Stick stick) {
-    return stick == gamepad::Stick::Left ? "LS" : "RS";
+    const std::optional<MappingBinding> binding = MappingBinding::named(id);
+    return binding && binding->isChord()
+               ? std::optional{std::get<input::PadChord>(binding->subject())}
+               : std::nullopt;
 }
 
 /// What a button sending `output` does, after its name: "sends B".
@@ -89,6 +66,13 @@ std::string doing(const input::ButtonOutput& output) {
 
 std::string onOff(bool on) {
     return on ? "On" : "Off";
+}
+
+ui::MappingItem headingRow(std::string label) {
+    ui::MappingItem heading;
+    heading.heading = true;
+    heading.label = std::move(label);
+    return heading;
 }
 
 /// The word `level.<kind>` names a kind of level by.
@@ -154,6 +138,10 @@ void MappingEditor::openGuideChords() {
     open(Target{{settings::Layer{}}, "Global chords", 0, false, true});
 }
 
+std::string MappingEditor::markOf(const settings::Layer& level) {
+    return std::string{kindWord(level.kind)} + levelMark;
+}
+
 std::optional<std::size_t> MappingEditor::levelOf(std::string_view word) const {
     for (std::size_t at = 0; at < target_.levels.size(); ++at) {
         if (kindWord(target_.levels[at].kind) == word) {
@@ -213,14 +201,6 @@ std::string MappingEditor::note() const {
 std::string MappingEditor::sourceLine(const std::string& what, const std::string& does,
                                       const std::optional<settings::Layer>& from) const {
     return what + " " + does + (from ? ", set for " + hooks_.levelName(*from) : std::string{});
-}
-
-std::string MappingEditor::originOf(bool own, bool off,
-                                    const std::optional<settings::Layer>& from) const {
-    if (own) {
-        return off ? "Turned off here" : "Set here";
-    }
-    return from ? "From " + hooks_.levelName(*from) : std::string{"Default"};
 }
 
 std::vector<ui::MappingItem> MappingEditor::items() const {
@@ -389,86 +369,132 @@ std::vector<ui::MappingItem> MappingEditor::guideChordItems() const {
     return items;
 }
 
-std::vector<ui::MappingItem> MappingEditor::panelRows(Button button) const {
-    std::vector<ui::MappingItem> rows;
-    if (steamInputHasIt()) {
-        return rows;
+std::vector<MappingBinding> MappingEditor::bindingsOf(Button button) const {
+    std::vector<MappingBinding> bindings{MappingBinding{button}};
+    if (const std::optional<gamepad::Stick> stick = stickOf(button)) {
+        bindings.emplace_back(*stick);
     }
-    const std::span<const settings::Layer> every{target_.levels};
-    const std::string glyph{input::glyphOf(button, back_)};
-    for (std::size_t at = 0; at < every.size(); ++at) {
-        const settings::Layer& level = every[at];
-        const std::span<const settings::Layer> under = every.subspan(at + 1);
-        const std::string mark = std::string{kindWord(level.kind)} + levelMark;
-        const input::ButtonMap map = scopes_.merged(every.subspan(at));
-        const input::ButtonMap* own = scopes_.at(level);
-        ui::MappingItem heading;
-        heading.heading = true;
-        heading.label = hooks_.levelName(level);
-        rows.push_back(std::move(heading));
+    const auto addChords = [&](const input::ButtonMap& map) {
+        for (const input::ChordMapping& mapping : map.chords()) {
+            const MappingBinding chord{mapping.chord};
+            const bool in = mapping.chord.modifier == button || mapping.chord.trigger == button;
+            if (in && std::ranges::find(bindings, chord) == bindings.end()) {
+                bindings.push_back(chord);
+            }
+        }
+    };
+    addChords(scopes_.merged(target_.levels));
+    for (const settings::Layer& level : target_.levels) {
+        if (const input::ButtonMap* lost = removed_.at(level)) {
+            addChords(*lost);
+        }
+    }
+    return bindings;
+}
 
-        const input::ButtonOutput output = map.output(button);
-        const auto* buttons = std::get_if<input::PadOutput>(&output);
-        const bool sets = own != nullptr && own->buttons().contains(button);
-        ui::MappingItem binding;
-        binding.id = mark + std::string{buttonRow} + std::string{gamepad::name(button)};
-        binding.button = button;
-        binding.glyphs = {glyph};
-        binding.label = input::buttonLabel(button, back_);
-        binding.value = input::describe(output);
-        binding.valueGlyphs = buttons != nullptr ? glyphsOf(*buttons) : std::vector<std::string>{};
-        binding.changed = output != input::ButtonOutput{input::PadOutput{button}};
-        binding.own = sets;
-        binding.origin = originOf(sets, false, scopes_.sourceOf(under, button));
-        rows.push_back(std::move(binding));
+bool MappingEditor::canTurnOff(std::size_t at, const MappingBinding& binding) const {
+    const std::span<const settings::Layer> levels{target_.levels};
+    if (binding.idleIn(scopes_.merged(levels.subspan(at)))) {
+        return false;
+    }
+    // A chord no level under this one has goes with its override.
+    return !binding.isChord() || !binding.idleIn(scopes_.merged(levels.subspan(at + 1)));
+}
+
+std::vector<ui::MappingItem> MappingEditor::panelRows(Button button) const {
+    if (steamInputHasIt()) {
+        return {};
+    }
+    const std::vector<MappingBinding> bindings = bindingsOf(button);
+    std::vector<ui::MappingItem> rows;
+    for (std::size_t at = target_.levels.size(); at-- > 0;) {
+        addLevelRows(rows, bindings, at);
+    }
+    addOverrideRows(rows, bindings);
+    rows.push_back(headingRow("Add chord"));
+    for (std::size_t at = target_.levels.size(); at-- > 0;) {
+        ui::MappingItem with;
+        with.id = markOf(target_.levels[at]) + std::string{withChordRow};
+        with.label = hooks_.levelName(target_.levels[at]);
+        with.adds = true;
+        rows.push_back(std::move(with));
+    }
+    return rows;
+}
+
+void MappingEditor::addLevelRows(std::vector<ui::MappingItem>& rows,
+                                 const std::vector<MappingBinding>& bindings,
+                                 std::size_t at) const {
+    const std::span<const settings::Layer> levels{target_.levels};
+    const settings::Layer& level = levels[at];
+    const bool lowest = at + 1 == levels.size();
+    const input::ButtonMap map = scopes_.merged(levels.subspan(at));
+    bool headed = false;
+    for (const MappingBinding& binding : bindings) {
+        const bool sets = binding.setIn(scopes_.at(level));
+        if (!sets && (!lowest || binding.isChord())) {
+            continue;
+        }
+        if (!std::exchange(headed, true)) {
+            rows.push_back(headingRow(hooks_.levelName(level)));
+        }
+        std::optional<DecidedBy> over;
+        for (const settings::Layer& above : levels.first(at)) {
+            if (const input::ButtonMap* own = scopes_.at(above); binding.setIn(own)) {
+                over = DecidedBy{hooks_.levelName(above), binding.valueIn(*own)};
+                break;
+            }
+        }
+        ui::MappingItem row = binding.rowIn(map, back_);
+        row.id = markOf(level) + binding.id();
+        row.own = sets;
+        row.origin = levelLine(lowest, sets, over);
+        row.removable = sets;
+        row.turnsOff = canTurnOff(at, binding);
+        rows.push_back(std::move(row));
+        const auto* button = std::get_if<Button>(&binding.subject());
+        const input::ButtonOutput output =
+            button != nullptr ? map.output(*button) : input::ButtonOutput{};
         if (const auto* gyro = std::get_if<input::GyroMouse>(&output)) {
             ui::MappingItem speed;
-            speed.id = mark + std::string{gyroRow};
+            speed.id = markOf(level) + std::string{gyroRow};
             speed.label = speedTab;
             speed.value = std::to_string(gyro->speed) + "%";
             rows.push_back(std::move(speed));
         }
+    }
+}
 
-        if (const std::optional<gamepad::Stick> stick = stickOf(button)) {
-            const input::StickOutput mouse = map.stick(*stick);
-            const bool stickSet = own != nullptr && own->sticks().contains(*stick);
-            ui::MappingItem row;
-            row.id = mark + std::string{stickRow} + std::string{gamepad::name(*stick)};
-            row.glyphs = {stickGlyph(*stick)};
-            row.label = input::stickLabel(*stick);
-            row.value = mouse ? input::describe(*mouse) : row.label;
-            row.changed = mouse.has_value();
-            row.own = stickSet;
-            row.origin = originOf(stickSet, false, scopes_.sourceOf(under, *stick));
-            rows.push_back(std::move(row));
-        }
-        for (const input::ChordMapping& mapping : map.chords()) {
-            if (mapping.chord.modifier != button && mapping.chord.trigger != button) {
+void MappingEditor::addOverrideRows(std::vector<ui::MappingItem>& rows,
+                                    const std::vector<MappingBinding>& bindings) const {
+    const std::span<const settings::Layer> levels{target_.levels};
+    bool headed = false;
+    for (std::size_t at = levels.size(); at-- > 0;) {
+        const settings::Layer& level = levels[at];
+        const bool lowest = at + 1 == levels.size();
+        const input::ButtonMap map = scopes_.merged(levels.subspan(at));
+        const input::ButtonMap* lost = removed_.at(level);
+        for (const MappingBinding& binding : bindings) {
+            const bool back = binding.setIn(lost);
+            // A chord starts from Add chord where the levels under have none, and all games' own
+            // row stands above whether it is set or not.
+            const bool offered = binding.isChord() ? back || !binding.idleIn(map) : !lowest;
+            if (binding.setIn(scopes_.at(level)) || !offered) {
                 continue;
             }
-            const bool off = input::removes(mapping.output);
-            const auto* sent = std::get_if<input::PadOutput>(&mapping.output);
-            const bool chordSet = own != nullptr && own->chord(mapping.chord) != nullptr;
-            ui::MappingItem chord;
-            chord.id = mark + chordId(mapping.chord);
-            chord.glyphs = {std::string{input::glyphOf(mapping.chord.modifier, back_)},
-                            std::string{input::glyphOf(mapping.chord.trigger, back_)}};
-            chord.label = input::describe(mapping.chord, back_);
-            chord.value = off ? std::string{"Off"} : input::describe(mapping.output);
-            chord.valueGlyphs =
-                sent != nullptr && !off ? glyphsOf(*sent) : std::vector<std::string>{};
-            chord.changed = true;
-            chord.own = chordSet;
-            chord.chord = {mapping.chord.modifier, mapping.chord.trigger};
-            chord.origin = originOf(chordSet, off, scopes_.sourceOf(under, mapping.chord));
-            rows.push_back(std::move(chord));
+            if (!std::exchange(headed, true)) {
+                rows.push_back(headingRow(std::string{addOverrideHeading}));
+            }
+            ui::MappingItem row = binding.rowIn(map, back_);
+            row.id = markOf(level) + binding.id();
+            row.label = hooks_.levelName(level);
+            row.adds = true;
+            row.origin = addLine(binding.valueIn(map),
+                                 back ? std::optional{binding.valueIn(*lost)} : std::nullopt);
+            row.turnsOff = canTurnOff(at, binding);
+            rows.push_back(std::move(row));
         }
-        ui::MappingItem with;
-        with.id = mark + std::string{withChordRow};
-        with.label = "+ Chord";
-        rows.push_back(std::move(with));
     }
-    return rows;
 }
 
 void MappingEditor::showPanel() {
@@ -505,6 +531,12 @@ void MappingEditor::follow(ui::MappingPress pressed) {
         } else {
             act(Button::B);
         }
+        break;
+    case ui::MappingPress::Remove:
+        act(Button::X);
+        break;
+    case ui::MappingPress::TurnOff:
+        act(Button::Y);
         break;
     case ui::MappingPress::Focused:
         // input-sound.md 3.4 Navigation: a focus move.
@@ -552,6 +584,16 @@ void MappingEditor::act(Button button) {
             runItem(*item);
         }
         break;
+    case Button::X:
+        if (page_.mode() == ui::MappingMode::Panel) {
+            removePanelRow();
+        }
+        break;
+    case Button::Y:
+        if (page_.mode() == ui::MappingMode::Panel) {
+            turnOffPanelRow();
+        }
+        break;
     case Button::B:
         if (picking) {
             picking_ = std::monostate{};
@@ -569,7 +611,7 @@ void MappingEditor::act(Button button) {
     }
 }
 
-bool MappingEditor::runItem(std::string_view id) {
+bool MappingEditor::runItem(std::string_view id, Button with) {
     if (!page_.isOpen() || page_.mode() == ui::MappingMode::Listening) {
         return false;
     }
@@ -587,15 +629,22 @@ bool MappingEditor::runItem(std::string_view id) {
         if (page_.mode() != ui::MappingMode::Panel || !page_.focusPanelRow(id)) {
             return false;
         }
-        runPanelRow();
+        act(with);
         return true;
     }
+    if (!focusItem(id)) {
+        return false;
+    }
+    runItem(*page_.focused());
+    return true;
+}
+
+bool MappingEditor::focusItem(std::string_view id) {
     if (!page_.focusItem(id)) {
         return false;
     }
     page_.closePanel();
     showPanel();
-    runItem(*page_.focused());
     return true;
 }
 
@@ -621,8 +670,11 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
     if (item.id.starts_with(clearRow)) {
         if (const std::optional<std::size_t> at =
                 levelOf(std::string_view{item.id}.substr(clearRow.size()))) {
-            scopes_.clear(target_.levels[*at]);
-            save();
+            target_.edited = *at;
+            edit([](input::ButtonMap& map) -> std::string {
+                map = {};
+                return {};
+            });
             show();
         }
         return;
@@ -643,47 +695,101 @@ void MappingEditor::runItem(const ui::MappingItem& item) {
         target_.edited = 0;
         pickGyroSpeed();
     } else if (item.id.starts_with(buttonRow)) {
-        page_.openPanel();
+        // On the level that decides what the button does.
+        const auto deciding = std::ranges::find_if(
+            target_.levels, [this, binding = MappingBinding{item.button}](const auto& level) {
+                return binding.setIn(scopes_.at(level));
+            });
+        page_.openPanel(
+            markOf(deciding == target_.levels.end() ? target_.levels.back() : *deciding) + item.id);
     }
 }
 
-void MappingEditor::runPanelRow() {
-    const ui::MappingItem* button = page_.focused();
-    if (button == nullptr || button->button == Button::None) {
-        return;
+std::optional<std::string_view> MappingEditor::editPanelRow() {
+    const ui::MappingItem* row = page_.panelItem();
+    if (row == nullptr) {
+        return std::nullopt;
     }
     if (steamInputHasIt()) {
         hooks_.say(std::string{steamRefusal}, true);
-        return;
-    }
-    const ui::MappingItem* row = page_.panelItem();
-    if (row == nullptr) {
-        return;
+        return std::nullopt;
     }
     const std::string_view id = row->id;
     const std::size_t mark = id.find(levelMark);
     const std::optional<std::size_t> at =
         mark == std::string_view::npos ? std::nullopt : levelOf(id.substr(0, mark));
     if (!at) {
-        return;
+        return std::nullopt;
     }
     target_.edited = *at;
-    const std::string_view what = id.substr(mark + 1);
-    if (what == withChordRow) {
+    return id.substr(mark + 1);
+}
+
+void MappingEditor::runPanelRow() {
+    const std::optional<std::string_view> what = editPanelRow();
+    const ui::MappingItem* button = page_.focused();
+    if (!what || button == nullptr || button->button == Button::None) {
+        return;
+    }
+    if (*what == withChordRow) {
         capture_.beginWith(button->button);
         page_.listen("Press a button to chord with " + button->label + " for " +
                      hooks_.levelName(edited()));
-    } else if (what.starts_with(buttonRow)) {
-        pickButton(button->button);
-    } else if (what == gyroRow) {
-        pickGyroSpeed();
-    } else if (const std::optional<gamepad::Stick> stick =
-                   what.starts_with(stickRow) ? gamepad::stickNamed(what.substr(stickRow.size()))
-                                              : std::nullopt) {
-        pickStick(*stick);
-    } else if (const std::optional<input::PadChord> chord = chordOfId(what)) {
-        pickChord(*chord);
+        return;
     }
+    if (*what == gyroRow) {
+        pickGyroSpeed();
+        return;
+    }
+    const std::optional<MappingBinding> binding = MappingBinding::named(*what);
+    if (!binding) {
+        return;
+    }
+    if (const input::ButtonMap* lost = removed_.at(edited());
+        binding->setIn(lost) && !binding->setIn(scopes_.at(edited()))) {
+        edit([&binding, back = *lost](input::ButtonMap& map) -> std::string {
+            binding->copy(back, map);
+            return {};
+        });
+        sounds_.play(audio::Effect::Navigation);
+        show();
+        return;
+    }
+    if (const auto* sent = std::get_if<Button>(&binding->subject())) {
+        pickButton(*sent);
+    } else if (const auto* stick = std::get_if<gamepad::Stick>(&binding->subject())) {
+        pickStick(*stick);
+    } else {
+        pickChord(std::get<input::PadChord>(binding->subject()));
+    }
+}
+
+void MappingEditor::removePanelRow() {
+    changePanelRow(&ui::MappingItem::removable, &MappingBinding::clearIn);
+}
+
+void MappingEditor::turnOffPanelRow() {
+    changePanelRow(&ui::MappingItem::turnsOff, &MappingBinding::turnOffIn);
+}
+
+void MappingEditor::changePanelRow(bool ui::MappingItem::* offered,
+                                   void (MappingBinding::*change)(input::ButtonMap&) const) {
+    const ui::MappingItem* row = page_.panelItem();
+    if (row == nullptr || !(row->*offered)) {
+        return;
+    }
+    const std::optional<std::string_view> what = editPanelRow();
+    const std::optional<MappingBinding> binding =
+        what ? MappingBinding::named(*what) : std::nullopt;
+    if (!binding) {
+        return;
+    }
+    edit([&](input::ButtonMap& map) -> std::string {
+        ((*binding).*change)(map);
+        return {};
+    });
+    sounds_.play(audio::Effect::Navigation);
+    show();
 }
 
 int MappingEditor::gyroSpeed() const {
@@ -997,6 +1103,7 @@ void MappingEditor::edit(const std::function<std::string(input::ButtonMap&)>& ch
         hooks_.say(refused, true);
         return;
     }
+    removed_.changed(edited(), own != nullptr ? *own : input::ButtonMap{}, map);
     if (map.empty()) {
         scopes_.clear(edited());
     } else {

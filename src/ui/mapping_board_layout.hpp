@@ -1,7 +1,8 @@
 // mapping_board_layout — where the mapping page's parts go: the card, the controller board with a
 // chip per pad button in its place and its callout toward the nearest edge, the strip of settings
-// under it, the bindings panel right of both (a heading per level, rows under it, scrolled to the
-// focused row), and the picker popover beside the focused
+// under it, the bindings panel right of both, or under them at the screen's own size where the
+// screen is taller than wide (a heading per level, rows under it with their buttons at the right,
+// scrolled to the focused row), and the picker popover beside the focused
 // chip: its tabs down its left side when it has more than one, and the chosen tab's tiles in lines
 // by group, scrolled to the focused tile, with a scroll bar and the next line cut in half when
 // there are more below. Everything is laid out at a design size in dp and scaled down to fit the
@@ -13,6 +14,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -49,10 +51,16 @@ struct MappingItem {
     std::string source;
     /// A chord's two buttons, the held one first; `None` for anything else.
     std::array<gamepad::Button, 2> chord{gamepad::Button::None, gamepad::Button::None};
-    /// A panel row's second line: "Set here", "Turned off here", "From All games" or "Default".
+    /// A panel row's second line: which level decides, or what the row adds.
     std::string origin;
-    /// A panel row that names the level the rows under it are at; not focusable.
+    /// A panel row that names what the rows under it are; not focusable.
     bool heading{false};
+    /// A panel row that adds an override: its label, the level, in place of what is sent.
+    bool adds{false};
+    /// A panel row whose x (X) removes what its level sets.
+    bool removable{false};
+    /// A panel row whose Off (Y) makes the button or chord do nothing at its level.
+    bool turnsOff{false};
 
     bool operator==(const MappingItem&) const = default;
 };
@@ -136,9 +144,9 @@ struct MappingPopover {
     gpu2d::ui::ScrollSpan scroll;
 };
 
-/// The bindings panel's rows, whether each is a level's heading, and the one kept in view.
+/// The bindings panel's rows and the one kept in view.
 struct MappingPanelRows {
-    std::vector<bool> headings;
+    std::span<const MappingItem> rows;
     std::size_t focus{0};
 };
 
@@ -151,12 +159,19 @@ struct MappingPanel {
     Rect body;
     /// One per row, a heading lower than a binding, scrolled to the focused one.
     std::vector<Rect> rows;
+    /// In each row, at its right end: the x of a removable one, and Off of one that turns off;
+    /// empty where a row has none.
+    std::vector<Rect> removes;
+    std::vector<Rect> offs;
 };
 
 /// The card and its parts in pixels.
 struct MappingLayout {
     /// Pixels per design dp; every size the painter draws scales with it.
     float unit{};
+    /// Pixels per design dp of the title, the note, the hints and the bindings panel: `unit`, or
+    /// the screen's own where the panel is under the board.
+    float words{};
     Rect card;
     float radius{};
     Rect title;
@@ -186,7 +201,8 @@ struct MappingLayout {
 
 /// The page for `items` with `focus` in view and, when `pick` is set, its picker beside the
 /// focused chip on tab `tab` with `choice` in view and, when `panel` is set, the bindings panel
-/// right of the board (the card wider for it), in `frame` at `dp` pixels per dp.
+/// right of the board (the card wider for it) or, in a frame taller than wide, under it, in `frame`
+/// at `dp` pixels per dp.
 [[nodiscard]] MappingLayout layoutMapping(const std::vector<MappingItem>& items, MappingPad pad,
                                           std::size_t focus, const MappingPick* pick,
                                           std::size_t tab, std::size_t choice,

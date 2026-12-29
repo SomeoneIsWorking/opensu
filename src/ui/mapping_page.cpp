@@ -121,13 +121,15 @@ const MappingItem* MappingPage::panelItem() const {
     return panelFocus_ < panelRows_.size() ? &panelRows_[panelFocus_] : nullptr;
 }
 
-bool MappingPage::openPanel() {
+bool MappingPage::openPanel(std::string_view id) {
     const auto first = std::ranges::find(panelRows_, false, &MappingItem::heading);
     if (mode_ != MappingMode::Board || first == panelRows_.end()) {
         return false;
     }
     mode_ = MappingMode::Panel;
-    panelFocus_ = static_cast<std::size_t>(first - panelRows_.begin());
+    if (!focusPanelRow(id)) {
+        panelFocus_ = static_cast<std::size_t>(first - panelRows_.begin());
+    }
     return true;
 }
 
@@ -151,10 +153,7 @@ bool MappingPage::focusPanelRow(std::string_view id) {
 MappingLayout MappingPage::layout(const Rect& frame, float dp) const {
     std::optional<MappingPanelRows> panel;
     if (panel_) {
-        panel = MappingPanelRows{{}, panelFocus_};
-        for (const MappingItem& row : panelRows_) {
-            panel->headings.push_back(row.heading);
-        }
+        panel = MappingPanelRows{panelRows_, panelFocus_};
     }
     return layoutMapping(items_, pad_, focus_, mode_ == MappingMode::Picking ? &pick_ : nullptr,
                          tab_, choice_, panel, frame, dp);
@@ -233,8 +232,12 @@ MappingPress MappingPage::press(Point at, const Rect& frame, float dp) {
             if (!panelRows_[i].heading && holds(laid.panel->rows[i], at)) {
                 panelFocus_ = i;
                 mode_ = MappingMode::Panel;
-                return within(laid.panel->body, laid.panel->rows[i]) ? MappingPress::Accept
-                                                                     : MappingPress::Focused;
+                if (!within(laid.panel->body, laid.panel->rows[i])) {
+                    return MappingPress::Focused;
+                }
+                return holds(laid.panel->removes[i], at) ? MappingPress::Remove
+                       : holds(laid.panel->offs[i], at)  ? MappingPress::TurnOff
+                                                         : MappingPress::Accept;
             }
         }
         return MappingPress::Nothing;
