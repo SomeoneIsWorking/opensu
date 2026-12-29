@@ -1,4 +1,4 @@
-#include "theme_downloads.hpp"
+#include "downloads.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -6,45 +6,44 @@
 
 #include "lucent/log.h"
 
-namespace opensu::app {
+namespace opensu::catalogue {
 namespace {
 
-using theme::CatalogueTheme;
-using theme::InstalledThemes;
-
+/// Where the index is under a repository.
+constexpr std::string_view indexPath = "/main/index.json";
 constexpr std::chrono::hours checkEvery{24};
 /// After a check that could not read the index, as at a start before the network is up.
 constexpr std::chrono::minutes retryAfter{30};
 
 } // namespace
 
-std::size_t ThemeDownloads::Standing::updates() const {
-    return static_cast<std::size_t>(std::ranges::count_if(themes, [this](const auto& theme) {
-        const auto found = here.find(theme.id);
-        return found != here.end() && theme::newerThan(theme, found->second);
+std::size_t Downloads::Standing::updates() const {
+    return static_cast<std::size_t>(std::ranges::count_if(offered, [this](const Entry& entry) {
+        const auto found = here.find(entry.id);
+        return found != here.end() && newerThan(entry, found->second);
     }));
 }
 
-ThemeDownloads::ThemeDownloads(Places places)
+Downloads::Downloads(Places places)
     : places_{std::move(places)},
-      feed_{net::SignedFeed::Source{.name = "themes",
-                                    .content = "themes",
-                                    .address = places_.repository + std::string{theme::themesIndex},
+      feed_{net::SignedFeed::Source{.name = std::string{places_.kind.content},
+                                    .content = std::string{places_.kind.content},
+                                    .address = places_.repository + std::string{indexPath},
                                     .file = places_.index},
             places_.key},
-      installed_{places_.themes} {
-    // Before the theme in force is opened.
+      installed_{places_.folder, places_.check} {
+    // Before any of them is opened.
     installed_.settle();
     worker_ = std::jthread{[this](const std::stop_token& stop) {
         run(stop);
     }};
 }
 
-ThemeDownloads::~ThemeDownloads() {
+Downloads::~Downloads() {
     worker_.request_stop();
 }
 
-void ThemeDownloads::ask(Task task, const std::string& id, Doing doing) {
+void Downloads::ask(Task task, const std::string& id, Doing doing) {
     {
         const std::lock_guard lock{mutex_};
         if (!standing_.work.try_emplace(id, Work{.doing = doing}).second) {
@@ -56,7 +55,7 @@ void ThemeDownloads::ask(Task task, const std::string& id, Doing doing) {
     wake_.notify_all();
 }
 
-void ThemeDownloads::refresh() {
+void Downloads::refresh() {
     {
         const std::lock_guard lock{mutex_};
         if (standing_.reading == Reading::UnderWay) {
@@ -70,15 +69,15 @@ void ThemeDownloads::refresh() {
     wake_.notify_all();
 }
 
-void ThemeDownloads::get(const std::string& id) {
+void Downloads::get(const std::string& id) {
     ask(Task::Get, id, Doing::Waiting);
 }
 
-void ThemeDownloads::remove(const std::string& id) {
+void Downloads::remove(const std::string& id) {
     ask(Task::Remove, id, Doing::Removing);
 }
 
-void ThemeDownloads::cancel(const std::string& id) {
+void Downloads::cancel(const std::string& id) {
     std::unique_lock lock{mutex_};
     if (getting_ == id) {
         std::stop_source download = cancelled_;
@@ -94,49 +93,49 @@ void ThemeDownloads::cancel(const std::string& id) {
     }
 }
 
-ThemeDownloads::Standing ThemeDownloads::standing() const {
+Downloads::Standing Downloads::standing() const {
     const std::lock_guard lock{mutex_};
     return standing_;
 }
 
-std::uint64_t ThemeDownloads::generation() const {
+std::uint64_t Downloads::generation() const {
     const std::lock_guard lock{mutex_};
     return generation_;
 }
 
-std::vector<ThemeDownloads::Ended> ThemeDownloads::take() {
+std::vector<Downloads::Ended> Downloads::take() {
     const std::lock_guard lock{mutex_};
     return std::exchange(ended_, {});
 }
 
-std::optional<CatalogueTheme> ThemeDownloads::find(std::string_view id) const {
+std::optional<Entry> Downloads::find(std::string_view id) const {
     const std::lock_guard lock{mutex_};
-    const auto found = std::ranges::find(standing_.themes, id, &CatalogueTheme::id);
-    return found == standing_.themes.end() ? std::nullopt : std::optional{*found};
+    const auto found = std::ranges::find(standing_.offered, id, &Entry::id);
+    return found == standing_.offered.end() ? std::nullopt : std::optional{*found};
 }
 
-void ThemeDownloads::look() {
+void Downloads::look() {
     const std::optional<net::FeedText> index = feed_.kept();
-    std::vector<CatalogueTheme> themes =
-        index ? theme::catalogueOf(index->text) : std::vector<CatalogueTheme>{};
-    std::map<std::string, InstalledThemes::Found, std::less<>> here;
-    for (const CatalogueTheme& each : themes) {
+    std::vector<Entry> offered =
+        index ? entriesOf(index->text, places_.kind) : std::vector<Entry>{};
+    std::map<std::string, InstalledFolders::Found, std::less<>> here;
+    for (const Entry& each : offered) {
         here.emplace(each.id, installed_.find(each.id));
     }
     const std::lock_guard lock{mutex_};
-    standing_.themes = std::move(themes);
+    standing_.offered = std::move(offered);
     standing_.here = std::move(here);
     ++generation_;
 }
 
-void ThemeDownloads::lookAt(const std::string& id) {
-    InstalledThemes::Found found = installed_.find(id);
+void Downloads::lookAt(const std::string& id) {
+    InstalledFolders::Found found = installed_.find(id);
     const std::lock_guard lock{mutex_};
     standing_.here.insert_or_assign(id, std::move(found));
     ++generation_;
 }
 
-void ThemeDownloads::readIndex(const std::stop_token& stop) {
+void Downloads::readIndex(const std::stop_token& stop) {
     look();
     const std::optional<net::FeedText> kept = feed_.kept();
     const net::Result<bool> newer = feed_.fetch(stop, listings_, kept ? kept->revision : 0);
@@ -145,7 +144,7 @@ void ThemeDownloads::readIndex(const std::stop_token& stop) {
     }
     Reading reading = Reading::Done;
     if (!newer) {
-        lucent::warn("theme", "the themes to get: {}", newer.error());
+        lucent::warn("catalogue", "the {} to get: {}", places_.kind.content, newer.error());
         reading = net::isNotFound(newer.error()) ? Reading::Nothing : Reading::Failed;
     } else if (*newer) {
         look();
@@ -155,16 +154,16 @@ void ThemeDownloads::readIndex(const std::stop_token& stop) {
     ++generation_;
 }
 
-void ThemeDownloads::end(Ended ended) {
+void Downloads::end(Ended ended) {
     const std::lock_guard lock{mutex_};
     standing_.work.erase(ended.id);
     ended_.push_back(std::move(ended));
     ++generation_;
 }
 
-void ThemeDownloads::getTheme(const std::stop_token& stop, const std::string& id) {
-    const std::optional<CatalogueTheme> theme = find(id);
-    if (!theme) {
+void Downloads::getEntry(const std::stop_token& stop, const std::string& id) {
+    const std::optional<Entry> entry = find(id);
+    if (!entry) {
         end({.id = id, .name = id, .outcome = Ended::Outcome::Failed, .why = "it is gone"});
         return;
     }
@@ -179,9 +178,9 @@ void ThemeDownloads::getTheme(const std::stop_token& stop, const std::string& id
     const std::stop_callback atEnd{stop, [&cancelled] {
                                        cancelled.request_stop();
                                    }};
-    const bool update = installed_.find(id).owner == InstalledThemes::Owner::Catalogue;
+    const bool update = installed_.find(id).owner == InstalledFolders::Owner::Catalogue;
     const net::Result<bool> done =
-        installed_.install(cancelled.get_token(), web_, places_.repository, *theme,
+        installed_.install(cancelled.get_token(), web_, places_.repository, *entry,
                            [this, &id](std::uint64_t received, std::uint64_t total) {
                                const int percent =
                                    total == 0 ? 0 : static_cast<int>(received * 100 / total);
@@ -205,29 +204,29 @@ void ThemeDownloads::getTheme(const std::stop_token& stop, const std::string& id
         return;
     }
     Ended ended{.id = id,
-                .name = theme->name,
+                .name = entry->name,
                 .outcome = update ? Ended::Outcome::Updated : Ended::Outcome::Installed};
     if (!done) {
         ended.outcome = Ended::Outcome::Failed;
         ended.why = done.error();
-        lucent::warn("theme", "{} was not installed: {}", id, ended.why);
+        lucent::warn("catalogue", "{} was not installed: {}", id, ended.why);
     }
     end(std::move(ended));
 }
 
-void ThemeDownloads::removeTheme(const std::string& id) {
-    const std::optional<CatalogueTheme> theme = find(id);
-    Ended ended{.id = id, .name = theme ? theme->name : id, .outcome = Ended::Outcome::Removed};
+void Downloads::removeEntry(const std::string& id) {
+    const std::optional<Entry> entry = find(id);
+    Ended ended{.id = id, .name = entry ? entry->name : id, .outcome = Ended::Outcome::Removed};
     ended.why = installed_.remove(id);
     if (!ended.why.empty()) {
         ended.outcome = Ended::Outcome::Failed;
-        lucent::warn("theme", "{} was not removed: {}", id, ended.why);
+        lucent::warn("catalogue", "{} was not removed: {}", id, ended.why);
     }
     lookAt(id);
     end(std::move(ended));
 }
 
-void ThemeDownloads::run(const std::stop_token& stop) {
+void Downloads::run(const std::stop_token& stop) {
     using Clock = std::chrono::steady_clock;
     std::optional<Clock::time_point> checkAt;
     if (!installed_.fromCatalogue().empty()) {
@@ -258,10 +257,10 @@ void ThemeDownloads::run(const std::stop_token& stop) {
             readIndex(stop);
             break;
         case Task::Get:
-            getTheme(stop, job.id);
+            getEntry(stop, job.id);
             break;
         case Task::Remove:
-            removeTheme(job.id);
+            removeEntry(job.id);
             break;
         }
         if (installed_.fromCatalogue().empty()) {
@@ -276,4 +275,4 @@ void ThemeDownloads::run(const std::stop_token& stop) {
     }
 }
 
-} // namespace opensu::app
+} // namespace opensu::catalogue

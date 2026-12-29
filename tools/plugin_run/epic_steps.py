@@ -4,16 +4,24 @@ import json
 import time
 from pathlib import Path
 
-from tools.plugin_run.steps import Player, turn_on, uninstall
+from tools.plugin_run.steps import Player, uninstall
 from tools.screenshots.shell import HiddenShell
 
 PLUGIN = "epic"
-NAME = "Epic Games"
 ACCOUNT = f"plugins.{PLUGIN}.account"
 GAME = "Lantern"
 OFFER = "The Long Moor"
 # The made-up page signs in by itself after four seconds.
 PAGE_LOADS = 2.5
+
+
+def _add(player: Player) -> None:
+    """Add downloads the plugin, and openSU asks at once whether to turn it on."""
+    player.do("/settings/open", "Plugins")
+    player.do_once(f"plugins.{PLUGIN}.get", "offered", within=20)
+    player.wait_screen("dialog")
+    player.picture("consent")
+    player.do("/screen/pick", "dialog/1")
 
 
 def _sign_in(shell: HiddenShell, player: Player) -> None:
@@ -73,7 +81,7 @@ def _claim(shell: HiddenShell, player: Player, ordered: Path) -> None:
 def play(shell: HiddenShell, home: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     player = Player(shell, home / "run", out, PLUGIN)
-    turn_on(player, PLUGIN, NAME)
+    _add(player)
     _sign_in(shell, player)
     _claim(shell, player, home / ".local/share/opensu/plugin-data" / PLUGIN / "ordered")
     _look(player)

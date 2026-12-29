@@ -6,6 +6,7 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
+#include "theme/theme_catalogue.hpp"
 #include "ui/image_view.hpp"
 #include "ui/offer_card.hpp"
 #include "ui/page_frame.hpp"
@@ -104,7 +105,7 @@ std::vector<tk::Hint> ThemesScreen::hints() const {
 }
 
 ThemeDetails::ThemeDetails(ThemesController& controller, const ui::Chrome& chrome,
-                           ui::ScreenImages& images, const theme::CatalogueTheme& theme)
+                           ui::ScreenImages& images, const catalogue::Entry& theme)
     : Screen{"theme", theme.name}, controller_{controller}, chrome_{chrome}, images_{images},
       id_{theme.id} {
 }
@@ -156,7 +157,7 @@ void ThemeDetails::addPicture(tk::Column& column, const OfferedTheme& offered) {
 
 void ThemeDetails::addFacts(tk::Column& column, const tk::Theme& theme,
                             const OfferedTheme& offered) {
-    const theme::CatalogueTheme& each = offered.theme;
+    const catalogue::Entry& each = offered.theme;
     column.space(theme.spacing.gap * 1.5f);
     column.pad(tk::Insets::all(theme.shape.focusRing + theme.shape.focusGap));
     column.add<tk::Label>(each.name, tk::TextRole::Title, true);
@@ -170,7 +171,7 @@ void ThemeDetails::addFacts(tk::Column& column, const tk::Theme& theme,
         column.add<tk::Label>(each.note, tk::TextRole::Body, true);
     }
     std::string styles;
-    for (const config::InterfaceStyle style : each.styles) {
+    for (const config::InterfaceStyle style : theme::stylesOf(each)) {
         styles += styles.empty() ? "" : ", ";
         styles += config::label(style);
     }

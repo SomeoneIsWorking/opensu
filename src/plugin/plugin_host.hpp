@@ -111,6 +111,9 @@ class PluginHost {
     /// Waits until no running plugin has work queued or I/O in flight; false on timeout.
     bool waitIdle(std::chrono::milliseconds timeout);
 
+    /// The manifest of the plugin in `dir`, with why this openSU cannot run it.
+    [[nodiscard]] static ManifestRead read(const std::filesystem::path& dir);
+
   private:
     void discover(const std::filesystem::path& root, bool bundled);
     PluginInfo* find(const std::string& id);

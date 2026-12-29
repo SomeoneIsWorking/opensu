@@ -17,11 +17,10 @@ target_link_libraries(opensu_theme_script PUBLIC opensu::theme PRIVATE opensu::l
 target_compile_features(opensu_theme_script PUBLIC cxx_std_20)
 opensu_warnings(opensu_theme_script)
 
-# The themes the themes' own repository offers, and the folders they are installed in.
-add_library(opensu_theme_catalogue STATIC theme_catalogue.cpp installed_themes.cpp)
+# The themes the themes' own repository offers.
+add_library(opensu_theme_catalogue STATIC theme_catalogue.cpp)
 add_library(opensu::theme_catalogue ALIAS opensu_theme_catalogue)
-target_link_libraries(opensu_theme_catalogue PUBLIC opensu::theme opensu::net
-    PRIVATE opensu::theme_script opensu::fileio opensu::secrets lucent::lucent
-        nlohmann_json::nlohmann_json)
+target_link_libraries(opensu_theme_catalogue PUBLIC opensu::theme opensu::catalogue
+    PRIVATE opensu::theme_script lucent::lucent)
 target_compile_features(opensu_theme_catalogue PUBLIC cxx_std_20)
 opensu_warnings(opensu_theme_catalogue)

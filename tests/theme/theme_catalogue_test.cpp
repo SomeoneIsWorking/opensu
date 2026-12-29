@@ -13,19 +13,26 @@
 #include <nlohmann/json.hpp>
 
 #include "../ui/check.hpp"
+#include "catalogue/installed_folders.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 #include "support/theme_repository.hpp"
-#include "theme/installed_themes.hpp"
 
 namespace {
 
 namespace fs = std::filesystem;
 using namespace opensu;
 using namespace opensu::theme;
+using catalogue::entriesOf;
+using catalogue::Entry;
+using catalogue::InstalledFolders;
 using nlohmann::json;
 using test::expect;
-using Owner = InstalledThemes::Owner;
+using Owner = InstalledFolders::Owner;
+
+InstalledFolders themesIn(const fs::path& root) {
+    return InstalledFolders{root, refusalOf};
+}
 
 std::string manifest(const std::string& name) {
     return test::themeManifest(name);
@@ -49,13 +56,13 @@ std::string textOf(const fs::path& file) {
     return {std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
 }
 
-std::vector<CatalogueTheme> read(const json& entry) {
-    return catalogueOf(json{{"revision", 1}, {"themes", {entry}}}.dump());
+std::vector<Entry> read(const json& entry) {
+    return entriesOf(json{{"revision", 1}, {"themes", {entry}}}.dump(), themeKind());
 }
 
 void anIndexIsReadStrictly() {
     const json good = entryOf("paper", {{"theme.json", manifest("Paper")}, {"faces/a.ttf", "x"}});
-    const std::vector<CatalogueTheme> themes = read(good);
+    const std::vector<Entry> themes = read(good);
     expect(themes.size() == 1 && themes.front().name == "Paper" &&
                themes.front().files.size() == 2 &&
                themes.front().size() == manifest("Paper").size() + 1,
@@ -82,9 +89,9 @@ void anIndexIsReadStrictly() {
     }
     json styled = good;
     styled["styles"] = {"split", "cinema", "tiles"};
-    const std::vector<CatalogueTheme> withStyles = read(styled);
-    expect(themes.front().styles.empty() && withStyles.size() == 1 &&
-               withStyles.front().styles ==
+    const std::vector<Entry> withStyles = read(styled);
+    expect(stylesOf(themes.front()).empty() && withStyles.size() == 1 &&
+               stylesOf(withStyles.front()) ==
                    std::vector{config::InterfaceStyle::Tiles, config::InterfaceStyle::Split},
            "the styles it says, but for one unknown here");
     refused("commit", "main", "a branch is no commit");
@@ -101,9 +108,10 @@ void anIndexIsReadStrictly() {
     json short_ = good;
     short_["files"][0]["sha256"] = "abc";
     expect(read(short_).empty(), "one without checksums is refused");
-    expect(catalogueOf(json{{"themes", {good, good, 3}}}.dump()).size() == 1,
+    expect(entriesOf(json{{"themes", {good, good, 3}}}.dump(), themeKind()).size() == 1,
            "one listed twice counts once, and the rest is read past a broken entry");
-    expect(catalogueOf("no json").empty() && catalogueOf("{}").empty(), "no index, no themes");
+    expect(entriesOf("no json", themeKind()).empty() && entriesOf("{}", themeKind()).empty(),
+           "no index, no themes");
 }
 
 /// The names in `root`.
@@ -119,20 +127,19 @@ std::vector<std::string> namesIn(const fs::path& root) {
 void aThemeArrivesWholeOrNotAtAll(const fs::path& root) {
     test::ThemeRepository repository;
     const net::WebClient web;
-    const InstalledThemes installed{root};
+    const InstalledFolders installed = themesIn(root);
     const std::stop_token never;
-    const auto install = [&](const CatalogueTheme& theme,
-                             const net::WebClient::Progress& progress = goOn) {
+    const auto install = [&](const Entry& theme, const net::WebClient::Progress& progress = goOn) {
         return installed.install(never, web, repository.base(), theme, progress);
     };
     const std::map<std::string, std::string> first{{"theme.json", manifest("Paper")},
                                                    {"faces/a.ttf", "a face"}};
     repository.serve("paper", first);
-    const CatalogueTheme one = read(entryOf("paper", first)).front();
+    const Entry one = read(entryOf("paper", first)).front();
     expect(installed.find("paper").owner == Owner::Nobody, "nothing is there");
     const net::Result<bool> got = install(one);
     expect(got.ok(), ("it is installed: " + got.error()).c_str());
-    const InstalledThemes::Found found = installed.find("paper");
+    const InstalledFolders::Found found = installed.find("paper");
     expect(found.owner == Owner::Catalogue && found.version == "1" && !newerThan(one, found) &&
                textOf(root / "paper" / "faces" / "a.ttf") == "a face" &&
                installed.fromCatalogue() == std::vector<std::string>{"paper"},
@@ -142,7 +149,7 @@ void aThemeArrivesWholeOrNotAtAll(const fs::path& root) {
                                                     {"b.ttf", "another"}};
     json next = entryOf("paper", second);
     next["version"] = "2";
-    const CatalogueTheme two = read(next).front();
+    const Entry two = read(next).front();
     expect(newerThan(two, found), "other files are an update");
     const auto theOldOneStays = [&](const char* what) {
         expect(namesIn(root) == std::vector<std::string>{"paper"} &&
@@ -201,10 +208,10 @@ void aThemeArrivesWholeOrNotAtAll(const fs::path& root) {
 void thePlayersFoldersAreLeftAlone(const fs::path& root) {
     test::ThemeRepository repository;
     const net::WebClient web;
-    const InstalledThemes installed{root};
+    const InstalledFolders installed = themesIn(root);
     const std::map<std::string, std::string> files{{"theme.json", manifest("Paper")}};
     repository.serve("paper", files);
-    const CatalogueTheme theme = read(entryOf("paper", files)).front();
+    const Entry theme = read(entryOf("paper", files)).front();
     const auto install = [&] {
         return installed.install({}, web, repository.base(), theme, goOn);
     };
@@ -234,7 +241,7 @@ void aKilledRunIsTidied(const fs::path& root) {
     write(root / ".before-d" / "theme.json", manifest("Old D"));
     write(root / "d" / "theme.json", manifest("D"));
     write(root / "mine" / "theme.json", manifest("Mine"));
-    InstalledThemes{root}.settle();
+    themesIn(root).settle();
     expect(namesIn(root) == std::vector<std::string>{"c", "d", "mine"} &&
                textOf(root / "d" / "theme.json") == manifest("D"),
            "what was half done goes, and a theme moved aside for one that never came is back");

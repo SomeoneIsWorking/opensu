@@ -38,6 +38,7 @@
 #include "browser_pad.hpp"
 #include "browser_shortcuts.hpp"
 #include "busy_host.hpp"
+#include "catalogue/downloads.hpp"
 #include "close_asks.hpp"
 #include "config/config.hpp"
 #include "console_themes.hpp"
@@ -157,6 +158,7 @@
 #include "play_wait.hpp"
 #include "player_files.hpp"
 #include "player_profiles.hpp"
+#include "plugin/plugin_catalogue.hpp"
 #include "plugin_service.hpp"
 #include "plugin_settings.hpp"
 #include "pointing_pads.hpp"
@@ -200,7 +202,7 @@
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
-#include "theme_downloads.hpp"
+#include "theme/theme_catalogue.hpp"
 #include "themes_controller.hpp"
 #include "together_questions.hpp"
 #include "ui/message_text.hpp"
@@ -783,6 +785,18 @@ class ShellApp final {
     /// catalog.
     std::shared_ptr<lan::RemoteLibrary> remoteGames_{
         std::make_shared<lan::RemoteLibrary>(environment_.cacheDir / "lan-library.json")};
+    /// The plugins to get; before the plugins are read, as it clears what a killed run left.
+    catalogue::Downloads pluginDownloads_{catalogue::Downloads::Places{
+        .folder = environment_.dataDir / "plugins",
+        .index = environment_.dataDir / "plugin-catalogue" / "index.json",
+        .repository = environment_.pluginsRepository.empty()
+                          ? std::string{plugin::pluginsRepository}
+                          : environment_.pluginsRepository,
+        .kind = plugin::pluginKind(),
+        .check = plugin::readied,
+        .key = environment_.pluginsRepository.empty()
+                   ? net::feedKey
+                   : net::feedKeyOf(environment_.pluginsKey).value_or(net::feedKey)}};
     /// The plugins and their play time; before the catalog, which lists the program plugins' games.
     PluginService plugins_{
         environment_, preferences_, integrations_.current().plugins,
@@ -2317,11 +2331,20 @@ class ShellApp final {
                                   window_->setClipboard(text);
                               }}};
     /// The Settings screen's Plugins category.
-    PluginSettings pluginSettings_{plugins_, shell_.screens().navigator(), sounds_,
-                                   environment_.home,
-                                   [this](library::Source source, PluginAccountJob::Task task) {
-                                       changePluginAccount(source, task);
-                                   }};
+    PluginSettings pluginSettings_{
+        plugins_,
+        pluginDownloads_,
+        shell_.screens().navigator(),
+        sounds_,
+        environment_.home,
+        PluginSettings::Hooks{.account =
+                                  [this](library::Source source, PluginAccountJob::Task task) {
+                                      changePluginAccount(source, task);
+                                  },
+                              .say =
+                                  [this](const std::string& text, bool isError) {
+                                      shell_.setToast(text, isError);
+                                  }}};
     /// GE-Proton and umu-launcher kept current under the data dir, off the loop; read only in a
     /// hidden run.
     WineRunners wineRunners_{
@@ -2413,11 +2436,13 @@ class ShellApp final {
                                        shell_.setToast(text, isError);
                                    }}};
     /// The themes to get; before the theme in force is opened, as it clears what a killed run left.
-    ThemeDownloads themeDownloads_{ThemeDownloads::Places{
-        .themes = environment_.dataDir / "interface-themes",
+    catalogue::Downloads themeDownloads_{catalogue::Downloads::Places{
+        .folder = environment_.dataDir / "interface-themes",
         .index = environment_.dataDir / "theme-catalogue" / "index.json",
         .repository = environment_.themesRepository.empty() ? std::string{theme::themesRepository}
                                                             : environment_.themesRepository,
+        .kind = theme::themeKind(),
+        .check = theme::refusalOf,
         .key = environment_.themesRepository.empty()
                    ? net::feedKey
                    : net::feedKeyOf(environment_.themesKey).value_or(net::feedKey)}};

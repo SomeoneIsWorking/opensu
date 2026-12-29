@@ -309,11 +309,13 @@ def require_configured(plan: Plan, env: Mapping[str, str], prefixes: bool = True
         raise RuntimeError(f"{'; '.join(moved)}: run the build step")
 
 
-def build(plan: Plan, env: Mapping[str, str]) -> None:
+def build(plan: Plan, env: Mapping[str, str], targets: Sequence[str] = ()) -> None:
+    """Everything, or `targets` alone."""
     ensure_configured(plan, env)
+    wanted = ["--target", *targets] if targets else []
     # cargo, which builds librashader under one ninja job, would otherwise start a job per core.
     process.run(
-        ["cmake", "--build", plan.cmake_dir, "--parallel", str(plan.jobs)],
+        ["cmake", "--build", plan.cmake_dir, "--parallel", str(plan.jobs), *wanted],
         {**env, "CARGO_BUILD_JOBS": str(plan.jobs)},
     )
 

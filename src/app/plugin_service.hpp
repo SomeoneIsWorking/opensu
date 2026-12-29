@@ -42,6 +42,10 @@ class PluginService {
         return host_ != nullptr;
     }
 
+    /// Reads the plugins again after a folder of one came, changed or went, and starts the ones
+    /// that are on.
+    void reread();
+
     /// Asks the running plugins to read again for `games`.
     void request(const std::vector<library::Game>& games);
     /// Takes what the plugins reported and tells the hooks. Main loop only.

@@ -8,7 +8,8 @@
 
 namespace opensu::app {
 
-using theme::InstalledThemes;
+using catalogue::Downloads;
+using catalogue::InstalledFolders;
 
 ThemesController::ThemesController(Parts parts) : parts_{std::move(parts)} {
 }
@@ -39,7 +40,7 @@ bool ThemesController::inUse(std::string_view id) {
 }
 
 void ThemesController::service() {
-    for (const ThemeDownloads::Ended& ended : parts_.downloads.take()) {
+    for (const Downloads::Ended& ended : parts_.downloads.take()) {
         tell(ended);
     }
     if (parts_.downloads.generation() != generation_ || parts_.settings.current()->id != current_) {
@@ -50,8 +51,8 @@ void ThemesController::service() {
     }
 }
 
-void ThemesController::tell(const ThemeDownloads::Ended& ended) {
-    using Outcome = ThemeDownloads::Ended::Outcome;
+void ThemesController::tell(const Downloads::Ended& ended) {
+    using Outcome = Downloads::Ended::Outcome;
     switch (ended.outcome) {
     case Outcome::Installed:
         parts_.say(ended.name + " is here. Use shows " OPENSU_DISPLAY_NAME " in it.", false);
@@ -73,18 +74,18 @@ void ThemesController::tell(const ThemeDownloads::Ended& ended) {
 }
 
 void ThemesController::rebuild() {
-    using Doing = ThemeDownloads::Doing;
+    using Doing = Downloads::Doing;
     generation_ = parts_.downloads.generation();
     current_ = parts_.settings.current()->id;
-    const ThemeDownloads::Standing standing = parts_.downloads.standing();
+    const Downloads::Standing standing = parts_.downloads.standing();
     reading_ = standing.reading;
     shown_.clear();
-    for (const theme::CatalogueTheme& each : standing.themes) {
+    for (const catalogue::Entry& each : standing.offered) {
         OfferedTheme offered{.theme = each};
         if (const auto here = standing.here.find(each.id); here != standing.here.end()) {
-            offered.installed = here->second.owner == InstalledThemes::Owner::Catalogue;
-            offered.taken = here->second.owner == InstalledThemes::Owner::Player;
-            offered.update = theme::newerThan(each, here->second);
+            offered.installed = here->second.owner == InstalledFolders::Owner::Catalogue;
+            offered.taken = here->second.owner == InstalledFolders::Owner::Player;
+            offered.update = catalogue::newerThan(each, here->second);
         }
         offered.inUse = offered.installed && inUse(each.id);
         if (const auto work = standing.work.find(each.id); work != standing.work.end()) {
@@ -111,7 +112,7 @@ const OfferedTheme* ThemesController::find(std::string_view id) const {
 }
 
 std::string ThemesController::status() const {
-    using Reading = ThemeDownloads::Reading;
+    using Reading = Downloads::Reading;
     if (reading_ == Reading::UnderWay) {
         return "Looking for new themes";
     }
@@ -122,7 +123,7 @@ std::string ThemesController::status() const {
 }
 
 std::string ThemesController::nothing() const {
-    using Reading = ThemeDownloads::Reading;
+    using Reading = Downloads::Reading;
     switch (reading_) {
     case Reading::NotAsked:
     case Reading::UnderWay:
@@ -142,7 +143,7 @@ std::filesystem::path ThemesController::picture(const OfferedTheme& theme) {
     return parts_.pictures.want(parts_.downloads.pictureOf(theme.theme));
 }
 
-bool ThemesController::pictureLoading(const theme::CatalogueTheme& theme) const {
+bool ThemesController::pictureLoading(const catalogue::Entry& theme) const {
     return parts_.pictures.loading(parts_.downloads.pictureOf(theme));
 }
 

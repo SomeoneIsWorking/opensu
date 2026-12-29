@@ -10,19 +10,22 @@ With --recomps, the recomps plugin goes through it instead, with the made-up rec
 its repository makes (build/agent/stand-in): the disc comes from the ROM folder, and the recomp is
 updated between two starts.
 
-With --epic, the Epic plugin does, with a made-up Epic: the player signs in on its page in openSU's
+With --epic, the Epic plugin does, with a made-up Epic: the player adds it from a made-up plugins'
+repository, signs in on its page in openSU's
 browser, claims a giveaway, sees their games and signs out.
 """
 
 import argparse
 import json
 import shutil
-from dataclasses import replace
+from contextlib import nullcontext
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from tools.file_requests.private_bus import PrivateBus
 from tools.file_requests.session import NOTHING_ON, PrivateHome, private_home
 from tools.plugin_run import epic_steps, recomp_steps, steps
+from tools.plugin_run.repository import PluginRepository
 from tools.screenshots.shell import HiddenShell
 
 REPO = Path(__file__).resolve().parents[2]
@@ -31,10 +34,14 @@ PLUGINS_ON = {"integrations": NOTHING_ON["integrations"] | {"plugins": True}}
 ROMS_ON = {"integrations": PLUGINS_ON["integrations"] | {"emulators": True}}
 
 
-def _add_plugin(home: PrivateHome, plugin: Path, settings: dict) -> None:
+def _with_settings(home: PrivateHome, settings: dict) -> None:
     home.prepare()
     config = home.home / ".config" / "opensu"
     (config / "settings.json").write_text(json.dumps(settings))
+
+
+def _add_plugin(home: PrivateHome, plugin: Path, settings: dict) -> None:
+    _with_settings(home, settings)
     shutil.copytree(plugin, home.home / ".local/share/opensu/plugins" / plugin.name)
 
 
@@ -56,8 +63,19 @@ def _prepare_recomps(home: PrivateHome, stand_in: Path) -> Path:
     return served / "web"
 
 
+@dataclass(frozen=True)
 class PluginHome(PrivateHome):
     """The throwaway home, whose settings `_prepare` wrote."""
+
+    repository: PluginRepository | None = None
+
+    def environment(self) -> dict[str, str]:
+        if self.repository is None:
+            return super().environment()
+        return super().environment() | {
+            "OPENSU_PLUGINS": self.repository.address,
+            "OPENSU_PLUGINS_KEY": self.repository.key,
+        }
 
     def prepare(self) -> None:
         self.runtime().mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -89,19 +107,25 @@ def main(argv: list[str] | None = None) -> int:
     shutil.rmtree(out, ignore_errors=True)
     with PrivateBus(root / "run" / "bus") as bus:
         made = private_home(root, bus.address)
+        repository = None
         if options.recomps is not None:
             web = _prepare_recomps(made, options.recomps.resolve())
         elif options.epic is not None:
-            _add_plugin(made, options.epic.resolve(), PLUGINS_ON)
+            _with_settings(made, PLUGINS_ON)
             epic_steps.prepare_offer(made.home)
+            repository = PluginRepository(root / "plugins", options.epic.resolve())
         else:
             _prepare(made, options.plugin.resolve())
         home = replace(
             PluginHome(home=made.home, steam_root=made.steam_root, rom_root=made.rom_root),
             bus=bus.address,
+            repository=repository,
         )
         arguments = ("--hidden", "--stage")
-        with HiddenShell(options.opensu, home, out / "opensu.log", arguments=arguments) as shell:
+        with (
+            repository or nullcontext(),
+            HiddenShell(options.opensu, home, out / "opensu.log", arguments=arguments) as shell,
+        ):
             try:
                 if options.recomps is not None:
                     recomp_steps.play(shell, root, out, web)

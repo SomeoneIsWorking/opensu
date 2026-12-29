@@ -17,6 +17,7 @@ add_library(opensu_plugin STATIC
     io_pool.cpp
     plugin_worker.cpp
     plugin_host.cpp
+    plugin_catalogue.cpp
     program/messages.cpp
     program/client.cpp
     program/programs.cpp
@@ -24,7 +25,7 @@ add_library(opensu_plugin STATIC
 add_library(opensu::plugin ALIAS opensu_plugin)
 target_include_directories(opensu_plugin PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_plugin
-    PUBLIC opensu::library opensu::net opensu::lua_runtime nlohmann_json::nlohmann_json
+    PUBLIC opensu::library opensu::catalogue opensu::net opensu::lua_runtime nlohmann_json::nlohmann_json
     PRIVATE opensu::clock opensu::command lucent::lucent
 )
 # The names this system goes by in a plugin's manifest ("linux-x86_64"), and whether openSU can start
