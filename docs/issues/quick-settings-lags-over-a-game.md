@@ -11,5 +11,7 @@ updated: 2026-12-29
 
 # Quick settings lags badly on its second tab over a running GBA game
 
-Reported 2026-12-29, device not said: with Kirby & The Amazing Mirror running, Quick settings was opened, then its second tab
+Reported 2026-12-29 on the Ally: with Kirby & The Amazing Mirror running, Quick settings was opened, then its second tab
 (the Game tab), and from there the panel lagged heavily.
+
+It lags at each move from one row to another, seems to be libretro games only, and is worst in Core options (2026-12-29).
