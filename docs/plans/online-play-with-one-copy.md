@@ -40,7 +40,7 @@ is joined; and made clear the same day: a general means of fetching, as a torren
   with the address shown. Nothing is fetched without their yes, and a file whose hash differs is thrown away.
 - openSU brings no list, names none, links to none and does not search for any; neither do its texts, its pictures or its site. A list
   is not passed on to the friend by the host.
-- Whether the Google Play build may have it is looked up in Play's rules before it ships there; without a clear yes it is left out of it.
+- The Google Play build does not have download lists (decided 2026-12-30); every other build does, the APK from GitHub included.
 
 ## Order
 
