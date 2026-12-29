@@ -188,6 +188,15 @@ std::vector<std::unique_ptr<library::Provider>> Programs::providers() const {
     return all;
 }
 
+std::vector<library::Source> Programs::sources() const {
+    std::vector<library::Source> all;
+    all.reserve(on_.size());
+    for (const auto& [id, client] : on_) {
+        all.emplace_back(named_.at(id)->info);
+    }
+    return all;
+}
+
 std::optional<library::Source> Programs::sourceOf(const std::string& id) const {
     const auto found = named_.find(id);
     return found == named_.end() ? std::nullopt

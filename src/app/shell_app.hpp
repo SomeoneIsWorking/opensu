@@ -812,6 +812,7 @@ class ShellApp final {
                                  },
                              .programsChanged =
                                  [this] {
+                                     saveSharing_.usePlugins(plugins_.programs());
                                      catalogLoader_.replace(
                                          catalogOf(integrations_.catalogStores()));
                                  }}};
@@ -3301,11 +3302,16 @@ class ShellApp final {
                 emulatorDownloads_.cancel(id);
             },
     }};
-    /// GOG's and Epic's, asked of the stores, and ROMs', of RetroAchievements. Main loop only.
+    /// GOG's and Epic's, asked of the stores, a plugin's games', and ROMs', of RetroAchievements.
+    /// Main loop only.
     OnlineAchievements onlineAchievements_{
         OnlineAchievements::Setup{.folder = environment_.dataDir / "achievements",
                                   .dataDir = environment_.dataDir,
                                   .epic = {.legendaryConfig = environment_.legendaryConfigDir},
+                                  .pluginOf =
+                                      [this](library::Source source) {
+                                          return plugins_.programs().clientOf(source);
+                                      },
                                   .retroLogin =
                                       [this] {
                                           return retroAchievements_.login();

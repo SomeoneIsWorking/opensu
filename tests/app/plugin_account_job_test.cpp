@@ -14,6 +14,7 @@
 #include "net/web_client.hpp"
 #include "plugin/program/programs.hpp"
 #include "plugin_account_job.hpp"
+#include "plugin_cloud.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
@@ -279,21 +280,29 @@ void online(const fs::path& dir) {
                list[1].secret && !list[1].unlocked,
            "its achievements come with what is unlocked and what is secret");
 
-    const fs::path saves = dir / "user" / "AppData" / "Local" / "Lantern" / "made-up-id";
-    const opensu::plugin::program::Client::Saves asked{.game = "Lantern",
-                                                       .userFolder = dir / "user"};
+    Game game = rig.first();
+    PluginCloud cloud{game.source};
+    expect(!cloud.serves(game), "while the plugin is off its cloud is not asked");
+    cloud.use(rig.client());
+    std::string error;
+    game.winePrefix = dir / "prefix";
+    expect(cloud.serves(game) && !cloud.look({}, game, error) && !error.empty(),
+           "a game that never started has no place for saves yet");
+    const fs::path user = dir / "prefix" / "drive_c" / "users" / "steamuser";
+    const fs::path saves = user / "AppData" / "Local" / "Lantern" / "made-up-id";
     write(saves / "one.sav", "played");
-    const auto before = rig.client()->cloudLook(asked, never);
+    const auto before = need(cloud.look({}, game, error), "its saves are looked for");
     expect(before.folders.size() == 1 && before.folders.front().folder == saves &&
-               before.set.mark.empty(),
-           "its saves are found in its user's folder, and none in the cloud");
-    const auto given = rig.client()->cloudGive(asked, never);
-    expect(!given.mark.empty() && rig.client()->cloudLook(asked, never).set.mark == given.mark,
-           "they are given to the cloud");
+               before.cloud.mark.empty(),
+           "they are found in the prefix, and none in the cloud");
+    const auto given = need(cloud.give({}, game, before, error), "they are given to the cloud");
+    const auto after = need(cloud.look({}, game, error), "and looked for again");
+    expect(!given.mark.empty() && given.modified > 0 && after.cloud.mark == given.mark,
+           "which has them then");
     write(saves / "one.sav", "lost");
-    expect(rig.client()->cloudTake(asked, given.mark, never).mark == given.mark &&
+    expect(need(cloud.take({}, game, after, error), "they are taken from it").mark == given.mark &&
                fs::file_size(saves / "one.sav") == 6,
-           "and taken from it");
+           "and are here again");
 }
 
 void claiming(const fs::path& dir) {

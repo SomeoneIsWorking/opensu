@@ -38,6 +38,8 @@ class Programs {
 
     /// One for each plugin that is on and has a library; they may outlive its being on.
     [[nodiscard]] std::vector<std::unique_ptr<library::Provider>> providers() const;
+    /// The sources of the plugins that are on.
+    [[nodiscard]] std::vector<library::Source> sources() const;
     /// The client of the plugin `source` is; null for another source, or while it is off.
     [[nodiscard]] std::shared_ptr<const Client> clientOf(library::Source source) const;
     /// The plugin that is on and can take the player to an order in `store`; nothing without one.

@@ -21,14 +21,14 @@ Decided 2026-12-29: once the Epic plugin does the job, openSU keeps no Epic supp
 
 Read from the code on 2026-12-29. "Written" is code that was not built, tested or tried yet.
 
-- [ ] Cloud saves of an installed game, both ways. Written in the plugin (`cloud_saves`), its sets named as legendary names
+- [ ] Cloud saves of an installed game, both ways. Written (`cloud_saves`, `app::PluginCloud`), its sets named as legendary names
   them, so openSU's record of what was synced goes on. Real Epic cloud saves have not been written to: every check is
   against a made-up Epic.
 - [ ] Installs into the folder the player chose for the store, or for all (`settings::InstallFolders`). Written (`place`).
 - [ ] Games legendary has installed, taken over from its `installed.json` with their add-ons. Written.
 - [ ] A game's add-ons. Written.
 - [ ] A stopped install going on, and one called off cleaned up. Written (`resume`).
-- [ ] Achievements. Written in the plugin.
+- [ ] Achievements. Written.
 - [ ] A copy from another openSU taken over without a download, and giving one. Written (`place`).
 - [ ] The sign-in copied from Heroic or legendary, or from another openSU. Written in the plugin (`share_account`).
 - [ ] umu's fixes by Epic's name of the game (`umu_database`, store `egs`), which go by the source.
