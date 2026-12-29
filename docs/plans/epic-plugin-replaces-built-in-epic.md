@@ -34,7 +34,8 @@ Read from the code on 2026-12-29. "Written" is code that was not built, tested o
 - [ ] umu's fixes by Epic's name of the game (`umu_database`, store `egs`), which go by the source.
 - [ ] A store of its own in openSU: the Epic icon, the badge in the top bar, a card in the setup wizard and on Library's Add
   page.
-- [ ] Windows: openSU starts no program plugin there (`launch::Conversation` has no Windows half), and legendary works.
+- [ ] Windows: openSU starts program plugins there (`launch::Conversation` over a Job Object), and the plugin builds there, finds
+  legendary's and Heroic's things and knows the player's own save folders (`own_folders_win32.cpp`). Written.
 - [ ] macOS: the plugin builds for it, and is not tried there.
 
 Missing from both: the prerequisites a game names. Android has neither Epic. The plugin always brings a game's optional

@@ -18,6 +18,7 @@
 #include "installs.hpp"
 #include "legendary.hpp"
 #include "lucent/log.h"
+#include "own_folders.hpp"
 #include "owned_games.hpp"
 #include "plugin.hpp"
 #include "session.hpp"
@@ -254,8 +255,10 @@ class Games {
             throw RequestError{RequestError::Code::Failed,
                                "Epic's cloud takes no saves of this game."};
         }
+        const std::string inPrefix = request.optionalText("user_folder");
         std::filesystem::path folder =
-            saveFolder(game.entry.saves, there.folder, request.optionalText("user_folder"),
+            saveFolder(game.entry.saves, there.folder,
+                       inPrefix.empty() ? ownUserFolders() : UserFolders::inPrefix(inPrefix),
                        session_.player().id);
         return {.app = std::move(game.asset.app),
                 .folder = std::move(folder),

@@ -132,6 +132,7 @@ licence and note; commit, then `tools.plugin_index sign`, commit and push.
   downloaded plugin built for Android could start the same way, as a dynamically linked program, in the build openSU
   offers itself; Google Play's rules leave it no downloaded programs, so there a plugin would have to come with the
   app. Until that is built, openSU refuses program plugins on Android and says so.
-- Windows: `launch::Conversation` has no Windows half, so openSU refuses program plugins there too.
+- Windows: written on 2026-12-29 and never built. A plugin runs in a Job Object with its pipes and no console window, as openSU's
+  other children there; `program` names the `.exe` under `windows`, and the plugin carries the DLLs it needs beside it.
 - iOS cannot start other programs, so program plugins do not exist there.
 - The Android-apps plugin (211) and its runtime are not covered yet.

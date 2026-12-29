@@ -120,9 +120,9 @@ std::optional<std::vector<std::string>> textList(const json& value) {
 
 /// Whether `program` names a file below the folder it is in.
 bool staysBelow(const std::filesystem::path& program) {
-    return program.is_relative() && std::ranges::none_of(program, [](const auto& part) {
-               return part == "..";
-           });
+    return !program.has_root_path() && std::ranges::none_of(program, [](const auto& part) {
+        return part == "..";
+    });
 }
 
 /// Reads `program`'s command for this system; why not, or empty.

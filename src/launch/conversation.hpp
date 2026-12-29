@@ -1,9 +1,8 @@
 // conversation — a child spoken with line by line over its stdin and stdout, as polkit's agent
-// helper is: started in a process group of its own, its lines read as they come without blocking.
-// Dropping it closes its stdin and stdout, as polkit's own agents end their helper; a child still
-// running 200 ms later has its group sent SIGTERM, then SIGKILL, each result logged, and one no
-// signal reaches is left to end on its closed pipes. `posix_child.cpp`; on Windows nothing is
-// spoken with yet and `start` gives none (`conversation_none.cpp`).
+// helper and a program plugin are: started with a process group (a Job Object on Windows) of its
+// own, its lines read as they come without blocking. Dropping it closes its stdin and stdout, as
+// polkit's own agents end their helper; a child still running 200 ms later is ended with all it
+// started. Lines are cut here, and `ConversationChild` is the system's process and pipes.
 #pragma once
 
 #include <chrono>
@@ -16,6 +15,8 @@
 
 namespace opensu::launch {
 
+class ConversationChild;
+
 class Conversation {
   public:
     /// `program` started with `args`, its stderr added to the file `errors`, or dropped without
@@ -24,23 +25,15 @@ class Conversation {
     start(const std::string& program, const std::vector<std::string>& args,
           const std::filesystem::path& errors = {});
 
-    /// The child's two pipe ends this side holds.
-    struct Ends {
-        int input;
-        int output;
-    };
-
-    Conversation(int pid, Ends ends) noexcept;
+    explicit Conversation(std::unique_ptr<ConversationChild> child) noexcept;
     ~Conversation();
     Conversation(const Conversation&) = delete;
     Conversation& operator=(const Conversation&) = delete;
     Conversation(Conversation&&) = delete;
     Conversation& operator=(Conversation&&) = delete;
 
-    /// The descriptor that turns readable when the child writes or ends, for `poll`.
-    [[nodiscard]] int readable() const noexcept {
-        return output_;
-    }
+    /// The descriptor that turns readable when the child writes or ends, for `poll`; -1 on Windows.
+    [[nodiscard]] int readable() const noexcept;
     /// Writes `line` and a newline; false once the child no longer reads.
     bool say(std::string_view line);
     /// The whole lines the child has written since the last call, reading only what is there and
@@ -57,14 +50,8 @@ class Conversation {
     [[nodiscard]] std::optional<int> finish(std::chrono::milliseconds most);
 
   private:
-    void closeInput();
-
-    int pid_;
-    int input_;
-    int output_;
+    std::unique_ptr<ConversationChild> child_;
     bool ended_{false};
-    /// It exited and was reaped.
-    std::optional<int> status_;
     std::string pending_;
 };
 

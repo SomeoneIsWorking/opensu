@@ -1,5 +1,5 @@
 #include "child_process.hpp"
-#include "conversation.hpp"
+#include "conversation_child.hpp"
 
 #include <algorithm>
 #include <array>
@@ -44,11 +44,6 @@ int exitCode(int status) {
 
 constexpr auto readSlice = std::chrono::milliseconds{100};
 
-/// How much a conversation takes in at once, so a child that never stops writing holds nothing up.
-constexpr std::size_t heardAtOnce = std::size_t{1} << 20U;
-/// A line longer than this is no answer.
-constexpr std::size_t longestLine = std::size_t{32} << 20U;
-
 /// One of a child's outputs, cut into lines for its callback; `fd` is -1 once it ends.
 struct LineSplit {
     int fd{-1};
@@ -71,8 +66,6 @@ struct LineSplit {
 };
 /// How long a stopped child has to end on SIGTERM before it is killed.
 constexpr auto termGrace = std::chrono::seconds{2};
-/// How long a dropped conversation's child has to end on its closed pipes before it is signalled.
-constexpr auto closeGrace = std::chrono::milliseconds{200};
 
 /// The exit code of `pid` once it ended, and was reaped, within `wait`.
 std::optional<int> exitWithin(pid_t pid, Clock::duration wait) {
@@ -148,6 +141,63 @@ bool writeAll(int fd, std::string_view data) {
     pthread_sigmask(SIG_SETMASK, &previous, nullptr);
     return ok;
 }
+
+/// A conversation's child, leading a process group. As polkit's own agents end their helper, its
+/// pipes are closed and a signal comes only if that is not enough.
+class SpokenWith final : public ConversationChild {
+  public:
+    SpokenWith(pid_t pid, int input, int output) noexcept
+        : pid_{pid}, input_{input}, output_{output} {
+    }
+    ~SpokenWith() override {
+        input_.close();
+        output_.close();
+        if (!status_ && !reapedWithin(pid_, conversationCloseGrace)) {
+            endGroup(pid_);
+        }
+    }
+    SpokenWith(const SpokenWith&) = delete;
+    SpokenWith& operator=(const SpokenWith&) = delete;
+    SpokenWith(SpokenWith&&) = delete;
+    SpokenWith& operator=(SpokenWith&&) = delete;
+
+    [[nodiscard]] int readable() const noexcept override {
+        return output_.get();
+    }
+    bool write(std::string_view bytes) override {
+        return input_.get() >= 0 && writeAll(input_.get(), bytes);
+    }
+    Read read(std::string& into) override {
+        std::array<char, 4096> chunk{};
+        const ssize_t got = ::read(output_.get(), chunk.data(), chunk.size());
+        if (got > 0) {
+            into.append(chunk.data(), static_cast<std::size_t>(got));
+            return Read::Some;
+        }
+        if (got < 0 && errno == EINTR) {
+            return Read::Some;
+        }
+        return got == 0 ? Read::Ended : Read::Nothing;
+    }
+    void wait(std::chrono::milliseconds most) const override {
+        pollfd watch{.fd = output_.get(), .events = POLLIN, .revents = 0};
+        static_cast<void>(poll(&watch, 1, static_cast<int>(most.count())));
+    }
+    [[nodiscard]] std::optional<int> finish(std::chrono::milliseconds most) override {
+        input_.close();
+        if (!status_) {
+            status_ = exitWithin(pid_, most);
+        }
+        return status_;
+    }
+
+  private:
+    pid_t pid_;
+    Descriptor input_;
+    Descriptor output_;
+    /// It exited and was reaped.
+    std::optional<int> status_;
+};
 
 } // namespace
 
@@ -336,9 +386,9 @@ std::optional<int> child::stream(const std::string& program, const std::vector<s
     return exitCode(status);
 }
 
-std::unique_ptr<Conversation> Conversation::start(const std::string& program,
-                                                  const std::vector<std::string>& args,
-                                                  const std::filesystem::path& errors) {
+std::unique_ptr<ConversationChild> ConversationChild::start(const std::string& program,
+                                                            const std::vector<std::string>& args,
+                                                            const std::filesystem::path& errors) {
     std::array<int, 2> inEnds{};
     if (!openChildPipe(inEnds)) {
         lucent::warn("launch", "cannot make a pipe for {}: {}", program, std::strerror(errno));
@@ -382,79 +432,7 @@ std::unique_ptr<Conversation> Conversation::start(const std::string& program,
     fcntl(outReader.get(), F_SETFL,
           static_cast<int>(static_cast<unsigned>(fcntl(outReader.get(), F_GETFL)) |
                            unsigned{O_NONBLOCK}));
-    return std::make_unique<Conversation>(
-        pid, Conversation::Ends{.input = inWriter.release(), .output = outReader.release()});
-}
-
-Conversation::Conversation(int pid, Ends ends) noexcept
-    : pid_{pid}, input_{ends.input}, output_{ends.output} {
-}
-
-Conversation::~Conversation() {
-    // As polkit's own agents end their helper: pipes closed, a signal only if that is not enough.
-    closeInput();
-    ::close(output_);
-    if (!status_ && !reapedWithin(pid_, closeGrace)) {
-        endGroup(pid_);
-    }
-}
-
-void Conversation::closeInput() {
-    if (input_ >= 0) {
-        ::close(std::exchange(input_, -1));
-    }
-}
-
-std::optional<int> Conversation::finish(std::chrono::milliseconds most) {
-    closeInput();
-    if (!status_) {
-        status_ = exitWithin(pid_, most);
-    }
-    return status_;
-}
-
-void Conversation::wait(std::chrono::milliseconds most) const {
-    pollfd watch{.fd = output_, .events = POLLIN, .revents = 0};
-    static_cast<void>(poll(&watch, 1, static_cast<int>(most.count())));
-}
-
-bool Conversation::say(std::string_view line) {
-    return input_ >= 0 && writeAll(input_, line) && writeAll(input_, "\n");
-}
-
-std::vector<std::string> Conversation::heard() {
-    std::array<char, 4096> chunk{};
-    std::size_t taken = 0;
-    while (taken < heardAtOnce) {
-        const ssize_t got = read(output_, chunk.data(), chunk.size());
-        if (got > 0) {
-            pending_.append(chunk.data(), static_cast<std::size_t>(got));
-            taken += static_cast<std::size_t>(got);
-            continue;
-        }
-        if (got < 0 && errno == EINTR) {
-            continue;
-        }
-        ended_ = got == 0;
-        break;
-    }
-    std::vector<std::string> lines;
-    std::size_t start = 0;
-    for (std::size_t end = pending_.find('\n'); end != std::string::npos;
-         end = pending_.find('\n', start)) {
-        lines.push_back(pending_.substr(start, end - start));
-        start = end + 1;
-    }
-    pending_.erase(0, start);
-    if (pending_.size() > longestLine) {
-        lucent::warn("launch", "process {} wrote a line with no end; leaving it", pid_);
-        pending_.clear();
-        ended_ = true;
-    }
-    if (ended_ && !pending_.empty()) {
-        lines.push_back(std::exchange(pending_, std::string{}));
-    }
-    return lines;
+    return std::make_unique<SpokenWith>(pid, inWriter.release(), outReader.release());
 }
 
 } // namespace opensu::launch

@@ -21,7 +21,7 @@ opensu_warnings(manifest_test)
 add_test(NAME plugin_manifest COMMAND manifest_test)
 
 # The example plugin's folder, and the one that breaks the contract where there is a Python for it.
-if(TARGET example_plugin AND NOT WIN32)
+if(TARGET example_plugin)
     add_executable(program_test program_test.cpp)
     target_link_libraries(program_test PRIVATE opensu::plugin)
     target_include_directories(program_test PRIVATE "${CMAKE_SOURCE_DIR}/src")
@@ -31,7 +31,8 @@ if(TARGET example_plugin AND NOT WIN32)
         OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
         OPENSU_EXAMPLE_PLUGIN="$<TARGET_FILE_DIR:example_plugin>")
     find_package(Python3 COMPONENTS Interpreter)
-    if(Python3_Interpreter_FOUND)
+    # The faulty plugin locks files as POSIX does.
+    if(Python3_Interpreter_FOUND AND NOT WIN32)
         target_compile_definitions(program_test PRIVATE
             OPENSU_PYTHON="${Python3_EXECUTABLE}"
             OPENSU_FAULTY_PLUGIN="${CMAKE_SOURCE_DIR}/tools/plugin_check/tests/faulty_plugin.py")

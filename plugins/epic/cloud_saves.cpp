@@ -96,16 +96,16 @@ bool isInside(const fs::path& path, const fs::path& folder) {
 
 } // namespace
 
-fs::path saveFolder(const SaveRules& rules, const fs::path& game, const fs::path& user,
+fs::path saveFolder(const SaveRules& rules, const fs::path& game, const UserFolders& user,
                     const std::string& account) {
     // Epic's names for the folders, in any case, each a step of its own.
-    const std::map<std::string, std::string> inUser{{"{appdata}", "AppData/Local"},
-                                                    {"{userdir}", "Documents"},
-                                                    {"{userprofile}", ""},
-                                                    {"{usersavedgames}", "Saved Games"}};
+    const std::map<std::string, fs::path> ofUser{{"{appdata}", user.localAppData},
+                                                 {"{userdir}", user.documents},
+                                                 {"{userprofile}", user.profile},
+                                                 {"{usersavedgames}", user.savedGames}};
     std::string place = rules.folder;
     std::ranges::replace(place, '\\', '/');
-    fs::path base = user;
+    fs::path base;
     std::string steps;
     bool first = true;
     for (std::size_t at = 0; at < place.size();) {
@@ -115,8 +115,13 @@ fs::path saveFolder(const SaveRules& rules, const fs::path& game, const fs::path
         at = end + 1;
         if (first && folded == "{installdir}") {
             base = game;
-        } else if (const auto known = inUser.find(folded); first && known != inUser.end()) {
-            steps = known->second;
+        } else if (const auto known = ofUser.find(folded); first && known != ofUser.end()) {
+            base = known->second;
+            if (known->second != user.profile && isInside(known->second, user.profile)) {
+                // A place may lead out of it, to another folder of the user's.
+                base = user.profile;
+                steps = known->second.lexically_relative(user.profile).generic_string();
+            }
         } else if (folded == "{epicid}") {
             steps += "/" + account;
         } else if (step == ".." && !steps.empty()) {

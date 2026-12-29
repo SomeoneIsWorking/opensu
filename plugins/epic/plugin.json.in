@@ -5,7 +5,8 @@
   "contract": 1,
   "program": {
     "linux": ["@OPENSU_EPIC_PROGRAM@", "{data}"],
-    "macos": ["@OPENSU_EPIC_PROGRAM@", "{data}"]
+    "macos": ["@OPENSU_EPIC_PROGRAM@", "{data}"],
+    "windows": ["@OPENSU_EPIC_PROGRAM@.exe", "{data}"]
   },
   "store": "epic",
   "capabilities": ["library", "install", "resume", "place", "launch", "account", "share_account", "claim", "achievements", "cloud_saves"],

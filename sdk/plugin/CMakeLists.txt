@@ -9,6 +9,7 @@ opensu_warnings(opensu_plugin_sdk)
 
 add_executable(example_plugin example/main.cpp)
 target_link_libraries(example_plugin PRIVATE opensu::plugin_sdk)
+opensu_utf8_paths(example_plugin)
 opensu_warnings(example_plugin)
 add_executable(example_game example/game.cpp)
 target_link_libraries(example_game PRIVATE PkgConfig::SDL3)

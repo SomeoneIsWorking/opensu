@@ -11,6 +11,7 @@
 #include <thread>
 #include <vector>
 
+#include "library/store_builds.hpp"
 #include "net/web_client.hpp"
 #include "plugin/program/programs.hpp"
 #include "plugin_account_job.hpp"
@@ -173,14 +174,14 @@ void takenOver(const fs::path& dir) {
     write(dir / "legendary" / "installed.json",
           R"({"Lantern":{"title":"Lantern Keep","version":"0.9","platform":"Windows",)"
           R"("executable":"Lantern.exe","install_path":")" +
-              game.string() + R"("}})");
+              game.generic_string() + R"("}})");
     write(game / "Lantern.exe", "the build before");
     write(game / "mine.sav", "the player's");
     Rig rig{dir};
     expect(rig.listed().titles == std::vector<std::string>{"Lantern Keep"} &&
                rig.listed().signInAgain && rig.first().installFolder == game,
            "a game legendary installed is there before the sign-in, in its folder");
-    expect(rig.first().launch.ask(never).program == (game / "Lantern.exe").string(), "and starts");
+    expect(fs::path{rig.first().launch.ask(never).program} == game / "Lantern.exe", "and starts");
     rig.signIn();
     expect(rig.listed().titles.size() == 2 && !rig.listed().signInAgain && rig.first().installed &&
                rig.first().updateAvailable,
@@ -279,7 +280,14 @@ void online(const fs::path& dir) {
     expect(list.size() == 2 && list[0].title == "Winner" && list[0].unlocked == 1767323045 &&
                list[1].secret && !list[1].unlocked,
            "its achievements come with what is unlocked and what is secret");
+}
 
+/// Where Windows games run under Wine: on Windows the saves are in the player's own folders, which
+/// a test leaves alone.
+void cloudUnderWine(const fs::path& dir) {
+    Rig rig{dir};
+    rig.signIn();
+    static_cast<void>(rig.client()->install("Lantern", {}, never));
     Game game = rig.first();
     PluginCloud cloud{game.source};
     expect(!cloud.serves(game), "while the plugin is off its cloud is not asked");
@@ -342,6 +350,9 @@ int main() try {
     othersSignIn(scratch.path() / "others");
     sharedSignIn(scratch.path() / "shared");
     online(scratch.path() / "online");
+    if (!opensu::library::windowsBuildsNative) {
+        cloudUnderWine(scratch.path() / "cloud");
+    }
     claiming(scratch.path() / "claiming");
     std::printf("plugin accounts: all checks passed\n");
     return 0;

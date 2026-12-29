@@ -79,9 +79,12 @@ void signingIn(const fs::path& dir) {
            "a refused code comes with Epic's words");
     expect(fixture.session.signIn({}, EpicServer::code) == "MadeUpPlayer",
            "a sign-in says whose it is");
+#ifndef _WIN32
+    // A Windows user's data folder is theirs alone already.
     const fs::perms open = fs::status(dir / "sign-in.json").permissions();
     expect((open & (fs::perms::group_all | fs::perms::others_all)) == fs::perms::none,
            "only the player can read the sign-in kept");
+#endif
     fixture.session.signOut({});
     expect(!fs::exists(dir / "sign-in.json") && !signedOut([&] {
                                                      static_cast<void>(fixture.session.header({}));
@@ -236,9 +239,9 @@ void write(const fs::path& file, const std::string& text) {
 }
 
 void savePlaces(const fs::path& dir) {
-    const auto of = [&dir](const std::string& folder) {
-        return saveFolder({.folder = folder, .only = {}, .never = {}}, dir / "game", dir / "user",
-                          "ME");
+    opensu::epic::UserFolders user = opensu::epic::UserFolders::inPrefix(dir / "user");
+    const auto of = [&dir, &user](const std::string& folder) {
+        return saveFolder({.folder = folder, .only = {}, .never = {}}, dir / "game", user, "ME");
     };
     expect(of("{AppData}/Studio/{EpicID}/Saves") == dir / "user/AppData/Local/Studio/ME/Saves" &&
                of("{InstallDir}\\Saves") == dir / "game/Saves" &&
@@ -254,6 +257,11 @@ void savePlaces(const fs::path& dir) {
                    static_cast<void>(of("{Unheard}/Saves"));
                }),
            "one outside of the game and its user's folder is refused");
+    user.documents = dir / "other disk";
+    expect(of("{UserDir}/Studio") == dir / "other disk/Studio" && fails([&] {
+               static_cast<void>(of("{UserDir}/../user/Studio"));
+           }),
+           "a Documents folder the player moved is where the saves are");
     const SaveRules rules{.folder = {}, .only = {"*.sav", "Profiles/"}, .never = {"*_auto.sav"}};
     expect(isSave(rules, "one.sav") && isSave(rules, "Profiles/a.txt") &&
                !isSave(rules, "one_auto.sav") && !isSave(rules, "log.txt"),

@@ -36,7 +36,7 @@ string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" opensu_plugin_cpu)
 string(REGEX REPLACE "^amd64$" "x86_64" opensu_plugin_cpu "${opensu_plugin_cpu}")
 string(REGEX REPLACE "^aarch64$" "arm64" opensu_plugin_cpu "${opensu_plugin_cpu}")
 set(opensu_runs_programs false)
-if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
+if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Windows)$")
     set(opensu_runs_programs true)
 endif()
 target_compile_definitions(opensu_plugin PRIVATE
