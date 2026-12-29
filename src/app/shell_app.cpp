@@ -1768,9 +1768,12 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         fetchFrameArt();
     }
 
-    // input-sound.md 3.4 OpenAppRom: every game launch.
-    sounds_.play(audio::Effect::OpenAppRom);
-    panels_.showLaunch(game.title, game.artwork);
+    // A guest's openSU shows and sounds its own launch; this one's interface stays as it was.
+    if (request.audience == LaunchAudience::Player) {
+        // input-sound.md 3.4 OpenAppRom: every game launch.
+        sounds_.play(audio::Effect::OpenAppRom);
+        panels_.showLaunch(game.title, game.artwork);
+    }
     if (hostedLaunch(started)) {
         relay_.open();
     }
@@ -3455,7 +3458,7 @@ void ShellApp::serviceRequests() {
         shell_.edgeGuide().offerKeyboard(running && typesIntoGames(hostsGames_, embed_));
         closePages();
         panels_.endLaunch();
-        if (launches_.frontIsBlank()) {
+        if (launches_.frontIsBlank() && remotePlay_.playedFrom().empty()) {
             panels_.showLaunch(launches_.front().title, launches_.front().artwork);
             panels_.update(
                 launch::describe({.stage = launch::LaunchProgress::Stage::BetweenWindows}),
