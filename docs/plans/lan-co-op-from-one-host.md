@@ -42,7 +42,8 @@ openSU would rather not.
   on their phone, for that run only; nothing of the sign-in stays on the host. It needs lobbies and Steam's networking in
   fumarole, which it answers as not available today.
 - When the friend has the game and a computer that runs it, both play on their own: no stream is needed.
-- Where a game has split screen, Play together does it now. Resident Evil 5 got its split screen back in 2023.
+- Split screen (Play together today) is no replacement: it divides the picture, and a whole screen each is the point of this
+  plan (2026-12-29). Resident Evil 5 got its split screen back in 2023, so it still counts as a game to do here.
 
 ## Order
 
