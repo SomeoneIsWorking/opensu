@@ -82,6 +82,10 @@ class LanNode {
         /// (`LanListener::Sources::joinAsked`, `joinAnswered`).
         decltype(LanListener::Sources::joinAsked) joinAsked;
         decltype(LanListener::Sources::joinAnswered) joinAnswered;
+        /// A launch's question passed here, and the answer to one passed on
+        /// (`LanListener::Sources::launchAsked`, `launchAnswered`).
+        decltype(LanListener::Sources::launchAsked) launchAsked;
+        decltype(LanListener::Sources::launchAnswered) launchAnswered;
         /// The frame generation shaders a peer asks for (`LanListener::Sources::frameGenModules`).
         decltype(LanListener::Sources::frameGenModules) frameGenModules;
         /// This openSU's store sign-ins, for a peer its player lets copy one; empty refuses every
@@ -330,6 +334,14 @@ class LanNode {
                                    const wire::JoinAsk& ask, std::string& error) const;
     [[nodiscard]] bool answerJoinAsk(const std::stop_token& stop, const std::string& peerId,
                                      const wire::JoinAnswer& answer, std::string& error) const;
+    /// Passes what a launch here asks to the paired, announced openSU `peerId` it is for, or
+    /// answers host `peerId`'s; false with `error` when it was not taken.
+    [[nodiscard]] bool passLaunchQuestion(const std::stop_token& stop, const std::string& peerId,
+                                          const wire::LaunchQuestion& question,
+                                          std::string& error) const;
+    [[nodiscard]] bool answerLaunchQuestion(const std::stop_token& stop, const std::string& peerId,
+                                            const wire::LaunchAnswer& answer,
+                                            std::string& error) const;
 
     /// Sets what the paired `peerId` may do here (`PeerBook::allow`), and has it read that.
     [[nodiscard]] bool allow(const std::string& peerId, bool copy, std::string& error);

@@ -107,6 +107,8 @@ void LanService::start() {
                                 .invited = hooks_.invited,
                                 .joinAsked = hooks_.joinAsked,
                                 .joinAnswered = hooks_.joinAnswered,
+                                .launchAsked = hooks_.launchAsked,
+                                .launchAnswered = hooks_.launchAnswered,
                                 .frameGenModules = hooks_.frameGenModules,
                                 .logins = hooks_.logins,
                                 .roms = std::move(roms),

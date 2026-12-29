@@ -1,5 +1,6 @@
 """What the lab proves: each case one pair of networks and what must happen across them."""
 
+import json
 import os
 import re
 import shutil
@@ -11,12 +12,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.checkout import REPO
 from tools.link_rom.build import build as build_rom
 from tools.nat_lab import core_cache, mdns, topology
 from tools.nat_lab.frames import colour_at
 from tools.nat_lab.gb_rom import build as build_gb_rom
 from tools.nat_lab.instance import Instance
 from tools.nat_lab.topology import Lab, Nat
+from tools.screenshots.shell import HeadlessGamescope
 
 
 @dataclass
@@ -40,6 +43,8 @@ LAN_ONLY = {name: False for name in ("steam", "epic", "gog", "emulators", "plugi
 # The lab's Nostr relay, beside the STUN server on the lab's internet.
 RELAY_ADDRESS = topology.STUN_ADDRESSES[0]
 RELAY_PORT = 7447
+# The game of `asking_fumarole`.
+ASKING_GAME = "Two Ways"
 
 
 def invite_secret(code: str) -> str:
@@ -71,6 +76,7 @@ class Rig:
         embedded_zerotier: bool = False,
         relay: bool = False,
         busy_host: bool = False,
+        asking_game: bool = False,
     ) -> None:
         if context.out.exists():
             shutil.rmtree(context.out)
@@ -91,6 +97,7 @@ class Rig:
         self.embedded_zerotier = embedded_zerotier
         self.with_relay = relay
         self.busy_host = busy_host
+        self.asking_game = asking_game
         # __exit__ never runs for a failed __init__, so a failed start stops what it started.
         try:
             self.start(context, zerotier, lan, gateway, lease, any_core)
@@ -204,10 +211,13 @@ class Rig:
                 if self.busy_host and not made
                 else {}
             )
+            runs = binary
+            if self.asking_game and not made:
+                settings["integrations"] |= {"steam": True, "steamMode": "fumarole"}
+                env = {"PATH": f"{asking_fumarole(context.out / 'bin')}:{os.environ['PATH']}"}
+                runs = in_gamescope(binary, context.out / "bin")
             made.append(
-                Instance(
-                    name.lower(), at, folder, binary, roms, stun_list(), settings, bus, env=env
-                )
+                Instance(name.lower(), at, folder, runs, roms, stun_list(), settings, bus, env=env)
             )
         self.host, self.friend = made
         self.instances = made
@@ -731,6 +741,87 @@ def lan_busy(context: Context) -> None:
         rig.shot(friend, "then-plays")
 
 
+def asking_fumarole(folder: Path) -> Path:
+    """A stand-in fumarole in `folder`, with one game that starts in two ways; `launches` there
+    gets the arguments of each launch."""
+    folder.mkdir(exist_ok=True)
+    path = str(folder)
+    game = {"app_id": 1, "name": ASKING_GAME, "os": "linux", "path": path, "state": "installed"}
+    routes = [{"key": "0", "description": ""}, {"key": "1", "description": "Settings"}]
+    updates = [{"app_id": 1, "path": path, "update": False, "launch": routes}]
+    program = folder / "fumarole"
+    program.write_text(
+        "#!/bin/sh\ncase $1 in\n"
+        f"installed) echo '{json.dumps([game])}' ;;\n"
+        f"updates) echo '{json.dumps(updates)}' ;;\n"
+        f"library) echo '{json.dumps({'owned': [], 'updates': updates})}' ;;\n"
+        f'launch) echo "$@" >> "{folder}/launches"; exec sleep 20 ;;\n'
+        "*) exit 1 ;;\nesac\n"
+    )
+    program.chmod(0o755)
+    return folder
+
+
+def in_gamescope(binary: Path, folder: Path) -> Path:
+    """A program in `folder` that runs `binary` in a headless Gamescope, as a host has to."""
+    program = folder / "opensu"
+    installed = Path.home() / ".local" / "bin" / "opensu"
+    command = HeadlessGamescope.beside(installed).command([str(binary)])
+    program.write_text(
+        f"#!{sys.executable}\n"
+        "import os, pathlib, sys\n"
+        f"sys.path.insert(0, {str(REPO)!r})\n"
+        "from tools.game_run.apart import own_x_sockets\n"
+        "os.unshare(os.CLONE_NEWNS)\n"
+        f"own_x_sockets(pathlib.Path({str(folder / 'x11')!r}))\n"
+        "os.environ.pop('WAYLAND_DISPLAY', None)\n"
+        f"command = {command!r} + sys.argv[1:]\n"
+        "os.execv(command[0], command)\n"
+    )
+    program.chmod(0o755)
+    return program
+
+
+def lan_question(context: Context) -> None:
+    """What the launch of a host's game asks is asked on the paired openSU that plays it."""
+    with Rig(context, "restricted", "restricted", zerotier=True, lan=True, asking_game=True) as rig:
+        for each in (rig.host, rig.friend):
+            each.wait("seeing the other", lambda state: state["lanSeen"] >= 1, seconds=30)
+        lan_pair(rig)
+        host, friend = rig.host, rig.friend
+        until = time.monotonic() + 30
+        while "Host lists 1" not in friend.log.read_text() and time.monotonic() < until:
+            time.sleep(0.2)
+        for each in (host, friend):
+            for _ in range(8):
+                state = each.state()
+                if not state["settingsOpen"] and state.get("screen") in ("", "home", None):
+                    break
+                each.press("b")
+                time.sleep(0.5)
+        peer = re.search(r'"id": ?"([0-9a-f]{32})"', host.lan_hello())
+        assert peer is not None
+        print("asked to play", friend.call("/game/launch", f"lan:{peer.group(1)}:steam:1"))
+        friend.wait("asked how to start", lambda state: state["screen"] == "dialog", seconds=30)
+        time.sleep(1)
+        rig.shot(friend, "question")
+        rig.shot(host, "question")
+        if host.state()["screen"] == "dialog":
+            raise RuntimeError("the host asks as well")
+        friend.focus("dialog/1", "right", 4)
+        friend.press("a")
+        launches = context.out / "bin" / "launches"
+        until = time.monotonic() + 20
+        while not launches.exists() and time.monotonic() < until:
+            time.sleep(0.2)
+        started = launches.read_text()
+        print("the host starts", started.strip())
+        if "--option 1" not in started:
+            raise RuntimeError("the answer did not reach the launch")
+        time.sleep(1)
+        rig.shot(friend, "answered")
+
+
 def play_remote_version(friend: Instance) -> dict:
     """From the focused link test tile: its page, Versions, then Play on Host; the question's
     state."""
@@ -1033,6 +1124,7 @@ CASES: dict[str, Callable[[Context], None]] = {
     "lan-versions": lan_versions,
     "lan-homes": lan_homes,
     "lan-busy": lan_busy,
+    "lan-question": lan_question,
     "zerotier-embedded": zerotier_embedded,
     "nat-pmp": nat_pmp,
     "upnp": upnp,

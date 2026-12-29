@@ -745,6 +745,72 @@ std::optional<JoinAnswer> readJoinAnswer(std::string_view body) {
     return JoinAnswer{std::move(asker), allow->get<bool>()};
 }
 
+std::string write(const LaunchQuestion& question) {
+    json answers = json::array();
+    for (const LaunchQuestion::Answer& answer : question.answers) {
+        answers.push_back({{"label", answer.label}, {"value", answer.value}});
+    }
+    return json{{"game", question.game},
+                {"title", question.title},
+                {"request", question.request},
+                {"text", question.text},
+                {"answers", std::move(answers)}}
+        .dump();
+}
+
+std::optional<LaunchQuestion> readLaunchQuestion(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    LaunchQuestion question{.game = textField(*document, "game"),
+                            .title = textField(*document, "title"),
+                            .request = textField(*document, "request"),
+                            .text = textField(*document, "text"),
+                            .answers = {}};
+    const auto answers = document->find("answers");
+    if (question.game.empty() || question.title.empty() || answers == document->end() ||
+        !answers->is_array()) {
+        return std::nullopt;
+    }
+    for (const json& answer : *answers) {
+        if (!answer.is_object() || textField(answer, "label").empty()) {
+            return std::nullopt;
+        }
+        question.answers.push_back(
+            {.label = textField(answer, "label"), .value = textField(answer, "value")});
+    }
+    return question;
+}
+
+std::string write(const LaunchAnswer& answer) {
+    json document{{"game", answer.game}, {"request", answer.request}};
+    if (answer.value) {
+        document["value"] = *answer.value;
+    }
+    return document.dump();
+}
+
+std::optional<LaunchAnswer> readLaunchAnswer(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    LaunchAnswer answer{.game = textField(*document, "game"),
+                        .request = textField(*document, "request"),
+                        .value = std::nullopt};
+    if (answer.game.empty()) {
+        return std::nullopt;
+    }
+    if (const auto value = document->find("value"); value != document->end()) {
+        if (!value->is_string()) {
+            return std::nullopt;
+        }
+        answer.value = value->get<std::string>();
+    }
+    return answer;
+}
+
 std::string write(const PlayVerdict& verdict) {
     return json{{"verdict", verdict.verdict}, {"port", verdict.port}, {"why", verdict.why}}.dump();
 }

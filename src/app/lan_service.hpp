@@ -78,6 +78,10 @@ class LanService {
         /// An ask to join passed here, and the answer to one passed on; on the listener's thread.
         decltype(lan::LanNode::Setup::joinAsked) joinAsked;
         decltype(lan::LanNode::Setup::joinAnswered) joinAnswered;
+        /// A launch's question passed here, and the answer to one passed on; on the listener's
+        /// thread.
+        decltype(lan::LanNode::Setup::launchAsked) launchAsked;
+        decltype(lan::LanNode::Setup::launchAnswered) launchAnswered;
         /// The frame generation shaders a paired peer asks for; on the listener's thread.
         decltype(lan::LanNode::Setup::frameGenModules) frameGenModules;
         /// This openSU's store sign-ins, for a paired peer its player lets copy one; on the

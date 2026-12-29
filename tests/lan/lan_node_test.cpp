@@ -282,6 +282,21 @@ struct Node {
                       peer.name + " " + answer.asker + (answer.allow ? " allow" : " decline");
                   return std::nullopt;
               },
+              .launchAsked = [this](const lan::Peer& peer, const lan::wire::LaunchQuestion& asked)
+                  -> std::optional<std::string> {
+                  const std::lock_guard lock{mutex};
+                  launchAsked = peer.name + " " + asked.game + " " + asked.request + " " +
+                                asked.text + " " + asked.answers.at(1).label + "=" +
+                                asked.answers.at(1).value;
+                  return std::nullopt;
+              },
+              .launchAnswered = [this](const lan::Peer& peer, const lan::wire::LaunchAnswer& answer)
+                  -> std::optional<std::string> {
+                  const std::lock_guard lock{mutex};
+                  launchAnswer = peer.name + " " + answer.game + " " + answer.request + " " +
+                                 answer.value.value_or("cancel");
+                  return std::nullopt;
+              },
               .frameGenModules = {},
               .logins = {.missing =
                              [this](lan::wire::LoginStore store) {
@@ -345,6 +360,9 @@ struct Node {
     std::string passedAsk;
     std::string joinAnswer;
     std::string refuseAnswer;
+    /// The launch question passed here last, and the answer to one.
+    std::string launchAsked;
+    std::string launchAnswer;
     /// What this side's fumarole exports as its Steam sign-in; empty when it is not signed in.
     std::string login;
     fs::path saves;
@@ -669,6 +687,32 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                                      passError) &&
                passError == "no ask passed to it waits",
            "an answer the host has no ask for is refused with why");
+    expect(host.node.passLaunchQuestion(
+               std::stop_token{}, guest.node.id(),
+               lan::wire::LaunchQuestion{.game = "game-1",
+                                         .title = "Host game",
+                                         .request = "route",
+                                         .text = "How?",
+                                         .answers = {{.label = "Play", .value = "0"},
+                                                     {.label = "Settings", .value = "1"}}},
+               passError),
+           "a host passes what a launch asks to its player's " OPENSU_DISPLAY_NAME);
+    for (const std::optional<std::string>& value :
+         {std::optional<std::string>{"1"}, std::optional<std::string>{}}) {
+        expect(guest.node.answerLaunchQuestion(
+                   std::stop_token{}, host.node.id(),
+                   lan::wire::LaunchAnswer{.game = "game-1", .request = "route", .value = value},
+                   passError),
+               "the player's answer reaches the host");
+        const std::lock_guard lock{host.mutex};
+        expect(host.launchAnswer.ends_with(" game-1 route " + value.value_or("cancel")),
+               "with the game, the question and the answer");
+    }
+    {
+        const std::lock_guard lock{guest.mutex};
+        expect(guest.launchAsked.ends_with(" game-1 route How? Settings=1"),
+               "the question arrives with its answers");
+    }
     expect(waitFor([&host] {
                return host.remote->games().size() == 1 &&
                       host.remote->games().front().title == "Guest game";
@@ -1768,6 +1812,8 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                                                         .invited = {},
                                                         .joinAsked = {},
                                                         .joinAnswered = {},
+                                                        .launchAsked = {},
+                                                        .launchAnswered = {},
                                                         .libraryNews = {},
                                                         .frameGenModules = {},
                                                         .heard = {}},

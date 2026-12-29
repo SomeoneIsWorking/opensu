@@ -101,6 +101,8 @@ LanNode::LanNode(Setup setup)
                                      .invited = std::move(setup.invited),
                                      .joinAsked = std::move(setup.joinAsked),
                                      .joinAnswered = std::move(setup.joinAnswered),
+                                     .launchAsked = std::move(setup.launchAsked),
+                                     .launchAnswered = std::move(setup.launchAnswered),
                                      .libraryNews =
                                          [this] {
                                              wake();
@@ -509,6 +511,20 @@ bool LanNode::answerJoinAsk(const std::stop_token& stop, const std::string& peer
                             const wire::JoinAnswer& answer, std::string& error) const {
     return askHost(stop, peerId, "POST", wire::joinAnswerRoute, wire::write(answer), largestNotice,
                    error)
+        .has_value();
+}
+
+bool LanNode::passLaunchQuestion(const std::stop_token& stop, const std::string& peerId,
+                                 const wire::LaunchQuestion& question, std::string& error) const {
+    return askHost(stop, peerId, "POST", wire::launchQuestionRoute, wire::write(question),
+                   largestNotice, error)
+        .has_value();
+}
+
+bool LanNode::answerLaunchQuestion(const std::stop_token& stop, const std::string& peerId,
+                                   const wire::LaunchAnswer& answer, std::string& error) const {
+    return askHost(stop, peerId, "POST", wire::launchAnswerRoute, wire::write(answer),
+                   largestNotice, error)
         .has_value();
 }
 

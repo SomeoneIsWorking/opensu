@@ -111,6 +111,7 @@ Response LanListener::handle(const Request& request) {
           path == wire::installListRoute || path.starts_with(coverPrefix))) ||
         (request.method == "POST" &&
          (path == "/lan/unpair" || path == wire::playRoute || path == wire::playStatusRoute ||
+          path == wire::launchQuestionRoute || path == wire::launchAnswerRoute ||
           path == wire::closeRoute || path == wire::inviteRoute || path == wire::joinAskRoute ||
           path == wire::joinAnswerRoute || path == wire::libraryNewsRoute ||
           path.starts_with(savesPrefix) || path == wire::romFileRoute ||
@@ -152,6 +153,8 @@ Response LanListener::handle(const Request& request) {
             answer = inviteRoute(*body, *verified);
         } else if (path == wire::joinAskRoute || path == wire::joinAnswerRoute) {
             answer = joinRoute(path, *body, *verified);
+        } else if (path == wire::launchQuestionRoute || path == wire::launchAnswerRoute) {
+            answer = launchRoute(path, *body, *verified);
         } else if (path == wire::coverOffersRoute || path == wire::coverPickRoute ||
                    path == wire::gameMatchRoute) {
             answer = coversRoute(path, *body);
@@ -669,6 +672,32 @@ Response LanListener::joinRoute(std::string_view path, std::string_view body,
         }
         if (sources_.joinAnswered) {
             refusal = sources_.joinAnswered(verified.peer, *answer);
+        }
+    }
+    if (refusal) {
+        return refused(conflict, "Conflict", *refusal);
+    }
+    return Response::json(ok, "OK", "{}");
+}
+
+Response LanListener::launchRoute(std::string_view path, std::string_view body,
+                                  const Signed& verified) {
+    std::optional<std::string> refusal{"this " OPENSU_DISPLAY_NAME " does not offer remote play"};
+    if (path == wire::launchQuestionRoute) {
+        const std::optional<wire::LaunchQuestion> question = wire::readLaunchQuestion(body);
+        if (!question) {
+            return refused(badRequest, "Bad Request", "not a launch's question");
+        }
+        if (sources_.launchAsked) {
+            refusal = sources_.launchAsked(verified.peer, *question);
+        }
+    } else {
+        const std::optional<wire::LaunchAnswer> answer = wire::readLaunchAnswer(body);
+        if (!answer) {
+            return refused(badRequest, "Bad Request", "not an answer to a launch's question");
+        }
+        if (sources_.launchAnswered) {
+            refusal = sources_.launchAnswered(verified.peer, *answer);
         }
     }
     if (refusal) {

@@ -653,6 +653,12 @@ std::optional<lan::Peer> RemotePlay::seatThere() const {
     return seat == hosted_->guests.end() ? std::nullopt : std::optional{(*seat)->peer};
 }
 
+std::string RemotePlay::playedFrom() const {
+    const std::lock_guard lock{hostMutex_};
+    const Guest* there = hosted_ && hosted_->forGuest ? playerThere(*hosted_) : nullptr;
+    return there != nullptr && there->stream->joined() ? there->peer.id : std::string{};
+}
+
 void RemotePlay::continueHere() {
     const std::lock_guard lock{hostMutex_};
     if (!hosted_) {

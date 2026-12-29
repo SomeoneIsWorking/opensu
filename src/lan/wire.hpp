@@ -393,6 +393,33 @@ struct JoinAnswer {
 };
 [[nodiscard]] std::string write(const JoinAnswer& answer);
 [[nodiscard]] std::optional<JoinAnswer> readJoinAnswer(std::string_view body);
+/// `POST /lan/play/question`: the host passes what the launch of its `game` asks to the openSU
+/// it starts the game for, whose player answers it.
+inline constexpr std::string_view launchQuestionRoute = "/lan/play/question";
+struct LaunchQuestion {
+    struct Answer {
+        std::string label;
+        std::string value;
+    };
+    std::string game;
+    std::string title;
+    /// Which of the launch's questions it is.
+    std::string request;
+    std::string text;
+    std::vector<Answer> answers;
+};
+[[nodiscard]] std::string write(const LaunchQuestion& question);
+[[nodiscard]] std::optional<LaunchQuestion> readLaunchQuestion(std::string_view body);
+/// `POST /lan/play/answer`: that player's answer, one of the values offered or nothing to cancel
+/// the launch, sent to the host.
+inline constexpr std::string_view launchAnswerRoute = "/lan/play/answer";
+struct LaunchAnswer {
+    std::string game;
+    std::string request;
+    std::optional<std::string> value;
+};
+[[nodiscard]] std::string write(const LaunchAnswer& answer);
+[[nodiscard]] std::optional<LaunchAnswer> readLaunchAnswer(std::string_view body);
 /// `waiting`, `declined` (with why, when the player allowed it and the host could not) or
 /// `accepted`, with the stream's port.
 struct PlayVerdict {

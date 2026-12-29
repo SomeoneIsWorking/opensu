@@ -112,6 +112,16 @@ class LanListener {
         /// taken, or nothing. Called on the listener's thread.
         std::function<std::optional<std::string>(const Peer& peer, const wire::JoinAnswer& answer)>
             joinAnswered;
+        /// The host a game here streams from passes what its launch asks, for the player here; why
+        /// it will not be asked, or nothing. Called on the listener's thread.
+        std::function<std::optional<std::string>(const Peer& peer,
+                                                 const wire::LaunchQuestion& question)>
+            launchAsked;
+        /// The openSU a game here was started for answers a question passed to it; why it was not
+        /// taken, or nothing. Called on the listener's thread.
+        std::function<std::optional<std::string>(const Peer& peer,
+                                                 const wire::LaunchAnswer& answer)>
+            launchAnswered;
         /// A peer's listing changed; called on the listener's thread.
         std::function<void()> libraryNews;
         /// The frame generation shaders for a peer, or nothing with why; called on the listener's
@@ -184,6 +194,9 @@ class LanListener {
                                                          const Signed& verified);
     /// `/lan/invite`, `body` opened.
     [[nodiscard]] lucent::http::Response inviteRoute(std::string_view body, const Signed& verified);
+    /// `/lan/play/question` and `/lan/play/answer`, `body` opened.
+    [[nodiscard]] lucent::http::Response launchRoute(std::string_view path, std::string_view body,
+                                                     const Signed& verified);
     /// `/lan/join/ask` and `/lan/join/answer`, `body` opened.
     [[nodiscard]] lucent::http::Response joinRoute(std::string_view path, std::string_view body,
                                                    const Signed& verified);

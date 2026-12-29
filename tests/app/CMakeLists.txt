@@ -9,6 +9,11 @@ opensu_warnings(control_channel_test)
 target_compile_definitions(control_channel_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME control_channel COMMAND control_channel_test)
 
+add_executable(launch_questions_test launch_questions_test.cpp)
+target_link_libraries(launch_questions_test PRIVATE opensu::app)
+opensu_warnings(launch_questions_test)
+add_test(NAME launch_questions COMMAND launch_questions_test)
+
 add_executable(sign_in_test sign_in_test.cpp)
 target_link_libraries(sign_in_test PRIVATE opensu::app)
 opensu_warnings(sign_in_test)

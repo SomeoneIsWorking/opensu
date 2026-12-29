@@ -85,6 +85,13 @@ class Instance:
             command += ["-X", "POST", "--data-binary", body]
         return self.node.run(*command)
 
+    def lan_hello(self) -> str:
+        """What its LAN listener tells anyone: its id and name."""
+        found = re.search(r"listening for other openSUs on port (\d+)", self.log.read_text())
+        if found is None:
+            raise RuntimeError(f"{self.name} never listened for other openSUs")
+        return self.node.run("curl", "-s", f"http://127.0.0.1:{found.group(1)}/lan/hello")
+
     def udp_ports(self) -> set[str]:
         """What is bound to a UDP port in this machine's namespace."""
         lines = self.node.run("ss", "-ulnH").splitlines()

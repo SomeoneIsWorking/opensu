@@ -3643,6 +3643,9 @@ int ShellApp::run() {
                             mailbox_.gameRunning());
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         togetherQuestions_.service();
+        launchQuestions_.service(remotePlay_.playedFrom(), remotePlay_.streaming()
+                                                               ? remotePlay_.game().hostId
+                                                               : std::string{});
         closeAsks_.service();
         busyHost_.service(library_.games());
         installElsewhere_.service();

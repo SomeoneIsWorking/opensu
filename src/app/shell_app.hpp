@@ -112,6 +112,7 @@
 #include "launch/process_tree.hpp"
 #include "launch_mailbox.hpp"
 #include "launch_options_prompt.hpp"
+#include "launch_questions.hpp"
 #include "launch_request.hpp"
 #include "layered_editor.hpp"
 #include "layered_settings.hpp"
@@ -1898,6 +1899,40 @@ class ShellApp final {
             [this](const std::string& text, bool error) {
                 shell_.setToast(text, error);
             }}};
+    /// What a launch asks, here or on the openSU the game is started for; before `lan_` as well.
+    LaunchQuestions launchQuestions_{
+        mailbox_,
+        LaunchQuestions::Hooks{
+            .pass =
+                [this](const std::string& peerId, const lan::wire::LaunchQuestion& question,
+                       std::function<void(std::string)> refused) {
+                    return lan_.askPeers(
+                        [peerId = peerId, question = question, refused = std::move(refused)](
+                            const lan::LanNode& node, const std::stop_token& stop) {
+                            std::string error;
+                            if (!node.passLaunchQuestion(stop, peerId, question, error) &&
+                                !stop.stop_requested()) {
+                                refused(std::move(error));
+                            }
+                        });
+                },
+            .answer =
+                [this](const std::string& hostId, const lan::wire::LaunchAnswer& answer,
+                       std::function<void(std::string)> refused) {
+                    return lan_.askPeers(
+                        [hostId = hostId, answer = answer, refused = std::move(refused)](
+                            const lan::LanNode& node, const std::stop_token& stop) {
+                            std::string error;
+                            if (!node.answerLaunchQuestion(stop, hostId, answer, error) &&
+                                !stop.stop_requested()) {
+                                refused(std::move(error));
+                            }
+                        });
+                },
+            .say =
+                [this](const std::string& text, bool error) {
+                    shell_.setToast(text, error);
+                }}};
     /// This openSU on the LAN while LAN is on: pairing, and the paired openSUs' games.
     LanService lan_{
         LanService::Places{.bookFile = files_.lanBookFile(),
@@ -1951,6 +1986,14 @@ class ShellApp final {
             .joinAnswered =
                 [this](const lan::Peer& peer, const lan::wire::JoinAnswer& answer) {
                     return remotePlay_.answeredThere(peer, answer);
+                },
+            .launchAsked =
+                [this](const lan::Peer& peer, const lan::wire::LaunchQuestion& question) {
+                    return launchQuestions_.passed(peer, question);
+                },
+            .launchAnswered =
+                [this](const lan::Peer& peer, const lan::wire::LaunchAnswer& answer) {
+                    return launchQuestions_.answeredThere(peer, answer);
                 },
             .frameGenModules = [this](std::string& why) -> std::optional<std::string> {
                 const std::optional<std::filesystem::path> dll = losslessDll();
@@ -3385,11 +3428,11 @@ class ShellApp final {
                 },
             .launchQuestion =
                 [this] {
-                    return mailbox_.openQuestion();
+                    return launchQuestions_.next();
                 },
             .answerLaunch =
                 [this](const std::string& gameId, launch::SteamLaunchReply reply) {
-                    mailbox_.answer(gameId, std::move(reply));
+                    launchQuestions_.answer(gameId, std::move(reply));
                 }}};
     /// What a plugin's install asks the player.
     InstallQuestions installQuestions_{

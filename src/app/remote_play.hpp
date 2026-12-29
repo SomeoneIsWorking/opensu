@@ -234,6 +234,9 @@ class RemotePlay {
     /// The guest in the player's seat of the game here (`playerScreen`'s), held or playing;
     /// nothing while the player here has it. Main loop only.
     [[nodiscard]] std::optional<lan::Peer> seatThere() const;
+    /// The openSU whose player started the game here, once it follows the stream; empty for none.
+    /// Main loop only.
+    [[nodiscard]] std::string playedFrom() const;
     /// The player here takes the seat back: the guest's stream ends with "Continued on <this>",
     /// and the game goes on here with its pad, port and profile. A game started for the guest
     /// becomes the player's own: the first pad here plays its seat, its sound comes back to this

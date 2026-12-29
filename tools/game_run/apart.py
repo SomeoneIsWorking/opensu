@@ -68,7 +68,7 @@ def _child(parent: int, folder: Path, writable: list[Path], act: Callable[[Path]
         if os.getppid() != parent:
             return 1
         _enter(folder / "layers", Path.home(), writable)
-        _own_x_sockets(folder / "x11")
+        own_x_sockets(folder / "x11")
         return act(folder)
     except SystemExit as ended:
         if isinstance(ended.code, str):
@@ -131,7 +131,7 @@ def _enter(layers: Path, home: Path, writable: list[Path]) -> None:
     os.chdir(Path.cwd())
 
 
-def _own_x_sockets(own: Path) -> None:
+def own_x_sockets(own: Path) -> None:
     """An X server refuses a socket folder that is neither root's nor its user's, and root's looks
     like nobody's in here."""
     if X_SOCKETS.is_dir():

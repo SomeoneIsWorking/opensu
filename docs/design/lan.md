@@ -152,6 +152,8 @@ It never shares the loopback control channel's port.
 | `POST /lan/install/cancel` | control, signed | `{"game"}` → `{}`: calls the caller's install off; 404 when it has none under way |
 | `POST /lan/install/licence` | control, signed | `{"game","accept"}` → `{}`: the caller's player answers the game's licence agreement; 404 when none is asked |
 | `POST /lan/play` | paired, signed | `{"game","profile","salt"}` → `{"port","salt","waiting","joined","continued"}`: the host streams that listed game to the caller, played as `profile` (the caller's active one) when it is linked with the caller, else as the host's first profile; `joined` when the game already ran there, `waiting` (no port yet) while its player is asked; 404 for a game it does not list, 409 with why when it will not (another game running, four guests, outside Gamescope, no capture) |
+| `POST /lan/play/question` | paired, signed | `{"game","title","request","text","answers":[{"label","value"}]}` → `{}`: the host passes what the launch of its game asks to the openSU it is started for; 409 with why when that one does not play from there now |
+| `POST /lan/play/answer` | paired, signed | `{"game","request","value"}` → `{}`: that player's answer, one of the values offered, or no `value` to cancel; 409 when no such question waits |
 | `POST /lan/invite` | paired, signed | `{"game","title"}` → `{}`: the caller invites this openSU to its game running now; 409 with why when this one is in a game |
 | `POST /lan/covers` | paired, signed | `{"game","fresh"}` → `{"game","status","complete","offers":[{"id","width","height","thumb"}],"own","choice"}`: what this openSU offers as covers of a game it lists, with `/lan/cover/<token>` thumbnails, and how the last pick stands. `fresh` starts the listing; the guest asks about once a second until `complete`. One listing at a time: the last game asked for |
 | `POST /lan/covers/pick` | paired, signed | `{"game","cover"}` → `{}`: keeps offer `cover` (its SteamGridDB id, checked against the listing), or the game's own without `cover`; `choice` on `/lan/covers` tells how it ended |
@@ -375,6 +377,8 @@ that profile's; the host's own active profile does not change.
   an X display); every other guest plays its pad alone. The guest sends only keys that went down
   while the host's game had its controls: a shortcut the guest acted on (its Guide, Shift+Tab) and
   a key held through its own menu stay with the guest until let go (`app::RemoteInput::keys`).
+- A launch's questions: a game started for a guest asks its player there (`app::LaunchQuestions`), once the guest
+  follows the stream. The host asks itself when the question cannot be passed on or the guest leaves.
 - Joining: `/lan/play` for the game already running answers `waiting` and the host's
   `TogetherQuestions` asks its player, Decline focused, over the game; an ask lapses after 120 s.
   The guest polls `/lan/play/status` every second (`LanNode::askToPlay`, up to 130 s) and shows
