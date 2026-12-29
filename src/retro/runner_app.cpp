@@ -329,7 +329,7 @@ RunnerExit RunnerApp::run() {
     }
     hardware.attach(*presenter);
     // After a GPU core's context is up, which its state may need.
-    const ResumeReport resumed = resume.resume(*core);
+    const ResumeReport resumed = resume.resume(*core, saves.loaded());
     if (netplay) {
         netplay->attach(*core, environment);
     }

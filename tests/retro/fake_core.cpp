@@ -7,7 +7,8 @@
 // with FAKE_CORE_VULKAN it asks for a Vulkan context, declines to make its device while noting in
 // save RAM byte 10 whether it was given a surface, withdraws its image in context_destroy (as LRPS2
 // does) and takes the queue lock in retro_unload_game (as Azahar's renderer does when it shuts
-// down).
+// down). With FAKE_CORE_LATE_SAVE its save RAM is twice as long until the first frame, as mGBA's is
+// until the game shows its save type.
 #include <array>
 #include <cmath>
 #include <csignal>
@@ -35,6 +36,8 @@ constexpr std::uint16_t blue = 0x001F;
 constexpr std::uint16_t white = 0xFFFF;
 constexpr std::uint16_t yellow = 0xFFE0;
 constexpr unsigned bandRows = 8;
+constexpr std::size_t saveBytes = 256;
+constexpr std::size_t longSaveBytes = 2 * saveBytes;
 
 struct FakeCore {
     retro_environment_t environment{nullptr};
@@ -43,7 +46,7 @@ struct FakeCore {
     retro_input_poll_t poll{nullptr};
     retro_input_state_t input{nullptr};
     std::array<std::uint16_t, static_cast<std::size_t>(width) * height> pixels{};
-    std::array<std::uint8_t, 256> saveRam{};
+    std::array<std::uint8_t, longSaveBytes> saveRam{};
     std::array<std::int16_t, 1068> samples{};
     double phase{0.0};
     bool bars{true};
@@ -53,7 +56,7 @@ struct FakeCore {
 
 FakeCore core;
 
-constexpr std::size_t stateSize = sizeof(core.saveRam) + sizeof(core.frames);
+constexpr std::size_t stateSize = saveBytes + sizeof(core.frames);
 
 retro_core_option_v2_definition definitions[] = {
     {"fake_pattern",
@@ -301,8 +304,8 @@ RETRO_API bool retro_serialize(void* data, std::size_t size) {
         return false;
     }
     auto* out = static_cast<std::uint8_t*>(data);
-    std::memcpy(out, core.saveRam.data(), core.saveRam.size());
-    std::memcpy(out + core.saveRam.size(), &core.frames, sizeof(core.frames));
+    std::memcpy(out, core.saveRam.data(), saveBytes);
+    std::memcpy(out + saveBytes, &core.frames, sizeof(core.frames));
     return true;
 }
 
@@ -311,8 +314,8 @@ RETRO_API bool retro_unserialize(const void* data, std::size_t size) {
         return false;
     }
     const auto* in = static_cast<const std::uint8_t*>(data);
-    std::memcpy(core.saveRam.data(), in, core.saveRam.size());
-    std::memcpy(&core.frames, in + core.saveRam.size(), sizeof(core.frames));
+    std::memcpy(core.saveRam.data(), in, saveBytes);
+    std::memcpy(&core.frames, in + saveBytes, sizeof(core.frames));
     return true;
 }
 
@@ -336,7 +339,12 @@ RETRO_API void* retro_get_memory_data(unsigned id) {
 }
 
 RETRO_API std::size_t retro_get_memory_size(unsigned id) {
-    return id == RETRO_MEMORY_SAVE_RAM ? core.saveRam.size() : 0;
+#ifdef FAKE_CORE_LATE_SAVE
+    if (id == RETRO_MEMORY_SAVE_RAM && core.frames == 0) {
+        return longSaveBytes;
+    }
+#endif
+    return id == RETRO_MEMORY_SAVE_RAM ? saveBytes : 0;
 }
 
 } // extern "C"

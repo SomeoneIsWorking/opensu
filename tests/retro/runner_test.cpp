@@ -357,6 +357,30 @@ void embeddedFollowsTheShell(const Paths& paths) {
     expect((held & (1U << RETRO_DEVICE_ID_JOYPAD_A)) != 0, "the key reaches the core");
 }
 
+/// Save and close, then a start that goes on from there; twice, as a player does.
+void suspendResumes(const Paths& paths, const std::string& core, const std::string& name) {
+    const std::filesystem::path control = paths.root / "run" / (name + ".json");
+    const std::filesystem::path saves = paths.root / name;
+    std::uint32_t left = 0;
+    for (int start = 0; start < 3; ++start) {
+        const pid_t child = spawn({paths.runner, "--core", core, "--saves", saves.string(),
+                                   "--hidden", "--frames", "100000", paths.rom.string()},
+                                  control);
+        const std::uint16_t port = awaitPort(control, child);
+        const nlohmann::json now = status(port);
+        expect(!now.contains("resumeRefused"), "the state is not refused");
+        expect(now.contains("resumedFrom") == (start > 0), "a later start resumes");
+        awaitFrame(port, 20);
+        expect(post(port, "/suspend").status == 200, "Save and close keeps the game");
+        expect(post(port, "/quit").status == 200, "the game is closed");
+        const Status ended = wait(child);
+        expect(ended.exited && ended.code == 0, "the runner quits");
+        const std::uint32_t count = countIn(read(saves / "game.srm"));
+        expect(count >= left + 20, "the game went on from where it was left");
+        left = count;
+    }
+}
+
 void statelessCoreRefuses(const Paths& paths, const std::string& stateless) {
     const std::filesystem::path control = paths.root / "run" / "stateless.json";
     const std::filesystem::path saves = paths.root / "stateless-saves";
@@ -437,15 +461,16 @@ void savesOfOtherSizes(const Paths& paths) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    if (argc != 6) {
+    if (argc != 7) {
         fail("usage: runner_test <opensu-retro> <fake core> <crashing core> <stateless core> "
-             "<vulkan core>");
+             "<vulkan core> <late save core>");
     }
     const std::string runner = argv[1];
     const std::string core = argv[2];
     const std::string crashing = argv[3];
     const std::string stateless = argv[4];
     const std::string vulkan = argv[5];
+    const std::string lateSave = argv[6];
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_runner"};
     const std::filesystem::path rom = scratch.path() / "game.bin";
     std::ofstream{rom, std::ios::binary} << "Bgame";
@@ -501,6 +526,8 @@ int main(int argc, char** argv) try {
     try {
         stateRoundTrip(paths);
         resetRestarts(paths);
+        suspendResumes(paths, paths.core, "suspend-saves");
+        suspendResumes(paths, lateSave, "late-save-saves");
         holdStopsTheFrames(paths);
         touchReachesCore(paths);
         embeddedFollowsTheShell(paths);

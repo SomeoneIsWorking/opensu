@@ -5,8 +5,10 @@
 #pragma once
 
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 
 #include "core.hpp"
@@ -29,7 +31,8 @@ class ResumeState {
 
     /// Puts the game back where Save and close left it. Right after the game and its save RAM are
     /// loaded, before the first frame; a refused state leaves the game as it booted.
-    [[nodiscard]] ResumeReport resume(Core& core);
+    /// `save` is the save as it was loaded (`SaveMemory::loaded`), which the state has to go with.
+    [[nodiscard]] ResumeReport resume(Core& core, std::span<const std::byte> save);
     /// Takes the state Save and close leaves, with the save RAM as it is now.
     [[nodiscard]] StateOutcome suspend(Core& core);
 

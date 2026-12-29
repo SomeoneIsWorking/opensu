@@ -21,6 +21,7 @@ SaveMemory::SaveMemory(std::filesystem::path file) : file_{std::move(file)} {
 
 void SaveMemory::load(std::span<std::byte> ram) {
     written_.assign(ram.begin(), ram.end());
+    loaded_ = written_;
     std::error_code error;
     const auto size = std::filesystem::file_size(file_, error);
     if (error) {
@@ -54,6 +55,7 @@ void SaveMemory::load(std::span<std::byte> ram) {
     }
     std::ranges::copy(bytes, ram.begin());
     written_.assign(ram.begin(), ram.end());
+    loaded_ = std::move(bytes);
     lucent::info("retro", "loaded save {} ({} of the core's {} bytes)", file_.string(), size,
                  ram.size());
 }

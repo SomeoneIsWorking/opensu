@@ -31,7 +31,7 @@ ResumeState::ResumeState(std::filesystem::path file, std::string core)
     : file_{std::move(file)}, core_{std::move(core)} {
 }
 
-ResumeReport ResumeState::resume(Core& core) {
+ResumeReport ResumeState::resume(Core& core, std::span<const std::byte> save) {
     std::string error;
     std::optional<ResumeContents> contents = readResume(file_, error);
     if (!contents) {
@@ -48,10 +48,10 @@ ResumeReport ResumeState::resume(Core& core) {
         return {.from = std::nullopt, .refused = "Saved by " + labelOf(header)};
     }
     std::string refused;
-    const std::span<std::byte> ram = core.saveRam();
-    if (crcOf(ram) != header.saveRam) {
+    if (crcOf(save) != header.saveRam) {
         refused = "The save changed since";
     } else {
+        const std::span<std::byte> ram = core.saveRam();
         const std::vector<std::byte> booted{ram.begin(), ram.end()};
         if (!core.unserialize(contents->state)) {
             // A core may have taken part of the state before refusing it.

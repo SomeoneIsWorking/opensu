@@ -26,6 +26,12 @@ class SaveMemory {
     /// RAM or cannot be read, so a save that was not loaded is never written over.
     void load(std::span<std::byte> ram);
 
+    /// The save as `load` put it in the RAM: the file's bytes, or all of the RAM without a file.
+    /// The RAM can be longer, while a core has yet to learn the cartridge's save type.
+    [[nodiscard]] std::span<const std::byte> loaded() const {
+        return loaded_;
+    }
+
     /// Writes `ram` when it differs from what was last loaded or written, and logs the write.
     /// RAM that shrank to an unchanged start of it is unchanged (a core that learned the
     /// cartridge's save type). False, logged, when the write fails; the next call tries again.
@@ -41,6 +47,7 @@ class SaveMemory {
 
   private:
     std::filesystem::path file_;
+    std::vector<std::byte> loaded_;
     std::vector<std::byte> written_;
 };
 
