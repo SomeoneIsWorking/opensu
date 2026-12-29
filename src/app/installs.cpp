@@ -119,6 +119,13 @@ std::optional<std::string> Installs::adopt(const library::Game& game,
     if (running() || !queue_.empty()) {
         return std::nullopt;
     }
+    if (std::shared_ptr<const plugin::program::Client> client =
+            plugins_.clientOf ? plugins_.clientOf(game.source) : nullptr;
+        client != nullptr && client->can("place")) {
+        plugin_.set(std::move(client), PluginInstallJob::Task::Install, {}, {.copy = folder});
+        return begin(plugin_, game, Work::Install) ? std::optional<std::string>{std::string{}}
+                                                   : std::nullopt;
+    }
     if (game.source == library::Source::Epic) {
         fumarole_.setFolder(std::nullopt);
         epic_.setUpdate(false);
@@ -205,7 +212,7 @@ std::string Installs::runUpdate(const library::Game& game) {
     return {};
 }
 
-std::string Installs::runPlugin(const library::Game& game, Work work) {
+std::string Installs::runPlugin(const library::Game& game, Work work, bool discard) {
     std::shared_ptr<const plugin::program::Client> client = plugins_.clientOf(game.source);
     if (client == nullptr) {
         return std::string{library::label(game.source)} + " is off in Settings > Plugins.";
@@ -216,11 +223,21 @@ std::string Installs::runPlugin(const library::Game& game, Work work) {
     const PluginInstallJob::Task task = work == Work::Install  ? PluginInstallJob::Task::Install
                                         : work == Work::Update ? PluginInstallJob::Task::Update
                                                                : PluginInstallJob::Task::Uninstall;
+    plugin::program::Place place;
+    if (task == PluginInstallJob::Task::Install && !discard && client->can("place")) {
+        place.into = folders_(game.source).value_or(std::filesystem::path{});
+        if (std::string refused =
+                place.into.empty() ? std::string{} : settings::refusal(place.into);
+            !refused.empty()) {
+            return refused;
+        }
+    }
     plugin_.set(std::move(client), task,
-                task == PluginInstallJob::Task::Uninstall
+                task == PluginInstallJob::Task::Uninstall || discard
                     ? std::vector<PluginInstallJob::LibraryFile>{}
-                    : plugins_.files());
-    static_cast<void>(begin(plugin_, game, work));
+                    : plugins_.files(),
+                std::move(place));
+    static_cast<void>(begin(plugin_, game, work, discard));
     return {};
 }
 
@@ -394,7 +411,7 @@ std::string Installs::run(const Request& asked) {
     const library::Game& game = asked.game;
     const Work work = asked.work;
     if (asked.discard) {
-        return runInstall(game, true);
+        return game.source.info().plugin ? runPlugin(game, work, true) : runInstall(game, true);
     }
     if (std::string refused = check(game, work); !refused.empty()) {
         return refused;
@@ -529,9 +546,10 @@ std::optional<Installs::Status> Installs::status() const {
     if (!job) {
         return std::nullopt;
     }
-    // Steam pauses its own downloads, a plugin has no pause, and a check or an uninstall is not
-    // stopped half way.
-    const bool pausable = last_ != &steam_ && last_ != &steamUpdate_ && last_ != &plugin_ &&
+    // Steam pauses its own downloads, not every plugin goes on after a stop, and a check or an
+    // uninstall is not stopped half way.
+    const bool pausable = last_ != &steam_ && last_ != &steamUpdate_ &&
+                          (last_ != &plugin_ || plugin_.resumes()) &&
                           (lastWork_ == Work::Install || lastWork_ == Work::Update);
     return Status{
         .store = lastStore_, .work = lastWork_, .job = std::move(*job), .pausable = pausable};

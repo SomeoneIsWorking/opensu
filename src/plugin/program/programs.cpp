@@ -46,6 +46,7 @@ library::Game gameOf(library::Source source, const ListedGame& listed,
     }
     game.installFolder = listed.folder;
     game.windowsInstall = listed.windows && !library::windowsBuildsNative;
+    game.cloudSaves = listed.cloudSaves && client->can("cloud_saves");
     game.launch.ask = [client, id = listed.id, folder = listed.folder.filename().string()](
                           const std::function<bool()>& stopped) {
         StartCommand start = client->launch(id, stopped);
@@ -86,6 +87,9 @@ class PluginLibrary final : public library::Provider {
             }
             lucent::info("plugins", "{} lists {} games", library::label(source_), games.size());
             last_ = std::move(games);
+            if (listing.signedOut) {
+                notice_ = library::Notice{.text = *listing.signedOut, .signInAgain = true};
+            }
             again_ = std::max(listing.againAfter.value_or(listedFor), listedAtLeast);
         } catch (const NotSignedIn&) {
             last_.reset();

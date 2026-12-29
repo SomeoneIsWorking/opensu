@@ -8,6 +8,6 @@
     "macos": ["@OPENSU_EPIC_PROGRAM@", "{data}"]
   },
   "store": "epic",
-  "capabilities": ["library", "install", "launch", "account", "claim"],
-  "access": ["your Epic Games account, once you sign in", "the sign-in and the games it keeps in the folder openSU gives it"]
+  "capabilities": ["library", "install", "resume", "place", "launch", "account", "share_account", "claim", "achievements", "cloud_saves"],
+  "access": ["your Epic Games account, once you sign in", "the sign-in it keeps in the folder openSU gives it", "the games it installs, and those legendary installed", "your saves of games that Epic's cloud keeps", "the Epic sign-in legendary or Heroic keeps, when you choose to go on with it"]
 }

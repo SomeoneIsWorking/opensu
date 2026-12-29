@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -71,10 +72,17 @@ std::string pictureOf(const json& item, std::span<const std::string_view> kinds)
     return {};
 }
 
+/// The game `item` is an add-on of; empty for none.
+std::string mainGameOf(const json& item) {
+    const auto main = item.find("mainGameItem");
+    return main != item.end() && main->is_object() ? textAt(*main, "id") : std::string{};
+}
+
 bool isGame(const json& item) {
     if (const auto main = item.find("mainGameItem"); main != item.end() && !main->is_null()) {
         return false;
     }
+
     const auto categories = item.find("categories");
     return categories != item.end() && categories->is_array() &&
            std::ranges::any_of(*categories, [](const json& category) {
@@ -82,16 +90,64 @@ bool isGame(const json& item) {
            });
 }
 
-json kept(const CatalogEntry& entry, const std::string& build) {
-    return {{"build", build},        {"title", entry.title}, {"developer", entry.developer},
-            {"cover", entry.cover},  {"wide", entry.wide},   {"logo", entry.logo},
-            {"run_by", entry.runBy}, {"game", entry.game}};
+json kept(const SaveRules& saves) {
+    return {{"folder", saves.folder}, {"only", saves.only}, {"never", saves.never}};
 }
 
-/// What is kept of `asset`; nothing when it is of another build.
-std::optional<CatalogEntry> keptOf(const json& catalog, const Asset& asset) {
-    const auto found = catalog.find(asset.app);
-    if (found == catalog.end() || !found->is_object() || textAt(*found, "build") != asset.build) {
+json kept(const CatalogEntry& entry, const std::string& build) {
+    return {{"build", build},
+            {"title", entry.title},
+            {"developer", entry.developer},
+            {"cover", entry.cover},
+            {"wide", entry.wide},
+            {"logo", entry.logo},
+            {"run_by", entry.runBy},
+            {"game", entry.game},
+            {"add_on_of", entry.addOnOf},
+            {"saves", kept(entry.saves)}};
+}
+
+SaveRules savesOf(const json& entry) {
+    const auto found = entry.find("saves");
+    if (found == entry.end() || !found->is_object()) {
+        return {};
+    }
+    const auto listed = [&found](const char* field) {
+        std::vector<std::string> patterns;
+        for (const json& pattern : found->value(field, json::array())) {
+            patterns.push_back(pattern.is_string() ? pattern.get<std::string>() : std::string{});
+        }
+        return patterns;
+    };
+    return {.folder = textAt(*found, "folder"), .only = listed("only"), .never = listed("never")};
+}
+
+/// The item's custom attribute `name`; empty for none.
+std::string attributeOf(const json& item, const std::string& name) {
+    const json::json_pointer place{"/customAttributes/" + name + "/value"};
+    return item.contains(place) && item.at(place).is_string() ? item.at(place).get<std::string>()
+                                                              : std::string{};
+}
+
+/// `list` apart at its commas.
+std::vector<std::string> patternsIn(const std::string& list) {
+    std::vector<std::string> patterns;
+    for (std::size_t at = 0; at < list.size();) {
+        const std::size_t end = std::min(list.find(',', at), list.size());
+        if (end > at) {
+            patterns.push_back(list.substr(at, end - at));
+        }
+        at = end + 1;
+    }
+    return patterns;
+}
+
+/// What is kept of `app`, as of `build` or, without one, of any; nothing when there is none.
+std::optional<CatalogEntry> keptOf(const json& catalog, const std::string& app,
+                                   const std::optional<std::string>& build) {
+    const auto found = catalog.find(app);
+    if (found == catalog.end() || !found->is_object() ||
+        (build && textAt(*found, "build") != *build)) {
         return std::nullopt;
     }
     return CatalogEntry{.title = textAt(*found, "title"),
@@ -100,7 +156,15 @@ std::optional<CatalogEntry> keptOf(const json& catalog, const Asset& asset) {
                         .wide = textAt(*found, "wide"),
                         .logo = textAt(*found, "logo"),
                         .game = found->value("game", false),
-                        .runBy = textAt(*found, "run_by")};
+                        .addOnOf = textAt(*found, "add_on_of"),
+                        .runBy = textAt(*found, "run_by"),
+                        .saves = savesOf(*found)};
+}
+
+json readCatalog(const std::filesystem::path& file) {
+    std::string unread;
+    json catalog = json::parse(fileio::readWhole(file, unread).value_or("{}"), nullptr, false);
+    return catalog.is_object() ? catalog : json::object();
 }
 
 } // namespace
@@ -135,18 +199,17 @@ CatalogEntry readEntry(std::string_view answer, const std::string& item) {
     if (found == items.end() || !found->is_object()) {
         return {};
     }
-    CatalogEntry entry{.title = textAt(*found, "title"),
-                       .developer = textAt(*found, "developer"),
-                       .cover = pictureOf(*found, coverKinds),
-                       .wide = pictureOf(*found, wideKinds),
-                       .logo = pictureOf(*found, logoKinds),
-                       .game = isGame(*found),
-                       .runBy = {}};
-    const json::json_pointer runBy{"/customAttributes/ThirdPartyManagedApp/value"};
-    if (found->contains(runBy) && found->at(runBy).is_string()) {
-        entry.runBy = found->at(runBy).get<std::string>();
-    }
-    return entry;
+    return CatalogEntry{.title = textAt(*found, "title"),
+                        .developer = textAt(*found, "developer"),
+                        .cover = pictureOf(*found, coverKinds),
+                        .wide = pictureOf(*found, wideKinds),
+                        .logo = pictureOf(*found, logoKinds),
+                        .game = isGame(*found),
+                        .addOnOf = mainGameOf(*found),
+                        .runBy = attributeOf(*found, "ThirdPartyManagedApp"),
+                        .saves = {.folder = attributeOf(*found, "CloudSaveFolder"),
+                                  .only = patternsIn(attributeOf(*found, "CloudIncludeList")),
+                                  .never = patternsIn(attributeOf(*found, "CloudExcludeList"))}};
 }
 
 std::string OwnedGames::get(const std::stop_token& stop, const std::string& url,
@@ -173,6 +236,10 @@ std::string OwnedGames::get(const std::stop_token& stop, const std::string& url,
     return std::move(answer->body);
 }
 
+CatalogEntry OwnedGames::known(const std::string& app) const {
+    return keptOf(readCatalog(file_), app, std::nullopt).value_or(CatalogEntry{});
+}
+
 std::vector<OwnedGame> OwnedGames::ask(const std::stop_token& stop,
                                        const Progress& progress) const {
     const std::string signIn = session_.header(stop);
@@ -188,16 +255,12 @@ std::vector<OwnedGame> OwnedGames::ask(const std::stop_token& stop,
             assets.try_emplace(std::move(app), std::move(asset));
         }
     }
-    std::string unread;
-    json catalog = json::parse(fileio::readWhole(file_, unread).value_or("{}"), nullptr, false);
-    if (!catalog.is_object()) {
-        catalog = json::object();
-    }
+    json catalog = readCatalog(file_);
 
     std::vector<OwnedGame> games;
     std::vector<std::size_t> unknown;
     for (auto& [app, asset] : assets) {
-        std::optional<CatalogEntry> entry = keptOf(catalog, asset);
+        std::optional<CatalogEntry> entry = keptOf(catalog, app, asset.build);
         if (!entry) {
             unknown.push_back(games.size());
         }
@@ -274,6 +337,18 @@ std::vector<OwnedGame> OwnedGames::ask(const std::stop_token& stop,
     if (!failure.empty()) {
         // Without them the list would lose games; what came is kept for the next time.
         throw std::runtime_error{failure};
+    }
+    std::multimap<std::string, Asset> addOns;
+    for (const OwnedGame& game : games) {
+        if (!game.entry.addOnOf.empty()) {
+            addOns.emplace(game.entry.addOnOf, game.asset);
+        }
+    }
+    for (OwnedGame& game : games) {
+        const auto [first, last] = addOns.equal_range(game.asset.item);
+        std::transform(first, last, std::back_inserter(game.addOns), [](const auto& each) {
+            return each.second;
+        });
     }
     std::erase_if(games, [](const OwnedGame& game) {
         return !game.entry.game || game.entry.title.empty() || !game.entry.runBy.empty();

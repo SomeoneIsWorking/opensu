@@ -12,30 +12,33 @@ Decided 2026-12-29: once the Epic plugin does the job, openSU keeps no Epic supp
 
 1. Settings › System › Plugins offers the plugin with Add: downloaded and checked, no folder copied by hand. Built 2026-12-29 (`src/catalogue/`,
    [the design](../design/plugin-programs.md#opensus-repository)); the repository `opensu-plugins` is not made yet.
-2. The plugin does everything the built-in one does. Known to be missing: cloud saves, prerequisite installers, the shared
-   install folder, Android.
+2. The plugin does everything the built-in one does, by the list below.
 3. Games installed through the built-in one are taken over where they are: no second download, the same tile with its play
    time, art, collections, settings and saves. openSU offers the plugin when it finds such games.
 4. The built-in Epic source, its settings, docs and tests are removed, in the release that offers the plugin and not before.
 
 ## What the built-in one does that the plugin does not
 
-Read from the code on 2026-12-29:
+Read from the code on 2026-12-29. "Written" is code that was not built, tested or tried yet.
 
-- [ ] Cloud saves of an installed game, both ways (`save_sync::EpicCloud`); the contract's `saves` is not built either.
-- [ ] Installs into the folder the player chose for the store, or for all (`settings::InstallFolders`), and
-  `~/Games` or legendary's own setting without one; the plugin has a folder of its own.
-- [ ] Games legendary has installed, in its `installed.json`; the plugin sees only its own.
-- [ ] Achievements (`library::epic::askAchievements`).
-- [ ] A copy from another openSU taken over without a download (`legendary import`), and giving one.
-- [ ] The sign-in copied from Heroic or from another openSU; with the plugin the player signs in once on Epic's page.
+- [ ] Cloud saves of an installed game, both ways. Written in the plugin (`cloud_saves`), its sets named as legendary names
+  them, so openSU's record of what was synced goes on. Real Epic cloud saves have not been written to: every check is
+  against a made-up Epic.
+- [ ] Installs into the folder the player chose for the store, or for all (`settings::InstallFolders`). Written (`place`).
+- [ ] Games legendary has installed, taken over from its `installed.json` with their add-ons. Written.
+- [ ] A game's add-ons. Written.
+- [ ] A stopped install going on, and one called off cleaned up. Written (`resume`).
+- [ ] Achievements. Written in the plugin.
+- [ ] A copy from another openSU taken over without a download, and giving one. Written (`place`).
+- [ ] The sign-in copied from Heroic or legendary, or from another openSU. Written in the plugin (`share_account`).
 - [ ] umu's fixes by Epic's name of the game (`umu_database`, store `egs`), which go by the source.
 - [ ] A store of its own in openSU: the Epic icon, the badge in the top bar, a card in the setup wizard and on Library's Add
   page.
 - [ ] Windows: openSU starts no program plugin there (`launch::Conversation` has no Windows half), and legendary works.
 - [ ] macOS: the plugin builds for it, and is not tried there.
 
-The prerequisites a game names are missing from both: openSU does nothing about them today. Android has neither Epic.
+Missing from both: the prerequisites a game names. Android has neither Epic. The plugin always brings a game's optional
+parts, and takes no part in the cloud saves of a Mac build.
 
 ## How the games stay the same games
 

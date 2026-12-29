@@ -15,6 +15,9 @@ namespace opensu::zip {
 /// The same for a gzip stream.
 [[nodiscard]] std::optional<std::string> inflateGzip(std::string_view data, std::size_t maxSize);
 
+/// `data` as a zlib stream; nothing when zlib cannot run.
+[[nodiscard]] std::optional<std::string> deflateZlib(std::string_view data);
+
 /// `data` as a gzip stream that names no time, so the same bytes always give the same stream.
 /// Nothing when zlib cannot run.
 [[nodiscard]] std::optional<std::string> gzip(std::string_view data);

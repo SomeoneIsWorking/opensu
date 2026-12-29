@@ -160,6 +160,7 @@
           "description": "What `launch` names for this installed game is a Windows program. Off Windows openSU starts it with the player's Wine or Proton.",
           "type": "boolean"
         },
+        "cloud_saves": { "description": "The store's cloud keeps this installed game's saves.", "type": "boolean" },
         "version_of": {
           "description": "The game this is another version of, for a recomp or a port.",
           "$ref": "#/$defs/version_of"
@@ -183,7 +184,12 @@
           "capabilities": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "enum": ["library", "install", "launch", "account", "claim"] }
+            "items": {
+              "enum": [
+                "library", "install", "resume", "place", "launch", "account", "share_account", "claim",
+                "achievements", "cloud_saves"
+              ]
+            }
           }
         }
       },
@@ -192,6 +198,10 @@
         "required": ["games"],
         "properties": {
           "games": { "type": "array", "items": { "$ref": "#/$defs/game" } },
+          "signed_out": {
+            "description": "The account's own games are missing until the player signs in, and `games` has those on the disk: why, in words for the player, or empty where they never signed in. openSU offers the sign-in.",
+            "type": "string"
+          },
           "again_after": {
             "description": "Seconds until the list is worth reading again, as updates or new games may be out by then. openSU waits a minute at least, and six hours without it.",
             "type": "integer",
@@ -199,13 +209,26 @@
           }
         }
       },
-      "install": { "$ref": "#/$defs/changed" },
+      "install": {
+        "description": "With the capability `place`, `params` may name the folder the player chose for the store's games (`into`), where the game gets a folder of its own, or a copy of the game that is on the disk already (`copy`), which is taken over where it is and made whole. With `resume`, an install that was stopped goes on where it was.",
+        "$ref": "#/$defs/changed"
+      },
+      "discard": {
+        "description": "With the capability `resume`: what a stopped install brought is deleted, and the game is not installed.",
+        "$ref": "#/$defs/changed"
+      },
       "update": { "$ref": "#/$defs/changed" },
       "uninstall": { "$ref": "#/$defs/changed" },
       "sign_in": {
-        "description": "The player is signed in; the page to do it on is asked with a question.",
+        "description": "The player is signed in; the page to do it on is asked with a question. With the capability `share_account`, `params` may have a `code` that `share_sign_in` gave on another device, and nothing is asked.",
         "type": "object",
         "properties": { "account": { "description": "Who they are there.", "type": "string" } }
+      },
+      "share_sign_in": {
+        "description": "With the capability `share_account`: a code that signs another device's openSU in to the account once. The sign-in here stays.",
+        "type": "object",
+        "required": ["code"],
+        "properties": { "code": { "type": "string", "minLength": 1 } }
       },
       "claim": {
         "description": "The store's giveaway that `params` names (`offer`, its id there; `space`, what the store files it under, where it does; `title`) was offered to the player to order, and whether their account owns it now. The player places the order themselves, on a page asked for with a question.",
@@ -214,6 +237,61 @@
         "properties": { "owned": { "type": "boolean" } }
       },
       "sign_out": { "description": "The sign-in is forgotten.", "type": "object" },
+      "achievements": {
+        "description": "Those of the game `params.game`, in the store's order; none for a game without them.",
+        "type": "object",
+        "required": ["achievements"],
+        "properties": {
+          "achievements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "title": { "type": "string" },
+                "text": { "description": "What it is for.", "type": "string" },
+                "secret": { "description": "openSU covers its words until the player asks for them.", "type": "boolean" },
+                "picture": { "$ref": "#/$defs/picture" },
+                "locked_picture": { "$ref": "#/$defs/picture" },
+                "unlocked": {
+                  "description": "When the player got it, in Unix time, and 0 when that is not known; absent while they have not.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "cloud_look": {
+        "description": "With the capability `cloud_saves`, asked before the game starts, after it ends and for its page: where the game `params.game` keeps its saves and what the store's cloud holds of them. Nothing is moved. For a Windows program off Windows, `params.user_folder` is the folder of its user in the game's Wine prefix (`drive_c/users/<name>`). openSU decides which side is newer, and asks the player when both changed.",
+        "type": "object",
+        "required": ["folders", "set"],
+        "properties": {
+          "folders": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["folder"],
+              "properties": {
+                "name": { "description": "Where a game has several.", "type": "string" },
+                "folder": { "description": "The full path; it need not be there yet.", "type": "string" }
+              }
+            }
+          },
+          "set": { "$ref": "#/$defs/cloud_set" }
+        }
+      },
+      "cloud_take": {
+        "description": "The saves in the folders are made those of the cloud's set whose `mark` is `params.set`, whole or not at all; `params` otherwise as for `cloud_look`. openSU has backed the folders up. The answer is what the cloud holds now.",
+        "$ref": "#/$defs/cloud"
+      },
+      "cloud_give": {
+        "description": "The saves in the folders are put in the cloud; `params` as for `cloud_look`. The answer is what the cloud holds now.",
+        "$ref": "#/$defs/cloud"
+      },
       "launch": {
         "description": "What openSU starts.",
         "type": "object",
@@ -224,6 +302,21 @@
           "folder": { "type": "string" },
           "environment": { "type": "object", "additionalProperties": { "type": "string" } }
         }
+      }
+    },
+    "picture": { "description": "An https address, or empty for none.", "type": "string", "pattern": "^(https://.*)?$" },
+    "cloud": {
+      "type": "object",
+      "required": ["set"],
+      "properties": { "set": { "$ref": "#/$defs/cloud_set" } }
+    },
+    "cloud_set": {
+      "description": "The saves the cloud holds of a game.",
+      "type": "object",
+      "properties": {
+        "mark": { "description": "Another one whenever they change; empty or absent when it holds none.", "type": "string" },
+        "modified": { "description": "When they were made, in Unix time.", "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 0 }
       }
     },
     "changed": {

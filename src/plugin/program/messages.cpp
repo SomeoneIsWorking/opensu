@@ -60,6 +60,15 @@ std::uint64_t count(const json& value, const char* name) {
     return found->get<std::uint64_t>();
 }
 
+/// False when it is missing.
+bool flag(const json& value, const char* name) {
+    const json* found = field(value, name);
+    if (found != nullptr && !found->is_boolean()) {
+        broken(std::string{"a \""} + name + "\" that is not true or false");
+    }
+    return found != nullptr && found->get<bool>();
+}
+
 std::vector<std::string> texts(const json& value, const char* name) {
     std::vector<std::string> list;
     const json* found = field(value, name);
@@ -128,12 +137,8 @@ ListedGame readGame(const json& value) {
     if (!out.folder.empty() && !out.folder.is_absolute()) {
         broken("a game's folder without its full path");
     }
-    if (const json* windows = field(game, "windows")) {
-        if (!windows->is_boolean()) {
-            broken("a \"windows\" that is not true or false");
-        }
-        out.windows = windows->get<bool>();
-    }
+    out.windows = flag(game, "windows");
+    out.cloudSaves = flag(game, "cloud_saves");
     if (const json* of = field(game, "version_of")) {
         out.versionOf = text(objectOf(of, "a \"version_of\""), "title");
     }
@@ -174,6 +179,12 @@ Listing readList(const json& result) {
         }
         list.againAfter = std::chrono::seconds{again->get<std::uint32_t>()};
     }
+    if (const json* out = field(result, "signed_out")) {
+        if (!out->is_string()) {
+            broken("a \"signed_out\" that is no text");
+        }
+        list.signedOut = out->get<std::string>();
+    }
     return list;
 }
 
@@ -189,12 +200,66 @@ std::string readAccount(const json& result) {
     return optionalText(objectOf(&result, "a sign-in"), "account");
 }
 
+std::string readSharedSignIn(const json& result) {
+    return text(objectOf(&result, "a shared sign-in"), "code");
+}
+
 bool readClaimed(const json& result) {
     const json* owned = field(objectOf(&result, "a claim"), "owned");
     if (owned == nullptr || !owned->is_boolean()) {
         broken("a claim without saying whether the player owns it");
     }
     return owned->get<bool>();
+}
+
+std::vector<achievements::Achievement> readAchievements(const json& result) {
+    const json* listed = field(objectOf(&result, "achievements"), "achievements");
+    if (listed == nullptr || !listed->is_array()) {
+        broken("achievements without a list");
+    }
+    std::vector<achievements::Achievement> list;
+    for (const json& value : *listed) {
+        const json& one = objectOf(&value, "an achievement");
+        achievements::Achievement next{.id = text(one, "id"),
+                                       .title = optionalText(one, "title"),
+                                       .text = optionalText(one, "text"),
+                                       .secret = flag(one, "secret"),
+                                       .picture = picture(one, "picture"),
+                                       .lockedPicture = picture(one, "locked_picture"),
+                                       .unlocked = {}};
+        if (field(one, "unlocked") != nullptr) {
+            next.unlocked = static_cast<std::int64_t>(count(one, "unlocked"));
+        }
+        list.push_back(std::move(next));
+    }
+    return list;
+}
+
+CloudSet readCloudSet(const json& result) {
+    const json* set = field(objectOf(&result, "a cloud's answer"), "set");
+    if (set == nullptr) {
+        broken("a cloud's answer without its \"set\"");
+    }
+    return {.mark = optionalText(objectOf(set, "a \"set\""), "mark"),
+            .modified = static_cast<std::int64_t>(count(*set, "modified")),
+            .bytes = count(*set, "bytes")};
+}
+
+CloudStanding readCloud(const json& result) {
+    CloudStanding standing{.folders = {}, .set = readCloudSet(result)};
+    const json* folders = field(result, "folders");
+    if (folders == nullptr || !folders->is_array() || folders->empty()) {
+        broken("saves without their folders");
+    }
+    for (const json& value : *folders) {
+        const json& each = objectOf(&value, "a save folder");
+        standing.folders.push_back(
+            {.name = optionalText(each, "name"), .folder = text(each, "folder")});
+        if (!standing.folders.back().folder.is_absolute()) {
+            broken("a save folder without its full path");
+        }
+    }
+    return standing;
 }
 
 StartCommand readStart(const json& result) {

@@ -94,14 +94,15 @@ class Record {
         return document_.value("whole", false) && known != files.end() && *known == entry(file);
     }
 
-    /// Until the run is over the folder is neither build.
-    void begin() {
-        if (document_.value("whole", false)) {
-            document_["whole"] = false;
-            std::string error;
-            if (!fileio::writeWhole(file_, document_.dump(), error)) {
-                throw std::runtime_error{error};
-            }
+    /// Until the run is over the folder is neither build, and may have files of both.
+    void begin(const Build& build, const std::map<std::string, std::size_t>& now) {
+        document_["whole"] = false;
+        for (const auto& [folded, index] : now) {
+            document_["files"][folded] = entry(build.files[index]);
+        }
+        std::string error;
+        if (!fileio::writeWhole(file_, document_.dump(), error)) {
+            throw std::runtime_error{error};
         }
     }
 
@@ -137,15 +138,21 @@ class Record {
     json document_;
 };
 
+/// Each file's place in `build`, by its path folded.
+std::map<std::string, std::size_t> placesIn(const Build& build) {
+    std::map<std::string, std::size_t> places;
+    for (std::size_t index = 0; index < build.files.size(); ++index) {
+        places.insert_or_assign(lucent::text::ascii_lower(build.files[index].path), index);
+    }
+    return places;
+}
+
 /// The run's parts, in the order they happen.
 class Filling {
   public:
     Filling(const std::stop_token& stop, const Fill& work)
-        : stop_{stop}, work_{work}, record_{work.record}, cased_{work.folder} {
-        for (std::size_t index = 0; index < work.build.files.size(); ++index) {
-            byPath_.insert_or_assign(lucent::text::ascii_lower(work.build.files[index].path),
-                                     index);
-        }
+        : stop_{stop}, work_{work}, record_{work.record}, cased_{work.folder},
+          byPath_{placesIn(work.build)} {
     }
 
     void run(const Report& report) {
@@ -237,7 +244,7 @@ class Filling {
                                      std::to_string((grows_ - space.available) / 1'000'000 + 1) +
                                      " MB more are needed"};
         }
-        record_.begin();
+        record_.begin(work_.build, byPath_);
         for (const std::string& path : work_.build.folders) {
             fs::create_directories(cased_(path), ec);
         }
@@ -343,7 +350,6 @@ class Filling {
     const Fill& work_;
     Record record_;
     CasedPaths cased_;
-    /// Each file's place in the build, by its path folded.
     std::map<std::string, std::size_t> byPath_;
     std::vector<fs::path> places_;
     std::map<std::size_t, std::vector<Target>> wanted_;
@@ -368,10 +374,18 @@ bool Store::isFile(const File& /*file*/, const fs::path& /*place*/,
     return false;
 }
 
+void note(const Build& build, const fs::path& record) {
+    Record{record}.begin(build, placesIn(build));
+}
+
 void clear(const fs::path& folder, const fs::path& record) {
     CasedPaths cased{folder};
     for (const std::string& path : Record{record}.gone({})) {
         std::error_code ec;
+        if (fs::is_directory(cased(path), ec)) {
+            // The player's, in the place of a file that never came.
+            continue;
+        }
         fs::remove(cased(path), ec);
         if (ec) {
             throw std::runtime_error{"cannot delete " + cased(path).string() + ": " + ec.message()};

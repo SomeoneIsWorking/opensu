@@ -13,6 +13,8 @@
 
 #include <nlohmann/json_fwd.hpp>
 
+#include "achievements/achievement.hpp"
+
 namespace opensu::plugin::program {
 
 /// The contract version openSU speaks.
@@ -76,12 +78,17 @@ struct ListedGame {
     bool windows{false};
     /// The game it is another version of; empty for none.
     std::string versionOf{};
+    /// Its store's cloud keeps its saves.
+    bool cloudSaves{false};
 };
 
 struct Listing {
     std::vector<ListedGame> games;
     /// When the plugin says it is worth reading again; nothing when it does not say.
     std::optional<std::chrono::seconds> againAfter{};
+    /// The account's own games are missing until the player signs in: why, for them, or nothing to
+    /// tell when they never did.
+    std::optional<std::string> signedOut{};
 };
 
 /// What starts a game.
@@ -91,6 +98,26 @@ struct StartCommand {
     std::filesystem::path folder;
     /// "NAME=value".
     std::vector<std::string> environment;
+};
+
+/// The saves a store's cloud holds of a game.
+struct CloudSet {
+    /// Changes whenever they do; empty when it holds none.
+    std::string mark;
+    /// When they were made, in Unix time, and their size; 0 when the plugin does not say.
+    std::int64_t modified{0};
+    std::uint64_t bytes{0};
+};
+
+/// How a game's saves stand here and in the cloud.
+struct CloudStanding {
+    struct Folder {
+        /// The plugin's name for it, where a game has several.
+        std::string name;
+        std::filesystem::path folder;
+    };
+    std::vector<Folder> folders;
+    CloudSet set;
 };
 
 struct Progress {
@@ -136,8 +163,14 @@ struct Question {
 [[nodiscard]] ListedGame readChanged(const nlohmann::json& result);
 /// Who signed in; empty when the plugin does not say.
 [[nodiscard]] std::string readAccount(const nlohmann::json& result);
+/// The code that signs another device in.
+[[nodiscard]] std::string readSharedSignIn(const nlohmann::json& result);
 /// Whether the player owns what they could claim.
 [[nodiscard]] bool readClaimed(const nlohmann::json& result);
+[[nodiscard]] std::vector<achievements::Achievement> readAchievements(const nlohmann::json& result);
+[[nodiscard]] CloudStanding readCloud(const nlohmann::json& result);
+/// The set a taking or giving left in the cloud.
+[[nodiscard]] CloudSet readCloudSet(const nlohmann::json& result);
 [[nodiscard]] StartCommand readStart(const nlohmann::json& result);
 [[nodiscard]] Progress readProgress(const nlohmann::json& progress);
 [[nodiscard]] Question readQuestion(const nlohmann::json& question);

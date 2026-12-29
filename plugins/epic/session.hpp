@@ -49,6 +49,17 @@ class Session {
 
     /// Signs in with `code`; the name the account goes by. Throws std::runtime_error with why.
     std::string signIn(const std::stop_token& stop, const std::string& code) const;
+    /// Signs in with a `gameCode` of another sign-in to the account, which stays as it is.
+    std::string signInWithGameCode(const std::stop_token& stop, const std::string& code) const;
+    /// Another program's sign-in; `access` is empty once that part ran out.
+    struct Other {
+        std::string name;
+        std::string access;
+        std::string refresh;
+    };
+    /// Signs in as `other` is. It stays as it is while it has its `access`; after that only
+    /// renewing it helps, which ends it there. Throws SignedOut when Epic no longer takes it.
+    std::string signInAs(const std::stop_token& stop, const Other& other) const;
     /// Forgets the sign-in, and ends it at Epic when Epic answers.
     void signOut(const std::stop_token& stop) const;
     /// Who is signed in; empty for nobody.
@@ -79,6 +90,8 @@ class Session {
 
     [[nodiscard]] std::optional<Token> kept() const;
     void keep(const Token& token) const;
+    /// A code for one more sign-in of whom `header` names.
+    [[nodiscard]] std::string codeFor(const std::stop_token& stop, const std::string& header) const;
     /// What Epic grants for `grant`, a form. Throws SignedOut when Epic refuses it.
     [[nodiscard]] Token ask(const std::stop_token& stop, const std::string& grant) const;
 

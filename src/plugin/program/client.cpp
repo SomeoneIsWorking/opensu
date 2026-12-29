@@ -28,6 +28,14 @@ bool says(const std::vector<std::string>& capabilities, const std::string& capab
     return std::ranges::find(capabilities, capability) != capabilities.end();
 }
 
+json paramsOf(const Client::Saves& saves) {
+    json params{{"game", saves.game}};
+    if (!saves.userFolder.empty()) {
+        params["user_folder"] = saves.userFolder.string();
+    }
+    return params;
+}
+
 /// One run of the program.
 class Session {
   public:
@@ -179,9 +187,16 @@ Listing Client::list(const Stopped& stopped) const {
 }
 
 ListedGame Client::change(const char* request, const std::string& game, const Hooks& hooks,
-                          const Stopped& stopped) const {
+                          const Stopped& stopped, const Place& place) const {
     Session session{setup_, stopped};
-    ListedGame changed = readChanged(session.ask(request, {{"game", game}}, hooks));
+    json params{{"game", game}};
+    if (!place.into.empty()) {
+        params["into"] = place.into.string();
+    }
+    if (!place.copy.empty()) {
+        params["copy"] = place.copy.string();
+    }
+    ListedGame changed = readChanged(session.ask(request, std::move(params), hooks));
     session.leave();
     if (changed.id != game) {
         throw Broken{"it changed " + changed.id + " in place of " + game};
@@ -189,9 +204,15 @@ ListedGame Client::change(const char* request, const std::string& game, const Ho
     return changed;
 }
 
-ListedGame Client::install(const std::string& game, const Hooks& hooks,
-                           const Stopped& stopped) const {
-    return change("install", game, hooks, stopped);
+ListedGame Client::install(const std::string& game, const Hooks& hooks, const Stopped& stopped,
+                           const Place& place) const {
+    return change("install", game, hooks, stopped, place);
+}
+
+void Client::discard(const std::string& game) const {
+    static_cast<void>(change("discard", game, {}, [] {
+        return false;
+    }));
 }
 
 ListedGame Client::update(const std::string& game, const Hooks& hooks,
@@ -211,6 +232,20 @@ std::string Client::signIn(const Hooks& hooks, const Stopped& stopped) const {
     return account;
 }
 
+std::string Client::signInShared(const std::string& code, const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    std::string account = readAccount(session.ask("sign_in", {{"code", code}}, {}));
+    session.leave();
+    return account;
+}
+
+std::string Client::shareSignIn(const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    std::string code = readSharedSignIn(session.ask("share_sign_in", json::object(), {}));
+    session.leave();
+    return code;
+}
+
 void Client::signOut(const Stopped& stopped) const {
     Session session{setup_, stopped};
     static_cast<void>(session.ask("sign_out", json::object(), {}));
@@ -223,6 +258,39 @@ bool Client::claim(const Giveaway& offer, const Hooks& hooks, const Stopped& sto
         "claim", {{"offer", offer.id}, {"space", offer.space}, {"title", offer.title}}, hooks));
     session.leave();
     return owned;
+}
+
+std::vector<achievements::Achievement> Client::achievements(const std::string& game,
+                                                            const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    std::vector<achievements::Achievement> list =
+        readAchievements(session.ask("achievements", {{"game", game}}, {}));
+    session.leave();
+    return list;
+}
+
+CloudStanding Client::cloudLook(const Saves& saves, const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    CloudStanding standing = readCloud(session.ask("cloud_look", paramsOf(saves), {}));
+    session.leave();
+    return standing;
+}
+
+CloudSet Client::cloudTake(const Saves& saves, const std::string& mark,
+                           const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    json params = paramsOf(saves);
+    params["set"] = mark;
+    CloudSet set = readCloudSet(session.ask("cloud_take", std::move(params), {}));
+    session.leave();
+    return set;
+}
+
+CloudSet Client::cloudGive(const Saves& saves, const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    CloudSet set = readCloudSet(session.ask("cloud_give", paramsOf(saves), {}));
+    session.leave();
+    return set;
 }
 
 StartCommand Client::launch(const std::string& game, const Stopped& stopped) const {

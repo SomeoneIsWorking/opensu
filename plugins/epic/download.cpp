@@ -116,7 +116,7 @@ Download::Offer Download::offered(const std::stop_token& stop, const Asset& asse
     const json::json_pointer manifests{"/elements/0/manifests"};
     if (!document.is_object() || !document.contains(manifests) ||
         !document.at(manifests).is_array()) {
-        throw std::runtime_error{"Epic offers no download of this game."};
+        throw NothingOffered{"Epic offers no download of this game."};
     }
     for (const json& manifest : document.at(manifests)) {
         if (!manifest.is_object()) {
@@ -141,34 +141,37 @@ Download::Offer Download::offered(const std::stop_token& stop, const Asset& asse
         offer.manifests.push_back(std::move(address));
     }
     if (offer.manifests.empty()) {
-        throw std::runtime_error{"Epic offers no download of this game."};
+        throw NothingOffered{"Epic offers no download of this game."};
     }
     return offer;
+}
+
+std::pair<Manifest, std::size_t> Download::read(const std::stop_token& stop,
+                                                const Offer& offer) const {
+    std::string reason;
+    for (std::size_t server = 0; server < offer.manifests.size(); ++server) {
+        const net::Result<net::WebClient::Answer> answer = web_.request(
+            stop, offer.manifests[server], {std::string{userAgent}}, {.maxBody = largestManifest});
+        if (answer.stopped()) {
+            throw Stopped{};
+        }
+        if (answer && answer->status == 200) {
+            return {readManifest(answer->body), server};
+        }
+        reason = answer ? "HTTP " + std::to_string(answer->status) : answer.error();
+    }
+    throw std::runtime_error{"The game's file list did not come (" + reason + ")."};
+}
+
+Manifest Download::manifest(const std::stop_token& stop, const Asset& asset) const {
+    return read(stop, offered(stop, asset)).first;
 }
 
 Manifest Download::into(const std::stop_token& stop, const Asset& asset,
                         const std::filesystem::path& folder, const std::filesystem::path& files,
                         const content::Report& report) const {
     const Offer offer = offered(stop, asset);
-    std::optional<std::string> list;
-    std::string reason;
-    std::size_t server = 0;
-    for (; server < offer.manifests.size(); ++server) {
-        net::Result<net::WebClient::Answer> answer = web_.request(
-            stop, offer.manifests[server], {std::string{userAgent}}, {.maxBody = largestManifest});
-        if (answer.stopped()) {
-            throw Stopped{};
-        }
-        if (answer && answer->status == 200) {
-            list = std::move(answer->body);
-            break;
-        }
-        reason = answer ? "HTTP " + std::to_string(answer->status) : answer.error();
-    }
-    if (!list) {
-        throw std::runtime_error{"The game's file list did not come (" + reason + ")."};
-    }
-    Manifest manifest = readManifest(*list);
+    auto [manifest, server] = read(stop, offer);
     const Chunks chunks{web_, manifest, offer.servers, server};
     try {
         content::fill(stop,
@@ -177,7 +180,7 @@ Manifest Download::into(const std::stop_token& stop, const Asset& asset,
     } catch (const content::Stopped&) {
         throw Stopped{};
     }
-    return manifest;
+    return std::move(manifest);
 }
 
 } // namespace opensu::epic
