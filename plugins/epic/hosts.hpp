@@ -17,6 +17,10 @@ struct Hosts {
     std::string launcher{"https://launcher-public-service-prod06.ol.epicgames.com"};
     /// What each of them is.
     std::string catalog{"https://catalog-public-service-prod06.ol.epicgames.com"};
+    /// The store, asked for achievements.
+    std::string store{"https://launcher.store.epicgames.com"};
+    /// The players' cloud saves.
+    std::string storage{"https://datastorage-public-service-liveegs.live.use1a.on.epicgames.com"};
 };
 
 /// Epic gives out no client of one's own for its library, so this is its launcher's, as in every

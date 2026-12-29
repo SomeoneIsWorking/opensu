@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -33,14 +34,15 @@ class Rig {
   public:
     explicit Rig(const fs::path& dir) {
         fs::create_directories(dir);
-        programs_.turnOn(
-            {.id = "epic",
-             .name = "Epic Games",
-             .store = "epic",
-             .setup = {.id = "epic",
-                       .program = OPENSU_EPIC_STAND_IN,
-                       .args = {dir.string()},
-                       .capabilities = {"library", "install", "launch", "account", "claim"}}});
+        programs_.turnOn({.id = "epic",
+                          .name = "Epic Games",
+                          .store = "epic",
+                          .setup = {.id = "epic",
+                                    .program = OPENSU_EPIC_STAND_IN,
+                                    .args = {dir.string()},
+                                    .capabilities = {"library", "install", "resume", "place",
+                                                     "launch", "account", "share_account", "claim",
+                                                     "achievements", "cloud_saves"}}});
     }
 
     void begin(Task task) {
@@ -73,6 +75,13 @@ class Rig {
         return job_;
     }
 
+    void signIn() {
+        begin(Task::SignIn);
+        reach(Phase::Question);
+        job_.answer(R"({"authorizationCode":"0123456789abcdef"})");
+        reach(Phase::Done);
+    }
+
     /// The titles listed, and whether the plugin says that a sign-in is missing.
     struct Listed {
         std::vector<std::string> titles;
@@ -102,6 +111,10 @@ class Rig {
     PluginAccountJob job_;
 };
 
+bool never() {
+    return false;
+}
+
 void inAndOut(const fs::path& dir) {
     Rig rig{dir};
     expect(rig.listed().titles.empty() && rig.listed().signInAgain,
@@ -118,9 +131,6 @@ void inAndOut(const fs::path& dir) {
     expect(rig.listed().titles == std::vector<std::string>{"Lantern Keep", "Tidewater"} &&
                !rig.listed().signInAgain,
            "their games are listed");
-    const auto never = [] {
-        return false;
-    };
     expect(!rig.first().installed && rig.first().unavailable.empty(), "none is installed yet");
     static_cast<void>(rig.client()->install("Lantern", {}, never));
     const Game lantern = rig.first();
@@ -150,6 +160,140 @@ void notSignedIn(const fs::path& dir) {
                                                "the sign-in. Try it again.",
            "a page without a code fails in the plugin's words");
     expect(rig.listed().signInAgain, "and nobody is signed in");
+}
+
+void write(const fs::path& file, const std::string& text) {
+    fs::create_directories(file.parent_path());
+    std::ofstream{file} << text;
+}
+
+void takenOver(const fs::path& dir) {
+    const fs::path game = dir / "Games" / "LanternKeep";
+    write(dir / "legendary" / "installed.json",
+          R"({"Lantern":{"title":"Lantern Keep","version":"0.9","platform":"Windows",)"
+          R"("executable":"Lantern.exe","install_path":")" +
+              game.string() + R"("}})");
+    write(game / "Lantern.exe", "the build before");
+    write(game / "mine.sav", "the player's");
+    Rig rig{dir};
+    expect(rig.listed().titles == std::vector<std::string>{"Lantern Keep"} &&
+               rig.listed().signInAgain && rig.first().installFolder == game,
+           "a game legendary installed is there before the sign-in, in its folder");
+    expect(rig.first().launch.ask(never).program == (game / "Lantern.exe").string(), "and starts");
+    rig.signIn();
+    expect(rig.listed().titles.size() == 2 && !rig.listed().signInAgain && rig.first().installed &&
+               rig.first().updateAvailable,
+           "with the sign-in it is the account's game, and has its update");
+    static_cast<void>(rig.client()->uninstall("Lantern", {}, never));
+    expect(!fs::exists(game / "Lantern.exe") && fs::exists(game / "mine.sav") &&
+               !rig.first().installed,
+           "an uninstall leaves the save, and it is not taken over again");
+}
+
+void placed(const fs::path& dir) {
+    Rig rig{dir};
+    rig.signIn();
+    const fs::path game = dir / "chosen" / "Lantern Keep";
+    const fs::path inTheWay = game / "Content" / "Cellar.pak" / "mine.txt";
+    write(inTheWay, "the player's");
+    const auto install = [&rig](const opensu::plugin::program::Place& place) {
+        try {
+            static_cast<void>(rig.client()->install("Lantern", {}, never, place));
+            return true;
+        } catch (const opensu::plugin::program::Refused&) {
+            return false;
+        }
+    };
+    expect(!install({.into = dir / "chosen"}) && fs::exists(game / "Lantern.exe") &&
+               !rig.first().installed,
+           "an install that ended half way is no game");
+    rig.client()->discard("Lantern");
+    expect(!fs::exists(game / "Lantern.exe") && fs::exists(inTheWay),
+           "called off, what it brought goes");
+    expect(!install({.into = dir / "chosen"}), "it is still in the way");
+    fs::remove(inTheWay);
+    fs::remove(inTheWay.parent_path());
+    expect(install({}) && rig.first().installFolder == game &&
+               fs::file_size(game / "Content" / "Cellar.pak") == 90'000,
+           "the next install goes on in the folder it began in, with the add-on");
+    static_cast<void>(rig.client()->uninstall("Lantern", {}, never));
+    expect(!fs::exists(game), "an uninstall takes the add-on too");
+
+    write(dir / "copy" / "Lantern.exe", "a made-up program");
+    expect(install({.copy = dir / "copy"}) && rig.first().installFolder == dir / "copy" &&
+               fs::exists(dir / "copy" / "Content" / "Keep.pak"),
+           "a copy on the disk is taken over where it is, and made whole");
+}
+
+/// The sign-in legendary keeps in `folder`, whose part that needs no renewing lasts until `until`.
+void legendarySignIn(const fs::path& folder, const std::string& until) {
+    write(folder / "user.json", R"({"displayName":"MadeUpPlayer","access_token":"OTHERS",)"
+                                R"("refresh_token":"OTHERS-REFRESH","expires_at":")" +
+                                    until +
+                                    R"(","refresh_expires_at":"2099-01-01T00:00:00.000Z"})");
+}
+
+void othersSignIn(const fs::path& dir) {
+    Rig rig{dir};
+    legendarySignIn(dir / "heroic", "2099-01-01T00:00:00.000Z");
+    rig.begin(Task::SignIn);
+    const Question which = need(rig.reach(Phase::Question).question, "it asks");
+    expect(which.kind == Question::Kind::Choice && which.choices.size() == 2 &&
+               which.choices[0].label == "Go on as MadeUpPlayer, from Heroic",
+           "a sign-in Heroic has is offered");
+    rig.job().answer(which.choices[0].id);
+    expect(rig.reach(Phase::Done).line == "Signed in to Epic Games as MadeUpPlayer" &&
+               rig.listed().titles.size() == 2,
+           "and is all it takes");
+
+    // The made-up Epic takes no sign-in it did not give, so this one has run out for good.
+    legendarySignIn(dir / "heroic", "2001-01-01T00:00:00.000Z");
+    rig.begin(Task::SignIn);
+    rig.reach(Phase::Question);
+    rig.job().answer(which.choices[0].id);
+    std::this_thread::sleep_for(50ms);
+    expect(need(rig.reach(Phase::Question).question, "it asks").kind == Question::Kind::Page,
+           "one Epic refuses leaves the player with Epic's page");
+    rig.job().cancel();
+    rig.reach(Phase::Cancelled);
+}
+
+void sharedSignIn(const fs::path& dir) {
+    Rig rig{dir / "one"};
+    rig.signIn();
+    const std::string code = rig.client()->shareSignIn(never);
+    Rig other{dir / "other"};
+    expect(other.client()->signInShared(code, never) == "MadeUpPlayer" &&
+               other.listed().titles.size() == 2 && rig.listed().titles.size() == 2,
+           "another openSU signs in with the code of the first, which stays signed in");
+}
+
+void online(const fs::path& dir) {
+    Rig rig{dir};
+    rig.signIn();
+    static_cast<void>(rig.client()->install("Lantern", {}, never));
+    expect(rig.first().cloudSaves, "a game whose saves the cloud keeps says so");
+    const std::vector<opensu::achievements::Achievement> list =
+        rig.client()->achievements("Lantern", never);
+    expect(list.size() == 2 && list[0].title == "Winner" && list[0].unlocked == 1767323045 &&
+               list[1].secret && !list[1].unlocked,
+           "its achievements come with what is unlocked and what is secret");
+
+    const fs::path saves = dir / "user" / "AppData" / "Local" / "Lantern" / "made-up-id";
+    const opensu::plugin::program::Client::Saves asked{.game = "Lantern",
+                                                       .userFolder = dir / "user"};
+    write(saves / "one.sav", "played");
+    const auto before = rig.client()->cloudLook(asked, never);
+    expect(before.folders.size() == 1 && before.folders.front().folder == saves &&
+               before.set.mark.empty(),
+           "its saves are found in its user's folder, and none in the cloud");
+    const auto given = rig.client()->cloudGive(asked, never);
+    expect(!given.mark.empty() && rig.client()->cloudLook(asked, never).set.mark == given.mark,
+           "they are given to the cloud");
+    write(saves / "one.sav", "lost");
+    expect(rig.client()->cloudTake(asked, given.mark, never).mark == given.mark &&
+               fs::file_size(saves / "one.sav") == 6,
+           "and taken from it");
 }
 
 void claiming(const fs::path& dir) {
@@ -184,6 +328,11 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "plugin-accounts"};
     inAndOut(scratch.path() / "in-and-out");
     notSignedIn(scratch.path() / "not-signed-in");
+    takenOver(scratch.path() / "taken-over");
+    placed(scratch.path() / "placed");
+    othersSignIn(scratch.path() / "others");
+    sharedSignIn(scratch.path() / "shared");
+    online(scratch.path() / "online");
     claiming(scratch.path() / "claiming");
     std::printf("plugin accounts: all checks passed\n");
     return 0;

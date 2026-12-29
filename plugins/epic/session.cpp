@@ -133,6 +133,24 @@ std::string Session::signIn(const std::stop_token& stop, const std::string& code
     return token.name;
 }
 
+std::string Session::signInWithGameCode(const std::stop_token& stop,
+                                        const std::string& code) const {
+    const Token token =
+        ask(stop, "grant_type=exchange_code&exchange_code=" + net::percentEncode(code));
+    keep(token);
+    return token.name;
+}
+
+std::string Session::signInAs(const std::stop_token& stop, const Other& other) const {
+    if (!other.access.empty()) {
+        return signInWithGameCode(stop, codeFor(stop, "Authorization: bearer " + other.access));
+    }
+    const Token token =
+        ask(stop, "grant_type=refresh_token&refresh_token=" + net::percentEncode(other.refresh));
+    keep(token);
+    return token.name;
+}
+
 void Session::signOut(const std::stop_token& stop) const {
     const std::optional<Token> token = kept();
     std::error_code ec;
@@ -155,9 +173,13 @@ Session::Player Session::player() const {
 }
 
 std::string Session::gameCode(const std::stop_token& stop) const {
+    return codeFor(stop, header(stop));
+}
+
+std::string Session::codeFor(const std::stop_token& stop, const std::string& header) const {
     const net::Result<net::WebClient::Answer> answer =
         web_.request(stop, hosts_.account + "/account/api/oauth/exchange",
-                     {std::string{userAgent}, header(stop)}, {.maxBody = largestAnswer});
+                     {std::string{userAgent}, header}, {.maxBody = largestAnswer});
     if (answer.stopped()) {
         throw Stopped{};
     }

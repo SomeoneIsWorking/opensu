@@ -2,9 +2,9 @@
 // keeps, each fetched once however many places it fills.
 //
 // One routine installs, goes on after a stop, updates and repairs: it reads what is in the folder,
-// piece by piece, and fetches the pieces that differ. A record of the last finished run says which
-// files are as that build has them, so an update skips those that did not change without reading
-// them, and deletes the ones the new build no longer has.
+// piece by piece, and fetches the pieces that differ. A record of the last run says, once it
+// finished, which files are as that build has them, so an update skips those that did not change
+// without reading them, and deletes the ones the new build no longer has.
 #pragma once
 
 #include <cstddef>
@@ -108,6 +108,10 @@ struct Fill {
 /// Fills `work.folder`; `report` is called from this thread, a few times a second. Throws Stopped
 /// once `stop` is requested, or std::runtime_error saying why it cannot.
 void fill(const std::stop_token& stop, const Fill& work, const Report& report);
+
+/// Writes `record` for a folder that has `build` from elsewhere: it names the files to delete, and
+/// vouches for none of them. Throws std::runtime_error when it cannot be written.
+void note(const Build& build, const std::filesystem::path& record);
 
 /// Deletes from `folder` the files `record` lists, that record, and the folders left empty. What
 /// else is there, as saves and settings, stays. Throws std::runtime_error for a file that cannot

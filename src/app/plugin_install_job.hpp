@@ -32,10 +32,13 @@ class PluginInstallJob final : public InstallJob {
 
     /// The next start()'s work, and the library's files a wanted one may be among. Call while idle.
     void set(std::shared_ptr<const plugin::program::Client> plugin, Task task,
-             std::vector<LibraryFile> files);
+             std::vector<LibraryFile> files, plugin::program::Place place = {});
+    /// Whether the plugin goes on where a stopped install was.
+    [[nodiscard]] bool resumes() const;
 
   private:
     void run(const std::stop_token& stop, const std::string& appId) override;
+    void discard(const std::string& appId) override;
     /// The answer to `question`: a file of the library's, else the player's.
     std::optional<std::string> answerTo(const plugin::program::Question& question,
                                         const std::stop_token& stop);
@@ -48,6 +51,7 @@ class PluginInstallJob final : public InstallJob {
     std::shared_ptr<const plugin::program::Client> plugin_;
     Task task_{Task::Install};
     std::vector<LibraryFile> files_;
+    plugin::program::Place place_;
     /// The copies the plugin was given, which it asks again to refuse.
     std::set<std::filesystem::path> given_;
 };

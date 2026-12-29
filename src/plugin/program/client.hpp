@@ -44,6 +44,14 @@ struct Giveaway {
     std::string title;
 };
 
+/// Where an install goes, for a plugin that can `place`; each empty when openSU names none.
+struct Place {
+    /// The folder the player chose for the store's games, which the game gets one of its own in.
+    std::filesystem::path into{};
+    /// A copy of the game that is on the disk already, taken over where it is.
+    std::filesystem::path copy{};
+};
+
 class Client {
   public:
     struct Setup {
@@ -63,7 +71,9 @@ class Client {
     // Each throws `Refused`, `Cancelled` or `Broken`; `SignedOut` when only a sign-in helps.
     [[nodiscard]] Listing list(const Stopped& stopped) const;
     [[nodiscard]] ListedGame install(const std::string& game, const Hooks& hooks,
-                                     const Stopped& stopped) const;
+                                     const Stopped& stopped, const Place& place = {}) const;
+    /// Deletes what a stopped install of `game` brought; for a plugin that can `resume`.
+    void discard(const std::string& game) const;
     [[nodiscard]] ListedGame update(const std::string& game, const Hooks& hooks,
                                     const Stopped& stopped) const;
     [[nodiscard]] ListedGame uninstall(const std::string& game, const Hooks& hooks,
@@ -73,16 +83,37 @@ class Client {
 
     /// Signs the player in with the page the plugin asks for; who they are there, if it says.
     std::string signIn(const Hooks& hooks, const Stopped& stopped) const;
+    /// Signs the player in with what `shareSignIn` gave on another device.
+    std::string signInShared(const std::string& code, const Stopped& stopped) const;
+    /// A code that signs another openSU in to the same account once; a secret.
+    [[nodiscard]] std::string shareSignIn(const Stopped& stopped) const;
     void signOut(const Stopped& stopped) const;
     /// Takes the player to the order of `offer`, which they place; whether they own it then.
     [[nodiscard]] bool claim(const Giveaway& offer, const Hooks& hooks,
                              const Stopped& stopped) const;
 
+    [[nodiscard]] std::vector<achievements::Achievement> achievements(const std::string& game,
+                                                                      const Stopped& stopped) const;
+
+    /// A game and, for one Windows runs, the folder of its user there, as in its Wine prefix.
+    struct Saves {
+        std::string game;
+        std::filesystem::path userFolder{};
+    };
+    /// How its saves stand here and in its store's cloud.
+    [[nodiscard]] CloudStanding cloudLook(const Saves& saves, const Stopped& stopped) const;
+    /// Puts the cloud's set `mark` in the folders; what the cloud holds now.
+    [[nodiscard]] CloudSet cloudTake(const Saves& saves, const std::string& mark,
+                                     const Stopped& stopped) const;
+    /// Puts the folders' saves in the cloud; what it holds now.
+    [[nodiscard]] CloudSet cloudGive(const Saves& saves, const Stopped& stopped) const;
+
     [[nodiscard]] bool can(const std::string& capability) const;
 
   private:
     [[nodiscard]] ListedGame change(const char* request, const std::string& game,
-                                    const Hooks& hooks, const Stopped& stopped) const;
+                                    const Hooks& hooks, const Stopped& stopped,
+                                    const Place& place = {}) const;
 
     Setup setup_;
 };

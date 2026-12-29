@@ -2,13 +2,13 @@
 set(OPENSU_EPIC_VERSION "0.1.0")
 
 add_library(opensu_epic STATIC session.cpp owned_games.cpp epic_plugin.cpp digest.cpp
-    manifest.cpp download.cpp installs.cpp game_start.cpp)
+    manifest.cpp download.cpp installs.cpp legendary.cpp game_start.cpp save_build.cpp cloud_saves.cpp achievements.cpp)
 add_library(opensu::epic ALIAS opensu_epic)
 set_target_properties(opensu_epic PROPERTIES VERSION "${OPENSU_EPIC_VERSION}")
 target_include_directories(opensu_epic PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(opensu_epic
-    PUBLIC opensu::content opensu::net nlohmann_json::nlohmann_json
-    PRIVATE opensu::plugin_sdk opensu::fileio opensu::zip lucent::lucent OpenSSL::Crypto)
+    PUBLIC opensu::achievements opensu::content opensu::net nlohmann_json::nlohmann_json
+    PRIVATE opensu::plugin_sdk opensu::clock opensu::fileio opensu::zip lucent::lucent OpenSSL::Crypto)
 target_compile_definitions(opensu_epic PRIVATE OPENSU_EPIC_VERSION="${OPENSU_EPIC_VERSION}")
 target_compile_features(opensu_epic PUBLIC cxx_std_20)
 opensu_warnings(opensu_epic)

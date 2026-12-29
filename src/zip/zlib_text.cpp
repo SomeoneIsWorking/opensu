@@ -33,20 +33,10 @@ std::optional<std::string> inflateWhole(std::string_view data, std::size_t maxSi
                                                             : std::nullopt;
 }
 
-} // namespace
-
-std::optional<std::string> inflateZlib(std::string_view data, std::size_t maxSize) {
-    return inflateWhole(data, maxSize, MAX_WBITS);
-}
-
-std::optional<std::string> inflateGzip(std::string_view data, std::size_t maxSize) {
-    return inflateWhole(data, maxSize, MAX_WBITS + gzipWrapping);
-}
-
-std::optional<std::string> gzip(std::string_view data) {
+std::optional<std::string> deflateWhole(std::string_view data, int windowBits) {
     z_stream stream{};
-    if (deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, MAX_WBITS + gzipWrapping,
-                     memoryLevel, Z_DEFAULT_STRATEGY) != Z_OK) {
+    if (deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, windowBits, memoryLevel,
+                     Z_DEFAULT_STRATEGY) != Z_OK) {
         return std::nullopt;
     }
     std::string packed(deflateBound(&stream, static_cast<uLong>(data.size())), '\0');
@@ -58,6 +48,24 @@ std::optional<std::string> gzip(std::string_view data) {
     packed.resize(packed.size() - stream.avail_out);
     deflateEnd(&stream);
     return result == Z_STREAM_END ? std::optional{std::move(packed)} : std::nullopt;
+}
+
+} // namespace
+
+std::optional<std::string> inflateZlib(std::string_view data, std::size_t maxSize) {
+    return inflateWhole(data, maxSize, MAX_WBITS);
+}
+
+std::optional<std::string> inflateGzip(std::string_view data, std::size_t maxSize) {
+    return inflateWhole(data, maxSize, MAX_WBITS + gzipWrapping);
+}
+
+std::optional<std::string> deflateZlib(std::string_view data) {
+    return deflateWhole(data, MAX_WBITS);
+}
+
+std::optional<std::string> gzip(std::string_view data) {
+    return deflateWhole(data, MAX_WBITS + gzipWrapping);
 }
 
 } // namespace opensu::zip

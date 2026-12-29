@@ -3,8 +3,10 @@
 #pragma once
 
 #include <filesystem>
+#include <stdexcept>
 #include <stop_token>
 #include <string>
+#include <utility>
 
 #include "content/folder_fill.hpp"
 #include "hosts.hpp"
@@ -14,6 +16,12 @@
 #include "web_client.hpp"
 
 namespace opensu::epic {
+
+/// Epic has no files of it, as of an add-on that only unlocks something.
+class NothingOffered : public std::runtime_error {
+  public:
+    using std::runtime_error::runtime_error;
+};
 
 class Download {
   public:
@@ -27,9 +35,14 @@ class Download {
                                 const std::filesystem::path& folder,
                                 const std::filesystem::path& files,
                                 const content::Report& report) const;
+    /// What that build is made of, with nothing downloaded. Throws as `into` does.
+    [[nodiscard]] Manifest manifest(const std::stop_token& stop, const Asset& asset) const;
 
   private:
     struct Offer;
+    /// `offer`'s list of files, and which of its servers had it.
+    [[nodiscard]] std::pair<Manifest, std::size_t> read(const std::stop_token& stop,
+                                                        const Offer& offer) const;
     [[nodiscard]] Offer offered(const std::stop_token& stop, const Asset& asset) const;
 
     const Hosts& hosts_;

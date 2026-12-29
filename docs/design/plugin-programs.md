@@ -38,8 +38,13 @@ reads it again then, after six hours when it does not say, and after ten minutes
 | --- | --- |
 | `library` | `list`: games, installed or not, with a stable id, title, art addresses, sizes, the game it is a version of |
 | `install` | `plan` (size, files wanted, choices), `install`, `update`, `verify`, `uninstall` |
+| `resume` | An `install` that was stopped goes on where it was, so openSU can pause it; `discard` deletes what one brought |
+| `place` | `install` takes `into`, the folder the player chose for the store's games, or `copy`, a copy of the game that is on the disk already and stays where it is |
 | `launch` | `launch`: program, arguments, folder and environment. openSU starts it, so the Game Mode session, controllers, closing and play time work as for any game |
 | `account` | `sign_in`, which asks for its page with a question, and `sign_out` |
+| `share_account` | `share_sign_in`: a code that signs another openSU in to the same account once, which its `sign_in` takes as `code` |
+| `achievements` | `achievements`: a game's, with what the player has unlocked |
+| `cloud_saves` | `cloud_look`, `cloud_take`, `cloud_give`: where a game keeps its saves and what the store's cloud holds, and either side put in the other's place. openSU decides which is newer, asks when both changed, and backs up what is replaced. A game whose saves the cloud keeps says `cloud_saves` |
 | `claim` | `claim`: one of the store's giveaways, by the store's id. The player orders it on the store's page, asked for with a question; the plugin says whether they own it then |
 | `saves` | `saves`: where a game keeps them. openSU makes the backups |
 | `space` | `space`: files no longer needed, with their sizes and why. openSU asks the player and moves them to the trash |
@@ -57,7 +62,8 @@ it, and the plugin makes its sign-in from the code the page ends with. openSU ke
 closes it, which is how an order works: the plugin looks at the account afterwards. Any request may fail
 with `signed_out`, for a sign-in that ran out: openSU says so, keeps what it listed and offers the sign-in; or with
 `not_signed_in`, where there is none: openSU only offers it, in Settings › System › Plugins and on Library's Add
-page.
+page. A `list` can answer with the games on the disk all the same and say `signed_out` beside them, as those play without
+the account.
 
 An installed game may say the `folder` it is in, by which openSU knows its processes, and that it is a `windows`
 program: openSU then starts what `launch` names with the player's Wine or Proton and the prefix the game has.

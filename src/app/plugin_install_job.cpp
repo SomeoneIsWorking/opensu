@@ -30,11 +30,28 @@ PluginInstallJob::~PluginInstallJob() {
 }
 
 void PluginInstallJob::set(std::shared_ptr<const Client> plugin, Task task,
-                           std::vector<LibraryFile> files) {
+                           std::vector<LibraryFile> files, plugin::program::Place place) {
     plugin_ = std::move(plugin);
     task_ = task;
     files_ = std::move(files);
+    place_ = std::move(place);
     given_.clear();
+}
+
+bool PluginInstallJob::resumes() const {
+    return plugin_ != nullptr && task_ != Task::Uninstall && plugin_->can("resume");
+}
+
+void PluginInstallJob::discard(const std::string& appId) {
+    // An update leaves an installed game, and a copy was there before.
+    if (task_ != Task::Install || !place_.copy.empty() || !resumes()) {
+        return;
+    }
+    try {
+        plugin_->discard(appId);
+    } catch (const std::runtime_error& error) {
+        lucent::warn("install", "what came of {} stays: {}", title(), error.what());
+    }
 }
 
 void PluginInstallJob::run(const std::stop_token& stop, const std::string& appId) {
@@ -58,7 +75,7 @@ void PluginInstallJob::run(const std::stop_token& stop, const std::string& appId
     post(Report{.line = task_ == Task::Uninstall ? "Uninstalling" : "Starting"});
     try {
         const plugin::program::ListedGame game =
-            task_ == Task::Install  ? plugin_->install(appId, hooks, stopped)
+            task_ == Task::Install  ? plugin_->install(appId, hooks, stopped, place_)
             : task_ == Task::Update ? plugin_->update(appId, hooks, stopped)
                                     : plugin_->uninstall(appId, hooks, stopped);
         const bool gone = task_ == Task::Uninstall;

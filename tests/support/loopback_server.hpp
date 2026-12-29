@@ -1,6 +1,7 @@
 // A started lucent::http::Server on a free loopback port, standing in for a remote service.
 #pragma once
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -12,7 +13,8 @@ namespace opensu::test {
 
 class LoopbackServer {
   public:
-    explicit LoopbackServer(lucent::http::Handler handler) : server_{{}, std::move(handler)} {
+    explicit LoopbackServer(lucent::http::Handler handler)
+        : server_{{.max_body_bytes = largestBody}, std::move(handler)} {
         if (!server_.start()) {
             std::fprintf(stderr, "FAIL: the loopback server cannot listen\n");
             std::exit(1);
@@ -24,6 +26,8 @@ class LoopbackServer {
     }
 
   private:
+    static constexpr std::size_t largestBody = std::size_t{4} * 1024 * 1024;
+
     lucent::http::Server server_;
 };
 

@@ -232,7 +232,7 @@ class Installs {
     [[nodiscard]] std::string runUpdate(const library::Game& game);
     [[nodiscard]] std::string runVerify(const library::Game& game);
     /// Has the plugin `game` is from do `work` now; empty when it started, else why not.
-    [[nodiscard]] std::string runPlugin(const library::Game& game, Work work);
+    [[nodiscard]] std::string runPlugin(const library::Game& game, Work work, bool discard = false);
     /// Starts the first job waiting, if any; one refused then ends failed with the reason.
     void advance();
     /// Starts `job` on `game` as `work`, or its deletion with `discard`; false while it runs.

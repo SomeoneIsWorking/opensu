@@ -6,10 +6,13 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <map>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "plugins/epic/cloud_saves.hpp"
 #include "plugins/epic/download.hpp"
 #include "plugins/epic/game_start.hpp"
 #include "plugins/epic/installs.hpp"
@@ -217,6 +220,103 @@ void downloading(const fs::path& dir) {
            "an uninstall leaves only what the build did not bring");
 }
 
+/// Whether `work` ends in an error.
+bool fails(const std::function<void()>& work) {
+    try {
+        work();
+    } catch (const std::runtime_error&) {
+        return true;
+    }
+    return false;
+}
+
+void write(const fs::path& file, const std::string& text) {
+    fs::create_directories(file.parent_path());
+    std::ofstream{file, std::ios::binary} << text;
+}
+
+void savePlaces(const fs::path& dir) {
+    const auto of = [&dir](const std::string& folder) {
+        return saveFolder({.folder = folder, .only = {}, .never = {}}, dir / "game", dir / "user",
+                          "ME");
+    };
+    expect(of("{AppData}/Studio/{EpicID}/Saves") == dir / "user/AppData/Local/Studio/ME/Saves" &&
+               of("{InstallDir}\\Saves") == dir / "game/Saves" &&
+               of("{AppData}/../LocalLow/Studio") == dir / "user/AppData/LocalLow/Studio",
+           "the catalogue's names of folders are those of the game's Windows");
+    expect(fails([&] {
+               static_cast<void>(of("{UserDir}/../../../elsewhere"));
+           }) &&
+               fails([&] {
+                   static_cast<void>(of("/etc"));
+               }) &&
+               fails([&] {
+                   static_cast<void>(of("{Unheard}/Saves"));
+               }),
+           "one outside of the game and its user's folder is refused");
+    const SaveRules rules{.folder = {}, .only = {"*.sav", "Profiles/"}, .never = {"*_auto.sav"}};
+    expect(isSave(rules, "one.sav") && isSave(rules, "Profiles/a.txt") &&
+               !isSave(rules, "one_auto.sav") && !isSave(rules, "log.txt"),
+           "only what the catalogue calls a save is one");
+}
+
+void cloudSaves(const fs::path& dir) {
+    Fixture fixture{dir};
+    static_cast<void>(fixture.session.signIn({}, EpicServer::code));
+    const CloudSaves cloud{fixture.hosts, fixture.web, fixture.session};
+    const auto quiet = [](std::size_t, std::size_t) {
+    };
+    const SaveRules rules{.folder = "{AppData}/Lantern", .only = {"*.sav"}, .never = {}};
+    const SavePlace here{.app = "Lantern", .folder = dir / "here", .rules = rules};
+    const SavePlace there{.app = "Lantern", .folder = dir / "there", .rules = rules};
+    expect(cloud.newest({}, "Lantern").name.empty(), "the cloud begins without any");
+    expect(fails([&] {
+               static_cast<void>(cloud.give({}, here, quiet));
+           }) &&
+               fixture.server.cloud().empty(),
+           "no saves are not given as an empty set");
+
+    // More than one chunk of a megabyte, and one that has nothing in it.
+    const std::string big = bytes(2'500'000, 7);
+    write(here.folder / "Deep/big.sav", big);
+    write(here.folder / "small.sav", "small");
+    write(here.folder / "none.sav", "");
+    write(here.folder / "log.txt", "no save");
+    const CloudSaves::Set given = cloud.give({}, here, quiet);
+    expect(cloud.newest({}, "Lantern").name == given.name && CloudSaves::madeAt(given.name) > 0,
+           "what was given is the cloud's newest set, named by when it was made");
+
+    write(there.folder / "old.sav", "goes away");
+    write(there.folder / "mine.txt", "stays");
+    cloud.take({}, there, given.name, quiet);
+    expect(slurp(there.folder / "Deep/big.sav") == big &&
+               slurp(there.folder / "small.sav") == "small" &&
+               fs::exists(there.folder / "none.sav") && !fs::exists(there.folder / "log.txt"),
+           "another device gets the same saves");
+    expect(!fs::exists(there.folder / "old.sav") && fs::exists(there.folder / "mine.txt"),
+           "in place of its own, and nothing else is touched");
+
+    const std::map<std::string, std::string> before = fixture.server.cloud();
+    const CloudSaves::Set again = cloud.give({}, there, quiet);
+    expect(again.name != given.name, "a set of the same time gets a name of its own");
+    for (const auto& [name, saved] : before) {
+        expect(fixture.server.cloud().at(name) == saved, "and no set that is there is changed");
+    }
+
+    for (const auto& [name, saved] : fixture.server.cloud()) {
+        if (name.find("/manifests/") == std::string::npos) {
+            fixture.server.damageCloud(name);
+        }
+    }
+    write(there.folder / "small.sav", "played on");
+    expect(fails([&] {
+               cloud.take({}, there, given.name, quiet);
+           }) &&
+               slurp(there.folder / "small.sav") == "played on" &&
+               slurp(there.folder / "Deep/big.sav") == big,
+           "a damaged set replaces nothing");
+}
+
 } // namespace
 
 int main() try {
@@ -225,6 +325,8 @@ int main() try {
     renewing(scratch.path() / "renew");
     listing(scratch.path() / "list");
     downloading(scratch.path() / "download");
+    savePlaces(scratch.path() / "places");
+    cloudSaves(scratch.path() / "cloud");
     std::puts("epic_plugin: ok");
     return 0;
 } catch (...) {

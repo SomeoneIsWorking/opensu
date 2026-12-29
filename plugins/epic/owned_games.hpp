@@ -29,6 +29,15 @@ struct Asset {
     std::string system{};
 };
 
+/// Where a game keeps the saves Epic's cloud takes, as the catalogue says it.
+struct SaveRules {
+    /// "{AppData}/Studio/Game"; empty when the cloud takes none.
+    std::string folder;
+    /// Patterns of the files that are saves, any without one, and of those that are not.
+    std::vector<std::string> only;
+    std::vector<std::string> never;
+};
+
 /// What the catalogue says of a game.
 struct CatalogEntry {
     std::string title;
@@ -38,13 +47,18 @@ struct CatalogEntry {
     std::string logo;
     /// A game of its own: no add-on, tool or engine content.
     bool game{false};
+    /// The catalogue's name of the game it is an add-on of; empty for none.
+    std::string addOnOf{};
     /// Another store's launcher installs and starts it.
     std::string runBy;
+    SaveRules saves{};
 };
 
 struct OwnedGame {
     Asset asset;
     CatalogEntry entry;
+    /// The add-ons the account owns that have files of their own.
+    std::vector<Asset> addOns{};
 };
 
 /// Epic's answers read. Each throws std::runtime_error for one of another shape.
@@ -65,6 +79,9 @@ class OwnedGames {
     /// std::runtime_error.
     [[nodiscard]] std::vector<OwnedGame> ask(const std::stop_token& stop,
                                              const Progress& progress) const;
+
+    /// What the catalogue said of `app` when it was last asked; empty when it never was.
+    [[nodiscard]] CatalogEntry known(const std::string& app) const;
 
   private:
     [[nodiscard]] std::string get(const std::stop_token& stop, const std::string& url,

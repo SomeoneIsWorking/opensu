@@ -20,5 +20,6 @@ another run of it installs. It has to write a line (progress will do) at least e
 With `--install GAME` (and `--file PATH` for a file it asks for) that game is installed, cancelled once,
 and removed again.
 
-Covered now: `library`, `install` and `launch`. `account`, `saves`, `space` and `settings` are designed,
-not in the contract yet.
+In the contract now: `library`, `install`, `resume`, `place`, `launch`, `account`, `share_account`, `claim`,
+`achievements` and `cloud_saves`. `saves`, `space` and `settings` are designed, not in it yet. The checker tries `library`,
+`install` and `launch`; the others need an account.

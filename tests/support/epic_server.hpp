@@ -4,11 +4,15 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -26,7 +30,11 @@ class EpicServer {
         : server_{[this](const lucent::http::Request& request) {
               return answer(request);
           }} {
-        own("Lantern", "Lantern Keep", "1.0", {{"developer", "Made Up Games"}});
+        own("Lantern", "Lantern Keep", "1.0",
+            {{"developer", "Made Up Games"},
+             {"customAttributes",
+              {{"CloudSaveFolder", {{"value", "{AppData}/Lantern/{EpicID}"}}},
+               {"CloudIncludeList", {{"value", "*.sav"}}}}}});
         own("Tidewater", "Tidewater", "2.3");
         own("LanternDlc", "Lantern Keep: The Cellar", "1.0",
             {{"mainGameItem", {{"id", "lantern-item"}}}});
@@ -41,7 +49,12 @@ class EpicServer {
 
     [[nodiscard]] epic::Hosts hosts() const {
         const std::string base = server_.base();
-        return {.web = base, .account = base, .launcher = base, .catalog = base};
+        return {.web = base,
+                .account = base,
+                .launcher = base,
+                .catalog = base,
+                .store = base,
+                .storage = base};
     }
 
     /// The code the sign-in page ends on.
@@ -61,6 +74,31 @@ class EpicServer {
     void giveMoor() {
         const std::scoped_lock lock{mutex_};
         ownMoor();
+    }
+    /// The players' cloud lies in `folder`, for the next run of the server too.
+    void keepCloudIn(const std::filesystem::path& folder) {
+        const std::scoped_lock lock{mutex_};
+        cloudFolder_ = folder;
+        if (!std::filesystem::is_directory(folder)) {
+            return;
+        }
+        for (const auto& entry : std::filesystem::recursive_directory_iterator{folder}) {
+            if (entry.is_regular_file()) {
+                std::ifstream in{entry.path(), std::ios::binary};
+                cloud_[entry.path().lexically_relative(folder).generic_string()] =
+                    std::string{std::istreambuf_iterator<char>{in}, {}};
+            }
+        }
+    }
+    /// What the cloud holds, by "<app>/<path>".
+    [[nodiscard]] std::map<std::string, std::string> cloud() const {
+        const std::scoped_lock lock{mutex_};
+        return cloud_;
+    }
+    /// Damages `path` in the cloud.
+    void damageCloud(const std::string& path) {
+        const std::scoped_lock lock{mutex_};
+        cloud_.at(path).back() = static_cast<char>(cloud_.at(path).back() + 1);
     }
     /// The next sign-ins last `seconds`.
     void grantFor(int seconds) {
@@ -197,6 +235,61 @@ class EpicServer {
         return reply(200, json{{"elements", {{{"manifests", manifests}}}}}.dump());
     }
 
+    /// Epic's signed links into the cloud, which need no sign-in.
+    lucent::http::Response stored(const lucent::http::Request& request, const std::string& name) {
+        if (request.method == "PUT") {
+            cloud_[name] = std::string{request.body};
+            if (!cloudFolder_.empty()) {
+                const std::filesystem::path file = cloudFolder_ / name;
+                std::filesystem::create_directories(file.parent_path());
+                std::ofstream{file, std::ios::binary} << request.body;
+            }
+            return reply(200, "");
+        }
+        const auto found = cloud_.find(name);
+        return found == cloud_.end() ? reply(404, "")
+                                     : lucent::http::Response::binary(
+                                           200, "OK", "application/octet-stream", found->second);
+    }
+    /// What the cloud holds of a game, or links to put the files asked for.
+    lucent::http::Response cloudOf(const lucent::http::Request& request,
+                                   const std::string& app) const {
+        using nlohmann::json;
+        json files = json::object();
+        const auto linked = [&](const std::string& path) {
+            const std::string link = server_.base() + "/cloud/" + app + "/" + path;
+            files["made-up-id/" + app + "/" + path] = {
+                {"readLink", link}, {"writeLink", link}, {"lastModified", "2026-01-02T03:04:05Z"}};
+        };
+        if (request.method == "POST") {
+            for (const json& path : json::parse(request.body).at("files")) {
+                linked(path.get<std::string>());
+            }
+        } else {
+            for (const auto& [name, bytes] : cloud_) {
+                if (name.starts_with(app + "/")) {
+                    linked(name.substr(app.size() + 1));
+                }
+            }
+        }
+        return reply(200, json{{"files", files}}.dump());
+    }
+
+    static lucent::http::Response achievements() {
+        return reply(200, R"({"data":{
+            "Achievement":{"productAchievementsRecordBySandbox":{"achievements":[
+                {"achievement":{"name":"won","hidden":false,"unlockedDisplayName":"Winner",
+                 "lockedDisplayName":"Win","unlockedDescription":"You won",
+                 "lockedDescription":"Win once","unlockedIconLink":"https://example.invalid/won",
+                 "lockedIconLink":"https://example.invalid/won-grey"}},
+                {"achievement":{"name":"egg","hidden":true,"unlockedDisplayName":"The egg",
+                 "lockedDisplayName":"???","unlockedDescription":"Found it",
+                 "lockedDescription":"???","unlockedIconLink":null,"lockedIconLink":null}}]}},
+            "PlayerAchievement":{"playerAchievementGameRecordsBySandbox":{"records":[
+                {"playerAchievements":[{"playerAchievement":{"achievementName":"won",
+                 "unlocked":true,"unlockDate":"2026-01-02T03:04:05.000Z"}}]}]}}}})");
+    }
+
     lucent::http::Response answer(const lucent::http::Request& request) {
         using nlohmann::json;
         const std::string path{request.path()};
@@ -235,6 +328,7 @@ class EpicServer {
         if (path == "/account/api/oauth/token") {
             const bool right =
                 request.body.find("grant_type=authorization_code&code=" + std::string{code}) == 0 ||
+                request.body.find("grant_type=exchange_code&exchange_code=GAME-CODE&") == 0 ||
                 (!refresh_.empty() &&
                  request.body.find("grant_type=refresh_token&refresh_token=" + refresh_ + "&") ==
                      0);
@@ -246,6 +340,9 @@ class EpicServer {
         if (path.starts_with("/cdn/")) {
             return fromCdn(path, query);
         }
+        if (path.starts_with("/cloud/")) {
+            return stored(request, path.substr(7));
+        }
         const std::string signIn{request.header("Authorization").value_or("")};
         if (!signIn.starts_with("bearer ") ||
             (!anySignIn_ && !access_.contains(signIn.substr(7)))) {
@@ -255,6 +352,16 @@ class EpicServer {
             access_.erase(signIn.substr(7));
             refresh_.clear();
             return reply(204, "");
+        }
+        if (constexpr std::string_view saves = "/api/v1/access/egstore/savesync/made-up-id/";
+            path.starts_with(saves)) {
+            return cloudOf(request, path.substr(saves.size(), path.size() - saves.size() - 1));
+        }
+        if (path == "/graphql") {
+            return request.body.find("\"sandbox\":\"made-up\"") != std::string::npos &&
+                           request.body.find("\"account\":\"made-up-id\"") != std::string::npos
+                       ? achievements()
+                       : reply(500, "");
         }
         if (path == "/account/api/oauth/exchange") {
             return reply(200, json{{"code", "GAME-CODE"}, {"expiresInSeconds", 300}}.dump());
@@ -291,6 +398,8 @@ class EpicServer {
     int damaged_{0};
     int chunksSent_{0};
     std::function<void()> ordered_;
+    std::map<std::string, std::string> cloud_;
+    std::filesystem::path cloudFolder_;
     std::set<std::string> access_;
     std::string refresh_;
     bool anySignIn_{false};
