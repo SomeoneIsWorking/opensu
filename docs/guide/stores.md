@@ -167,6 +167,9 @@ Subscribing downloads the item; Downloads shows it and can cancel it, also after
 Subscribed items are brought up to date before the game starts, with the progress on the launch card. If that fails,
 the game starts with the items it has. Cancel on the card stops the start.
 
+A game that starts with or without mods asks which way before anything downloads. The start without mods downloads
+none; the start with mods brings them up to date first.
+
 The row costs no Steam sign-in. The page signs in once when it opens. When Steam refuses for signing in too often, the
 page says so and has a Try again row; nothing is retried by itself.
 

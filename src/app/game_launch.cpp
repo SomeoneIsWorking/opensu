@@ -11,9 +11,9 @@
 
 #include "game_end.hpp"
 #include "game_overlay.hpp"
-#include "library/launch_options.hpp"
 #include "lucent/log.h"
 #include "retro_launch.hpp"
+#include "route_question.hpp"
 
 namespace opensu::app {
 
@@ -223,22 +223,11 @@ bool GameLaunch::pickRoute(Slot& slot, library::Game& game) {
     if (game.routes.empty()) {
         return true;
     }
-    launch::SteamLaunchQuestion question{.request = "route",
-                                         .text = "How should " + game.title + " start?"};
-    for (std::size_t route = 0; route < game.routes.size(); ++route) {
-        question.answers.push_back(
-            {.label = game.routes[route].label, .value = std::to_string(route)});
-    }
-    const std::optional<std::string> picked = awaitAnswer(slot, question);
+    const std::optional<std::string> picked = awaitAnswer(slot, routeQuestion(game));
     if (!picked) {
         return false;
     }
-    for (std::size_t route = 0; route < game.routes.size(); ++route) {
-        if (*picked == std::to_string(route)) {
-            lucent::info("launch", "{} starts by {}", game.title, game.routes[route].label);
-            library::startBy(game.routes[route], game);
-        }
-    }
+    startAsAnswered(*picked, game);
     return true;
 }
 

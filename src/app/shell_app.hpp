@@ -3451,7 +3451,7 @@ class ShellApp final {
                     game, LaunchRequest{.profile = profiles_.book().active().id, .join = join}));
             }}};
     WorkshopLaunch workshopLaunch_{
-        workshopService_, environment_.fumaroleDataDir,
+        workshopService_, mailbox_, environment_.fumaroleDataDir,
         WorkshopLaunch::Hooks{.play =
                                   [this](const library::Game& game, LaunchRequest request) {
                                       static_cast<void>(launchWithSaves(game, std::move(request)));

@@ -57,8 +57,10 @@ struct World {
     fs::path dir;
     WorkshopService service;
     std::vector<std::string> played;
+    std::vector<std::string> args;
     std::vector<std::string> lines;
     std::vector<std::string> said;
+    app::LaunchMailbox mailbox;
     app::WorkshopLaunch launch;
     library::Game game;
 
@@ -67,11 +69,12 @@ struct World {
                                     [](std::uint32_t) {
                                         return std::string{"Hello Neighbor"};
                                     }},
-          launch{service, dir,
+          launch{service, mailbox, dir,
                  app::WorkshopLaunch::Hooks{
                      .play =
                          [this](const library::Game& started, const app::LaunchRequest&) {
                              played.push_back(started.id);
+                             args = started.launch.args;
                          },
                      .show =
                          [](const library::Game&) {
@@ -187,6 +190,61 @@ void aLaunchWaitsForItsItems(const fs::path& root) {
     expect(!world.launch.begin(other, {}), "a game the Steam client starts never waits");
 }
 
+/// A world whose game starts with or without its mods, held and asking which.
+void askWhichWay(World& world) {
+    world.game.launch.args = {"launch", "7"};
+    world.game.routes = {{.label = "Play Slay the Spire", .pick = {"--option", "0"}},
+                         {.label = "Play With Mods", .pick = {"--option", "1"}}};
+    expect(world.launch.begin(world.game, {}), "a game with items is held");
+    world.until(
+        [&world] {
+            return world.mailbox.openQuestion().has_value();
+        },
+        "the player is asked how it starts");
+    expect(world.played.empty() && std::ranges::count(world.asked(), R"(["sync","7"])") == 0,
+           "before anything downloads");
+}
+
+void aLaunchWithoutModsDownloadsNone(const fs::path& root) {
+    World world{root, "without-mods"};
+    askWhichWay(world);
+    world.mailbox.answer("steam:7", {.value = "0"});
+    world.until(
+        [&world] {
+            return !world.played.empty();
+        },
+        "it starts");
+    expect(std::ranges::count(world.asked(), R"(["sync","7"])") == 0, "with no mod downloaded");
+    expect(world.args == std::vector<std::string>{"launch", "7", "--option", "0"},
+           "the way the player picked");
+}
+
+void aLaunchWithModsBringsThemFirst(const fs::path& root) {
+    World world{root, "with-mods"};
+    askWhichWay(world);
+    world.mailbox.answer("steam:7", {.value = "1"});
+    world.until(
+        [&world] {
+            return !world.played.empty();
+        },
+        "it starts");
+    expect(std::ranges::count(world.asked(), R"(["sync","7"])") == 1 &&
+               world.args == std::vector<std::string>{"launch", "7", "--option", "1"},
+           "with its mods brought up to date");
+}
+
+void cancellingTheQuestionStartsNothing(const fs::path& root) {
+    World world{root, "cancelled-question"};
+    askWhichWay(world);
+    world.mailbox.answer("steam:7", {});
+    world.until(
+        [&world] {
+            return !world.launch.waiting();
+        },
+        "the start is let go");
+    expect(world.played.empty(), "and the game does not start");
+}
+
 void aLaunchWithoutItemsCostsNoSignIn(const fs::path& root) {
     World world{root, "none-left"};
     world.flag("none");
@@ -239,6 +297,9 @@ int main() try {
     oneSessionAnswersInOrder(scratch.path());
     aRefusalIsInThePlayersWords(scratch.path());
     aLaunchWaitsForItsItems(scratch.path());
+    aLaunchWithoutModsDownloadsNone(scratch.path());
+    aLaunchWithModsBringsThemFirst(scratch.path());
+    cancellingTheQuestionStartsNothing(scratch.path());
     aLaunchWithoutItemsCostsNoSignIn(scratch.path());
     aFailedSyncStillStarts(scratch.path());
     cancelStopsTheDownload(scratch.path());

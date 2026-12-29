@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "library/fumarole_workshop.hpp"
+#include "route_question.hpp"
 
 namespace opensu::app {
 namespace {
@@ -30,7 +31,7 @@ bool WorkshopLaunch::begin(const library::Game& game, LaunchRequest request) {
     hooks_.show(game);
     hooks_.update(checkingLine, std::nullopt);
     if (known && job->second.active()) {
-        held_->syncing = true;
+        askOrBring();
         return true;
     }
     // The record is read without a sign-in, so a game with no items left costs none.
@@ -52,11 +53,50 @@ void WorkshopLaunch::looked(const WorkshopService::Answer& answer) {
         held_->done = true;
         return;
     }
+    askOrBring();
+}
+
+void WorkshopLaunch::askOrBring() {
+    held_->asking = !held_->game.routes.empty();
+    if (!held_->asking) {
+        bring();
+    }
+}
+
+void WorkshopLaunch::bring() {
     held_->syncing = true;
-    service_.sync(held_->app);
+    const auto job = service_.jobs().get().find(held_->app);
+    if (job == service_.jobs().get().end() || !job->second.active()) {
+        service_.sync(held_->app);
+    }
+}
+
+void WorkshopLaunch::hearAnswer() {
+    const std::optional<launch::SteamLaunchReply> reply =
+        mailbox_.ask({.gameId = held_->game.id,
+                      .title = held_->game.title,
+                      .asked = routeQuestion(held_->game)});
+    if (!reply) {
+        return;
+    }
+    if (!reply->value) {
+        cancel();
+        return;
+    }
+    held_->asking = false;
+    const bool mods = playsMods(held_->game, *reply->value);
+    startAsAnswered(*reply->value, held_->game);
+    if (mods) {
+        bring();
+    } else {
+        held_->done = true;
+    }
 }
 
 void WorkshopLaunch::cancel() {
+    if (held_ && held_->asking) {
+        mailbox_.withdrawQuestion(held_->game.id);
+    }
     if (held_ && held_->syncing) {
         service_.stop();
     }
@@ -64,6 +104,9 @@ void WorkshopLaunch::cancel() {
 }
 
 void WorkshopLaunch::service() {
+    if (held_ && held_->asking) {
+        hearAnswer();
+    }
     if (!held_) {
         return;
     }
