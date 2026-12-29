@@ -44,7 +44,7 @@ reads it again then, after six hours when it does not say, and after ten minutes
 | `account` | `sign_in`, which asks for its page with a question, and `sign_out` |
 | `share_account` | `share_sign_in`: a code that signs another openSU in to the same account once, which its `sign_in` takes as `code` |
 | `achievements` | `achievements`: a game's, with what the player has unlocked |
-| `cloud_saves` | `cloud_look`, `cloud_take`, `cloud_give`: where a game keeps its saves and what the store's cloud holds, and either side put in the other's place. openSU decides which is newer, asks when both changed, and backs up what is replaced. A game whose saves the cloud keeps says `cloud_saves` |
+| `cloud_saves` | `cloud_look`, `cloud_take`, `cloud_copy`, `cloud_give`: where a game keeps its saves and what the store's cloud holds, either side put in the other's place, and the cloud's saves copied to a folder openSU names. openSU decides which is newer, asks when both changed, and keeps what is replaced. A `cloud_give` names what openSU saw in the cloud and fails when other saves came since. A game whose saves the cloud keeps says `cloud_saves` |
 | `claim` | `claim`: one of the store's giveaways, by the store's id. The player orders it on the store's page, asked for with a question; the plugin says whether they own it then |
 | `saves` | `saves`: where a game keeps them. openSU makes the backups |
 | `space` | `space`: files no longer needed, with their sizes and why. openSU asks the player and moves them to the trash |

@@ -23,7 +23,9 @@ Read from the code on 2026-12-29. "Written" is code that was not built, tested o
 
 - [ ] Cloud saves of an installed game, both ways. Written (`cloud_saves`, `app::PluginCloud`), its sets named as legendary names
   them, so openSU's record of what was synced goes on. Real Epic cloud saves have not been written to: every check is
-  against a made-up Epic.
+  against a made-up Epic. No save is lost by a first use (`save_sync::StoreCloud`): two sides that never met are asked about, the save
+  folder is backed up before the cloud's replace it, the cloud's set is copied here before the first upload over it, and nothing
+  is replaced without that copy. Written.
 - [ ] Installs into the folder the player chose for the store, or for all (`settings::InstallFolders`). Written (`place`).
 - [ ] Games legendary has installed, taken over from its `installed.json` with their add-ons. Written.
 - [ ] A game's add-ons. Written.

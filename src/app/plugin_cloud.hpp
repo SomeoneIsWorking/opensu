@@ -2,6 +2,7 @@
 // the save folders and moves the files, `save_sync::StoreCloud` decides.
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -39,6 +40,9 @@ class PluginCloud final : public save_sync::CloudStore {
                                                               const library::Game& game,
                                                               const save_sync::CloudLook& seen,
                                                               std::string& error) override;
+    [[nodiscard]] bool copy(const std::stop_token& stop, const library::Game& game,
+                            const save_sync::CloudLook& seen, const std::filesystem::path& into,
+                            std::string& error) override;
     [[nodiscard]] std::optional<save_sync::CloudSaveSet> give(const std::stop_token& stop,
                                                               const library::Game& game,
                                                               const save_sync::CloudLook& seen,

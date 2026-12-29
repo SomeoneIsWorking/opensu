@@ -105,8 +105,14 @@ class Client {
     /// Puts the cloud's set `mark` in the folders; what the cloud holds now.
     [[nodiscard]] CloudSet cloudTake(const Saves& saves, const std::string& mark,
                                      const Stopped& stopped) const;
-    /// Puts the folders' saves in the cloud; what it holds now.
-    [[nodiscard]] CloudSet cloudGive(const Saves& saves, const Stopped& stopped) const;
+    /// Puts the cloud's set `mark` in the empty folder `into`, and leaves the game's own alone.
+    [[nodiscard]] CloudSet cloudCopy(const Saves& saves, const std::string& mark,
+                                     const std::filesystem::path& into,
+                                     const Stopped& stopped) const;
+    /// Puts the folders' saves in the cloud, which has to hold the set `mark` still, or none when
+    /// it is empty; what it holds now.
+    [[nodiscard]] CloudSet cloudGive(const Saves& saves, const std::string& mark,
+                                     const Stopped& stopped) const;
 
     [[nodiscard]] bool can(const std::string& capability) const;
 

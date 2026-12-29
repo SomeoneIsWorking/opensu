@@ -279,7 +279,7 @@ void cloudSaves(const fs::path& dir) {
     const SavePlace there{.app = "Lantern", .folder = dir / "there", .rules = rules};
     expect(cloud.newest({}, "Lantern").name.empty(), "the cloud begins without any");
     expect(fails([&] {
-               static_cast<void>(cloud.give({}, here, quiet));
+               static_cast<void>(cloud.give({}, here, "", quiet));
            }) &&
                fixture.server.cloud().empty(),
            "no saves are not given as an empty set");
@@ -290,7 +290,7 @@ void cloudSaves(const fs::path& dir) {
     write(here.folder / "small.sav", "small");
     write(here.folder / "none.sav", "");
     write(here.folder / "log.txt", "no save");
-    const CloudSaves::Set given = cloud.give({}, here, quiet);
+    const CloudSaves::Set given = cloud.give({}, here, "", quiet);
     expect(cloud.newest({}, "Lantern").name == given.name && CloudSaves::madeAt(given.name) > 0,
            "what was given is the cloud's newest set, named by when it was made");
 
@@ -305,11 +305,17 @@ void cloudSaves(const fs::path& dir) {
            "in place of its own, and nothing else is touched");
 
     const std::map<std::string, std::string> before = fixture.server.cloud();
-    const CloudSaves::Set again = cloud.give({}, there, quiet);
+    const CloudSaves::Set again = cloud.give({}, there, given.name, quiet);
     expect(again.name != given.name, "a set of the same time gets a name of its own");
     for (const auto& [name, saved] : before) {
         expect(fixture.server.cloud().at(name) == saved, "and no set that is there is changed");
     }
+
+    expect(fails([&] {
+               static_cast<void>(cloud.give({}, here, given.name, quiet));
+           }) &&
+               cloud.newest({}, "Lantern").name == again.name,
+           "saves another device gave meanwhile stay the newest");
 
     for (const auto& [name, saved] : fixture.server.cloud()) {
         if (name.find("/manifests/") == std::string::npos) {

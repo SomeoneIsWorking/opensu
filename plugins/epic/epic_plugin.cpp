@@ -235,8 +235,20 @@ class Games {
         return {{"set", setOf({.name = set})}};
     }
 
+    [[nodiscard]] json cloudCopy(const Request& request) const {
+        const std::string set = request.text("set");
+        SavePlace place = savesOf(request);
+        place.folder = request.text("into");
+        if (std::error_code ec; !std::filesystem::is_empty(place.folder, ec) || ec) {
+            throw RequestError{RequestError::Code::BadParams, "The folder is not an empty one."};
+        }
+        clouds_.take(request.stop(), place, set, through(request));
+        return {{"set", setOf({.name = set})}};
+    }
+
     [[nodiscard]] json cloudGive(const Request& request) const {
-        return {{"set", setOf(clouds_.give(request.stop(), savesOf(request), through(request)))}};
+        return {{"set", setOf(clouds_.give(request.stop(), savesOf(request),
+                                           request.optionalText("set"), through(request)))}};
     }
 
   private:
@@ -423,6 +435,7 @@ int answerOpensu(const Hosts& hosts, const net::WebClient& web, const Folders& f
     answers("achievements", &Games::achievements);
     answers("cloud_look", &Games::cloudLook);
     answers("cloud_take", &Games::cloudTake);
+    answers("cloud_copy", &Games::cloudCopy);
     answers("cloud_give", &Games::cloudGive);
     plugin.on("sign_in", [&session, &folders](const Request& request) {
         return answered([&] {

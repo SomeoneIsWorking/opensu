@@ -80,6 +80,51 @@ std::vector<fs::path> filesUnder(const fs::path& folder) {
     return files;
 }
 
+/// Writes `files` into `folders`, all of them read and checked before the first is written; where
+/// each is now, or nothing, with `error`, when one cannot be written.
+std::optional<std::vector<fs::path>> bring(const std::stop_token& stop,
+                                           const gog::CloudSaves& cloud,
+                                           const std::vector<gog::CloudFile>& files,
+                                           const std::vector<SaveFolder>& folders,
+                                           std::string& error) {
+    struct Arrived {
+        fs::path place;
+        std::string bytes;
+        std::int64_t modified{0};
+    };
+    std::vector<Arrived> arrived;
+    for (const auto& [file, folder] : inFolders(files, folders)) {
+        arrived.push_back(
+            {.place = fileio::underIgnoringCase(
+                 folder->folder, std::string_view{file.name}.substr(folder->name.size() + 1)),
+             .bytes = cloud.read(stop, file),
+             .modified = file.modified});
+    }
+    std::vector<fs::path> places;
+    for (const Arrived& each : arrived) {
+        if (!fileio::writeWhole(each.place, each.bytes, error)) {
+            return std::nullopt;
+        }
+        std::error_code untimed;
+        fs::last_write_time(each.place,
+                            clock::fileTimeOf(std::chrono::system_clock::time_point{
+                                std::chrono::seconds{each.modified}}),
+                            untimed);
+        places.push_back(each.place);
+    }
+    return places;
+}
+
+/// The cloud's files, which have to be those `seen`.
+std::vector<gog::CloudFile> stillThere(const std::stop_token& stop, const gog::CloudSaves& cloud,
+                                       const CloudLook& seen) {
+    std::vector<gog::CloudFile> files = cloud.list(stop);
+    if (setOf(files, seen.folders).mark != seen.cloud.mark) {
+        throw std::runtime_error{"other saves reached GOG's cloud meanwhile"};
+    }
+    return files;
+}
+
 /// `work`'s result; nothing, with `error`, when it throws.
 template <typename Work> auto orError(std::string& error, Work work) -> decltype(work()) {
     try {
@@ -134,32 +179,14 @@ std::optional<CloudSaveSet> GogCloudStore::take(const std::stop_token& stop,
     return orError(error, [&]() -> std::optional<CloudSaveSet> {
         const gog::CloudSaves cloud{stop, web_, auth_, game.sourceId};
         const std::vector<gog::CloudFile> files = cloud.list(stop);
-        struct Arrived {
-            fs::path place;
-            std::string bytes;
-            std::int64_t modified{0};
-        };
-        std::vector<Arrived> arrived;
-        for (const auto& [file, folder] : inFolders(files, seen.folders)) {
-            arrived.push_back(
-                {.place = fileio::underIgnoringCase(
-                     folder->folder, std::string_view{file.name}.substr(folder->name.size() + 1)),
-                 .bytes = cloud.read(stop, file),
-                 .modified = file.modified});
-        }
-        for (const Arrived& each : arrived) {
-            if (!fileio::writeWhole(each.place, each.bytes, error)) {
-                return std::nullopt;
-            }
-            std::error_code untimed;
-            fs::last_write_time(each.place,
-                                clock::fileTimeOf(std::chrono::system_clock::time_point{
-                                    std::chrono::seconds{each.modified}}),
-                                untimed);
+        const std::optional<std::vector<fs::path>> arrived =
+            bring(stop, cloud, files, seen.folders, error);
+        if (!arrived) {
+            return std::nullopt;
         }
         for (const SaveFolder& folder : seen.folders) {
             for (const fs::path& file : filesUnder(folder.folder)) {
-                if (std::ranges::find(arrived, file, &Arrived::place) == arrived.end()) {
+                if (std::ranges::find(*arrived, file) == arrived->end()) {
                     fs::remove(file);
                 }
             }
@@ -168,13 +195,32 @@ std::optional<CloudSaveSet> GogCloudStore::take(const std::stop_token& stop,
     });
 }
 
+bool GogCloudStore::copy(const std::stop_token& stop, const library::Game& game,
+                         const CloudLook& seen, const fs::path& into, std::string& error) {
+    std::vector<SaveFolder> folders;
+    folders.reserve(seen.folders.size());
+    for (const SaveFolder& each : seen.folders) {
+        if (!fileio::staysInside(each.name)) {
+            error = "GOG names a save folder that leads elsewhere";
+            return false;
+        }
+        folders.push_back({.name = each.name, .folder = into / each.name});
+    }
+    const auto copied = orError(error, [&] {
+        const gog::CloudSaves cloud{stop, web_, auth_, game.sourceId};
+        return bring(stop, cloud, stillThere(stop, cloud, seen), folders, error);
+    });
+    return copied.has_value();
+}
+
 std::optional<CloudSaveSet> GogCloudStore::give(const std::stop_token& stop,
                                                 const library::Game& game, const CloudLook& seen,
                                                 std::string& error) {
     return orError(error, [&]() -> std::optional<CloudSaveSet> {
         const gog::CloudSaves cloud{stop, web_, auth_, game.sourceId};
+        const std::vector<gog::CloudFile> held = stillThere(stop, cloud, seen);
         std::map<std::string, std::string> there;
-        for (const auto& [file, folder] : inFolders(cloud.list(stop), seen.folders)) {
+        for (const auto& [file, folder] : inFolders(held, seen.folders)) {
             there.emplace(file.name, file.md5);
         }
         for (const SaveFolder& folder : seen.folders) {
@@ -185,14 +231,14 @@ std::optional<CloudSaveSet> GogCloudStore::give(const std::stop_token& stop,
                 if (!bytes) {
                     return std::nullopt;
                 }
-                const auto held = there.find(name);
-                if (held == there.end() || held->second != gog::CloudSaves::storedMd5(*bytes)) {
+                const auto stored = there.find(name);
+                if (stored == there.end() || stored->second != gog::CloudSaves::storedMd5(*bytes)) {
                     const auto written = std::chrono::floor<std::chrono::seconds>(
                         clock::sinceEpoch(fs::last_write_time(file)));
                     cloud.write(stop, name, *bytes, written.count());
                 }
-                if (held != there.end()) {
-                    there.erase(held);
+                if (stored != there.end()) {
+                    there.erase(stored);
                 }
             }
         }

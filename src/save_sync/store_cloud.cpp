@@ -23,6 +23,9 @@ using Standing = TargetSaves::Standing;
 
 /// The cloud's mark in the record; Epic's is its newest manifest's name.
 constexpr const char* markField = "manifest";
+constexpr const char* copiedField = "cloudCopied";
+/// The folder of the cloud's saves among a game's backups.
+constexpr const char* cloudFolder = "cloud";
 
 /// The files in `folders` as shared bundles count them: their content hash, bytes and newest
 /// time; no hash when they hold none, and nothing, with `error`, when one cannot be read.
@@ -80,7 +83,8 @@ StoreCloud::StoreCloud(Setup setup) : setup_{std::move(setup)} {
             for (const auto& [game, entry] : document.items()) {
                 if (entry.is_object()) {
                     record_.insert_or_assign(game, Synced{.hash = textField(entry, "hash"),
-                                                          .mark = textField(entry, markField)});
+                                                          .mark = textField(entry, markField),
+                                                          .copied = textField(entry, copiedField)});
                 }
             }
         }
@@ -182,12 +186,31 @@ void StoreCloud::work(const std::stop_token& stop) {
     }
 }
 
+fs::path StoreCloud::backupsOf(const library::Game& game) const {
+    return setup_.backups / library::saves::backupsFolder / std::string{setup_.store->id()} /
+           game.sourceId;
+}
+
+bool StoreCloud::cloudCopied(const std::stop_token& stop, const library::Game& game,
+                             const CloudLook& seen, std::string& error) const {
+    const fs::path copy = library::saves::newBackupFolder(backupsOf(game) / cloudFolder,
+                                                          std::chrono::system_clock::now());
+    std::error_code ec;
+    fs::create_directories(copy, ec);
+    if (ec || !setup_.store->copy(stop, game, seen, copy, error)) {
+        error = "what the cloud holds cannot be copied first: " + (ec ? ec.message() : error);
+        std::error_code left;
+        fs::remove_all(copy, left);
+        return false;
+    }
+    lucent::info("saves", "{}: the cloud's saves copied to {}", game.title, copy.string());
+    return true;
+}
+
 bool StoreCloud::backedUp(const library::Game& game, const std::vector<SaveFolder>& folders,
                           std::string& error) const {
     const fs::path backup =
-        library::saves::newBackupFolder(setup_.backups / library::saves::backupsFolder /
-                                            std::string{setup_.store->id()} / game.sourceId,
-                                        std::chrono::system_clock::now());
+        library::saves::newBackupFolder(backupsOf(game), std::chrono::system_clock::now());
     std::error_code ec;
     for (const SaveFolder& each : folders) {
         std::error_code missing;
@@ -246,9 +269,10 @@ TargetSaves StoreCloud::run(const std::stop_token& stop, const Job& job) {
     } else if (job.pick == Pick::Ours && !ours->hash.empty()) {
         sync = SyncState::Push;
     }
-    const auto record = [this, &job](const std::string& hash, const std::string& cloudMark) {
+    const auto record = [this, &job, &last](const std::string& hash, const std::string& cloudMark) {
         const std::lock_guard lock{mutex_};
-        record_.insert_or_assign(job.game.id, Synced{.hash = hash, .mark = cloudMark});
+        record_.insert_or_assign(job.game.id,
+                                 Synced{.hash = hash, .mark = cloudMark, .copied = last.copied});
         keep();
     };
     switch (sync) {
@@ -272,7 +296,17 @@ TargetSaves StoreCloud::run(const std::stop_token& stop, const Job& job) {
     const bool pull = sync == SyncState::Pull;
     std::optional<CloudSaveSet> now;
     if (!pull) {
-        now = store.give(stop, job.game, *seen, error);
+        bool safe = mark.empty() || store.keepsReplaced() || mark == last.copied ||
+                    (!last.copied.empty() && mark == last.mark);
+        if (!safe && cloudCopied(stop, job.game, *seen, error)) {
+            safe = true;
+            last.copied = mark;
+            // Kept at once: a giving that fails is tried again without another copy.
+            record(last.hash, last.mark);
+        }
+        if (safe) {
+            now = store.give(stop, job.game, *seen, error);
+        }
     } else if (ours->hash.empty() || backedUp(job.game, seen->folders, error)) {
         now = store.take(stop, job.game, *seen, error);
     }
@@ -296,7 +330,8 @@ TargetSaves StoreCloud::run(const std::stop_token& stop, const Job& job) {
 void StoreCloud::keep() const {
     json document = json::object();
     for (const auto& [game, synced] : record_) {
-        document[game] = {{"hash", synced.hash}, {markField, synced.mark}};
+        document[game] = {
+            {"hash", synced.hash}, {markField, synced.mark}, {copiedField, synced.copied}};
     }
     std::string error;
     if (!fileio::writeWhole(setup_.recordFile, document.dump(2) + "\n", error)) {

@@ -220,7 +220,9 @@ cloud save is taken, after it ends a changed save is given, and the details page
 how they stand with the store (In sync, Newer on Epic, Newer here, Conflict). A save changed both
 here and in the cloud since they last synced is never overwritten: **Pick which save to keep**
 offers both with their dates, and the save replaced here is copied first into openSU's state folder
-under `save-backups/<epic or gog>/<game>/<UTC time>/`.
+under `save-backups/<epic or gog>/<game>/<UTC time>/`. What a store's cloud loses is copied too, into `cloud/<UTC time>/` beside
+them: the first time saves from here replace ones there, and when you keep yours over ones that never were here. Without that copy
+nothing is replaced. (Epic's own cloud keeps the older ones.)
 
 Epic's go through Legendary; the first time, a game whose save folder Legendary has not set yet gets
 the one Legendary works out. GOG's are a game's Windows build's, in the folders GOG names for it in

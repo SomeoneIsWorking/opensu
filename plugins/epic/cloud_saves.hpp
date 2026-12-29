@@ -61,9 +61,9 @@ class CloudSaves {
     /// Makes the saves here those of the set `name`: all of them are fetched and checked first.
     void take(const std::stop_token& stop, const SavePlace& place, const std::string& name,
               const Progress& progress) const;
-    /// Puts the saves here in the cloud as a set of their own.
+    /// Puts the saves here in the cloud as a set of their own, whose newest has to be `seen` still.
     [[nodiscard]] Set give(const std::stop_token& stop, const SavePlace& place,
-                           const Progress& progress) const;
+                           const std::string& seen, const Progress& progress) const;
 
   private:
     struct File {
@@ -71,6 +71,8 @@ class CloudSaves {
         std::string write;
         std::string changed;
     };
+    /// The newest set among `files`.
+    [[nodiscard]] static Set newestOf(const std::map<std::string, File>& files);
     /// The game's files in the cloud, by path; with `wanted`, those, to be written.
     [[nodiscard]] std::map<std::string, File>
     files(const std::stop_token& stop, const std::string& app,

@@ -288,8 +288,12 @@
         "description": "The saves in the folders are made those of the cloud's set whose `mark` is `params.set`, whole or not at all; `params` otherwise as for `cloud_look`. openSU has backed the folders up. The answer is what the cloud holds now.",
         "$ref": "#/$defs/cloud"
       },
+      "cloud_copy": {
+        "description": "The saves of the cloud's set whose `mark` is `params.set` are put in the empty folder `params.into`, those of a folder with a name in one of that name; the game's own folders and the cloud are left alone. `params` otherwise as for `cloud_look`. openSU asks for it before saves from here replace ones in the cloud that it has not seen here. The answer is what the cloud holds now.",
+        "$ref": "#/$defs/cloud"
+      },
       "cloud_give": {
-        "description": "The saves in the folders are put in the cloud; `params` as for `cloud_look`. The answer is what the cloud holds now.",
+        "description": "The saves in the folders are put in the cloud; `params` as for `cloud_look`, with the `mark` openSU saw there as `params.set`, empty for none. A cloud that holds other saves by then is left alone, and the request fails. The answer is what the cloud holds now.",
         "$ref": "#/$defs/cloud"
       },
       "launch": {
