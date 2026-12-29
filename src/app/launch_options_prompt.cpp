@@ -47,18 +47,10 @@ void LaunchOptionsPrompt::ask(const library::Game& game) {
 }
 
 void LaunchOptionsPrompt::keep(const library::Game& game) {
-    std::string refusal;
-    const std::optional<library::LaunchOptions> options =
-        library::readLaunchOptions(text_, refusal);
-    if (!options) {
-        say_("These options can't be used: " + refusal + ".", true);
+    if (const std::optional<std::string> refusal =
+            library::keepLaunchOptions(settings_.layers(), game, text_)) {
+        say_("These options can't be used: " + *refusal + ".", true);
         return;
-    }
-    const settings::Layer layer{settings::Layer::Kind::Game, game.id};
-    if (*options == library::LaunchOptions{}) {
-        settings_.layers().clear(layer, library::launchOptionsKey);
-    } else {
-        settings_.layers().set(layer, library::launchOptionsKey, text_);
     }
     settings_.save();
     close();

@@ -57,6 +57,22 @@ std::string launchOptionsOf(const settings::SettingLayers& layers, const Game& g
     return kept == nullptr ? std::string{} : *kept;
 }
 
+std::optional<std::string> keepLaunchOptions(settings::SettingLayers& layers, const Game& game,
+                                             std::string_view text) {
+    std::string refusal;
+    const std::optional<LaunchOptions> options = readLaunchOptions(text, refusal);
+    if (!options) {
+        return refusal;
+    }
+    const settings::Layer layer{settings::Layer::Kind::Game, game.id};
+    if (*options == LaunchOptions{}) {
+        layers.clear(layer, launchOptionsKey);
+    } else {
+        layers.set(layer, launchOptionsKey, std::string{text});
+    }
+    return std::nullopt;
+}
+
 void addLaunchOptions(const LaunchOptions& options, Game& game) {
     LaunchSpec& launch = game.launch;
     launch.environment.insert(launch.environment.end(), options.environment.begin(),

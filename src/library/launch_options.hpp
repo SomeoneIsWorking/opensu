@@ -39,6 +39,11 @@ struct LaunchOptions {
 /// Adds `options` to `game`'s command and environment.
 void addLaunchOptions(const LaunchOptions& options, Game& game);
 
+/// Keeps `text` as `game`'s launch options, empty for none; what can't be used is kept from the layers and
+/// returned as the reason.
+[[nodiscard]] std::optional<std::string> keepLaunchOptions(settings::SettingLayers& layers,
+                                                           const Game& game, std::string_view text);
+
 /// Makes `game`'s command, a store tool's `launch <what> ...`, start it by `route`.
 void startBy(const StartRoute& route, Game& game);
 

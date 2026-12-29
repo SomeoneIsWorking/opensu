@@ -12,6 +12,7 @@
 #include <variant>
 #include <vector>
 
+#include "library/launch_options.hpp"
 #include "library/linked_play.hpp"
 #include "library/shelf.hpp"
 #include "shell_app.hpp"
@@ -370,6 +371,17 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         const library::Game* game = ownGame(std::get<std::string>(found));
         if (game == nullptr) {
             return refused(404, "no such game");
+        }
+        if (parts[1] == library::launchOptionsKey) {
+            if (!library::takesLaunchOptions(*game)) {
+                return refused(404, game->title + " takes no launch options");
+            }
+            if (const std::optional<std::string> refusal = library::keepLaunchOptions(
+                    gameSettings_.layers(), *game, parts[2] == "default" ? "" : parts[2])) {
+                return refused(400, *refusal);
+            }
+            gameSettings_.save();
+            return done({{"game", game->id}, {"key", parts[1]}, {"value", parts[2]}});
         }
         const EditorContext context = layered_.forGame(*game);
         if (layered_.schemaOf(context).find(parts[1]) == nullptr) {

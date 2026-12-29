@@ -72,6 +72,15 @@ void aCopyKeepsItsOwn() {
     expect(takesLaunchOptions(game) && launchOptionsOf(layers, game).empty(), "none at first");
     layers.set({opensu::settings::Layer::Kind::Game, "epic:hades"}, launchOptionsKey, "-w");
     expect(launchOptionsOf(layers, game) == "-w", "kept for the copy");
+    expect(!opensu::library::keepLaunchOptions(layers, game, "A=b %command%") &&
+               launchOptionsOf(layers, game) == "A=b %command%",
+           "new ones take their place");
+    expect(opensu::library::keepLaunchOptions(layers, game, "-x 'open").has_value() &&
+               launchOptionsOf(layers, game) == "A=b %command%",
+           "bad ones are refused and the old stay");
+    expect(!opensu::library::keepLaunchOptions(layers, game, "") &&
+               launchOptionsOf(layers, game).empty(),
+           "empty clears them");
     game.source = Source::Rom;
     expect(!takesLaunchOptions(game), "a ROM's emulator has settings of its own");
 }
