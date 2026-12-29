@@ -122,6 +122,15 @@ class LanListener {
         std::function<std::optional<std::string>(const Peer& peer,
                                                  const wire::LaunchAnswer& answer)>
             launchAnswered;
+        /// The game played here from host `peer` asks its player for a file, or no longer does; why
+        /// the player will not be asked, or nothing. Called on the listener's thread.
+        std::function<std::optional<std::string>(const Peer& peer, const wire::FileAsk& ask)>
+            fileAsked;
+        /// A step of `peer`'s player on a request passed to it: how the choice stands after it, or
+        /// nothing with `why` when none waits for it. Called on the listener's thread.
+        std::function<std::optional<wire::FileReply>(const Peer& peer, const wire::FileStep& step,
+                                                     std::string& why)>
+            fileStepped;
         /// A peer's listing changed; called on the listener's thread.
         std::function<void()> libraryNews;
         /// The frame generation shaders for a peer, or nothing with why; called on the listener's
@@ -197,6 +206,8 @@ class LanListener {
     /// `/lan/play/question` and `/lan/play/answer`, `body` opened.
     [[nodiscard]] lucent::http::Response launchRoute(std::string_view path, std::string_view body,
                                                      const Signed& verified);
+    [[nodiscard]] lucent::http::Response fileRoute(std::string_view path, std::string_view body,
+                                                   const Signed& verified);
     /// `/lan/join/ask` and `/lan/join/answer`, `body` opened.
     [[nodiscard]] lucent::http::Response joinRoute(std::string_view path, std::string_view body,
                                                    const Signed& verified);

@@ -1,6 +1,7 @@
 #include "wire.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include <nlohmann/json.hpp>
 
@@ -240,6 +241,48 @@ Seats readSeats(const json& entry) {
         }
     }
     return seats;
+}
+
+/// In `FileStep::Kind` order.
+constexpr std::array<std::string_view, 12> stepNames{"show",   "enter", "up",      "place",
+                                                     "filter", "pick",  "tick",    "submit",
+                                                     "paste",  "take",  "confirm", "cancel"};
+
+/// `document` with the names of files in it, which may hold bytes that are no text.
+std::string written(const json& document) {
+    return document.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+json entriesOut(const std::vector<FileCard::Entry>& entries) {
+    json out = json::array();
+    for (const FileCard::Entry& entry : entries) {
+        out.push_back({{"name", entry.name}, {"path", entry.path}});
+    }
+    return out;
+}
+
+std::vector<FileCard::Entry> entriesIn(const json& document, const char* key) {
+    std::vector<FileCard::Entry> out;
+    if (const auto found = document.find(key); found != document.end() && found->is_array()) {
+        for (const json& entry : *found) {
+            if (entry.is_object()) {
+                out.push_back({.name = textField(entry, "name"), .path = textField(entry, "path")});
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> textsIn(const json& document, const char* key) {
+    std::vector<std::string> out;
+    if (const auto found = document.find(key); found != document.end() && found->is_array()) {
+        for (const json& text : *found) {
+            if (text.is_string()) {
+                out.push_back(text.get<std::string>());
+            }
+        }
+    }
+    return out;
 }
 
 } // namespace
@@ -859,6 +902,124 @@ std::optional<LaunchAnswer> readLaunchAnswer(std::string_view body) {
         answer.value = value->get<std::string>();
     }
     return answer;
+}
+
+std::string write(const FileAsk& ask) {
+    return json{{"request", ask.request}, {"open", ask.open}}.dump();
+}
+
+std::optional<FileAsk> readFileAsk(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    const auto request = document->find("request");
+    if (request == document->end() || !request->is_number_unsigned()) {
+        return std::nullopt;
+    }
+    return FileAsk{.request = request->get<std::uint64_t>(),
+                   .open = flagField(*document, "open", false)};
+}
+
+std::string write(const FileStep& step) {
+    return written({{"request", step.request},
+                    {"step", stepNames.at(static_cast<std::size_t>(step.kind))},
+                    {"text", step.text},
+                    {"index", step.index}});
+}
+
+std::optional<FileStep> readFileStep(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    const auto request = document->find("request");
+    const auto index = document->find("index");
+    const auto kind = static_cast<std::size_t>(
+        std::ranges::find(stepNames, textField(*document, "step")) - stepNames.begin());
+    if (request == document->end() || !request->is_number_unsigned() || kind == stepNames.size()) {
+        return std::nullopt;
+    }
+    return FileStep{.request = request->get<std::uint64_t>(),
+                    .kind = static_cast<FileStep::Kind>(kind),
+                    .text = textField(*document, "text"),
+                    .index = index != document->end() && index->is_number_unsigned()
+                                 ? index->get<std::size_t>()
+                                 : 0};
+}
+
+std::string write(const FileReply& reply) {
+    if (!reply.card) {
+        return "{}";
+    }
+    const FileCard& card = *reply.card;
+    json out{{"title", card.title},
+             {"note", card.note},
+             {"files", card.files},
+             {"saves", card.saves},
+             {"several", card.several},
+             {"drop", card.drop},
+             {"folder", card.folder},
+             {"hasParent", card.hasParent},
+             {"problem", card.problem},
+             {"typed", card.typed},
+             {"name", card.name},
+             {"refusal", card.refusal},
+             {"folders", entriesOut(card.folders)},
+             {"listed", entriesOut(card.listed)},
+             {"ticked", card.ticked},
+             {"filters", card.filters},
+             {"filter", card.filter},
+             {"places", entriesOut(card.places)}};
+    if (card.question) {
+        out["question"] = {{"title", card.question->title},
+                           {"text", card.question->text},
+                           {"yes", card.question->yes}};
+    }
+    return written({{"card", std::move(out)}});
+}
+
+std::optional<FileReply> readFileReply(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    const auto found = document->find("card");
+    if (found == document->end()) {
+        return FileReply{};
+    }
+    if (!found->is_object()) {
+        return std::nullopt;
+    }
+    const json& in = *found;
+    FileCard card{.title = textField(in, "title"),
+                  .note = textField(in, "note"),
+                  .files = flagField(in, "files", false),
+                  .saves = flagField(in, "saves", false),
+                  .several = flagField(in, "several", false),
+                  .drop = textField(in, "drop"),
+                  .folder = textField(in, "folder"),
+                  .hasParent = flagField(in, "hasParent", false),
+                  .problem = textField(in, "problem"),
+                  .typed = textField(in, "typed"),
+                  .name = textField(in, "name"),
+                  .refusal = textField(in, "refusal"),
+                  .folders = entriesIn(in, "folders"),
+                  .listed = entriesIn(in, "listed"),
+                  .ticked = textsIn(in, "ticked"),
+                  .filters = textsIn(in, "filters"),
+                  .filter = 0,
+                  .places = entriesIn(in, "places"),
+                  .question = std::nullopt};
+    if (const auto filter = in.find("filter"); filter != in.end() && filter->is_number_unsigned()) {
+        card.filter = filter->get<std::size_t>();
+    }
+    if (const auto asked = in.find("question"); asked != in.end() && asked->is_object()) {
+        card.question = FileCard::Question{.title = textField(*asked, "title"),
+                                           .text = textField(*asked, "text"),
+                                           .yes = textField(*asked, "yes")};
+    }
+    return FileReply{.card = std::move(card)};
 }
 
 std::string write(const PlayVerdict& verdict) {

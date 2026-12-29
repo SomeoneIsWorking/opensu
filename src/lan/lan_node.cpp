@@ -103,6 +103,8 @@ LanNode::LanNode(Setup setup)
                                      .joinAnswered = std::move(setup.joinAnswered),
                                      .launchAsked = std::move(setup.launchAsked),
                                      .launchAnswered = std::move(setup.launchAnswered),
+                                     .fileAsked = std::move(setup.fileAsked),
+                                     .fileStepped = std::move(setup.fileStepped),
                                      .libraryNews =
                                          [this] {
                                              wake();
@@ -527,6 +529,28 @@ bool LanNode::answerLaunchQuestion(const std::stop_token& stop, const std::strin
     return askHost(stop, peerId, "POST", wire::launchAnswerRoute, wire::write(answer),
                    largestNotice, error)
         .has_value();
+}
+
+bool LanNode::passFileAsk(const std::stop_token& stop, const std::string& peerId,
+                          const wire::FileAsk& ask, std::string& error) const {
+    return askHost(stop, peerId, "POST", wire::fileAskRoute, wire::write(ask), largestNotice, error)
+        .has_value();
+}
+
+std::optional<wire::FileReply> LanNode::stepFileRequest(const std::stop_token& stop,
+                                                        const std::string& peerId,
+                                                        const wire::FileStep& step,
+                                                        std::string& error) const {
+    const std::optional<std::string> body = askHost(stop, peerId, "POST", wire::fileStepRoute,
+                                                    wire::write(step), largestListing, error);
+    if (!body) {
+        return std::nullopt;
+    }
+    std::optional<wire::FileReply> reply = wire::readFileReply(*body);
+    if (!reply) {
+        error = "its answer is not a file chooser";
+    }
+    return reply;
 }
 
 std::optional<net::WebClient::Answer>

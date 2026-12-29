@@ -6,14 +6,18 @@
 // takes the choice from anywhere; B cancels.
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
+#include "gpu2d/ui/navigator.hpp"
 #include "gpu2d/ui/screen.hpp"
 
-#include "path_editor.hpp"
+#include "path_card.hpp"
 #include "ui/screen_stack.hpp"
 
 namespace opensu::app {
@@ -24,9 +28,16 @@ class FolderChooserScreen final : public gpu2d::ui::Screen {
     static constexpr const char* nameId = "folders/name";
     static constexpr const char* useId = "folders/use";
 
-    FolderChooserScreen(PathEditor& editor, const ui::Chrome& chrome)
-        : Screen{"folders", editor.request().title}, editor_{editor}, chrome_{chrome} {
+    FolderChooserScreen(PathCardOwner& owner, const ui::Chrome& chrome)
+        : Screen{"folders", owner.card().title}, owner_{owner}, chrome_{chrome} {
     }
+
+    /// The card of `owner` that is open; null when there is none.
+    [[nodiscard]] static const FolderChooserScreen* openFor(const gpu2d::ui::Navigator& navigator,
+                                                            const PathCardOwner& owner);
+    /// The list of `card`'s places, `went` called with the one picked.
+    [[nodiscard]] static std::unique_ptr<gpu2d::ui::Screen>
+    placeList(const PathCard& card, std::function<void(std::size_t)> went);
 
     [[nodiscard]] std::optional<std::uint64_t> revision() const override;
     [[nodiscard]] std::unique_ptr<gpu2d::ui::Widget> build(const gpu2d::ui::Theme& theme) override;
@@ -40,24 +51,24 @@ class FolderChooserScreen final : public gpu2d::ui::Screen {
     bool paste(std::string_view text, gpu2d::ui::ActContext& context) override;
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
     [[nodiscard]] std::string initialFocus() const override {
-        return landing(editor_);
+        return landing(shown());
     }
 
     /// Where focus lands on a folder shown: Use this folder or Save here, else the first file, else
     /// Up one level, else the field.
-    [[nodiscard]] static std::string landing(const PathEditor& editor);
+    [[nodiscard]] static std::string landing(const PathCard& card);
 
   private:
+    /// The card as it is now, read again only once it changed.
+    [[nodiscard]] const PathCard& shown() const;
     /// The rows that act on the folder shown or lead away from it.
-    void addActions(gpu2d::ui::Column& rows);
+    void addActions(gpu2d::ui::Column& rows, const PathCard& card);
     /// The folders and files in it.
-    void addEntries(gpu2d::ui::Column& rows);
+    void addEntries(gpu2d::ui::Column& rows, const PathCard& card);
 
-    gpu2d::ui::ModelRevision<std::string, std::string, std::string, bool,
-                             std::vector<ui::FolderEntry>, std::vector<ui::FolderEntry>,
-                             std::string, std::vector<std::filesystem::path>, std::size_t>
-        seen_;
-    PathEditor& editor_;
+    mutable std::optional<std::uint64_t> version_;
+    mutable PathCard card_;
+    PathCardOwner& owner_;
     const ui::Chrome& chrome_;
 };
 

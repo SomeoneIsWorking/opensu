@@ -79,10 +79,12 @@
 #include "gamepad/pad_source.hpp"
 #include "giveaways/giveaway_board.hpp"
 #include "giveaways_controller.hpp"
+#include "guest_files.hpp"
 #include "guide_menu_controller.hpp"
 #include "hidden_game_sound.hpp"
 #include "home_screen.hpp"
 #include "home_shelf.hpp"
+#include "host_files.hpp"
 #include "host_services.hpp"
 #include "hosted_input.hpp"
 #include "hosted_picture.hpp"
@@ -467,7 +469,9 @@ class ShellApp final {
     /// The running game that `process` is one of.
     [[nodiscard]] std::optional<FileRequestController::Asker> askerOf(launch::ProcessId process);
     /// The control channel's probe of what a program asks the player for.
-    [[nodiscard]] ControlAnswer fileRequest() const;
+    [[nodiscard]] ControlAnswer fileRequest();
+    /// The card that shows a game's request to the player here; null while none does.
+    [[nodiscard]] PathCardOwner* fileRequestCard();
     [[nodiscard]] ControlAnswer answerFileRequest(const std::string& change);
     /// The control channel's folder probes.
     ControlAnswer changeFolders(const std::string& argument);
@@ -1750,16 +1754,49 @@ class ShellApp final {
     /// Chooses the folders the Settings screen asks for.
     PathEditor paths_{shell_.screens().navigator(), shell_.screens().chrome(), sounds_};
     /// What programs ask the player for, on that chooser. Null where openSU does not answer them.
+    /// The same, for the player of the game here at another openSU.
+    GuestFiles guestFiles_{[this](const std::string& peerId, const lan::wire::FileAsk& ask,
+                                  std::function<void(std::string)> refused) {
+        return lan_.askPeers([peerId = peerId, ask = ask, refused = std::move(refused)](
+                                 const lan::LanNode& node, const std::stop_token& stop) {
+            std::string error;
+            if (!node.passFileAsk(stop, peerId, ask, error) && !stop.stop_requested()) {
+                refused(std::move(error));
+            }
+        });
+    }};
     std::unique_ptr<FileRequestController> fileRequests_{
         host_.fileRequests ? std::make_unique<FileRequestController>(
-                                 *host_.fileRequests, paths_,
+                                 *host_.fileRequests, paths_, guestFiles_,
                                  FileRequestController::Places{
                                      .home = resolved_.home,
                                      .mountDirs = library::roms::standardMountDirs(resolved_.home)},
                                  [this](launch::ProcessId process) {
                                      return askerOf(process);
+                                 },
+                                 [this] {
+                                     return remotePlay_.playedFrom();
                                  })
                            : nullptr};
+    /// What the game played here from a host asks for, on the same card.
+    HostFiles hostFiles_{
+        shell_.screens().navigator(), shell_.screens().chrome(), sounds_,
+        HostFiles::Hooks{.step =
+                             [this](const std::string& hostId, const lan::wire::FileStep& step,
+                                    HostFiles::Answered answered) {
+                                 return lan_.askPeers(
+                                     [hostId = hostId, step = step, answered = std::move(answered)](
+                                         const lan::LanNode& node, const std::stop_token& stop) {
+                                         std::string error;
+                                         auto reply =
+                                             node.stepFileRequest(stop, hostId, step, error);
+                                         answered(std::move(reply), std::move(error));
+                                     });
+                             },
+                         .say =
+                             [this](const std::string& text, bool error) {
+                                 shell_.setToast(text, error);
+                             }}};
     /// The player's own games: Add a game, and their rows on the details page.
     OwnGamesController ownGames_{
         OwnGamesController::Parts{shell_.screens().navigator(), paths_, keyboardPad_, sounds_},
@@ -2088,6 +2125,14 @@ class ShellApp final {
             .launchAnswered =
                 [this](const lan::Peer& peer, const lan::wire::LaunchAnswer& answer) {
                     return launchQuestions_.answeredThere(peer, answer);
+                },
+            .fileAsked =
+                [this](const lan::Peer& peer, const lan::wire::FileAsk& ask) {
+                    return hostFiles_.asked(peer, ask);
+                },
+            .fileStepped =
+                [this](const lan::Peer& peer, const lan::wire::FileStep& step, std::string& why) {
+                    return guestFiles_.step(peer, step, why);
                 },
             .frameGenModules = [this](std::string& why) -> std::optional<std::string> {
                 const std::optional<std::filesystem::path> dll = losslessDll();

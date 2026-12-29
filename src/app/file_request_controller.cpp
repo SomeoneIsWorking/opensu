@@ -89,19 +89,51 @@ std::size_t FileRequestController::waiting() const {
     return requests_.pending().size() - (shown() == nullptr ? 0 : 1);
 }
 
+std::string FileRequestController::playerOf(const FileRequest& request) const {
+    return byGame_ && !guests_.refused(request.id) ? playedFrom_() : std::string{};
+}
+
+void FileRequestController::withdraw() {
+    if (there_.empty()) {
+        paths_.withdraw();
+    } else {
+        guests_.withdraw();
+    }
+}
+
+void FileRequestController::takeAnswer() {
+    const std::optional<GuestFiles::Outcome> outcome = guests_.outcome();
+    if (!outcome) {
+        return;
+    }
+    if (outcome->choice) {
+        answer(*outcome->choice);
+    } else if (const std::optional<std::uint64_t> id = std::exchange(shown_, std::nullopt)) {
+        requests_.cancel(*id);
+    }
+}
+
 void FileRequestController::service() {
     requests_.service();
     if (shown_ && shown() == nullptr) {
         shown_.reset();
-        paths_.withdraw();
+        withdraw();
     }
-    if (shown_ && !paths_.active()) {
+    if (shown_ && !there_.empty()) {
+        takeAnswer();
+    }
+    if (const FileRequest* request = shown(); request != nullptr && playerOf(*request) != there_) {
+        withdraw();
+        show(*request);
+    }
+    if (shown_ && there_.empty() && !paths_.active()) {
         // The shell closed its screens, as it does when the game's window comes up.
         paths_.reopen();
     }
     if (!shown_ && !requests_.pending().empty() && !paths_.active()) {
         show(requests_.pending().front());
     }
+    guests_.service();
 }
 
 void FileRequestController::show(const FileRequest& request) {
@@ -164,7 +196,13 @@ void FileRequestController::show(const FileRequest& request) {
         }
     };
     shown_ = request.id;
-    paths_.begin(std::move(card));
+    byGame_ = asker.has_value();
+    there_ = playerOf(request);
+    if (there_.empty()) {
+        paths_.begin(std::move(card));
+    } else {
+        guests_.begin(there_, request.id, std::move(card));
+    }
 }
 
 std::vector<PathEditor::Place>

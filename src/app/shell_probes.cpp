@@ -903,52 +903,57 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     return refused(400, "unknown probe");
 }
 
-ControlAnswer ShellApp::fileRequest() const {
-    if (!fileRequests_) {
+PathCardOwner* ShellApp::fileRequestCard() {
+    if (hostFiles_.active()) {
+        return &hostFiles_;
+    }
+    return fileRequests_ && fileRequests_->shown() != nullptr && !fileRequests_->askedThere()
+               ? &paths_
+               : nullptr;
+}
+
+ControlAnswer ShellApp::fileRequest() {
+    if (!fileRequests_ && !remotePlay_.streaming()) {
         return refused(409, "openSU does not answer programs that ask for files here");
     }
-    const host::FileRequest* shown = fileRequests_->shown();
-    json out{{"shown", shown != nullptr}, {"waiting", fileRequests_->waiting()}};
-    if (shown == nullptr) {
+    const PathCardOwner* owner = fileRequestCard();
+    json out{{"shown", owner != nullptr},
+             {"stepping", hostFiles_.waits()},
+             {"askedThere",
+              fileRequests_ && fileRequests_->askedThere() && fileRequests_->shown() != nullptr},
+             {"waiting", fileRequests_ ? fileRequests_->waiting() : 0}};
+    if (owner == nullptr) {
         return done(out);
     }
-    const PathEditor::Request& card = paths_.request();
-    const auto namesOf = [](const std::vector<ui::FolderEntry>& entries) {
+    const PathCard card = owner->card();
+    const auto namesOf = [](const std::vector<PathCard::Entry>& entries) {
         json names = json::array();
-        for (const ui::FolderEntry& entry : entries) {
+        for (const PathCard::Entry& entry : entries) {
             names.push_back(entry.name);
         }
         return names;
     };
-    // In `host::FileRequest::Kind` order.
-    constexpr std::array<std::string_view, 4> kinds{"open", "folder", "save", "save-files"};
-    out["kind"] = kinds.at(static_cast<std::size_t>(shown->kind));
     out["title"] = card.title;
     out["note"] = card.note;
     out["several"] = card.several;
-    out["folder"] = paths_.folders().current().string();
-    out["folders"] = namesOf(paths_.folders().folders());
-    out["files"] = namesOf(paths_.folders().files());
-    out["refusal"] = paths_.refusal();
-    out["name"] = paths_.name();
-    out["ticked"] = json::array();
-    for (const std::filesystem::path& path : paths_.ticked()) {
-        out["ticked"].push_back(path.string());
-    }
-    out["filters"] = json::array();
-    for (const PathEditor::Filter& filter : card.filters) {
-        out["filters"].push_back(filter.name);
-    }
-    out["filter"] = card.filters.empty() ? std::string{} : card.filters[paths_.filter()].name;
+    out["folder"] = card.folder;
+    out["folders"] = namesOf(card.folders);
+    out["files"] = namesOf(card.listed);
+    out["refusal"] = card.refusal;
+    out["name"] = card.name;
+    out["ticked"] = card.ticked;
+    out["filters"] = card.filters;
+    out["filter"] = card.filter < card.filters.size() ? card.filters[card.filter] : std::string{};
     out["places"] = json::array();
-    for (const PathEditor::Place& place : card.places) {
-        out["places"].push_back({{"name", place.name}, {"folder", place.folder.string()}});
+    for (const PathCard::Entry& place : card.places) {
+        out["places"].push_back({{"name", place.name}, {"folder", place.path}});
     }
     return done(out);
 }
 
 ControlAnswer ShellApp::answerFileRequest(const std::string& change) {
-    if (!fileRequests_ || fileRequests_->shown() == nullptr) {
+    PathCardOwner* card = fileRequestCard();
+    if (card == nullptr) {
         return refused(409, "no program's request for a file is shown");
     }
     const json asked = json::parse(change, nullptr, false);
@@ -962,24 +967,24 @@ ControlAnswer ShellApp::answerFileRequest(const std::string& change) {
     }
     const std::string op = text("op");
     if (op == "enter") {
-        paths_.enter(text("path"));
+        card->enter(text("path"));
     } else if (op == "pick") {
-        paths_.pick(text("path"));
+        card->pick(text("path"));
     } else if (op == "tick") {
-        paths_.tick(text("path"));
+        card->tick(text("path"));
     } else if (op == "name") {
-        paths_.nameIt(text("name"));
+        card->nameIt(text("name"));
     } else if (op == "filter") {
-        const std::vector<PathEditor::Filter>& filters = paths_.request().filters;
-        const auto named = std::ranges::find(filters, text("name"), &PathEditor::Filter::name);
+        const std::vector<std::string> filters = card->card().filters;
+        const auto named = std::ranges::find(filters, text("name"));
         if (named == filters.end()) {
             return refused(404, "the request has no filter " + text("name"));
         }
-        paths_.filterBy(static_cast<std::size_t>(named - filters.begin()));
+        card->filterBy(static_cast<std::size_t>(named - filters.begin()));
     } else if (op == "take") {
-        paths_.take();
+        card->take();
     } else if (op == "cancel") {
-        paths_.cancel();
+        card->cancel();
     } else {
         return refused(400, "no op " + op + "; enter, pick, tick, name, filter, take, cancel");
     }

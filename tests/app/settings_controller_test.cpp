@@ -649,6 +649,8 @@ struct Rig {
                                                .joinAnswered = {},
                                                .launchAsked = {},
                                                .launchAnswered = {},
+                                               .fileAsked = {},
+                                               .fileStepped = {},
                                                .frameGenModules = {},
                                                .logins = {},
                                                .heard = {}}};

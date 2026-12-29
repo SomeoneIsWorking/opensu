@@ -297,6 +297,27 @@ struct Node {
                                  answer.value.value_or("cancel");
                   return std::nullopt;
               },
+              .fileAsked = [this](const lan::Peer& peer,
+                                  const lan::wire::FileAsk& ask) -> std::optional<std::string> {
+                  const std::lock_guard lock{mutex};
+                  fileAsked = peer.name + " " + std::to_string(ask.request) +
+                              (ask.open ? " open" : " closed");
+                  return std::nullopt;
+              },
+              .fileStepped = [](const lan::Peer& /*peer*/, const lan::wire::FileStep& step,
+                                std::string& why) -> std::optional<lan::wire::FileReply> {
+                  if (step.request != 7) {
+                      why = "no request for a file waits for it";
+                      return std::nullopt;
+                  }
+                  // More than a listener takes, as a folder of ROMs is.
+                  lan::wire::FileCard card{.folder = step.text};
+                  for (int file = 0; file < 2000; ++file) {
+                      const std::string name = "Game " + std::to_string(file) + ".sfc";
+                      card.listed.push_back({.name = name, .path = step.text + "/" + name});
+                  }
+                  return lan::wire::FileReply{.card = std::move(card)};
+              },
               .frameGenModules = {},
               .logins = {.missing =
                              [this](lan::wire::LoginStore store) {
@@ -363,6 +384,7 @@ struct Node {
     /// The launch question passed here last, and the answer to one.
     std::string launchAsked;
     std::string launchAnswer;
+    std::string fileAsked;
     /// What this side's fumarole exports as its Steam sign-in; empty when it is not signed in.
     std::string login;
     fs::path saves;
@@ -716,6 +738,25 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
         expect(guest.launchAsked.ends_with(" game-1 route How? Settings=1"),
                "the question arrives with its answers");
     }
+    expect(host.node.passFileAsk(std::stop_token{}, guest.node.id(),
+                                 lan::wire::FileAsk{.request = 7, .open = true}, passError),
+           "a host passes its game's request for a file to its player's " OPENSU_DISPLAY_NAME);
+    {
+        const std::lock_guard lock{guest.mutex};
+        expect(guest.fileAsked.ends_with(" 7 open"), "it arrives");
+    }
+    const std::optional<lan::wire::FileReply> folder = guest.node.stepFileRequest(
+        std::stop_token{}, host.node.id(),
+        lan::wire::FileStep{
+            .request = 7, .kind = lan::wire::FileStep::Kind::Enter, .text = "/games"},
+        passError);
+    expect(folder && folder->card && folder->card->listed.size() == 2000 &&
+               folder->card->listed.back().path == "/games/Game 1999.sfc",
+           "the player sees a large folder of the host's");
+    expect(!guest.node.stepFileRequest(std::stop_token{}, host.node.id(),
+                                       lan::wire::FileStep{.request = 8}, passError) &&
+               passError == "no request for a file waits for it",
+           "a step on a request that is over is refused with why");
     expect(waitFor([&host] {
                return host.remote->games().size() == 1 &&
                       host.remote->games().front().title == "Guest game";
@@ -1817,6 +1858,8 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                                                         .joinAnswered = {},
                                                         .launchAsked = {},
                                                         .launchAnswered = {},
+                                                        .fileAsked = {},
+                                                        .fileStepped = {},
                                                         .libraryNews = {},
                                                         .frameGenModules = {},
                                                         .heard = {}},

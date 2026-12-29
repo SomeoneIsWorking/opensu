@@ -451,6 +451,100 @@ struct LaunchAnswer {
 };
 [[nodiscard]] std::string write(const LaunchAnswer& answer);
 [[nodiscard]] std::optional<LaunchAnswer> readLaunchAnswer(std::string_view body);
+
+/// `POST /lan/play/files`: the game the peer plays here asks its player for a file or folder, or
+/// no longer does. The peer then reads and answers the request with steps.
+inline constexpr std::string_view fileAskRoute = "/lan/play/files";
+struct FileAsk {
+    /// Which of the host's requests; an answer names it.
+    std::uint64_t request{};
+    bool open{false};
+};
+[[nodiscard]] std::string write(const FileAsk& ask);
+[[nodiscard]] std::optional<FileAsk> readFileAsk(std::string_view body);
+/// `POST /lan/play/files/step`: one step of the player's on the host's chooser, answered by a
+/// `FileReply`.
+inline constexpr std::string_view fileStepRoute = "/lan/play/files/step";
+struct FileStep {
+    enum class Kind : std::uint8_t {
+        /// Nothing: how the choice stands.
+        Show,
+        /// Shows the folder `text`.
+        Enter,
+        Up,
+        /// Goes to place `index`.
+        Place,
+        /// Lists by filter `index`.
+        Filter,
+        /// Picks, or ticks, the listed `text`.
+        Pick,
+        Tick,
+        /// Takes the typed path `text`, or shows what `text` pasted there names.
+        Submit,
+        Paste,
+        /// Takes what stands, saved as `text` where a name is asked for.
+        Take,
+        /// Yes to the card's question.
+        Confirm,
+        Cancel,
+    };
+    std::uint64_t request{};
+    Kind kind{Kind::Show};
+    std::string text{};
+    std::size_t index{};
+};
+[[nodiscard]] std::string write(const FileStep& step);
+[[nodiscard]] std::optional<FileStep> readFileStep(std::string_view body);
+/// The chooser as it stands on the host: what the player sees and may pick.
+struct FileCard {
+    struct Entry {
+        std::string name;
+        std::string path;
+
+        bool operator==(const Entry&) const = default;
+    };
+    /// What is asked before the choice is taken; `yes` names the button that takes it.
+    struct Question {
+        std::string title;
+        std::string text;
+        std::string yes;
+
+        bool operator==(const Question&) const = default;
+    };
+    std::string title{};
+    /// Who asks; empty for openSU itself.
+    std::string note{};
+    /// Files are chosen, not folders; a name to save under is asked; several may be chosen.
+    bool files{false};
+    bool saves{false};
+    bool several{false};
+    /// The entry that drops the setting being chosen; empty for none.
+    std::string drop{};
+    /// The folder shown, and why it could not be listed.
+    std::string folder{};
+    bool hasParent{false};
+    std::string problem{};
+    /// The path field, the name to save under, and why the last answer was not taken.
+    std::string typed{};
+    std::string name{};
+    std::string refusal{};
+    /// The folders and files listed, and the paths ticked.
+    std::vector<Entry> folders{};
+    std::vector<Entry> listed{};
+    std::vector<std::string> ticked{};
+    std::vector<std::string> filters{};
+    std::size_t filter{};
+    std::vector<Entry> places{};
+    std::optional<Question> question{};
+
+    bool operator==(const FileCard&) const = default;
+};
+/// The card after a step; nothing once the request is answered.
+struct FileReply {
+    std::optional<FileCard> card{};
+};
+[[nodiscard]] std::string write(const FileReply& reply);
+[[nodiscard]] std::optional<FileReply> readFileReply(std::string_view body);
 /// `waiting`, `declined` (with why, when the player allowed it and the host could not) or
 /// `accepted`, with the stream's port.
 struct PlayVerdict {

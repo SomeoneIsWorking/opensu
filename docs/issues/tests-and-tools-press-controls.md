@@ -28,3 +28,7 @@ streamed and mapped games stay.
 
 These send presses to a hidden openSU's own control channel (`/input`, `/key`, `/text`), which nothing else on the machine sees. They
 are not run until they go through commands, or are deleted: `tools/nat_lab`, `tools/screenshots` and `tools/trailer`. The polkit walk in `docs/guide/environment.md` is written as presses and needs a command for its question.
+
+An openSU that hosts a stream makes a virtual pad for its guest (`gamepad::RemotePad`), hidden runs included, and nothing keeps that pad
+from the rest of the machine. So no tool hosts a stream either: the streams of `tools/screenshots` and `tools/trailer` go or change with
+the rest. Remote play is checked by its tests on plain values and by the player.

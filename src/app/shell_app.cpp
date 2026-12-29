@@ -2235,8 +2235,8 @@ const library::Game& ShellApp::gamePlaying() const {
 }
 
 bool ShellApp::menusBlocked() {
-    return panels_.active() || paths_.active() || artworkSettings_.typing() ||
-           achievementSettings_.typing() || mappings_.active() ||
+    return panels_.active() || paths_.active() || hostFiles_.active() ||
+           artworkSettings_.typing() || achievementSettings_.typing() || mappings_.active() ||
            (sessionInstall_ && sessionInstall_->active()) ||
            (rootHelperInstall_ && rootHelperInstall_->active()) ||
            (polkitPrompt_ && polkitPrompt_->asking()) || shortcutEditor_.capturing() ||
@@ -2915,7 +2915,7 @@ void ShellApp::publishSnapshot() {
     next.nightLightKelvin = static_cast<std::size_t>(nightLight_.kelvin());
     next.nightLightShown = nightLight_.active();
     next.screenOff = screenOff_.off();
-    next.folderPickerOpen = paths_.active();
+    next.folderPickerOpen = paths_.active() || hostFiles_.active();
     next.capturingShortcut = shortcutEditor_.capturing();
     next.mapping = shell_.mappingPage().state();
     next.mappingFocus = shell_.mappingPage().focusName();
@@ -3830,6 +3830,7 @@ int ShellApp::run() {
         launchQuestions_.service(remotePlay_.playedFrom(), remotePlay_.streaming()
                                                                ? remotePlay_.game().hostId
                                                                : std::string{});
+        hostFiles_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         closeAsks_.service();
         busyHost_.service(library_.games());
         installElsewhere_.service();

@@ -112,7 +112,8 @@ Response LanListener::handle(const Request& request) {
         (request.method == "POST" &&
          (path == "/lan/unpair" || path == wire::playRoute || path == wire::playStatusRoute ||
           path == wire::launchQuestionRoute || path == wire::launchAnswerRoute ||
-          path == wire::closeRoute || path == wire::inviteRoute || path == wire::joinAskRoute ||
+          path == wire::fileAskRoute || path == wire::fileStepRoute || path == wire::closeRoute ||
+          path == wire::inviteRoute || path == wire::joinAskRoute ||
           path == wire::joinAnswerRoute || path == wire::libraryNewsRoute ||
           path.starts_with(savesPrefix) || path == wire::romFileRoute ||
           path == wire::romChunkRoute || path == wire::installFilesRoute ||
@@ -153,6 +154,8 @@ Response LanListener::handle(const Request& request) {
             answer = inviteRoute(*body, *verified);
         } else if (path == wire::joinAskRoute || path == wire::joinAnswerRoute) {
             answer = joinRoute(path, *body, *verified);
+        } else if (path == wire::fileAskRoute || path == wire::fileStepRoute) {
+            answer = fileRoute(path, *body, *verified);
         } else if (path == wire::launchQuestionRoute || path == wire::launchAnswerRoute) {
             answer = launchRoute(path, *body, *verified);
         } else if (path == wire::coverOffersRoute || path == wire::coverPickRoute ||
@@ -704,6 +707,35 @@ Response LanListener::launchRoute(std::string_view path, std::string_view body,
         return refused(conflict, "Conflict", *refusal);
     }
     return Response::json(ok, "OK", "{}");
+}
+
+Response LanListener::fileRoute(std::string_view path, std::string_view body,
+                                const Signed& verified) {
+    std::string why{"this " OPENSU_DISPLAY_NAME " does not offer remote play"};
+    if (path == wire::fileAskRoute) {
+        const std::optional<wire::FileAsk> ask = wire::readFileAsk(body);
+        if (!ask) {
+            return refused(badRequest, "Bad Request", "not a request for a file");
+        }
+        if (sources_.fileAsked) {
+            const std::optional<std::string> refusal = sources_.fileAsked(verified.peer, *ask);
+            if (!refusal) {
+                return Response::json(ok, "OK", "{}");
+            }
+            why = *refusal;
+        }
+        return refused(conflict, "Conflict", why);
+    }
+    const std::optional<wire::FileStep> step = wire::readFileStep(body);
+    if (!step) {
+        return refused(badRequest, "Bad Request", "not a step on a request for a file");
+    }
+    if (sources_.fileStepped) {
+        if (const auto reply = sources_.fileStepped(verified.peer, *step, why)) {
+            return Response::json(ok, "OK", wire::write(*reply));
+        }
+    }
+    return refused(conflict, "Conflict", why);
 }
 
 Response LanListener::pair(const Request& request) {

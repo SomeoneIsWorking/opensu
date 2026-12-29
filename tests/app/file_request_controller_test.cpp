@@ -1,18 +1,21 @@
 // What programs ask the player for, on the file chooser over a real folder tree: whose request it
 // is and where it starts, the choice by pad, several files, filters, a name to save under and the
 // question before it replaces a file, what only Windows games ask, the queue, a cancel, a request
-// taken back, and the card that outlives the shell closing its screens.
+// taken back, the card that outlives the shell closing its screens, and all of it for the player of
+// a game streamed to another openSU.
 #include "file_request_controller.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
 
 #include "audio/sdl_sound_player.hpp"
+#include "host_files.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
@@ -65,14 +68,25 @@ class FakeRequests final : public host::FileRequests {
 
 struct Rig {
     explicit Rig(const fs::path& root)
-        : controller{requests,
+        : guests{[this](const std::string& /*peerId*/, const lan::wire::FileAsk& ask,
+                        const std::function<void(std::string)>& refused) {
+              if (const auto why = there.asked(host, lan::wire::readFileAsk(write(ask)).value())) {
+                  refused(*why);
+              }
+              return true;
+          }},
+          controller{requests,
                      paths,
+                     guests,
                      {.home = root / "home", .mountDirs = {root / "media"}},
                      [root](launch::ProcessId process) {
                          return process == gameProcess
                                     ? std::optional{app::FileRequestController::Asker{
                                           .title = "Kart World", .folder = root / "game"}}
                                     : std::nullopt;
+                     },
+                     [this] {
+                         return playedFrom;
                      }} {
     }
 
@@ -84,6 +98,14 @@ struct Rig {
     void turn() {
         controller.service();
         ui.frame(1.0);
+    }
+    /// Turns of both openSUs, enough for a step to go there and its answer to come back.
+    void turnBoth() {
+        for (int turns = 0; turns < 3; ++turns) {
+            there.service(streaming ? host.id : std::string{});
+            thereUi.frame(1.0);
+            turn();
+        }
     }
     void press(Action action) {
         ui.navigator.act(action);
@@ -100,6 +122,28 @@ struct Rig {
     audio::SdlSoundPlayer sounds;
     app::PathEditor paths{ui.navigator, chrome, sounds};
     FakeRequests requests;
+    /// The openSU whose player plays the game here, and its card.
+    std::string playedFrom;
+    bool streaming{true};
+    lan::Peer host{.id = "host", .name = "Den"};
+    test::InterfaceRig thereUi;
+    app::HostFiles there{
+        thereUi.navigator, chrome, sounds,
+        app::HostFiles::Hooks{
+            .step =
+                [this](const std::string& /*hostId*/, const lan::wire::FileStep& step,
+                       const app::HostFiles::Answered& answered) {
+                    std::string why;
+                    const auto reply =
+                        guests.step({.id = "guest", .name = "Couch"},
+                                    lan::wire::readFileStep(write(step)).value(), why);
+                    answered(reply ? lan::wire::readFileReply(write(*reply)) : std::nullopt, why);
+                    return true;
+                },
+            .say =
+                [](const std::string& /*text*/, bool /*error*/) {
+                }}};
+    app::GuestFiles guests;
     app::FileRequestController controller;
 };
 
@@ -267,6 +311,77 @@ void theCardOutlivesTheScreensUnderIt(const fs::path& root) {
            "the card is back where the player left it");
 }
 
+void askedWhereTheGameIsPlayed(const fs::path& root) {
+    Rig rig{root};
+    rig.playedFrom = "guest";
+    const fs::path pictures = root / "home" / "Pictures";
+    rig.requests.ask({.id = 1, .kind = Kind::Folder, .process = gameProcess});
+    rig.turnBoth();
+    expect(!rig.paths.active() && rig.there.active(), "the player is asked where they play");
+    expect(rig.there.card().note == "Kart World asks for a folder on Den" &&
+               rig.there.card().folder == (root / "game").string(),
+           "and sees whose folders they are");
+    rig.there.enter(pictures);
+    rig.turnBoth();
+    expect(rig.there.card().folder == pictures.string(), "a folder opens there");
+    rig.thereUi.navigator.clear();
+    rig.turnBoth();
+    expect(rig.there.active(), "the card comes back after the shell closed its screens");
+    rig.there.take();
+    rig.turnBoth();
+    expect(rig.requests.chosen.at(1).paths == std::vector{pictures} && !rig.there.active(),
+           "the game gets that folder and the card goes");
+
+    rig.requests.ask(
+        {.id = 2, .kind = Kind::Save, .folder = pictures, .name = "a.png", .process = gameProcess});
+    rig.turnBoth();
+    rig.there.take();
+    rig.turnBoth();
+    expect(rig.thereUi.navigator.screens().size() == 2 && rig.requests.chosen.count(2) == 0,
+           "a file that exists is asked about there");
+    rig.thereUi.navigator.act(Action::Accept);
+    rig.turnBoth();
+    expect(rig.requests.chosen.at(2).paths == std::vector{pictures / "a.png"},
+           "and saved over once the player says so");
+
+    rig.requests.ask({.id = 3, .process = gameProcess});
+    rig.turnBoth();
+    rig.there.cancel();
+    rig.turnBoth();
+    expect(rig.requests.cancelled == std::vector<std::uint64_t>{3} && !rig.there.active(),
+           "a cancel there reaches the game");
+
+    rig.requests.ask({.id = 4, .process = gameProcess});
+    rig.turnBoth();
+    rig.requests.takeBack(4);
+    rig.turnBoth();
+    expect(!rig.there.active(), "a request taken back takes the card there along");
+}
+
+void askedHereWhenThePlayerLeaves(const fs::path& root) {
+    Rig rig{root};
+    rig.playedFrom = "guest";
+    rig.requests.ask({.id = 1, .process = gameProcess});
+    rig.turnBoth();
+    rig.playedFrom.clear();
+    rig.streaming = false;
+    rig.turnBoth();
+    expect(rig.paths.active() && !rig.there.active(), "the player here is asked instead");
+    rig.press(Action::Back);
+
+    rig.playedFrom = "guest";
+    rig.requests.ask({.id = 2, .process = gameProcess});
+    rig.turnBoth();
+    expect(rig.paths.active(), "so are they when the other openSU does not take it");
+    rig.press(Action::Back);
+
+    rig.streaming = true;
+    rig.requests.ask({.id = 3});
+    rig.turnBoth();
+    expect(rig.paths.active() && !rig.there.active(),
+           "a program that is not the game asks the player here");
+}
+
 } // namespace
 
 int main() try {
@@ -284,6 +399,8 @@ int main() try {
     whatWindowsGamesAsk(root);
     requestsWaitTheirTurn(root);
     theCardOutlivesTheScreensUnderIt(root);
+    askedWhereTheGameIsPlayed(root);
+    askedHereWhenThePlayerLeaves(root);
     fs::remove_all(root);
     std::printf("file_request_controller: all checks passed\n");
     return 0;

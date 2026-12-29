@@ -61,7 +61,6 @@ Limits:
 
 - A Steam game gets the Steam client's environment, so one that uses GTK or Qt for its dialog draws its own; one on SDL3
   asks openSU. Isolated Steam's session bus passes the keyring alone, so its games reach no portal.
-- The chooser shows on the PC the game runs on. A guest of remote play does not see it.
 - Extra options a program adds to its dialog (the portal's `choices`) and its word for the button are not shown. Files
   whose name starts with a dot are not listed; their path can be typed.
 
@@ -138,6 +137,21 @@ Limits:
 A second portal under openSU on a private bus was not taken: it would cut the games off from the desktop's keyring,
 notifications and media keys.
 
+## Built: a game played from another openSU
+
+- The player who plays the game over remote play is asked there, on the same card; the note names the host, since the files are the
+  host's. When that player leaves, or their openSU cannot be asked, the request shows on the host.
+- The host tells the guest that its game asks (`/lan/play/files`). The guest's card sends each step (`/lan/play/files/step`) and shows
+  how the choice stands on the host afterwards, so the host alone lists, checks and answers. It takes steps only from the openSU whose
+  player started the game, and only while the request waits.
+- A guest from before this does not know the message, so the request shows on the host as before.
+- Tested in `file_request_controller_test`, both sides joined by the messages.
+
+Limits:
+
+- While its game asks, that player sees the names of any folder on the host, as at the host's own screen.
+- A second guest who joined the game is not asked.
+
 ## Ports ask only the system (2026-12-29)
 
 The player wants openSU to handle file selection, and the ports are dropping their own file lists. What is left here comes
@@ -147,4 +161,4 @@ before other new features, in this order:
    was run on 2026-12-29 in a hidden openSU on Fedora, on a bus of its own: "Choose the folder" brought up openSU's chooser, the folder
    picked there came back, and the port went on with the games in it; cancelled, it stayed on its page. Left: the user's look on the Ally.
 2. openSU on a desktop: built, above. Left: the user's look on KDE.
-3. A guest of remote play sees and answers the chooser of the game they play.
+3. A guest of remote play answers the chooser of the game they play: built, above. Left: a look on a real stream between two devices.

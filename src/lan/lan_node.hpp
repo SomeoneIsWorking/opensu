@@ -86,6 +86,10 @@ class LanNode {
         /// (`LanListener::Sources::launchAsked`, `launchAnswered`).
         decltype(LanListener::Sources::launchAsked) launchAsked;
         decltype(LanListener::Sources::launchAnswered) launchAnswered;
+        /// A file request of the game played here from a host, and a step on one passed on
+        /// (`LanListener::Sources::fileAsked`, `fileStepped`).
+        decltype(LanListener::Sources::fileAsked) fileAsked;
+        decltype(LanListener::Sources::fileStepped) fileStepped;
         /// The frame generation shaders a peer asks for (`LanListener::Sources::frameGenModules`).
         decltype(LanListener::Sources::frameGenModules) frameGenModules;
         /// This openSU's store sign-ins, for a peer its player lets copy one; empty refuses every
@@ -342,6 +346,15 @@ class LanNode {
     [[nodiscard]] bool answerLaunchQuestion(const std::stop_token& stop, const std::string& peerId,
                                             const wire::LaunchAnswer& answer,
                                             std::string& error) const;
+    /// Tells the paired, announced openSU `peerId`, whose player plays the game here, that it asks
+    /// for a file or no longer does; false with `error` when that was not taken.
+    [[nodiscard]] bool passFileAsk(const std::stop_token& stop, const std::string& peerId,
+                                   const wire::FileAsk& ask, std::string& error) const;
+    /// A step of the player's on host `peerId`'s request: how the choice stands after it.
+    [[nodiscard]] std::optional<wire::FileReply> stepFileRequest(const std::stop_token& stop,
+                                                                 const std::string& peerId,
+                                                                 const wire::FileStep& step,
+                                                                 std::string& error) const;
 
     /// Sets what the paired `peerId` may do here (`PeerBook::allow`), and has it read that.
     [[nodiscard]] bool allow(const std::string& peerId, bool copy, std::string& error);
