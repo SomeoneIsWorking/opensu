@@ -17,6 +17,8 @@ namespace opensu::app {
 namespace {
 
 constexpr std::string_view controlPrefix = "retro-";
+/// A core that is still loading has no options to give.
+constexpr std::chrono::seconds definitionsRetry{1};
 
 /// The control file as JSON; null when it is missing or not whole.
 nlohmann::json readControl(const std::filesystem::path& file) {
@@ -61,6 +63,8 @@ std::string RetroSession::begin() {
     file_ = directory_ / (std::string{controlPrefix} + std::to_string(launch::ownProcessId()) +
                           "-" + std::to_string(launches_++) + ".json");
     port_.reset();
+    definitions_.clear();
+    askDefinitionsAt_ = {};
     std::error_code error;
     std::filesystem::remove(file_, error);
     std::filesystem::remove(settingsBeside(file_), error);
@@ -127,6 +131,8 @@ std::string RetroSession::end() {
     std::filesystem::remove(settingsBeside(file_), error);
     file_.clear();
     port_.reset();
+    definitions_.clear();
+    askDefinitionsAt_ = {};
     return failure;
 }
 
@@ -273,6 +279,31 @@ std::vector<RetroSession::CoreOption> RetroSession::options() {
         }
     }
     return out;
+}
+
+std::vector<settings::CoreOptionDefinition> RetroSession::optionDefinitions() {
+    if (!port()) {
+        return {};
+    }
+    std::filesystem::path launch;
+    {
+        const std::lock_guard lock{mutex_};
+        const auto now = std::chrono::steady_clock::now();
+        if (!definitions_.empty() || now < askDefinitionsAt_) {
+            return definitions_;
+        }
+        askDefinitionsAt_ = now + definitionsRetry;
+        launch = file_;
+    }
+    std::vector<settings::CoreOptionDefinition> read;
+    for (CoreOption& option : options()) {
+        read.push_back(std::move(option.definition));
+    }
+    const std::lock_guard lock{mutex_};
+    if (launch == file_) {
+        definitions_ = read;
+    }
+    return read;
 }
 
 std::string RetroSession::setOption(const std::string& key, const std::string& value) {

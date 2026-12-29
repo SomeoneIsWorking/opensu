@@ -53,6 +53,18 @@ std::string rowId(std::string_view key) {
     return std::string{rowPrefix} + std::string{key};
 }
 
+/// The rows `categories` hold for `section`.
+std::vector<ui::SettingsRow> rowsIn(const std::vector<ui::SettingsCategory>& categories,
+                                    std::string_view section) {
+    std::vector<ui::SettingsRow> rows;
+    for (const ui::SettingsCategory& category : categories) {
+        if (category.id == section) {
+            std::ranges::copy(category.rows, std::back_inserter(rows));
+        }
+    }
+    return rows;
+}
+
 } // namespace
 
 EditorFrame editorFrame(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome) {
@@ -145,14 +157,12 @@ std::string EditorPages::addCategories(tk::Column& rows,
         const bool settings = std::ranges::any_of(values, [&section](const auto& value) {
             return value.setting->section == section;
         });
-        const bool own = std::ranges::any_of(more, [&section](const ui::SettingsCategory& c) {
-            return c.id == section && !c.rows.empty();
-        });
-        if (settings || own) {
+        const std::vector<ui::SettingsRow> own = rowsIn(more, section);
+        if (settings || !own.empty()) {
             if (first.empty()) {
                 first = pageRowId(section, {});
             }
-            addPage(rows, values, section, {});
+            addPage(rows, values, section, {}, own);
         }
     }
     if (first.empty()) {
@@ -166,19 +176,12 @@ std::string EditorPages::addCategories(tk::Column& rows,
 }
 
 std::vector<ui::SettingsRow> EditorPages::moreIn(std::string_view section) const {
-    std::vector<ui::SettingsRow> rows;
-    if (more_.rows) {
-        for (ui::SettingsCategory& category : more_.rows()) {
-            if (category.id == section) {
-                std::ranges::move(category.rows, std::back_inserter(rows));
-            }
-        }
-    }
-    return rows;
+    return more_.rows ? rowsIn(more_.rows(), section) : std::vector<ui::SettingsRow>{};
 }
 
 void EditorPages::addPage(tk::Column& rows, const std::vector<settings::ScopedValue>& values,
-                          const std::string& section, const std::string& group) const {
+                          const std::string& section, const std::string& group,
+                          const std::vector<ui::SettingsRow>& own) const {
     std::size_t settings = 0;
     std::size_t kept = 0;
     for (const settings::ScopedValue& value : values) {
@@ -191,7 +194,7 @@ void EditorPages::addPage(tk::Column& rows, const std::vector<settings::ScopedVa
                                  : lucent::text::counted(kept, "changed setting");
     if (settings == 0) {
         line.clear();
-        for (const ui::SettingsRow& row : moreIn(section)) {
+        for (const ui::SettingsRow& row : own) {
             if (row.kind != ui::RowKind::Heading) {
                 line += (line.empty() ? "" : ", ") + row.label;
             }

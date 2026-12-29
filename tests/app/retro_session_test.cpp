@@ -75,6 +75,25 @@ void requestsReachTheRunner() {
     expect(!std::filesystem::exists(fileOf(entry)), "the control file is removed at the end");
 }
 
+/// Quick settings asks for every picture it draws, over a game that needs the time itself.
+void definitionsAreAskedForOncePerLaunch() {
+    const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_definitions"};
+    app::RetroSession session{scratch.path()};
+    test::FakeRunner runner;
+    for (std::size_t launch = 1; launch <= 2; ++launch) {
+        const std::string entry = session.begin();
+        expect(session.optionDefinitions().empty(), "no definitions before the runner is there");
+        runner.announce(entry);
+        for (int picture = 0; picture < 50; ++picture) {
+            const std::vector<settings::CoreOptionDefinition> read = session.optionDefinitions();
+            expect(read.size() == 1 && read.front().key == "mgba_color",
+                   "every picture has the core's options");
+        }
+        expect(runner.calls().size() == launch, "the runner is asked once in a launch");
+        static_cast<void>(session.end());
+    }
+}
+
 void loadFailureIsHandedOver() {
     const test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "retro_session_failure"};
     app::RetroSession session{scratch.path()};
@@ -147,6 +166,7 @@ int main() try {
     try {
         eachLaunchHasItsOwnFile();
         requestsReachTheRunner();
+        definitionsAreAskedForOncePerLaunch();
         loadFailureIsHandedOver();
         rotateIsLeftForTheShell();
         aRunningShellsGameIsLeftAlone();

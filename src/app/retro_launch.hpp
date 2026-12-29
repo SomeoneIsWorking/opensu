@@ -32,8 +32,14 @@ struct RetroVideo {
     bool artMissing{false};
 };
 
-/// The video settings the layers of `keys` give: a shader preset as its path under `shaders`, with
-/// the parameters they keep for it, and the visual preset they pick from `looks` applied.
+/// The video settings the layers of `keys` give: a shader preset as its path under `shaders`, and
+/// the visual preset they pick from `looks` applied. Reads no shader.
+[[nodiscard]] RetroVideo layeredLook(const settings::SettingLayers& layers,
+                                     const settings::LayerKeys& keys,
+                                     const std::filesystem::path& shaders,
+                                     const library::roms::VisualPresets& looks);
+
+/// `layeredLook` with the parameters the layers keep for its shader, read from the shader's files.
 [[nodiscard]] RetroVideo layeredVideo(const settings::SettingLayers& layers,
                                       const settings::LayerKeys& keys,
                                       const std::filesystem::path& shaders,

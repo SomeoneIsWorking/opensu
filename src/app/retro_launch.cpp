@@ -29,14 +29,21 @@ const library::roms::EmulatorEntry* builtInOf(const library::Game& game,
     return entry != nullptr && entry->builtIn() ? entry : nullptr;
 }
 
-RetroVideo layeredVideo(const settings::SettingLayers& layers, const settings::LayerKeys& keys,
-                        const std::filesystem::path& shaders,
-                        const library::roms::VisualPresets& looks) {
+RetroVideo layeredLook(const settings::SettingLayers& layers, const settings::LayerKeys& keys,
+                       const std::filesystem::path& shaders,
+                       const library::roms::VisualPresets& looks) {
     RetroVideo found{.video = settings::resolveVideo(layers, keys, shaders)};
     const std::string choice = settings::resolvePreset(layers, keys);
     if (const library::roms::VisualPreset* preset = looks.chosen(choice, keys.system)) {
         found.artMissing = !looks.apply(*preset, found.video, shaders);
     }
+    return found;
+}
+
+RetroVideo layeredVideo(const settings::SettingLayers& layers, const settings::LayerKeys& keys,
+                        const std::filesystem::path& shaders,
+                        const library::roms::VisualPresets& looks) {
+    RetroVideo found = layeredLook(layers, keys, shaders, looks);
     if (!found.video.shaderPreset.empty()) {
         found.video.shaderParameters = settings::resolveShaderParameters(
             layers, keys, settings::shaderParameters(found.video.shaderPreset));

@@ -83,6 +83,9 @@ class RetroSession {
     [[nodiscard]] std::optional<std::string> frame();
     /// The running core's options; none when it does not answer.
     [[nodiscard]] std::vector<CoreOption> options();
+    /// How the running core defines its options; none until it answers. The runner is asked once in
+    /// a launch, so a screen may call this for every picture.
+    [[nodiscard]] std::vector<settings::CoreOptionDefinition> optionDefinitions();
     [[nodiscard]] std::string setOption(const std::string& key, const std::string& value);
     /// Each asks the runner and answers empty when it was done, else why not.
     [[nodiscard]] std::string saveState();
@@ -122,6 +125,9 @@ class RetroSession {
     std::mutex mutex_;
     std::filesystem::path file_;
     std::optional<std::uint16_t> port_;
+    std::vector<settings::CoreOptionDefinition> definitions_;
+    /// When a runner that gave no definitions yet may be asked again.
+    std::chrono::steady_clock::time_point askDefinitionsAt_;
     /// The choice of the launch just over, until it is taken.
     std::optional<bool> turned_;
     unsigned launches_{0};

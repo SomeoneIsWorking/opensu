@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstddef>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <optional>
@@ -27,6 +28,7 @@
 #include "retro_session.hpp"
 #include "settings/setting_schema.hpp"
 #include "settings/setting_scope.hpp"
+#include "settings/shader_parameters.hpp"
 
 namespace opensu::app {
 
@@ -145,6 +147,9 @@ class LayeredSettings {
     /// The running core's options when `core` runs now, else those it defined when last run.
     [[nodiscard]] std::vector<settings::CoreOptionDefinition>
     coreOptionsOf(const std::string& core) const;
+    /// The parameters of the shader preset at `shader`, read again when it or its file changes.
+    [[nodiscard]] const std::vector<settings::ShaderParameter>&
+    parametersOf(const std::filesystem::path& shader) const;
     /// The pick's default for `system`: "Automatic: mGBA", what the search found.
     [[nodiscard]] std::string automaticLabel(const std::string& system) const;
     /// The sound output for `context`, the one kept there among its choices though it is gone;
@@ -173,6 +178,13 @@ class LayeredSettings {
     /// Each core's options as last read, from the running core or the store.
     mutable std::map<std::string, std::vector<settings::CoreOptionDefinition>, std::less<>>
         coreOptionsKnown_;
+    /// The shader preset read last, its file's time then, and its parameters.
+    struct ReadShader {
+        std::filesystem::path preset;
+        std::filesystem::file_time_type written;
+        std::vector<settings::ShaderParameter> parameters;
+    };
+    mutable std::optional<ReadShader> readShader_;
     /// What `remove` took this run, by scope and key.
     std::map<std::pair<settings::Layer, std::string>, std::string> removed_;
 };

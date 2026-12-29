@@ -97,11 +97,8 @@ std::optional<library::Game> LayeredSettings::gameOf(const EditorContext& contex
 std::vector<settings::CoreOptionDefinition>
 LayeredSettings::coreOptionsOf(const std::string& core) const {
     const library::Game* running = hooks_.running();
-    if (running != nullptr && library::layerKeysOf(*running).emulator == core && retro_.status()) {
-        std::vector<settings::CoreOptionDefinition> options;
-        for (RetroSession::CoreOption& option : retro_.options()) {
-            options.push_back(std::move(option.definition));
-        }
+    if (running != nullptr && library::layerKeysOf(*running).emulator == core) {
+        std::vector<settings::CoreOptionDefinition> options = retro_.optionDefinitions();
         if (!options.empty()) {
             auto& kept = coreOptionsKnown_[core];
             if (kept != options) {
@@ -183,10 +180,10 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     if (video) {
         settings::declareVideo(schema);
         const std::filesystem::path shader =
-            layeredVideo(gameSettings_.layers(), context.keys, shaders_.root(), presets_)
+            layeredLook(gameSettings_.layers(), context.keys, shaders_.root(), presets_)
                 .video.shaderPreset;
         if (!shader.empty()) {
-            settings::declareShaderParameters(schema, settings::shaderParameters(shader));
+            settings::declareShaderParameters(schema, parametersOf(shader));
         }
     }
     // A game on another openSU rumbles the pads there.
@@ -398,7 +395,18 @@ bool LayeredSettings::sendVideo(const library::Game& running) {
     return video->artMissing;
 }
 
+const std::vector<settings::ShaderParameter>&
+LayeredSettings::parametersOf(const std::filesystem::path& shader) const {
+    std::error_code error;
+    const std::filesystem::file_time_type written = std::filesystem::last_write_time(shader, error);
+    if (!readShader_ || readShader_->preset != shader || readShader_->written != written) {
+        readShader_ = ReadShader{shader, written, settings::shaderParameters(shader)};
+    }
+    return readShader_->parameters;
+}
+
 void LayeredSettings::artChanged() {
+    readShader_.reset();
     const library::Game* running = hooks_.running();
     if (running != nullptr && retro_.status()) {
         // What is still missing was removed or failed to come, so it is not asked for again.

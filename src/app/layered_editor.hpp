@@ -76,9 +76,10 @@ class EditorPages {
     std::string addCategories(gpu2d::ui::Column& rows,
                               const std::vector<settings::ScopedValue>& values) const;
     /// The row opening the page of `section` (and `group` in it), with how many of its settings
-    /// are changed, or the game's own rows it holds when it has no settings.
+    /// are changed, or `own`, the game's own rows in it, when it has no settings.
     void addPage(gpu2d::ui::Column& rows, const std::vector<settings::ScopedValue>& values,
-                 const std::string& section, const std::string& group) const;
+                 const std::string& section, const std::string& group,
+                 const std::vector<ui::SettingsRow>& own = {}) const;
     /// The game's own rows in `section`.
     [[nodiscard]] std::vector<ui::SettingsRow> moreIn(std::string_view section) const;
     /// Opens the page holding the setting `key`, over what is shown, on that setting: its
