@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gpu2d/ui/screen.hpp"
@@ -57,6 +59,12 @@ std::string emulatorSourceText(library::EmulatorSource source, const library::Ga
         break;
     }
     return "Automatic";
+}
+
+std::vector<ui::SettingsCategory> everyRow(ui::GameDetails details) {
+    std::vector<ui::SettingsCategory> rows = std::move(details.settingsRows);
+    std::ranges::move(details.libraryRows, std::back_inserter(rows));
+    return rows;
 }
 
 } // namespace
@@ -292,6 +300,11 @@ DetailsController::settingsRowsOf(const library::Game& game) const {
     return detailsOf(shownOf(game)).settingsRows;
 }
 
+std::vector<ui::SettingsCategory>
+DetailsController::everySettingsRowOf(const library::Game& game) const {
+    return everyRow(detailsOf(shownOf(game)));
+}
+
 void DetailsController::launch(const std::string& id) {
     if (const std::optional<library::Game> game = rowGame(id)) {
         start(*game);
@@ -324,9 +337,7 @@ void DetailsController::run(const std::string& rowId, int /*step*/) {
             openOrder_.push_back(copy.id);
         }
         refresh();
-        if (details_ && !details_->more.empty()) {
-            navigator_.focus(details_->more.front().id);
-        }
+        showPlay();
     } else if (id == ui::detailsCopyHereId) {
         hooks_.copyHere(*game);
     } else if (id == ui::detailsPlayFromHostId) {
@@ -395,8 +406,7 @@ void DetailsController::openPage(const std::string& rowId) {
         // input-sound.md 3.4 Open: a panel appears.
         sounds_.play(audio::Effect::Open);
         navigator_.push(std::make_unique<DetailsListScreen>(
-            *this, chrome_, images_, std::string{ui::detailsMoreId},
-            details_ ? details_->moreTitle : std::string{"More"}, [this] {
+            *this, chrome_, images_, std::string{ui::detailsMoreId}, "More", [this] {
                 return details_ ? details_->more : std::vector<ui::SettingsRow>{};
             }));
     } else if (id == ui::detailsPortsId) {
@@ -409,7 +419,7 @@ void DetailsController::openPage(const std::string& rowId) {
         askPortOf(*game);
     } else if (id == ui::detailsSettingsId || id == ui::detailsEmulatorId) {
         hooks_.openGameSettings(*game, [this] {
-            return details_ ? details_->settingsRows : std::vector<ui::SettingsCategory>{};
+            return details_ ? everyRow(*details_) : std::vector<ui::SettingsCategory>{};
         });
     } else if (id == ui::detailsArtworkId) {
         hooks_.chooseArtwork(*game);
@@ -461,6 +471,18 @@ void DetailsController::pickPortOf(const library::Game& game, std::size_t place)
     hooks_.say(title.empty() ? game.title + " is a game of its own now"
                              : game.title + " is now a way to play " + title,
                false);
+}
+
+void DetailsController::showPlay() {
+    const std::vector<const gpu2d::ui::Screen*> open = navigator_.screens();
+    const auto shown = std::ranges::find(open, page());
+    if (shown == open.end()) {
+        return;
+    }
+    if (std::next(shown) != open.end()) {
+        navigator_.closeFrom(**std::next(shown));
+    }
+    navigator_.focus(ui::detailsLaunchId);
 }
 
 void DetailsController::downloadEmulator(const library::Game& game) {

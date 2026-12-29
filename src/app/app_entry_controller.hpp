@@ -1,4 +1,4 @@
-// app_entry_controller — Add to Applications on a game's More page: asks whether the game's entry
+// app_entry_controller — Add to Applications on a game's Game settings page: asks whether the game's entry
 // starts it on its own or in openSU, writes, changes or removes it (`library::MacAppEntries`) and
 // tells the player. On its own is offered only for a game that needs nothing from openSU.
 #pragma once

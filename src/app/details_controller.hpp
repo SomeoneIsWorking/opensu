@@ -185,6 +185,9 @@ class DetailsController final : public ui::RowActions {
     /// What `game`'s Game settings holds besides its settings, as its page lists it; this
     /// controller acts on them, the page open or not.
     [[nodiscard]] std::vector<ui::SettingsCategory> settingsRowsOf(const library::Game& game) const;
+    /// Those a running game's Game settings leaves out as well: its name, versions and files.
+    [[nodiscard]] std::vector<ui::SettingsCategory>
+    everySettingsRowOf(const library::Game& game) const;
     /// Closes the page and what is over it with iiSU's Close sound.
     void close();
     [[nodiscard]] bool isOpen() const;
@@ -263,7 +266,8 @@ class DetailsController final : public ui::RowActions {
     [[nodiscard]] std::optional<library::Game> rowGame(const std::string& gameId) const;
     /// The copies with a button, in the order the page opened with.
     [[nodiscard]] std::vector<library::Game> copiesOf(const library::Game& game) const;
-    /// Picks the Emulator choice's option `step` places on, wrapping.
+    /// Closes what is over the open page and puts the focus on Play.
+    void showPlay();
     /// Starts downloading the emulator `game` is missing, or cancels its download.
     void downloadEmulator(const library::Game& game);
     /// Moves a Windows install between its own Wine prefix and the shared one.

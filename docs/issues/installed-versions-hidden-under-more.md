@@ -22,4 +22,10 @@ It is also why Country-Box could not be found on Tropical Freeze's page (601).
 another openSU streams, and so does the tile's menu; More leads with the Installs of the others and Fan ports. When a stream leads
 the page, the Install here is on More as well.
 
+Asked the same day: More holds nothing but the versions that are not installed and the uninstall options. The rest moved: another
+version's Update, Play from its host and Copy to this device follow its Play on the page; Match a different game, Choose artwork and
+Rename are in Game settings under Name and artwork, Make default and Port of under Versions, Change file, Verify files, Add to
+Applications, Copy saves and Sync saves under Files and saves. Over a running game Game settings leaves these out, as it did
+before. More is not shown when it would be empty.
+
 Tests: `game_details`, `details_page_flow`, `library_tools`.

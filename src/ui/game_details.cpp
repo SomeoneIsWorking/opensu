@@ -237,7 +237,7 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
     return facts;
 }
 
-/// The facts of the version Play starts, then the other versions by name; theirs are on More.
+/// The facts of the version Play starts, then the other versions by name.
 std::vector<SettingsRow> factsOf(const PageCopy& top, std::span<const PageCopy> others,
                                  const GameMarks& marks,
                                  std::chrono::system_clock::time_point now) {
@@ -290,15 +290,10 @@ std::vector<SettingsRow> updateRows(const library::Game& game,
     return {};
 }
 
-/// The install or update of a copy Play does not start, while it runs. Pressed, it shows it in
-/// Downloads.
-std::vector<SettingsRow> underWayRows(const PageCopy& copy) {
-    if (copy.game.installed) {
-        return copy.settings.updating ? updateRows(copy.game, copy.settings.updating)
-                                      : std::vector<SettingsRow>{};
-    }
+/// The install of a copy Play does not start, while it runs. Pressed, it shows it in Downloads.
+std::vector<SettingsRow> installingRows(const PageCopy& copy) {
     const std::optional<std::string>& installing = copy.settings.installing;
-    if (!installing) {
+    if (copy.game.installed || !installing) {
         return {};
     }
     return {withIcon(action(detailsInstallId, "Installing", *installing), Icon::Downloads)};
@@ -359,126 +354,21 @@ std::vector<SettingsRow> runRows(const PageCopy& copy) {
     return rows;
 }
 
-/// A copy's saves, under More.
-std::vector<SettingsRow> saveRows(const PageCopy& copy) {
-    std::vector<SettingsRow> rows;
-    if (!copy.settings.copySaves.empty()) {
-        rows.push_back(withIcon(
-            makePage(std::string{detailsSavesId}, "Copy saves", {}, copy.settings.copySaves),
-            Icon::Floppy));
-    }
-    if (!copy.settings.syncSaves.empty()) {
-        rows.push_back(withIcon(action(detailsSyncSavesId, copy.settings.syncSaves), Icon::Sync));
-    }
-    for (SettingsRow& row : rows) {
-        row.id = copyRowId(copy.game.id, row.id);
-    }
-    return rows;
-}
-
 /// Which game an added game is a port of.
 std::vector<SettingsRow> portOfRows(const PageCopy& copy) {
     const library::Game& game = copy.game;
     if (game.source != library::Source::Own || !game.portOf.empty()) {
         return {};
     }
-    SettingsRow row =
-        withIcon(makePage(copyRowId(game.id, detailsPortOfId), "Port of",
-                          "A port and its game are one entry",
-                          game.versionOf.empty() ? std::string{"No other game"} : game.versionOf),
-                 Icon::Puzzle);
+    SettingsRow row = withIcon(
+        makePage(std::string{detailsPortOfId}, "Port of", "A port and its game are one entry",
+                 game.versionOf.empty() ? std::string{"No other game"} : game.versionOf),
+        Icon::Puzzle);
+    row.id = copyRowId(game.id, row.id);
     if (copy.named) {
         row.label = copy.store + " is a port of";
     }
     return {std::move(row)};
-}
-
-/// The rows of one kind for each copy: the top one's bare when it is not named, the others' under
-/// a heading per store while that copy is installed or on its way.
-std::vector<SettingsRow> perCopy(const std::vector<PageCopy>& page,
-                                 std::vector<SettingsRow> (*rowsOf)(const PageCopy&)) {
-    std::vector<SettingsRow> rows;
-    const PageCopy& top = page.front();
-    if (!top.named) {
-        std::ranges::move(rowsOf(top), std::back_inserter(rows));
-    }
-    for (const PageCopy& copy : page) {
-        std::vector<SettingsRow> own =
-            copy.named && (copy.game.installed || copy.settings.installing.has_value())
-                ? rowsOf(copy)
-                : std::vector<SettingsRow>{};
-        if (!own.empty()) {
-            rows.push_back(makeHeading(copy.store));
-            std::ranges::move(own, std::back_inserter(rows));
-        }
-    }
-    return rows;
-}
-
-/// What the game is in the library: its match, artwork, name, file and saves, under More.
-std::vector<SettingsRow> libraryRows(const std::vector<PageCopy>& page) {
-    const PageCopy& top = page.front();
-    const library::Game& game = top.game;
-    std::vector<SettingsRow> rows;
-    const auto matchable = std::ranges::find_if(page, [](const PageCopy& copy) {
-        return library::matchKindOf(copy.game) != library::MatchKind::None;
-    });
-    if (matchable != page.end()) {
-        rows.push_back(withIcon(
-            makePage(copyRowId(matchable->game.id, detailsMatchId), "Match a different game",
-                     "Matched now: " + library::matchedText(matchable->game), {}),
-            Icon::Search));
-    }
-    rows.push_back(withIcon(
-        makePage(copyRowId(game.id, detailsArtworkId), "Choose artwork", {}, {}), Icon::Picture));
-    rows.push_back(withIcon(action(copyRowId(game.id, detailsRenameId), "Rename"), Icon::Pencil));
-    if (ownedOutright(game)) {
-        if (!game.file.empty() && !game.fromLutris) {
-            rows.push_back(withIcon(action(copyRowId(game.id, detailsChangeFileId), "Change file"),
-                                    Icon::FolderDown));
-        }
-    }
-    for (const PageCopy& copy : page) {
-        std::ranges::move(portOfRows(copy), std::back_inserter(rows));
-    }
-    std::ranges::move(perCopy(page, saveRows), std::back_inserter(rows));
-    return rows;
-}
-
-/// What Game settings holds besides its settings: the game's button mapping under Controls, how
-/// each copy runs under Compatibility.
-std::vector<SettingsCategory> settingsPageRows(const std::vector<PageCopy>& page) {
-    const library::Game& game = page.front().game;
-    std::vector<SettingsCategory> categories;
-    if (game.source != library::Source::Remote) {
-        categories.push_back(
-            {std::string{settings::controlsSection},
-             std::string{settings::controlsSection},
-             {withIcon(makePage(copyRowId(game.id, detailsControlsId), "Button mapping", {}, {}),
-                       Icon::QuickGamepad)}});
-    }
-    if (std::vector<SettingsRow> run = perCopy(page, runRows); !run.empty()) {
-        categories.push_back({std::string{settings::compatibilitySection},
-                              std::string{settings::compatibilitySection}, std::move(run)});
-    }
-    return categories;
-}
-
-std::vector<SettingsRow> settingsRows(const std::vector<PageCopy>& page) {
-    const PageCopy& top = page.front();
-    if (!top.settings.gameSettings && settingsPageRows(page).empty()) {
-        return {};
-    }
-    std::vector<SettingsRow> rows;
-    if (top.game.source == library::Source::Rom && top.game.emulatorOptions.size() > 1) {
-        rows.push_back(withIcon(
-            makePage(std::string{detailsEmulatorId}, "Emulator", {}, emulatorText(top.game)),
-            Icon::QuickGamepad));
-    }
-    rows.push_back(withIcon(makePage(std::string{detailsSettingsId}, "Game settings", {},
-                                     top.settings.gameSettings.value_or(std::string{})),
-                            Icon::QuickSliders));
-    return rows;
 }
 
 /// Verify files for an installed Steam game: its files checked against Steam's, any missing or
@@ -507,6 +397,120 @@ std::vector<SettingsRow> appEntryRows(const PageCopy& copy) {
                                              "Starts it from Finder and Spotlight")
                                     : action(detailsAppEntryId, "In Applications", *entry),
                      Icon::MonitorDown)};
+}
+
+/// A copy's file, what checks it, its entry in Applications and its saves.
+std::vector<SettingsRow> fileRows(const PageCopy& copy) {
+    const library::Game& game = copy.game;
+    std::vector<SettingsRow> rows;
+    if (ownedOutright(game) && !game.file.empty() && !game.fromLutris) {
+        rows.push_back(withIcon(action(detailsChangeFileId, "Change file"), Icon::FolderDown));
+    }
+    std::ranges::move(verifyRows(copy), std::back_inserter(rows));
+    std::ranges::move(appEntryRows(copy), std::back_inserter(rows));
+    if (!copy.settings.copySaves.empty()) {
+        rows.push_back(withIcon(
+            makePage(std::string{detailsSavesId}, "Copy saves", {}, copy.settings.copySaves),
+            Icon::Floppy));
+    }
+    if (!copy.settings.syncSaves.empty()) {
+        rows.push_back(withIcon(action(detailsSyncSavesId, copy.settings.syncSaves), Icon::Sync));
+    }
+    for (SettingsRow& row : rows) {
+        row.id = copyRowId(game.id, row.id);
+    }
+    return rows;
+}
+
+/// The rows of one kind for each copy: the top one's bare when it is not named, the others' under
+/// a heading per store while that copy is installed or on its way.
+std::vector<SettingsRow> perCopy(const std::vector<PageCopy>& page,
+                                 std::vector<SettingsRow> (*rowsOf)(const PageCopy&)) {
+    std::vector<SettingsRow> rows;
+    const PageCopy& top = page.front();
+    if (!top.named) {
+        std::ranges::move(rowsOf(top), std::back_inserter(rows));
+    }
+    for (const PageCopy& copy : page) {
+        std::vector<SettingsRow> own =
+            copy.named && (copy.game.installed || copy.settings.installing.has_value())
+                ? rowsOf(copy)
+                : std::vector<SettingsRow>{};
+        if (!own.empty()) {
+            rows.push_back(makeHeading(copy.store));
+            std::ranges::move(own, std::back_inserter(rows));
+        }
+    }
+    return rows;
+}
+
+/// What the game is in the library, on its Game settings page: its name and artwork, its versions,
+/// and each copy's files and saves.
+std::vector<SettingsCategory> libraryCategories(const std::vector<PageCopy>& page) {
+    const library::Game& game = page.front().game;
+    SettingsCategory looks{"Name and artwork", "Name and artwork", {}};
+    const auto matchable = std::ranges::find_if(page, [](const PageCopy& copy) {
+        return library::matchKindOf(copy.game) != library::MatchKind::None;
+    });
+    if (matchable != page.end()) {
+        looks.rows.push_back(withIcon(
+            makePage(copyRowId(matchable->game.id, detailsMatchId), "Match a different game",
+                     "Matched now: " + library::matchedText(matchable->game), {}),
+            Icon::Search));
+    }
+    looks.rows.push_back(withIcon(
+        makePage(copyRowId(game.id, detailsArtworkId), "Choose artwork", {}, {}), Icon::Picture));
+    looks.rows.push_back(
+        withIcon(action(copyRowId(game.id, detailsRenameId), "Rename"), Icon::Pencil));
+    SettingsCategory versions{"Versions", "Versions", {}};
+    for (const PageCopy& copy : std::span{page}.subspan(1)) {
+        versions.rows.push_back(
+            copy.asNamed(withIcon(action(detailsDefaultId, "Make default"), Icon::QuickStar)));
+    }
+    for (const PageCopy& copy : page) {
+        std::ranges::move(portOfRows(copy), std::back_inserter(versions.rows));
+    }
+    SettingsCategory files{"Files and saves", "Files and saves", perCopy(page, fileRows)};
+    std::vector<SettingsCategory> categories;
+    for (SettingsCategory* category : {&looks, &versions, &files}) {
+        if (!category->rows.empty()) {
+            categories.push_back(std::move(*category));
+        }
+    }
+    return categories;
+}
+
+/// What Game settings holds besides its settings: the game's button mapping under Controls, how
+/// each copy runs under Compatibility.
+std::vector<SettingsCategory> settingsPageRows(const std::vector<PageCopy>& page) {
+    const library::Game& game = page.front().game;
+    std::vector<SettingsCategory> categories;
+    if (game.source != library::Source::Remote) {
+        categories.push_back(
+            {std::string{settings::controlsSection},
+             std::string{settings::controlsSection},
+             {withIcon(makePage(copyRowId(game.id, detailsControlsId), "Button mapping", {}, {}),
+                       Icon::QuickGamepad)}});
+    }
+    if (std::vector<SettingsRow> run = perCopy(page, runRows); !run.empty()) {
+        categories.push_back({std::string{settings::compatibilitySection},
+                              std::string{settings::compatibilitySection}, std::move(run)});
+    }
+    return categories;
+}
+
+std::vector<SettingsRow> settingsRows(const std::vector<PageCopy>& page) {
+    const PageCopy& top = page.front();
+    std::vector<SettingsRow> rows;
+    if (top.game.source == library::Source::Rom && top.game.emulatorOptions.size() > 1) {
+        rows.push_back(withIcon(
+            makePage(std::string{detailsEmulatorId}, "Emulator", {}, emulatorText(top.game)),
+            Icon::QuickGamepad));
+    }
+    rows.push_back(withIcon(makePage(std::string{detailsSettingsId}, "Game settings", {},
+                                     top.settings.gameSettings.value_or(std::string{})),
+                            Icon::QuickSliders));
+    return rows;
 }
 
 /// What takes the game off this machine or out of the library.
@@ -633,12 +637,14 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     for (const PageCopy& copy : others) {
         if (installed(copy)) {
             play(copy);
+            add(actions, copy, updateRows(copy.game, copy.settings.updating));
+            add(actions, copy, hereRows(copy.game, page, marks));
         }
     }
     add(actions, top, playRows(top));
     add(actions, top, updateRows(top.game, top.settings.updating));
     for (const PageCopy& copy : others) {
-        add(actions, copy, underWayRows(copy));
+        add(actions, copy, installingRows(copy));
     }
     if (marks.needsSteamHere) {
         actions.push_back(withIcon(action(detailsInstallHereId, "Install here", "Sign in to Steam"),
@@ -649,9 +655,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             withIcon(action(std::string{detailsInstallOnPrefix} + there.deviceId, there.label),
                      Icon::MonitorDown));
     }
-    if (page.size() == 1) {
-        add(actions, top, hereRows(top.game, page, marks));
-    }
+    add(actions, top, hereRows(top.game, page, marks));
     for (const PageCopy& copy : elsewhere) {
         if (streamed == elsewhere.end() || &copy != &*streamed) {
             play(copy);
@@ -676,7 +680,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
                 : std::optional{RunnerMark{
                       .icon = {}, .picture = copy.game.artwork, .letters = {}, .remote = false}};
         details.ports.push_back(std::move(row));
-        add(actions, copy, underWayRows(copy));
+        add(actions, copy, installingRows(copy));
     }
     if (const library::EmulatorOption* missing = emulatorToDownload(top.game)) {
         actions.push_back(withIcon(action(detailsDownloadId, "Download " + missing->name, download),
@@ -701,8 +705,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     }
     std::vector<SettingsRow>& more = details.more;
-    // Every version that is here plays from the page itself. What can still be installed leads
-    // More, and what removes is at its bottom.
+    // More is for what can still be installed and, at its bottom, for what removes.
     for (const PageCopy& copy : page) {
         const bool leads = &copy == &top && streamed == elsewhere.end();
         if (!leads && !installed(copy)) {
@@ -717,36 +720,14 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             makePage(std::string{detailsPortsId}, "Fan ports", {}, std::to_string(ports.size())),
             Icon::Puzzle));
     }
-    if (page.size() > 1) {
-        for (const PageCopy& copy : others) {
-            add(more, copy, updateRows(copy.game, copy.settings.updating));
-        }
-        for (const PageCopy& copy : page) {
-            add(more, copy, hereRows(copy.game, page, marks));
-        }
-        for (const PageCopy& copy : page) {
-            if (&copy != &top) {
-                more.push_back(copy.asNamed(
-                    withIcon(action(detailsDefaultId, "Make default"), Icon::QuickStar)));
-            }
-        }
-        std::ranges::move(libraryRows(page), std::back_inserter(more));
-        for (const PageCopy& copy : page) {
-            add(more, copy, appEntryRows(copy));
-            add(more, copy, verifyRows(copy));
-            add(more, copy, uninstallRows(copy.game));
-        }
-    } else {
-        std::ranges::move(libraryRows(page), std::back_inserter(more));
-        add(more, top, appEntryRows(top));
-        add(more, top, verifyRows(top));
-        add(more, top, uninstallRows(top.game));
+    for (const PageCopy& copy : page) {
+        add(more, copy, uninstallRows(copy.game));
     }
-    details.moreTitle = "More";
+    details.libraryRows = libraryCategories(page);
     details.settingsRows = settingsPageRows(page);
     if (!more.empty()) {
         actions.push_back(
-            withIcon(makePage(std::string{detailsMoreId}, details.moreTitle, {}, {}), Icon::More));
+            withIcon(makePage(std::string{detailsMoreId}, "More", {}, {}), Icon::More));
     }
     actions.push_back(withIcon(action(detailsBackId, "Back"), Icon::Back));
     return details;
@@ -760,10 +741,13 @@ const SettingsRow* factOf(const GameDetails& details, std::string_view label) {
 const SettingsRow* settingsRowOf(const GameDetails& details, std::string_view gameId,
                                  std::string_view id) {
     const std::string wanted = copyRowId(gameId, id);
-    for (const SettingsCategory& category : details.settingsRows) {
-        const auto found = std::ranges::find(category.rows, wanted, &SettingsRow::id);
-        if (found != category.rows.end()) {
-            return &*found;
+    for (const std::vector<SettingsCategory>* part :
+         {&details.settingsRows, &details.libraryRows}) {
+        for (const SettingsCategory& category : *part) {
+            const auto found = std::ranges::find(category.rows, wanted, &SettingsRow::id);
+            if (found != category.rows.end()) {
+                return &*found;
+            }
         }
     }
     const auto found = std::ranges::find(details.more, wanted, &SettingsRow::id);

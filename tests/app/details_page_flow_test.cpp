@@ -446,17 +446,11 @@ void aRowPerStoreCopy(const fs::path& dir) {
            "More follows it");
     rig.press({Action::Accept});
     expect(rig.top() == "details.more" &&
-               rig.focused() == ui::copyRowId("epic:h", ui::detailsDefaultId),
-           "with every version here, More leads with Make default");
-    rig.press({Action::Accept});
-    expect(rig.calls == std::vector<std::string>{"default epic:h"}, "which acts on its version");
-    rig.calls.clear();
-    expect(rig.controller.details()->launch.gameId == "epic:h" &&
-               rig.focused() == ui::copyRowId("steam:1", ui::detailsDefaultId),
-           "the new default leads the page at once");
-    rig.press({Action::Down, Action::Down, Action::Down, Action::Down});
+               rig.focused() == ui::copyRowId("steam:1", ui::detailsUninstallId),
+           "with every version here, More has each one's Uninstall");
+    rig.press({Action::Down});
     expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsUninstallId),
-           "the uninstalls come last, after the library rows");
+           "the other's after it");
     rig.press({Action::Accept});
     expect(rig.ui.navigator.top()->title() == "Uninstall the Epic copy of Hades?",
            "the confirmation names the copy");
@@ -466,6 +460,13 @@ void aRowPerStoreCopy(const fs::path& dir) {
     rig.press({Action::Back});
     expect(rig.top() == "details" && rig.focused() == ui::detailsMoreId,
            "Back returns to the More row");
+    rig.run(ui::copyRowId("epic:h", ui::detailsDefaultId), 0);
+    expect(rig.calls == std::vector<std::string>{"default epic:h"},
+           "Make default acts on its version");
+    rig.calls.clear();
+    expect(rig.controller.details()->launch.gameId == "epic:h" && rig.top() == "details" &&
+               rig.focused() == ui::detailsLaunchId,
+           "the new default leads the page at once, its Play focused");
 
     rig.game = rig.copies.back();
     rig.copies = {rig.copies.back(), rig.copies.front()};
@@ -492,7 +493,7 @@ void nothingInstalledLeadsWithInstall(const fs::path& dir) {
     rig.controller.openPage(std::string{ui::detailsMoreId});
     rig.ui.frame(1.0);
     const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
-    expect(more.size() == 5 && more[0].id == ui::copyRowId("epic:h", ui::detailsInstallId),
+    expect(more.size() == 1 && more[0].id == ui::copyRowId("epic:h", ui::detailsInstallId),
            "More leads with the other copy's Install");
 }
 
@@ -572,9 +573,10 @@ void copyToThisDevice(const fs::path& dir) {
     both.game = std::move(here);
     both.open();
     const auto copyRows = [&both] {
-        return std::ranges::count_if(both.controller.details()->more, [](const ui::SettingsRow& r) {
-            return ui::copyRowOf(r.id).id == ui::detailsCopyHereId;
-        });
+        return std::ranges::count_if(both.controller.details()->actions,
+                                     [](const ui::SettingsRow& r) {
+                                         return ui::copyRowOf(r.id).id == ui::detailsCopyHereId;
+                                     });
     };
     expect(copyRows() == 0, "with a copy here there is nothing to copy");
 
@@ -650,8 +652,8 @@ void backClosesWithoutActing(const fs::path& dir) {
                rig.controller.isOpen(),
            "Controls opens the game's mapping over the page");
     rig.calls.clear();
-    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Down, Action::Down,
-               Action::Accept});
+    rig.ui.navigator.focus(std::string{ui::detailsBackId});
+    rig.press({Action::Accept});
     expect(!rig.controller.isOpen() && rig.calls.empty(), "the Back row closes it too");
 }
 
@@ -680,11 +682,8 @@ void uninstallAsksFirst(const fs::path& dir) {
     rig.game = fortnite();
     rig.open();
     rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
-    expect(rig.top() == "details.more" &&
-               rig.focused() == ui::copyRowId(rig.game.id, ui::detailsMatchId),
-           "More leads with the library rows");
-    rig.press({Action::Down, Action::Down, Action::Down});
-    expect(rig.focused() == ui::detailsUninstallId, "a one-store game's Uninstall is on More too");
+    expect(rig.top() == "details.more" && rig.focused() == ui::detailsUninstallId,
+           "a one-store game's Uninstall is on More");
     rig.press({Action::Accept});
     expect(rig.calls.empty() && rig.top() == "dialog" &&
                rig.ui.navigator.top()->title() == "Uninstall Fortnite?" &&
@@ -759,13 +758,11 @@ void verifyFilesStartsWithOnePress(const fs::path& dir) {
     rig.game.sourceId = "268910";
     rig.game.installed = true;
     rig.open();
-    rig.controller.openPage(std::string{ui::detailsMoreId});
-    rig.ui.frame(1.0);
     const std::string row = ui::copyRowId(rig.game.id, ui::detailsVerifyId);
     rig.run(row, 0);
     expect((rig.calls ==
             std::vector<std::string>{"verify steam:268910", "say Checking Cuphead's files."}) &&
-               rig.top() == "details.more",
+               rig.top() == "details",
            "Verify files starts at once and the page stays");
     rig.calls.clear();
     rig.verifyingId = "steam:268910";
@@ -777,12 +774,10 @@ void verifyFilesStartsWithOnePress(const fs::path& dir) {
 void applicationsRowFollowsTheEntry(const fs::path& dir) {
     Rig rig{dir};
     rig.open();
-    const std::string row{ui::detailsAppEntryId};
+    const std::string row = ui::copyRowId(rig.game.id, ui::detailsAppEntryId);
     const auto shown = [&]() -> const ui::SettingsRow* {
         rig.changed();
-        const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
-        const auto found = std::ranges::find(more, row, &ui::SettingsRow::id);
-        return found == more.end() ? nullptr : &*found;
+        return ui::settingsRowOf(*rig.controller.details(), rig.game.id, ui::detailsAppEntryId);
     };
     expect(shown() == nullptr, "no row where a game can have no entry");
     rig.appEntry = "";

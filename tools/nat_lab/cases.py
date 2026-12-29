@@ -911,7 +911,9 @@ def lan_versions(context: Context) -> None:
             if focus.startswith("details.of:lan:") and focus.endswith("details.launch"):
                 break
             friend.press("down")
-        print("remote play row", friend.state()["screenFocus"])
+        focus = str(friend.state()["screenFocus"])
+        print("remote play row", focus)
+        remote = focus.removeprefix("details.of:").partition("#")[0]
         friend.press("a")
         state = friend.wait("told why", lambda state: bool(state["toast"]), seconds=10)
         rig.shot(friend, "6-refused")
@@ -920,21 +922,7 @@ def lan_versions(context: Context) -> None:
         time.sleep(1)
         rig.shot(friend, "7-also-on")
         print("heading", friend.state().get("focusedId"))
-        friend.press("a")
-        friend.wait("on the details page", lambda state: state["detailsOpen"])
-        for _ in range(12):
-            if str(friend.state()["screenFocus"]).endswith("details.more"):
-                break
-            friend.press("down")
-        friend.press("a")
-        time.sleep(1)
-        for _ in range(16):
-            focus = str(friend.state()["screenFocus"])
-            if focus.startswith("details.of:lan:") and focus.endswith("details.default"):
-                break
-            friend.press("down")
-        print("make default", friend.state()["screenFocus"])
-        friend.press("a")
+        friend.call("/details/row", f"{remote} > details.default")
         time.sleep(1)
         for _ in range(4):
             if not friend.state()["detailsOpen"]:

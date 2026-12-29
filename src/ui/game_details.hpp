@@ -63,7 +63,7 @@ inline constexpr std::string_view detailsPlayFromHostId = "details.playFromHost"
 inline constexpr std::string_view detailsInstallHereId = "details.installHere";
 /// An Install on row's id: this and the paired device's id, or this alone for a choice of them.
 inline constexpr std::string_view detailsInstallOnPrefix = "details.installOn:";
-/// A version's Make default on Versions.
+/// A version's Make default, on Game settings.
 inline constexpr std::string_view detailsDefaultId = "details.default";
 /// The page naming the game an added game is a port of, and its rows: this and the row's place.
 inline constexpr std::string_view detailsPortOfId = "details.portOf";
@@ -108,23 +108,24 @@ struct GameDetails {
     /// What is known about the game, as facts.
     std::vector<SettingsRow> facts;
     /// The rows after it, of the top copy where a row is a copy's: the Play of every other version
-    /// installed here or on another openSU, the other ways to play, Update, Download, Add to Home
+    /// installed here or on another openSU with its Update, Play from host and Copy to this device,
+    /// the other ways to play, Update, Download, Add to Home
     /// and Hide, Game settings, More.
     std::vector<SettingsRow> actions;
     /// The rows on More: the Install of each version that is not here and does not lead the page,
-    /// Fan ports, with several versions the others' Update and Make default, then each one's
-    /// Uninstall or Remove from library; with one, its Uninstall or
-    /// Remove from library. Empty, and no More row, for none.
+    /// Fan ports, then each version's Uninstall or Remove from library. Empty, and no More row, for
+    /// none.
     std::vector<SettingsRow> more;
     /// The rows of the Fan ports list: Install of each port that is not here. Empty, and no Fan
     /// ports row, for none.
     std::vector<SettingsRow> ports;
-    /// The More row's and page's name: "Versions" with several versions, else "More".
-    std::string moreTitle;
     /// What Game settings holds besides its settings, by the category it stands in: Controls
     /// (the button mapping), Compatibility (each copy's build, Wine prefix
     /// and launch options).
     std::vector<SettingsCategory> settingsRows;
+    /// What it holds after them while the game does not run: Name and artwork, Versions (Make
+    /// default, Port of), and each copy's Files and saves.
+    std::vector<SettingsCategory> libraryRows;
 
     bool operator==(const GameDetails&) const = default;
 };

@@ -263,7 +263,7 @@ it. Settings › Library lists each folder with Remove, which forgets that one a
 immediate subfolder; on Linux its `.desktop` entries and programs, and one program, Windows `.exe`s
 included, from each immediate subfolder; on macOS its `.app` bundles and those one folder down. A
 game is named by its shortcut, else by its folder or the program's version info. Hide game works on
-these, and so does Rename (every game has it under More); Change file and Remove do not, as the file is what keeps
+these, and so does Rename (every game has it in Game settings, under Name and artwork); Change file and Remove do not, as the file is what keeps
 the game there.
 
 A fan port and the game it is a port of are one entry, the port one of the ways to play it. A port
@@ -284,8 +284,8 @@ over all. The games of `X-OpenSU-Games` show the art named for each, not the pac
 
 A game added from the port's program instead of its entry takes these from the entry in the
 applications folder that runs that program. A port that says nothing is looked up in openSU's own list
-(`assets/ports.json`). For any other, or to undo a join, the game's details page has **Port of** under
-More, which wins over both. A cover picked in Choose artwork wins over the port's and joins nothing.
+(`assets/ports.json`). For any other, or to undo a join, the game's Game settings has **Port of** under
+Versions, which wins over both. A cover picked in Choose artwork wins over the port's and joins nothing.
 
 Every game installed in `~/.local/share/applications` is listed by itself, with no folder or Add a game: an entry in the
 Game category that is not hidden, an emulator, a store client or a shortcut a store made, or one with any of the keys above.

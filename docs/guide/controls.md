@@ -140,19 +140,20 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   title of its own leads only as the default you made it, so the tile keeps the game's name and cover.
 - A fan port is a version of the game it is a port of, whatever it is called: "Play (Revamped)" or
   "Play (Dusklight)" on the game's page and in its tile's menu, beside the Play of what else runs the game. How it is known is in [stores.md](stores.md#your-own-games);
-  **Port of** under More says it for any other. Ports that are not installed stand behind one row under
+  **Port of** in Game settings, under Versions, says it for any other. Ports that are not installed stand behind one row under
   More, **Fan ports**, with their count.
 - A console's shelf still lists its own ROMs, and All games lists each game once if any version is
   not a ROM.
-- A game's details page has **More**: what the game is in the library (Match a different game,
-  Choose artwork, Rename, Change file for a game you added, Copy saves and Sync saves) and its
-  Uninstall or Remove from library at the bottom. Rename changes only the name the library shows
+- A game's details page has the Play of every installed version, and so has its tile's menu, each named by what it
+  runs as ("Play (PlayStation 2 · LRPS2)"), and of every one another openSU streams. A version's Update stands after
+  its Play. **More** has only the Install of the versions that are not here ("Install (Steam)"), Fan ports, and
+  each version's Uninstall or Remove from library; with none of them there is no More.
+- The page's **Game settings** also has **Name and artwork** (Match a different game, Choose artwork, Rename),
+  **Versions** (**Make default** for each version but the default, and Port of for a game you added) and **Files and
+  saves** (Change file for a game you added, Verify files, Add to Applications on the Mac, Copy saves and Sync saves).
+  Opened over the running game it leaves these out. Rename changes only the name the library shows
   (kept with the game's settings); its source's name, which emulators and saves know it by, stays,
-  and naming it that again undoes the rename. A game with several versions has the Play of every
-  installed one on the page itself and in its tile's menu, each named by what it runs as ("Play
-  (PlayStation 2 · LRPS2)"), and of every one another openSU streams; More leads with the Install of
-  the others ("Install (Steam)") and **Make default** for each version but the default.
-  The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
+  and naming it that again undoes the rename. The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
 
 Settings › Devices › Controllers › Shortcuts lists every action with its keys; an action's page lists each key
 (A removes one, after asking), Add a key takes the next key pressed (with Ctrl or Shift for a

@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 
 #include "check.hpp"
 #include "library/game_folder.hpp"
@@ -43,15 +44,6 @@ std::vector<std::string> labelsOf(const std::vector<SettingsRow>& rows) {
     return labels;
 }
 
-std::vector<std::string> idsOf(const GameDetails& details) {
-    std::vector<std::string> ids;
-    ids.reserve(details.actions.size());
-    for (const SettingsRow& row : details.actions) {
-        ids.push_back(row.id);
-    }
-    return ids;
-}
-
 /// Game settings' own rows, every category's in order.
 std::vector<SettingsRow> rowsOf(const GameDetails& details) {
     std::vector<SettingsRow> rows;
@@ -59,6 +51,23 @@ std::vector<SettingsRow> rowsOf(const GameDetails& details) {
         rows.insert(rows.end(), category.rows.begin(), category.rows.end());
     }
     return rows;
+}
+
+/// Whether Game settings has each of `rows` for the copy `gameId`.
+bool settingsOffer(const GameDetails& details, std::string_view gameId,
+                   std::initializer_list<std::string_view> rows) {
+    return std::ranges::all_of(rows, [&](std::string_view id) {
+        return settingsRowOf(details, gameId, id) != nullptr;
+    });
+}
+
+/// Whether More has only what installs a version, lists the ports, or takes one away.
+bool moreOnlyAddsOrRemoves(const GameDetails& details) {
+    return std::ranges::all_of(details.more, [](const SettingsRow& row) {
+        const std::string id = copyRowOf(row.id).id;
+        return id == detailsInstallId || id == detailsPortsId || id == detailsUninstallId ||
+               id == detailsRemoveId;
+    });
 }
 
 /// What `game`'s Game settings page holds besides its settings.
@@ -69,10 +78,6 @@ std::vector<SettingsRow> settingsPageRows(const Game& game, bool ownWinePrefix) 
 const SettingsRow* winePrefixOf(const std::vector<SettingsRow>& rows) {
     const auto found = std::ranges::find(rows, "Wine prefix", &SettingsRow::label);
     return found == rows.end() ? nullptr : &*found;
-}
-
-std::vector<std::string> ids(std::initializer_list<std::string_view> names) {
-    return {names.begin(), names.end()};
 }
 
 Game hades() {
@@ -142,16 +147,12 @@ void ownedInTwoStores() {
     const GameDetails details =
         detailsOf(steam, GameMarks{.hidden = false}, now, {}, false, {}, copies);
     expect(details.launch.label == "Play (Steam)", "the top copy's Play leads");
-    expect(labelsOf(details.actions) == std::vector<std::string>{"Update (Steam)", "Add to Home",
-                                                                 "Hide game", "Game settings",
-                                                                 "More", "Back"},
-           "the page's rows are the top copy's");
-    expect(labelsOf(details.more) ==
-               std::vector<std::string>{"Install (Epic)", "Make default (Epic)",
-                                        "Match a different game", "Choose artwork", "Rename",
-                                        "Verify files (Steam)", "Uninstall (Steam)"},
-           "More has the installs, Make default, the library rows, then each copy's Verify files "
-           "and Uninstall");
+    expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 2,
+           "More installs the one that is not here and uninstalls the one that is");
+    expect(settingsOffer(details, "epic:hades", {detailsDefaultId}) &&
+               settingsOffer(details, steam.id,
+                             {detailsMatchId, detailsArtworkId, detailsRenameId, detailsVerifyId}),
+           "Game settings changes what the game is and checks its files");
     const CopyRow install = copyRowOf(details.more[0].id);
     expect(install.gameId == "epic:hades" && install.id == detailsInstallId,
            "a row names its copy");
@@ -163,19 +164,19 @@ void ownedInTwoStores() {
     const GameDetails nothing =
         detailsOf(away, GameMarks{.hidden = false}, now, {}, false, {}, uninstalled);
     expect(nothing.launch.label == "Install (Steam)" &&
-               labelsOf(nothing.more) ==
-                   std::vector<std::string>{"Install (Epic)", "Make default (Epic)",
-                                            "Match a different game", "Choose artwork", "Rename"},
+               labelsOf(nothing.more) == std::vector<std::string>{"Install (Epic)"},
            "with nothing installed More offers the other version's Install and nothing to remove");
     epic.installed = true;
+    epic.updateAvailable = true;
     Game rom = kirby(true);
     rom.title = steam.title;
     const GameDetails here = detailsOf(steam, GameMarks{}, now, {}, false, {},
                                        {{steam, false, {}}, {epic, false, {}}, {rom, false, {}}});
     expect(labelsOf(here.actions)[0] == "Play (Epic)" &&
-               labelsOf(here.actions)[1] == "Play (Nintendo Switch \xC2\xB7 Eden)" &&
-               copyRowOf(here.actions[1].id).id == detailsLaunchId,
-           "every installed version has its Play on the page");
+               labelsOf(here.actions)[1] == "Update (Epic)" &&
+               labelsOf(here.actions)[2] == "Play (Nintendo Switch \xC2\xB7 Eden)" &&
+               copyRowOf(here.actions[2].id).id == detailsLaunchId,
+           "every installed version has its Play on the page, its Update after it");
     expect(std::ranges::none_of(labelsOf(here.more),
                                 [](const std::string& label) {
                                     return label.starts_with("Play") || label.starts_with("Inst");
@@ -201,28 +202,22 @@ void storeGame() {
     expect(detailsOf(hades(), GameMarks{.hidden = false}, now, {}, false, seated).launch.label ==
                "Continue here",
            "a game the player's profile is in continues");
-    expect(idsOf(details) == ids({detailsHomeId, detailsHiddenId, detailsSettingsId, detailsMoreId,
-                                  detailsBackId}),
-           "Remove from Home, Hide, Game settings, More, Back");
-    expect(labelsOf(details.more) == std::vector<std::string>{"Match a different game",
-                                                              "Choose artwork", "Rename",
-                                                              "Verify files", "Uninstall"},
-           "a one-store game's library rows, Rename among them, Verify files and Uninstall are "
-           "on More");
+    expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 1,
+           "a one-store game's More only uninstalls it");
     GameSettingsView verifying;
     verifying.verifying = "30%";
-    const std::vector<std::string> verifyingMore =
-        labelsOf(detailsOf(hades(), GameMarks{.hidden = false}, now, {}, false, verifying).more);
-    expect(std::ranges::find(verifyingMore, "Verifying · 30%") != verifyingMore.end(),
+    const GameDetails checking =
+        detailsOf(hades(), GameMarks{.hidden = false}, now, {}, false, verifying);
+    expect(settingsRowOf(checking, hades().id, detailsVerifyId)->label == "Verifying · 30%",
            "while its files are checked, Verify files says so and how far");
     expect(actionOf(details, detailsHomeId)->label == "Remove from Home",
            "a game on Home offers to be taken off it");
-    const std::vector<SettingsRow> more = settingsPageRows(hades(), false);
-    expect(actionOf(details, detailsHiddenId)->label == "Hide game" && more.size() == 2 &&
-               copyRowOf(more[0].id).id == detailsControlsId &&
-               copyRowOf(more[1].id).id == detailsLaunchOptionsId,
-           "Hide acts; Game settings holds the button mapping and launch options, the library rows "
-           "are on More");
+    expect(std::ranges::none_of(settingsPageRows(hades(), false),
+                                [](const SettingsRow& row) {
+                                    const std::string id = copyRowOf(row.id).id;
+                                    return id == detailsVerifyId || id == detailsRenameId;
+                                }),
+           "over the running game Game settings renames and checks nothing");
     Game wide = hades();
     wide.artworkWide = "/covers/hades-wide.jpg";
     expect(detailsOf(wide, GameMarks{.hidden = false}, now).hero == "/covers/hades-wide.jpg",
@@ -248,8 +243,8 @@ void states() {
            "a hidden game offers to be shown");
     expect(actionOf(details, detailsHomeId)->label == "Add to Home",
            "a game off Home offers to be added");
-    expect(actionOf(details, detailsUninstallId) == nullptr,
-           "a game that is not installed has nothing to uninstall");
+    expect(details.more.empty() && actionOf(details, detailsMoreId) == nullptr,
+           "a game that is not installed has nothing to uninstall, and no More");
     Game updatable = hades();
     updatable.updateAvailable = true;
     const GameDetails update = detailsOf(updatable, GameMarks{.hidden = false}, now);
@@ -264,8 +259,8 @@ void romEmulator() {
            "a ROM's badge is its system");
     expect(valueOf(details, "Emulator") == "Eden · installed",
            "the emulator fact names it and says it is installed");
-    expect(labelsOf(details.more) == std::vector<std::string>{"Choose artwork", "Rename"},
-           "a ROM is never uninstalled; More holds its library rows");
+    expect(details.more.empty() && actionOf(details, detailsMoreId) == nullptr,
+           "a ROM is never uninstalled, so it has no More");
     const GameDetails missing = detailsOf(kirby(false), GameMarks{.hidden = false}, now);
     expect(valueOf(missing, "Emulator") == "Eden · not installed",
            "an emulator that is not installed says so");
@@ -437,16 +432,10 @@ void ownGame() {
     const GameDetails details = detailsOf(game, GameMarks{.hidden = false}, now);
     expect(details.badge == "Your games" && valueOf(details, "File") == game.file.string(),
            "an added game says it is the player's and which file it starts");
-    expect(idsOf(details) == ids({detailsHomeId, detailsHiddenId, detailsSettingsId, detailsMoreId,
-                                  detailsBackId}),
-           "the same page as a store game's");
-    expect(labelsOf(details.more) ==
-               std::vector<std::string>{"Match a different game", "Choose artwork", "Rename",
-                                        "Change file", "Port of", "Remove from library"},
-           "with Remove from library where Uninstall stands");
-    expect(settingsRowOf(details, game.id, detailsRenameId) != nullptr &&
-               settingsRowOf(details, game.id, detailsChangeFileId) != nullptr,
-           "rename and change file on Game settings");
+    expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 1,
+           "More only takes it out of the library");
+    expect(settingsOffer(details, game.id, {detailsRenameId, detailsChangeFileId, detailsPortOfId}),
+           "Game settings renames it, changes its file and says which game it is a port of");
     const std::vector<SettingsRow> kept = settingsPageRows(game, false);
     expect(winePrefixOf(kept) == nullptr, "and no Wine prefix: it has its own");
     expect(valueOf(details, "Steam app") == "None matched", "no Steam app is said");
@@ -563,9 +552,9 @@ void portsBehindOneRow() {
                                        {port("Duskfall", false), false, {}},
                                        {port("Starling", false), false, {}}};
     const GameDetails details = detailsOf(hades(), GameMarks{}, now, {}, false, {}, copies);
-    const auto row = std::ranges::find(details.more, opensu::ui::detailsPortsId, &SettingsRow::id);
+    const auto row = std::ranges::find(details.more, detailsPortsId, &SettingsRow::id);
     expect(row != details.more.end() && row->value == "2" &&
-               actionOf(details, opensu::ui::detailsPortsId) == nullptr,
+               actionOf(details, detailsPortsId) == nullptr,
            "the ports that are not here stand behind one row on More");
     expect(labelsOf(details.ports) == std::vector<std::string>{"Duskfall", "Starling"} &&
                details.ports[0].value == "Install",
@@ -653,8 +642,9 @@ void anotherVersionInstalls() {
     copies[1].game.installed = true;
     copies[1].game.updateAvailable = true;
     copies[1].settings.installing.reset();
-    expect(rowOf().label == "Play (Epic)" && rowOf(1).id == detailsHomeId,
-           "installed, it has its Play, and its waiting update is More's");
+    expect(rowOf().label == "Play (Epic)" && rowOf(1).label == "Update (Epic)" &&
+               rowOf(2).id == detailsHomeId,
+           "installed, it has its Play, and its waiting update after it");
     copies[1].settings.updating = "7%";
     expect(rowOf(1).label == "Updating \xC2\xB7 7% (Epic)", "one that runs is on the page");
 }

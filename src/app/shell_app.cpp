@@ -482,7 +482,7 @@ void ShellApp::pressHome() {
             // The editor's rows are asked for as long as it is open.
             openGameSettings(*game,
                              EditorRows{[this, shown = *game] {
-                                            return details_.settingsRowsOf(shown);
+                                            return details_.everySettingsRowOf(shown);
                                         },
                                         &details_},
                              EditorLook::Page);
