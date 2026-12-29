@@ -15,3 +15,10 @@ Reported 2026-12-29 on the Ally: with Kirby & The Amazing Mirror running, Quick 
 (the Game tab), and from there the panel lagged heavily.
 
 It lags at each move from one row to another, seems to be libretro games only, and is worst in Core options (2026-12-29).
+
+## Cause
+
+`src/app/layered_settings.cpp:LayeredSettings::coreOptionsOf` asks the running game's runner for its status and its whole list
+of core options over HTTP, and waits, each time a schema is made. The Game tab and its pages make several for each frame
+(`LayeredEditor::revision` and `EditorPages::moreIn` make the details page's rows, and each game's Game settings line makes
+two). The Ally's log of that session: 1.4 million instructions for the usual pass, 90 million for the worst hundredth.
