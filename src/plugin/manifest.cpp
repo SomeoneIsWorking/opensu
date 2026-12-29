@@ -164,6 +164,11 @@ std::string programPart(const json& document, Manifest& manifest) {
         return "\"capabilities\" must list what it does";
     }
     part.capabilities = *capabilities;
+    const json store = document.value("store", json(""));
+    if (!store.is_string()) {
+        return "\"store\" must be a store's name";
+    }
+    part.store = store.get<std::string>();
     const std::optional<std::vector<std::string>> access =
         textList(document.value("access", json::array()));
     if (!access) {

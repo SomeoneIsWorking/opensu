@@ -35,13 +35,24 @@ Read 2026-12-26, nothing tried with an account yet:
 - Epic's check that a person is there appears inside the checkout, after Place Order, when it appears. Checkout may
   also ask for an agreement, an age or a parental PIN.
 - Ownership is read from Epic's library and entitlements with the launcher's token.
+- The order's page is `www.epicgames.com/store/purchase?offers=1-<namespace>-<offer id>`, as epicgames-freegames-node has it;
+  `www.epicgames.com/id/exchange?exchangeCode=` signs a browser in with the code and goes on to it.
 - Sources by licence: epicgames-freegames-node is MIT; Legendary and Heroic are GPL and free-games-claimer is AGPL, so
   those are evidence only.
 
-## Steps
+## Built
 
-1. With the player's own account and a game they want: whether the exchange code signs the browser in, and how
-   often the check comes.
-2. `claim` in the contract, the SDK, the example plugin and `tools/plugin_check`.
-3. The Epic plugin, then its `claim`.
-4. Claim on the offer's page through the plugin, with its states; without the plugin it opens the browser as now.
+Tried with a made-up Epic only (`tools.plugin_run --epic`):
+
+- `claim` in the contract, the SDK and the Epic plugin, and `store` in the manifest.
+- Claim on an Epic game's offer opens its order in openSU's browser while the plugin is on, signing the player in to the plugin
+  first where that is missing. They place the order and close the page; openSU then says whether the game is theirs and
+  lists it with Install, and the offer says it is owned.
+- An add-on, an offer that is not free yet, and any offer without the plugin open the store page in the browser as before.
+
+## Left, with the player's own account
+
+1. Whether the exchange code signs the browser in. If not, the player signs in once in that browser, which remembers it.
+2. Whether a game shows in the account's list right after the order, or later.
+3. Whether the order's page ends at an address of its own, so that openSU can close it by itself.
+4. How often Epic's check that a person is there comes, and whether it works in openSU's browser.

@@ -173,6 +173,7 @@ void PluginHost::startProgram(PluginInfo& info, const ProgramPart& part) {
     lucent::info("plugins", "turning on the program {} {}", id, info.manifest.version);
     programs_.turnOn({.id = id,
                       .name = info.manifest.name,
+                      .store = part.store,
                       .setup = {.id = id,
                                 .program = (info.dir / part.command.front()).string(),
                                 .args = std::move(args),

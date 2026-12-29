@@ -19,6 +19,8 @@ namespace opensu::plugin::program {
 struct Plugin {
     std::string id;
     std::string name;
+    /// The store whose games it has, by its key; empty for another.
+    std::string store{};
     Client::Setup setup;
 };
 
@@ -38,6 +40,8 @@ class Programs {
     [[nodiscard]] std::vector<std::unique_ptr<library::Provider>> providers() const;
     /// The client of the plugin `source` is; null for another source, or while it is off.
     [[nodiscard]] std::shared_ptr<const Client> clientOf(library::Source source) const;
+    /// The plugin that is on and can take the player to an order in `store`; nothing without one.
+    [[nodiscard]] std::optional<library::Source> claimsIn(library::Source store) const;
     /// The source of the plugin `id`; nothing for one that was never on.
     [[nodiscard]] std::optional<library::Source> sourceOf(const std::string& id) const;
 

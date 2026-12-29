@@ -251,6 +251,11 @@ void list() {
     expect(titles == std::vector<std::string>{"Sker Ritual", "Later", "Steam Game", "Open-ended"},
            "list: turned-on store first, now before upcoming, ended left out");
     expect(shown[0].owned, "list: owned by title in the same store");
+    static constexpr opensu::library::SourceInfo plugin{
+        .key = "plugin-epic", .label = "Epic Games", .plugin = true, .gamesOf = "epic"};
+    sker.source = Source{plugin};
+    expect(shownOffers(board, {sker}, ListRules{{Source::Epic}, now})[0].owned,
+           "list: and in the plugin that has that store's games");
     expect(!shown[3].owned, "list: the same title in another store is not owned");
     expect(shown[2].art == "/art/steam_5", "list: the art on disk");
     expect(whenText(board.offers[0], now) == "Ends in 2 days", "when: days");

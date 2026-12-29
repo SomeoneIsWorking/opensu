@@ -50,17 +50,24 @@ std::size_t rank(library::Source store, const std::vector<library::Source>& turn
 
 namespace {
 
+/// The store `source`'s games are from: itself, or the one a plugin has the games of.
+std::string_view storeKey(library::Source source) {
+    const library::SourceInfo& info = source.info();
+    return info.gamesOf.empty() ? info.key : info.gamesOf;
+}
+
 /// The library's games in the stores that give offers, by the store's id and by title, each title
 /// keyed once however many offers are asked about.
 class OwnedGames {
   public:
     explicit OwnedGames(const std::vector<library::Game>& games) {
         for (const library::Game& game : games) {
-            if (std::ranges::find(storeOrder, game.source) == storeOrder.end()) {
+            const auto store = std::ranges::find(storeOrder, storeKey(game.source), storeKey);
+            if (store == storeOrder.end()) {
                 continue;
             }
-            ids_.emplace(game.source, game.sourceId);
-            titles_.emplace(game.source, library::titleKey(game.title));
+            ids_.emplace(*store, game.sourceId);
+            titles_.emplace(*store, library::titleKey(game.title));
         }
     }
 

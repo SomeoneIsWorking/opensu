@@ -144,9 +144,21 @@ void GiveawaysController::details(const std::string& key) {
 }
 
 void GiveawaysController::claim(const std::string& key) {
-    if (const giveaways::ShownOffer* shown = find(key)) {
+    const giveaways::ShownOffer* shown = find(key);
+    if (shown == nullptr) {
+        return;
+    }
+    if (!shown->owned && ordersHere(shown->offer)) {
+        parts_.order(shown->offer);
+    } else {
         parts_.claim.claim(shown->offer);
     }
+}
+
+bool GiveawaysController::ordersHere(const giveaways::Offer& offer) const {
+    // Whether an add-on is owned cannot be told from its game's library entry.
+    return offer.kind == giveaways::OfferKind::Game && !giveaways::upcoming(offer, now()) &&
+           parts_.ordersHere(offer);
 }
 
 std::string GiveawaysController::openOffer() const {

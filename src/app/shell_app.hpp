@@ -514,6 +514,8 @@ class ShellApp final {
     void signInTo(library::Source source);
     /// Signs the player in to or out of the plugin `source`'s account.
     void changePluginAccount(library::Source source, PluginAccountJob::Task task);
+    /// Has the plugin of `offer`'s store take the player to its order.
+    void orderOffer(const giveaways::Offer& offer);
     /// Tells how that went, and lists the plugin's games anew.
     void servicePluginAccount();
     /// Whether a menu cannot open now: a launch, a chooser, the search or a typed field has the
@@ -3204,6 +3206,14 @@ class ShellApp final {
                     }
                 }
                 return on;
+            },
+        .ordersHere =
+            [this](const giveaways::Offer& offer) {
+                return plugins_.programs().claimsIn(offer.store).has_value();
+            },
+        .order =
+            [this](const giveaways::Offer& offer) {
+                orderOffer(offer);
             },
         .say =
             [this](std::string text, bool error) {

@@ -36,6 +36,14 @@ struct Patience {
     std::chrono::milliseconds leave{3'000};
 };
 
+/// A store's giveaway, as the store names it.
+struct Giveaway {
+    std::string id;
+    /// What the store files it under; empty where it does not.
+    std::string space{};
+    std::string title;
+};
+
 class Client {
   public:
     struct Setup {
@@ -66,6 +74,9 @@ class Client {
     /// Signs the player in with the page the plugin asks for; who they are there, if it says.
     std::string signIn(const Hooks& hooks, const Stopped& stopped) const;
     void signOut(const Stopped& stopped) const;
+    /// Takes the player to the order of `offer`, which they place; whether they own it then.
+    [[nodiscard]] bool claim(const Giveaway& offer, const Hooks& hooks,
+                             const Stopped& stopped) const;
 
     [[nodiscard]] bool can(const std::string& capability) const;
 

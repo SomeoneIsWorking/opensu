@@ -52,12 +52,21 @@ json described(const OwnedGame& game, const std::optional<Installed>& there) {
     return out;
 }
 
+/// Epic's checkout with one offer in it, the address epicgames-freegames-node uses
+/// (https://github.com/claabs/epicgames-freegames-node, MIT).
+std::string orderPage(const Hosts& hosts, const std::string& space, const std::string& offer) {
+    return hosts.web + "/store/purchase?highlightColor=0078f2&offers=1-" +
+           net::percentEncode(space) + "-" + net::percentEncode(offer) +
+           "&orderId&purchaseToken&showNavigation=true";
+}
+
 /// The requests about one game.
 class Games {
   public:
-    Games(const OwnedGames& owned, const Session& session, const Download& download,
-          const Installs& installs)
-        : owned_{owned}, session_{session}, download_{download}, installs_{installs} {
+    Games(const Hosts& hosts, const OwnedGames& owned, const Session& session,
+          const Download& download, const Installs& installs)
+        : hosts_{hosts}, owned_{owned}, session_{session}, download_{download},
+          installs_{installs} {
     }
 
     [[nodiscard]] json list(const Request& request) const {
@@ -118,6 +127,24 @@ class Games {
                 {"folder", program.parent_path().string()}};
     }
 
+    /// The player orders it themselves, on Epic's page.
+    [[nodiscard]] json claim(const Request& request) const {
+        const std::string space = request.text("space");
+        const auto owns = [&] {
+            return std::ranges::any_of(ask(request), [&space](const OwnedGame& game) {
+                return game.asset.space == space;
+            });
+        };
+        if (owns()) {
+            return {{"owned", true}};
+        }
+        static_cast<void>(request.ask(sdk::PageWanted{
+            .text = "Order " + request.text("title") + " on Epic's page, then close it.",
+            .address = session_.signedInAt(request.stop(),
+                                           orderPage(hosts_, space, request.text("offer")))}));
+        return {{"owned", owns()}};
+    }
+
   private:
     [[nodiscard]] std::vector<OwnedGame> ask(const Request& request) const {
         return owned_.ask(request.stop(), [&request](std::size_t done, std::size_t total) {
@@ -143,6 +170,7 @@ class Games {
         return *std::move(game);
     }
 
+    const Hosts& hosts_;
     const OwnedGames& owned_;
     const Session& session_;
     const Download& download_;
@@ -169,8 +197,9 @@ int answerOpensu(const Hosts& hosts, const net::WebClient& web, const std::files
     const OwnedGames owned{hosts, web, session, data / "catalog.json"};
     const Download download{hosts, web, session};
     const Installs installs{data};
-    const Games games{owned, session, download, installs};
-    sdk::Plugin plugin{"epic", OPENSU_EPIC_VERSION, {"library", "install", "launch", "account"}};
+    const Games games{hosts, owned, session, download, installs};
+    sdk::Plugin plugin{
+        "epic", OPENSU_EPIC_VERSION, {"library", "install", "launch", "account", "claim"}};
     const auto answers = [&plugin, &games](const char* name,
                                            json (Games::*work)(const Request&) const) {
         plugin.on(name, [&games, work](const Request& request) {
@@ -184,6 +213,7 @@ int answerOpensu(const Hosts& hosts, const net::WebClient& web, const std::files
     answers("update", &Games::bring);
     answers("uninstall", &Games::uninstall);
     answers("launch", &Games::launch);
+    answers("claim", &Games::claim);
     plugin.on("sign_in", [&session](const Request& request) {
         return answered([&] {
             const std::optional<std::string> reached =

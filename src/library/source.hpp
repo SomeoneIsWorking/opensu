@@ -51,6 +51,8 @@ struct SourceInfo {
     bool plugin{false};
     /// A switch of its own in Integrations, under `key`.
     bool integration{false};
+    /// For a plugin's: the key of the store its games are from; empty for no other source's.
+    std::string_view gamesOf{};
 };
 
 class Source {

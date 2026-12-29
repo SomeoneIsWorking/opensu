@@ -3,7 +3,7 @@
 Status: design of 2026-12-25 for plan 211. Steps 1 to 3 of the order below are built: openSU lists, installs,
 starts, updates and uninstalls the games of a program plugin the player adds. The recomp plugin (550) is
 its first new user, shown so far with a made-up recomp. The Epic plugin (`plugins/epic/`) signs in, lists,
-installs and starts its games.
+installs and starts its games, and takes the player to the order of a giveaway (569).
 
 ## What a plugin is
 
@@ -40,6 +40,7 @@ reads it again then, after six hours when it does not say, and after ten minutes
 | `install` | `plan` (size, files wanted, choices), `install`, `update`, `verify`, `uninstall` |
 | `launch` | `launch`: program, arguments, folder and environment. openSU starts it, so the Game Mode session, controllers, closing and play time work as for any game |
 | `account` | `sign_in`, which asks for its page with a question, and `sign_out` |
+| `claim` | `claim`: one of the store's giveaways, by the store's id. The player orders it on the store's page, asked for with a question; the plugin says whether they own it then |
 | `saves` | `saves`: where a game keeps them. openSU makes the backups |
 | `space` | `space`: files no longer needed, with their sizes and why. openSU asks the player and moves them to the trash |
 | `settings` | `settings`: typed rows, and `set` |
@@ -52,7 +53,8 @@ plugin checks what it gets and asks again with what was wrong. Leaving a questio
 
 A `page` opens in openSU's browser and is over at the first address that begins with its `end`; that address, or
 the page's text, is the answer. It is how a sign-in works: the plugin names the store's page, the player signs in on
-it, and the plugin makes its sign-in from the code the page ends with. openSU keeps none of it. Any request may fail
+it, and the plugin makes its sign-in from the code the page ends with. openSU keeps none of it. A page without an `end` is over when the player
+closes it, which is how an order works: the plugin looks at the account afterwards. Any request may fail
 with `signed_out`, for a sign-in that ran out: openSU says so, keeps what it listed and offers the sign-in; or with
 `not_signed_in`, where there is none: openSU only offers it, in Settings › System › Plugins and on Library's Add
 page.
@@ -62,7 +64,8 @@ program: openSU then starts what `launch` names with the player's Wine or Proton
 
 ## Manifest
 
-`id`, `name`, `version`, `contract`, `program` per system, `capabilities`, `needs`, and `access` in words
+`id`, `name`, `version`, `contract`, `program` per system, `capabilities`, `needs`, `store` (openSU's key of the store
+whose games it has, as `epic`, so a giveaway there counts as owned), and `access` in words
 the player reads (sites it contacts, folders it uses). `needs` holds groups of plugin ids of which one is
 enough, so a sign-in can come from the browser plugin or from a launcher already signed in.
 

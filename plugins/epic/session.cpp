@@ -9,6 +9,7 @@
 #include "fileio/instance_lock.hpp"
 #include "fileio/owner_only_write.hpp"
 #include "fileio/read_whole.hpp"
+#include "lucent/log.h"
 
 namespace opensu::epic {
 namespace {
@@ -168,6 +169,18 @@ std::string Session::gameCode(const std::stop_token& stop) const {
             (answer ? "HTTP " + std::to_string(answer->status) : answer.error()) + ")."};
     }
     return code;
+}
+
+std::string Session::signedInAt(const std::stop_token& stop, const std::string& page) const {
+    try {
+        return hosts_.web + "/id/exchange?exchangeCode=" + net::percentEncode(gameCode(stop)) +
+               "&redirectUrl=" + net::percentEncode(page);
+    } catch (const SignedOut&) {
+        throw;
+    } catch (const std::runtime_error& error) {
+        lucent::warn("epic", "the order's page opens signed out: {}", error.what());
+        return page;
+    }
 }
 
 std::string Session::header(const std::stop_token& stop) const {

@@ -130,16 +130,18 @@ class PluginLibrary final : public library::Provider {
 
 /// A plugin's descriptor with the words it points into.
 struct Programs::Named {
-    Named(const std::string& id, std::string name, bool installs)
-        : key{"plugin-" + id}, label{std::move(name)}, info{.key = key,
-                                                            .label = label,
-                                                            .icon = "icons/menu/puzzle.svg",
-                                                            .place = library::pluginPlace,
-                                                            .versionPlace = library::pluginPlace,
-                                                            .cover = library::CoverFrom::Address,
-                                                            .store = true,
-                                                            .installs = installs,
-                                                            .plugin = true} {
+    Named(const std::string& id, std::string name, std::string of, bool installs)
+        : key{"plugin-" + id}, label{std::move(name)}, store{std::move(of)},
+          info{.key = key,
+               .label = label,
+               .icon = "icons/menu/puzzle.svg",
+               .place = library::pluginPlace,
+               .versionPlace = library::pluginPlace,
+               .cover = library::CoverFrom::Address,
+               .store = true,
+               .installs = installs,
+               .plugin = true,
+               .gamesOf = store} {
     }
     ~Named() = default;
     Named(const Named&) = delete;
@@ -149,6 +151,7 @@ struct Programs::Named {
 
     std::string key;
     std::string label;
+    std::string store;
     library::SourceInfo info;
 };
 
@@ -160,7 +163,8 @@ void Programs::turnOn(Plugin plugin) {
     auto client = std::make_shared<const Client>(std::move(plugin.setup));
     if (!named_.contains(id)) {
         named_.emplace(id,
-                       std::make_unique<Named>(id, std::move(plugin.name), client->can("install")));
+                       std::make_unique<Named>(id, std::move(plugin.name), std::move(plugin.store),
+                                               client->can("install")));
     }
     on_[id] = std::move(client);
 }
@@ -184,6 +188,16 @@ std::optional<library::Source> Programs::sourceOf(const std::string& id) const {
     const auto found = named_.find(id);
     return found == named_.end() ? std::nullopt
                                  : std::optional{library::Source{found->second->info}};
+}
+
+std::optional<library::Source> Programs::claimsIn(library::Source store) const {
+    for (const auto& [id, client] : on_) {
+        const library::Source source{named_.at(id)->info};
+        if (source.info().gamesOf == store.info().key && client->can("claim")) {
+            return source;
+        }
+    }
+    return std::nullopt;
 }
 
 std::shared_ptr<const Client> Programs::clientOf(library::Source source) const {

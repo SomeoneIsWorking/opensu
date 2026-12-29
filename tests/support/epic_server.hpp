@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <set>
@@ -50,6 +51,16 @@ class EpicServer {
     void takeAnySignIn() {
         const std::scoped_lock lock{mutex_};
         anySignIn_ = true;
+    }
+    /// `told` is called when an order of "Moor" (offer "moor-offer" in "giveaway") is placed; the
+    /// account owns it from then on.
+    void onOrder(std::function<void()> told) {
+        const std::scoped_lock lock{mutex_};
+        ordered_ = std::move(told);
+    }
+    void giveMoor() {
+        const std::scoped_lock lock{mutex_};
+        ownMoor();
     }
     /// The next sign-ins last `seconds`.
     void grantFor(int seconds) {
@@ -130,6 +141,20 @@ class EpicServer {
         items_[item] = std::move(entry);
     }
 
+    void ownMoor() {
+        own("Moor", "The Long Moor", "1.0");
+        assets_.back()["namespace"] = "giveaway";
+    }
+
+    /// A page of `text` that goes on to `next`, an address in a script, after four seconds.
+    static lucent::http::Response page(const std::string& text, const std::string& next) {
+        return lucent::http::Response::binary(
+            200, "OK", "text/html; charset=utf-8",
+            "<title>Made-up store</title><body style='font:40px sans-serif;margin:3em'>"
+            "<h1>A made-up store</h1><p>" +
+                text + "</p><script>setTimeout(()=>{location=" + next + "},4000)</script>");
+    }
+
     nlohmann::json grant() {
         const std::string number = std::to_string(++granted_);
         access_.insert("ACCESS-" + number);
@@ -178,11 +203,29 @@ class EpicServer {
         const std::string query{request.query()};
         const std::scoped_lock lock{mutex_};
         if (path == "/id/login") {
-            return lucent::http::Response::binary(
-                200, "OK", "text/html; charset=utf-8",
-                "<title>Made-up sign-in</title><body style='font:40px sans-serif;margin:3em'>"
-                "<h1>A made-up store</h1><p>Signing MadeUpPlayer in...</p><script>setTimeout(()=>{"
-                "location=new URLSearchParams(location.search).get('redirectUrl')},4000)</script>");
+            return page("Signing MadeUpPlayer in...",
+                        "new URLSearchParams(location.search).get('redirectUrl')");
+        }
+        if (path == "/id/exchange") {
+            const bool right = query.find("exchangeCode=GAME-CODE&") == 0;
+            return page(right ? "Signed in with the code" : "Who are you?",
+                        "new URLSearchParams(location.search).get('redirectUrl')");
+        }
+        if (path == "/store/purchase") {
+            return query.find("offers=1-giveaway-moor-offer&") == std::string::npos
+                       ? reply(404, "{}")
+                       : page("The Long Moor: 0.00. Placing the order...", "'/ordered'");
+        }
+        if (path == "/ordered") {
+            if (std::ranges::none_of(assets_, [](const nlohmann::json& asset) {
+                    return asset["appName"] == "Moor";
+                })) {
+                ownMoor();
+                if (ordered_) {
+                    ordered_();
+                }
+            }
+            return reply(200, R"("Thank you for your order.")");
         }
         if (path == "/id/api/redirect") {
             return reply(
@@ -223,7 +266,7 @@ class EpicServer {
         if (path == "/launcher/api/public/assets/Windows") {
             return reply(200, json(assets_).dump());
         }
-        if (path == "/catalog/api/shared/namespace/made-up/bulk/items") {
+        if (path.starts_with("/catalog/api/shared/namespace/") && path.ends_with("/bulk/items")) {
             ++catalogAsked_;
             if (failing_ > 0) {
                 --failing_;
@@ -247,6 +290,7 @@ class EpicServer {
     std::map<std::string, std::string> cdn_;
     int damaged_{0};
     int chunksSent_{0};
+    std::function<void()> ordered_;
     std::set<std::string> access_;
     std::string refresh_;
     bool anySignIn_{false};

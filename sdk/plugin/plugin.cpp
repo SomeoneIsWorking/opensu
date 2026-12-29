@@ -151,6 +151,10 @@ std::string Request::text(const std::string& name) const {
     return found->get<std::string>();
 }
 
+std::string Request::optionalText(const std::string& name) const {
+    return params_.contains(name) ? text(name) : std::string{};
+}
+
 void Request::checkpoint() const {
     if (stop_.stop_requested()) {
         throw RequestError{RequestError::Code::Cancelled, "Cancelled."};
@@ -189,11 +193,14 @@ std::optional<std::string> Request::ask(const FileWanted& file) const {
 }
 
 std::optional<std::string> Request::ask(const PageWanted& page) const {
-    return question({{"kind", "page"},
-                     {"text", page.text},
-                     {"address", page.address},
-                     {"end", page.end},
-                     {"content", page.content}});
+    nlohmann::json asked{{"kind", "page"},
+                         {"text", page.text},
+                         {"address", page.address},
+                         {"content", page.content}};
+    if (!page.end.empty()) {
+        asked["end"] = page.end;
+    }
+    return question(std::move(asked));
 }
 
 std::optional<std::string> Request::question(nlohmann::json question) const {

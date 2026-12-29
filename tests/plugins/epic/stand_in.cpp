@@ -2,6 +2,8 @@
 // epic_stand_in FOLDER.
 #include <cstdlib>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -17,6 +19,14 @@ int main(int argc, char** argv) try {
     }
     opensu::test::EpicServer server;
     server.takeAnySignIn();
+    // Each request is a run of its own, so an order is kept for the next.
+    const std::filesystem::path ordered = std::filesystem::path{argv[1]} / "ordered";
+    if (std::filesystem::exists(ordered)) {
+        server.giveMoor();
+    }
+    server.onOrder([&ordered] {
+        std::ofstream{ordered} << "The Long Moor\n";
+    });
     server.release(
         "Lantern", "1.0",
         {{"Lantern.exe", "a made-up program"}, {"Content/Keep.pak", std::string(300'000, 'k')}});

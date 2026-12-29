@@ -217,6 +217,14 @@ void Client::signOut(const Stopped& stopped) const {
     session.leave();
 }
 
+bool Client::claim(const Giveaway& offer, const Hooks& hooks, const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    const bool owned = readClaimed(session.ask(
+        "claim", {{"offer", offer.id}, {"space", offer.space}, {"title", offer.title}}, hooks));
+    session.leave();
+    return owned;
+}
+
 StartCommand Client::launch(const std::string& game, const Stopped& stopped) const {
     Session session{setup_, stopped};
     StartCommand start = readStart(session.ask("launch", {{"game", game}}, {}));
