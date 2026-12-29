@@ -532,6 +532,7 @@ SettingsController::controllersPage(std::vector<ui::SettingsRow> connected) cons
         page.rows.push_back(ui::makeHeading("Lights"));
         std::ranges::move(lights, std::back_inserter(page.rows));
     }
+    std::ranges::move(shortcutPages_.buttonRows(), std::back_inserter(page.rows));
     page.rows.push_back(ui::makeHeading("Buttons"));
     std::ranges::move(mappings_.settingsRows(), std::back_inserter(page.rows));
     page.rows.push_back(ui::makeToggle(facePositionsId, "Button prompts by position",
@@ -1072,7 +1073,7 @@ void SettingsController::run(const std::string& id, int step) {
         return;
     }
     if (ShortcutSettings::owns(id)) {
-        shortcutPages_.run(id);
+        shortcutPages_.run(id, step);
         refresh();
         return;
     }

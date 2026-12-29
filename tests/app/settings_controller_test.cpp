@@ -1841,6 +1841,24 @@ void guideChordsOpenOnTheMappingCard(const fs::path& root) {
            "and the row follows");
 }
 
+void theGuideButtonsActionsAreSetOnControllers(const fs::path& root) {
+    Rig rig{root / "gestures"};
+    rig.controller.open();
+    rig.enter("Controllers");
+    expect(rig.rowOf("gesture.doubleTapGuide").value == "Swap screens" &&
+               rig.rowOf("gesture.holdGuide").value == "Nothing",
+           "Guide's double press and hold are rows of Controllers");
+    expect(std::ranges::none_of(rig.rows(),
+                                [](const ui::SettingsRow& row) {
+                                    return row.id == "gesture.holdQuickMenu";
+                                }),
+           "with no quick settings button, only Guide's");
+    rig.controller.run("gesture.doubleTapGuide", -1);
+    expect(rig.onDisk().shortcuts.gestures.size() == 1 && rig.chordChanges == 1 &&
+               rig.rowOf("gesture.doubleTapGuide").value != "Swap screens",
+           "another action is kept in the settings file and the pads are told");
+}
+
 bool hasCall(const test::FakeSteam& steam, const std::string& part) {
     for (const std::string& call : steam.calls()) {
         if (call.find(part) != std::string::npos) {
@@ -2770,6 +2788,7 @@ int main() try {
     theKeyboardsSizeIsASliderOnControllers(root);
     shortcutsAreListedAddedAndRemoved(root);
     guideChordsOpenOnTheMappingCard(root);
+    theGuideButtonsActionsAreSetOnControllers(root);
     mappingsAreReachedFromControllers(root);
     steamLibrariesWhileSteamRuns(root / "steam");
     pluginsAskBeforeTheyRun(root / "plugins");

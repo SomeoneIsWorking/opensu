@@ -29,6 +29,9 @@ PadChords::Result PadChords::feed(const std::vector<gamepad::Event>& events, Clo
                 continue;
             }
             gamepad::Event out = event;
+            if (step.kind == gamepad::ChordGate::Step::Kind::HeldAlone) {
+                out.kind = gamepad::Event::Kind::Held;
+            }
             out.button = step.button;
             out.pressed = step.pressed;
             out.stick = event.stick && step.button == event.button;

@@ -33,7 +33,8 @@ gamepad::Event pad(Button button, bool pressed) {
 
 gamepad::Event guideHold() {
     gamepad::Event event;
-    event.kind = gamepad::Event::Kind::GuideHold;
+    event.kind = gamepad::Event::Kind::Held;
+    event.button = Button::Guide;
     event.pressed = true;
     event.source = "/dev/input/event7";
     return event;
@@ -276,6 +277,9 @@ void menuActionsPlay() {
 
 void aSecondTapPlaysItsAction() {
     Rig rig{Button::QuickMenu};
+    expect(rig.shortcuts.setGesture(input::Gesture::DoubleTapQuickMenu, input::Action::ScreenOff)
+               .empty(),
+           "Screen off, chosen");
     expect(rig.tap(Button::QuickMenu, start).size() == 2 && rig.screensOff == 0,
            "the first tap is the shell's at once");
     const std::vector<gamepad::Event> second = rig.tap(Button::QuickMenu, start + 200ms);
@@ -286,17 +290,16 @@ void aSecondTapPlaysItsAction() {
     static_cast<void>(rig.heard({pad(Button::Guide, true), pad(Button::Guide, false),
                                  pad(Button::Guide, true), pad(Button::Guide, false)},
                                 start + 1s));
-    expect(rig.nowPlayings == 1, "two taps in one pass are a double tap too");
+    expect(rig.swaps == 1, "two taps of Guide swap the screens, in one pass too");
     expect(rig.shortcuts.setGesture(input::Gesture::DoubleTapGuide, std::nullopt).empty(), "none");
     expect(rig.tap(Button::Guide, start + 2s).size() == 2 &&
-               rig.tap(Button::Guide, start + 2s + 100ms).size() == 2 && rig.nowPlayings == 1,
+               rig.tap(Button::Guide, start + 2s + 100ms).size() == 2 && rig.swaps == 1,
            "set to nothing, they are two plain taps");
 }
 
 void guidesHoldPlaysItsAction() {
     Rig rig{Button::QuickMenu};
-    expect(rig.heard({guideHold()}, start).empty() && rig.swaps == 1 && rig.closedTaps.empty(),
-           "Guide held swaps the screens");
+    expect(rig.heard({guideHold()}, start).size() == 1 && rig.swaps == 0, "nothing as shipped");
     expect(rig.shortcuts.setGesture(input::Gesture::HoldGuide, input::Action::GuideToGame).empty(),
            "it takes any action a chord takes");
     static_cast<void>(rig.heard({guideHold()}, start + 1s));
@@ -309,6 +312,8 @@ void guidesHoldPlaysItsAction() {
 
 void onlySwapScreensWorksFromTheDark() {
     Rig rig{Button::QuickMenu};
+    expect(rig.shortcuts.setGesture(input::Gesture::HoldGuide, input::Action::SwapScreens).empty(),
+           "a hold may swap them");
     rig.router.fromDark({pad(Button::QuickMenu, true), pad(Button::Up, true)}, true, start);
     rig.router.fromDark({pad(Button::Up, false), pad(Button::Right, true)}, true, start + 1s);
     expect(rig.swaps == 1 && rig.lit == 1, "quick settings + Right swaps and lights the screens");
@@ -327,13 +332,10 @@ void onlySwapScreensWorksFromTheDark() {
     expect(rig.tap(Button::QuickMenu, start + 7s + 100ms).size() == 2 && rig.screensOff == 0 &&
                rig.quickMenus == 0,
            "a tap that lit the screen is no first tap of another action's");
-    expect(rig.shortcuts.setGesture(input::Gesture::DoubleTapGuide, input::Action::SwapScreens)
-               .empty(),
-           "a double tap may swap them");
     rig.router.fromDark({pad(Button::Guide, true)}, true, start + 9s);
     rig.router.fromDark({pad(Button::Guide, false)}, false, start + 9s + 50ms);
     static_cast<void>(rig.tap(Button::Guide, start + 9s + 200ms));
-    expect(rig.swaps == 3, "then its first tap counts in the dark");
+    expect(rig.swaps == 3, "a double tap of Guide does, its first tap in the dark");
 }
 
 } // namespace

@@ -1,11 +1,13 @@
 ---
 id: 345
 title: Select + Start held opens the Guide menu; the global chords are the pad's alone
-status: done
+status: dropped
 created: 2026-12-18
 ---
 
 # Select + Start held opens the Guide menu; the global chords are the pad's alone
+
+The Start and Select hold was removed on 2026-12-29 ([613](../issues/guide-gestures-not-as-agreed.md)).
 
 Asked 2026-12-18 (Fedora), after seeing the Chord button picker drawn with keyboard keys: the
 keyboard needs no global chords, since Shift+Tab already is its Guide. The controller's Guide

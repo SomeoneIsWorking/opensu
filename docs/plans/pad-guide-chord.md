@@ -1,11 +1,13 @@
 ---
 id: 152
 title: Holding Start and Select acts as Guide
-status: done
+status: dropped
 created: 2026-12-02
 ---
 
 # Holding Start and Select acts as Guide
+
+The Start and Select hold was removed on 2026-12-29 ([613](../issues/guide-gestures-not-as-agreed.md)).
 
 Asked for 2026-12-02 (ROG Ally, Bazzite): the Ally sometimes breaks and its Guide button stops until a restart (Bazzite or the Ally, unclear); holding Start and Select or the like should act as Guide.
 

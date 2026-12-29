@@ -14,7 +14,6 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 
-#include "guide_stand_in.hpp"
 #include "pad_source.hpp"
 
 namespace opensu::gamepad {
@@ -106,7 +105,6 @@ class SdlPads final : public PadSource {
     std::vector<SDL_Event> heard_;
     /// By SDL's joystick id, which also orders them as they connected.
     std::map<SDL_JoystickID, Pad> pads_;
-    GuideStandIn standIn_;
 };
 
 } // namespace opensu::gamepad

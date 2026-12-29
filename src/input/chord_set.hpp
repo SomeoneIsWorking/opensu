@@ -16,7 +16,7 @@
 namespace opensu::input {
 
 /// How long a modifier held alone may be and still be a tap when released. Longer, its release
-/// does nothing.
+/// plays its hold's action, if it has one (`Gesture`).
 inline constexpr std::chrono::milliseconds holdDelay{500};
 
 /// Quick settings' own: the pad reports it down only once it is held, and a tap as down and up at

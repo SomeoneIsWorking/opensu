@@ -1,7 +1,9 @@
 #include "shortcut_settings.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
+#include <iterator>
 #include <utility>
 #include <vector>
 
@@ -11,8 +13,16 @@ namespace {
 using ui::RowKind;
 
 constexpr std::string_view keyPrefix = "keys.";
+constexpr std::string_view gesturePrefix = "gesture.";
 constexpr std::string_view keysResetId = "shortcuts.reset";
 constexpr std::string_view removeVerb = "remove.";
+
+/// What a gesture can do: nothing, then every action a chord takes.
+std::vector<std::optional<input::Action>> gestureActions() {
+    std::vector<std::optional<input::Action>> offered{std::nullopt};
+    std::ranges::copy_if(input::allActions, std::back_inserter(offered), input::takesPadChord);
+    return offered;
+}
 
 /// An action's row id: `prefix`, its spelling, then `verb` when there is one.
 std::string rowId(std::string_view prefix, input::Action action, std::string_view verb = {}) {
@@ -91,7 +101,34 @@ std::optional<ui::SettingsCategory> ShortcutSettings::page(const std::string& id
 }
 
 bool ShortcutSettings::owns(const std::string& id) {
-    return id.starts_with(keyPrefix) || id == keysResetId;
+    return id.starts_with(gesturePrefix) || id.starts_with(keyPrefix) || id == keysResetId;
+}
+
+std::vector<ui::SettingsRow> ShortcutSettings::buttonRows() const {
+    const bool quickSettings = shortcuts_.machineChordButton() == gamepad::Button::QuickMenu;
+    std::vector<ui::SettingsRow> rows{
+        ui::makeHeading(quickSettings ? "Guide and quick settings buttons" : "Guide button")};
+    const std::vector<std::optional<input::Action>> offered = gestureActions();
+    for (const input::Gesture gesture : input::allGestures) {
+        if (input::buttonOf(gesture) == gamepad::Button::QuickMenu && !quickSettings) {
+            continue;
+        }
+        ui::Options options;
+        for (const std::optional<input::Action>& action : offered) {
+            options.labels.emplace_back(action ? input::label(*action) : "Nothing");
+        }
+        options.chosen = static_cast<std::size_t>(
+            std::ranges::find(offered, shortcuts_.actionFor(gesture)) - offered.begin());
+        const bool hold =
+            gesture == input::Gesture::HoldGuide || gesture == input::Gesture::HoldQuickMenu;
+        rows.push_back(
+            ui::makeChoice(std::string{gesturePrefix} + std::string{input::spelling(gesture)},
+                           std::string{input::label(gesture)},
+                           hold ? "Held and let go with no other button; chords on it still work"
+                                : "Pressed twice quickly, in the menus and over a game",
+                           std::move(options)));
+    }
+    return rows;
 }
 
 ui::SettingsCategory ShortcutSettings::keysPage() const {
@@ -130,8 +167,14 @@ ui::SettingsCategory ShortcutSettings::keyPage(input::Action action) const {
     return page;
 }
 
-void ShortcutSettings::run(const std::string& id) {
-    if (id == keysResetId) {
+void ShortcutSettings::run(const std::string& id, int step) {
+    if (id.starts_with(gesturePrefix)) {
+        if (const std::optional<input::Gesture> gesture =
+                input::gestureSpelled(std::string_view{id}.substr(gesturePrefix.size()))) {
+            editor_.setGesture(*gesture,
+                               ui::stepped(gestureActions(), shortcuts_.actionFor(*gesture), step));
+        }
+    } else if (id == keysResetId) {
         editor_.resetKeys();
     } else if (const auto key = parsed(id, keyPrefix)) {
         runKey(key->first, key->second);

@@ -4,13 +4,12 @@
 // Codes follow the kernel's gamepad API (BTN_SOUTH, ABS_X, ABS_HAT0X, ...), which xpad,
 // hid-playstation and hid-nintendo share; only ranges and d-pad style differ, so a pad's axes are
 // rescaled to the virtual pad's and a d-pad reported as buttons becomes the hat. Analogue triggers
-// are also L2 and R2 controls, with hysteresis. Start and Select held together stand in for Guide
-// in openSU's controls (`GuideStandIn`), in every claim. For a game openSU holds
+// are also L2 and R2 controls, with hysteresis. For a game openSU holds
 // (`Forwarding::Game`) Guide is never forwarded: it belongs to opensu. A handheld's Guide long
-// press (`KEY_PROG2`, the ROG Ally's, which reports no release) is the one event `GuideHold`; its
+// press (`KEY_PROG2`, the ROG Ally's, which reports no release) is one `Held` event; its
 // quick settings button (`KEY_PROG1`) is the `QuickMenu` control. For every program
-// (`Forwarding::Everything`, opensu-pads) Guide and the back buttons are forwarded as pressed and
-// nothing stands in. What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
+// (`Forwarding::Everything`, opensu-pads) Guide and the back buttons are forwarded as pressed.
+// What the virtual pad gets passes a `ChordGate`, so a bound chord's buttons
 // stay with opensu, while the controls carry every edge. The game's mapping (`ForwardMap`) applies
 // to the virtual pad only: a button presses its mapped buttons, a tap of a modifier presses them
 // for as long as the modifier was held (`tapEnds`, `endTap`, which lets go in a report of its
@@ -31,7 +30,6 @@
 #include "chord_gate.hpp"
 #include "event.hpp"
 #include "forward_map.hpp"
-#include "guide_stand_in.hpp"
 #include "hall_correction.hpp"
 #include "pad_calibration.hpp"
 
@@ -199,7 +197,6 @@ class PadTranslator {
 
     PadCapabilities physical_;
     Forwarding forwarding_;
-    GuideStandIn standIn_;
     ChordGate gate_;
     ChordTriggers chords_;
     ForwardMap map_;

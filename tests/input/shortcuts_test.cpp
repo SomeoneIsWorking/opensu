@@ -280,14 +280,10 @@ void theChordButtonMovesTheGlobalChords() {
                ally.chordsOf(Action::VolumeUp) ==
                    std::vector<PadChord>{{Button::QuickMenu, Button::Up}},
            "a ROG Ally's start from quick settings");
-    const std::vector<PadChord> swaps{{Button::QuickMenu, Button::Right},
-                                      {Button::Guide, Button::Right}};
+    const std::vector<PadChord> swaps{{Button::QuickMenu, Button::Right}};
     expect(ally.chordsOf(Action::SwapScreens) == swaps,
-           "Swap screens stays on Guide too, for Start and Select held as one");
+           "Swap screens is on it like the others, and not on Guide");
     expect(describe(swaps.front()) == "Quick settings + Right", "named as the player knows it");
-    ally.removeChord(Action::SwapScreens, swaps.front());
-    expect(ally.chordsOf(Action::SwapScreens) == std::vector<PadChord>{swaps.back()},
-           "one of the two can go");
     expect(ally.addChord(Action::VolumeUp, PadChord{Button::L4, Button::Up}).empty(), "one added");
     ally.removeChord(Action::VolumeUp, PadChord{Button::L4, Button::Up});
     expect(!ally.overrides().pads.contains(Action::VolumeUp),
@@ -474,10 +470,10 @@ void chordsOnAModifier() {
 
 void gesturesHaveActions() {
     Shortcuts s;
-    expect(s.actionFor(Gesture::HoldGuide) == Action::SwapScreens &&
-               s.actionFor(Gesture::DoubleTapGuide) == Action::NowPlaying &&
-               s.actionFor(Gesture::DoubleTapQuickMenu) == Action::ScreenOff,
-           "the shipped actions");
+    expect(s.actionFor(Gesture::DoubleTapGuide) == Action::SwapScreens &&
+               !s.actionFor(Gesture::HoldGuide) && !s.actionFor(Gesture::HoldQuickMenu) &&
+               !s.actionFor(Gesture::DoubleTapQuickMenu),
+           "Guide twice swaps the screens; the others ship doing nothing");
     expect(s.setGesture(Gesture::HoldGuide, Action::Screenshot).empty() &&
                s.setGesture(Gesture::DoubleTapGuide, std::nullopt).empty() &&
                s.actionFor(Gesture::HoldGuide) == Action::Screenshot &&
@@ -488,11 +484,11 @@ void gesturesHaveActions() {
            "and none a chord does not take");
     expect(s.setChordButton(Button::L4).empty() && s.overrides().gestures.size() == 2,
            "another chord button leaves them");
-    expect(s.setGesture(Gesture::HoldGuide, Action::SwapScreens).empty() &&
+    expect(s.setGesture(Gesture::HoldGuide, std::nullopt).empty() &&
                s.overrides().gestures.size() == 1,
            "the shipped action is no override");
     s.resetChords();
-    expect(s.actionFor(Gesture::DoubleTapGuide) == Action::NowPlaying, "reset puts them back");
+    expect(!s.actionFor(Gesture::DoubleTapGuide), "restoring the chords leaves them");
     for (const Gesture gesture : allGestures) {
         expect(!label(gesture).empty() && gestureSpelled(spelling(gesture)) == gesture,
                "a gesture has a label and a spelling that finds it");
@@ -522,9 +518,12 @@ void aSecondTapIsTold() {
     other.source = "/dev/input/event7";
     expect(!gestures.feed(other, start + 1s + 150ms), "and so does another pad");
     Event hold;
-    hold.kind = Event::Kind::GuideHold;
+    hold.kind = Event::Kind::Held;
+    hold.button = Button::Guide;
     hold.pressed = true;
     expect(gestures.feed(hold, start + 2s) == Gesture::HoldGuide, "Guide's hold is told at once");
+    hold.button = Button::QuickMenu;
+    expect(gestures.feed(hold, start + 3s) == Gesture::HoldQuickMenu, "and quick settings'");
 }
 
 void quickSettingsIsHeldOnceItIsDown() {
@@ -538,7 +537,8 @@ void quickSettingsIsHeldOnceItIsDown() {
     expect(chords.longHeld(start + 1s + quickMenuHoldDelay) == Button::QuickMenu,
            "still down, its chords are listed at once");
     Event hold;
-    hold.kind = Event::Kind::GuideHold;
+    hold.kind = Event::Kind::Held;
+    hold.button = Button::Guide;
     hold.pressed = true;
     fed = chords.feed({hold}, start + 1s + 100ms);
     expect(fed.events.size() == 1 && chords.longHeld(start + 1s + 100ms) == Button::QuickMenu,
@@ -546,6 +546,34 @@ void quickSettingsIsHeldOnceItIsDown() {
     fed = chords.feed({press(Button::QuickMenu, false)}, start + 1s + 100ms);
     expect(fed.events.empty() && !chords.longHeld(start + 1s + 100ms),
            "let go, the list goes and nothing opens");
+}
+
+void aHoldLetGoAloneIsTold() {
+    using namespace std::chrono_literals;
+    Shortcuts s{{}, Button::QuickMenu};
+    const ChordSet set{s};
+    PadChords chords{set};
+    const auto let = [&](Button button, std::chrono::milliseconds held) {
+        static_cast<void>(chords.feed({press(button)}, start));
+        return chords.feed({press(button, false)}, start + held).events;
+    };
+    expect(let(Button::QuickMenu, 1s).empty(), "a hold set to nothing is not told");
+    expect(s.setGesture(Gesture::HoldQuickMenu, Action::Screenshot).empty() &&
+               s.setGesture(Gesture::HoldGuide, Action::Home).empty(),
+           "given actions");
+    const std::vector<Event> quick = let(Button::QuickMenu, 1s);
+    expect(quick.size() == 1 && quick[0].kind == Event::Kind::Held &&
+               quick[0].button == Button::QuickMenu,
+           "held and let go alone, it is told once");
+    expect(let(Button::QuickMenu, 0ms).size() == 2, "a tap stays a tap");
+    const std::vector<Event> guide = let(Button::Guide, 1s);
+    expect(guide.size() == 1 && guide[0].kind == Event::Kind::Held,
+           "so is Guide, though no chord starts with it");
+    static_cast<void>(chords.feed({press(Button::QuickMenu)}, start));
+    const auto chord = chords.feed({press(Button::A), press(Button::A, false)}, start + 1s);
+    expect(chord.actions == std::vector{Action::QuickMenu} &&
+               chords.feed({press(Button::QuickMenu, false)}, start + 2s).events.empty(),
+           "a hold that played a chord is no hold");
 }
 
 void aLongHoldIsReportedUntilItEnds() {
@@ -646,6 +674,7 @@ int main() try {
     quickMenuHasItsDefaults();
     theChordButtonMovesTheGlobalChords();
     chordsOnAModifier();
+    aHoldLetGoAloneIsTold();
     aLongHoldIsReportedUntilItEnds();
     gesturesHaveActions();
     aSecondTapIsTold();

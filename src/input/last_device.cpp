@@ -4,7 +4,7 @@ namespace opensu::input {
 
 void LastDevice::notePad(const gamepad::Event& event) noexcept {
     if ((event.kind == gamepad::Event::Kind::Button && event.button != gamepad::Button::None) ||
-        event.kind == gamepad::Event::Kind::GuideHold) {
+        event.kind == gamepad::Event::Kind::Held) {
         current_ = Device::Pad;
         pointing_ = false;
         ++inputs_;

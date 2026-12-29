@@ -1,5 +1,6 @@
 #include "chord_set.hpp"
 
+#include <utility>
 #include <variant>
 
 namespace opensu::input {
@@ -9,6 +10,13 @@ gamepad::ChordTriggers ChordSet::triggers() const {
         .chords = {},
         .holdDelay = holdDelay,
         .ownDelays = {{gamepad::Button::QuickMenu, quickMenuHoldDelay}}};
+    for (const auto& [button, gesture] :
+         {std::pair{gamepad::Button::Guide, Gesture::HoldGuide},
+          std::pair{gamepad::Button::QuickMenu, Gesture::HoldQuickMenu}}) {
+        if (shell_->actionFor(gesture)) {
+            triggers.holds.insert(button);
+        }
+    }
     for (const ChordBinding& binding : shell_->chords()) {
         triggers.chords.insert(binding.chord);
     }

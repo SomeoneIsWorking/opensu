@@ -42,12 +42,6 @@ target_include_directories(wii_slot_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..
 opensu_warnings(wii_slot_test)
 add_test(NAME wii_slot COMMAND wii_slot_test)
 
-add_executable(guide_stand_in_test guide_stand_in_test.cpp)
-target_link_libraries(guide_stand_in_test PRIVATE opensu::pad)
-target_include_directories(guide_stand_in_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
-opensu_warnings(guide_stand_in_test)
-add_test(NAME guide_stand_in COMMAND guide_stand_in_test)
-
 add_executable(virtual_dualshock4_test virtual_dualshock4_test.cpp)
 target_link_libraries(virtual_dualshock4_test PRIVATE opensu::pad)
 target_include_directories(virtual_dualshock4_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

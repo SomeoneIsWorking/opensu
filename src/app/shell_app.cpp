@@ -969,7 +969,7 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
     }
     const bool playing = !gameActions_.empty() && gameHasControls();
     for (const gamepad::Event& event : events) {
-        // Guide's hold, or a second tap of a button beside the screen, in every screen and game.
+        // A hold or a second tap of Guide or quick settings, in every screen and game.
         if (router_.takesGesture(event, at)) {
             continue;
         }
@@ -1019,7 +1019,7 @@ void ShellApp::handleEvents(const std::vector<gamepad::Event>& incoming) {
         switch (event.kind) {
         case gamepad::Event::Kind::Pointer:
         case gamepad::Event::Kind::PointerButton:
-        case gamepad::Event::Kind::GuideHold:
+        case gamepad::Event::Kind::Held:
             break;
         case gamepad::Event::Kind::Connected:
             lucent::info("gamepad", "controller ready: {}", event.device);

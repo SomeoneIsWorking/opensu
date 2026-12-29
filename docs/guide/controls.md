@@ -45,14 +45,12 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
 | Guide | Shift+Tab | The Guide menu: Home, Library, the folders shown as tabs, Folders, Consoles and Stores, Search (off a game, over any page), Downloads, Settings, Power; places and actions only |
-| Hold Start and Select together | | Guide, for a pad whose Guide button stops answering: held 0.7 s or more, letting go opens the Guide menu, and a button pressed while still holding them plays Guide's chord with it (Y sends Guide to the game, as Guide + Y does); both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
 | Guide + Y | | A Guide press for the game in front, whose own menu opens on Guide (a psxport port's RmlUi menu) |
 | Guide + Up / Down / Left | Ctrl+Up / Ctrl+Down / Ctrl+M, or the device's own volume and mute keys | Volume up / down / mute |
-| Guide + Right | | Swap screens: the picture and the game to the other connected screen, such as from the TV to the handheld, and back; a dark screen lights. On a ROG Ally: hold Guide or quick settings + Right |
-| Hold Guide, on a ROG Ally | | Swap screens, or what you set |
-| Guide twice | | Now playing, or what you set |
-| Quick settings twice, on a ROG Ally | | Screen off, or what you set |
+| Guide + Right | | Swap screens: the picture and the game to the other connected screen, such as from the TV to the handheld, and back; a dark screen lights. On a ROG Ally: quick settings + Right |
+| Guide twice | | Swap screens, from a dark screen too, or what you set |
+| Hold Guide; hold quick settings or press it twice, on a ROG Ally | | Nothing, or what you set |
 | Hold Guide (or any chord's held button) | | After half a second, a list of that button's chords, also over a game in session mode; it goes when you let go or play a chord |
 
 On Android TV the remote's arrows are the D-pad, its Select button is A and Back is B: on Home it
@@ -297,8 +295,7 @@ global chords). Picking another moves the shipped chords and the player's own on
 None drops them. The pick is kept in `settings.json` (`shortcuts.chordButton`). Guide is the chord
 button by default, except on a ROG Ally, whose Guide reports no release: there it is the quick settings
 button, which has to be held about half a second before the Ally reports it, and its list shows at once;
-a button pressed sooner goes to the game. Swap screens is also on Guide + Right there, for Start and
-Select held together. Each chip on the controller is the held button and
+a button pressed sooner goes to the game. Each chip on the controller is the held button and
 that one, with what the chord does beside it ("Nothing" when unbound);
 A on it puts up the picker on System functions: Quick settings, the volume, the brightness, Screen
 off, Close game, Save state, Load state, Reset game, Game settings, Now playing, Screenshot (saved
@@ -307,19 +304,25 @@ chord is set. A single button of a game's mapping can do any of these too; the g
 get that button. Hold, on the strip under the controller, picks another button to
 hold, and the chips then show the chords on that one; chords held on other buttons are on the
 strip, and + Add chord takes one by pressing it (hold any button and press another). An action can
-have several chords; Restore defaults puts the shipped chords and gestures back. A chord's buttons never
+have several chords; Restore defaults puts the shipped chords back. A chord's buttons never
 reach the game. The held button still works on its own: tapped (released
 within 500 ms with no chord) it reaches the game as that button, pressed for as long as it was held;
 held longer it shows its chords
-and, released alone, does nothing, and pressed with a button that is no chord it reaches the game
+and, released alone, does its hold's action, if you set one (below), and pressed with a button that is no chord it reaches the game
 before that button. Over a game the list leaves the controller and the keyboard with the game.
 
-Beside the chords, on the same strip, are the gestures: Double tap Guide and, on a ROG Ally, Hold Guide
-and Double tap Quick settings. Each takes any action a chord takes, or Nothing, and is kept in
-`settings.json` (`shortcuts.gestures`). The first tap acts at once; a second within 300 ms closes what the
-first opened and does the double tap's action. Set to Nothing, the two taps are plain ones. Gestures work
-in openSU and over a game and never reach the game. A press that lights a dark screen does nothing
-else, except for Swap screens, which works from the dark by its chord or its gesture.
+## Holding and double pressing Guide and quick settings
+
+Settings › Devices › Controllers has a group for these buttons, "Guide button", or on a ROG Ally "Guide and quick
+settings buttons": Hold Guide, Double press Guide, Hold quick settings and Double press quick settings. Each takes any
+action a chord takes, or Nothing, and is kept in `settings.json` (`shortcuts.gestures`). As shipped, a double press of
+Guide swaps the screens and the other three do nothing. Now playing is in the Guide menu.
+
+A hold plays when the button is let go with no other button pressed; chords on it work as before and its list of chords
+shows meanwhile. The Ally tells a held Guide at once. The first press of two acts at once; a second within 300 ms closes
+what the first opened and does the double press's action. Set to Nothing, the two are plain presses. All of them work in
+openSU and over a game and never reach the game. A press that lights a dark screen does nothing else, except for Swap
+screens, which works from the dark by its chord, a hold or a double press.
 
 ## Button mappings
 

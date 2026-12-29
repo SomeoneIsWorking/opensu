@@ -60,7 +60,7 @@ class ShortcutEditor {
     void setGesture(input::Gesture gesture, std::optional<input::Action> action);
     /// Puts `action`'s keys, or every action's, back as shipped; pad chords stay.
     void resetKeys(std::optional<input::Action> action = std::nullopt);
-    /// Puts `action`'s pad chords, or every action's and the gestures, back as shipped; keys stay.
+    /// Puts `action`'s pad chords, or every action's, back as shipped; keys stay.
     void resetChords(std::optional<input::Action> action = std::nullopt);
 
   private:

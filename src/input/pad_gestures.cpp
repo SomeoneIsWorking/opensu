@@ -3,17 +3,15 @@
 namespace opensu::input {
 
 std::optional<Gesture> gestureOf(const gamepad::Event& event) {
-    if (event.kind == gamepad::Event::Kind::GuideHold) {
-        return Gesture::HoldGuide;
-    }
-    if (event.kind != gamepad::Event::Kind::Button || !event.pressed) {
+    const bool held = event.kind == gamepad::Event::Kind::Held;
+    if (!held && (event.kind != gamepad::Event::Kind::Button || !event.pressed)) {
         return std::nullopt;
     }
     if (event.button == gamepad::Button::Guide) {
-        return Gesture::DoubleTapGuide;
+        return held ? Gesture::HoldGuide : Gesture::DoubleTapGuide;
     }
     if (event.button == gamepad::Button::QuickMenu) {
-        return Gesture::DoubleTapQuickMenu;
+        return held ? Gesture::HoldQuickMenu : Gesture::DoubleTapQuickMenu;
     }
     return std::nullopt;
 }
@@ -26,7 +24,7 @@ std::optional<Gesture> PadGestures::feed(const gamepad::Event& event, Clock::tim
         }
         return std::nullopt;
     }
-    if (gesture == Gesture::HoldGuide) {
+    if (event.kind == gamepad::Event::Kind::Held) {
         first_.reset();
         return gesture;
     }

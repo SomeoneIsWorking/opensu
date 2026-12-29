@@ -77,8 +77,9 @@ struct Event {
         Pointer,
         /// That pad's pointer button (the remote's A) went down (`pressed`) or up.
         PointerButton,
-        /// Guide was held on a pad that says so in one signal, with no release (`pressed` always).
-        GuideHold,
+        /// `button` was held alone (`pressed` always): a pad said so in one signal, or `ChordGate`
+        /// told it once the button was let go.
+        Held,
     };
 
     Kind kind{Kind::Button};

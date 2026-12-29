@@ -1,5 +1,5 @@
-// pad_gestures — a hold or a double tap told from the pads' events: Guide held on a pad that says
-// so in one signal, and a second tap of Guide or quick settings on the same pad within
+// pad_gestures — a hold or a double tap told from the pads' events: Guide or quick settings held
+// alone (`Event::Kind::Held`), and a second tap of Guide or quick settings on the same pad within
 // `doubleTapWithin` of the first, with no other button between. The first tap is never held back.
 // What a gesture does is `Shortcuts`'. Fed the events `PadChords` lets through.
 #pragma once

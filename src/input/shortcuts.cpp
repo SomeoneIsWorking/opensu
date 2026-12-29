@@ -107,9 +107,6 @@ constexpr std::array<KeyBinding, 27> defaultBindings{{
 struct DefaultPad {
     Action action;
     PadChord chord;
-    /// On Guide too on a machine whose chords start elsewhere: Start and Select held together are a
-    /// Guide there (`gamepad::GuideStandIn`).
-    bool onStandIn{false};
 };
 
 constexpr std::array<DefaultPad, 7> defaultPads{{
@@ -120,21 +117,25 @@ constexpr std::array<DefaultPad, 7> defaultPads{{
     {Action::VolumeDown, {Button::Guide, Button::Down}},
     {Action::VolumeMute, {Button::Guide, Button::Left}},
     {Action::GuideToGame, {Button::Guide, Button::Y}},
-    {Action::SwapScreens, {Button::Guide, Button::Right}, true},
+    {Action::SwapScreens, {Button::Guide, Button::Right}},
 }};
 
 struct GestureInfo {
     Gesture gesture;
+    Button button;
     const char* spelling;
     const char* label;
-    Action shipped;
+    std::optional<Action> shipped;
 };
 
 constexpr std::array<GestureInfo, allGestures.size()> gestureInfos{{
-    {Gesture::HoldGuide, "holdGuide", "Hold Guide", Action::SwapScreens},
-    {Gesture::DoubleTapGuide, "doubleTapGuide", "Double tap Guide", Action::NowPlaying},
-    {Gesture::DoubleTapQuickMenu, "doubleTapQuickMenu", "Double tap Quick settings",
-     Action::ScreenOff},
+    {Gesture::HoldGuide, Button::Guide, "holdGuide", "Hold Guide", std::nullopt},
+    {Gesture::DoubleTapGuide, Button::Guide, "doubleTapGuide", "Double press Guide",
+     Action::SwapScreens},
+    {Gesture::HoldQuickMenu, Button::QuickMenu, "holdQuickMenu", "Hold quick settings",
+     std::nullopt},
+    {Gesture::DoubleTapQuickMenu, Button::QuickMenu, "doubleTapQuickMenu",
+     "Double press quick settings", std::nullopt},
 }};
 
 static_assert(std::ranges::all_of(
@@ -192,6 +193,10 @@ bool worksInGame(Action action) noexcept {
 
 bool takesPadChord(Action action) noexcept {
     return infoOf(action).padChord;
+}
+
+Button buttonOf(Gesture gesture) noexcept {
+    return infoOf(gesture).button;
 }
 
 std::string_view label(Gesture gesture) noexcept {
@@ -301,9 +306,6 @@ std::vector<PadChord> Shortcuts::shippedChords(Action action) const {
         }
         if (modifier != Button::None) {
             chords.push_back(PadChord{modifier, pad.chord.trigger});
-        }
-        if (pad.onStandIn && !overrides_.chordButton && modifier != Button::Guide) {
-            chords.push_back(pad.chord);
         }
     }
     return chords;
@@ -509,7 +511,6 @@ void Shortcuts::resetKeys() {
 
 void Shortcuts::resetChords() {
     overrides_.pads.clear();
-    overrides_.gestures.clear();
     build();
 }
 

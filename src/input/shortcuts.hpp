@@ -123,16 +123,20 @@ struct ChordBinding {
     bool operator==(const ChordBinding&) const = default;
 };
 
-/// A hold or a double tap of a button beside a handheld's screen (`PadGestures` tells them).
+/// A hold or a double press of Guide or a handheld's quick settings button (`PadGestures` tells
+/// them). A hold is one let go with no chord played, or the one signal a pad gives for it.
 enum class Gesture : std::uint8_t {
-    /// Guide held, on a pad that reports it as one signal; elsewhere holding it starts chords.
     HoldGuide,
     DoubleTapGuide,
+    HoldQuickMenu,
     DoubleTapQuickMenu,
 };
 
 inline constexpr std::array allGestures{Gesture::HoldGuide, Gesture::DoubleTapGuide,
-                                        Gesture::DoubleTapQuickMenu};
+                                        Gesture::HoldQuickMenu, Gesture::DoubleTapQuickMenu};
+
+/// The button `gesture` is made on.
+[[nodiscard]] gamepad::Button buttonOf(Gesture gesture) noexcept;
 
 /// The gesture's name in the Settings screen.
 [[nodiscard]] std::string_view label(Gesture gesture) noexcept;
@@ -245,7 +249,7 @@ class Shortcuts {
     void resetChords(Action action);
     /// Puts every key back to the defaults, pad chords as they are.
     void resetKeys();
-    /// Puts every pad chord and gesture back to the defaults, keys as they are.
+    /// Puts every pad chord back to the defaults, keys and gestures as they are.
     void resetChords();
 
   private:

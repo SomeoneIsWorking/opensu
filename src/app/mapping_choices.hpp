@@ -98,8 +98,6 @@ class MappingOffer {
     /// chord button it is).
     [[nodiscard]] static MappingOffer forChordButton(input::BackNames back,
                                                      gamepad::Button machine);
-    /// What a pad gesture can do: nothing, or an action.
-    [[nodiscard]] static MappingOffer forGesture();
     /// What a stick can do; Remove override when the level edited sets it.
     [[nodiscard]] static MappingOffer forStick(bool removable);
     /// The gyro mouse's speeds (`input::mouseSpeeds`).

@@ -44,7 +44,9 @@ Settled the same day by the user: since the quick settings button reports its re
 - They work in openSU and over a game, and never reach the game. A press that lights a dark screen does nothing else, as
   today, except Swap screens, which works from the dark, so the handheld's own screen can be reached while the picture is
   on a TV out of sight.
-- The Start and Select stand-in for Guide keeps its meaning.
+- Superseded by [613](../issues/guide-gestures-not-as-agreed.md): a double tap of Guide swaps the screens, the other
+  gestures ship as nothing, quick settings has a hold of its own, the four are rows of Settings › Controllers, and Start
+  and Select no longer stand in for Guide.
 
 ## Proof
 

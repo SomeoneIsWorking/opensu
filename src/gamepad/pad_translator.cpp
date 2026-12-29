@@ -180,7 +180,8 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
         } else if (in.code == KEY_PROG2) {
             // Down and up at once: a signal, no button to hold or to keep from the game.
             if (pressed) {
-                controls.push_back(Event{.kind = Event::Kind::GuideHold, .pressed = true});
+                controls.push_back(
+                    Event{.kind = Event::Kind::Held, .button = Button::Guide, .pressed = true});
             }
         } else if (in.code >= BTN_DPAD_UP && in.code <= BTN_DPAD_RIGHT) {
             // A d-pad reported as buttons becomes the hat the virtual pad has.
@@ -253,17 +254,15 @@ void PadTranslator::translate(const PadEvent& in, std::vector<PadEvent>& forward
             hatControls({EV_ABS, in.code, std::clamp(in.value, -1, 1)}, edges);
         }
     }
-    const std::vector<Event> heard = standIn_.feed(edges, at);
     if (forwarding_ == Forwarding::Everything) {
-        // Every program reads the pad whole, with no chord kept from it; Select and Start held
-        // still stand in for Guide in openSU's controls.
-        controls.insert(controls.end(), heard.begin(), heard.end());
+        // Every program reads the pad whole, with no chord kept from it.
+        controls.insert(controls.end(), edges.begin(), edges.end());
         for (const Event& edge : edges) {
             sync(edge.button, forward);
         }
         return;
     }
-    gate(heard, forward, controls, at);
+    gate(edges, forward, controls, at);
 }
 
 void PadTranslator::gate(const std::vector<Event>& edges, std::vector<PadEvent>& forward,

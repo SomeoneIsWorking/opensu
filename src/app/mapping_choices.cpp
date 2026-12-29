@@ -268,14 +268,6 @@ MappingOffer MappingOffer::forShellChord(bool removable) {
     return offer;
 }
 
-MappingOffer MappingOffer::forGesture() {
-    MappingOffer offer;
-    const std::size_t tab = offer.addTab(systemTab);
-    offer.addActions(tab);
-    offer.add(input::PadOutput{}, tab, 1);
-    return offer;
-}
-
 MappingOffer MappingOffer::forChordButton(input::BackNames back, Button machine) {
     MappingOffer offer;
     offer.back_ = back;

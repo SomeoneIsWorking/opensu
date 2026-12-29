@@ -6,8 +6,8 @@
 // are swallowed. A press of any other button means no chord is coming: the modifier's press is let
 // out first, then that press. A modifier released alone comes out as a tap when it was held for
 // less than the hold delay, and not at all after it. A modifier held alone that long is reported
-// once as a long hold, and its end once when it is released, plays a chord or is let out. Pure
-// state with the time passed in.
+// once as a long hold, and its end once when it is released, plays a chord or is let out; let go
+// after that, a button whose hold does something says so. Pure state with the time passed in.
 #pragma once
 
 #include <chrono>
@@ -35,6 +35,8 @@ struct ChordTriggers {
     std::chrono::milliseconds holdDelay{0};
     /// The modifiers with a delay of their own.
     std::map<Button, std::chrono::milliseconds> ownDelays{};
+    /// The buttons whose hold does something: modifiers too, with a chord or without.
+    std::set<Button> holds{};
 
     [[nodiscard]] bool isModifier(Button button) const;
     [[nodiscard]] std::chrono::milliseconds delayOf(Button button) const;
@@ -57,6 +59,8 @@ class ChordGate {
             LongHold,
             /// `button`'s long hold is over: released, a chord played, or let out.
             LongHoldEnded,
+            /// `button`, one of `ChordTriggers::holds`, was let go after its hold delay, alone.
+            HeldAlone,
         };
 
         Kind kind{Kind::Edge};

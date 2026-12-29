@@ -186,7 +186,7 @@ std::vector<Event> SdlPads::takeEvents() {
     for (const SDL_Event& event : heard) {
         hear(event, events);
     }
-    return standIn_.feed(events, GuideStandIn::Clock::now());
+    return events;
 }
 
 void SdlPads::hear(const SDL_Event& event, std::vector<Event>& events) {

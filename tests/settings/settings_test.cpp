@@ -276,12 +276,14 @@ void scaleAndShortcuts(const fs::path& root) {
     expect(ally.load().shortcuts.pads.at(Action::Devices) ==
                std::vector<PadChord>{{Button::Guide, Button::A}},
            "and free on a ROG Ally");
-    write(file, R"({"shortcuts": {"gestures": {"holdGuide": "none", "doubleTapGuide": "confirm",
+    write(file,
+          R"({"shortcuts": {"gestures": {"holdGuide": "swapScreens", "doubleTapGuide": "confirm",
         "doubleTapQuickMenu": "home", "wave": "home"}}})");
-    expect(store.load().shortcuts.gestures ==
-               std::map<Gesture, std::optional<Action>>{
-                   {Gesture::HoldGuide, std::nullopt}, {Gesture::DoubleTapQuickMenu, Action::Home}},
-           "the gestures are read, one that cannot be left as shipped");
+    expect(
+        store.load().shortcuts.gestures ==
+            std::map<Gesture, std::optional<Action>>{{Gesture::HoldGuide, Action::SwapScreens},
+                                                     {Gesture::DoubleTapQuickMenu, Action::Home}},
+        "the gestures are read, one that cannot be left as shipped");
     Settings gestured = store.load();
     expect(store.save(gestured, error) && store.load().shortcuts == gestured.shortcuts,
            "and saved");

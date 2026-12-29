@@ -13,9 +13,9 @@ ChordGate::Step edge(Button button, bool pressed) {
 } // namespace
 
 bool ChordTriggers::isModifier(Button button) const {
-    return std::ranges::any_of(chords, [button](const Chord& chord) {
-        return chord.modifier == button;
-    });
+    return holds.contains(button) || std::ranges::any_of(chords, [button](const Chord& chord) {
+               return chord.modifier == button;
+           });
 }
 
 std::chrono::milliseconds ChordTriggers::delayOf(Button button) const {
@@ -109,6 +109,9 @@ std::vector<ChordGate::Step> ChordGate::release(Button button, Clock::time_point
             return {edge(button, true), edge(button, false)};
         }
         endLongHold(button, held, steps);
+        if (triggers_.holds.contains(button)) {
+            steps.push_back(Step{Step::Kind::HeldAlone, button, true, Chord{}});
+        }
         break;
     case Hold::Chorded:
         break;

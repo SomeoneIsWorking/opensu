@@ -149,8 +149,9 @@ void aGuideLongPressIsOneSignal() {
     ally.keys.insert(KEY_PROG2);
     PadTranslator pad{ally};
     const Run run = feed(pad, {{EV_KEY, KEY_PROG2, 1}, {EV_KEY, KEY_PROG2, 0}}, start);
-    expect(run.controls.size() == 1 && run.controls[0].kind == Event::Kind::GuideHold &&
-               run.controls[0].pressed && run.forward.empty(),
+    expect(run.controls.size() == 1 && run.controls[0].kind == Event::Kind::Held &&
+               run.controls[0].button == Button::Guide && run.controls[0].pressed &&
+               run.forward.empty(),
            "a Guide long press, down and up at once, is one signal and nothing for the game");
 }
 
@@ -479,23 +480,6 @@ void aChordSendsGuideToTheGame() {
     expect(!moved(run, EV_KEY, BTN_MODE), "a Guide tap still stays with opensu");
 }
 
-void startAndSelectHeldAreGuide() {
-    PadTranslator pad{dualSense()};
-    pad.setChords(shippedChords());
-    pad.setForwardMap(ForwardMap{{}, {{Chord{Button::Guide, Button::Y}, {Button::Guide}}}});
-    Run run = feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start);
-    expect(!reports(run, Button::Guide, true), "Start and Select alone are no Guide yet");
-    run = feed(pad, {{EV_KEY, BTN_SELECT, 0}}, start + 1500ms);
-    expect(reports(run, Button::Guide, true) && reports(run, Button::Guide, false),
-           "let go after the hold, however long, they are a Guide tap");
-    expect(!moved(run, EV_KEY, BTN_MODE), "and that Guide stays with opensu");
-    feed(pad, {{EV_KEY, BTN_START, 0}}, start + 1600ms);
-    feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start + 2s);
-    run = feed(pad, {{EV_KEY, BTN_WEST, 1}}, start + 3s);
-    expect(run.forward == Events{{EV_KEY, BTN_MODE, 1}},
-           "Y while they stand in for Guide presses Guide on the virtual pad, as Guide + Y does");
-}
-
 void everyProgramGetsGuideAndTheBackButtons() {
     PadCapabilities elite = dualSense();
     elite.keys.insert({BTN_TRIGGER_HAPPY5, BTN_TRIGGER_HAPPY7});
@@ -509,12 +493,6 @@ void everyProgramGetsGuideAndTheBackButtons() {
     run = feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 1}});
     expect(run.forward == Events{{EV_KEY, BTN_TRIGGER_HAPPY7, 1}},
            "a back button reaches it as the paddle it is");
-    feed(pad, {{EV_KEY, BTN_TRIGGER_HAPPY7, 0}});
-    feed(pad, {{EV_KEY, BTN_START, 1}, {EV_KEY, BTN_SELECT, 1}}, start);
-    run = feed(pad, {{EV_KEY, BTN_SELECT, 0}}, start + 1500ms);
-    expect(reports(run, Button::Guide, true) && !moved(run, EV_KEY, BTN_MODE) &&
-               run.forward == Events{{EV_KEY, BTN_SELECT, 0}},
-           "Start and Select held are Guide to openSU, while the program gets them as they are");
 }
 
 void aGameChordHoldsItsButtons() {
@@ -909,7 +887,6 @@ int main() try {
     aStilledStickStaysCentred();
     guideIsNeverMapped();
     aChordSendsGuideToTheGame();
-    startAndSelectHeldAreGuide();
     everyProgramGetsGuideAndTheBackButtons();
     aGameChordHoldsItsButtons();
     theStickPlaysNoGameChord();

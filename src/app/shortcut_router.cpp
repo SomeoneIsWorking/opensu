@@ -155,7 +155,7 @@ bool ShortcutRouter::takesGesture(const gamepad::Event& event,
     if (!action) {
         return false;
     }
-    if (*made != input::Gesture::HoldGuide) {
+    if (event.kind != gamepad::Event::Kind::Held) {
         hooks_.closeTapped(*made);
     }
     if (*action == input::Action::GuideToGame) {
