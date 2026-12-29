@@ -2370,7 +2370,7 @@ real server (tests use a loopback host), a user plugin's consent flow on screen,
 pattern stall (it would wedge only that plugin's worker). Settings › System › Plugins notes are truncated at
 the row width.
 
-Program plugins (`src/plugin/program/`, `docs/design/plugin-programs.md`; Linux, built for macOS too): a
+Program plugins (`src/plugin/program/`, `docs/design/plugin-programs.md`; Linux, built for macOS too, written for Windows and never built there): a
 folder with a `plugin.json` in `plugins/` of the data folder is listed with the Lua ones, off until the player
 accepts that it runs with their full rights. Its games get a tile in Library, install with progress, a stop and
 its questions (choices and files, a file with known hashes taken from the library first), start and uninstall.
@@ -2392,8 +2392,8 @@ code Epic gives per start. Not tried with a real account, and no game was starte
 wants first, so openSU's own Epic (Legendary) stays. A page opens only on openSU's own stage.
 
 Gaps: no plugin is offered for download yet; a plugin added while openSU runs shows at its next start; no pause;
-the install folder setting is not passed to a plugin; plugin games are not offered to paired openSUs; Windows
-and Android refuse program plugins (design, Open). macOS was not run.
+the install folder setting is not passed to a plugin; plugin games are not offered to paired openSUs; Android
+refuses program plugins (design, Open). Neither macOS nor Windows was run.
 
 ### S029 — CI
 

@@ -15,7 +15,30 @@ Decided 2026-12-29: once the Epic plugin does the job, openSU keeps no Epic supp
 2. The plugin does everything the built-in one does, by the list below.
 3. Games installed through the built-in one are taken over where they are: no second download, the same tile with its play
    time, art, collections, settings and saves. openSU offers the plugin when it finds such games.
-4. The built-in Epic source, its settings, docs and tests are removed, in the release that offers the plugin and not before.
+4. The built-in Epic source, its settings, docs and tests are removed, in the release that offers the plugin and not before,
+   and not before every system that has Epic now has a plugin package that starts (decided 2026-12-29).
+
+## The order it lands in
+
+Each step is built, passes its focused tests and is looked at once in a hidden openSU before the next. All of it is written on
+`wt/epic-get` and none of it was built, but for the first step (its last test fix was not run again).
+
+1. Claim ([569](claim-epic-giveaways.md)): `giveaways`, `plugin_accounts`, `epic_plugin`.
+2. Add in Settings › System › Plugins, and the probe that opens Giveaways: `plugin_settings`, `settings_controller`,
+   `themes_controller`, `theme_catalogue`.
+3. What the plugin lacked beside the built-in one, and openSU using its cloud saves and achievements: `epic_plugin`,
+   `plugin_accounts`, `program_plugins`, `plugin_installs`.
+4. Program plugins on Windows and the plugin's build there: `command`, `polkit`, `friends_service` and `program_plugins` here,
+   as the child behind every conversation was split in two; then the `windows` job of `ci.yml` (`win32_launch`, `program_plugins`, `epic_plugin`,
+   `plugin_accounts`).
+5. The packages: `tools.package appimage plugins` here, the `windows` and `macos` jobs of `ci.yml` for theirs. Each greets the
+   packed plugin and gets its answer, which is what "a package that starts" means here.
+6. Saves that no first use loses: `gog_cloud`, `epic_cloud`, `epic_plugin`, `plugin_accounts`. Before anyone's real saves are used.
+7. `opensu-plugins` is published with the packages for `linux-x86_64`, `windows-x86_64` and `macos-arm64`, signed.
+8. The user signs in with a real account and takes one game through an install, a start and cloud saves both ways, one whose
+   saves do not matter. No agent does it.
+9. The removal, the last commit of the branch, in the release that offers the plugin. It stays unmerged until 5 has passed for
+   Windows and macOS and 7 is done.
 
 ## What the built-in one does that the plugin does not
 
