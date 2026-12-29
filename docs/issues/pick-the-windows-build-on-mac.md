@@ -18,3 +18,8 @@ The choice exists as a Build row in Game settings that the next Install follows.
 
 Wanted (2026-12-29, Mac): the page itself has "Install macOS" and "Install Windows", and "Play macOS" and "Play Windows" for whichever of
 them are installed, both when both are. The Build row in Game settings goes.
+
+Added the same day: installing one build must not remove the other. The user suggested sharing the files both have, through links or
+something better. fumarole keeps each build in a folder of its own (its `docs/content.md`), so what replaces one is openSU's side.
+Sharing: copy-on-write clones of identical files (APFS `clonefile`, `FICLONE` on Btrfs and XFS) take the space once and stay apart when
+one build changes a file, which links do not.
