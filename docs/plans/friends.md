@@ -132,3 +132,9 @@ fumarole 5881d45 (`docs/friends.md` there) and openSU: the place, the list, a fr
 
 Not shown yet: a real message sent or received, a real Join, and how the account looks from another Steam client while
 openSU shows it as Invisible. A game that already runs does not hear a Join.
+
+## Asked 2026-12-29
+
+Invitations to online play in chat ([617](online-invites-in-steam-chat.md)), pictures and stickers
+([618](pictures-in-steam-chat.md)), notifications for messages ([619](message-notifications.md)), voice
+([620](voice-chat.md), a question). First 619, then 618; 617 comes with the port SDK. All after 601.
