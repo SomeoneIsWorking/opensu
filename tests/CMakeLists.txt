@@ -56,7 +56,7 @@ if(WIN32)
         downloads_controller_test update_job_test pad_translator_test pads_test foreign_pads_test secret_store_test
         retro_save_memory_test retro_runner_test wine_test steam_compat_test own_games_test
         battery_test sign_in_test uninstall_job_test wii_remote_layout_test wii_slot_test
-        rumble_gain_test pad_rumble_test remote_pad_test virtual_dualshock4_test steam_test own_games_command_test
+        rumble_gain_test pad_rumble_test remote_pad_test wireless_xbox_test virtual_dualshock4_test steam_test own_games_command_test
         integration_flow_test ring_lights_test ring_light_settings_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
     get_property(opensu_config_tests DIRECTORY config PROPERTY TESTS)
@@ -74,7 +74,7 @@ if(WIN32)
         integration_flow ring_light_settings
         update_job sign_in uninstall_job DIRECTORY app PROPERTY DISABLED TRUE)
     set_property(TEST pad_translator pads foreign_pads virtual_dualshock4 wii_remote_layout wii_slot rumble_gain
-        pad_rumble remote_pad DIRECTORY gamepad PROPERTY DISABLED TRUE)
+        pad_rumble remote_pad wireless_xbox DIRECTORY gamepad PROPERTY DISABLED TRUE)
     set_property(TEST secret_store DIRECTORY secrets PROPERTY DISABLED TRUE)
     set_property(TEST retro_save_memory retro_runner DIRECTORY retro PROPERTY DISABLED TRUE)
 endif()
@@ -84,12 +84,12 @@ endif()
 if(APPLE)
     set_target_properties(handoff_test process_launcher_test process_tree_test desktop_steam_test
         steam_client_test pad_translator_test pads_test foreign_pads_test virtual_dualshock4_test wii_remote_layout_test wii_slot_test
-        rumble_gain_test pad_rumble_test remote_pad_test virtual_pad_motion_test evdev_resync_test
+        rumble_gain_test pad_rumble_test remote_pad_test wireless_xbox_test virtual_pad_motion_test evdev_resync_test
         PROPERTIES EXCLUDE_FROM_ALL TRUE)
     set_property(TEST handoff process_launcher process_tree DIRECTORY launch PROPERTY DISABLED TRUE)
     set_property(TEST desktop_steam steam_client DIRECTORY steam PROPERTY DISABLED TRUE)
     set_property(TEST pad_translator pads foreign_pads virtual_dualshock4 wii_remote_layout wii_slot rumble_gain
-        pad_rumble remote_pad virtual_pad_motion evdev_resync DIRECTORY gamepad PROPERTY DISABLED TRUE)
+        pad_rumble remote_pad wireless_xbox virtual_pad_motion evdev_resync DIRECTORY gamepad PROPERTY DISABLED TRUE)
 endif()
 
 opensu_pyrowave_path("${CMAKE_CURRENT_SOURCE_DIR}")
