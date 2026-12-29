@@ -42,6 +42,9 @@ The user holds the form loosely.
    Shown in a hidden openSU against a stand-in repository. Public and signed since 2026-12-29
    (`SomeoneIsWorking/opensu-themes`, revision 1); a download from it in openSU has not been seen yet.
 
+4. Asked 2026-12-29: the themes' repository shows screenshots, and each theme has a page of its own there (Markdown) that
+   the main README links to.
+
 ## What was chosen in step 3
 
 - The index holds no addresses: an entry has its commit and its files' paths, and openSU puts the address together,
