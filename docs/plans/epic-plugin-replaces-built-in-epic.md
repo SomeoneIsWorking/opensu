@@ -35,8 +35,10 @@ Read from the code on 2026-12-29. "Written" is code that was not built, tested o
 - [ ] A store of its own in openSU: the Epic icon, the badge in the top bar, a card in the setup wizard and on Library's Add
   page.
 - [ ] Windows: openSU starts program plugins there (`launch::Conversation` over a Job Object), and the plugin builds there, finds
-  legendary's and Heroic's things and knows the player's own save folders (`own_folders_win32.cpp`). Written.
-- [ ] macOS: the plugin builds for it, and is not tried there.
+  legendary's and Heroic's things and knows the player's own save folders (`own_folders_win32.cpp`). Its package is
+  `opensu-plugin-epic-<version>-windows-x86_64.zip`, made and started once by `tools.package windows`. Written.
+- [ ] macOS: the plugin builds for it; its package (`macos-arm64`, with the dylibs it links) is made and started once by
+  `tools.package macos`. Written, not tried there.
 
 Missing from both: the prerequisites a game names. Android has neither Epic. The plugin always brings a game's optional
 parts, and takes no part in the cloud saves of a Mac build.
