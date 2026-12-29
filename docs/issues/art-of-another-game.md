@@ -27,5 +27,6 @@ delete on each device `artwork/hero` and `artwork/logo` of both games and Toy St
 fetch them again.
 
 2026-12-29: installed on the PC and the Ally, and the wrong pictures deleted there. On the PC both games fetched their own: Toy Story 2's
-cover, wide picture and logo, and Dark Alliance's logo without the sequel's number. The Ally fetches its own when they are next shown; the
-Mac's are still to be cleared.
+cover, wide picture and logo, and Dark Alliance's logo without the sequel's number. The Ally fetches its own when they are next shown.
+
+2026-12-29: dc464d68a installed on the Mac and the same pictures deleted there. It fetches its own when they are next shown.
