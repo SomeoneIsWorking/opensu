@@ -42,7 +42,7 @@ Each step is built, passes its focused tests and is looked at once in a hidden o
 
 ## What the built-in one does that the plugin does not
 
-Read from the code on 2026-12-29. "Written" is code that was not built, tested or tried yet.
+Read from the code on 2026-12-29. "Written" is code that was not built, tested or tried yet. All of it was built the same evening with its tests passing; none of it was tried with an account.
 
 - [ ] Cloud saves of an installed game, both ways. Written (`cloud_saves`, `app::PluginCloud`), its sets named as legendary names
   them, so openSU's record of what was synced goes on. Real Epic cloud saves have not been written to: every check is

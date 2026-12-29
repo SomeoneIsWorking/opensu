@@ -221,8 +221,9 @@ void testGog(const fs::path& dir) {
         Game six = game(Source::Gog, "6", "Six");
         six.build = opensu::library::StoreBuild::Windows;
         job.setGame(six, folder);
-        expect(job.start("6", "Six") && finish(job).failure.empty() && !fs::exists(windows) &&
-                   fs::exists(native) && records.find("6") && records.find("6")->path == native,
+        expect(job.start("6", "Six") && finish(job).failure.empty(), "the Windows build goes");
+        const auto left = records.find("6");
+        expect(!fs::exists(windows) && fs::exists(native) && left && left->path == native,
                "uninstalling the Windows build leaves the other one");
     }
 

@@ -14,7 +14,7 @@ struct Installed {
     std::string build;
     std::filesystem::path folder;
     /// What starts it, inside `folder`, and the arguments its build names.
-    std::string program;
+    std::string program{};
     std::string arguments;
     bool windows{false};
     /// The builds of the add-ons in the same folder, by Epic's names for them.

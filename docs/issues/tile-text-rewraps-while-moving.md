@@ -18,4 +18,4 @@ scale with the tile.
 Cause: `TilePainter::paintBlock` broke the words again in every frame at the tile's size then. The font measures at the nearest quarter
 pixel while the tile's width moves freely, so a line that just fits flips between fitting and not.
 
-Fix (written, not built): `ui::settledLines` decides the lines at one fixed size from the proportion of room to letters.
+Fix (built with its test passing, not yet seen moving): `ui::settledLines` decides the lines at one fixed size from the proportion of room to letters.

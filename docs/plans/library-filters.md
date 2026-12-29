@@ -47,7 +47,7 @@ wider, that whatever can be filtered by can also fill a folder. The user did not
 - A folder that fills itself has "Change what fills it" in its menu, which opens the same page. Games put in or taken out by hand stay so.
 - Settings › Library shows the same rows from the same owner, or none of them.
 
-## Written, not built
+## Built 2026-12-29, the panel seen in a hidden run
 
 All of the above is written on branch `filters` and has not been compiled or run. Choices made while writing it:
 

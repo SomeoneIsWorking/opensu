@@ -30,7 +30,7 @@ one build changes a file, which links do not.
 (`fumarole_installs:parseInstalled` dropped the other, GOG's records replaced it) and the only place left for the
 choice was a setting that the next install read. An uninstall through fumarole named no build, and that removes all.
 
-## Fix, not yet built or seen
+## Fix, built with its tests passing, not yet seen
 
 - A game stays one entry with one id, so its play time, art, favourites, settings and saves are the game's. Its
   second installed build is `Game::otherBuild`; the page, the menu, Downloads, Updates and Uninstall take the builds

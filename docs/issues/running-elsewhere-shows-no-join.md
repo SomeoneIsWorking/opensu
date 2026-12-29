@@ -24,7 +24,7 @@ Wanted: the page says the game is running and on which device, and the first but
   own: since 624 its Play read "Join or continue" and asked.
 - The Mac in the report ran a version from before 624, which is why it read "Play on fedora".
 
-## Fix, not yet built or seen
+## Fix, built with its tests passing, not yet seen
 
 - The listing also says on which devices the game is played, whether at the host itself, and whether it is full
   (`lan::wire::Seats`).

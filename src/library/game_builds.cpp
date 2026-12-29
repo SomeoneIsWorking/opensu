@@ -42,6 +42,9 @@ void startFrom(Game& game, BuildInstall install) {
 }
 
 void swapBuilds(Game& game) {
+    if (!game.otherBuild) {
+        return;
+    }
     BuildInstall lead = std::move(*game.otherBuild);
     game.otherBuild = takeInstall(game);
     startFrom(game, std::move(lead));
@@ -124,11 +127,11 @@ std::string gameOfKey(std::string_view key) {
 }
 
 Game buildNamed(const Game& game, std::string_view key) {
-    std::vector<Game> builds = buildsOf(game);
+    const std::vector<Game> builds = buildsOf(game);
     const auto found = std::ranges::find_if(builds, [key](const Game& build) {
         return buildKey(build) == key;
     });
-    return found == builds.end() ? game : std::move(*found);
+    return found == builds.end() ? game : *found;
 }
 
 std::string buildTitle(const Game& game) {

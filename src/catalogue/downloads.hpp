@@ -77,7 +77,7 @@ class Downloads {
         std::string name;
         Outcome outcome{Outcome::Installed};
         /// Why it failed.
-        std::string why;
+        std::string why{};
     };
 
     explicit Downloads(Places places);

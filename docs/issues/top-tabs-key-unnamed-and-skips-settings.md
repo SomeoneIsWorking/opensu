@@ -27,7 +27,7 @@ Cause: `ShellApp::cycleSection` cycles `ShelfBrowser`'s tabs, which hold no Sett
 own; and `Showcase::paintSections` never drew the glyphs that the iiSU dock (`DockPainter`) has at its ends. On the keyboard R was a second
 key for next alone.
 
-Fix, written and not yet built or seen:
+Fix, built, not yet seen:
 
 - Showcase draws LB and RB at the ends of its tabs, as the device in use names them, and none while a mouse, a finger or a TV remote leads.
 - A step past the last tab or before the first opens Settings (`ShellApp::stepSection`, `HomeStyle::settingsAmongTabs`). LB and RB then go

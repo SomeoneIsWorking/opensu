@@ -124,6 +124,9 @@ class FakeHelper final : public opensu::host::RootHelper {
     std::string remoteLogins(bool /*allowed*/) override {
         return {};
     }
+    std::string wifiScans(bool /*allowed*/) override {
+        return {};
+    }
 
     bool isInstalled{false};
     /// One an openSU before this one installed is in place.

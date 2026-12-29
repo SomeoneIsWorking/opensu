@@ -37,7 +37,7 @@ Asked by the user 2026-12-29: do the same as Steam, no guessing from a way's nam
 
 ## Fix
 
-Written on `next`, not built or tested yet.
+Built 2026-12-29, its tests pass; in a hidden run the question, Always use this option and Starts by were seen. Not yet tried by the user.
 
 - `workshop_refresh` keeps items current in the background: once a day and after the game was played, never while a game runs. The check
   at a start moved to after the game, as the items could otherwise change under it.

@@ -59,7 +59,6 @@ class Rig {
                     },
                     no,
                     no,
-                    no,
                     {},
                     {},
                     Installs::Plugins{.clientOf =

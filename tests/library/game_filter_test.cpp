@@ -32,7 +32,7 @@ Game game(Source source, std::string id, std::string title, bool installed) {
 }
 
 /// A game the openSU "desk" has installed from Steam.
-Game onDesk(std::string title) {
+Game onDesk(const std::string& title) {
     Game out = game(Source::Remote, "lan:desk:" + title, title, true);
     out.hostId = "desk";
     out.hostName = "Desk";

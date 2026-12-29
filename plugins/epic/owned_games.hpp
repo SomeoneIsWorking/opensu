@@ -23,7 +23,7 @@ struct Asset {
     std::string app;
     std::string build;
     /// What it is called by in the catalogue.
-    std::string space;
+    std::string space{};
     std::string item;
     /// The system it is for: "Windows" or "Mac".
     std::string system{};

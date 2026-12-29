@@ -200,6 +200,7 @@ bool runsWithinReach(const library::Game& game) {
 /// where, or when it is played there alone.
 std::string runningText(const library::Game& game) {
     std::vector<std::string> places;
+    places.reserve(game.seats.on.size() + 2);
     for (const std::string& device : game.seats.on) {
         places.push_back("on " + device);
     }

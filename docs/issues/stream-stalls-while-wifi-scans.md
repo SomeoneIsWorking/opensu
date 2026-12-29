@@ -28,7 +28,7 @@ Reported 2026-12-29: Astro Bot streamed from the PC (wired) to the Ally (Wi-Fi).
 After a burst the picture stays at a lower rate for about a minute (`the link kept up` only then), though the rate was not
 the cause.
 
-## Fix (written 2026-12-29, not built yet)
+## Fix (built with its tests passing 2026-12-29, not yet seen on a stream)
 
 The player asked for no scans while a game streams.
 

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <memory>
 #include <system_error>
 
 #include "rom_systems.hpp"
@@ -38,8 +39,9 @@ bool readPart(std::string_view part, GameFilter& filter) {
     }
     if (part.starts_with(tagPrefix)) {
         const std::string_view digits = part.substr(tagPrefix.size());
-        const char* const end = digits.data() + digits.size();
-        const auto [read, failure] = std::from_chars(digits.data(), end, filter.tag);
+        const char* const end = std::to_address(digits.end());
+        const auto [read, failure] =
+            std::from_chars(std::to_address(digits.begin()), end, filter.tag);
         return failure == std::errc{} && read == end && filter.tag != 0;
     }
     const auto where = std::ranges::find(allWheres, part, spellingOf);

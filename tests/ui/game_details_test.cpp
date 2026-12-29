@@ -388,6 +388,7 @@ void bothBuildsOnThePage() {
     const std::string system{opensu::library::ownSystemName};
     const auto pageOf = [](const std::vector<Game>& games) {
         std::vector<CopyPart> copies;
+        copies.reserve(games.size());
         for (const Game& game : games) {
             copies.push_back({game, false, {}});
         }

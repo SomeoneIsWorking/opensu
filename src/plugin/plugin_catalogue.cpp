@@ -25,7 +25,7 @@ catalogue::Kind pluginKind() {
 
 std::string readied(const std::filesystem::path& folder, const std::string& id) {
     const ManifestRead read = PluginHost::read(folder);
-    if (!read.error.empty()) {
+    if (!read.error.empty() || !read.manifest) {
         return read.error;
     }
     if (read.manifest->id != id) {

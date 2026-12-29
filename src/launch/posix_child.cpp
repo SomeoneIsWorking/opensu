@@ -146,8 +146,14 @@ bool writeAll(int fd, std::string_view data) {
 /// pipes are closed and a signal comes only if that is not enough.
 class SpokenWith final : public ConversationChild {
   public:
-    SpokenWith(pid_t pid, int input, int output) noexcept
-        : pid_{pid}, input_{input}, output_{output} {
+    /// This side's ends of the child's pipes.
+    struct Ends {
+        int input;
+        int output;
+    };
+
+    SpokenWith(pid_t pid, Ends ends) noexcept
+        : pid_{pid}, input_{ends.input}, output_{ends.output} {
     }
     ~SpokenWith() override {
         input_.close();
@@ -432,7 +438,8 @@ std::unique_ptr<ConversationChild> ConversationChild::start(const std::string& p
     fcntl(outReader.get(), F_SETFL,
           static_cast<int>(static_cast<unsigned>(fcntl(outReader.get(), F_GETFL)) |
                            unsigned{O_NONBLOCK}));
-    return std::make_unique<SpokenWith>(pid, inWriter.release(), outReader.release());
+    return std::make_unique<SpokenWith>(
+        pid, SpokenWith::Ends{.input = inWriter.release(), .output = outReader.release()});
 }
 
 } // namespace opensu::launch

@@ -184,6 +184,8 @@ struct Rig {
             [this](const library::Game& game) {
                 launched.push_back(game.launch);
             },
+            [](const library::Game&, app::RemoteSeat) {
+            },
             [](const library::Game&, bool) {
             },
             [](const library::Game&) {

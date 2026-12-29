@@ -97,8 +97,8 @@ void theInstallerPlacesTheHelperAndAValidSudoersRule() {
            "the helper built into " OPENSU_DISPLAY_NAME " is installed");
     const fs::path rule = root / "etc/sudoers.d/zz-opensu-root-helper";
     expect(slurp(rule) == "# Installed by " OPENSU_DISPLAY_NAME ": " + user +
-                              " may set the stick lights and the power limits, and stop remote "
-                              "logins.\n" +
+                              " may set the stick lights and the power limits, stop remote "
+                              "logins, and hold Wi-Fi scans.\n" +
                               user +
                               " ALL=(root) NOPASSWD: /usr/local/libexec/opensu-root-helper\n",
            "the rule lets pkexec's user run the helper and nothing else");

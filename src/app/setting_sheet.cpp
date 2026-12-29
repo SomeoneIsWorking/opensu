@@ -55,7 +55,7 @@ class RemoveButton final : public tk::Button {
         const gpu2d::Rect& box = frame();
         const float size = painter.theme.type.title;
         const float width = painter.text.measure(removeMark, painter.px(size));
-        painter.label(std::string{removeMark},
+        painter.label(removeMark,
                       gpu2d::Point{box.x + (box.width - width) * 0.5f, box.y + box.height * 0.5f},
                       size, ink);
     }

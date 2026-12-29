@@ -340,6 +340,7 @@ struct Rig {
                          }}} {
         controller.follow(library);
         controller.follow(preferences.observed());
+        controller.follow(gameSettings.observed());
         controller.follow(jobs, [this](const app::DetailsController::Shown& page) {
             return page.each([this](const library::Game& shown) {
                 const auto job = jobs.get().find(shown.id);
@@ -496,7 +497,7 @@ void aPlayPerBuild(const fs::path& dir) {
     both.severalStores = false;
     both.otherBuild = library::BuildInstall{.windowsInstall = true, .fromFumarole = true};
     rig.copies = library::buildsOf(both);
-    rig.game = both;
+    rig.game = std::move(both);
     rig.open();
     rig.press({Action::Accept, Action::Down, Action::Accept});
     expect((rig.calls == std::vector<std::string>{"launch steam:1", "launch steam:1@windows"}),
@@ -710,7 +711,7 @@ void backClosesWithoutActing(const fs::path& dir) {
                rig.controller.isOpen(),
            "Controls opens the game's mapping over the page");
     rig.calls.clear();
-    rig.ui.navigator.focus(std::string{ui::detailsBackId});
+    rig.ui.navigator.focus(ui::detailsBackId);
     rig.press({Action::Accept});
     expect(!rig.controller.isOpen() && rig.calls.empty(), "the Back row closes it too");
 }

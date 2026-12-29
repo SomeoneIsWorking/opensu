@@ -83,7 +83,7 @@ player picks which to keep, every replaced copy is backed up first).
    is checked before any file is written, a deletion is carried both ways. Shown by
    `gog_cloud_test`: two installs against a stand-in GOG give, take, delete, conflict and refuse a
    damaged download. Not run against GOG.
-   What an upload replaces is kept too (written 2026-12-29, not built): the first time saves from here go over ones in a store's
+   What an upload replaces is kept too (built 2026-12-29, not yet tried): the first time saves from here go over ones in a store's
    cloud, and each time over ones that never were here, as when the player picks theirs in a conflict, `StoreCloud` first copies the
    cloud's to `save-backups/<store>/<game>/cloud/<UTC time>/`, and gives nothing when it cannot. A cloud that changed since it was
    looked at is left alone. A game never started here has no prefix to look in, so its

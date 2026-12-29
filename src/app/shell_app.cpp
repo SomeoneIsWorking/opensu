@@ -3575,7 +3575,7 @@ void ShellApp::serviceRequests() {
     routeAsk_.service();
     workshopLaunch_.service();
     workshopRefresh_.service(WorkshopRefresh::Clock::now(),
-                             !launches_.running() && !remotePlay_.streaming());
+                             !settings_.hidden && !launches_.running() && !remotePlay_.streaming());
     achievementWatch_.service(
         launches_.running() ? achievementsOf(launches_.front(), OnlineAchievements::whilePlayed)
                             : std::nullopt,
