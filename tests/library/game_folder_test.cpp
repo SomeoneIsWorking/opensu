@@ -327,21 +327,26 @@ void anEntryIsTheProgramItRuns(const fs::path& root) {
            "a found program the player's .desktop runs takes that entry's name and box art");
 }
 
-void aPortsEntryIsListedByItself(const fs::path& root) {
+void anInstalledGameIsListedByItself(const fs::path& root) {
     if (folder::thisHost() != Host::Linux) {
         return;
     }
-    const fs::path applications = root / "port applications";
+    const fs::path applications = root / "installed applications";
     const fs::path tool = root / "bin" / "uv";
     writeProgram(tool, "#!/bin/sh\n");
-    const auto entry = [&](const std::string& name, const std::string& exec, bool port) {
-        write(applications / (name + ".desktop"),
-              "[Desktop Entry]\nType=Application\nName=" + name + "\nExec=" + exec + "\n" +
-                  (port ? "X-OpenSU-BoxArt=3ds/Zelda\n" : ""));
+    const auto entry = [&](const std::string& name, const std::string& exec,
+                           const std::string& says) {
+        write(applications / (name + ".desktop"), "[Desktop Entry]\nType=Application\nName=" +
+                                                      name + "\nExec=" + exec + "\n" + says + "\n");
     };
-    entry("Zelda3D: Revamped", tool.string() + " run zelda", true);
-    entry("Removed port", (root / "gone" / "port").string(), true);
-    entry("Text editor", tool.string() + " run editor", false);
+    entry("Zelda3D: Revamped", tool.string() + " run zelda", "X-OpenSU-BoxArt=3ds/Zelda");
+    entry("Dusklight", "env A=1 " + tool.string(), "Categories=Game;");
+    entry("Removed port", (root / "gone" / "port").string(), "Categories=Game;");
+    entry("Text editor", tool.string() + " run editor", "Categories=Utility;");
+    entry("Hidden game", tool.string() + " run hidden", "Categories=Game;\nNoDisplay=true");
+    entry("PCSX2", tool.string() + " run pcsx2", "Categories=Game;Emulator;");
+    entry("Hades", "steam steam://rungameid/1145360", "Categories=Game;");
+    entry("openSU", tool.string() + " run opensu", "Categories=Game;");
     // The games folder's shortcut to the entry was left behind when the entry was renamed.
     const fs::path games = root / "shortcuts";
     fs::create_directories(games);
@@ -352,10 +357,15 @@ void aPortsEntryIsListedByItself(const fs::path& root) {
                            {},
                            applications};
     const std::vector<opensu::library::Game> listed = provider.list(std::stop_token{});
-    expect(listed.size() == 1 && listed.front().title == "Zelda3D: Revamped",
-           "an entry that names its box art is a game, but not one whose program is gone");
-    fs::copy_file(applications / "Zelda3D: Revamped.desktop", games / "zelda.desktop");
-    expect(provider.list(std::stop_token{}).size() == 1, "and is listed once");
+    expect(listed.size() == 2 && listed.front().title == "Dusklight" &&
+               listed.back().title == "Zelda3D: Revamped",
+           "an installed game is listed; no removed or hidden one, emulator, store shortcut or "
+           "openSU itself");
+    fs::create_symlink(applications / "Dusklight.desktop", games / "dusklight.desktop");
+    write(games / "zelda.desktop", "[Desktop Entry]\nType=Application\nName=Zelda3D: Revamped\n"
+                                   "Exec=sh -c \"zelda --from-source\"\n");
+    expect(provider.list(std::stop_token{}).size() == 2,
+           "and is listed once when a games folder has it too, even started another way");
 }
 
 void macFolder(const fs::path& root) {
@@ -481,7 +491,7 @@ int main() try {
     linuxFolder(root);
     anExecLineIsReadAsADesktopReadsIt(root);
     anEntryIsTheProgramItRuns(root);
-    aPortsEntryIsListedByItself(root);
+    anInstalledGameIsListedByItself(root);
     macFolder(root);
 #endif
     aFolderGameLaunches(root);

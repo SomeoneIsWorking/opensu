@@ -21,6 +21,10 @@ Two causes:
 - `matchRank` (`src/library/text_fold.cpp`) looked for the whole search as one piece, so "zelda revamped" missed
   "Zelda3D: Revamped".
 
-Fix: an entry in the applications folder that names its box art for openSU is listed by itself, unless its program is
-gone (`addDeclared`, `src/library/own_games.cpp`). A search also matches when every word is somewhere in the titles of a
+Later the same day "dusklight" was found missing too: its entry names no box art, so listing only entries that do was not
+enough.
+
+Fix: an entry in the applications folder that is a game is listed by itself, unless its program is gone or the library
+has it already by command or name (`Entry::saysGame`, `addDeclared`, `src/library/own_games.cpp`). Emulators, stores, a
+store's own shortcuts and openSU are left out. Games the distribution installs in `/usr/share/applications` are not read. A search also matches when every word is somewhere in the titles of a
 game's versions, in any order, after every match of the whole phrase.

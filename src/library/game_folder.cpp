@@ -43,7 +43,8 @@ constexpr std::array<std::string_view, 15> toolParts{
 /// Inno Setup names its uninstallers this and a number: `unins000`, `unins001`.
 constexpr std::string_view innoUninstaller = "unins";
 /// Store clients and game launchers, as whole `titleKey`s: each only starts other games.
-constexpr std::array<std::string_view, 22> storeClients{"steam",
+constexpr std::array<std::string_view, 23> storeClients{"steam",
+                                                        "opensu",
                                                         "steamwebhelper",
                                                         "epicgameslauncher",
                                                         "epicgames",
@@ -526,6 +527,16 @@ bool listsAsGame(const fs::path& file) {
     return game;
 }
 
+/// Whether `command` has a store client start one of its games, as the shortcuts it makes do.
+bool startedByStore(const std::vector<std::string>& command) {
+    constexpr std::array<std::string_view, 3> schemes{"steam:", "lutris:", "heroic:"};
+    return std::ranges::any_of(command, [&schemes](const std::string& word) {
+        return std::ranges::any_of(schemes, [&word](std::string_view scheme) {
+            return word.starts_with(scheme);
+        });
+    });
+}
+
 fs::path programOf(const std::vector<std::string>& command) {
     auto word = command.begin();
     if (word != command.end() && fs::path{*word}.filename() == "env") {
@@ -552,6 +563,9 @@ std::vector<Entry> applicationEntries(const fs::path& applications) {
             continue;
         }
         if (std::optional<Entry> app = desktopEntry(entry.path())) {
+            app->saysGame =
+                !app->boxArt.empty() || (listsAsGame(entry.path()) && !notAGame(app->title) &&
+                                         !startedByStore(app->command));
             entries.push_back(*std::move(app));
         }
     }

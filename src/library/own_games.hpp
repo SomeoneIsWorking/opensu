@@ -69,6 +69,9 @@ struct Entry {
     /// The box art its shortcut names (`boxArtKey`), `<system>/<title>` in libretro-thumbnails, as
     /// a port that is named otherwise says which game's cover it shows; empty for none.
     std::string boxArt{};
+    /// Whether its entry among the installed applications says it is a game: it names box art, or
+    /// is in the Game category and neither an emulator nor a store or its shortcut; never saved.
+    bool saysGame{false};
     /// The game's own folder, every file of it inside, when a games folder holds it as one: its
     /// subfolder, or its `.app` bundle; never saved.
     std::filesystem::path folder{};

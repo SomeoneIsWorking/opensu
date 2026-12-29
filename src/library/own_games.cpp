@@ -183,17 +183,17 @@ void fileLaunch(const Entry& entry, Kind kind, Game& game) {
     game.launch = std::move(launch);
 }
 
-/// Adds the `applications` that say they are games (their box art is only for openSU) and are not
-/// among `entries` yet. One whose program is gone is left over from an uninstall.
+/// Adds the `applications` that say they are games and are not among `entries` yet, whatever way
+/// those start them. One whose program is gone is left over from an uninstall.
 void addDeclared(const std::vector<Entry>& applications, std::vector<Entry>& entries) {
     for (const Entry& app : applications) {
         const bool gone =
             folder::isShortcut(app.file) && folder::programOf(app.command).is_absolute();
         const bool listed = std::ranges::any_of(entries, [&app](const Entry& kept) {
-            return kept.file == app.file &&
-                   (kept.command == app.command || kept.title == app.title);
+            return (kept.file == app.file && kept.command == app.command) ||
+                   titleKey(kept.title) == titleKey(app.title);
         });
-        if (!app.boxArt.empty() && !gone && !listed) {
+        if (app.saysGame && !gone && !listed) {
             entries.push_back(app);
         }
     }

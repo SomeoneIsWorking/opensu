@@ -270,8 +270,11 @@ A `.desktop` entry can name the box art its game shows with `X-OpenSU-BoxArt=<sy
 the system as a ROM folder of it is named (`psx`, `3ds`) and the libretro-thumbnails name, as
 `X-OpenSU-BoxArt=psx/Mega Man X4 (USA)`: a port named for itself
 ("Mega Man X4 Revamped") then shows the cover of the game it ports and still stands apart from that
-game's disc. A cover picked in Choose artwork wins over it. An entry in `~/.local/share/applications`
-that names one is listed by itself, with no folder or Add a game.
+game's disc. A cover picked in Choose artwork wins over it.
+
+Every game installed in `~/.local/share/applications` is listed by itself, with no folder or Add a game: an entry in the
+Game category that is not hidden, an emulator, a store client or a shortcut a store made, or one that names its box art.
+A game listed another way already, by its command or its name, is not listed again.
 
 On Linux the installed Flatpaks that are games are listed the same way, each as a game of its own,
 started with `flatpak run` as its menu entry says: an app in the Game category, not an emulator
