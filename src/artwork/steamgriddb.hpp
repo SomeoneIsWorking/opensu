@@ -1,7 +1,7 @@
 // steamgriddb — SteamGridDB's v2 API: a game's covers (grids) of a shape, and its wide art (heroes)
-// and logos, found by its Steam app id or else by its title's first search match, with the player's
-// API key as a bearer token. The key goes only to the API's own origin; images come from where the
-// API points, without it.
+// and logos, found by its Steam app id or else by the search answer that is its title
+// (`library::matchingTitle`), with the player's API key as a bearer token. The key goes only to the
+// API's own origin; images come from where the API points, without it.
 #pragma once
 
 #include <cstdint>
@@ -90,8 +90,9 @@ class SteamGridDb {
         std::string error;
     };
 
-    /// `game`'s covers of `shape`, or of every shape: by Steam app id first, then by the first
-    /// title match. A requested `stop` ends the lookup as Unreachable.
+    /// `game`'s covers of `shape`, or of every shape: by Steam app id first, then by its
+    /// title; none when SteamGridDB has other games alone. A requested `stop` ends the lookup as
+    /// Unreachable.
     [[nodiscard]] Covers covers(const std::stop_token& stop, const net::WebClient& web,
                                 const SteamGridDbGame& game, std::optional<CoverShape> shape) const;
     /// `game`'s wide art or logos, looked up as its covers are.
@@ -99,6 +100,10 @@ class SteamGridDb {
                               const SteamGridDbGame& game, WidePicture picture) const;
 
   private:
+    /// The SteamGridDB game called `title`: `id` empty when none is.
+    struct Found;
+    [[nodiscard]] Found gameCalled(const net::WebClient& web, const std::string& title,
+                                   const std::string& key, const std::stop_token& stop) const;
     /// The `data` of the API's answer to `path`, or the status it came to.
     struct Data;
     [[nodiscard]] Data call(const net::WebClient& web, const std::string& path,

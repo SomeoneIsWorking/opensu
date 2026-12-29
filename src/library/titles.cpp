@@ -69,15 +69,6 @@ bool before(const Game& a, const Game& b) {
     return a.source.info().versionPlace < b.source.info().versionPlace;
 }
 
-/// Where `title`'s subtitle starts: " - ", ": ", an en or em dash; npos for none.
-std::size_t subtitleAt(std::string_view title) {
-    std::size_t first = std::string_view::npos;
-    for (const std::string_view mark : {" - ", ": ", " \xE2\x80\x93 ", " \xE2\x80\x94 "}) {
-        first = std::min(first, title.find(mark));
-    }
-    return first;
-}
-
 /// The games' versions as groups of indices into them, in the order their first members come.
 class Grouping {
   public:
@@ -186,6 +177,14 @@ std::string titleWords(std::string_view title) {
         }
     }
     return words;
+}
+
+std::size_t subtitleAt(std::string_view title) {
+    std::size_t first = std::string_view::npos;
+    for (const std::string_view mark : {" - ", ": ", " \xE2\x80\x93 ", " \xE2\x80\x94 "}) {
+        first = std::min(first, title.find(mark));
+    }
+    return first;
 }
 
 std::string baseKey(std::string_view title) {

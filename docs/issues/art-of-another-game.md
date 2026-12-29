@@ -16,3 +16,12 @@ Wanted: a game that shares only its maker's name is no match, and a game without
 
 The dump's name is "Disney-Pixar Toy Story 2 - Buzz Lightyear to the Rescue! (USA)". `SteamGridDb::lookUp` searches SteamGridDB for
 that title and takes the first answer, whatever it is called.
+
+Cause: `SteamGridDb::lookUp` never compared the answer's name. Toy Story 2's shortcut names its art and that cover is right on both
+devices; the pictures belong to the disc image, whose name begins with the maker's. Of the 148 logos kept on the PC one more is another
+game's: Baldur's Gate: Dark Alliance has that of its sequel.
+
+Fix (written, not built): an answer counts only when `library::matchingTitle` says it is that game, and a name that starts with Disney or
+Pixar is searched without it as well. Pictures already fetched carry no name, so the wrong ones stay until deleted. After the install,
+delete on each device `artwork/hero` and `artwork/logo` of both games and Toy Story 2's `fitted` files; before it, the old openSU would
+fetch them again.

@@ -78,6 +78,26 @@ void testListsCoversByShape() {
     expect(!source.refused(), "an accepted key is not refused");
 }
 
+void testNoArtOfAnotherGame() {
+    opensu::test::SteamGridDbServer api{key};
+    api.putGame("Disney Pixar Brave", 1, {"brave.png", "b"});
+    const std::string dump = "Disney-Pixar Toy Story 2 - Buzz Lightyear to the Rescue!";
+    api.putAnswers(dump, {{"Disney Pixar Brave", 1}});
+    api.putAnswers("Toy Story 2 - Buzz Lightyear to the Rescue!", {{"Disney Pixar Brave", 1}});
+    SteamGridDb source{api.api()};
+    source.setKey(key);
+    const opensu::net::WebClient web;
+    expect(source.covers(std::stop_token{}, web, {"", dump}, std::nullopt).covers.empty(),
+           "Toy Story 2 takes nothing of Brave");
+    api.putGame("Toy Story 2: Buzz Lightyear to the Rescue!", 2, {"toy-story.png", "t"});
+    api.putAnswers("Toy Story 2 - Buzz Lightyear to the Rescue!",
+                   {{"Disney Pixar Brave", 1}, {"Toy Story 2: Buzz Lightyear to the Rescue!", 2}});
+    expect(source.covers(std::stop_token{}, web, {"", dump}, std::nullopt)
+               .covers.at(0)
+               .url.ends_with("toy-story.png"),
+           "and gets its own art, searched without the maker's name");
+}
+
 void testListsWideArt() {
     using opensu::artwork::WidePicture;
     opensu::test::SteamGridDbServer api{key};
@@ -176,6 +196,7 @@ int main() try {
         testShapes();
         testLookupFollowsTheMatch();
         testListsCoversByShape();
+        testNoArtOfAnotherGame();
         testListsWideArt();
         testRefusedKey();
         testNoKeyAsksNothing();

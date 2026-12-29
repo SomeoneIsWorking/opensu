@@ -60,7 +60,7 @@ add_library(opensu_library STATIC
     emulator_choice.cpp linked_play.cpp
     text_fold.cpp
     sections.cpp
-    titles.cpp
+    titles.cpp title_match.cpp
     game_builds.cpp
     version_defaults.cpp
     named_art.cpp port_games.cpp

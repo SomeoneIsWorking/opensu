@@ -29,6 +29,9 @@ namespace opensu::library {
 /// stores ("title:<key>"), or its id for a ROM or a title with an empty key ("id:<id>").
 [[nodiscard]] std::string choiceKey(const Game& game);
 
+/// Where `title`'s subtitle starts: " - ", ": ", an en or em dash; npos for none.
+[[nodiscard]] std::size_t subtitleAt(std::string_view title);
+
 /// The `titleKey` of `title` before its subtitle ("X-Men Legends II" of "X-Men Legends II - Rise
 /// of Apocalypse" or "…: Rise of Apocalypse"); its whole key when it has none.
 [[nodiscard]] std::string baseKey(std::string_view title);

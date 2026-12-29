@@ -56,7 +56,7 @@ class SteamGridDbServer {
     void putGame(const std::string& title, int gameId, Image image) {
         {
             const std::lock_guard lock{mutex_};
-            titles_[title] = gameId;
+            titles_[title] = {{title, gameId}};
         }
         put("/api/v2/grids/game/" + std::to_string(gameId), std::move(image));
     }
@@ -67,7 +67,12 @@ class SteamGridDbServer {
     /// Lists `title` as game `gameId` with no images.
     void putTitle(const std::string& title, int gameId) {
         const std::lock_guard lock{mutex_};
-        titles_[title] = gameId;
+        titles_[title] = {{title, gameId}};
+    }
+    /// Answers a search for `term` with the games `named`, by name and id, best first.
+    void putAnswers(const std::string& term, std::vector<std::pair<std::string, int>> named) {
+        const std::lock_guard lock{mutex_};
+        titles_[term] = std::move(named);
     }
 
     /// Waits `delay` before every answer, as a slow API or CDN does.
@@ -132,10 +137,10 @@ class SteamGridDbServer {
             nlohmann::json data = nlohmann::json::array();
             const auto found = titles_.find(decoded(path.substr(search.size())));
             if (found != titles_.end()) {
-                data.push_back({{"id", found->second},
-                                {"name", found->first},
-                                {"types", {"steam"}},
-                                {"verified", true}});
+                for (const auto& [name, id] : found->second) {
+                    data.push_back(
+                        {{"id", id}, {"name", name}, {"types", {"steam"}}, {"verified", true}});
+                }
             }
             return listing(data);
         }
@@ -170,7 +175,7 @@ class SteamGridDbServer {
     std::map<std::string, std::vector<std::pair<Image, int>>> images_;
     int lastId_{0};
     std::map<std::string, std::string> files_;
-    std::map<std::string, int> titles_;
+    std::map<std::string, std::vector<std::pair<std::string, int>>> titles_;
     std::vector<Seen> seen_;
     std::chrono::milliseconds delay_{0};
     LoopbackServer server_;

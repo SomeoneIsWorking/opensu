@@ -349,6 +349,8 @@ With a SteamGridDB key, a cover Home's square tiles would crop or letterbox is r
 (the original stays on disk), a game with nothing else gets one by its title, and a game's Game settings
 page offers Choose artwork, a picker of
 SteamGridDB's covers kept per game.
+A title takes SteamGridDB's art only from the game of that name, spelt another way or without its edition; when it has
+other games alone, the game keeps what it has.
 
 ![A details page with its SteamGridDB cover](../screenshots/details.webp)
 

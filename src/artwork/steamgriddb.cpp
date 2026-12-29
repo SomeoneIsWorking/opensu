@@ -4,6 +4,7 @@
 
 #include "library/named_art.hpp"
 #include "library/rom_titles.hpp"
+#include "library/title_match.hpp"
 #include "libretro_index.hpp"
 #include "lucent/log.h"
 #include "secrets/secret.hpp"
@@ -79,6 +80,12 @@ CoverShape coverShapeOf(int width, int height) noexcept {
 struct SteamGridDb::Data {
     Status status{Status::Listed};
     json data;
+    std::string error;
+};
+
+struct SteamGridDb::Found {
+    Status status{Status::Listed};
+    std::string id;
     std::string error;
 };
 
@@ -177,6 +184,26 @@ SteamGridDb::Covers SteamGridDb::wide(const std::stop_token& stop, const net::We
                                                : Listing{"/logos", "?styles=official,white"});
 }
 
+SteamGridDb::Found SteamGridDb::gameCalled(const net::WebClient& web, const std::string& title,
+                                           const std::string& key,
+                                           const std::stop_token& stop) const {
+    const Data answers = call(web, "/search/autocomplete/" + encodeSegment(title), key, stop);
+    if (answers.status != Status::Listed || !answers.data.is_array()) {
+        return {answers.status, {}, answers.error};
+    }
+    std::vector<std::string> names;
+    std::vector<std::int64_t> ids;
+    for (const json& answer : answers.data) {
+        if (answer.is_object() && answer.contains("id") && answer["id"].is_number_integer() &&
+            answer.contains("name") && answer["name"].is_string()) {
+            ids.push_back(answer["id"].get<std::int64_t>());
+            names.push_back(answer["name"].get<std::string>());
+        }
+    }
+    const std::optional<std::size_t> match = library::matchingTitle(title, names);
+    return {Status::Listed, match ? std::to_string(ids[*match]) : std::string{}, {}};
+}
+
 SteamGridDb::Covers SteamGridDb::lookUp(const std::stop_token& stop, const net::WebClient& web,
                                         const SteamGridDbGame& game, const Listing& listing) const {
     std::string key;
@@ -193,18 +220,23 @@ SteamGridDb::Covers SteamGridDb::lookUp(const std::stop_token& stop, const net::
     } else if (!game.steamAppId.empty()) {
         found = listed(web, "/steam/" + encodeSegment(game.steamAppId), listing, key, stop);
     }
+    std::vector<std::string> titles;
     for (const std::string& title : {game.title, game.portOf}) {
+        titles.push_back(title);
+        // The search answers a maker's name with its other games.
+        if (std::string named{library::withoutMaker(title)}; named != title) {
+            titles.push_back(std::move(named));
+        }
+    }
+    for (const std::string& title : titles) {
         if (found.status != Status::Listed || !found.covers.empty() || title.empty()) {
             continue;
         }
-        const Data matches = call(web, "/search/autocomplete/" + encodeSegment(title), key, stop);
-        if (matches.status != Status::Listed) {
-            found = {matches.status, {}, matches.error};
-        } else if (matches.data.is_array() && !matches.data.empty() &&
-                   matches.data[0].is_object() && matches.data[0].contains("id") &&
-                   matches.data[0]["id"].is_number_integer()) {
-            const auto id = matches.data[0]["id"].get<std::int64_t>();
-            found = listed(web, "/game/" + std::to_string(id), listing, key, stop);
+        const Found called = gameCalled(web, title, key, stop);
+        if (called.status != Status::Listed) {
+            found = {called.status, {}, called.error};
+        } else if (!called.id.empty()) {
+            found = listed(web, "/game/" + called.id, listing, key, stop);
         }
     }
     secrets::wipe(key);
