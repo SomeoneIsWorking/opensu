@@ -5,8 +5,12 @@
 // both ends have, at a smaller share, and now and then (further apart each time one fails) a probe
 // to see whether PyroWave fits again: the rate the host sends at, video and probe datagrams
 // together, ramps up from the plan's to what PyroWave needs and stops as soon as the guest says
-// the link's queue grew or it lost datagrams, before the video does. Pure state with the time
-// passed in.
+// the link's queue grew or it lost datagrams, before the video does.
+//
+// Over the internet a home line's upload queues long before it loses anything, and that queue is
+// what the player feels. The session opens with a ramp that stops as the queue grows, only the
+// hardware codecs code, the rate falls when a queue stands on the link and rises in small steps
+// while none does. Pure state with the time passed in.
 #pragma once
 
 #include <cstdint>
@@ -14,6 +18,7 @@
 #include <optional>
 #include <string>
 
+#include "link_way.hpp"
 #include "packet_seal.hpp"
 #include "stream_wire.hpp"
 #include "video_codec.hpp"
@@ -26,10 +31,6 @@ inline constexpr std::uint64_t pyroWaveFloor = 100'000'000;
 /// A hardware codec's top and least rate.
 inline constexpr std::uint64_t hardwareTop = 40'000'000;
 inline constexpr std::uint64_t hardwareFloor = 2'000'000;
-/// The payload of each probe datagram: as big as a full video packet's.
-inline constexpr std::size_t probeBytes = wire::videoHeaderBytes + videoPacketBytes;
-/// A probe datagram as it crosses the link, its payload sealed: as big as a full video datagram.
-inline constexpr std::size_t probeDatagramBytes = probeBytes + sealOverhead;
 
 /// What the host codes at.
 struct LinkPlan {
@@ -41,8 +42,8 @@ struct LinkPlan {
 
 class LinkRate {
   public:
-    /// The codecs the host codes.
-    explicit LinkRate(VideoCodecs encoders);
+    /// The codecs the host codes, and the way to the guest.
+    explicit LinkRate(VideoCodecs encoders, LinkWay way = LinkWay::Lan);
 
     /// The probe under way at `nowUs` on the host's clock: its burst, the rate the host sends at,
     /// video first and `Probe` datagrams of `probeBytes` filling the rest, and the probe datagrams
@@ -96,6 +97,8 @@ class LinkRate {
         wire::Report report;
     };
 
+    /// The least a hardware codec is used at.
+    [[nodiscard]] std::uint64_t leastRate() const noexcept;
     void startBurst(Burst burst);
     /// The rate `burst` sends at, `elapsedUs` into it.
     [[nodiscard]] static double rateAt(const Burst& burst, std::uint64_t elapsedUs);
@@ -114,10 +117,17 @@ class LinkRate {
     void backOff(std::uint64_t nowUs);
     /// Judges the last second of reports, outside a probe.
     void judge(std::uint64_t nowUs);
+    /// Lowers the rate over the internet when the last report found a queue standing; true when the
+    /// reports so far are used up.
+    bool drain(std::uint64_t nowUs);
+    [[nodiscard]] Burst openingBurst(std::uint64_t nowUs) const;
+    /// What the link delivered over the last `spanUs` of reports.
+    [[nodiscard]] double deliveredLast(std::uint64_t spanUs) const;
     /// The best hardware codec both ends have, if any.
     [[nodiscard]] std::optional<VideoCodec> hardware() const;
 
     VideoCodecs encoders_;
+    LinkWay way_;
     VideoCodecs decoders_{0};
     std::optional<LinkPlan> plan_;
     bool noCodec_{false};

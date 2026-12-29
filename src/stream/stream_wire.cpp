@@ -195,6 +195,9 @@ std::string write(const Report& report) {
     appendLittleEndian(out, report.pictureHeight, 2);
     out.push_back(static_cast<char>(report.framesPerSecond));
     out.push_back(static_cast<char>(report.priority));
+    if (report.queueUs) {
+        appendLittleEndian(out, *report.queueUs, 4);
+    }
     return out;
 }
 
@@ -212,8 +215,11 @@ std::optional<Report> readReport(std::string_view payload) {
     report.pictureHeight = static_cast<std::uint16_t>(in.take(2));
     report.framesPerSecond = static_cast<std::uint8_t>(in.take(1));
     // An older guest's report ends here.
-    if (const std::string_view rest = in.rest(); rest.size() == 1) {
+    if (const std::string_view rest = in.rest(); rest.size() == 1 || rest.size() == 1 + 4) {
         report.priority = priorityOf(static_cast<std::uint8_t>(rest.front()));
+        if (rest.size() > 1) {
+            report.queueUs = static_cast<std::uint32_t>(fileio::littleEndian(rest, 1, 4));
+        }
     } else if (!rest.empty()) {
         return std::nullopt;
     }

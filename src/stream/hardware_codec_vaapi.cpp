@@ -318,8 +318,8 @@ class Encoder final : public VideoEncoder {
                 out.key || (static_cast<unsigned>(packet->flags) & unsigned{AV_PKT_FLAG_KEY}) != 0U;
             av_packet_unref(packet.get());
         }
-        for (std::size_t at = 0; at < data.size(); at += videoPacketBytes) {
-            out.packets.push_back(data.substr(at, videoPacketBytes));
+        for (std::size_t at = 0; at < data.size(); at += packetBytes()) {
+            out.packets.push_back(data.substr(at, packetBytes()));
         }
         return out;
     }

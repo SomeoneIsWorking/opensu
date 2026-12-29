@@ -88,6 +88,7 @@ class HostVideo {
         std::uint64_t bitsPerSecond{0};
         std::uint8_t framesPerSecond{0};
         StreamPriority priority{StreamPriority::Balanced};
+        LinkWay way{LinkWay::Lan};
     };
 
     /// A frame as it arrives: kept while held, else sent.

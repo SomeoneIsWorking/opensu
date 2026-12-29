@@ -78,7 +78,8 @@ struct Probe {
 /// report took than the quickest of the burst (the queue they met, `probeQueueUs`); the codecs it
 /// decodes (bit `VideoCodec` value); the pixels it shows the picture in, 0 until it knows; the
 /// frames a second it wants, 0 for every frame the host captures; and what the stream gives up
-/// first (`StreamPriority`), Balanced from a guest that does not say.
+/// first (`StreamPriority`), Balanced from a guest that does not say; and over the internet the
+/// queue that stands on the link (`StandingQueue`).
 struct Report {
     std::uint8_t decoders{0};
     std::uint64_t datagrams{0};
@@ -91,6 +92,7 @@ struct Report {
     std::uint16_t pictureHeight{0};
     std::uint8_t framesPerSecond{0};
     StreamPriority priority{StreamPriority::Balanced};
+    std::optional<std::uint32_t> queueUs{std::nullopt};
 
     bool operator==(const Report&) const = default;
 };

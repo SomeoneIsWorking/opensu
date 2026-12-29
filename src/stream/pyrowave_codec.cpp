@@ -91,12 +91,12 @@ class Encoder final : public VideoEncoder {
         check(pyrowave_encoder_encode_cpu(encoder_, &planes, &rate), "code a picture");
 
         std::size_t count = 0;
-        check(pyrowave_encoder_compute_num_packets(encoder_, videoPacketBytes, &count),
+        check(pyrowave_encoder_compute_num_packets(encoder_, packetBytes(), &count),
               "count a picture's packets");
         packets_.resize(count);
-        bitstream_.resize(count * videoPacketBytes);
+        bitstream_.resize(count * packetBytes());
         std::size_t made = 0;
-        check(pyrowave_encoder_packetize(encoder_, packets_.data(), videoPacketBytes, &made,
+        check(pyrowave_encoder_packetize(encoder_, packets_.data(), packetBytes(), &made,
                                          bitstream_.data(), bitstream_.size()),
               "cut a picture into packets");
         CodedFrame out{.packets = {}, .key = true};

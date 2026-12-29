@@ -1,7 +1,7 @@
 ---
 id: 647
 title: A friend without the game plays online with the one who has it
-status: planned
+status: in-progress
 created: 2026-12-30
 ---
 
@@ -40,6 +40,11 @@ is joined; and made clear the same day: a general means of fetching, as a torren
 - openSU brings no list, names none, links to none and does not search for any; neither do its texts, its pictures or its site. A list
   is not passed on to the friend by the host.
 - The Google Play build does not have download lists (decided 2026-12-30); every other build does, the APK from GitHub included.
+
+## Built
+
+- 2026-12-30, step 1: both ends of a stream go over the internet ([online.md](../design/online.md), "A stream over the internet"). Nothing
+  offers it yet. Tried over a simulated line and on one machine, not between two homes.
 
 ## Order
 

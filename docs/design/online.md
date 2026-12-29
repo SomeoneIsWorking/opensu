@@ -52,6 +52,21 @@ shells to agree on a game over it; the game itself then runs as a LAN session do
 - A mapping asked for 120 s is renewed at half that. A router that gives more than 600 s, or only
   permanent mappings, gets none from us.
 
+## A stream over the internet
+
+`stream::HostStream` and `GuestStream` take a way (`stream::LinkWay`), a port and, on the host, where the guest was found. Over the
+internet:
+
+- The host sends to the guest until it is heard, so its router lets the guest in; each side follows the other to whichever address
+  a datagram opens from.
+- A video datagram is at most 1276 bytes with its IP and UDP headers, which PPPoE, Tailscale and every line that carries IPv6 take whole.
+- A home router queues an upload for up to seconds before it drops anything, so loss comes too late. The guest reports the queue
+  that stands on the link (`stream::StandingQueue`), and `stream::LinkRate` opens with a ramp from 1 Mbit/s that stops when the queue
+  has grown 15 ms, lowers the rate by a fifth when 25 ms stand, raises it by 15% every 10 s while under 10 ms stand, and goes down to
+  1 Mbit/s. Only the hardware codecs code, unless both ends have none in common.
+
+`stream_test` plays it over a simulated upload of 4, 8 and 20 Mbit/s that loses nothing, five minutes each, then halves the line.
+
 ## When it cannot connect
 
 Symmetric NATs on both sides are named after the direct try. A symmetric NAT against a restricted one

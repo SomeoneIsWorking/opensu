@@ -33,19 +33,20 @@ constexpr std::uint64_t probeReportEveryUs = 20'000;
 } // namespace
 
 GuestStream::GuestStream(Setup setup)
-    : setup_{std::move(setup)}, socket_{0}, opener_{setup_.keys.host}, seal_{setup_.keys.guest},
-      received_{.decoders = setup_.decoders,
-                .datagrams = 0,
-                .bytes = 0,
-                .newest = 0,
-                .probeBurst = 0,
-                .probeDatagrams = 0,
-                .probeQueueUs = 0,
-                .pictureWidth = 0,
-                .pictureHeight = 0,
-                .framesPerSecond = 0} {
+    : setup_{std::move(setup)}, socket_{setup_.port}, opener_{setup_.keys.host},
+      seal_{setup_.keys.guest}, received_{.decoders = setup_.decoders,
+                                          .datagrams = 0,
+                                          .bytes = 0,
+                                          .newest = 0,
+                                          .probeBurst = 0,
+                                          .probeDatagrams = 0,
+                                          .probeQueueUs = 0,
+                                          .pictureWidth = 0,
+                                          .pictureHeight = 0,
+                                          .framesPerSecond = 0} {
     secrets::wipeBytes(setup_.keys.host.data(), setup_.keys.host.size());
     secrets::wipeBytes(setup_.keys.guest.data(), setup_.keys.guest.size());
+    host_ = setup_.host;
     receiver_ = std::jthread{[this](const std::stop_token& stop) {
         receive(stop);
     }};
@@ -146,7 +147,7 @@ GuestStream::Timing GuestStream::timing() const {
 
 void GuestStream::send(PacketKind kind, std::string_view payload) {
     const std::lock_guard lock{sendMutex_};
-    static_cast<void>(socket_.send(setup_.host, seal_.seal(kind, payload)));
+    static_cast<void>(socket_.send(host_, seal_.seal(kind, payload)));
 }
 
 void GuestStream::capLink(std::uint64_t bitsPerSecond) {
@@ -277,6 +278,9 @@ void GuestStream::sendReport() {
         report = received_;
         report.framesPerSecond = slowerRate(wantedRate_, keptUpRate_);
         report.priority = priority_;
+        if (setup_.way == LinkWay::Internet) {
+            report.queueUs = queue_.us();
+        }
     }
     send(PacketKind::Report, wire::write(report));
 }
@@ -320,7 +324,12 @@ void GuestStream::receive(const std::stop_token& stop) {
             secondStart = receivedUs;
             secondBytes = 0;
         }
-        if (got && from == setup_.host && take({buffer.data(), *got}, receivedUs)) {
+        if (got && (setup_.way == LinkWay::Internet || from == setup_.host) &&
+            take({buffer.data(), *got}, receivedUs)) {
+            {
+                const std::lock_guard lock{sendMutex_};
+                host_ = from;
+            }
             heard = Clock::now();
             secondBytes += *got;
         }
@@ -363,6 +372,8 @@ bool GuestStream::take(std::string_view datagram, std::uint64_t receivedUs) {
         // The fastest round trip of the kept ones, the host's answer taken at its middle.
         const auto fastest = std::ranges::min_element(pongs_, {}, &PongSample::roundTripUs);
         const std::lock_guard lock{mutex_};
+        queue_.took(receivedUs, static_cast<std::int64_t>(receivedUs) -
+                                    static_cast<std::int64_t>(pong->hostUs));
         timing_.known = true;
         timing_.roundTripUs = fastest->roundTripUs;
         timing_.hostAheadUs = static_cast<std::int64_t>(fastest->hostUs) -

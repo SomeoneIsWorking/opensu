@@ -211,6 +211,7 @@ void HostVideo::send(const StageFrame& frame) {
                     group.bitsPerSecond = plan->bitsPerSecond;
                     group.framesPerSecond = wanted;
                     group.priority = priority;
+                    group.way = stream->way();
                 } else {
                     group.bitsPerSecond = std::min(group.bitsPerSecond, plan->bitsPerSecond);
                     group.framesPerSecond = group.framesPerSecond == 0 || wanted == 0
@@ -219,6 +220,10 @@ void HostVideo::send(const StageFrame& frame) {
                     // One encode for guests of different minds codes as Balanced.
                     if (group.priority != priority) {
                         group.priority = StreamPriority::Balanced;
+                    }
+                    // Packets that pass the narrower way pass the other.
+                    if (stream->way() == LinkWay::Internet) {
+                        group.way = LinkWay::Internet;
                     }
                 }
                 group.guests.push_back(stream);
@@ -292,6 +297,7 @@ bool HostVideo::code(const StageFrame& frame, VideoCodec codec, const Group& gro
         encoding.bitsPerSecond = group.bitsPerSecond;
     }
     CodedFrame coded;
+    encoding.encoder->packetsFor(group.way);
     try {
         coded = encoding.encoder->encodePicture(
             frame.picture,

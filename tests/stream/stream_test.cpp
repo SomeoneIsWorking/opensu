@@ -41,6 +41,7 @@
 #include "stream/remote_reach.hpp"
 #include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
+#include "stream/standing_queue.hpp"
 #include "stream/stream_meter.hpp"
 #include "stream/stream_priority.hpp"
 #include "stream/stream_wire.hpp"
@@ -542,7 +543,7 @@ void picturesSurviveTheCodec() {
     expect(coded.key, "every PyroWave frame stands on its own");
     expect(coded.packets.size() > 1, "a picture is cut into several packets");
     for (const std::string& packet : coded.packets) {
-        expect(!packet.empty() && packet.size() <= stream::videoPacketBytes,
+        expect(!packet.empty() && packet.size() <= stream::videoPacketBytes(stream::LinkWay::Lan),
                "each fits one datagram");
     }
     const std::vector<stream::wire::VideoPacket> packets =
@@ -756,7 +757,7 @@ std::vector<std::uint64_t> drive(stream::LinkRate& link, std::uint64_t fromUs, s
             burst = probing->burst;
             rates.push_back(probing->bitsPerSecond);
             owed += static_cast<double>(probing->bitsPerSecond) / 8 / 1000 /
-                    static_cast<double>(stream::probeDatagramBytes);
+                    static_cast<double>(stream::probeDatagramBytes(stream::LinkWay::Lan));
             const auto count = static_cast<std::uint32_t>(owed);
             owed -= count;
             sent += count;
@@ -778,7 +779,7 @@ bool arrivesWhole(stream::PredictedFrames& frames, std::uint32_t number,
                   const std::set<std::size_t>& lost) {
     std::vector<std::string> parts;
     for (std::size_t i = 0; i < 130; ++i) {
-        std::string part(stream::videoPacketBytes, '\0');
+        std::string part(stream::videoPacketBytes(stream::LinkWay::Lan), '\0');
         for (std::size_t at = 0; at < part.size(); ++at) {
             part[at] = static_cast<char>((at * 31 + i * 7 + number) % 251);
         }
@@ -1004,7 +1005,8 @@ void aRaiseStopsWhereAProbeFoundTheLinkFull() {
         if (const std::optional<stream::LinkRate::Probing> probing = link.probe(now)) {
             burst = probing->burst;
             sending = static_cast<double>(probing->bitsPerSecond);
-            owed += sending / 8 / 1000 / static_cast<double>(stream::probeDatagramBytes);
+            owed += sending / 8 / 1000 /
+                    static_cast<double>(stream::probeDatagramBytes(stream::LinkWay::Lan));
             const auto count = static_cast<std::uint32_t>(owed);
             owed -= count;
             probeSent += count;
@@ -1351,6 +1353,152 @@ void aGuestThatLosesFramesAsksForFewer() {
     expect(stream::slowerRate(0, 45) == 45 && stream::slowerRate(30, 0) == 30 &&
                stream::slowerRate(45, 30) == 30 && stream::slowerRate(0, 0) == 0,
            "the slower of two rates, 0 being all");
+}
+
+/// A home line's upload with a queue that holds a second and loses nothing, as routers' do.
+struct HomeLine {
+    double bitsPerSecond{0};
+    double queuedBits{0};
+    double deliveredBits{0};
+    [[nodiscard]] double queueMs() const {
+        return queuedBits / bitsPerSecond * 1000;
+    }
+    void carry(double sentBits, double seconds) {
+        queuedBits += sentBits;
+        const double out = std::min(queuedBits, bitsPerSecond * seconds);
+        queuedBits -= out;
+        deliveredBits += out;
+    }
+};
+
+/// Runs `link` over `line` from `fromUs` to `toUs`, each report reaching the host 60 ms after it
+/// was made: the queue in ms at each step, sorted.
+std::vector<double> playOver(stream::LinkRate& link, HomeLine& line, std::uint64_t fromUs,
+                             std::uint64_t toUs) {
+    const stream::VideoCodecs hevc = stream::codecBit(stream::VideoCodec::Hevc);
+    const double datagramBits =
+        static_cast<double>(stream::probeDatagramBytes(stream::LinkWay::Internet)) * 8;
+    std::deque<std::pair<std::uint64_t, stream::wire::Report>> reports;
+    std::vector<double> queues;
+    double probeBits = 0;
+    std::uint32_t probes = 0;
+    for (std::uint64_t now = fromUs; now < toUs; now += 1000) {
+        double sending = 0;
+        const std::optional<stream::LinkRate::Probing> probing = link.probe(now);
+        if (probing) {
+            sending = static_cast<double>(probing->bitsPerSecond);
+            probeBits += sending / 1000;
+            const auto count = static_cast<std::uint32_t>(probeBits / datagramBits);
+            probeBits -= count * datagramBits;
+            probes += count;
+            link.probed(probing->burst, count);
+        } else if (link.plan()) {
+            sending = static_cast<double>(link.plan()->bitsPerSecond);
+        }
+        line.carry(sending / 1000, 0.001);
+        queues.push_back(line.queueMs());
+        if (now % (probing ? 20'000 : 200'000) == 0) {
+            const auto queueUs = static_cast<std::uint32_t>(line.queueMs() * 1000);
+            const auto datagrams = static_cast<std::uint64_t>(line.deliveredBits / datagramBits);
+            stream::wire::Report report =
+                reported(datagrams, datagrams, static_cast<std::uint64_t>(datagramBits / 8), hevc);
+            report.probeBurst = probes > 0 ? 1 : 0;
+            report.probeDatagrams = probes;
+            report.probeQueueUs = queueUs;
+            report.queueUs = queueUs;
+            reports.emplace_back(now + 60'000, report);
+        }
+        while (!reports.empty() && reports.front().first <= now) {
+            link.report(reports.front().second, now);
+            reports.pop_front();
+        }
+    }
+    std::ranges::sort(queues);
+    return queues;
+}
+
+void aHomeUploadGetsNoStandingQueue() {
+    for (const double megabits : {4.0, 8.0, 20.0}) {
+        stream::LinkRate link{stream::codecBit(stream::VideoCodec::Hevc),
+                              stream::LinkWay::Internet};
+        HomeLine line{.bitsPerSecond = megabits * 1e6};
+        const std::vector<double> opening = playOver(link, line, 1'000'000, 5'000'000);
+        expect(link.plan().has_value(), "the opening ramp plans a rate");
+        const double before = line.deliveredBits;
+        const std::vector<double> played = playOver(link, line, 5'000'000, 305'000'000);
+        const double used = (line.deliveredBits - before) / 300 / line.bitsPerSecond;
+        line.bitsPerSecond /= 2;
+        playOver(link, line, 305'000'000, 315'000'000);
+        const std::vector<double> halved = playOver(link, line, 315'000'000, 375'000'000);
+        const double p99 = played[played.size() * 99 / 100];
+        const double halvedP95 = halved[halved.size() * 95 / 100];
+        std::printf("stream: a %.0f Mbit/s upload: opening queue at most %.0f ms, then p99 %.0f "
+                    "ms, at most %.0f ms, %.0f%% used; halved, p95 %.0f ms\n",
+                    megabits, opening.back(), p99, played.back(), used * 100, halvedP95);
+        expect(opening.back() < 150, "the opening does not flood the line");
+        expect(p99 < 60 && played.back() < 150, "the picture does not lag behind a queue");
+        expect(used > 0.6, "and most of the line is used");
+        expect(halvedP95 < 60, "a line that slows down gets a lower rate");
+    }
+}
+
+void aHeldUpDatagramIsNoQueue() {
+    stream::StandingQueue queue;
+    std::uint64_t now = 0;
+    const auto took = [&queue, &now](std::int64_t us) {
+        queue.took(now += 200'000, us);
+    };
+    // The guest's clock is behind the host's by more than the way takes.
+    for (const std::int64_t us : {-70'000, -69'000, -40'000, -69'500}) {
+        took(us);
+    }
+    expect(queue.us() < 2'000, "one datagram held up is no queue");
+    for (const std::int64_t us : {-30'000, -28'000, -31'000}) {
+        took(us);
+    }
+    expect(queue.us() == 39'000, "several in a row are");
+}
+
+/// Two shells on one path of Play online's: the guest found at one address and heard from another,
+/// as when its router moved it meanwhile.
+void aSessionOverTheInternetFollowsItsGuest() {
+    const stream::VideoCodecs hevc = stream::codecBit(stream::VideoCodec::Hevc);
+    stream::UdpSocket router{0};
+    const std::optional<stream::UdpAddress> found = stream::udpAddress("127.0.0.1", router.port());
+    stream::HostStream host{stream::HostStream::Setup{.keys = keysFor(5),
+                                                      .guest = "Friend",
+                                                      .pad = {},
+                                                      .motion = {},
+                                                      .keyboard = {},
+                                                      .mouse = {},
+                                                      .mapping = {},
+                                                      .encoders = hevc,
+                                                      .way = stream::LinkWay::Internet,
+                                                      .port = 0,
+                                                      .guestAt = found}};
+    std::vector<char> buffer(stream::largestDatagram);
+    stream::UdpAddress from;
+    expect(router.receive(buffer, from, std::chrono::milliseconds{2000}).has_value() &&
+               from.port == host.port(),
+           "the host sends to its guest before it is heard, which opens its router");
+    const stream::GuestStream guest{
+        stream::GuestStream::Setup{.host = stream::udpAddress("127.0.0.1", host.port()).value(),
+                                   .keys = keysFor(5),
+                                   .video = {},
+                                   .audio = {},
+                                   .decoders = hevc,
+                                   .way = stream::LinkWay::Internet,
+                                   .port = 0}};
+    expect(waitFor([&host] {
+               return host.joined();
+           }),
+           "the guest joins from where it is, not where it was found");
+    expect(waitFor([&host] {
+               return host.plan().has_value();
+           }),
+           "and the opening ramp plans a rate");
+    expect(host.plan().value_or(stream::LinkPlan{}).codec == stream::VideoCodec::Hevc,
+           "for a hardware codec");
 }
 
 void theLinkPicksTheCodec() {
@@ -1796,6 +1944,9 @@ int main(int argc, char** argv) try {
     aHostSendsTheRateAGuestAskedFor();
     thePlayoutDelayRidesOutStalls();
     theLinkPicksTheCodec();
+    aHeldUpDatagramIsNoQueue();
+    aHomeUploadGetsNoStandingQueue();
+    aSessionOverTheInternetFollowsItsGuest();
     theCapQueuesAndDropsWhatTheRateHasNoRoomFor();
     theBucketHoldsBackWhatItsRateHasNoRoomFor();
     thisSystemReachesWhatItBuilds();

@@ -20,6 +20,8 @@ constexpr std::chrono::seconds quietLimit{5};
 /// How long the guest has to send its first datagram.
 constexpr std::chrono::seconds joinLimit{20};
 constexpr std::chrono::milliseconds readWait{100};
+/// How often a guest whose address is known is sent to until it is heard.
+constexpr std::chrono::milliseconds reachEvery{200};
 /// An End is sent this many times, so one lost datagram does not leave the guest waiting.
 constexpr int endRepeats = 3;
 /// How often the pacer looks for a probe to start when nothing else wakes it.
@@ -28,28 +30,31 @@ constexpr std::chrono::milliseconds probeIdle{20};
 constexpr double paceOverRate = 2.0;
 /// How far over its reserve the bucket fills, so probe datagrams still go when the pacer wakes
 /// late.
-constexpr std::size_t padRoom = 4 * probeDatagramBytes;
+std::size_t padRoom(LinkWay way) {
+    return 4 * probeDatagramBytes(way);
+}
 
 /// A video payload as it crosses the link: sealed.
 std::size_t sealedBytes(const std::string& payload) {
     return payload.size() + sealOverhead;
 }
 
-/// The datagram bytes of one frame at `bitsPerSecond`, its headers and seals counted.
-double frameDatagramBytes(std::uint64_t bitsPerSecond) {
+/// The datagram bytes of one frame at `bitsPerSecond` on `way`, its headers and seals counted.
+double frameDatagramBytes(std::uint64_t bitsPerSecond, LinkWay way) {
     const double coded = static_cast<double>(bitsPerSecond) / 8 / videoFramesPerSecond;
-    const double packets = std::ceil(coded / static_cast<double>(videoPacketBytes));
+    const double packets = std::ceil(coded / static_cast<double>(videoPacketBytes(way)));
     return coded + packets * static_cast<double>(wire::videoHeaderBytes + sealOverhead);
 }
 
 } // namespace
 
 HostStream::HostStream(Setup setup)
-    : setup_{std::move(setup)}, socket_{0}, opener_{setup_.keys.guest}, seal_{setup_.keys.host},
-      link_{setup_.encoders} {
+    : setup_{std::move(setup)}, socket_{setup_.port}, opener_{setup_.keys.guest},
+      seal_{setup_.keys.host}, link_{setup_.encoders, setup_.way},
+      reserve_{probeDatagramBytes(setup_.way)} {
     secrets::wipeBytes(setup_.keys.host.data(), setup_.keys.host.size());
     secrets::wipeBytes(setup_.keys.guest.data(), setup_.keys.guest.size());
-    pacer_.set(0, static_cast<double>(reserve_ + padRoom));
+    pacer_.set(0, static_cast<double>(reserve_ + padRoom(setup_.way)));
     receiver_ = std::jthread{[this](const std::stop_token& stop) {
         receive(stop);
     }};
@@ -121,7 +126,8 @@ void HostStream::pace(const std::stop_token& stop) {
             const std::uint64_t dueUs = pacer_.waitUs(sealedBytes(waiting_.front()), nowUs);
             wait = std::min(wait, std::chrono::microseconds{std::max<std::uint64_t>(dueUs, 1)});
         } else if (probing_) {
-            const std::uint64_t dueUs = pacer_.waitUs(reserve_ + probeDatagramBytes, nowUs);
+            const std::uint64_t dueUs =
+                pacer_.waitUs(reserve_ + probeDatagramBytes(setup_.way), nowUs);
             wait = std::min(wait, std::chrono::microseconds{std::max<std::uint64_t>(dueUs, 1)});
         }
         paceWake_.wait_for(lock, stop, wait, [this] {
@@ -151,12 +157,12 @@ void HostStream::sendDue(std::uint64_t nowUs) {
 std::uint32_t HostStream::pad(std::uint64_t nowUs) {
     std::uint32_t sent = 0;
     while (probing_ && waiting_.empty() &&
-           pacer_.waitUs(reserve_ + probeDatagramBytes, nowUs) == 0 &&
-           pacer_.take(probeDatagramBytes, nowUs)) {
+           pacer_.waitUs(reserve_ + probeDatagramBytes(setup_.way), nowUs) == 0 &&
+           pacer_.take(probeDatagramBytes(setup_.way), nowUs)) {
         send(PacketKind::Probe, wire::write(wire::Probe{.burst = probing_->burst,
                                                         .index = probing_->sent + sent,
                                                         .sentUs = wire::nowMicros()},
-                                            probeBytes));
+                                            probeBytes(setup_.way)));
         ++sent;
     }
     return sent;
@@ -168,9 +174,10 @@ void HostStream::sendFrame(std::vector<std::string> payloads) {
     const std::lock_guard lock{paceMutex_};
     if (planned && planned->bitsPerSecond != pacedRate_) {
         pacedRate_ = planned->bitsPerSecond;
-        reserve_ = static_cast<std::size_t>(
-            std::max(frameDatagramBytes(pacedRate_), static_cast<double>(probeDatagramBytes)));
-        pacer_.set(pacerBytesPerSecond_, static_cast<double>(reserve_ + padRoom));
+        reserve_ =
+            static_cast<std::size_t>(std::max(frameDatagramBytes(pacedRate_, setup_.way),
+                                              static_cast<double>(probeDatagramBytes(setup_.way))));
+        pacer_.set(pacerBytesPerSecond_, static_cast<double>(reserve_ + padRoom(setup_.way)));
         tune(nowUs);
     }
     const bool idle = waiting_.empty();
@@ -250,7 +257,12 @@ void HostStream::receive(const std::stop_token& stop) {
     std::vector<char> buffer(largestDatagram);
     const Clock::time_point started = Clock::now();
     Clock::time_point heard = started;
+    Clock::time_point reached = started - reachEvery;
     while (!stop.stop_requested() && !over()) {
+        if (!joined_ && setup_.guestAt && Clock::now() - reached >= reachEvery) {
+            reached = Clock::now();
+            reach(*setup_.guestAt);
+        }
         UdpAddress from;
         const std::optional<std::size_t> got = socket_.receive(buffer, from, readWait);
         const Clock::time_point now = Clock::now();
@@ -263,7 +275,7 @@ void HostStream::receive(const std::stop_token& stop) {
         }
         {
             const std::lock_guard lock{sendMutex_};
-            if (guest_ && from != *guest_) {
+            if (setup_.way == LinkWay::Lan && guest_ && from != *guest_) {
                 continue;
             }
         }
@@ -273,10 +285,20 @@ void HostStream::receive(const std::stop_token& stop) {
         }
         if (!joined_) {
             join(from);
+        } else if (setup_.way == LinkWay::Internet) {
+            // A home router may move the guest to another port.
+            const std::lock_guard lock{sendMutex_};
+            guest_ = from;
         }
         heard = now;
         handle(*opened);
     }
+}
+
+void HostStream::reach(const UdpAddress& guest) {
+    const std::lock_guard lock{sendMutex_};
+    static_cast<void>(socket_.send(
+        guest, seal_.seal(PacketKind::Ping, wire::write(wire::Ping{wire::nowMicros()}))));
 }
 
 void HostStream::join(const UdpAddress& from) {

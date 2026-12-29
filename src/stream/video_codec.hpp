@@ -20,14 +20,12 @@
 #include <vector>
 
 #include "gpu2d/imported_picture.hpp"
+#include "link_way.hpp"
 #include "stage_capture.hpp"
 #include "stream_wire.hpp"
 
 namespace opensu::stream {
 
-/// The most bytes of coded data one datagram carries, so a sealed video datagram fits a
-/// 1500-byte Ethernet frame.
-inline constexpr std::size_t videoPacketBytes = 1400;
 /// The frames a second the host captures and codes at.
 inline constexpr int videoFramesPerSecond = 60;
 
@@ -69,7 +67,7 @@ using VideoCodecs = std::uint8_t;
 /// and each hardware codec.
 [[nodiscard]] VideoCodecs decodableHere();
 
-/// One coded frame: its packets in order, each at most `videoPacketBytes`.
+/// One coded frame: its packets in order, each at most `videoPacketBytes` of the encoder's way.
 struct CodedFrame {
     std::vector<std::string> packets;
     /// Whether it needs no frame before it.
@@ -84,6 +82,11 @@ class VideoEncoder {
     VideoEncoder& operator=(const VideoEncoder&) = delete;
     VideoEncoder(VideoEncoder&&) = delete;
     VideoEncoder& operator=(VideoEncoder&&) = delete;
+
+    /// Cuts the frames from now on into packets for `way`.
+    void packetsFor(LinkWay way) noexcept {
+        way_ = way;
+    }
 
     /// `frame`'s planes coded for about `bitsPerSecond` at 60 frames a second, a key frame when
     /// `key`; PyroWave's way in. Its width and height are cut to even ones. Throws
@@ -105,6 +108,14 @@ class VideoEncoder {
                                                    std::uint64_t /*bitsPerSecond*/, bool /*key*/) {
         throw std::runtime_error{"this codec takes no pictures"};
     }
+
+  protected:
+    [[nodiscard]] std::size_t packetBytes() const noexcept {
+        return videoPacketBytes(way_);
+    }
+
+  private:
+    LinkWay way_{LinkWay::Lan};
 };
 /// A picture side as a 4:2:0 codec takes it: even, its odd pixel dropped.
 [[nodiscard]] constexpr int codedSide(int pixels) noexcept {

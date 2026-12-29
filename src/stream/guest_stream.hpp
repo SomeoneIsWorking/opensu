@@ -24,6 +24,7 @@
 #include "lan/pairing_keys.hpp"
 #include "packet_seal.hpp"
 #include "rumble_relay.hpp"
+#include "standing_queue.hpp"
 #include "stream_priority.hpp"
 #include "stream_wire.hpp"
 #include "udp_socket.hpp"
@@ -47,9 +48,14 @@ class GuestStream {
             audio;
         /// The codecs this guest decodes.
         VideoCodecs decoders{0};
+        /// The way to the host. Over the internet the host is followed to whichever address a
+        /// datagram opens from, and told of the queue that stands on the link.
+        LinkWay way{LinkWay::Lan};
+        /// The port to bind, 0 for a free one.
+        std::uint16_t port{0};
     };
 
-    /// Binds a free UDP port and starts pinging the host; throws `std::system_error`.
+    /// Binds its UDP port and starts pinging the host; throws `std::system_error`.
     explicit GuestStream(Setup setup);
     ~GuestStream();
     GuestStream(const GuestStream&) = delete;
@@ -171,6 +177,10 @@ class GuestStream {
     };
     /// The last pongs, on the receiving thread.
     std::deque<PongSample> pongs_;
+    /// The link's queue, by the pongs; under `mutex_`.
+    StandingQueue queue_;
+    /// Where the host is; under `sendMutex_`.
+    UdpAddress host_;
     /// When a key frame was last asked for, on the receiving thread.
     std::uint64_t keyAskedUs_{0};
     std::optional<std::string> over_;

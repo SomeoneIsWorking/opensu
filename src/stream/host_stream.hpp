@@ -51,9 +51,17 @@ class HostStream {
         std::function<void(const wire::PadMapping&)> mapping;
         /// The codecs this host codes.
         VideoCodecs encoders{0};
+        /// The way to the guest. Over the internet the guest is followed to whichever address a
+        /// datagram opens from.
+        LinkWay way{LinkWay::Lan};
+        /// The port to bind, 0 for a free one.
+        std::uint16_t port{0};
+        /// Where the guest was found, which is sent to until it is heard, so this side's router
+        /// lets it in; nothing to wait for it.
+        std::optional<UdpAddress> guestAt{std::nullopt};
     };
 
-    /// Binds a free UDP port; throws `std::system_error` when none can be had.
+    /// Binds its UDP port; throws `std::system_error` when none can be had.
     explicit HostStream(Setup setup);
     ~HostStream();
     HostStream(const HostStream&) = delete;
@@ -63,6 +71,9 @@ class HostStream {
 
     [[nodiscard]] std::uint16_t port() const noexcept {
         return socket_.port();
+    }
+    [[nodiscard]] LinkWay way() const noexcept {
+        return setup_.way;
     }
     /// Sends a datagram of `kind` to the guest once it is known; dropped before. Any thread.
     void send(PacketKind kind, std::string_view payload);
@@ -122,6 +133,8 @@ class HostStream {
     /// Sends what the link cap lets through by now; when the next waits, if any.
     std::optional<std::uint64_t> drainCap();
     void finish(std::string reason);
+    /// Sends to `guest`, not heard yet.
+    void reach(const UdpAddress& guest);
     /// The guest is heard for the first time, from `from`.
     void join(const UdpAddress& from);
 
@@ -154,7 +167,7 @@ class HostStream {
     TokenBucket pacer_;
     double pacerBytesPerSecond_{0};
     std::uint64_t pacedRate_{0};
-    std::size_t reserve_{probeDatagramBytes};
+    std::size_t reserve_;
     std::optional<LinkRate::Probing> probing_;
     std::deque<std::string> waiting_;
     bool queued_{false};
