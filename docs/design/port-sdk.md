@@ -1,6 +1,6 @@
 # Fan ports: the plugin and the SDK
 
-Status: design of 2026-12-29 for plan [603](../plans/port-sdk.md). Nothing of it is built, except what a port declares
+Status: design of 2026-12-29 for plan [603](../plans/port-sdk.md), online play added the same day. Nothing of it is built, except what a port declares
 ([stores.md](../guide/stores.md#your-own-games), 601). The pilot is not started.
 
 Two parts that do not need each other. The **plugin** finds, installs and updates ports. The **SDK** is a small library a
@@ -38,6 +38,46 @@ The port says `changed` when its own menu changes an option or what can be saved
 **The port stays the owner.** Its options live in its own file and its quick saves in its own folder; openSU keeps no second
 copy and never writes them. Its own menu and keys keep working.
 
+## Playing online
+
+Asked 2026-12-29. A port with netcode of its own is hosted and joined from openSU, and starts straight into the game with the
+friend, past its own menus.
+
+**Declared before a first start**, in the `.desktop` entry as the rest is: `X-OpenSU-Online=2`, the most players of an online
+game. A port of several games names the ones it is for: `X-OpenSU-Online=spyro1:2;spyro3:2`. Without it nothing is offered.
+
+**Two ways in, one row.** The game's page has Play online, as a libretro game's has ([online.md](online.md)):
+
+- **Host a game.** The port starts and makes the code; openSU shows it with Copy, and in the Guide while the game runs.
+- **Join a friend.** The player pastes the code. A port that is not installed is offered first, and joins once it is there.
+
+An invitation to a paired openSU goes over their own sealed link and names the game too, so the friend gets a card and
+presses Join. Anyone else gets the code by whatever the player sends it with.
+
+**On the socket:**
+
+| Message | Meaning |
+| --- | --- |
+| `start` in openSU's `hello` | `host`, or `join` with the code. The port reads it before its first screen; without it, it starts as always |
+| `host`, `join`, `leave` | The same to a port already running; it refuses with a reason when it cannot now |
+| `online`, from the port | Where it stands (`waiting` with the code, `connecting`, `playing`, `ended`), the players in it, a failure in words for the player |
+
+- The code is the port's own, unchanged: a friend without openSU pastes it into the port's own menu, and a code from there
+  works in openSU. openSU does not read it.
+- The code goes over the socket only, never as a start argument (other programs can read those) and never to a log.
+- The port owns the connection, its rules and its versions. openSU opens no network path for it and sends nobody the code
+  or an address. There is no public list of these games.
+- A question only the game can ask, such as which save to host, is the port's own screen.
+- A port that never connects to the socket after `start` is shown at its own menu, and openSU says to join there.
+
+**Ports without netcode.** A port for several players on one machine declares `X-OpenSU-Players=2`. Its row is Play with a
+friend: the port runs here, and a paired openSU is let in as the next player through remote play's Play together. The friend
+needs no copy of the port, but sees a stream, with a stream's delay, and has to be on the same network. Beyond it the stream
+would need the path Lucent makes for online play; that is a plan of its own, not part of the SDK.
+
+**First port: X-Men Legends II.** It joins friends by a code over Lucent's transport, and the friend who enters the code is
+taken into the host's game. Its agent agrees to the messages above before they are fixed. Known there: two players only.
+
 ## What the player sees
 
 - Guide over the running port: Save state, Load state and Undo load, and Game settings with the port's own sections under
@@ -58,7 +98,8 @@ copy and never writes them. Its own menu and keys keep working.
 2. openSU's side: the socket at launch, the Guide's rows, the details page.
 3. The pilot, **psxport**: it has one owner for its settings rows (`title_settings`) and one for quick saves
    (`state::QuickSave`, with undo), so one change gives it to every game it runs. The change is its agent's to make.
-4. The plugin, from the recomps program, with the pilot's ports in its list. The program does not take
+4. Online play: the messages in `sdk/port` and `port_check`, openSU's rows, then X-Men Legends II.
+5. The plugin, from the recomps program, with the pilot's ports in its list. The program does not take
    AppImage releases or releases with several games yet; both come first.
 
 ## To decide
