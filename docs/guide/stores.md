@@ -276,7 +276,7 @@ says which game it is in its `.desktop` entry, or as strings under the same keys
 | `X-OpenSU-Label` | What Play shows, as "Play (Revamped)": at most 24 characters, no platform and no version. A longer one is left out, and without one Play shows what the port runs on ("Play (Linux)") |
 | `X-OpenSU-Games` | Only for a port that holds several games: `<slug>:<art>` for each, the art written as for `X-OpenSU-BoxArt` and always with its title, `;` between and after them. It joins each of them, and playing one starts the port with `--title <slug>`, which stating the key promises it takes |
 | `X-OpenSU-Cover` | The package's own cover, 1200x1800: a picture file, absolute or relative to the program's folder (an app's Resources on the Mac) |
-| `X-OpenSU-Wide` | Its own wide picture, 3840x1240 with no title in it |
+| `X-OpenSU-Wide` | Its own wide picture, 3840x1240 with no title in it, its subject in the [part that always shows](#what-shows-of-a-wide-picture) |
 | `X-OpenSU-Logo` | Its own logo, a trimmed transparent PNG about 1280 wide |
 
 The package's own files win over the art it names, and that over a search by title; a cover picked in Choose artwork wins
@@ -301,6 +301,26 @@ What is left out: installers and uninstallers, redistributables, DirectX and .NE
 and patchers, crash reporters, anti-cheat, and store clients that only start other games. The rule
 is `library::folder::notAGame`: a whole word of the name (so `Crash Bandicoot` stays and
 `UnityCrashHandler64` goes), a tool's name anywhere in it, or a store client's exact name.
+
+### What shows of a wide picture
+
+A wide picture fills its place and loses what sticks out. Showcase keeps a little right of the middle, Split the middle. Of
+a 3840x1240 picture, at the default icon size:
+
+| Window | Showcase shows x | Split shows x |
+| --- | --- | --- |
+| 4:3 | 1104 to 3104 | 983 to 2857 |
+| 16:10 (1280x800) | 876 to 3256 | 742 to 3098 |
+| 16:9 | 681 to 3386 | 534 to 3306 |
+| 21:9 | 240 to 3680 | 108 to 3732 |
+| A phone on its side, 20:9 | 241 to 3679 | all, y 125 to 948 |
+| A tablet upright, 10:16 | 1424 to 2891 | all, y 192 to 793 |
+| A phone upright, 9:20 | 1726 to 2690 | all |
+
+- What matters stands inside **x 1110 to 2850, y 130 to 940**: every sideways window shows that.
+- The face or figure itself stands inside **x 1730 to 2690, y 200 to 790**, which upright screens show too.
+- The rest is scenery that may be cut. The picture's lower part lies under covers and words, and Split fades it out from
+  62% down. Covers shows the picture only blurred.
 
 ## Artwork and SteamGridDB
 
