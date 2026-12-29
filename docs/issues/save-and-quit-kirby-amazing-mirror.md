@@ -25,3 +25,6 @@ its size.
 Resolved 2026-12-29: the state is compared with the save as it was loaded (`SaveMemory::loaded`). `retro_runner` runs
 Save and close three times over on a core that learns its save size late. The place lost that night cannot be brought
 back: the refused state was removed; the game's own save is there.
+
+Looked at on the Ally with the American game and the player's library kept apart: Save and close at the title, Play again,
+and the title was there at once instead of the game's boot.

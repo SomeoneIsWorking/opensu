@@ -21,3 +21,7 @@ the player's files where they are in a mount namespace and keeps the run's write
 folder goes when the run ends or is stopped, and a killed run's goes at the next start with the processes it left.
 Tested with a small made-up home (`tools/game_run/test_apart.py`). A file a run itself writes into is the one thing still
 copied, by the overlay, for as long as the run lasts.
+
+Fixed the same day: no game started in the first version, as Gamescope's X server refused `/tmp/.X11-unix`, whose owner
+looks like nobody's in the run's user namespace. A run now has a socket folder of its own there. Shown with a Game Boy
+Advance game on the Ally: played, saved and closed, played again, the player's save unchanged and nothing left behind.

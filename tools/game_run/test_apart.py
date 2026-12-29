@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.game_run.apart import run_apart
+from tools.game_run.apart import X_SOCKETS, run_apart
 
 GAME = b"level " * 1000
 
@@ -49,6 +49,8 @@ def _play(home: Path) -> int:
     with pytest.raises(OSError, match="Read-only"):
         (home / ".profile").write_text("run")
     (home / "repo/work/shot.png").write_text("kept")
+    if X_SOCKETS.is_dir():
+        assert X_SOCKETS.stat().st_uid == os.getuid()
     return 7
 
 

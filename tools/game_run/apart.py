@@ -19,6 +19,7 @@ from pathlib import Path
 from types import FrameType
 
 PREFIX = "run-"
+X_SOCKETS = Path("/tmp/.X11-unix")
 DRIVES = ("/mnt/", "/media/", "/run/media/")
 # linux/mount.h and linux/prctl.h.
 MS_RDONLY, MS_REMOUNT, MS_BIND, MS_REC, MS_PRIVATE = 0x1, 0x20, 0x1000, 0x4000, 0x40000
@@ -67,6 +68,7 @@ def _child(parent: int, folder: Path, writable: list[Path], act: Callable[[Path]
         if os.getppid() != parent:
             return 1
         _enter(folder / "layers", Path.home(), writable)
+        _own_x_sockets(folder / "x11")
         return act(folder)
     except SystemExit as ended:
         if isinstance(ended.code, str):
@@ -127,6 +129,15 @@ def _enter(layers: Path, home: Path, writable: list[Path]) -> None:
         if not any(kept.is_relative_to(path) for kept in writable):
             _overlay(path, layers)
     os.chdir(Path.cwd())
+
+
+def _own_x_sockets(own: Path) -> None:
+    """An X server refuses a socket folder that is neither root's nor its user's, and root's looks
+    like nobody's in here."""
+    if X_SOCKETS.is_dir():
+        own.mkdir()
+        own.chmod(0o1777)
+        _mount(str(own), str(X_SOCKETS), None, MS_BIND, None)
 
 
 def _drives() -> list[Path]:
