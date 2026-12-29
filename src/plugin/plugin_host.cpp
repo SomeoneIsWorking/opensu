@@ -182,10 +182,12 @@ void PluginHost::startProgram(PluginInfo& info, const ProgramPart& part) {
     info.problem.clear();
 }
 
-void PluginHost::listed(const std::string& id, std::size_t games, std::string problem) {
+void PluginHost::listed(const std::string& id, std::size_t games,
+                        const library::SourceStatus& status) {
     if (PluginInfo* info = find(id); info != nullptr && info->state == PluginInfo::State::Running) {
         info->listed = games;
-        info->problem = std::move(problem);
+        info->problem = status.detail;
+        info->signedOut = status.signInAgain;
     }
 }
 
@@ -199,6 +201,7 @@ void PluginHost::stop(const std::string& id) {
         info->reported.reset();
         info->listed.reset();
         info->matched = 0;
+        info->signedOut = false;
     }
 }
 

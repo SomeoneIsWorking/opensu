@@ -88,7 +88,6 @@
 #include "input/keyboard_bindings.hpp"
 #include "install_elsewhere.hpp"
 #include "install_games_controller.hpp"
-#include "install_questions.hpp"
 #include "integration_options.hpp"
 #include "integration_settings.hpp"
 #include "integration_switch.hpp"
@@ -97,6 +96,7 @@
 #include "interface_sound_settings.hpp"
 #include "interface_sounds.hpp"
 #include "interface_theme_settings.hpp"
+#include "job_questions.hpp"
 #include "keyboard_pad.hpp"
 #include "lan/remote_library.hpp"
 #include "lan_drive.hpp"
@@ -512,6 +512,10 @@ class ShellApp final {
     [[nodiscard]] bool needsSteamHere(const library::Game& game) const;
     /// Opens the sign-in of `source`, a store in force that lists nothing until it signs in.
     void signInTo(library::Source source);
+    /// Signs the player in to or out of the plugin `source`'s account.
+    void changePluginAccount(library::Source source, PluginAccountJob::Task task);
+    /// Tells how that went, and lists the plugin's games anew.
+    void servicePluginAccount();
     /// Whether a menu cannot open now: a launch, a chooser, the search or a typed field has the
     /// buttons.
     [[nodiscard]] bool menusBlocked();
@@ -569,11 +573,21 @@ class ShellApp final {
     void followSetupWindow();
     /// Turns the mouse mode of the game in front on or off.
     void chooseMouseMode(bool on);
-    /// Opens `url` in openSU's browser for `run`, whose result goes to `reached` when it has one;
-    /// false with `failure` when it cannot open.
-    [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run,
-                                   std::function<void(const std::string&)> reached,
+    /// How a page in openSU's browser ends: with its run's result, or left without one.
+    struct WebPageEnds {
+        std::function<void(const std::string&)> reached{};
+        std::function<void()> left{};
+    };
+    /// Opens `url` in openSU's browser for `run`, one of `ends` told of its end; false with
+    /// `failure` when it cannot open.
+    [[nodiscard]] bool openWebPage(const std::string& url, const BrowserRun& run, WebPageEnds ends,
                                    std::string& failure);
+    /// Forgets the page's ends, telling the one it was left by.
+    void leaveWebPage();
+    /// A job's questions over this shell, their pages in openSU's browser.
+    [[nodiscard]] JobQuestions::Hooks
+    questionHooks(std::function<std::optional<InstallJob::Status>()> job,
+                  std::function<void(std::string)> answer, std::function<void()> cancel);
     /// Opens a page in openSU's browser to pick a picture, for Choose artwork; empty where there is
     /// no browser.
     [[nodiscard]] decltype(SteamGridDbCovers::Hooks::pickOnWeb) webPicturePicker();
@@ -895,8 +909,8 @@ class ShellApp final {
     std::unique_ptr<WebBrowser> webBrowser_;
     /// The pad as the browser's keys while it is open; null when the stage's keyboard is not had.
     std::unique_ptr<BrowserPad> browserPad_;
-    /// Where the result of the browser's run goes; empty when it has none.
-    std::function<void(const std::string&)> webReached_;
+    /// Who is told of its page's end.
+    WebPageEnds webEnds_;
     /// The on-screen keyboard the pad types into text fields with.
     KeyboardPad keyboardPad_{shell_.keyboard(), shell_.touchKeyboard(),
                              shell_.screens().navigator(), shell_.inputDevice(), sounds_};
@@ -2292,7 +2306,10 @@ class ShellApp final {
                               }}};
     /// The Settings screen's Plugins category.
     PluginSettings pluginSettings_{plugins_, shell_.screens().navigator(), sounds_,
-                                   environment_.home};
+                                   environment_.home,
+                                   [this](library::Source source, PluginAccountJob::Task task) {
+                                       changePluginAccount(source, task);
+                                   }};
     /// GE-Proton and umu-launcher kept current under the data dir, off the loop; read only in a
     /// hidden run.
     WineRunners wineRunners_{
@@ -3458,10 +3475,32 @@ class ShellApp final {
                     launchQuestions_.answer(gameId, std::move(reply));
                 }}};
     /// What a plugin's install asks the player.
-    InstallQuestions installQuestions_{
-        panels_.installs(), shell_.screens().navigator(), paths_, sounds_, resolved_.home, [this] {
-            return shell_.inGame();
-        }};
+    JobQuestions installQuestions_{
+        shell_.screens().navigator(), paths_, sounds_, resolved_.home,
+        questionHooks(
+            [this]() -> std::optional<InstallJob::Status> {
+                const std::optional<Installs::Status> status = panels_.installs().status();
+                return status ? std::optional{status->job} : std::nullopt;
+            },
+            [this](std::string text) {
+                panels_.installs().answer(std::move(text));
+            },
+            [this] {
+                panels_.installs().cancel();
+            })};
+    /// A plugin's sign-in or sign-out, and what it asks the player.
+    PluginAccountJob pluginAccount_;
+    JobQuestions accountQuestions_{shell_.screens().navigator(), paths_, sounds_, resolved_.home,
+                                   questionHooks(
+                                       [this] {
+                                           return pluginAccount_.status();
+                                       },
+                                       [this](std::string text) {
+                                           pluginAccount_.answer(std::move(text));
+                                       },
+                                       [this] {
+                                           pluginAccount_.cancel();
+                                       })};
     /// The Downloads page: Steam's queue, the store install, the emulator download, the copies
     /// from paired openSUs and the romset lists. After the sources it reads.
     DownloadsController downloadsScreen_{

@@ -1,0 +1,52 @@
+"""Signing in to the Epic plugin in openSU, its games, and signing out, with a made-up Epic."""
+
+import time
+from pathlib import Path
+
+from tools.plugin_run.steps import Player, turn_on, uninstall
+from tools.screenshots.shell import HiddenShell
+
+PLUGIN = "epic"
+NAME = "Epic Games"
+ACCOUNT = f"plugins.{PLUGIN}.account"
+GAME = "Lantern"
+# The made-up page signs in by itself after four seconds.
+PAGE_LOADS = 2.5
+
+
+def _sign_in(shell: HiddenShell, player: Player) -> None:
+    player.do_once(ACCOUNT, "sign-in-offered", within=20)
+    time.sleep(PAGE_LOADS)
+    player.stage_picture("sign-in-page")
+    shell.wait_until(lambda state: state["games"] == 2, "the account's games", timeout=40)
+    player.picture("signed-in")
+
+
+def _look(player: Player) -> None:
+    player.do("/tab", "library")
+    player.picture("library")
+    player.do("/details/open", player.id(GAME))
+    player.picture("game")
+    player.do("/screen/pick", "details.launch")
+    player.wait_download(GAME, "finished")
+    player.picture("installed")
+
+
+def _sign_out(shell: HiddenShell, player: Player) -> None:
+    player.do("/settings/open", "Plugins")
+    player.do("/screen/pick", ACCOUNT)
+    player.wait_screen("dialog")
+    player.picture("sign-out")
+    player.do("/screen/pick", "dialog/1")
+    shell.wait_for("games", 0)
+    player.picture("signed-out")
+
+
+def play(shell: HiddenShell, home: Path, out: Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    player = Player(shell, home / "run", out, PLUGIN)
+    turn_on(player, PLUGIN, NAME)
+    _sign_in(shell, player)
+    _look(player)
+    uninstall(player, GAME)
+    _sign_out(shell, player)

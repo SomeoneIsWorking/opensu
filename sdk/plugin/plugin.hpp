@@ -23,7 +23,9 @@ inline constexpr int contractVersion = 1;
 /// Ends a request with an error; `message` is shown to the player.
 class RequestError : public std::runtime_error {
   public:
-    enum class Code : std::uint8_t { BadParams, Cancelled, Failed };
+    /// For a plugin with an account: `SignedOut` is a sign-in that ran out, which openSU tells the
+    /// player, and `NotSignedIn` none at all. openSU offers the sign-in for both.
+    enum class Code : std::uint8_t { BadParams, Cancelled, SignedOut, NotSignedIn, Failed };
     RequestError(Code code, const std::string& message) : std::runtime_error{message}, code_{code} {
     }
     [[nodiscard]] Code code() const noexcept {
@@ -52,6 +54,17 @@ struct FileWanted {
     std::string system{};
 };
 
+/// A page the player goes through in openSU's browser, as a sign-in.
+struct PageWanted {
+    std::string text;
+    /// Where it begins; https, or a server of this machine's own.
+    std::string address;
+    /// It is over at the first address that begins with this.
+    std::string end;
+    /// The answer is that page's text, not its address.
+    bool content{false};
+};
+
 class Channel;
 
 /// One request being answered.
@@ -73,6 +86,8 @@ class Request {
                                                  const std::vector<Choice>& choices) const;
     /// The path of the file, found by openSU or picked by the player; nothing when there is none.
     [[nodiscard]] std::optional<std::string> ask(const FileWanted& file) const;
+    /// What the page ended with; nothing when the player left it.
+    [[nodiscard]] std::optional<std::string> ask(const PageWanted& page) const;
 
   private:
     [[nodiscard]] std::optional<std::string> question(nlohmann::json question) const;

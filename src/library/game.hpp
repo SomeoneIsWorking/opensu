@@ -104,6 +104,8 @@ struct LaunchSpec {
     /// Asks for the command once the game starts, on the launch's thread, until `stopped`; throws a
     /// std::runtime_error with why there is none. Empty for a command known already.
     std::function<AskedCommand(const std::function<bool()>& stopped)> ask{};
+    /// What that command is started with, a Wine runner and its arguments; empty for none.
+    std::vector<std::string> askedUnder{};
 
     [[nodiscard]] bool empty() const noexcept {
         return program.empty() && !ask;

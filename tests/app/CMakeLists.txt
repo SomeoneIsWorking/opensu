@@ -498,3 +498,15 @@ if(TARGET example_plugin AND NOT WIN32)
     add_test(NAME plugin_installs COMMAND plugin_install_job_test)
     set_tests_properties(plugin_installs PROPERTIES TIMEOUT 120)
 endif()
+
+if(TARGET epic_stand_in)
+    add_executable(plugin_account_job_test plugin_account_job_test.cpp)
+    target_link_libraries(plugin_account_job_test PRIVATE opensu::app)
+    opensu_warnings(plugin_account_job_test)
+    add_dependencies(plugin_account_job_test epic_stand_in)
+    target_compile_definitions(plugin_account_job_test PRIVATE
+        OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
+        OPENSU_EPIC_STAND_IN="$<TARGET_FILE:epic_stand_in>")
+    add_test(NAME plugin_accounts COMMAND plugin_account_job_test)
+    set_tests_properties(plugin_accounts PROPERTIES TIMEOUT 120)
+endif()

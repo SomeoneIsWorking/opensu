@@ -350,6 +350,18 @@ void launchesGetTheRunnerAndPrefix(const fs::path& dir) {
                                         (data / "wine-prefixes/epic-Fortnite").string()},
            "legendary gets --wine and the game's own prefix");
 
+    static constexpr opensu::library::SourceInfo madeUp{
+        .key = "plugin-made-up", .label = "Made up", .plugin = true};
+    Game asked = windowsGame(Source{madeUp}, "7");
+    asked.launch = LaunchSpec{.program = {}, .args = {"-mine"}};
+    asked.launch.ask = [](const std::function<bool()>&) {
+        return opensu::library::AskedCommand{.program = "/games/7/game.exe"};
+    };
+    expect(wine::prepare(asked, choice).refusal.empty() &&
+               asked.launch.askedUnder == std::vector<std::string>{runner.string()} &&
+               asked.launch.args == std::vector<std::string>{"-mine"},
+           "what a plugin names is started with the runner");
+
     Game linux = windowsGame(Source::Gog, "3");
     linux.windowsInstall = false;
     Game steam = windowsGame(Source::Steam, "10");

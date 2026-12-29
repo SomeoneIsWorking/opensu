@@ -26,6 +26,13 @@ def _games(plugin: Conversation) -> dict[str, dict]:
     return by_id
 
 
+def _waits_for_sign_in(plugin: Conversation, capabilities: list[str]) -> bool:
+    """Whether it says that its games need a sign-in, which only a plugin with accounts may."""
+    error = plugin.ask("list").error
+    codes = ("signed_out", "not_signed_in")
+    return error is not None and error["code"] in codes and "account" in capabilities
+
+
 def _hello(plugin: Conversation) -> dict:
     return _result(plugin.ask("hello", {"contracts": [1]}), "hello")
 
@@ -53,7 +60,9 @@ def check(start: Start, install: str | None, file: Path | None, report: Report) 
     )
     report("an unknown request is refused")
 
-    if "library" in capabilities:
+    if "library" in capabilities and _waits_for_sign_in(plugin, capabilities):
+        report("list: nobody is signed in")
+    elif "library" in capabilities:
         games = _games(plugin)
         _need(list(games) == list(_games(plugin)), "its list changed between two readings")
         report(f"list: {len(games)} games")

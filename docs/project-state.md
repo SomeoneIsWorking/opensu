@@ -2382,6 +2382,13 @@ before sources became descriptors (hidden runs of both builds side by side; GOG 
 The recomp plugin (550, a repository of its own) went through install, play, update and uninstall in a hidden openSU
 with a made-up recomp (`tools.plugin_run --recomps`); no developer's recomp was run.
 
+The Epic plugin (`plugins/epic/`, plan 82) signs the player in on Epic's page in openSU's browser and lists the games
+the account owns, with their pictures; the sign-in stays in the plugin's folder. Shown in a hidden openSU with a made-up
+Epic (`tools.plugin_run --epic`, `epic_plugin`, `plugin_accounts`). It installs, updates and uninstalls them from Epic's
+own manifests and chunks into its folder, and openSU starts them with the player's Wine or Proton, signed in through a
+code Epic gives per start. Not tried with a real account, and no game was started; no cloud saves, no installer a game
+wants first, so openSU's own Epic (Legendary) stays. A page opens only on openSU's own stage.
+
 Gaps: no plugin is offered for download yet; a plugin added while openSU runs shows at its next start; no pause;
 the install folder setting is not passed to a plugin; plugin games are not offered to paired openSUs; Windows
 and Android refuse program plugins (design, Open). macOS was not run.

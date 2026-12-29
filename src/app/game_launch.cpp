@@ -259,8 +259,13 @@ bool GameLaunch::askCommand(Slot& slot, library::Game& game, std::vector<std::st
         return false;
     }
     // What the player adds follows what the plugin says.
-    game.launch.program = std::move(command.program);
-    game.launch.args.insert(game.launch.args.begin(), command.args.begin(), command.args.end());
+    std::vector<std::string> line = std::exchange(game.launch.askedUnder, {});
+    line.push_back(std::move(command.program));
+    std::ranges::move(command.args, std::back_inserter(line));
+    std::ranges::move(game.launch.args, std::back_inserter(line));
+    game.launch.program = std::move(line.front());
+    line.erase(line.begin());
+    game.launch.args = std::move(line);
     game.launch.workingDirectory = std::move(command.workingDirectory);
     environment.insert(environment.begin(), command.environment.begin(), command.environment.end());
     game.processHint = std::move(command.processHint);

@@ -127,6 +127,10 @@ std::string_view nameOf(RequestError::Code code) {
         return "bad_params";
     case RequestError::Code::Cancelled:
         return "cancelled";
+    case RequestError::Code::SignedOut:
+        return "signed_out";
+    case RequestError::Code::NotSignedIn:
+        return "not_signed_in";
     case RequestError::Code::Failed:
         break;
     }
@@ -182,6 +186,14 @@ std::optional<std::string> Request::ask(const FileWanted& file) const {
         }
     }
     return question(std::move(asked));
+}
+
+std::optional<std::string> Request::ask(const PageWanted& page) const {
+    return question({{"kind", "page"},
+                     {"text", page.text},
+                     {"address", page.address},
+                     {"end", page.end},
+                     {"content", page.content}});
 }
 
 std::optional<std::string> Request::question(nlohmann::json question) const {

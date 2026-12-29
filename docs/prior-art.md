@@ -105,3 +105,11 @@ Not found (2026-10-13): an iiSU source release, decompile, design spec or layout
 | AstroCore (Luma's Workshop) | not public | announced native port, announced for 2026-10-23 and never released; to be rewritten under a new name | none public | not known | not applicable (no source or build) | nothing | no source, licence or date public |
 | Nebula (keepvaibin) | not recorded | native port: 1.0.2 recompiles the player's RMGE01 disc (Windows only); Nebula 2 on `main` is native from Petari with an SDL3 Linux host, unreleased | GPL-3.0-only | RMGE01 | not checked | at most a downloadable port the player runs on their own disc; its code evidence only | Nebula 2's Xbox map covers the pointer (right stick), Star Bits (LB) and spin (X/Y/RB/RT), rebindable; its command line (`--pak`, `--saves`, `--settings`) fits a launcher |
 | Petari | not recorded | decompilation of Super Mario Galaxy | CC0-1.0 | RMGE01, 99.91% decompiled | not checked | anything; our own port from it would redo Nebula 2 | |
+
+## Epic Games as a plugin (`docs/plans/windows-games-on-android.md`, 82, checked 2026-12-26)
+
+| project | URL | kind | license | target | build match | what we may take | notes |
+|---|---|---|---|---|---|---|---|
+| egs-api-rs | https://github.com/AchetaGames/egs-api-rs at `fc78686c`, read with `gh api` | Epic's launcher API as a Rust library | MIT | Epic's launcher services | only checked against the stand-in in `tests/support/epic_server.hpp`; not tried with an account | the request addresses, forms and answer fields, written anew in `plugins/epic/` | sign-in, library, catalogue |
+| EpicManifestParser | https://github.com/NotOfficer/EpicManifestParser at `630071b6`, read with `gh api` | Epic's BuildPatch manifest format in C# | MIT | Epic's build manifests and chunks | checked against a made-up build only | the layout of a manifest and a chunk | for the downloads |
+| Legendary, Heroic | https://github.com/derrod/legendary, https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher | Epic clients | GPL-3.0 | Epic's launcher services | not applicable | evidence only; no code | the built-in Epic runs the player's own Legendary until the plugin replaces it |

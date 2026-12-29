@@ -21,8 +21,8 @@ using Stopped = std::function<bool()>;
 /// What a call tells and asks while it runs, on the call's thread.
 struct Hooks {
     std::function<void(const Progress&)> progress{};
-    /// The player's answer: a choice's id or a file's path; nothing when they gave none. Waits for
-    /// it; without this hook there never is one.
+    /// The player's answer: a choice's id, a file's path or what a page ended with; nothing when
+    /// they gave none. Waits for it; without this hook there never is one.
     std::function<std::optional<std::string>(const Question&)> answer{};
 };
 
@@ -52,7 +52,7 @@ class Client {
     explicit Client(Setup setup) : setup_{std::move(setup)} {
     }
 
-    // Each throws `Refused`, `Cancelled` or `Broken`.
+    // Each throws `Refused`, `Cancelled` or `Broken`; `SignedOut` when only a sign-in helps.
     [[nodiscard]] Listing list(const Stopped& stopped) const;
     [[nodiscard]] ListedGame install(const std::string& game, const Hooks& hooks,
                                      const Stopped& stopped) const;
@@ -62,6 +62,10 @@ class Client {
                                        const Stopped& stopped) const;
     /// What starts `game` now.
     [[nodiscard]] StartCommand launch(const std::string& game, const Stopped& stopped) const;
+
+    /// Signs the player in with the page the plugin asks for; who they are there, if it says.
+    std::string signIn(const Hooks& hooks, const Stopped& stopped) const;
+    void signOut(const Stopped& stopped) const;
 
     [[nodiscard]] bool can(const std::string& capability) const;
 

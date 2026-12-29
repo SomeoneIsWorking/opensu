@@ -64,8 +64,11 @@ and the order of work are in `docs/design/plugin-programs.md`. Step 1 is built: 
 library, an example plugin and the checker, which finds each of 14 faults put into a plugin. Step 2, `Source` as a
 descriptor, and step 3 are built: on Linux and macOS openSU lists, installs, starts, updates and uninstalls the
 games of a program plugin the player adds, asks what the plugin asks, and lists it in Settings › Plugins. Not on
-Windows (no conversation with a child there) or Android (see the design's Open). Left: the recomp plugin (550), GOG,
-Epic and fumarole behind the contract, plugins offered as downloads, and plugins that bring other plugins.
+Windows (no conversation with a child there) or Android (see the design's Open). A plugin can
+have an account: openSU opens the page it signs in on and offers the sign-in in Settings › System › Plugins and Library's Add.
+The Epic plugin (`plugins/epic`, 82) signs in, lists the account's games and installs, updates, starts and uninstalls
+them, shown with a made-up Epic only, no game started. Left: a real account, Epic's cloud saves, openSU's own Epic
+(Legendary) removed for it, GOG and fumarole behind the contract, plugins offered as downloads, and plugins that bring other plugins.
 
 Priority, 2026-12-25: the plugin SDK comes before the recomp plugin (`recomplauncher-plugin.md`, 550),
 which is built on it.

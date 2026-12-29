@@ -4,6 +4,7 @@
 #include <chrono>
 #include <utility>
 
+#include "library/store_builds.hpp"
 #include "lucent/log.h"
 
 namespace opensu::plugin::program {
@@ -34,16 +35,27 @@ library::Game gameOf(library::Source source, const ListedGame& listed,
     game.installed = listed.installed;
     game.updateAvailable = listed.installed && !listed.update.empty();
     game.artworkUrl = listed.cover;
+    game.heroUrl = listed.wide;
+    game.logoUrl = listed.logo;
+    game.developer = listed.developer;
+    if (!listed.installed && !client->can("install")) {
+        game.unavailable = std::string{library::label(source)} + " doesn't install games";
+    }
     if (!listed.installed || !client->can("launch")) {
         return game;
     }
-    game.launch.ask = [client, id = listed.id](const std::function<bool()>& stopped) {
+    game.installFolder = listed.folder;
+    game.windowsInstall = listed.windows && !library::windowsBuildsNative;
+    game.launch.ask = [client, id = listed.id, folder = listed.folder.filename().string()](
+                          const std::function<bool()>& stopped) {
         StartCommand start = client->launch(id, stopped);
-        library::AskedCommand command{.program = start.program,
-                                      .args = start.args,
-                                      .workingDirectory = start.folder,
-                                      .environment = start.environment,
-                                      .processHint = hintOf(start)};
+        library::AskedCommand command{
+            .program = start.program,
+            .args = start.args,
+            .workingDirectory = start.folder,
+            .environment = start.environment,
+            // A game with a folder of its own is known by it, under Wine too.
+            .processHint = folder.empty() ? hintOf(start) : folder};
         return command;
     };
     return game;
@@ -75,6 +87,14 @@ class PluginLibrary final : public library::Provider {
             lucent::info("plugins", "{} lists {} games", library::label(source_), games.size());
             last_ = std::move(games);
             again_ = std::max(listing.againAfter.value_or(listedFor), listedAtLeast);
+        } catch (const NotSignedIn&) {
+            last_.reset();
+            notice_ = library::Notice{.text = {}, .signInAgain = true};
+            return {};
+        } catch (const SignedOut& out) {
+            // What it listed before the sign-in ran out stands.
+            notice_ = library::Notice{.text = out.what(), .signInAgain = true};
+            return last_.value_or(std::vector<library::Game>{});
         } catch (const std::runtime_error& error) {
             if (stop.stop_requested()) {
                 throw library::RequestStopped{};

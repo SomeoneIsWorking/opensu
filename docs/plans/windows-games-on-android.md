@@ -44,7 +44,10 @@ run by Wine with FEX emulating x86. Today Android has no Steam, Epic or GOG at a
    - GOG's Windows builds, 2026-12-25: `gog::ContentDownload` installs, updates and repairs them, on every
      system; gogdl is no longer asked for one. Flashback installed from the real GOG that day is, file by file,
      what gogdl had installed.
-   - Left: a GOG game started without gogdl; GOG on Android; Epic's downloads, launch and cloud saves, which
+   - Epic, 2026-12-26: it is a program plugin (`plugins/epic/`, plan 211), which signs in, lists and
+     installs the account's games by itself; shown with a made-up Epic only. It and `gog::ContentDownload` fill a
+     folder through one routine, `content::fill`.
+   - Left: a GOG game started without gogdl; GOG on Android; Epic's cloud saves, which
      Legendary still does; Linux builds, which are installers and stay gogdl's.
 3. **The Android runtime.** A Wine build for Android (bionic) running natively on ARM64, with
    FEX's ARM64EC and WoW64 DLLs (`libarm64ecfex.dll`, `libwow64fex.dll`) emulating the game's

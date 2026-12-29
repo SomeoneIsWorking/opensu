@@ -179,7 +179,7 @@ std::vector<library::Game> WineSettings::windowsGames() const {
     std::erase_if(games, [](const library::Game& game) {
         return !game.windowsInstall ||
                (game.source != library::Source::Gog && game.source != library::Source::Epic &&
-                game.source != library::Source::Own);
+                game.source != library::Source::Own && !game.source.info().plugin);
     });
     return games;
 }

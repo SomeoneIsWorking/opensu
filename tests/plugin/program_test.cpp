@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include <nlohmann/json.hpp>
+
 #include "plugin/plugin_host.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
@@ -193,6 +195,36 @@ void manifestsThatCannotRun(const fs::path& root) {
            "a plugin that needs another says which");
 }
 
+/// Why `question` is refused; empty when it is not.
+std::string questionFault(const nlohmann::json& question) {
+    try {
+        static_cast<void>(readQuestion(question));
+    } catch (const Broken& error) {
+        return error.what();
+    }
+    return {};
+}
+
+void pagesToOpen() {
+    nlohmann::json page{{"kind", "page"},
+                        {"text", "Sign in."},
+                        {"address", "https://example.invalid/in"},
+                        {"end", "https://example.invalid/done"},
+                        {"content", true}};
+    const Question question = readQuestion(page);
+    expect(question.kind == Question::Kind::Page && question.content &&
+               question.address == "https://example.invalid/in" &&
+               question.end == "https://example.invalid/done",
+           "a page is read");
+    page["address"] = "http://127.0.0.1:81/in";
+    expect(questionFault(page).empty(), "a server of this machine's own may be one");
+    for (const char* address : {"http://example.invalid", "file:///etc/passwd", "--profile",
+                                "http://127.0.0.1.example.invalid/"}) {
+        page["address"] = address;
+        expect(has(questionFault(page), "address"), "no other address is opened");
+    }
+}
+
 #ifdef OPENSU_FAULTY_PLUGIN
 Client faulty(const std::string& fault, const fs::path& folder) {
     return Client{{.id = "a",
@@ -264,6 +296,7 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "program-plugins"};
     theExampleFromListToUninstall(scratch.path() / "example");
     stoppingAnInstall(scratch.path() / "stopping");
+    pagesToOpen();
     manifestsThatCannotRun(scratch.path() / "manifests");
 #ifdef OPENSU_FAULTY_PLUGIN
     faultsEndOnlyTheirCall(scratch.path() / "faulty");

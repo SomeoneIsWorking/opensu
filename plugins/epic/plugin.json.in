@@ -1,0 +1,12 @@
+{
+  "id": "epic",
+  "name": "Epic Games",
+  "version": "@OPENSU_EPIC_VERSION@",
+  "contract": 1,
+  "program": {
+    "linux": ["@OPENSU_EPIC_PROGRAM@", "{data}"],
+    "macos": ["@OPENSU_EPIC_PROGRAM@", "{data}"]
+  },
+  "capabilities": ["library", "install", "launch", "account"],
+  "access": ["your Epic Games account, once you sign in", "the sign-in and the games it keeps in the folder openSU gives it"]
+}

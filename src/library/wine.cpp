@@ -345,10 +345,11 @@ std::vector<std::string> applyFix(Game& game, const Runner& runner, const Choice
     return std::move(fix.environment);
 }
 
-/// Whether openSU runs `game` under Wine: a Windows GOG or Epic install, an added `.exe` or a
-/// Steam game fumarole installed.
+/// Whether openSU runs `game` under Wine: a Windows GOG, Epic or plugin's install, an added `.exe`
+/// or a Steam game fumarole installed.
 bool runsUnderWine(const Game& game) {
-    return (isGameStore(game.source) || game.source == Source::Own || game.fromFumarole) &&
+    return (isGameStore(game.source) || game.source == Source::Own || game.source.info().plugin ||
+            game.fromFumarole) &&
            game.windowsInstall && !game.launch.empty();
 }
 
@@ -773,14 +774,18 @@ Prepared prepare(Game& game, const Choice& choice) {
         return {.refusal = "Could not prepare the Wine prefix for " + game.title + ": " + failure,
                 .environment = {}};
     }
-    if (own) {
-        // The player's own .exe: the runner starts it, nothing in between.
+    if (own || game.launch.ask) {
+        // The player's own .exe, or what a plugin names: the runner starts it, nothing in between.
         Invocation invocation =
             invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, "", gameId);
-        game.launch.args.insert(game.launch.args.begin(), game.launch.program);
-        game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
-                                invocation.command.end());
-        game.launch.program = invocation.command.front();
+        if (game.launch.ask) {
+            game.launch.askedUnder = invocation.command;
+        } else {
+            game.launch.args.insert(game.launch.args.begin(), game.launch.program);
+            game.launch.args.insert(game.launch.args.begin(), invocation.command.begin() + 1,
+                                    invocation.command.end());
+            game.launch.program = invocation.command.front();
+        }
         std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
                           std::back_inserter(invocation.environment));
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());

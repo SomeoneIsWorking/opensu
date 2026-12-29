@@ -1,0 +1,6 @@
+add_library(opensu_content STATIC cased_paths.cpp folder_fill.cpp)
+add_library(opensu::content ALIAS opensu_content)
+target_include_directories(opensu_content PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(opensu_content PRIVATE opensu::fileio lucent::lucent nlohmann_json::nlohmann_json)
+target_compile_features(opensu_content PUBLIC cxx_std_20)
+opensu_warnings(opensu_content)

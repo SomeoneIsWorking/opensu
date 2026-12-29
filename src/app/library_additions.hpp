@@ -1,7 +1,8 @@
 // library_additions — Library's one Add tile, last on its shelf and alone on an empty Home, and the
 // "Add to library" page it opens: each integration this build offers that the player has not
-// added or that cannot list its games until the player signs in, then what adds games: Add a game
-// and Add a game folder where this OS can start a game of the player's own
+// added or that cannot list its games until the player signs in, as a plugin with an account too,
+// then what adds games: Add a game and Add a game folder where this OS can start a game of the
+// player's own
 // (`library::addGameOffer`), Add a ROM folder, and Import from a PC on your network while LAN is
 // on, and New folder, a folder of the player's own. A pick closes the page and starts that flow; an
 // integration's starts its wizard.

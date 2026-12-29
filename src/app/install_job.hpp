@@ -1,6 +1,7 @@
 // install_job — one store job on a game, off the main loop: the thread, the latest report the loop
 // takes, the state anyone may read, the licence answer a store may wait for, and the player's
-// pause and cancel. A store's installer, and the uninstaller, are subclasses that supply run().
+// pause and cancel. A store's installer, the uninstaller and a plugin's sign-in are subclasses that
+// supply run().
 #pragma once
 
 #include <condition_variable>

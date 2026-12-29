@@ -87,10 +87,15 @@ while line := sys.stdin.readline():
             time.sleep(60)
         contract = 2 if fault == "wrong-contract" else 1
         names = ["library", "install", "launch"]
+        if fault == "signed-out":
+            names.append("account")
         say(number, result={"contract": contract, "id": "a", "version": "1", "capabilities": names})
     elif request == "list":
         if fault == "ends":
             sys.exit(0)
+        if fault in ("signed-out", "signed-out-of-nothing"):
+            say(number, error={"code": "signed_out", "message": "Sign in."})
+            continue
         again = {"again_after": "soon"} if fault == "again-in-words" else {}
         say(number, result={"games": [game()] * (2 if fault == "same-ids" else 1), **again})
     elif request == "install":

@@ -13,9 +13,17 @@ using ui::RowKind;
 
 constexpr std::string_view rowPrefix = "plugins.";
 constexpr std::string_view accessSuffix = ".access";
+constexpr std::string_view accountSuffix = ".account";
 
 std::string rowId(const PluginInfo& info) {
     return std::string{rowPrefix} + info.manifest.id;
+}
+
+/// Whether `info` runs and has an account whose state its listing told.
+bool accountKnown(const PluginInfo& info) {
+    return info.state == PluginInfo::State::Running && info.listed && info.manifest.program &&
+           std::ranges::find(info.manifest.program->capabilities, "account") !=
+               info.manifest.program->capabilities.end();
 }
 
 /// How a program plugin that is on is doing.
@@ -105,6 +113,13 @@ ui::SettingsCategory PluginSettings::page() const {
                                            origin + " · " + info.manifest.version + " · " +
                                                stateOf(info, plugins_.needsConsent(info)),
                                            plugins_.enabled(info)));
+        if (accountKnown(info)) {
+            page.rows.push_back(ui::makeRow(
+                rowId(info) + std::string{accountSuffix}, RowKind::Action,
+                (info.signedOut ? "Sign in to " : "Sign out of ") + info.manifest.name,
+                info.signedOut ? "Its games show once you sign in" : "Its games leave your library",
+                {}));
+        }
         if (info.manifest.program) {
             page.rows.push_back(ui::makeRow(rowId(info) + std::string{accessSuffix}, RowKind::Info,
                                             "What it can use", accessText(*info.manifest.program),
@@ -141,9 +156,14 @@ void PluginSettings::run(const std::string& id, int step) {
         return;
     }
     const auto info = std::ranges::find_if(plugins_.plugins(), [&id](const PluginInfo& it) {
-        return rowId(it) == id && it.state != PluginInfo::State::Refused;
+        return (rowId(it) == id || rowId(it) + std::string{accountSuffix} == id) &&
+               it.state != PluginInfo::State::Refused;
     });
     if (info == plugins_.plugins().end()) {
+        return;
+    }
+    if (id.ends_with(accountSuffix)) {
+        account(*info);
         return;
     }
     if (plugins_.enabled(*info)) {
@@ -153,6 +173,25 @@ void PluginSettings::run(const std::string& id, int step) {
     } else {
         plugins_.setEnabled(info->manifest.id, true);
     }
+}
+
+void PluginSettings::account(const PluginInfo& info) {
+    const std::optional<library::Source> source = plugins_.programs().sourceOf(info.manifest.id);
+    if (!source) {
+        return;
+    }
+    if (info.signedOut) {
+        account_(*source, PluginAccountJob::Task::SignIn);
+        return;
+    }
+    // input-sound.md 3.4 Open: a panel appears.
+    sounds_.play(audio::Effect::Open);
+    navigator_.push(gpu2d::ui::confirm(
+        "Sign out of " + info.manifest.name + "?",
+        "Its games leave your library until you sign in again. Installed ones stay on the disk.",
+        "Sign out", [this, source = *source] {
+            account_(source, PluginAccountJob::Task::SignOut);
+        }));
 }
 
 void PluginSettings::ask(const PluginInfo& info) {

@@ -53,6 +53,8 @@ struct PluginInfo {
     std::optional<std::size_t> reported;
     std::optional<std::size_t> listed;
     std::size_t matched{0};
+    /// A program plugin that lists nothing new until the player signs in.
+    bool signedOut{false};
     /// The read paths expanded on this machine, and the hosts.
     std::vector<std::filesystem::path> readPaths;
     std::vector<std::string> hosts;
@@ -97,8 +99,8 @@ class PluginHost {
     /// Stops the plugin with `id`, waiting for a callback in progress to reach its next check. It
     /// is off afterwards, so `start` runs it afresh even after the fault limit stopped it.
     void stop(const std::string& id);
-    /// How the last listing of the program plugin `id` went: how many games, or why there are none.
-    void listed(const std::string& id, std::size_t games, std::string problem);
+    /// How the last listing of the program plugin `id` went: how many games, and what is wrong.
+    void listed(const std::string& id, std::size_t games, const library::SourceStatus& status);
 
     /// Asks every running plugin to refresh over `games`.
     void refresh(const std::vector<library::Game>& games);

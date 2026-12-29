@@ -86,6 +86,25 @@ bool nameable(std::string_view id) {
            });
 }
 
+/// The address of a picture; empty for none.
+std::string picture(const json& game, const char* name) {
+    std::string address = optionalText(game, name);
+    if (!address.empty() && !address.starts_with("https://")) {
+        broken(std::string{"a \""} + name + "\" that is no https address");
+    }
+    return address;
+}
+
+/// The address of a page: https, or a server of this machine's own.
+std::string page(const json& question, const char* name) {
+    std::string address = text(question, name);
+    if (!address.starts_with("https://") && !address.starts_with("http://127.0.0.1:") &&
+        !address.starts_with("http://127.0.0.1/")) {
+        broken(std::string{"a page whose \""} + name + "\" is no https address");
+    }
+    return address;
+}
+
 ListedGame readGame(const json& value) {
     const json& game = objectOf(&value, "a game");
     ListedGame out;
@@ -101,9 +120,19 @@ ListedGame readGame(const json& value) {
     out.installed = installed->get<bool>();
     out.version = optionalText(game, "version");
     out.update = optionalText(game, "update");
-    out.cover = optionalText(game, "cover");
-    if (!out.cover.empty() && !out.cover.starts_with("https://")) {
-        broken("a cover for " + out.title + " that is no https address");
+    out.cover = picture(game, "cover");
+    out.wide = picture(game, "wide");
+    out.logo = picture(game, "logo");
+    out.developer = optionalText(game, "developer");
+    out.folder = optionalText(game, "folder");
+    if (!out.folder.empty() && !out.folder.is_absolute()) {
+        broken("a game's folder without its full path");
+    }
+    if (const json* windows = field(game, "windows")) {
+        if (!windows->is_boolean()) {
+            broken("a \"windows\" that is not true or false");
+        }
+        out.windows = windows->get<bool>();
     }
     if (const json* of = field(game, "version_of")) {
         out.versionOf = text(objectOf(of, "a \"version_of\""), "title");
@@ -156,6 +185,10 @@ ListedGame readChanged(const json& result) {
     return readGame(*game);
 }
 
+std::string readAccount(const json& result) {
+    return optionalText(objectOf(&result, "a sign-in"), "account");
+}
+
 StartCommand readStart(const json& result) {
     StartCommand start;
     start.program = text(objectOf(&result, "a start"), "program");
@@ -195,6 +228,17 @@ Question readQuestion(const json& value) {
         }
         return question;
     }
+    if (kind == "page") {
+        question.kind = Question::Kind::Page;
+        question.address = page(value, "address");
+        question.end = page(value, "end");
+        const json* content = field(value, "content");
+        if (content != nullptr && !content->is_boolean()) {
+            broken("a page whose \"content\" is not true or false");
+        }
+        question.content = content != nullptr && content->get<bool>();
+        return question;
+    }
     if (kind != "choice") {
         broken("a question of a kind openSU does not know");
     }
@@ -214,6 +258,12 @@ void throwError(const json& error) {
     std::string message = text(error, "message");
     if (code == "cancelled") {
         throw Cancelled{message};
+    }
+    if (code == "signed_out") {
+        throw SignedOut{message};
+    }
+    if (code == "not_signed_in") {
+        throw NotSignedIn{message};
     }
     if (code == "unknown_request") {
         throw Broken{"it does not know a request it says it answers"};

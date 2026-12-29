@@ -837,7 +837,10 @@ FolderPlace ShellApp::folderPlace(const library::Game& game) const {
 std::vector<library::Source> ShellApp::unsignedStores() const {
     std::vector<library::Source> stores;
     for (const library::SourceStatus& status : library_.sources()) {
-        if (status.availability == library::Availability::Attention || status.signInAgain) {
+        // A plugin says itself that a sign-in is what is missing.
+        const bool plugin = status.source.info().plugin;
+        if (status.signInAgain ||
+            (!plugin && status.availability == library::Availability::Attention)) {
             stores.push_back(status.source);
         }
     }
@@ -862,7 +865,74 @@ void ShellApp::signInTo(library::Source source) {
         integrationWizard_.signInTo(source == library::Source::Gog ? Store::Gog : Store::Epic);
     } else if (source == library::Source::Steam) {
         integrationWizard_.signInToSteam();
+    } else if (source.info().plugin) {
+        changePluginAccount(source, PluginAccountJob::Task::SignIn);
     }
+}
+
+void ShellApp::changePluginAccount(library::Source source, PluginAccountJob::Task task) {
+    const std::shared_ptr<const plugin::program::Client> client =
+        plugins_.programs().clientOf(source);
+    if (client == nullptr || !client->can("account")) {
+        shell_.setToast(std::string{library::label(source)} + " has no sign-in.", true);
+    } else if (!pluginAccount_.begin(source, client, task)) {
+        shell_.setToast("Finish signing in to " + pluginAccount_.title() + " first.", true);
+    }
+}
+
+void ShellApp::servicePluginAccount() {
+    accountQuestions_.service();
+    const std::optional<InstallJob::Report> report = pluginAccount_.take();
+    if (!report || !report->finished || report->cancelled) {
+        return;
+    }
+    if (!report->failure.empty()) {
+        shell_.setToast(report->failure, true);
+        return;
+    }
+    shell_.setToast(report->line);
+    // Nothing listed for another account stays.
+    catalogLoader_.replace(catalogOf(integrations_.catalogStores()));
+}
+
+JobQuestions::Hooks ShellApp::questionHooks(std::function<std::optional<InstallJob::Status>()> job,
+                                            std::function<void(std::string)> answer,
+                                            std::function<void()> cancel) {
+    return {.job = std::move(job),
+            .answer = std::move(answer),
+            .cancel = std::move(cancel),
+            .waits =
+                [this] {
+                    return shell_.inGame();
+                },
+            .openPage =
+                [this](const plugin::program::Question& page,
+                       const std::function<void(std::optional<std::string>)>& ended) {
+                    std::string failure;
+                    if (!openWebPage(page.address,
+                                     BrowserRun{.watch = page.end,
+                                                .watchText = page.content,
+                                                .pickImage = false},
+                                     WebPageEnds{.reached =
+                                                     [ended](const std::string& reached) {
+                                                         ended(reached);
+                                                     },
+                                                 .left =
+                                                     [ended] {
+                                                         ended(std::nullopt);
+                                                     }},
+                                     failure)) {
+                        shell_.setToast("Couldn't open its page. " + ui::sentence(failure), true);
+                    }
+                    return failure;
+                },
+            .closePage =
+                [this] {
+                    leaveWebPage();
+                    if (webBrowser_) {
+                        webBrowser_->close();
+                    }
+                }};
 }
 
 std::string ShellApp::startSignIn(Store store) {
@@ -873,9 +943,10 @@ std::string ShellApp::startSignIn(Store store) {
         if (!openWebPage(
                 page.url,
                 BrowserRun{.watch = page.end, .watchText = page.codeInText, .pickImage = false},
-                [this, store](const std::string& reached) {
-                    finishSignIn(store, reached);
-                },
+                WebPageEnds{.reached =
+                                [this, store](const std::string& reached) {
+                                    finishSignIn(store, reached);
+                                }},
                 failure)) {
             shell_.setToast("Couldn't open " + name + "'s sign-in page. " + ui::sentence(failure),
                             true);
@@ -3103,9 +3174,15 @@ bool ShellApp::stageHasControls() {
            !shell_.screens().navigator().active();
 }
 
-bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run,
-                           std::function<void(const std::string&)> reached, std::string& failure) {
-    webReached_ = nullptr;
+void ShellApp::leaveWebPage() {
+    if (const WebPageEnds ends = std::exchange(webEnds_, {}); ends.left) {
+        ends.left();
+    }
+}
+
+bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run, WebPageEnds ends,
+                           std::string& failure) {
+    leaveWebPage();
     if (!webBrowser_) {
         try {
             webBrowser_ =
@@ -3124,7 +3201,7 @@ bool ShellApp::openWebPage(const std::string& url, const BrowserRun& run,
     if (!webBrowser_->open(url, run, failure)) {
         return false;
     }
-    webReached_ = std::move(reached);
+    webEnds_ = std::move(ends);
     if (!browserPad_) {
         try {
             browserPad_ = std::make_unique<BrowserPad>(gameDisplay_);
@@ -3141,8 +3218,8 @@ decltype(SteamGridDbCovers::Hooks::pickOnWeb) ShellApp::webPicturePicker() {
     }
     return [this](const std::string& url, std::function<void(const std::string&)> picked,
                   std::string& failure) {
-        return openWebPage(url, BrowserRun{.watch = {}, .pickImage = true}, std::move(picked),
-                           failure);
+        return openWebPage(url, BrowserRun{.watch = {}, .pickImage = true},
+                           WebPageEnds{.reached = std::move(picked)}, failure);
     };
 }
 
@@ -3151,12 +3228,12 @@ void ShellApp::serviceWebBrowser() {
         return;
     }
     if (const std::optional<std::string> reached = webBrowser_->poll()) {
-        if (webReached_) {
-            webReached_(*reached);
+        if (const WebPageEnds ends = std::exchange(webEnds_, {}); ends.reached) {
+            ends.reached(*reached);
         }
     }
     if (!webBrowser_->isOpen()) {
-        webReached_ = nullptr;
+        leaveWebPage();
         browserPad_.reset();
     } else if (browserPad_) {
         browserPad_->follow(std::chrono::steady_clock::now());
@@ -3444,6 +3521,7 @@ void ShellApp::serviceRequests() {
     }
     panels_.service();
     installQuestions_.service();
+    servicePluginAccount();
     if (const std::optional<std::string> reload = bridge_.takeReload()) {
         if (!reload->empty()) {
             shell_.setToast(*reload);

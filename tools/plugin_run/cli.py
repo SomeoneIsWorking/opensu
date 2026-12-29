@@ -9,6 +9,9 @@ that does not come out as it should.
 With --recomps, the recomps plugin goes through it instead, with the made-up recomp and disc that
 its repository makes (build/agent/stand-in): the disc comes from the ROM folder, and the recomp is
 updated between two starts.
+
+With --epic, the Epic plugin does, with a made-up Epic: the player signs in on its page in openSU's
+browser, sees their games and signs out.
 """
 
 import argparse
@@ -19,7 +22,7 @@ from pathlib import Path
 
 from tools.file_requests.private_bus import PrivateBus
 from tools.file_requests.session import NOTHING_ON, PrivateHome, private_home
-from tools.plugin_run import recomp_steps, steps
+from tools.plugin_run import epic_steps, recomp_steps, steps
 from tools.screenshots.shell import HiddenShell
 
 REPO = Path(__file__).resolve().parents[2]
@@ -73,6 +76,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--recomps", type=Path, help="the recomps repository's stand-in folder, run instead"
     )
+    parser.add_argument(
+        "--epic",
+        type=Path,
+        nargs="?",
+        const=BUILD / "tests" / "plugins" / "epic" / "epic",
+        help="the Epic plugin's stand-in folder, run instead (default: the build tree's)",
+    )
     options = parser.parse_args(argv)
     out = options.out.resolve()
     root = out / "home"
@@ -81,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
         made = private_home(root, bus.address)
         if options.recomps is not None:
             web = _prepare_recomps(made, options.recomps.resolve())
+        elif options.epic is not None:
+            _add_plugin(made, options.epic.resolve(), PLUGINS_ON)
         else:
             _prepare(made, options.plugin.resolve())
         home = replace(
@@ -92,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 if options.recomps is not None:
                     recomp_steps.play(shell, root, out, web)
+                elif options.epic is not None:
+                    epic_steps.play(shell, root, out)
                 else:
                     steps.play(shell, root, out)
             except RuntimeError as wrong:

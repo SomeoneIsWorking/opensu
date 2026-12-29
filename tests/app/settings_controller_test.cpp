@@ -566,7 +566,7 @@ struct Rig {
                                   [] {
                                   },
                                   {}}};
-    app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home};
+    app::PluginSettings pluginSettings{plugins, screens.navigator, sounds, config.home, {}};
     app::ShortcutSettings shortcutSettings{shortcutEditor, shortcuts};
     /// The game in front, which the browser's shortcuts are filled for, and what they opened.
     std::optional<library::Game> playing;

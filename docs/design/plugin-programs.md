@@ -2,7 +2,8 @@
 
 Status: design of 2026-12-25 for plan 211. Steps 1 to 3 of the order below are built: openSU lists, installs,
 starts, updates and uninstalls the games of a program plugin the player adds. The recomp plugin (550) is
-its first new user, shown so far with a made-up recomp.
+its first new user, shown so far with a made-up recomp. The Epic plugin (`plugins/epic/`) signs in, lists,
+installs and starts its games.
 
 ## What a plugin is
 
@@ -38,16 +39,26 @@ reads it again then, after six hours when it does not say, and after ten minutes
 | `library` | `list`: games, installed or not, with a stable id, title, art addresses, sizes, the game it is a version of |
 | `install` | `plan` (size, files wanted, choices), `install`, `update`, `verify`, `uninstall` |
 | `launch` | `launch`: program, arguments, folder and environment. openSU starts it, so the Game Mode session, controllers, closing and play time work as for any game |
-| `account` | `status`, `sign_in` (address or code to show), `sign_out` |
+| `account` | `sign_in`, which asks for its page with a question, and `sign_out` |
 | `saves` | `saves`: where a game keeps them. openSU makes the backups |
 | `space` | `space`: files no longer needed, with their sizes and why. openSU asks the player and moves them to the trash |
 | `settings` | `settings`: typed rows, and `set` |
 
-A plugin may answer any request with a `question` (text and choices, or a file wanted with its kinds and
-hashes). openSU asks the player, or finds the file in the library, and sends the answer. A file with
+A plugin may answer any request with a `question` (text and choices, a file wanted with its kinds and hashes, or a
+page to go through). openSU asks the player, or finds the file in the library, and sends the answer. A file with
 known hashes is looked for among the ROM files as they lie on disk, not inside archives. One of a named `game` is
 answered with the library's copies of that game, one each time it is asked, and then the player is asked; the
-plugin checks what it gets and asks again with what was wrong. Leaving a question stops the install.
+plugin checks what it gets and asks again with what was wrong. Leaving a question stops the request.
+
+A `page` opens in openSU's browser and is over at the first address that begins with its `end`; that address, or
+the page's text, is the answer. It is how a sign-in works: the plugin names the store's page, the player signs in on
+it, and the plugin makes its sign-in from the code the page ends with. openSU keeps none of it. Any request may fail
+with `signed_out`, for a sign-in that ran out: openSU says so, keeps what it listed and offers the sign-in; or with
+`not_signed_in`, where there is none: openSU only offers it, in Settings › System › Plugins and on Library's Add
+page.
+
+An installed game may say the `folder` it is in, by which openSU knows its processes, and that it is a `windows`
+program: openSU then starts what `launch` names with the player's Wine or Proton and the prefix the game has.
 
 ## Manifest
 
@@ -74,7 +85,7 @@ gets openSU's stored secrets or its control token, and keeps its own sign-in.
   with its games). A plugin's has the key `plugin-<id>` and is made by `plugin::program::Programs`.
 - `src/plugin/program/` owns the process, the lines, versions and time limits (`Client`, on
   `launch::Conversation`) and the plugins' `library::Provider`. `app::PluginInstallJob` is the one install job and
-  `app::InstallQuestions` shows what it asks. `launch` is asked on the launch's own thread, so none of it runs on
+  `app::JobQuestions` shows what it asks; `app::PluginAccountJob` signs in and out. `launch` is asked on the launch's own thread, so none of it runs on
   the frame loop.
 - A game of a plugin is not offered for install to paired openSUs, since its questions are answered here.
 - Settings › System › Plugins lists Lua and program plugins together.

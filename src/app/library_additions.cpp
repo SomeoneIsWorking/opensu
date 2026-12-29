@@ -20,8 +20,18 @@ constexpr std::string_view newFolderId = "new-folder";
 constexpr std::string_view newAutoFolderId = "new-auto-folder";
 /// An integration's row is this and its entry's id.
 constexpr std::string_view setUpPrefix = "set-up:";
-/// A store's sign-in row is this and its entry's id.
 constexpr std::string_view signInPrefix = "sign-in:";
+
+/// The sign-in row of a store or a plugin.
+std::string signInId(library::Source source) {
+    std::string id{signInPrefix};
+    if (source.info().plugin) {
+        id += library::key(source);
+    } else {
+        id += integrationOf(source);
+    }
+    return id;
+}
 
 } // namespace
 
@@ -56,6 +66,13 @@ ui::SettingsCategory LibraryAdditions::page() const {
             page.rows.push_back(ui::makeRow(std::string{setUpPrefix} + std::string{entry.id},
                                             ui::RowKind::Action, std::string{entry.label},
                                             std::string{entry.note}, {}));
+        }
+    }
+    for (const library::Source source : unsigned_) {
+        if (source.info().plugin) {
+            page.rows.push_back(ui::makeRow(signInId(source), ui::RowKind::Action,
+                                            "Sign in to " + std::string{library::label(source)},
+                                            "Its games show once you sign in", {}));
         }
     }
     page.rows.push_back(ui::makeHeading("Games"));
@@ -98,9 +115,8 @@ void LibraryAdditions::run(const std::string& id, int /*step*/) {
     } else if (id.starts_with(setUpPrefix)) {
         hooks_.addIntegration(std::string_view{id}.substr(setUpPrefix.size()));
     } else if (id.starts_with(signInPrefix)) {
-        const std::string_view entry = std::string_view{id}.substr(signInPrefix.size());
         for (const library::Source source : hooks_.unsignedStores()) {
-            if (integrationOf(source) == entry) {
+            if (signInId(source) == id) {
                 hooks_.signIn(source);
             }
         }

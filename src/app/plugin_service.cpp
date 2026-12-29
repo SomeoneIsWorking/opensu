@@ -145,7 +145,7 @@ void PluginService::listed(const library::CatalogSnapshot& snapshot) {
             status->detail != info.problem) {
             hooks_.say(status->detail, true);
         }
-        host_->listed(info.manifest.id, static_cast<std::size_t>(games), status->detail);
+        host_->listed(info.manifest.id, static_cast<std::size_t>(games), *status);
     }
     publish();
 }

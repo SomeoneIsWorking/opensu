@@ -31,6 +31,18 @@ class Refused : public std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
+/// The player has to sign in first; in the plugin's words.
+class SignedOut : public Refused {
+  public:
+    using Refused::Refused;
+};
+
+/// There was no sign-in to lose: the player never made one, or ended it.
+class NotSignedIn : public SignedOut {
+  public:
+    using SignedOut::SignedOut;
+};
+
 /// The request ended early: openSU or the player stopped it.
 class Cancelled : public std::runtime_error {
   public:
@@ -54,6 +66,14 @@ struct ListedGame {
     std::string update{};
     /// An https address; empty for none.
     std::string cover{};
+    /// Https addresses of a wide picture and of the title as a picture; empty for none.
+    std::string wide{};
+    std::string logo{};
+    std::string developer{};
+    /// An installed game's own folder; empty when the plugin does not say.
+    std::filesystem::path folder{};
+    /// What starts it is a Windows program.
+    bool windows{false};
     /// The game it is another version of; empty for none.
     std::string versionOf{};
 };
@@ -81,7 +101,7 @@ struct Progress {
 };
 
 struct Question {
-    enum class Kind : std::uint8_t { Choice, File };
+    enum class Kind : std::uint8_t { Choice, File, Page };
     struct Choice {
         std::string id;
         std::string label;
@@ -99,6 +119,11 @@ struct Question {
     std::string game{};
     /// The system it is for, as its ROM folder is named; empty for any.
     std::string system{};
+    /// A page's address, and what the address it is over at begins with.
+    std::string address{};
+    std::string end{};
+    /// That page's text is the answer, not its address.
+    bool content{false};
 
     bool operator==(const Question&) const = default;
 };
@@ -108,6 +133,8 @@ struct Question {
 [[nodiscard]] Listing readList(const nlohmann::json& result);
 /// The game an install, update or uninstall left.
 [[nodiscard]] ListedGame readChanged(const nlohmann::json& result);
+/// Who signed in; empty when the plugin does not say.
+[[nodiscard]] std::string readAccount(const nlohmann::json& result);
 [[nodiscard]] StartCommand readStart(const nlohmann::json& result);
 [[nodiscard]] Progress readProgress(const nlohmann::json& progress);
 [[nodiscard]] Question readQuestion(const nlohmann::json& question);

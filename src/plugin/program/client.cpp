@@ -204,6 +204,19 @@ ListedGame Client::uninstall(const std::string& game, const Hooks& hooks,
     return change("uninstall", game, hooks, stopped);
 }
 
+std::string Client::signIn(const Hooks& hooks, const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    std::string account = readAccount(session.ask("sign_in", json::object(), hooks));
+    session.leave();
+    return account;
+}
+
+void Client::signOut(const Stopped& stopped) const {
+    Session session{setup_, stopped};
+    static_cast<void>(session.ask("sign_out", json::object(), {}));
+    session.leave();
+}
+
 StartCommand Client::launch(const std::string& game, const Stopped& stopped) const {
     Session session{setup_, stopped};
     StartCommand start = readStart(session.ask("launch", {{"game", game}}, {}));

@@ -24,7 +24,7 @@
           "properties": { "cancel": { "$ref": "#/$defs/id" } }
         },
         {
-          "description": "The player's answer to a question of the request `id`: the id of a choice, the path of a file, or null when they gave none.",
+          "description": "The player's answer to a question of the request `id`: the id of a choice, the path of a file, what a page ended with, or null when they gave none.",
           "type": "object",
           "required": ["id", "answer"],
           "properties": { "id": { "$ref": "#/$defs/id" }, "answer": { "type": ["string", "null"] } }
@@ -47,7 +47,10 @@
               "type": "object",
               "required": ["code", "message"],
               "properties": {
-                "code": { "enum": ["unknown_request", "bad_params", "cancelled", "failed"] },
+                "code": {
+                  "description": "`signed_out`: the sign-in ran out or was refused; openSU tells the player and offers a new one. `not_signed_in`: there is none; openSU offers it.",
+                  "enum": ["unknown_request", "bad_params", "cancelled", "signed_out", "not_signed_in", "failed"]
+                },
                 "message": { "description": "Shown to the player.", "type": "string", "minLength": 1 }
               }
             }
@@ -113,8 +116,25 @@
               "$ref": "#/$defs/version_of"
             }
           }
+        },
+        {
+          "description": "A page openSU opens in its browser, until the player reaches an address that begins with `end`. The answer is that address, or the page's text with `content`.",
+          "type": "object",
+          "required": ["kind", "text", "address", "end"],
+          "properties": {
+            "kind": { "const": "page" },
+            "text": { "type": "string", "minLength": 1 },
+            "address": { "$ref": "#/$defs/web" },
+            "end": { "$ref": "#/$defs/web" },
+            "content": { "type": "boolean" }
+          }
         }
       ]
+    },
+    "web": {
+      "description": "An https address, or one of this machine's own.",
+      "type": "string",
+      "pattern": "^(https://|http://127\\.0\\.0\\.1[:/])"
     },
     "game": {
       "type": "object",
@@ -131,7 +151,15 @@
         "version": { "type": "string" },
         "update": { "description": "The version an update brings; absent without one.", "type": "string" },
         "size": { "type": "integer", "minimum": 0 },
-        "cover": { "type": "string", "pattern": "^https://" },
+        "cover": { "description": "An upright picture.", "type": "string", "pattern": "^https://" },
+        "wide": { "description": "A wide picture without the title.", "type": "string", "pattern": "^https://" },
+        "logo": { "description": "The title as a picture.", "type": "string", "pattern": "^https://" },
+        "developer": { "type": "string" },
+        "folder": { "description": "The full path of an installed game's own folder.", "type": "string" },
+        "windows": {
+          "description": "What `launch` names for this installed game is a Windows program. Off Windows openSU starts it with the player's Wine or Proton.",
+          "type": "boolean"
+        },
         "version_of": {
           "description": "The game this is another version of, for a recomp or a port.",
           "$ref": "#/$defs/version_of"
@@ -155,7 +183,7 @@
           "capabilities": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "enum": ["library", "install", "launch"] }
+            "items": { "enum": ["library", "install", "launch", "account"] }
           }
         }
       },
@@ -174,6 +202,12 @@
       "install": { "$ref": "#/$defs/changed" },
       "update": { "$ref": "#/$defs/changed" },
       "uninstall": { "$ref": "#/$defs/changed" },
+      "sign_in": {
+        "description": "The player is signed in; the page to do it on is asked with a question.",
+        "type": "object",
+        "properties": { "account": { "description": "Who they are there.", "type": "string" } }
+      },
+      "sign_out": { "description": "The sign-in is forgotten.", "type": "object" },
       "launch": {
         "description": "What openSU starts.",
         "type": "object",

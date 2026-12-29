@@ -45,3 +45,10 @@ def test_a_fault_is_found(
 ) -> None:
     assert run(fault, tmp_path) == 1
     assert told in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("fault", "code"), [("signed-out", 0), ("signed-out-of-nothing", 1)])
+def test_only_a_plugin_with_accounts_may_ask_for_a_sign_in(
+    fault: str, code: int, tmp_path: Path
+) -> None:
+    assert main(["--timeout", "3", "--", sys.executable, str(PLUGIN), fault, str(tmp_path)]) == code
