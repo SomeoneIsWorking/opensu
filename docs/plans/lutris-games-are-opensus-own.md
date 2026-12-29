@@ -67,6 +67,9 @@ Settled on 2026-12-30 by reading the entries, as the player asked; no more games
 - Before that, hidden and with the saves unchanged, these started without Lutris: ELDEN RING, Little Kitty, Big City, Supraland,
   SpongeBob and Cuphead FPS. Need for Speed: Most Wanted ended after a few seconds, which is left alone unless the player asks.
 
+Lutris's data, cache and launch scripts were deleted on both machines the same day on the player's yes, and GE-Proton10-34 on the Ally.
+The PC's `lutris` package is the player's to remove. Both prefixes stay: they hold the saves.
+
 Left:
 
 - openSU does not do this with the links itself: another player who removes Lutris after the import loses those DLLs. The take-over should
