@@ -38,3 +38,13 @@ Full is now four fifths of where the pulls usually end, not of the hardest, and 
 28 December pulls give full at about 104. A calibration kept from before stays as it was: the trigger has to be calibrated once more.
 
 Not covered: the trigger goes on weakening, so it will need calibrating again.
+
+## Follow the trigger as it weakens
+
+2026-12-29, Ally: the user has nobody in reach who would repair it, so openSU has to keep the trigger usable by itself.
+
+- The pad's firmware offers no calibration to Linux: `hid_asus_ally` has only an inner and outer deadzone for the triggers, which scales
+  the same reading openSU already scales.
+- Next: a calibrated trigger's full travel follows its pulls down between calibrations. It moves only when the farthest of many pulls, over
+  more than one sitting, stays short of full, so a game played with light pulls does not move it, and it never goes below the share a
+  calibration accepts. The check screen says what it reads.
