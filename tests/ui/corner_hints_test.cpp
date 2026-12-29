@@ -35,8 +35,8 @@ void searchAndOptions() {
                 HintContext{.search = true, .layout = true, .flatten = true, .pad = true}) ==
             std::vector<Prompt>{{"Y", "Search", Button::Y},
                                 {"X", "Flat", Button::X},
-                                {"-", "Layout", Button::Select}}),
-           "a page with folders offers the flat view between Search and Layout");
+                                {"-", "Filter", Button::Select}}),
+           "a page with folders offers the flat view between Search and Filter");
     expect((opensu::ui::startPrompts(HintContext{.flatten = true, .flat = true}) ==
             std::vector<Prompt>{{"X", "Folders", Button::X}}),
            "shown flat, X brings the folders back");

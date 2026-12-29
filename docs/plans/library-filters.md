@@ -57,7 +57,9 @@ All of the above is written on branch `filters` and has not been compiled or run
 - Making a folder of filters that fill one already opens that one.
 - Changing what fills a folder is kept by its button, not at each step, so backing out changes nothing.
 - The shelf's filter and a folder's rule apply together inside a folder: a copy the shelf leaves out does not count for the folder.
-- The filters are one crumb of the trail, which iiSU's tiles, Wall and Split already show.
+- The filters are one crumb of the trail, which iiSU's tiles, Wall and Split already show. Showcase, which showed no
+  trail, says it at the far end of its first line's title.
+- X, which shows the shelf flat, was still named Layout and sort among the shortcuts; it is Flat view now.
 - Files keep the filter under `filter`; `installedOnly` and `source` are read from older ones. The row ids stay, so pins in Quick settings do.
 
 ## Checks

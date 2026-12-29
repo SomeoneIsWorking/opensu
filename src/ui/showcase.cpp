@@ -8,6 +8,7 @@
 #include "gpu2d/ui/text_fit.hpp"
 
 #include "control_mark.hpp"
+#include "home_places.hpp"
 #include "interface_theme.hpp"
 #include "progress_spinner.hpp"
 #include "round_shape.hpp"
@@ -66,6 +67,8 @@ constexpr std::string_view nextKey = "RB";
 
 constexpr float restWords = 0.65f;
 constexpr float restTitle = 0.75f;
+/// The most of a line the filter's words take, clear of the row's title.
+constexpr float filterShare = 0.6f;
 
 constexpr Colour favouriteInk = unpack(0xffd166);
 
@@ -177,6 +180,13 @@ void Showcase::setTabs(const std::vector<DockTab>& tabs) {
 void Showcase::setStatus(const Status& status) {
     if (status != status_) {
         status_ = status;
+        ++revision_;
+    }
+}
+
+void Showcase::setTrail(const Trail& trail) {
+    if (std::optional<PlaceTitle> title = placeTitle(trail); title && title->filter != filter_) {
+        filter_ = std::move(title->filter);
         ++revision_;
     }
 }
@@ -758,6 +768,7 @@ void Showcase::paint(gpu2d::ui::Painter& painter, const gpu2d::Rect& /*frame*/) 
         art_.paintCover(canvas, alpha, coverRadius * layout_.unit(), now_);
     }
     paintRows(canvas, alpha);
+    paintFilter(canvas, alpha);
     if (look_.art) {
         paintName(canvas, alpha);
         paintFacts(canvas, alpha);
@@ -871,6 +882,19 @@ void Showcase::paintRows(Canvas& canvas, float alpha) {
     if (focused) {
         paintCover(canvas, focused->first, focused->second);
     }
+}
+
+void Showcase::paintFilter(Canvas& canvas, float alpha) const {
+    if (filter_.empty()) {
+        return;
+    }
+    const float size = titleSize * layout_.unit();
+    const float right = static_cast<float>(frame_.width) - layout_.right();
+    const std::string shown =
+        gpu2d::ui::fitted(text_, filter_, (right - layout_.left()) * filterShare, size);
+    wordsAt(canvas, text_, shown,
+            Point{right - text_.measure(shown, size), layout_.rowsTop() + size * 0.65f}, size,
+            withAlpha(colours_.softWords, alpha));
 }
 
 void Showcase::paintCover(Canvas& canvas, const Cover& cover, float alpha) {

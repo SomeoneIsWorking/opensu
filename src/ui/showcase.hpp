@@ -56,6 +56,7 @@ class Showcase final : public HomeStyle {
     void setSection(const library::Tab& tab) override;
     void setTabs(const std::vector<DockTab>& tabs) override;
     void setStatus(const Status& status) override;
+    void setTrail(const Trail& trail) override;
     void setTouch(const Touch& touch) override;
     [[nodiscard]] bool drawsBars() const override {
         return true;
@@ -204,6 +205,8 @@ class Showcase final : public HomeStyle {
     void paintFacts(Canvas& canvas, float alpha) const;
     void paintSections(Canvas& canvas, float alpha);
     void paintStatus(Canvas& canvas, float alpha) const;
+    /// What the shelf is filtered by, at the far end of the first line's title.
+    void paintFilter(Canvas& canvas, float alpha) const;
     /// A control's icon or three lines, centred at `centre`.
     void paintMark(Canvas& canvas, const ShowcaseControl& control, Point centre, float size,
                    Colour ink) const;
@@ -252,6 +255,7 @@ class Showcase final : public HomeStyle {
     std::vector<DockTab> tabs_;
     library::Tab tab_{};
     Status status_;
+    std::string filter_;
     Touch touch_;
     /// Counts what was set, so a still frame prints as the last.
     std::uint64_t revision_{0};

@@ -35,7 +35,7 @@ std::vector<Prompt> startPrompts(const HintContext& context) {
         prompts.push_back(Prompt{"X", context.flat ? "Folders" : "Flat", gamepad::Button::X});
     }
     if (context.layout) {
-        prompts.push_back(Prompt{"-", "Layout", gamepad::Button::Select});
+        prompts.push_back(Prompt{"-", "Filter", gamepad::Button::Select});
     }
     return prompts;
 }
