@@ -13,10 +13,10 @@
 
 namespace opensu::theme {
 
-/// The theme in `folder` with its script opened too; nothing, with `error` saying why, when either
-/// is refused.
-[[nodiscard]] std::optional<InterfaceTheme> openWhole(const std::filesystem::path& folder,
-                                                      std::string id, std::string& error);
+/// The theme in `folder`, on `side`, with its script opened too; nothing, with `error` saying why,
+/// when either is refused.
+[[nodiscard]] std::optional<InterfaceTheme>
+openWhole(const std::filesystem::path& folder, std::string id, Side side, std::string& error);
 
 /// Where `theme`'s words do not read, each with its contrast.
 [[nodiscard]] std::vector<std::string> readingProblems(const InterfaceTheme& theme);
@@ -24,7 +24,7 @@ namespace opensu::theme {
 /// Where `theme`'s script fails or draws nothing.
 [[nodiscard]] std::vector<std::string> drawingProblems(const InterfaceTheme& theme);
 
-/// Everything wrong with the theme in `folder`; empty when it is fit.
+/// Everything wrong with the theme in `folder`, on both its sides; empty when it is fit.
 [[nodiscard]] std::vector<std::string> problemsOf(const std::filesystem::path& folder);
 
 } // namespace opensu::theme

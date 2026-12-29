@@ -481,6 +481,71 @@ bool nested(Reader& top, std::string_view key, const std::filesystem::path& fold
     return read(reader, part);
 }
 
+/// The look `document` describes, its sides aside; nothing, with `error` set, when it breaks the
+/// format.
+std::optional<InterfaceTheme> readLook(const Json& document, const std::filesystem::path& folder,
+                                       std::string& error) {
+    InterfaceTheme theme;
+    theme.folder = folder;
+    Reader top{document, {}, folder, error};
+    if (!top.text("name", theme.name, nameLimit) || !top.text("author", theme.author, lineLimit) ||
+        !top.text("note", theme.note, lineLimit) ||
+        !top.text("licence", theme.licence, nameLimit) ||
+        !top.text("version", theme.version, versionLimit)) {
+        return std::nullopt;
+    }
+    if (theme.name.empty()) {
+        error = "name is missing";
+        return std::nullopt;
+    }
+    const bool read = nested(top, "palette", folder, error, theme.palette, readPalette) &&
+                      nested(top, "type", folder, error, theme.type, readType) &&
+                      nested(top, "shape", folder, error, theme.shape, readShape) &&
+                      nested(top, "spacing", folder, error, theme.spacing, readSpacing) &&
+                      nested(top, "tiles", folder, error, theme.tiles, readTiles) &&
+                      nested(top, "home", folder, error, theme.home, readHome) &&
+                      nested(top, "showcase", folder, error, theme.showcase, readShowcase) &&
+                      nested(top, "sounds", folder, error, theme.sounds, readSounds) &&
+                      top.file("music", theme.music, soundExtensions, musicLimit) &&
+                      readGameColours(top, theme.gameColours);
+    if (!read) {
+        return std::nullopt;
+    }
+    return theme;
+}
+
+/// Adds what the side `key` of `document` says to `look`, the part both sides share: a side sets
+/// colours alone, and none the shared part has set.
+bool addSide(Reader& top, std::string_view key, const std::filesystem::path& folder,
+             std::string& error, Json& look) {
+    const Json* side = nullptr;
+    if (!top.object(key, side)) {
+        return false;
+    }
+    Reader reader{*side, std::string{key}, folder, error};
+    if (!reader.only({"palette", "tiles", "home"})) {
+        return false;
+    }
+    for (const auto& [part, values] : side->items()) {
+        if (!values.is_object()) {
+            return reader.fail(reader.name(part) + " is not an object");
+        }
+        Reader colours{values, reader.name(part), folder, error};
+        if ((part == "tiles" && !colours.only({"body", "edge", "well", "focus"})) ||
+            (part == "home" && !colours.only({"lightArt"}))) {
+            return false;
+        }
+        Json& shared = look[part];
+        for (const auto& [name, value] : values.items()) {
+            if (shared.contains(name)) {
+                return colours.fail(colours.name(name) + " is set for both sides already");
+            }
+            shared[name] = value;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 std::optional<Colour> colourFrom(std::string_view text) noexcept {
@@ -500,7 +565,7 @@ std::optional<Colour> colourFrom(std::string_view text) noexcept {
 
 std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
                                          const std::filesystem::path& folder, std::string id,
-                                         std::string& error) {
+                                         Side side, std::string& error) {
     if (manifest.size() > manifestLimit) {
         error = std::string{manifestFile} + " is larger than " +
                 std::to_string(manifestLimit >> 10U) + " KiB";
@@ -511,13 +576,10 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
         error = std::string{manifestFile} + " is not a JSON object";
         return std::nullopt;
     }
-    InterfaceTheme theme;
-    theme.id = std::move(id);
-    theme.folder = folder;
     Reader top{document, {}, folder, error};
     if (!top.only({"format", "name", "author", "note", "licence", "version", "palette", "type",
                    "shape", "spacing", "tiles", "home", "showcase", "sounds", "music",
-                   "gameColours"})) {
+                   "gameColours", "light", "dark"})) {
         return std::nullopt;
     }
     const Json* format = top.find("format");
@@ -525,36 +587,39 @@ std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
         error = "format is not " + std::to_string(formatVersion);
         return std::nullopt;
     }
-    if (!top.text("name", theme.name, nameLimit) || !top.text("author", theme.author, lineLimit) ||
-        !top.text("note", theme.note, lineLimit) ||
-        !top.text("licence", theme.licence, nameLimit) ||
-        !top.text("version", theme.version, versionLimit)) {
+    std::optional<InterfaceTheme> theme = readLook(document, folder, error);
+    if (!theme) {
         return std::nullopt;
     }
-    if (theme.name.empty()) {
-        error = "name is missing";
+    if (document.contains("light") != document.contains("dark")) {
+        error = "light and dark go together; a theme with a single look has neither";
         return std::nullopt;
     }
-    const bool read = nested(top, "palette", folder, error, theme.palette, readPalette) &&
-                      nested(top, "type", folder, error, theme.type, readType) &&
-                      nested(top, "shape", folder, error, theme.shape, readShape) &&
-                      nested(top, "spacing", folder, error, theme.spacing, readSpacing) &&
-                      nested(top, "tiles", folder, error, theme.tiles, readTiles) &&
-                      nested(top, "home", folder, error, theme.home, readHome) &&
-                      nested(top, "showcase", folder, error, theme.showcase, readShowcase) &&
-                      nested(top, "sounds", folder, error, theme.sounds, readSounds) &&
-                      top.file("music", theme.music, soundExtensions, musicLimit);
-    if (!read) {
-        return std::nullopt;
+    if (document.contains("light")) {
+        // Both are read, so the switch never meets a broken side.
+        for (const Side each : {Side::Light, Side::Dark}) {
+            const std::string_view key = each == Side::Light ? "light" : "dark";
+            Json look = document;
+            if (!addSide(top, key, folder, error, look)) {
+                return std::nullopt;
+            }
+            std::optional<InterfaceTheme> read = readLook(look, folder, error);
+            if (!read) {
+                error.insert(0, std::string{key} + ": ");
+                return std::nullopt;
+            }
+            if (each == side) {
+                theme = std::move(read);
+                theme->side = each;
+            }
+        }
     }
-    if (!readGameColours(top, theme.gameColours)) {
-        return std::nullopt;
-    }
+    theme->id = std::move(id);
     return theme;
 }
 
 std::optional<InterfaceTheme> readTheme(const std::filesystem::path& folder, std::string id,
-                                        std::string& error) {
+                                        Side side, std::string& error) {
     const std::filesystem::path file = folder / manifestFile;
     std::ifstream in{file, std::ios::binary};
     if (!in) {
@@ -565,7 +630,7 @@ std::optional<InterfaceTheme> readTheme(const std::filesystem::path& folder, std
     manifest.resize(manifestLimit + 1);
     in.read(manifest.data(), static_cast<std::streamsize>(manifest.size()));
     manifest.resize(static_cast<std::size_t>(in.gcount()));
-    std::optional<InterfaceTheme> theme = parseTheme(manifest, folder, std::move(id), error);
+    std::optional<InterfaceTheme> theme = parseTheme(manifest, folder, std::move(id), side, error);
     if (!theme) {
         error = file.string() + ": " + error;
         return std::nullopt;

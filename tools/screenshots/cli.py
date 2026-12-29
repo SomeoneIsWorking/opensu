@@ -80,7 +80,7 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--interface-theme",
         default="",
-        help="demo: the interface theme the run shows (glass, channels or user/<name>)",
+        help="demo: the interface theme the run shows (glass, glass-dark or user/<name>)",
     )
     parser.add_argument(
         "--scenes", default="", help="demo --parity: only these scenes, comma-separated"

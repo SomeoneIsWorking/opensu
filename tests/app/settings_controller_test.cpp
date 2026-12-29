@@ -2289,6 +2289,25 @@ void interfaceThemeIsChosen(const fs::path& root) {
     expect(rig.onDisk().interfaceTheme.empty() &&
                rig.interfaceThemeSettings.current()->id == "backlit",
            "Right wraps back to the default, kept as no choice");
+    rig.focus("appearance.darkmode");
+    expect(rig.rowOf("appearance.darkmode").on, "Backlit starts on its dark side");
+    rig.act(Button::A);
+    expect(rig.onDisk().darkMode == false && !rig.rowOf("appearance.darkmode").on &&
+               rig.interfaceThemeSettings.current()->side == opensu::theme::Side::Light,
+           "Dark mode turns off, on disk and in the theme in force");
+    rig.act(Button::A);
+    rig.focus("appearance.interfacetheme");
+    rig.pick(-1);
+    expect(!rig.interfaceThemeSettings.darkModeRow() && rig.onDisk().darkMode == true,
+           "a theme with a single look has no such row, and the choice is kept");
+    rig.pick(1);
+    rig.preferences.values().interfaceTheme = "glass-dark";
+    rig.preferences.values().darkMode.reset();
+    expect(rig.interfaceThemeSettings.current()->id == "glass" &&
+               rig.interfaceThemeSettings.current()->side == opensu::theme::Side::Dark &&
+               rig.interfaceThemeSettings.darkModeRow()->on,
+           "a former dark theme's choice is its theme with Dark mode on");
+    rig.preferences.values().interfaceTheme.clear();
     expect(rig.rowOf("appearance.gamecolours").on && rig.interfaceThemeSettings.gameColours(),
            "the screen takes the games' colours at first");
     rig.focus("appearance.gamecolours");

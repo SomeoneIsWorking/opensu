@@ -75,10 +75,11 @@ DEFAULT_CONSOLE_THEME = "photos"
 
 def choose_interface_theme(theme: str) -> None:
     """Sets the interface theme openSU shows (`interfaceTheme`) for the run; empty for the
-    default."""
+    default. A former id such as glass-dark names its theme's side."""
     target = SETTINGS / KEPT[0]
     values = json.loads(target.read_text()) if target.exists() else {}
     values["interfaceTheme"] = theme
+    values.pop("darkMode", None)
     target.write_text(json.dumps(values, indent=4))
 
 

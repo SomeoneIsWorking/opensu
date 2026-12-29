@@ -42,6 +42,9 @@ class ThemeFolders {
     [[nodiscard]] std::optional<ThemeFolder> folderOf(std::string_view id,
                                                       std::string& error) const;
 
+    /// Whether `id` names a theme folder that is there.
+    [[nodiscard]] bool holds(std::string_view id) const;
+
     /// The id the folder named `folder` under the player's root is listed by.
     [[nodiscard]] std::string userId(std::string_view folder) const;
 

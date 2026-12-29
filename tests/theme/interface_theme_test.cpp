@@ -31,6 +31,7 @@ using opensu::theme::InterfaceThemes;
 using opensu::theme::luminance;
 using opensu::theme::Palette;
 using opensu::theme::parseTheme;
+using opensu::theme::Side;
 using opensu::theme::textContrast;
 
 void expect(bool condition, const std::string& what) {
@@ -48,22 +49,23 @@ void write(const fs::path& file, const std::string& text) {
 /// The refusal `manifest` meets in `folder`, empty when it parses.
 std::string refusal(const std::string& manifest, const fs::path& folder) {
     std::string error;
-    const std::optional<InterfaceTheme> theme = parseTheme(manifest, folder, "t", error);
+    const std::optional<InterfaceTheme> theme =
+        parseTheme(manifest, folder, "t", Side::Light, error);
     return theme ? std::string{} : error;
 }
 
 void shippedThemesOpen() {
     const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
                                  fs::path{OPENSU_TEST_SCRATCH} / "no-user-themes"};
-    const std::vector<std::shared_ptr<const InterfaceTheme>> listed = themes.list();
+    const std::vector<std::shared_ptr<const InterfaceTheme>> listed = themes.list(Side::Light);
     expect(!listed.empty() && listed.front()->id == "backlit",
            "the default, Backlit, is shipped and listed first");
     std::string error;
-    const std::shared_ptr<const InterfaceTheme> fallback = themes.open({}, error);
+    const std::shared_ptr<const InterfaceTheme> fallback = themes.open({}, Side::Dark, error);
     expect(fallback != nullptr && fallback->id == "backlit" &&
                fallback->home.style == opensu::config::InterfaceStyle::Showcase,
            "no choice opens Backlit, in Showcase: " + error);
-    const std::shared_ptr<const InterfaceTheme> glass = themes.open("glass", error);
+    const std::shared_ptr<const InterfaceTheme> glass = themes.open("glass", Side::Light, error);
     expect(glass != nullptr, "Glass opens: " + error);
     InterfaceTheme defaults;
     defaults.id = glass->id;
@@ -71,10 +73,12 @@ void shippedThemesOpen() {
     defaults.author = glass->author;
     defaults.note = glass->note;
     defaults.folder = glass->folder;
+    defaults.side = Side::Light;
     defaults.written = glass->written;
     expect(*glass == defaults, "Glass is the tokens' defaults");
     for (const std::shared_ptr<const InterfaceTheme>& theme : listed) {
-        expect(themes.open(theme->id, error) != nullptr, theme->id + " opens: " + error);
+        expect(themes.open(theme->id, Side::Light, error) != nullptr,
+               theme->id + " opens: " + error);
     }
 }
 
@@ -92,8 +96,8 @@ void luminanceIsLinear() {
 void shippedThemesReadWell() {
     const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
                                  fs::path{OPENSU_TEST_SCRATCH} / "no-user-themes"};
-    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
-        for (const std::string& problem : opensu::theme::readingProblems(*theme)) {
+    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list(Side::Light)) {
+        for (const std::string& problem : opensu::theme::problemsOf(theme->folder)) {
             expect(false, theme->id + ": " + problem);
         }
     }
@@ -111,12 +115,12 @@ void aThemeThatDoesNotReadIsFound(const fs::path& root) {
            "pale words on white are found");
     std::string error;
     const std::optional<InterfaceTheme> pale =
-        opensu::theme::openWhole(root / "pale", "pale", error);
+        opensu::theme::openWhole(root / "pale", "pale", Side::Light, error);
     expect(pale && pale->licence == "MIT" && pale->version == "1.2",
            "a theme states its licence and version: " + error);
     write(root / "pale" / "theme.lua", "return 3");
     expect(opensu::theme::problemsOf(root / "pale").size() == 1 &&
-               !opensu::theme::openWhole(root / "pale", "pale", error),
+               !opensu::theme::openWhole(root / "pale", "pale", Side::Light, error),
            "one whose script does not open is not whole");
 }
 
@@ -127,7 +131,7 @@ void anOlderThemeKeepsItsLook() {
         parseTheme(R"({"format": 1, "name": "Old", "palette": {"ground": "#102010",
                        "surface": "#203020", "ink": "#E0F0E0", "accent": "#F0C020",
                        "onAccent": "#101010"}})",
-                   {}, "old", error);
+                   {}, "old", Side::Light, error);
     expect(theme.has_value(), "it opens: " + error);
     if (!theme) {
         return;
@@ -146,10 +150,10 @@ void anOlderThemeKeepsItsLook() {
     expect(theme->gameColours == GameColourUse::None, "and it keeps its colours over a game");
     const std::optional<InterfaceTheme> open = parseTheme(
         R"({"format": 1, "name": "Open", "palette": {"accent": "#F0C020"}, "gameColours": true})",
-        {}, "open", error);
+        {}, "open", Side::Light, error);
     expect(open && open->gameColours == GameColourUse::Accents, "unless it says otherwise");
-    const std::optional<InterfaceTheme> full =
-        parseTheme(R"({"format": 1, "name": "Full", "gameColours": "full"})", {}, "full", error);
+    const std::optional<InterfaceTheme> full = parseTheme(
+        R"({"format": 1, "name": "Full", "gameColours": "full"})", {}, "full", Side::Light, error);
     expect(full && full->gameColours == GameColourUse::Full, "every colour, when it says full");
 }
 
@@ -165,7 +169,7 @@ void aThemeStatesWhatItChanges(const fs::path& root) {
                        "home": {"style": "wall", "lightArt": true, "scroll": "pages", "clockBar": true, "columns": 5, "fill": "rows"},
                        "showcase": {"art": false, "covers": "square", "names": true, "ring": "accent"},
                        "sounds": {"set": "glass", "folder": "sounds"}, "music": "loop.ogg"})",
-                   folder, "small", error);
+                   folder, "small", Side::Light, error);
     expect(theme.has_value(), "a small theme parses: " + error);
     if (!theme) {
         return;
@@ -255,6 +259,75 @@ void brokenManifestsAreRefused(const fs::path& root) {
     }
 }
 
+/// A theme with two sides: the shared part once, each side's colours over it.
+void aThemeHasTwoSides() {
+    constexpr const char* manifest =
+        R"({"format": 1, "name": "Both", "palette": {"accent": "#3CB4E5"},
+            "home": {"style": "wall"}, "tiles": {"grow": 1.1},
+            "light": {"palette": {"ground": "#F0F0F0"}, "home": {"lightArt": true}},
+            "dark": {"palette": {"ground": "#101010"}, "tiles": {"body": "#202020"}}})";
+    std::string error;
+    const std::optional<InterfaceTheme> light = parseTheme(manifest, {}, "t", Side::Light, error);
+    const std::optional<InterfaceTheme> dark = parseTheme(manifest, {}, "t", Side::Dark, error);
+    expect(light && dark, "both sides open: " + error);
+    if (!light || !dark) {
+        return;
+    }
+    expect(light->side == Side::Light && dark->side == Side::Dark, "each says which it is");
+    expect(light->palette.ground == Colour{0xF0, 0xF0, 0xF0, 255} &&
+               dark->palette.ground == Colour{0x10, 0x10, 0x10, 255} &&
+               light->palette.accent == dark->palette.accent,
+           "a side's colours are its own, the shared ones both's");
+    expect(light->home.lightArt && !dark->home.lightArt && light->home.style == dark->home.style &&
+               dark->tiles.body == Colour{0x20, 0x20, 0x20, 255} &&
+               light->tiles.grow == dark->tiles.grow,
+           "a side adds to the shared parts");
+    const std::optional<InterfaceTheme> single =
+        parseTheme(R"({"format": 1, "name": "One"})", {}, "t", Side::Dark, error);
+    expect(single && !single->side, "a theme without sides has a single look");
+    const std::vector<std::pair<std::string, std::string>> cases{
+        {R"("light": {})", "go together"},
+        {R"("light": {}, "dark": 1)", "dark is not an object"},
+        {R"("light": {}, "dark": {"type": {}})", "dark.type is not a key"},
+        {R"("light": {}, "dark": {"home": {"rows": 2}})", "dark.home.rows is not a key"},
+        {R"("light": {}, "dark": {"tiles": {"grow": 1.1}})", "dark.tiles.grow is not a key"},
+        {R"("light": {}, "dark": {"palette": {"ink": "red"}})", "dark: palette.ink is not a"},
+        {R"("palette": {"ink": "#000000"}, "light": {}, "dark": {"palette": {"ink": "#FFFFFF"}})",
+         "dark.palette.ink is set for both sides"},
+    };
+    for (const auto& [sides, why] : cases) {
+        const std::string found = refusal(R"({"format": 1, "name": "X", )" + sides + "}", {});
+        expect(found.find(why) != std::string::npos,
+               sides + " is refused for \"" + why + "\", not \"" + found + "\"");
+    }
+}
+
+/// The ids light and dark themes had of their own stand for their theme on that side.
+void formerIdsNameASide(const fs::path& root) {
+    using opensu::theme::ThemeChoice;
+    const InterfaceThemes themes{fs::path{OPENSU_ASSETS_DIR} / "interface-themes", root / "mine"};
+    const std::vector<std::pair<std::string, ThemeChoice>> cases{
+        {"", {"", Side::Dark}},
+        {"backlit-light", {"backlit", Side::Light}},
+        {"glass", {"glass", Side::Light}},
+        {"glass-dark", {"glass", Side::Dark}},
+        {"channels-dark", {"channels", Side::Dark}},
+        {"user/channels-dark", {"channels", Side::Dark}},
+        {"marquee-dark", {"marquee", Side::Dark}},
+        {"field", {"field", Side::Light}},
+        {"user/papercut", {"user/papercut", Side::Dark}},
+    };
+    for (const auto& [id, choice] : cases) {
+        expect(themes.choiceOf(id, {}) == choice, id + " stands for its theme and side");
+    }
+    expect(themes.choiceOf("glass-dark", Side::Light) == ThemeChoice{"glass", Side::Light} &&
+               themes.choiceOf("glass", Side::Dark) == ThemeChoice{"glass", Side::Dark},
+           "the switch wins over the side an id had");
+    write(root / "mine" / "glass-dark" / "theme.json", R"({"format": 1, "name": "Mine"})");
+    expect(themes.choiceOf("user/glass-dark", {}).id == "user/glass-dark",
+           "a player's own theme of that name stays theirs");
+}
+
 void idsNameOnlyThemeFolders(const fs::path& root) {
     write(root / "shipped" / "backlit" / "theme.json", R"({"format": 1, "name": "Backlit"})");
     write(root / "shipped" / "calm" / "theme.json", R"({"format": 1, "name": "Calm"})");
@@ -262,7 +335,7 @@ void idsNameOnlyThemeFolders(const fs::path& root) {
     write(root / "user" / "bad" / "theme.json", R"({"format": 1, "name": "Bad", "x": 1})");
     const InterfaceThemes themes{root / "shipped", root / "user"};
     std::vector<std::string> ids;
-    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
+    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list(Side::Light)) {
         ids.push_back(theme->id);
     }
     expect(ids == std::vector<std::string>{"backlit", "calm", "user/own"},
@@ -271,19 +344,21 @@ void idsNameOnlyThemeFolders(const fs::path& root) {
     for (const char* id :
          {"user/../shipped/calm", "user/", "../user/own", "a/b", "..", "user/a/b"}) {
         error.clear();
-        expect(themes.open(id, error) == nullptr && !error.empty(),
+        expect(themes.open(id, Side::Dark, error) == nullptr && !error.empty(),
                std::string{id} + " names no theme");
     }
-    const std::shared_ptr<const InterfaceTheme> gone = themes.openOrDefault("user/calm");
+    const std::shared_ptr<const InterfaceTheme> gone =
+        themes.openOrDefault({"user/calm", Side::Dark});
     expect(gone->id == "calm" && gone->folder == root / "shipped" / "calm",
            "a player's theme that is gone is the shipped one of its name");
     write(root / "user" / "calm" / "theme.json", R"({"format": 1, "name": "My calm"})");
-    expect(themes.openOrDefault("user/calm")->name == "My calm",
+    expect(themes.openOrDefault({"user/calm", Side::Dark})->name == "My calm",
            "a player's theme that is there wins over the shipped one of its name");
-    const std::shared_ptr<const InterfaceTheme> broken = themes.openOrDefault("user/bad");
+    const std::shared_ptr<const InterfaceTheme> broken =
+        themes.openOrDefault({"user/bad", Side::Dark});
     expect(broken != nullptr && broken->id == "backlit",
            "a broken choice falls back to the default");
-    expect(themes.openOrDefault("withdrawn")->id == "backlit",
+    expect(themes.openOrDefault({"withdrawn", Side::Dark})->id == "backlit",
            "a shipped theme that is gone falls back to the default");
 }
 
@@ -296,8 +371,9 @@ void soundFilesStayInTheFolder(const fs::path& root) {
     write(folder / "sounds" / "launch.ogg", "");
     fs::resize_file(folder / "sounds" / "launch.ogg", opensu::theme::soundLimit + 1);
     std::string error;
-    const std::optional<InterfaceTheme> theme = parseTheme(
-        R"({"format": 1, "name": "Sounding", "sounds": {"folder": "sounds"}})", folder, "t", error);
+    const std::optional<InterfaceTheme> theme =
+        parseTheme(R"({"format": 1, "name": "Sounding", "sounds": {"folder": "sounds"}})", folder,
+                   "t", Side::Light, error);
     expect(theme.has_value(), "a theme with a sounds folder parses: " + error);
     if (!theme) {
         return;
@@ -320,13 +396,13 @@ void soundFilesStayInTheFolder(const fs::path& root) {
 
     const InterfaceThemes shipped{fs::path{OPENSU_ASSETS_DIR} / "interface-themes",
                                   root / "no-user-themes"};
-    const std::shared_ptr<const InterfaceTheme> channels = shipped.open("channels", error);
+    const std::shared_ptr<const InterfaceTheme> channels =
+        shipped.open("channels", Side::Dark, error);
     expect(channels != nullptr && !channels->music.empty() &&
                soundFile(*channels, "navigation.ogg", error).has_value(),
            "Channels brings its own cues and its music: " + error);
-    for (const char* id :
-         {"glass", "glass-dark", "channels", "channels-dark", "backlit", "backlit-light"}) {
-        const std::shared_ptr<const InterfaceTheme> theme = shipped.open(id, error);
+    for (const char* id : {"glass", "channels", "backlit"}) {
+        const std::shared_ptr<const InterfaceTheme> theme = shipped.open(id, Side::Dark, error);
         expect(theme != nullptr && theme->gameColours != GameColourUse::None,
                std::string{id} + " takes the colours of the focused game");
     }
@@ -339,11 +415,11 @@ void oneFolderListsEachThemeOnce(const fs::path& root) {
     write(root / "calm" / "theme.json", R"({"format": 1, "name": "Calm"})");
     const InterfaceThemes themes{root, root};
     std::vector<std::string> ids;
-    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list()) {
+    for (const std::shared_ptr<const InterfaceTheme>& theme : themes.list(Side::Light)) {
         ids.push_back(theme->id);
     }
     write(root / ".calm" / "theme.json", R"({"format": 1, "name": "Calm, half here"})");
-    expect(themes.list().size() == 2, "a hidden folder is no theme");
+    expect(themes.list(Side::Light).size() == 2, "a hidden folder is no theme");
     expect(themes.userId("calm") == "calm" &&
                InterfaceThemes{root, root / "own"}.userId("calm") == "user/calm",
            "a theme of the player's folder has the id it is listed by");
@@ -357,6 +433,8 @@ int main() try {
     shippedThemesOpen();
     luminanceIsLinear();
     shippedThemesReadWell();
+    aThemeHasTwoSides();
+    formerIdsNameASide(root / "former");
     aThemeThatDoesNotReadIsFound(root / "check");
     anOlderThemeKeepsItsLook();
     aThemeStatesWhatItChanges(root / "small");

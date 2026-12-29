@@ -83,6 +83,7 @@ constexpr const char* saveShareUserKey = "saveShareUser";
 constexpr const char* interfaceSoundsKey = "interfaceSounds";
 constexpr const char* menuMusicKey = "menuMusic";
 constexpr const char* gameColoursKey = "gameColours";
+constexpr const char* darkModeKey = "darkMode";
 constexpr const char* interfaceStyleKey = "interfaceStyle";
 constexpr const char* listSortKey = "listSort";
 constexpr const char* coverBehindKey = "coverBehind";
@@ -126,6 +127,18 @@ class Reader {
     }
 
     void boolean(const char* name, bool& out, const char* fallback) const {
+        const auto found = document_.find(name);
+        if (found == document_.end()) {
+            return;
+        }
+        if (found->is_boolean()) {
+            out = found->get<bool>();
+        } else {
+            reject(name, *found, fallback);
+        }
+    }
+
+    void boolean(const char* name, std::optional<bool>& out, const char* fallback) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
             return;
@@ -839,6 +852,7 @@ Settings readDocument(const json& document, const std::string& file,
     if (settings.interfaceTheme == "iisu") {
         settings.interfaceTheme.clear();
     }
+    read.boolean(darkModeKey, settings.darkMode, "showing the theme's own side");
     read.text(lanNameKey, settings.lanName, "going by the machine's name on the LAN");
     read.boolean(streamMeterKey, settings.streamMeter, "the stream meter shows");
     read.boolean(lanShareGamesKey, settings.lanShareGames, "sharing the games here on the LAN");
@@ -1082,6 +1096,9 @@ json documentOf(const Settings& settings) {
     }
     if (settings.interfaceStyle) {
         document[interfaceStyleKey] = std::string{config::key(*settings.interfaceStyle)};
+    }
+    if (settings.darkMode) {
+        document[darkModeKey] = *settings.darkMode;
     }
     if (settings.homeMode) {
         document[homeModeKey] = std::string{config::key(*settings.homeMode)};

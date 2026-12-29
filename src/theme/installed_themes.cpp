@@ -190,7 +190,7 @@ net::Result<bool> InstalledThemes::download(const std::stop_token& stop, const n
         before += file.size;
     }
     std::string error;
-    if (!openWhole(folder, theme.id, error)) {
+    if (!openWhole(folder, theme.id, Side::Dark, error)) {
         lucent::warn("theme", "the catalogue's {} does not open: {}", theme.id, error);
         return net::Failure{"it needs a newer " OPENSU_DISPLAY_NAME};
     }

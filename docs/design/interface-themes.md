@@ -10,12 +10,11 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 ## Where themes live
 
-- Shipped: `assets/interface-themes/<id>/`. `backlit` (Backlit: dark, every
+- Shipped: `assets/interface-themes/<id>/`. `backlit` (Backlit: every
   colour the chosen game's, starting in Showcase; `docs/plans/own-default-look.md`) is the default, listed
-  first, and `backlit-light` its light counterpart; `marquee` and `field`
-  (each with a `-dark`) are two looks of their own; `glass` is the look openSU had before, and `channels`
-  (`docs/plans/channels-theme.md`) has pages of wide tiles; `glass-dark` and `channels-dark` are their dark
-  counterparts (`docs/plans/dark-themes.md`). All are plain themes in the same format.
+  first; `marquee` and `field` are two looks of their own; `glass` is the look openSU had before, and `channels`
+  (`docs/plans/channels-theme.md`) has pages of wide tiles. All are plain themes in the same format, each with a light
+  and a dark side.
 - The player's: `<data dir>/interface-themes/<folder>/` (on Linux
   `~/.local/share/opensu/interface-themes/`), listed after the shipped ones with the id
   `user/<folder>`. Installed under `~/.local`, the assets are that same folder, so its folders are
@@ -29,19 +28,19 @@ Status: built, every key below; `docs/plans/channels-theme.md` is the plan it ca
 
 | Owner | Does |
 | --- | --- |
-| `src/theme/interface_theme.*` | The tokens with their defaults (`InterfaceTheme`) and the strict reader (`parseTheme`, `readTheme`) |
+| `src/theme/interface_theme.*` | The tokens with their defaults (`InterfaceTheme`) and the strict reader (`parseTheme`, `readTheme`), on one of its sides (`Side`) |
 | `src/theme/theme_script.*` | A theme's `theme.lua` in the plugins' sandbox: which layers it draws and the shapes it records |
 | `src/ui/script_art.*` | Those shapes as geometry, kept until the window or the layout changes; a script that fails is dropped with a toast |
 | `src/theme/contrast.*` | How readable one colour is on another, and the nearest shade that is |
 | `src/theme/game_colours.*` | A palette in the colours of a game's art, its accents (`inGameColours`) or all of it (`inGameHue`), and between two palettes |
-| `src/theme/interface_themes.*` | The themes there are (`list`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
+| `src/theme/interface_themes.*` | The themes there are (`list`), the theme and side a choice stands for (`choiceOf`), one by id (`open`), or the default when it does not open (`openOrDefault`, logged) |
 | `src/theme/theme_folders.*` | Shipped and player folders, ids, `user/` |
 | `src/theme/theme_check.*` | Whether a theme is fit for others: it opens whole, its words read in any game's colours, its script draws at every window shape. The shipped themes' tests and `opensu --check-theme FOLDER` are this one check |
 | `src/theme/theme_catalogue.*` | The themes an index offers, read strictly |
 | `src/theme/installed_themes.*` | The catalogue's themes in the player's folder: putting one there whole, taking it away, telling it from the player's own |
 | `src/app/theme_downloads.*` | The worker that reads the index and gets, updates and removes themes |
 | `src/app/themes_controller.*`, `themes_screen.*` | The Get more themes page and a theme's own page |
-| `src/app/interface_theme_settings.*` | The rows (the theme, Colour from the game), and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
+| `src/app/interface_theme_settings.*` | The rows (the theme, Dark mode, Colour from the game), and `current`: the one theme in force, which `ShellApp::applyLayout` hands to the shell |
 | `src/ui/interface_theme.*` | The tokens as the toolkit's `gpu2d::ui::Theme` |
 | `ui::Shell::setTheme` | The face (`InterfaceText::useFace`), the HUD's ground, ink and clock bar, the grid's tiles (`TilePainter::setTheme`, the focus grow) and page (`HomeLayoutInput::page`), the screens' theme |
 | `src/ui/game_tint.*` | When the palette goes to the focused game's colours and back (`GameTint`); `ui::Shell` hands it to the HUD, the screens and the keyboard |
@@ -57,7 +56,7 @@ UTF-8 JSON, at most 64 KiB. Every key below is optional but `format` and `name`;
 does not know, a value of the wrong type or out of its range, a colour that is not `#RRGGBB` or
 `#RRGGBBAA`, or a path that is not inside the folder refuses the whole theme, with why in the log
 (`theme` tag), and the shell stays on (or falls back to) the default. A theme sets only what it
-changes; everything else keeps the tokens' defaults, which are Glass.
+changes; everything else keeps the tokens' defaults, which are Glass on its light side.
 
 | Key | Value |
 | --- | --- |
@@ -66,6 +65,7 @@ changes; everything else keeps the tokens' defaults, which are Glass.
 | `author`, `note` | Who made it; one line for the row: whose and its licence (at most 160 bytes) |
 | `licence`, `version` | At most 48 and 24 bytes, shown in the catalogue, which asks for both |
 | `palette` | Colours, below |
+| `light`, `dark` | The theme's two sides, below; both or neither |
 | `type` | `face` (a `.ttf` or `.otf` in the folder, at most 16 MiB; openSU's Cal Sans when unset), and `title`, `heading`, `body`, `caption`, `value`, `hint`, `toast` in dp, 6 to 64 |
 | `shape` | `radius`, `smallRadius` (0 to 40 dp), `outline`, `focusRing`, `focusGap` (0 to 8 dp) |
 | `spacing` | `gap`, `pad`, `section` (0 to 64), `rowHeight`, `compactRowHeight` (to 160), `sidebarWidth`, `contentWidth`, `dialogWidth` (to 1200), `hintBarHeight` (20 to 120), in dp |
@@ -84,6 +84,30 @@ changes; everything else keeps the tokens' defaults, which are Glass.
 grid, `true` or `false`) and `chromeInk` (the top bar's pills, breadcrumbs, touch buttons, corner
 prompts and their glyphs). The HUD's glass under them is dark when `groundTop`'s luminance is under
 half (`ui::glassLook`), as the dock's pill is.
+
+### Light and dark
+
+A theme with two sides has a `light` and a `dark` object, and everything outside them is both sides'. A side sets colours
+alone: `palette`, `tiles` (`body`, `edge`, `well`, `focus`) and `home.lightArt`, so the switch never moves anything. A
+colour stands in one place: in the shared part, or in the sides. One in both refuses the theme, as does one side without
+the other. Both sides are read whenever the theme is, so the switch never meets a broken one.
+
+```json
+{
+  "format": 1,
+  "name": "Dusk",
+  "palette": { "accent": "#FFB27A", "groundDots": false },
+  "light": { "palette": { "ground": "#F6EFE6", "ink": "#2B2733" } },
+  "dark": { "palette": { "ground": "#221E2B", "ink": "#F3EFF8" } }
+}
+```
+
+Settings › Appearance › Dark mode, under Interface theme, chooses the side (`darkMode` in `settings.json`); it is not
+there for a theme with neither, which has a single look. It is one choice for every theme: going from one to the next keeps it.
+Before 2026-12-29 the sides were themes of their own. `InterfaceThemes::choiceOf` reads their ids, in a
+settings file or after `--theme`: `glass-dark`, `channels-dark`, `marquee-dark` and `field-dark` are the theme on its dark side,
+`backlit-light` is Backlit on its light one, and with no `darkMode` kept, `glass`, `channels`, `marquee` and `field` are on
+their light side and every other theme on its dark one.
 
 ### What a colour left out follows
 
@@ -150,7 +174,7 @@ return {
 | `ground` | Over the ground of Home, Library and Showcase, under everything on it; Settings and other pages of the toolkit keep a plain ground |
 | `edge` | Showcase's lower edge, over the art and under the covers; with it the art no longer fades out there |
 
-The pen has `width`, `height` and `rows` (where Showcase's covers start) and these calls. Lengths are dp from
+The pen has `width`, `height`, `rows` (where Showcase's covers start), `dark` (whether the theme shows its dark side) and these calls. Lengths are dp from
 the window's top left; a colour is a `palette` key, which follows the game's colours, or `#RRGGBB[AA]`, with
 an opacity after it.
 
@@ -221,7 +245,7 @@ folder, links followed and checked: the sounds folder's files each time they are
 ## Checking it
 
 `opensu --check-theme FOLDER` says what is wrong with a theme and exits with 1, or says nothing: the
-format, the contrast, and the script at four window sizes. `theme_catalogue_test` reads indexes, good and bad, and
+format, the contrast, and the script at four window sizes, on both sides. `theme_catalogue_test` reads indexes, good and bad, and
 installs from a stand-in repository: bad checksums, files cut short, cancelled, broken themes, the player's own folders.
 `themes_controller_test` goes through the page: get, use, a failed update, an update in use, removal, offline.
 

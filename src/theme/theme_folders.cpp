@@ -70,6 +70,12 @@ std::string ThemeFolders::userId(std::string_view folder) const {
     return (oneFolder() ? std::string{} : std::string{userThemePrefix}) + std::string{folder};
 }
 
+bool ThemeFolders::holds(std::string_view id) const {
+    std::string error;
+    const std::optional<ThemeFolder> named = folderOf(id, error);
+    return named && hasManifest(named->folder);
+}
+
 std::optional<ThemeFolder> ThemeFolders::folderOf(std::string_view id, std::string& error) const {
     if (id.empty()) {
         id = default_;

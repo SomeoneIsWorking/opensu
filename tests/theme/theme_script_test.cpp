@@ -59,6 +59,19 @@ void shapesAreRecorded() {
            "a box is washed across");
 }
 
+void aScriptKnowsTheSide() {
+    std::string error;
+    const auto script = opened("return {ground = function(d) "
+                               "d:box(0, 0, 1, 1, 0, d.dark and '#000000' or '#FFFFFF') end}",
+                               error);
+    expect(script != nullptr, "it opens: " + error);
+    for (const bool dark : {false, true}) {
+        const auto drawing = script->draw(ScriptLayer::Ground, {.width = 9, .dark = dark}, error);
+        expect(drawing && std::get<Box>(drawing->front()).ink.own.r == (dark ? 0 : 255),
+               "d.dark tells the theme's side: " + error);
+    }
+}
+
 void badScriptsAreRefused() {
     std::string error;
     expect(!opened("return 3", error) && error.find("table") != std::string::npos,
@@ -95,7 +108,8 @@ void shippedScriptsDraw() {
     for (const auto& each :
          fs::directory_iterator{fs::path{OPENSU_ASSETS_DIR} / "interface-themes"}) {
         std::string error;
-        const std::optional<InterfaceTheme> theme = readTheme(each.path(), "t", error);
+        const std::optional<InterfaceTheme> theme =
+            readTheme(each.path(), "t", opensu::theme::Side::Light, error);
         expect(theme.has_value(), error);
         for (const std::string& problem :
              theme ? drawingProblems(*theme) : std::vector<std::string>{}) {
@@ -108,6 +122,7 @@ void shippedScriptsDraw() {
 
 int main() try {
     shapesAreRecorded();
+    aScriptKnowsTheSide();
     badScriptsAreRefused();
     aKeptPenDrawsTheLayerBeingDrawn();
     shippedScriptsDraw();

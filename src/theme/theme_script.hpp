@@ -84,6 +84,8 @@ struct Stage {
     float height{};
     /// Where Showcase's rows start.
     float rows{};
+    /// Whether the theme shows its dark side.
+    bool dark{false};
 
     bool operator==(const Stage&) const = default;
 };

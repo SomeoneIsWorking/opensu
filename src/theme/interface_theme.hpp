@@ -235,6 +235,9 @@ enum class GameColourUse : std::uint8_t {
     Full,
 };
 
+/// The two grounds a theme may be drawn on; one without them has a single look.
+enum class Side : std::uint8_t { Light, Dark };
+
 struct InterfaceTheme {
     /// How the setting names it (the folder's name, or `user/<folder>`).
     std::string id;
@@ -246,6 +249,8 @@ struct InterfaceTheme {
     std::string licence;
     std::string version;
     std::filesystem::path folder;
+    /// Which of its sides this is; nothing for a theme with a single look.
+    std::optional<Side> side;
     /// When its manifest was written, so one replaced in its place is another theme.
     std::filesystem::file_time_type written{};
     Palette palette;
@@ -280,15 +285,16 @@ inline constexpr std::uintmax_t faceLimit = std::uintmax_t{16} << 20U;
 inline constexpr std::uintmax_t soundLimit = std::uintmax_t{4} << 20U;
 inline constexpr std::uintmax_t musicLimit = std::uintmax_t{16} << 20U;
 
-/// The theme `manifest` describes, its files in `folder`, under `id`; nothing, with `error`
-/// saying why, when it breaks the format.
+/// The theme `manifest` describes, its files in `folder`, under `id`, on its side `side` where it
+/// has two; nothing, with `error` saying why, when any of it breaks the format.
 [[nodiscard]] std::optional<InterfaceTheme> parseTheme(std::string_view manifest,
                                                        const std::filesystem::path& folder,
-                                                       std::string id, std::string& error);
+                                                       std::string id, Side side,
+                                                       std::string& error);
 
 /// The theme in `folder`: its manifest read (at most `manifestLimit`) and parsed.
-[[nodiscard]] std::optional<InterfaceTheme> readTheme(const std::filesystem::path& folder,
-                                                      std::string id, std::string& error);
+[[nodiscard]] std::optional<InterfaceTheme>
+readTheme(const std::filesystem::path& folder, std::string id, Side side, std::string& error);
 
 /// The theme's file for the effect file `name` (`audio::shippedFile`) in its sounds folder;
 /// nothing when it has none, or, with `error` saying why, when the file there leads out of the

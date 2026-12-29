@@ -2,7 +2,6 @@
 
 #include <array>
 #include <cstdint>
-#include <iterator>
 #include <memory>
 #include <utility>
 
@@ -65,8 +64,8 @@ void addUnreadable(const Palette& palette, const std::string& when,
 } // namespace
 
 std::optional<InterfaceTheme> openWhole(const std::filesystem::path& folder, std::string id,
-                                        std::string& error) {
-    std::optional<InterfaceTheme> theme = readTheme(folder, std::move(id), error);
+                                        Side side, std::string& error) {
+    std::optional<InterfaceTheme> theme = readTheme(folder, std::move(id), side, error);
     if (theme && !theme->script.empty() && !ThemeScript::open(theme->script, error)) {
         error = theme->script.string() + ": " + error;
         return std::nullopt;
@@ -114,7 +113,8 @@ std::vector<std::string> drawingProblems(const InterfaceTheme& theme) {
     for (std::size_t each = 0; each < scriptLayers.size(); ++each) {
         const auto layer = static_cast<ScriptLayer>(each);
         any = any || script->draws(layer);
-        for (const Stage& stage : stages) {
+        for (Stage stage : stages) {
+            stage.dark = theme.side == Side::Dark;
             const std::optional<Drawing> drawing = script->draw(layer, stage, error);
             if (drawing && drawing->empty() != script->draws(layer)) {
                 continue;
@@ -132,16 +132,28 @@ std::vector<std::string> drawingProblems(const InterfaceTheme& theme) {
 }
 
 std::vector<std::string> problemsOf(const std::filesystem::path& folder) {
-    std::string error;
-    const std::optional<InterfaceTheme> theme =
-        openWhole(folder, folder.filename().string(), error);
-    if (!theme) {
-        return {error};
+    std::vector<std::string> problems;
+    for (const Side side : {Side::Light, Side::Dark}) {
+        std::string error;
+        const std::optional<InterfaceTheme> theme =
+            openWhole(folder, folder.filename().string(), side, error);
+        if (!theme) {
+            return {error};
+        }
+        std::string where;
+        if (theme->side) {
+            where = side == Side::Light ? "light: " : "dark: ";
+        }
+        for (const std::string& problem : readingProblems(*theme)) {
+            problems.push_back(where + problem);
+        }
+        for (const std::string& problem : drawingProblems(*theme)) {
+            problems.push_back(where + problem);
+        }
+        if (!theme->side) {
+            break;
+        }
     }
-    std::vector<std::string> problems = readingProblems(*theme);
-    std::vector<std::string> drawing = drawingProblems(*theme);
-    problems.insert(problems.end(), std::make_move_iterator(drawing.begin()),
-                    std::make_move_iterator(drawing.end()));
     return problems;
 }
 

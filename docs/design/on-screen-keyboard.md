@@ -135,8 +135,8 @@ Its colours are an interface theme's palette: the card is `surface` (slightly tr
 petals and pills `control`, the wheel and empty faces `selected`, the chosen key, petal or set and
 the hints `accent` with `onAccent` on it, characters `ink`, the stick glyph and placeholder
 `inkMuted`. The shell draws it in the theme in force; opensu-input-method in the theme its
-`--theme` names (opensu-os passes `glass-dark`, the theme its desktop colours come from), Glass
-without one.
+`--theme` names, on the side `--side` says (opensu-os passes `glass-dark`, which stands for Glass on its
+dark side, where its desktop colours come from), Backlit without one.
 
 ## Over a game
 

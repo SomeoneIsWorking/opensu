@@ -1,8 +1,9 @@
 // interface_theme_settings — the one owner of the interface theme in force: Settings › Appearance ›
 // Interface theme steps through the themes there are (`theme::InterfaceThemes`), and `current`
-// is the chosen one opened, or the default when it does not open; and of whether the screen takes
-// the focused game's colours (Colour from the game). Choosing a theme gives back
-// what it sets to the theme: the scroll mode and the interface sounds the player had picked.
+// is the chosen one opened, or the default when it does not open; of which side of it shows (Dark
+// mode, for a theme that has two); and of whether the screen takes the focused game's colours
+// (Colour from the game). Choosing a theme gives back what it sets to the theme: the scroll mode
+// and the interface sounds the player had picked.
 #pragma once
 
 #include <cstddef>
@@ -30,11 +31,13 @@ class InterfaceThemeSettings {
           changed_{std::move(changed)} {
     }
 
-    /// The Appearance page's rows: the theme, and whether the screen takes the games' colours.
+    /// The Appearance page's rows: the theme, its dark side when it has two, and whether the screen
+    /// takes the games' colours.
     [[nodiscard]] ui::SettingsRow row();
+    [[nodiscard]] std::optional<ui::SettingsRow> darkModeRow();
     [[nodiscard]] ui::SettingsRow gameColoursRow();
     [[nodiscard]] static bool owns(const std::string& id);
-    /// Steps through the themes, wrapping, A forward; or flips the games' colours.
+    /// Steps through the themes, wrapping, A forward; or flips its side or the games' colours.
     void run(const std::string& id, int step);
 
     /// The row under them that opens the page of themes to get, which `getMoreId` names; `updates`
@@ -69,11 +72,17 @@ class InterfaceThemeSettings {
     [[nodiscard]] config::HomeMode homeMode(std::optional<config::HomeMode> environment);
 
   private:
+    /// The theme and side the settings stand for.
+    [[nodiscard]] theme::ThemeChoice choice() const;
+    /// Keeps `id` on `side`.
+    void keep(const std::string& id, theme::Side side);
+
     Preferences& preferences_;
     theme::InterfaceThemes themes_;
     std::function<void()> changed_;
-    /// The choice `current_` was opened for.
+    /// The settings `current_` was opened for.
     std::string opened_;
+    std::optional<bool> openedDark_;
     std::shared_ptr<const theme::InterfaceTheme> current_;
 };
 

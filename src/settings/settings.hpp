@@ -271,6 +271,9 @@ struct Settings {
     /// The interface theme the shell is drawn and sounds in (`theme::InterfaceThemes`); empty for
     /// the default.
     std::string interfaceTheme;
+    /// Whether a theme with two sides shows its dark one; unset until the player chose a theme or
+    /// a side, for the side the theme's id stands for (`theme::InterfaceThemes::choiceOf`).
+    std::optional<bool> darkMode;
     /// The name other openSUs on the LAN list this one by; empty for the machine's host name.
     std::string lanName;
     /// Whether a game streamed from another openSU shows the stream's meter over its picture.

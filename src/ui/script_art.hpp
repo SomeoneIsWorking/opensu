@@ -69,6 +69,7 @@ class ScriptArt {
     std::unique_ptr<theme::ThemeScript> script_;
     std::array<Kept, theme::scriptLayers.size()> kept_;
     std::string name_;
+    bool dark_{false};
     std::string fault_;
     std::uint64_t revision_{0};
 };

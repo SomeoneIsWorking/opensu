@@ -193,6 +193,8 @@ void ThemeScript::pushPen(lua_State* state, const Stage& stage) {
     length("width", stage.width);
     length("height", stage.height);
     length("rows", stage.rows);
+    lua_pushboolean(state, stage.dark ? 1 : 0);
+    lua_setfield(state, -2, "dark");
     const auto call = [this, state](const char* name, lua_CFunction function) {
         lua_pushlightuserdata(state, this);
         lua_pushcclosure(state, function, 1);

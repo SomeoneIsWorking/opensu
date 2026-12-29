@@ -381,6 +381,9 @@ ui::SettingsCategory SettingsController::appearancePage() const {
     ui::SettingsCategory page{"appearance", "Appearance", {}};
     page.rows.push_back(shelf_.picturedStyle());
     page.rows.push_back(interfaceThemes_.row());
+    if (std::optional<ui::SettingsRow> dark = interfaceThemes_.darkModeRow()) {
+        page.rows.push_back(std::move(*dark));
+    }
     page.rows.push_back(
         InterfaceThemeSettings::getMoreRow(hooks_.themeUpdates ? hooks_.themeUpdates() : 0));
     page.rows.push_back(interfaceThemes_.gameColoursRow());

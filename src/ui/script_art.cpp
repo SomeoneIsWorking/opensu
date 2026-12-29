@@ -153,6 +153,7 @@ void ScriptArt::setTheme(const theme::InterfaceTheme& tokens) {
     script_.reset();
     kept_ = {};
     name_ = tokens.name;
+    dark_ = tokens.side == theme::Side::Dark;
     ++revision_;
     if (tokens.script.empty()) {
         return;
@@ -187,7 +188,8 @@ void ScriptArt::paint(Canvas& canvas, theme::ScriptLayer layer, const Look& look
     Kept& kept = kept_[static_cast<std::size_t>(layer)];
     const theme::Stage stage{.width = look.width / look.dp,
                              .height = look.height / look.dp,
-                             .rows = look.rows / look.dp};
+                             .rows = look.rows / look.dp,
+                             .dark = dark_};
     const bool redrawn = !kept.drawn || kept.stage != stage;
     if (redrawn) {
         std::string error;
