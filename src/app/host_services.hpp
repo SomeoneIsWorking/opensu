@@ -78,9 +78,9 @@ struct HostServices {
     /// session bus, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::DesktopActivity> activity;
 
-    /// The files programs ask for: Windows games' on Linux and Android, and what comes through the
-    /// desktop portal in openSU's own session, where no desktop answers, and in a test run that
-    /// asks for it (`Config::fileRequestsAsked`); null elsewhere.
+    /// The files programs ask for: Windows games' on Linux and Android, and on Linux what comes over
+    /// the session bus (`session_file_requests`), in a hidden run only when it asks for that
+    /// (`Config::testedFileRequests`); null elsewhere.
     std::unique_ptr<host::FileRequests> fileRequests;
 
     /// The real services for this machine; with `hidden` they can be read but not changed;

@@ -32,11 +32,13 @@ class PrivateHome(Profile):
     """A throwaway home whose openSU answers what programs ask for, on the bus at `bus`."""
 
     bus: str = ""
+    # What openSU answers as: "session" or "desktop".
+    answers_as: str = "session"
 
     def environment(self) -> dict[str, str]:
         return super().environment() | {
             "DBUS_SESSION_BUS_ADDRESS": self.bus,
-            "OPENSU_FILE_REQUESTS": "1",
+            "OPENSU_FILE_REQUESTS": self.answers_as,
             "OPENSU_SECRET_STORE": "file",
             # The stage's picture comes through the PipeWire that runs.
             "PIPEWIRE_RUNTIME_DIR": os.environ["XDG_RUNTIME_DIR"],
@@ -156,7 +158,7 @@ def answers_of(home: Profile, title: str) -> Path:
     return home.home / "answers" / f"{title}.jsonl"
 
 
-def private_home(root: Path, bus: str) -> PrivateHome:
+def private_home(root: Path, bus: str, answers_as: str = "session") -> PrivateHome:
     home = PrivateHome(home=root, steam_root=root / "no-steam", rom_root=root / "no-roms")
     (root / "answers").mkdir(parents=True, exist_ok=True)
-    return replace(home, bus=bus)
+    return replace(home, bus=bus, answers_as=answers_as)

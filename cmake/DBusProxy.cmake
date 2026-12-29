@@ -1,7 +1,8 @@
 # The xdg-dbus-proxy fork Isolated Steam's filtered desktop bus runs (`steam::SecretBus`). Stock
 # xdg-dbus-proxy lets a filtered client signal only names its policy names, so Steam Runtime's
 # launcher service cannot answer Steam's launch client; the fork's --peers-talk lets the clients
-# of one proxy talk to each other. Built in the shared third-party prefix (cmake/thirdparty) and
+# of one proxy talk to each other. The bus games get on a desktop (`session::GameBus`) runs it too,
+# for its --route, which sends one interface of a name to another name. Built in the shared third-party prefix (cmake/thirdparty) and
 # found as `find_package(OpenSUDBusProxy)`; a tree only copies the binary, staged and installed at
 # <libexecdir>/opensu/xdg-dbus-proxy as Gamescope is.
 

@@ -262,9 +262,10 @@ struct Config {
     /// XDG_DATA_DIRS or its default.
     std::vector<std::filesystem::path> xdgDataDirs;
 
-    /// OPENSU_FILE_REQUESTS=1: a test run answers what programs ask the desktop portal for, as
-    /// openSU's own session does.
-    bool fileRequestsAsked{false};
+    /// OPENSU_FILE_REQUESTS: a hidden run answers what programs ask for over the session bus, as
+    /// openSU does in its own session (`session`) or on a desktop (`desktop`).
+    enum class TestedFileRequests : std::uint8_t { None, Session, Desktop };
+    TestedFileRequests testedFileRequests{TestedFileRequests::None};
 
     /// The note a login session's Switch to desktop leaves: `<runtimeDir>/desktop`.
     std::filesystem::path desktopRequest;

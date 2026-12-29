@@ -48,9 +48,10 @@ void startedForOpenSu(const fs::path& root) {
                                       .group = "opensu-portal-test.scope",
                                       .replaces = true,
                                       .output = root / "portal.log"}};
-    const auto start = session::PortalFrontend::Clock::now();
+    using Clock = session::KeptProgram::Clock;
+    const auto start = Clock::now();
     const auto until = start + std::chrono::seconds{10};
-    while (textOf(root / "started").empty() && session::PortalFrontend::Clock::now() < until) {
+    while (textOf(root / "started").empty() && Clock::now() < until) {
         frontend.service(start);
         std::this_thread::sleep_for(std::chrono::milliseconds{20});
     }

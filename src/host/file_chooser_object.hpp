@@ -1,7 +1,9 @@
-// file_chooser_object — the object a desktop portal asks for files (`OpenFile`, `SaveFile`,
-// `SaveFiles` of org.freedesktop.impl.portal.FileChooser), on one connection: each call is read
-// into a `FileRequest` and answered once the player chose. A request's own object takes the
-// program's Close.
+// file_chooser_object — the object that is asked for files (`OpenFile`, `SaveFile`, `SaveFiles`),
+// on one connection: each call is read into a `FileRequest` and answered once the player chose. A
+// request's own object takes the program's Close. It is asked by a desktop portal
+// (org.freedesktop.impl.portal.FileChooser), or in its place by the programs themselves
+// (org.freedesktop.portal.FileChooser), whose calls the game bus sends here
+// (`session::GameBus`).
 #pragma once
 
 #include <cstdint>
@@ -24,13 +26,23 @@ namespace opensu::host {
 /// `path` as a file:// URI.
 [[nodiscard]] std::string fileUri(const std::filesystem::path& path);
 
+/// Who asks a `FileChooserObject`.
+enum class FileAsker : std::uint8_t {
+    /// A desktop portal, which passes on what a program asks and waits for the answer.
+    Portal,
+    /// The program itself, on the path /client/<its process>/org/freedesktop/portal/desktop. It is
+    /// told the request's object at once, and the answer in that object's Response signal.
+    Program,
+};
+
 class FileChooserObject {
   public:
     /// What a new request's asker, its bus name, is on this machine.
     using ProcessOf = std::function<launch::ProcessId(const std::string& asker)>;
 
     /// Serves the object on `bus`, which outlives this. Throws std::runtime_error when it cannot.
-    FileChooserObject(sd_bus* bus, MimeTypes types, ProcessOf processOf);
+    /// `processOf` is asked for a portal's programs; a program that asks itself says it.
+    FileChooserObject(sd_bus* bus, FileAsker asker, MimeTypes types, ProcessOf processOf);
     ~FileChooserObject() = default;
     FileChooserObject(const FileChooserObject&) = delete;
     FileChooserObject& operator=(const FileChooserObject&) = delete;
@@ -65,6 +77,7 @@ class FileChooserObject {
         std::string portal;
         std::vector<WireFilter> filters;
         FileRequest::Kind kind{};
+        /// The call, which a portal's answer goes back to.
         sdbus::Message message;
         sdbus::Slot slot;
     };
@@ -73,13 +86,17 @@ class FileChooserObject {
     static int saveFile(sd_bus_message* message, void* self, sd_bus_error* error);
     static int saveFiles(sd_bus_message* message, void* self, sd_bus_error* error);
     static int closed(sd_bus_message* message, void* self, sd_bus_error* error);
-    static const sd_bus_vtable chooserMethods[];
+    static const sd_bus_vtable portalMethods[];
+    static const sd_bus_vtable programMethods[];
     static const sd_bus_vtable requestMethods[];
 
     /// Keeps the call in `message` until it is answered.
     int begin(sd_bus_message* message, FileRequest::Kind kind, sd_bus_error* error);
-    void readOptions(sd_bus_message* message, FileRequest& request, Call& call,
-                     std::optional<WireFilter>& current);
+    /// Reads the options; the name the program gives its request's object.
+    std::string readOptions(sd_bus_message* message, FileRequest& request, Call& call,
+                            std::optional<WireFilter>& current);
+    /// The message that answers `call`, still without its body.
+    [[nodiscard]] sdbus::Message answerTo(const Call& call) const;
     [[nodiscard]] static WireFilter readFilter(sd_bus_message* message);
     [[nodiscard]] FileRequest::Filter filterOf(const WireFilter& wire);
     /// Answers `call` with `response`, and `choice` when the player made one, and forgets it.
@@ -87,6 +104,7 @@ class FileChooserObject {
     [[nodiscard]] std::list<Call>::iterator find(std::uint64_t id);
 
     sd_bus* bus_;
+    FileAsker asker_;
     MimeTypes types_;
     ProcessOf processOf_;
     sdbus::Slot slot_;

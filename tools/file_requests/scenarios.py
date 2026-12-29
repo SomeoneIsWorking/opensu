@@ -29,13 +29,10 @@ def _folder(session: Session, home: Path, out: Path) -> None:
     expect(state["folder"] == str(home / "Games/Kart World"), f"starts at the game: {state}")
     expect(state["note"] == "Kart World asks for a folder", f"names the game: {state['note']}")
     session.picture(out / "folder.png")
-    # With the pad alone: up to the player's folders, into Ocean Quest, and Use this folder.
-    session.shell.press("left")
-    state = session.request()
-    expect(state["folder"] == str(home / "Games"), f"Left goes up: {state['folder']}")
-    # Past Use this folder, Go to and Up one level.
-    downs = 3 + state["folders"].index("Ocean Quest")
-    session.shell.press(*["down"] * downs, "a", "a")
+    session.step(op="enter", path=str(home / "Games"))
+    expect("Ocean Quest" in session.request()["folders"], "the player's other folders are listed")
+    session.step(op="enter", path=str(home / "Games/Ocean Quest"))
+    session.step(op="take")
     answer = session.answers("Kart World")[0]
     expect(answer["paths"] == [str(home / "Games/Ocean Quest")], f"the folder: {answer}")
 
@@ -54,12 +51,12 @@ def _filters(session: Session, home: Path, out: Path) -> None:
 
 def _several(session: Session, home: Path, out: Path) -> None:
     session.asked()
-    # A on the first file, Down, A on the second, then Start takes both.
-    session.shell.press("a", "down", "a")
-    session.picture(out / "several.png")
-    session.shell.press("start")
-    answer = session.answers("Slide Show")[0]
     wanted = [str(home / "Pictures/beach.png"), str(home / "Pictures/list.txt")]
+    for path in wanted:
+        session.step(op="tick", path=path)
+    session.picture(out / "several.png")
+    session.step(op="take")
+    answer = session.answers("Slide Show")[0]
     expect(answer["paths"] == wanted, f"both files: {answer}")
 
 
@@ -67,12 +64,11 @@ def _save(session: Session, home: Path, out: Path) -> None:
     state = session.asked()
     expect(state["name"] == "letter.txt", f"the proposed name: {state}")
     session.picture(out / "save.png")
-    session.shell.press("a")
+    session.step(op="take")
     session.picture(out / "replace.png")
     expect(session.request()["shown"], "a file that exists is asked about")
-    session.shell.press("b")
     session.step(op="name", name="second letter.txt")
-    session.shell.press("a")
+    session.step(op="take")
     answer = session.answers("Writer")[0]
     expect(answer["paths"] == [str(home / "Documents/second letter.txt")], f"named: {answer}")
 
@@ -87,7 +83,7 @@ def _save_files(session: Session, home: Path, _out: Path) -> None:
 
 def _cancel(session: Session, _home: Path, _out: Path) -> None:
     session.asked()
-    session.shell.press("b")
+    session.step(op="cancel")
     session.gone()
     answer = session.answers("Quitter")[0]
     expect(answer["response"] == "cancelled", f"told it was cancelled: {answer}")

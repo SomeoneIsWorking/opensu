@@ -39,7 +39,7 @@ class FakeRequests final : public host::FileRequests {
         });
     }
 
-    [[nodiscard]] std::vector<std::string> environment() const override {
+    [[nodiscard]] std::vector<std::string> environment(host::ProgramRuns /*runs*/) const override {
         return {};
     }
     void service() override {

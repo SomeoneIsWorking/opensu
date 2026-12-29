@@ -104,16 +104,16 @@ host::sdbus::Bus endOn(int socket, bool server) {
 /// The portal on one end and the object on the other.
 class Rig {
   public:
-    explicit Rig(const fs::path& data) {
+    explicit Rig(const fs::path& data, host::FileAsker asker = host::FileAsker::Portal) {
         int sockets[2]{};
         ok(socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, sockets));
         server_ = endOn(sockets[0], true);
         portal_ = endOn(sockets[1], false);
-        object_ = std::make_unique<host::FileChooserObject>(server_.get(), host::MimeTypes{{data}},
-                                                            [this](const std::string& asker) {
-                                                                asker_ = asker;
-                                                                return askingProcess;
-                                                            });
+        object_ = std::make_unique<host::FileChooserObject>(
+            server_.get(), asker, host::MimeTypes{{data}}, [this](const std::string& name) {
+                asker_ = name;
+                return askingProcess;
+            });
     }
 
     /// Calls `method` with the options `options` writes.
@@ -128,6 +128,24 @@ class Rig {
         ok(sd_bus_message_open_container(made, 'a', "{sv}"));
         options(made);
         ok(sd_bus_message_close_container(made));
+        ok(sd_bus_call_async(portal_.get(), nullptr, made, takeReply, &reply, 0));
+        settle();
+    }
+    /// Asks as program :1.42 of process 777 does itself, over the game bus; `response` gets the
+    /// answer.
+    void ask(Reply& reply, Reply& response) {
+        sd_bus_slot* slot = nullptr;
+        ok(sd_bus_match_signal(portal_.get(), &slot, nullptr, handle,
+                               "org.freedesktop.portal.Request", "Response", takeReply, &response));
+        answers_.reset(slot);
+        sd_bus_message* made = nullptr;
+        ok(sd_bus_message_new_method_call(portal_.get(), &made, nullptr,
+                                          "/client/777/org/freedesktop/portal/desktop",
+                                          "org.freedesktop.portal.FileChooser", "OpenFile"));
+        const host::sdbus::Message message{made};
+        ok(sd_bus_message_set_sender(made, ":1.42"));
+        ok(sd_bus_message_append(made, "ssa{sv}", "", "Pick one", 2, "handle_token", "s", "token",
+                                 "directory", "b", 1));
         ok(sd_bus_call_async(portal_.get(), nullptr, made, takeReply, &reply, 0));
         settle();
     }
@@ -159,6 +177,7 @@ class Rig {
     host::sdbus::Bus server_;
     host::sdbus::Bus portal_;
     std::string asker_;
+    host::sdbus::Slot answers_;
     std::unique_ptr<host::FileChooserObject> object_;
 };
 
@@ -214,6 +233,23 @@ void foldersAndCancel(const fs::path& data) {
     rig.object().cancel(rig.pending().front().id);
     rig.settle();
     expect(reply.arrived && reply.response == 1 && reply.uris.empty(), "cancel answers cancel");
+}
+
+void askedByTheProgramItself(const fs::path& data) {
+    Rig rig{data, host::FileAsker::Program};
+    Reply reply;
+    Reply response;
+    rig.ask(reply, response);
+    expect(reply.arrived && !reply.failed && !response.arrived,
+           "the program hears at once that its request is taken");
+    expect(rig.pending().size() == 1 && rig.pending().front().kind == Kind::Folder &&
+               rig.pending().front().title == "Pick one" && rig.pending().front().process == 777,
+           "its request, from the process the game bus names");
+    rig.object().choose(rig.pending().front().id, {.paths = {"/roms"}});
+    rig.settle();
+    expect(response.arrived && response.response == 0 &&
+               response.uris == std::vector<std::string>{"file:///roms"},
+           "the folder reaches it on the object it named");
 }
 
 void namesToSaveUnder(const fs::path& data) {
@@ -293,6 +329,7 @@ int main() try {
                                                "50:text/plain:*.txt:cs\n";
     filesWithFilters(data);
     foldersAndCancel(data);
+    askedByTheProgramItself(data);
     namesToSaveUnder(data);
     takenBack(data);
     optionOfTheWrongType(data);

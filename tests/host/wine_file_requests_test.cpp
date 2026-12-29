@@ -93,8 +93,8 @@ void await(FileRequests& requests, std::size_t count) {
 
 void eachLineIsRead(const fs::path& socket) {
     const std::unique_ptr<FileRequests> requests = host::serveWineFileRequests(socket);
-    expect(requests != nullptr &&
-               requests->environment() == Lines{"WINE_FILE_REQUESTS=" + socket.string()},
+    expect(requests != nullptr && requests->environment(host::ProgramRuns::Here) ==
+                                      Lines{"WINE_FILE_REQUESTS=" + socket.string()},
            "a game is told where to ask");
     expect((fs::status(socket).permissions() & fs::perms::all) ==
                (fs::perms::owner_read | fs::perms::owner_write),
@@ -186,7 +186,7 @@ void oneQueueOfTwo(const fs::path& socket) {
     sources.push_back(host::serveWineFileRequests(socket));
     sources.push_back(host::serveWineFileRequests(other));
     const std::unique_ptr<FileRequests> joined = host::joinFileRequests(std::move(sources));
-    expect(joined->environment().size() == 2, "a game is told of both");
+    expect(joined->environment(host::ProgramRuns::Here).size() == 2, "a game is told of both");
     const Game second{other};
     second.say({"request=folder", "title=Early", "end"});
     await(*joined, 1);

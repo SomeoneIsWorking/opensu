@@ -5,14 +5,11 @@
 // (`host::FileRequests`).
 #pragma once
 
-#include <chrono>
 #include <filesystem>
-#include <optional>
 #include <string>
 #include <vector>
 
-#include "launch/process_launcher.hpp"
-#include "restart_budget.hpp"
+#include "kept_program.hpp"
 
 namespace opensu::session {
 
@@ -23,8 +20,6 @@ installedPortal(const std::vector<std::filesystem::path>& dataDirs);
 
 class PortalFrontend {
   public:
-    using Clock = std::chrono::steady_clock;
-
     struct Options {
         std::filesystem::path program;
         /// The folder whose `xdg-desktop-portal` names openSU as the one that answers.
@@ -39,19 +34,15 @@ class PortalFrontend {
         std::filesystem::path output;
     };
 
-    explicit PortalFrontend(Options options);
+    explicit PortalFrontend(const Options& options);
 
     /// Starts it, and starts it again once it has ended; each turn of the loop.
-    void service(Clock::time_point now);
+    void service(KeptProgram::Clock::time_point now) {
+        kept_.service(now);
+    }
 
   private:
-    [[nodiscard]] bool start();
-
-    Options options_;
-    launch::ProcessLauncher process_;
-    RestartBudget budget_{RestartLimit{}};
-    std::optional<Clock::time_point> looked_;
-    bool over_{false};
+    KeptProgram kept_;
 };
 
 } // namespace opensu::session

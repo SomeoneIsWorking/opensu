@@ -89,8 +89,11 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
     services.polkit = host::startPolkitAgent(config.messageLocale, config.polkitHelperStandIn);
     const bool ownSession = loginSession && !hidden;
     std::vector<std::unique_ptr<host::FileRequests>> requests;
-    if (ownSession || config.fileRequestsAsked) {
+    using Tested = config::Config::TestedFileRequests;
+    if (ownSession || config.testedFileRequests == Tested::Session) {
         requests.push_back(openSessionFileRequests(config, containment, ownSession));
+    } else if (!hidden || config.testedFileRequests == Tested::Desktop) {
+        requests.push_back(openGameFileRequests(config, containment));
     }
     // A hidden run may share the runtime folder with the openSU the player uses.
     requests.push_back(

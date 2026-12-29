@@ -1932,7 +1932,12 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     std::vector<std::string> environment = std::move(held.environment);
     environment.push_back(std::move(control));
     if (host_.fileRequests) {
-        std::ranges::move(host_.fileRequests->environment(), std::back_inserter(environment));
+        const bool elsewhere =
+            library::startsThroughSteam(game) ||
+            std::filesystem::path{started.launch.program}.filename() == "flatpak";
+        std::ranges::move(host_.fileRequests->environment(elsewhere ? host::ProgramRuns::Elsewhere
+                                                                    : host::ProgramRuns::Here),
+                          std::back_inserter(environment));
     }
     if (builtIn != nullptr) {
         const std::optional<RetroAchievementsAccount::Login> login = retroAchievements_.login();

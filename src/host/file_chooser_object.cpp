@@ -1,6 +1,7 @@
 #include "file_chooser_object.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstring>
 #include <stdexcept>
 #include <utility>
@@ -15,8 +16,8 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr const char* portalPath = "/org/freedesktop/portal/desktop";
-constexpr const char* chooserInterface = "org.freedesktop.impl.portal.FileChooser";
-constexpr const char* requestInterface = "org.freedesktop.impl.portal.Request";
+/// What the game bus puts before the path a program called, with the program's process.
+constexpr const char* clientPrefix = "/client";
 /// The portal's words for how a request went.
 constexpr std::uint32_t responseChosen = 0;
 constexpr std::uint32_t responseCancelled = 1;
@@ -53,6 +54,31 @@ std::string readBytes(sd_bus_message* message) {
     return std::string{text.substr(0, text.find('\0'))};
 }
 
+const char* chooserInterface(FileAsker asker) {
+    return asker == FileAsker::Portal ? "org.freedesktop.impl.portal.FileChooser"
+                                      : "org.freedesktop.portal.FileChooser";
+}
+
+const char* requestInterface(FileAsker asker) {
+    return asker == FileAsker::Portal ? "org.freedesktop.impl.portal.Request"
+                                      : "org.freedesktop.portal.Request";
+}
+
+/// The process in the path a program's call came on; 0 when it names none.
+launch::ProcessId clientOf(std::string_view path) {
+    path.remove_prefix(std::min(path.size(), std::string_view{clientPrefix}.size() + 1));
+    launch::ProcessId process = 0;
+    std::from_chars(path.data(), path.data() + path.size(), process);
+    return process;
+}
+
+/// The object of the request `sender` calls `token`, as the portal spells it.
+std::string requestPath(std::string_view sender, const std::string& token) {
+    std::string name{sender.substr(sender.starts_with(':') ? 1 : 0)};
+    std::ranges::replace(name, '.', '_');
+    return std::string{portalPath} + "/request/" + name + "/" + token;
+}
+
 } // namespace
 
 std::string askerOf(std::string_view handle) {
@@ -82,22 +108,33 @@ bool FileChooserObject::WireFilter::operator==(const WireFilter& other) const {
            });
 }
 
-const sd_bus_vtable FileChooserObject::chooserMethods[] = {
+const sd_bus_vtable FileChooserObject::portalMethods[] = {
     SD_BUS_VTABLE_START(0),
     SD_BUS_METHOD("OpenFile", "osssa{sv}", "ua{sv}", openFile, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("SaveFile", "osssa{sv}", "ua{sv}", saveFile, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("SaveFiles", "osssa{sv}", "ua{sv}", saveFiles, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_VTABLE_END};
 
+const sd_bus_vtable FileChooserObject::programMethods[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("OpenFile", "ssa{sv}", "o", openFile, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("SaveFile", "ssa{sv}", "o", saveFile, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("SaveFiles", "ssa{sv}", "o", saveFiles, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_VTABLE_END};
+
 const sd_bus_vtable FileChooserObject::requestMethods[] = {
     SD_BUS_VTABLE_START(0), SD_BUS_METHOD("Close", "", "", closed, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_VTABLE_END};
 
-FileChooserObject::FileChooserObject(sd_bus* bus, MimeTypes types, ProcessOf processOf)
-    : bus_{bus}, types_{std::move(types)}, processOf_{std::move(processOf)} {
+FileChooserObject::FileChooserObject(sd_bus* bus, FileAsker asker, MimeTypes types,
+                                     ProcessOf processOf)
+    : bus_{bus}, asker_{asker}, types_{std::move(types)}, processOf_{std::move(processOf)} {
     sd_bus_slot* slot = nullptr;
-    check(
-        sd_bus_add_object_vtable(bus_, &slot, portalPath, chooserInterface, chooserMethods, this));
+    check(asker_ == FileAsker::Portal
+              ? sd_bus_add_object_vtable(bus_, &slot, portalPath, chooserInterface(asker_),
+                                         portalMethods, this)
+              : sd_bus_add_fallback_vtable(bus_, &slot, clientPrefix, chooserInterface(asker_),
+                                           programMethods, nullptr, this));
     slot_.reset(slot);
 }
 
@@ -129,26 +166,37 @@ int FileChooserObject::closed(sd_bus_message* message, void* self, sd_bus_error*
 
 int FileChooserObject::begin(sd_bus_message* message, FileRequest::Kind kind, sd_bus_error* error) {
     try {
-        const char* handle = nullptr;
-        check(sd_bus_message_read(message, "o", &handle));
         Call call{.id = lastId_ + 1,
-                  .handle = handle,
-                  .asker = askerOf(handle),
+                  .handle = {},
+                  .asker = {},
                   .portal = {},
                   .filters = {},
                   .kind = kind,
                   .message = sdbus::Message{sd_bus_message_ref(message)},
                   .slot = {}};
-        if (const char* sender = sd_bus_message_get_sender(message); sender != nullptr) {
-            call.portal = sender;
+        const char* sender = sd_bus_message_get_sender(message);
+        const bool portal = asker_ == FileAsker::Portal;
+        std::string app;
+        if (portal) {
+            const char* handle = nullptr;
+            check(sd_bus_message_read(message, "o", &handle));
+            call.handle = handle;
+            call.asker = askerOf(handle);
+            call.portal = sender == nullptr ? "" : sender;
+            app = readString(message);
+        } else {
+            call.asker = sender == nullptr ? "" : sender;
         }
         FileRequest request{.id = call.id, .kind = kind};
-        const std::string app = readString(message);
         // The asking window, which is on the game's display and not the shell's.
         check(sd_bus_message_skip(message, "s"));
         request.title = readString(message);
         std::optional<WireFilter> current;
-        readOptions(message, request, call, current);
+        const std::string token = readOptions(message, request, call, current);
+        if (!portal) {
+            call.handle =
+                requestPath(call.asker, token.empty() ? "opensu" + std::to_string(call.id) : token);
+        }
         call.kind = request.kind;
         if (current) {
             auto at = std::ranges::find(call.filters, *current);
@@ -160,11 +208,18 @@ int FileChooserObject::begin(sd_bus_message* message, FileRequest::Kind kind, sd
         for (const WireFilter& filter : call.filters) {
             request.filters.push_back(filterOf(filter));
         }
-        request.process = call.asker.empty() ? 0 : processOf_(call.asker);
+        if (!portal) {
+            request.process = clientOf(sd_bus_message_get_path(message));
+        } else if (!call.asker.empty()) {
+            request.process = processOf_(call.asker);
+        }
         sd_bus_slot* slot = nullptr;
-        check(sd_bus_add_object_vtable(bus_, &slot, call.handle.c_str(), requestInterface,
+        check(sd_bus_add_object_vtable(bus_, &slot, call.handle.c_str(), requestInterface(asker_),
                                        requestMethods, this));
         call.slot.reset(slot);
+        if (!portal) {
+            check(sd_bus_reply_method_return(message, "o", call.handle.c_str()));
+        }
         lucent::info("files", "process {} ({}) asks for a file: \"{}\"", request.process,
                      app.empty() ? "no app id" : app, request.title);
         ++lastId_;
@@ -177,8 +232,9 @@ int FileChooserObject::begin(sd_bus_message* message, FileRequest::Kind kind, sd
     }
 }
 
-void FileChooserObject::readOptions(sd_bus_message* message, FileRequest& request, Call& call,
-                                    std::optional<WireFilter>& current) {
+std::string FileChooserObject::readOptions(sd_bus_message* message, FileRequest& request,
+                                           Call& call, std::optional<WireFilter>& current) {
+    std::string token;
     check(sd_bus_message_enter_container(message, 'a', "{sv}"));
     while (check(sd_bus_message_enter_container(message, 'e', "sv")) > 0) {
         const std::string key = readString(message);
@@ -188,7 +244,7 @@ void FileChooserObject::readOptions(sd_bus_message* message, FileRequest& reques
         const auto is = [&key, type](std::string_view name, std::string_view signature) {
             return key == name && type == signature;
         };
-        const bool known = is("multiple", "b") || is("directory", "b") ||
+        const bool known = is("handle_token", "s") || is("multiple", "b") || is("directory", "b") ||
                            is("current_folder", "ay") || is("current_file", "ay") ||
                            is("current_name", "s") || is("files", "aay") ||
                            is("filters", "a(sa(us))") || is("current_filter", "(sa(us))");
@@ -198,7 +254,9 @@ void FileChooserObject::readOptions(sd_bus_message* message, FileRequest& reques
             continue;
         }
         check(sd_bus_message_enter_container(message, 'v', held));
-        if (key == "multiple") {
+        if (key == "handle_token") {
+            token = readString(message);
+        } else if (key == "multiple") {
             request.several = readBool(message);
         } else if (key == "directory") {
             if (readBool(message) && request.kind == FileRequest::Kind::Open) {
@@ -235,6 +293,7 @@ void FileChooserObject::readOptions(sd_bus_message* message, FileRequest& reques
         check(sd_bus_message_exit_container(message));
     }
     check(sd_bus_message_exit_container(message));
+    return token;
 }
 
 FileChooserObject::WireFilter FileChooserObject::readFilter(sd_bus_message* message) {
@@ -298,12 +357,26 @@ void FileChooserObject::left(std::string_view name) {
     }
 }
 
+sdbus::Message FileChooserObject::answerTo(const Call& call) const {
+    sd_bus_message* made = nullptr;
+    if (asker_ == FileAsker::Portal) {
+        check(sd_bus_message_new_method_return(call.message.get(), &made));
+        return sdbus::Message{made};
+    }
+    check(sd_bus_message_new_signal(bus_, &made, call.handle.c_str(), requestInterface(asker_),
+                                    "Response"));
+    sdbus::Message signal{made};
+    if (!call.asker.empty()) {
+        check(sd_bus_message_set_destination(made, call.asker.c_str()));
+    }
+    return signal;
+}
+
 void FileChooserObject::reply(std::list<Call>::iterator call, std::uint32_t response,
                               const FileChoice* choice) {
     try {
-        sd_bus_message* made = nullptr;
-        check(sd_bus_message_new_method_return(call->message.get(), &made));
-        const sdbus::Message message{made};
+        const sdbus::Message message = answerTo(*call);
+        sd_bus_message* made = message.get();
         check(sd_bus_message_append(made, "u", response));
         check(sd_bus_message_open_container(made, 'a', "{sv}"));
         if (choice != nullptr) {

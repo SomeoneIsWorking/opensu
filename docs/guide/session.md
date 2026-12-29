@@ -83,6 +83,7 @@ entry installed by hand still works: openSU leaves a note, ends its Gamescope an
 
 In the login session openSU shows its own file chooser over the game, for programs that ask the desktop portal (SDL3
 games, GTK and Qt programs openSU starts). It works with a controller: A picks, Left goes up a level, Start takes the
-choice, B cancels. It needs `xdg-desktop-portal`, which Plasma brings. On a desktop, the desktop's own dialog shows.
+choice, B cancels. It needs `xdg-desktop-portal`, which Plasma brings. On a desktop the games openSU starts get the same
+chooser, and every other program keeps the desktop's own dialog.
 What is not covered yet is in the
 [plan](../plans/file-and-folder-requests-from-games.md).

@@ -363,7 +363,11 @@ Config read() {
          splitPaths(dataDirs.empty() ? "/usr/local/share:/usr/share" : dataDirs)) {
         value.xdgDataDirs.push_back(std::move(dir));
     }
-    value.fileRequestsAsked = envBool("OPENSU_FILE_REQUESTS", false);
+    if (const std::string_view asked = env("OPENSU_FILE_REQUESTS"); asked == "session") {
+        value.testedFileRequests = Config::TestedFileRequests::Session;
+    } else if (asked == "desktop") {
+        value.testedFileRequests = Config::TestedFileRequests::Desktop;
+    }
     value.desktopRequest = value.runtimeDir / "desktop";
     value.gameOutputDir = value.runtimeDir / "games";
     value.retroControl = std::filesystem::path{env("OPENSU_RETRO_CONTROL")};

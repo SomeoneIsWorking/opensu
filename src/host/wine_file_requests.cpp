@@ -198,7 +198,7 @@ class WineFileRequests final : public FileRequests {
     explicit WineFileRequests(Lines socket) : socket_{std::move(socket)} {
     }
 
-    std::vector<std::string> environment() const override {
+    std::vector<std::string> environment(ProgramRuns /*runs*/) const override {
         return {"WINE_FILE_REQUESTS=" + socket_.path().string()};
     }
     void service() override {

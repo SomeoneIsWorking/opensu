@@ -28,7 +28,7 @@ for a mouse (steps 3 and 4).
    first, to see what a player gets today and to stay as the test.
 2. openSU is the session's portal backend for `org.freedesktop.impl.portal.FileChooser` and answers with its own picker over
    the game: start folder, filters, several files, a name to save under, Cancel. Programs started in the session are told to
-   use the portal (GTK, Qt). On a desktop such as KDE the desktop's own dialog stays.
+   use the portal (GTK, Qt). On a desktop the games openSU starts ask it as well; the desktop's own dialog stays for every other program.
 3. Windows games: `comdlg32` and the shell's file dialogs in openSU's own Wine ask openSU's picker, with paths turned into
    drive letters. Android's Wine gets the same, where the shell shows the picker over the game.
 4. A Wine or Proton that openSU does not make, or a dialog a game draws itself: the dialog is shown whole over the game, the
@@ -109,18 +109,34 @@ Limits:
   issue 0029.
 - Step 4 remains for Proton, other Wines, and dialogs a game draws itself.
 
-## openSU on a desktop
+## Built: openSU on a desktop
 
-There openSU does not answer Linux programs. A game it starts asks the desktop's portal, and on KDE gets KDE's dialog: a window of the
-desktop, made for a mouse. It has no parent, because the game's window is on openSU's own stage and the desktop does not
-know it, so it can come up behind openSU's window, and a full-screen openSU hides it from a player with a controller.
+A game openSU starts there asked the desktop's portal, and on KDE got KDE's dialog: a window made for a mouse, without a
+parent, because the desktop does not know the game's window on openSU's stage. It could come up behind openSU's window, and a
+full-screen openSU hid it from a player with a controller.
 
-Proposal, not built: openSU gives the games it starts a session bus address of its own, through the `xdg-dbus-proxy` fork
-that Isolated Steam's bus already uses. The proxy passes everything to the desktop's bus except
-`org.freedesktop.portal.FileChooser`, which goes to openSU and its chooser. The fork has to learn to send one interface
-elsewhere. The desktop's portal, its settings and every program openSU did not start stay as they are. The other clean way,
-a second portal under openSU on a private bus, would cut the games off from the desktop's keyring, notifications and media
-keys, and is not proposed.
+- openSU gives the games it starts a session bus address of its own (`session::GameBus`): its `xdg-dbus-proxy` fork, run with
+  `--route`. The proxy passes everything to the desktop's bus except `org.freedesktop.portal.FileChooser`, which goes to
+  openSU's own name there, `io.github.someoneisworking.opensu.Files`. The desktop's portal, its settings and every program
+  openSU did not start stay as they are.
+- `host::FileChooserObject` answers there in the portal's place: the request's object at once, the answer in its Response
+  signal. The proxy puts the asking process in the call's path, since the bus knows only the proxy's, and gives what openSU
+  sends the portal's bus name, which GTK, Qt and GLib programs check.
+- When openSU's side is not on the bus the call goes to the desktop's portal as before.
+- Games started through Steam or in a Flatpak keep the desktop's bus: Steam outlives openSU, and a Flatpak sees other files,
+  which only the desktop's portal can hand it.
+- GTK programs get `GTK_USE_PORTAL=1`, Qt ones under KDE `PLASMA_INTEGRATION_USE_PORTAL=1`, so they keep the desktop's look.
+- `uv run --frozen python -m tools.file_requests --desktop` runs every kind of request that way, beside a desktop portal whose own
+  dialog nobody answers. The routing has its own test in the fork (`tests/test-proxy.c`, `/route`).
+
+Limits:
+
+- SDL3 looks at the desktop's portal to see whether it can ask for files. On a desktop whose portal has no file dialog it does
+  not ask, and openSU hears nothing.
+- When openSU's side leaves the bus while its chooser is up, as in a crash, the game gets no answer.
+
+A second portal under openSU on a private bus was not taken: it would cut the games off from the desktop's keyring,
+notifications and media keys.
 
 ## Ports ask only the system (2026-12-29)
 
@@ -130,5 +146,5 @@ before other new features, in this order:
 1. A port's request in the Ally's real login session, seen there; so far only hidden runs. The first real port, Zelda3D: Revamped 0.15.0,
    was run on 2026-12-29 in a hidden openSU on Fedora, on a bus of its own: "Choose the folder" brought up openSU's chooser, the folder
    picked there came back, and the port went on with the games in it; cancelled, it stayed on its page. Left: the user's look on the Ally.
-2. openSU on a desktop: the proposal above is taken, so a game openSU started asks openSU there as well.
+2. openSU on a desktop: built, above. Left: the user's look on KDE.
 3. A guest of remote play sees and answers the chooser of the game they play.

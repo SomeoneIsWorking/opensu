@@ -14,10 +14,10 @@ class JoinedFileRequests final : public FileRequests {
         : sources_{std::move(sources)} {
     }
 
-    std::vector<std::string> environment() const override {
+    std::vector<std::string> environment(ProgramRuns runs) const override {
         std::vector<std::string> out;
         for (const std::unique_ptr<FileRequests>& source : sources_) {
-            std::ranges::move(source->environment(), std::back_inserter(out));
+            std::ranges::move(source->environment(runs), std::back_inserter(out));
         }
         return out;
     }

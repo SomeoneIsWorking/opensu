@@ -33,22 +33,31 @@ sdbus::Bus connect(const std::string& address) {
 
 class SessionBusFileRequests final : public FileRequests {
   public:
-    SessionBusFileRequests(const std::string& address,
+    SessionBusFileRequests(const std::string& address, FileAsker asker,
                            const std::vector<std::filesystem::path>& dataDirs)
-        : bus_{connect(address)},
-          object_{bus_.get(), MimeTypes{dataDirs}, [this](const std::string& asker) {
-                      return processOf(asker);
+        : bus_{connect(address)}, asker_{asker},
+          object_{bus_.get(), asker, MimeTypes{dataDirs}, [this](const std::string& name) {
+                      return processOf(name);
                   }} {
         sd_bus_slot* slot = nullptr;
         check(sd_bus_match_signal(bus_.get(), &slot, busName, busPath, busName, "NameOwnerChanged",
                                   ownerChanged, this),
               "programs that end cannot be followed");
         owners_.reset(slot);
-        check(sd_bus_request_name(bus_.get(), backendName, 0), "its name is taken");
+        check(sd_bus_request_name(bus_.get(),
+                                  asker == FileAsker::Portal ? backendName : gameFilesName, 0),
+              "its name is taken");
     }
 
-    std::vector<std::string> environment() const override {
-        return {"GTK_USE_PORTAL=1", "QT_QPA_PLATFORMTHEME=xdgdesktopportal"};
+    std::vector<std::string> environment(ProgramRuns runs) const override {
+        if (asker_ == FileAsker::Portal) {
+            return {"GTK_USE_PORTAL=1", "QT_QPA_PLATFORMTHEME=xdgdesktopportal"};
+        }
+        if (runs == ProgramRuns::Elsewhere) {
+            return {};
+        }
+        // Qt keeps the desktop's look, which on KDE has a word of its own for the portal.
+        return {"GTK_USE_PORTAL=1", "PLASMA_INTEGRATION_USE_PORTAL=1"};
     }
     void service() override {
         int processed = 0;
@@ -97,22 +106,34 @@ class SessionBusFileRequests final : public FileRequests {
     }
 
     sdbus::Bus bus_;
+    FileAsker asker_;
     FileChooserObject object_;
     sdbus::Slot owners_;
     bool lost_{false};
 };
 
-} // namespace
-
-std::unique_ptr<FileRequests>
-serveFileRequests(const std::string& bus, const std::vector<std::filesystem::path>& dataDirs) {
+std::unique_ptr<FileRequests> serve(const std::string& bus, FileAsker asker,
+                                    const std::vector<std::filesystem::path>& dataDirs) {
     try {
-        return std::make_unique<SessionBusFileRequests>(bus, dataDirs);
+        return std::make_unique<SessionBusFileRequests>(bus, asker, dataDirs);
     } catch (const std::runtime_error& refused) {
         lucent::warn("files", "programs cannot ask " OPENSU_DISPLAY_NAME " for files: {}",
                      refused.what());
         return nullptr;
     }
+}
+
+} // namespace
+
+std::unique_ptr<FileRequests>
+servePortalFileRequests(const std::string& bus,
+                        const std::vector<std::filesystem::path>& dataDirs) {
+    return serve(bus, FileAsker::Portal, dataDirs);
+}
+
+std::unique_ptr<FileRequests>
+serveGameFileRequests(const std::string& bus, const std::vector<std::filesystem::path>& dataDirs) {
+    return serve(bus, FileAsker::Program, dataDirs);
 }
 
 } // namespace opensu::host
