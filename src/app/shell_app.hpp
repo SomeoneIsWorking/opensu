@@ -3317,7 +3317,6 @@ class ShellApp final {
         .navigator = shell_.screens().navigator(),
         .chrome = shell_.screens().chrome(),
         .images = shell_.screens().images(),
-        .keyboard = keyboardPad_,
         .sounds = sounds_,
         .service = friendsService_,
         .pictures = webPictures_,

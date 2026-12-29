@@ -10,6 +10,7 @@
 
 #include "library/shelf.hpp"
 #include "lucent/text.h"
+#include "ui/chat_bubble.hpp"
 #include "ui/image_view.hpp"
 #include "ui/moment_text.hpp"
 #include "ui/page_frame.hpp"
@@ -29,6 +30,17 @@ constexpr std::size_t narrowColumns = 1;
 constexpr const char* between = "  ·  ";
 constexpr float showingDp = 420.0f;
 constexpr float pictureDp = 96.0f;
+constexpr float slimPictureDp = 56.0f;
+/// The conversation's width beside the person's column of 1.
+constexpr float chatShare = 1.9f;
+constexpr float bubbleGapDp = 3.0f;
+/// One person's messages this close stand together, with one time under them.
+constexpr std::int64_t togetherSeconds{300};
+constexpr const char* messagesId = "friend/messages";
+constexpr const char* writingId = "friend/writing";
+constexpr const char* sendId = "friend/send";
+/// Steam's limit for a message.
+constexpr std::size_t messageMostBytes = 2048;
 /// The game's art cut to a band, width over height, so the buttons under it stay on the page.
 constexpr float artAspect = 2.4f;
 
@@ -109,6 +121,14 @@ std::string countText(const std::vector<Friend>& all) {
     });
     return lucent::text::counted(all.size(), "friend") + between + std::to_string(online) +
            " online";
+}
+
+/// A line in the middle of `column`.
+void addCentred(tk::Column& column, const std::string& text, gpu2d::Colour colour) {
+    tk::Row& row = column.add<tk::Row>();
+    row.add<tk::Spacer>();
+    row.add<tk::Label>(text, tk::TextRole::Caption).colour(colour);
+    row.add<tk::Spacer>();
 }
 
 struct Group {
@@ -230,8 +250,13 @@ FriendScreen::FriendScreen(FriendsController& controller, const ui::Chrome& chro
 std::optional<std::uint64_t> FriendScreen::revision() const {
     gpu2d::Fingerprint out;
     out.add(controller_.revision());
+    out.add(scrolledBack());
     chrome_.print(out);
     return out.value();
+}
+
+std::string FriendScreen::initialFocus() const {
+    return writingId;
 }
 
 std::unique_ptr<tk::Widget> FriendScreen::build(const tk::Theme& theme) {
@@ -242,32 +267,33 @@ std::unique_ptr<tk::Widget> FriendScreen::build(const tk::Theme& theme) {
         ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);
         return std::move(frame.root);
     }
-    if (ui::narrow(theme, chrome_)) {
+    if (ui::narrow(theme, chrome_) || chrome_.height > chrome_.width) {
         ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);
-        addPerson(frame.body->add<tk::Column>(), theme, *who);
-        tk::Column& messages = frame.body->add<tk::Column>();
-        messages.grow();
-        addMessages(messages, theme, *who);
+        addPerson(frame.body->add<tk::Column>(), theme, *who, true);
+        tk::Column& chat = frame.body->add<tk::Column>();
+        chat.grow();
+        addChat(chat, theme, *who);
         return std::move(frame.root);
     }
     ui::PageFrame<tk::Row> frame = ui::pageFrame<tk::Row>(theme, chrome_);
     frame.body->space(theme.spacing.pad * 2.0f);
     tk::Column& person = frame.body->add<tk::Column>();
     person.grow();
-    addPerson(person, theme, *who);
-    tk::Column& messages = frame.body->add<tk::Column>();
-    messages.grow(1.3f);
-    addMessages(messages, theme, *who);
+    addPerson(person, theme, *who, false);
+    tk::Column& chat = frame.body->add<tk::Column>();
+    chat.grow(chatShare);
+    addChat(chat, theme, *who);
     return std::move(frame.root);
 }
 
-void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const Friend& who) {
+void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const Friend& who,
+                             bool slim) {
     column.space(theme.spacing.pad);
     tk::Row& person = column.add<tk::Row>();
     person.align(tk::Align::Centre).space(theme.spacing.pad);
     person.add<ui::ImageView>(images_, controller_.picture(who), 1.0f)
         .standIn(ui::Icon::Person)
-        .fixWidth(pictureDp);
+        .fixWidth(slim ? slimPictureDp : pictureDp);
     tk::Column& words = person.add<tk::Column>();
     words.grow();
     words.space(theme.spacing.gap);
@@ -286,7 +312,7 @@ void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const F
     }
     muted(words, who.doing);
     const library::Game* game = controller_.gameOf(who);
-    if (game != nullptr && !game->artworkWide.empty()) {
+    if (!slim && game != nullptr && !game->artworkWide.empty()) {
         column.add<ui::ImageView>(images_, game->artworkWide, artAspect);
     }
     const Way way = controller_.wayInto(who);
@@ -314,46 +340,167 @@ void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const F
     buttons.add<tk::Spacer>();
 }
 
-void FriendScreen::addMessages(tk::Column& column, const tk::Theme& theme, const Friend& who) {
-    column.space(theme.spacing.pad);
+bool FriendScreen::scrolledBack() const {
+    const tk::ViewState::Scroll* scroll = view().findScroll(messagesId);
+    return scroll != nullptr && scroll->offset.target() < scroll->limit - 1.0f;
+}
+
+void FriendScreen::toNewest() {
+    tk::ViewState::Scroll& scroll = view().scroll(messagesId);
+    scroll.offset.aim(scroll.limit);
+}
+
+bool FriendScreen::act(tk::Action action, tk::ActContext& /*context*/) {
+    const std::string& on = view().focused;
+    if ((action != tk::Action::Up && action != tk::Action::Down) ||
+        (on != writingId && on != sendId)) {
+        return false;
+    }
+    tk::ViewState::Scroll& scroll = view().scroll(messagesId);
+    const float step = scroll.viewport * (action == tk::Action::Up ? -0.5f : 0.5f);
+    const float to = std::clamp(scroll.offset.target() + step, 0.0f, scroll.limit);
+    if (to == scroll.offset.target()) {
+        // Past the oldest, Up goes on to what stands over the conversation.
+        return action == tk::Action::Down;
+    }
+    scroll.offset.aim(to);
+    return true;
+}
+
+void FriendScreen::send() {
+    if (controller_.send(who_)) {
+        toNewest();
+    }
+}
+
+void FriendScreen::addChat(tk::Column& column, const tk::Theme& theme, const Friend& who) {
+    column.space(theme.spacing.pad * 0.75f);
     const auto& all = controller_.state().conversations;
     const auto found = all.find(who.id);
-    const FriendsService::Conversation with =
-        found == all.end() ? FriendsService::Conversation{} : found->second;
-    tk::Row& heading = column.add<tk::Row>();
-    heading.align(tk::Align::Centre).space(theme.spacing.pad);
-    heading.add<tk::Label>("Messages", tk::TextRole::Heading).grow();
-    if (with.loading || with.sending) {
-        heading.add<tk::Label>(with.sending ? "Sending" : "Asking Steam", tk::TextRole::Caption)
-            .colour(theme.colours.inkMuted);
-    }
-    heading.add<tk::Button>("friend/message", "Write", [this] {
-        controller_.write(who_);
-    });
-    if (!with.error.empty()) {
-        column.add<tk::Label>(with.error, tk::TextRole::Body, true).colour(theme.colours.danger);
-    }
-    if (with.messages.empty()) {
-        if (with.answered) {
-            column.add<tk::Label>("No messages lately", tk::TextRole::Body, true)
-                .colour(theme.colours.inkMuted);
+    const FriendsService::Conversation none;
+    const FriendsService::Conversation& with = found == all.end() ? none : found->second;
+    if (with.messages.empty() && with.outgoing.empty()) {
+        tk::Column& empty = column.add<tk::Column>();
+        empty.grow();
+        empty.add<tk::Spacer>();
+        const std::string says = !with.error.empty() ? with.error
+                                 : with.answered     ? "Say hello to " + nameOf(who)
+                                                     : std::string{"Asking Steam for the messages"};
+        addCentred(empty, says, with.error.empty() ? theme.colours.inkMuted : theme.colours.danger);
+        empty.add<tk::Spacer>();
+    } else {
+        if (!with.error.empty()) {
+            column.add<tk::Label>(with.error, tk::TextRole::Body, true)
+                .colour(theme.colours.danger);
         }
-        return;
+        tk::ScrollView& scroll = column.add<tk::ScrollView>(std::string{messagesId});
+        scroll.followEnd().grow();
+        addMessages(scroll.content<tk::Column>(), theme, with);
     }
-    tk::ScrollView& scroll = column.add<tk::ScrollView>("friend/messages");
-    scroll.grow();
-    tk::Column& content = scroll.content<tk::Column>();
-    content.space(theme.spacing.gap * 2.0f);
-    for (const friends::Message& message : with.messages) {
-        tk::Card& card = content.add<tk::Card>();
-        card.pad(tk::Insets::all(theme.spacing.pad * 0.75f)).space(theme.spacing.gap * 0.5f);
-        const std::string when = ui::momentText(
-            std::chrono::system_clock::time_point{std::chrono::seconds{message.time}});
-        card.add<tk::Label>((message.mine ? std::string{"You"} : nameOf(who)) + between + when,
-                            tk::TextRole::Caption)
-            .colour(message.mine ? theme.colours.inkMuted : theme.accentInk());
-        card.add<tk::Label>(message.text, tk::TextRole::Body, true);
+    const bool back = scrolledBack();
+    if (!back && !with.messages.empty()) {
+        seen_ = with.messages.front();
     }
+    if (back && !with.messages.empty() && seen_ != with.messages.front()) {
+        tk::Row& row = column.add<tk::Row>();
+        row.add<tk::Spacer>();
+        row.add<tk::Button>("friend/newest", "New messages", [this] {
+            toNewest();
+            view().focused = writingId;
+        });
+        row.add<tk::Spacer>();
+    }
+    addWriting(column, theme);
+}
+
+void FriendScreen::addMessages(tk::Column& content, const tk::Theme& theme,
+                               const FriendsService::Conversation& with) {
+    using std::chrono::system_clock;
+    const tk::Insets inside =
+        tk::Insets::symmetric(theme.spacing.pad * 0.9f, theme.spacing.pad * 0.6f);
+    content.space(bubbleGapDp);
+    // A short conversation stands at the bottom, over the writing line.
+    content.add<tk::Spacer>();
+    const system_clock::time_point now = system_clock::now();
+    const auto under = [&](bool mine, const std::string& text) {
+        tk::Row& row = content.add<tk::Row>();
+        row.pad(tk::Insets::symmetric(theme.spacing.gap, 0.0f));
+        if (mine) {
+            row.add<tk::Spacer>();
+        }
+        row.add<tk::Label>(text, tk::TextRole::Caption).colour(theme.colours.inkMuted);
+        if (!mine) {
+            row.add<tk::Spacer>();
+        }
+    };
+    std::string day;
+    for (std::size_t i = with.messages.size(); i-- > 0;) {
+        const friends::Message& message = with.messages[i];
+        const system_clock::time_point at{std::chrono::seconds{message.time}};
+        if (std::string on = ui::dayText(at, now); on != day) {
+            content.add<tk::Spacer>(0.0f).fixHeight(theme.spacing.gap);
+            addCentred(content, on, theme.colours.inkMuted);
+            day = std::move(on);
+        }
+        ui::ChatBubble& bubble = content.add<ui::ChatBubble>(message.mine ? ui::ChatSide::Mine
+                                                                          : ui::ChatSide::Theirs);
+        bubble.pad(inside);
+        bubble.words(theme, message.text);
+        const friends::Message* next = i == 0 ? nullptr : &with.messages[i - 1];
+        const bool ends = next == nullptr || next->mine != message.mine ||
+                          next->time - message.time > togetherSeconds ||
+                          ui::dayText(system_clock::time_point{std::chrono::seconds{next->time}},
+                                      now) != day;
+        if (ends) {
+            under(message.mine, ui::hourText(at));
+            content.add<tk::Spacer>(0.0f).fixHeight(theme.spacing.gap);
+        }
+    }
+    for (const FriendsService::Outgoing& each : with.outgoing) {
+        ui::ChatBubble& bubble = content.add<ui::ChatBubble>(ui::ChatSide::Mine);
+        bubble.waiting().pad(inside);
+        bubble.words(theme, each.text);
+        if (!each.failed) {
+            under(true, "Sending");
+            continue;
+        }
+        tk::Row& row = content.add<tk::Row>();
+        row.align(tk::Align::Centre).space(theme.spacing.pad);
+        row.add<tk::Spacer>();
+        row.add<tk::Label>("Not sent", tk::TextRole::Caption).colour(theme.colours.danger);
+        row.add<tk::Button>("friend/again/" + std::to_string(each.key), "Try again",
+                            [this, key = each.key] {
+                                controller_.resend(who_, key);
+                                view().focused = writingId;
+                                toNewest();
+                            });
+    }
+}
+
+void FriendScreen::addWriting(tk::Column& column, const tk::Theme& theme) {
+    tk::Row& row = column.add<tk::Row>();
+    row.align(tk::Align::Centre).space(theme.spacing.pad * 0.75f);
+    row.add<tk::TextField>(std::string{writingId}, "Message", controller_.draft(who_),
+                           [this](std::string text) {
+                               controller_.edit(who_, std::move(text));
+                           })
+        .placeholder("Write a message")
+        .limit(messageMostBytes)
+        .onSubmit(
+            [this] {
+                send();
+                // The next one is written straight on.
+                view().editing = writingId;
+                view().caret = 0;
+            },
+            "Send")
+        .grow();
+    row.add<tk::Button>(
+        std::string{sendId}, "Send",
+        [this] {
+            send();
+        },
+        tk::ButtonKind::Primary);
 }
 
 } // namespace opensu::app

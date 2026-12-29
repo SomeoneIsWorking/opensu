@@ -4,6 +4,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <map>
@@ -26,17 +27,25 @@ class FriendsService {
     /// How long the session outlives the screens.
     static constexpr std::chrono::minutes lingers{10};
 
+    /// A message on its way, or one Steam did not take.
+    struct Outgoing {
+        std::uint64_t key{};
+        std::string text{};
+        bool failed{false};
+
+        bool operator==(const Outgoing&) const = default;
+    };
     struct Conversation {
         /// Newest first.
         std::vector<Message> messages{};
         bool loading{false};
         /// Steam has given the recent ones.
         bool answered{false};
-        /// A message is on its way.
-        bool sending{false};
+        /// What Steam has not taken yet, in the order it was written.
+        std::vector<Outgoing> outgoing{};
         /// Messages that came and were not looked at.
         std::size_t unread{0};
-        /// Why the last request failed; empty when it did not.
+        /// Why the messages did not come; empty when they did.
         std::string error{};
 
         bool operator==(const Conversation&) const = default;
@@ -72,6 +81,8 @@ class FriendsService {
     /// Asks for the recent messages with a friend.
     void load(const std::string& id);
     void send(const std::string& id, const std::string& text);
+    /// Sends one Steam did not take again, as the newest.
+    void resend(const std::string& id, std::uint64_t key);
     /// The conversation is on the screen.
     void read(const std::string& id);
 
@@ -90,6 +101,8 @@ class FriendsService {
         Asked asked{};
         /// The friend it is about; empty for none.
         std::string friendId{};
+        /// The message it sends (`Outgoing::key`).
+        std::uint64_t key{};
     };
 
     void ask(Question question, const std::vector<std::string>& words);
@@ -97,6 +110,8 @@ class FriendsService {
     void failed(const std::string& why);
     void take(const Friend& who);
     void add(const Message& message);
+    /// Takes `key` off what is on its way to a friend.
+    void settle(const std::string& id, std::uint64_t key);
     void edit(const std::function<void(State&)>& change);
     void ended(int status);
 
@@ -109,6 +124,7 @@ class FriendsService {
     std::deque<Question> waiting_;
     observe::Observable<State> state_;
     std::optional<Clock::time_point> endsAt_;
+    std::uint64_t lastKey_{0};
 };
 
 } // namespace opensu::app

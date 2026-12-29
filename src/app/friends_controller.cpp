@@ -5,16 +5,12 @@
 #include <utility>
 
 #include "friends_screen.hpp"
-#include "ui/entry_screen.hpp"
+#include "lucent/text.h"
 
 namespace opensu::app {
 namespace {
 
 namespace friends = library::fumarole::friends;
-
-constexpr const char* writeCardId = "friend/write";
-/// Steam's limit for a message.
-constexpr std::size_t messageMostBytes = 2048;
 
 bool ours(const gpu2d::ui::Screen* screen) {
     return dynamic_cast<const FriendsScreen*>(screen) != nullptr;
@@ -153,48 +149,28 @@ void FriendsController::join(const std::string& id) {
     parts_.join(game, words);
 }
 
-void FriendsController::write(const std::string& id) {
-    const Friend* who = state().find(id);
-    if (who == nullptr) {
-        return;
-    }
-    typed_.clear();
-    parts_.sounds.play(audio::Effect::Open);
-    parts_.navigator.push(
-        std::make_unique<ui::EntryScreen>(ui::Entry{.id = writeCardId,
-                                                    .title = "Message to " + who->name,
-                                                    .note = {},
-                                                    .label = "Message",
-                                                    .placeholder = "Say something",
-                                                    .secret = false,
-                                                    .mostBytes = messageMostBytes,
-                                                    .text = [this]() -> const std::string& {
-                                                        return typed_;
-                                                    },
-                                                    .changed =
-                                                        [this](std::string text) {
-                                                            typed_ = std::move(text);
-                                                        },
-                                                    .submitted =
-                                                        [this, id] {
-                                                            closeWriting();
-                                                            parts_.service.send(id, typed_);
-                                                        },
-                                                    .cancelled =
-                                                        [this] {
-                                                            closeWriting();
-                                                        }}));
-    parts_.keyboard.open();
+const std::string& FriendsController::draft(const std::string& id) const {
+    const auto found = drafts_.find(id);
+    return found == drafts_.end() ? noDraft_ : found->second;
 }
 
-void FriendsController::closeWriting() {
-    for (const gpu2d::ui::Screen* shown : parts_.navigator.screens()) {
-        if (shown->id() == writeCardId) {
-            parts_.sounds.play(audio::Effect::Close);
-            parts_.navigator.closeFrom(*shown);
-            return;
-        }
+void FriendsController::edit(const std::string& id, std::string text) {
+    drafts_[id] = std::move(text);
+    ++revision_;
+}
+
+bool FriendsController::send(const std::string& id) {
+    const std::string text{lucent::text::trim(draft(id))};
+    if (text.empty()) {
+        return false;
     }
+    edit(id, {});
+    parts_.service.send(id, text);
+    return true;
+}
+
+void FriendsController::resend(const std::string& id, std::uint64_t key) {
+    parts_.service.resend(id, key);
 }
 
 } // namespace opensu::app

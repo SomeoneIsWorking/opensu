@@ -945,6 +945,7 @@ Pure model, unit-tested without a GPU (`opensu_grid`, `opensu_hud_model`):
 | `src/ui/code_block.*` | A code four groups a line in the face whose letters and digits all differ (`CodeBlock`, `Shell::codeText`): the Play online card |
 | `src/ui/picture_header.*` | A card's head: a picture across its top, shaded under the title; the accent without one (`PictureHeader`, the tile menu's) |
 | `src/ui/person_card.*` | Toolkit widget: a person's picture with a dot in the colour of how they are (`Presence`), name, line and badge |
+| `src/ui/chat_bubble.*` | Toolkit widget: a message of a conversation, the other person's at the left on the card colour, the player's at the right on the accent, paler while Steam does not have it |
 | `src/ui/image_view.*`, `offer_card.*` | Toolkit widgets: a picture cover-cropped to an aspect, or whole at its own shape (`whole`), asked for when made, with a placeholder while it loads and the cover spinner on it while its download is under way (`loading`); a screen's ground with a picture faded across it (`PictureBackdrop`, the details page's hero) or across its top, faded into the ground (`WideBackdrop`); the card of a giveaway or a theme to get (art, title, line, badge) |
 | `src/ui/tile.hpp`, `tile_artwork.*` | The tile, its art as `gpu2d::ImageHandle`s and when it shows the loading placeholder; the window's art asked of the image loader (covers scaled to `maxCoverSide`), cancelled for a tile that leaves before it lands, the resident limit and the pending count (`/state` `artworkPending`) of the shelf |
 

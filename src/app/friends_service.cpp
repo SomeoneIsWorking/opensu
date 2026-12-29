@@ -124,12 +124,34 @@ void FriendsService::send(const std::string& id, const std::string& text) {
     if (!session_ || text.empty()) {
         return;
     }
-    edit([&id](State& state) {
-        Conversation& with = state.conversations[id];
-        with.sending = true;
-        with.error.clear();
+    const std::uint64_t key = ++lastKey_;
+    edit([&id, &text, key](State& state) {
+        state.conversations[id].outgoing.push_back({.key = key, .text = text});
     });
-    ask({.asked = Asked::Send, .friendId = id}, {"send", id, text});
+    ask({.asked = Asked::Send, .friendId = id, .key = key}, {"send", id, text});
+}
+
+void FriendsService::resend(const std::string& id, std::uint64_t key) {
+    const auto& all = state_.get().conversations;
+    const auto with = all.find(id);
+    if (!session_ || with == all.end()) {
+        return;
+    }
+    const auto lost = std::ranges::find(with->second.outgoing, key, &Outgoing::key);
+    if (lost == with->second.outgoing.end() || !lost->failed) {
+        return;
+    }
+    const std::string text = lost->text;
+    settle(id, key);
+    send(id, text);
+}
+
+void FriendsService::settle(const std::string& id, std::uint64_t key) {
+    edit([&id, key](State& state) {
+        std::erase_if(state.conversations[id].outgoing, [key](const Outgoing& each) {
+            return each.key == key;
+        });
+    });
 }
 
 void FriendsService::read(const std::string& id) {
@@ -173,10 +195,14 @@ void FriendsService::failed(const std::string& why) {
             state.error = "Steam did not send your friends list.";
         } else if (!question.friendId.empty()) {
             Conversation& with = state.conversations[question.friendId];
-            const bool sending = question.asked == Asked::Send;
-            (sending ? with.sending : with.loading) = false;
-            with.error =
-                sending ? "Steam did not take the message." : "Steam did not send the messages.";
+            if (question.asked == Asked::Send) {
+                for (Outgoing& each : with.outgoing) {
+                    each.failed = each.failed || each.key == question.key;
+                }
+                return;
+            }
+            with.loading = false;
+            with.error = "Steam did not send the messages.";
         }
     });
 }
@@ -224,10 +250,10 @@ void FriendsService::hear(const std::string& line) {
                     std::ranges::sort(with.messages, later);
                 });
             } else if constexpr (std::is_same_v<Said, friends::Sent>) {
+                if (!waiting_.empty()) {
+                    settle(waiting_.front().friendId, waiting_.front().key);
+                }
                 answered();
-                edit([&said](State& state) {
-                    state.conversations[said.message.friendId].sending = false;
-                });
                 add(said.message);
             } else if constexpr (std::is_same_v<Said, friends::Arrived>) {
                 add(said.message);

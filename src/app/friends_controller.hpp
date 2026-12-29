@@ -1,11 +1,12 @@
 // friends_controller — the Friends screens' owner: opens them over the shell (the Library tile),
-// says how a friend can be joined and starts the game that joins them, asks for a message's words
+// says how a friend can be joined and starts the game that joins them, holds what is half written
 // and keeps how the player is shown to friends. What the screens show is `FriendsService`'s state.
 #pragma once
 
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -14,7 +15,6 @@
 #include "artwork/web_pictures.hpp"
 #include "audio/sdl_sound_player.hpp"
 #include "friends_service.hpp"
-#include "keyboard_pad.hpp"
 #include "library/game.hpp"
 #include "ui/screen_stack.hpp"
 
@@ -31,7 +31,6 @@ class FriendsController {
         gpu2d::ui::Navigator& navigator;
         const ui::Chrome& chrome;
         ui::ScreenImages& images;
-        KeyboardPad& keyboard;
         audio::SdlSoundPlayer& sounds;
         FriendsService& service;
         /// The friends' pictures.
@@ -89,12 +88,14 @@ class FriendsController {
     [[nodiscard]] const library::Game* gameOf(const Friend& who) const;
     void openGame(const std::string& id);
     void join(const std::string& id);
-    /// Asks for the words of a message to a friend.
-    void write(const std::string& id);
+    /// What is written to a friend and not sent.
+    [[nodiscard]] const std::string& draft(const std::string& id) const;
+    void edit(const std::string& id, std::string text);
+    /// Sends it; false when there is nothing in it.
+    bool send(const std::string& id);
+    void resend(const std::string& id, std::uint64_t key);
 
   private:
-    void closeWriting();
-
     Parts parts_;
     observe::Subscription counted_;
     std::uint64_t revision_{0};
@@ -102,8 +103,9 @@ class FriendsController {
     bool open_{false};
     /// The first friend takes the focus once the list is laid out.
     bool focusFirst_{false};
-    /// The message being typed.
-    std::string typed_;
+    /// By friend.
+    std::map<std::string, std::string> drafts_;
+    std::string noDraft_;
 };
 
 } // namespace opensu::app

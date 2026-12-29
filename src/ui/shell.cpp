@@ -313,7 +313,9 @@ void Shell::tick(Clock::time_point now) {
     // Overlays stand above the docked keyboard, so the field it types into shows.
     screens_.layout(now_, gpu2d::Rect{0.0f, 0.0f, width, height}, height - keyboardChrome_.top(),
                     Density{.dp = dp(), .display = displayDp_}, tinted_,
-                    Chrome{.top = hud_.barHeight(), .width = width - safe_.left - safe_.right},
+                    Chrome{.top = hud_.barHeight(),
+                           .width = width - safe_.left - safe_.right,
+                           .height = height - safe_.top - safe_.bottom},
                     prompts_.device.touching(), safe_);
 }
 

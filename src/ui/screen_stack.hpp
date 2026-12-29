@@ -24,10 +24,13 @@ struct Chrome {
     float top{};
     /// The safe area's width, in pixels.
     float width{};
+    /// The safe area's height, in pixels.
+    float height{};
 
     void print(gpu2d::Fingerprint& out) const {
         out.add(top);
         out.add(width);
+        out.add(height);
     }
 };
 

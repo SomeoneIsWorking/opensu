@@ -181,8 +181,9 @@ own friends list does this.
 
 - A friend's page has Join when Steam gives a way into their game and the game is installed. Join starts the game with
   the words Steam gives for it. A game already running does not hear a Join.
-- Messages shows the recent ones, newest first, and Write sends one. Nothing of them is kept on disk. A message that
-  comes while openSU follows the friends shows as a notice.
+- The page is a chat: the recent messages, the newest at the bottom, over the line to write on. Up on that line scrolls
+  back; a message that comes then waits behind New messages. A message Steam did not take stays, with Try again. Nothing
+  of them is kept on disk. A message that comes while openSU follows the friends shows as a notice.
 - Friends see you as: Invisible until another is picked, so opening the screen tells nobody anything. Online and Away
   hold while openSU follows the friends.
 

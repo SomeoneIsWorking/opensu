@@ -40,6 +40,7 @@ while IFS= read -r line; do
       echo '{"event":"message","id":"2","mine":false,"time":5,"ordinal":0,"text":"hello"}';;
     '["messages","2"]') echo '{"event":"messages","id":"2","messages":[{"id":"2","mine":true,"time":1,"ordinal":0,"text":"old"},{"id":"2","time":5,"ordinal":0,"text":"hello"}]}';;
     '["messages"'*) echo '{"event":"error","message":"Steam gave no messages"}';;
+    '["send","3"'*) echo '{"event":"error","message":"no"}';;
     '["send"'*) echo '{"event":"sent","id":"2","mine":true,"time":9,"ordinal":0,"text":"hi"}';;
     '["show"'*) echo '{"event":"shown","as":"away"}';;
   esac
@@ -122,12 +123,35 @@ void aConversation(const fs::path& root) {
         "the recent messages and the one sent");
     const FriendsService::Conversation& with = world.state().conversations.at("2");
     expect(with.messages[0].text == "hi" && with.messages[1].text == "hello" &&
-               with.messages[2].text == "old" && !with.sending && !with.loading && with.answered,
-           "newest first, each once");
+               with.messages[2].text == "old" && with.outgoing.empty() && !with.loading,
+           "newest first, each once, and none still on its way");
     expect(world.state().conversations.at("3").error == "Steam did not send the messages.",
            "a failure is said where it belongs");
     world.service.read("2");
     expect(world.state().conversations.at("2").unread == 0, "read");
+}
+
+void aMessageSteamDidNotTake(const fs::path& root) {
+    World world{root, "lost"};
+    world.service.keep("");
+    world.until(
+        [&world] {
+            return world.state().live;
+        },
+        "the list is here");
+    world.service.send("3", "lost");
+    const auto lost = [&world] {
+        return world.state().conversations.at("3").outgoing.at(0);
+    };
+    world.until(
+        [&lost] {
+            return lost().failed;
+        },
+        "it says so");
+    expect(lost().text == "lost", "its words are still there");
+    world.service.resend("3", lost().key);
+    expect(world.state().conversations.at("3").outgoing.size() == 1 && !lost().failed,
+           "and go out again, once");
 }
 
 void theSessionStaysAWhile(const fs::path& root) {
@@ -174,6 +198,7 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "friends"};
     theListFollowsSteam(scratch.path());
     aConversation(scratch.path());
+    aMessageSteamDidNotTake(scratch.path());
     theSessionStaysAWhile(scratch.path());
     aRefusalIsInThePlayersWords(scratch.path());
     return failures == 0 ? 0 : 1;

@@ -265,8 +265,11 @@ void KeyboardPad::done() {
         return;
     }
     toField();
-    close();
     navigator_.act(gpu2d::ui::Action::Submit);
+    // A field that goes on being typed in, as a conversation's, keeps it.
+    if (!navigator_.editing()) {
+        close();
+    }
 }
 
 void KeyboardPad::apply(const ui::KeyPress& press) {
