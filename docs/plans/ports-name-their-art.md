@@ -1,7 +1,7 @@
 ---
 id: 612
 title: A port or an own game says which art openSU shows
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -18,13 +18,21 @@ Asked for on 2026-12-29, after COGBox's picture in openSU was found to look bad;
 4. It extends the keys there are ([601](../issues/ports-stay-apart-from-their-game.md)) and stays in the `.desktop` entry
    (`Info.plist` on the Mac).
 
-It is built with the fan port merge (601), after 608 to 611.
-
 ## Keys
 
-- `X-OpenSU-BoxArt` also takes `steamgriddb/<game id>` and `steam/<app id>` beside `<system>/<title>`; those two give the
-  cover, wide picture and logo. Each game in `X-OpenSU-Games` takes the same three forms.
-- `X-OpenSU-Cover`, `X-OpenSU-Wide` and `X-OpenSU-Logo` name the package's own files, absolute or relative to the program's
-  folder (an app's Resources on the Mac). The icon stays `Icon`.
-- Sizes asked of a package: cover 1200x1800, wide picture 3840x1240 with no title in it, logo a trimmed transparent PNG
-  about 1280 wide, icon 512x512 or more.
+The table is in [stores.md](../guide/stores.md), beside the keys of 601.
+
+- `X-OpenSU-BoxArt`: `<system>/<title>`, `steam/<app id>[/<title>]` or `steamgriddb/<game id>[/<title>]`, split at the first
+  two slashes only, so a title may hold one. The two store forms give the cover, wide picture and logo. The title says which
+  game the port is; without it the entry names art and joins nothing.
+- `X-OpenSU-Games`: the same three forms for each game, the title required. An item without one is left out with a warning in
+  the log.
+- `X-OpenSU-Cover`, `X-OpenSU-Wide`, `X-OpenSU-Logo`: the package's own files. A file that is not there is passed over with a
+  warning.
+- Without the player's SteamGridDB key a `steamgriddb` cover cannot be fetched: box art found by the title stands in until
+  there is a key, and there is no wide picture or logo. `steam` needs no key.
+
+`library::namedArt` reads the forms, `folder::desktopEntry` and `bundleEntry` the keys; `artwork::ArtworkFetcher`,
+`steamGridDbGameOf` and `wideArtApp` fetch by them.
+
+Shown so far by tests against stand-in servers; no port states the new forms yet.

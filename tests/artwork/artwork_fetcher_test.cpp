@@ -295,8 +295,8 @@ void testFetches(const fs::path& root) {
     expect(again[0].artwork == store.pathFor(games[0]) && again[2].artwork.empty(),
            "the next start reads downloaded art from the store");
     const auto now = ArtworkStore::Clock::now();
-    expect(!store.wanted(again[0], now) && !store.wanted(again[2], now) &&
-               !store.wanted(again[7], now),
+    expect(!store.wanted(again[0], false, now) && !store.wanted(again[2], false, now) &&
+               !store.wanted(again[7], false, now),
            "neither a kept image nor a recent miss is asked for again");
     expect(store.index("gc", now).has_value(), "the listing is kept for the next run");
     expect(store.index("snes", now).has_value(), "a listing from GitHub is kept too");
@@ -437,6 +437,56 @@ void testOwnGames(const fs::path& root) {
     retitled.title = "Dino Crisis 3";
     expect(store.pathFor(retitled) != store.pathFor(titled),
            "another title looks again rather than keeping the old cover");
+}
+
+void testNamedArt(const fs::path& root) {
+    using opensu::artwork::WideArt;
+    using opensu::artwork::WidePicture;
+    const std::string key = "0123456789abcdef0123456789abcdef";
+    FakeSources sources;
+    opensu::test::SteamGridDbServer grids{key};
+    grids.putGame("Not Asked By Title", 77, {"sunshine.png", "named cover"});
+    grids.putWide("heroes/game/77", {"hero.png", "named hero", 1920, 620});
+    grids.putWide("logos/game/77", {"logo.png", "named logo", 640, 200});
+    opensu::artwork::SteamGridDb gridDb{grids.api()};
+    const ArtworkStore store{root};
+    const std::string base = sources.base();
+    ArtworkFetcher fetcher{store,
+                           {.libretro = base + "/libretro",
+                            .steam = base + "/steam",
+                            .steamItems = base + "/items",
+                            .steamAssets = base + "/assets/",
+                            .libretroMirror = mirrorAt(base)},
+                           {},
+                           &gridDb};
+    Game steam = game(Source::Own, "own:1", "1");
+    steam.title = "A Port";
+    steam.boxArt = "steam/4249140/Dino Crisis 2";
+    fetcher.request({steam}, WideArt::Standard);
+    waitFor(fetcher);
+    expect(read(store.pathFor(steam)) == "hashed portrait" &&
+               read(store.wideFor(steam, WidePicture::Hero)) == "steam hero" &&
+               read(store.wideFor(steam, WidePicture::Logo)) == "steam logo",
+           "a Steam app a shortcut names gives the cover, the wide picture and the logo");
+
+    std::vector<Game> named{game(Source::Own, "own:2", "2")};
+    named[0].title = "Super Mario Sunshine";
+    named[0].boxArt = "steamgriddb/77";
+    fetcher.request(named, WideArt::Standard);
+    waitFor(fetcher);
+    store.apply(named);
+    expect(read(named[0].artwork) == "sunshine box",
+           "without the key a SteamGridDB game's cover is found by title");
+    gridDb.setKey(key);
+    fetcher.request(named, WideArt::Standard);
+    const std::vector<Fetched> arrived = waitFor(fetcher);
+    expect(!arrived.empty() && read(arrived.front().artwork) == "named cover",
+           "and with the key the named game's takes its place");
+    named[0].artwork.clear();
+    store.apply(named);
+    expect(read(named[0].artwork) == "named cover" && read(named[0].artworkWide) == "named hero" &&
+               read(named[0].logo) == "named logo",
+           "with its wide picture and logo");
 }
 
 template <class Ready> bool eventually(const Ready& ready) {
@@ -612,6 +662,7 @@ int main() try {
         testArcadeNames(root / "names");
         testArcadeBoxArt(root / "arcade");
         testUnreachable(root / "offline");
+        testNamedArt(root / "named");
         testOwnGames(root / "own");
         testWideArt(root / "wide");
         testLargeWideArtAndAMissWithoutTheKey(root / "large");

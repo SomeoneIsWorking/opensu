@@ -272,9 +272,15 @@ says which game it is in its `.desktop` entry, or as strings under the same keys
 
 | Key | Value |
 | --- | --- |
-| `X-OpenSU-BoxArt` | `<system>/<title>`: the system as a ROM folder of it is named (`psx`, `3ds`) and the libretro-thumbnails name, as `psx/Mega Man X4 (USA)`. The port shows that cover and joins that game |
+| `X-OpenSU-BoxArt` | `<system>/<title>`: the system as a ROM folder of it is named (`psx`, `3ds`) and the libretro-thumbnails name, as `psx/Mega Man X4 (USA)`. The port shows that cover and joins that game. Or a store's game, `steam/<app id>/<title>` or `steamgriddb/<game id>/<title>`, which gives the cover, the wide picture and the logo; without `/<title>` it is art only and joins nothing. SteamGridDB's needs the player's key, and box art found by the title stands in without one |
 | `X-OpenSU-Label` | What Play shows, as "Play (Revamped)": at most 24 characters, no platform and no version. A longer one is left out, and without one Play shows what the port runs on ("Play (Linux)") |
-| `X-OpenSU-Games` | Only for a port that holds several games: `<slug>:<system>/<title>` for each, `;` between and after them. It joins each of them, and playing one starts the port with `--title <slug>`, which stating the key promises it takes |
+| `X-OpenSU-Games` | Only for a port that holds several games: `<slug>:<art>` for each, the art written as for `X-OpenSU-BoxArt` and always with its title, `;` between and after them. It joins each of them, and playing one starts the port with `--title <slug>`, which stating the key promises it takes |
+| `X-OpenSU-Cover` | The package's own cover, 1200x1800: a picture file, absolute or relative to the program's folder (an app's Resources on the Mac) |
+| `X-OpenSU-Wide` | Its own wide picture, 3840x1240 with no title in it |
+| `X-OpenSU-Logo` | Its own logo, a trimmed transparent PNG about 1280 wide |
+
+The package's own files win over the art it names, and that over a search by title; a cover picked in Choose artwork wins
+over all. The games of `X-OpenSU-Games` show the art named for each, not the package's files. The icon stays `Icon`.
 
 A game added from the port's program instead of its entry takes these from the entry in the
 applications folder that runs that program. A port that says nothing is looked up in openSU's own list
@@ -282,7 +288,7 @@ applications folder that runs that program. A port that says nothing is looked u
 More, which wins over both. A cover picked in Choose artwork wins over the port's and joins nothing.
 
 Every game installed in `~/.local/share/applications` is listed by itself, with no folder or Add a game: an entry in the
-Game category that is not hidden, an emulator, a store client or a shortcut a store made, or one that names its box art.
+Game category that is not hidden, an emulator, a store client or a shortcut a store made, or one with any of the keys above.
 A game listed another way already, by its command or its name, is not listed again.
 
 On Linux the installed Flatpaks that are games are listed the same way, each as a game of its own,

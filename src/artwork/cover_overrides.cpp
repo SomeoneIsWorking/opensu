@@ -65,6 +65,10 @@ fs::path CoverOverrides::shown(std::string_view id, CoverShape shape, std::strin
 
 fs::path CoverOverrides::shown(const library::Game& game, CoverShape shape) const {
     const std::string_view kept = library::dataId(game);
+    if (game.ownCover) {
+        const fs::path chosen = chosenPath(kept);
+        return isFile(chosen) ? chosen : fs::path{};
+    }
     fs::path cover = shown(game.id, shape, kept);
     if (!cover.empty() || !game.artwork.empty()) {
         return cover;

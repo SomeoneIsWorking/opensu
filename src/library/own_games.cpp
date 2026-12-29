@@ -18,6 +18,7 @@
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lutris_games.hpp"
+#include "named_art.hpp"
 #include "shell_word.hpp"
 #include "store_builds.hpp"
 #include "titles.hpp"
@@ -148,6 +149,22 @@ void commandLaunch(const Entry& entry, Game& game) {
                              .workingDirectory = entry.workingDirectory};
 }
 
+/// The pictures by the key each is kept under.
+template <class Named> auto picturesOf(Named& pictures) {
+    return std::array{std::pair{"cover", &pictures.cover}, std::pair{"wide", &pictures.wide},
+                      std::pair{"logo", &pictures.logo}};
+}
+
+/// The picture `file` that `title`'s shortcut names, when it is there.
+fs::path present(const fs::path& file, const std::string& title) {
+    std::error_code error;
+    if (file.empty() || fs::is_regular_file(file, error)) {
+        return file;
+    }
+    lucent::warn("library", "{}: its picture {} is not there", title, file.string());
+    return {};
+}
+
 /// Gives `entry` what `shortcut` says of the port both start.
 void takeDeclaration(Entry& entry, const Entry& shortcut) {
     if (!shortcut.boxArt.empty()) {
@@ -155,6 +172,7 @@ void takeDeclaration(Entry& entry, const Entry& shortcut) {
     }
     entry.portLabel = shortcut.portLabel;
     entry.portGames = shortcut.portGames;
+    entry.pictures = shortcut.pictures;
 }
 
 /// Adds `game` of a games folder to `entries`: as the player's entry for it starts it, as each of
@@ -331,6 +349,9 @@ Records::Document Records::read() const {
                     .boxArt = game.value("boxArt", ""),
                     .portLabel = game.value("portLabel", ""),
                     .portGames = game.value("portGames", "")};
+        for (const auto& [name, file] : picturesOf(entry.pictures)) {
+            *file = game.value(name, "");
+        }
         read.entries.push_back(std::move(entry));
     }
     return read;
@@ -435,6 +456,11 @@ void Records::write(const Document& document) const {
         if (!entry.boxArt.empty()) {
             game["boxArt"] = entry.boxArt;
         }
+        for (const auto& [name, file] : picturesOf(entry.pictures)) {
+            if (!file->empty()) {
+                game[name] = file->string();
+            }
+        }
         if (!entry.portLabel.empty()) {
             game["portLabel"] = entry.portLabel;
         }
@@ -472,7 +498,11 @@ Game gameOf(const Entry& entry) {
     game.artworkKey = entry.steamAppId;
     game.boxArt = entry.boxArt;
     game.declares = {
-        .game = boxArtTitle(entry.boxArt), .label = entry.portLabel, .games = entry.portGames};
+        .game = namedArtTitle(entry.boxArt), .label = entry.portLabel, .games = entry.portGames};
+    game.artwork = present(entry.pictures.cover, entry.title);
+    game.ownCover = !game.artwork.empty();
+    game.artworkWide = present(entry.pictures.wide, entry.title);
+    game.logo = present(entry.pictures.logo, entry.title);
     game.iconSource = entry.icon;
     game.iconIndex = entry.iconIndex;
     game.installed = true;

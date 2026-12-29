@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "fileio/atomic_write.hpp"
+#include "library/named_art.hpp"
 #include "library/titles.hpp"
 #include "libretro_index.hpp"
 #include "lucent/log.h"
@@ -53,6 +54,17 @@ void recordMissAt(const fs::path& file, bool keyed = true) {
     }
 }
 
+/// The file name of the cover found by an added game's title.
+std::string titledCover(const library::Game& game) {
+    return game.sourceId + "-" + library::titleKey(game.title) + ".jpg";
+}
+
+/// Whether the art of `game` is a SteamGridDB game's, which takes the player's key.
+bool gridNamed(const library::Game& game) {
+    const auto art = library::namedArt(game.boxArt);
+    return art && art->kind == library::NamedArt::Kind::SteamGridDb;
+}
+
 /// The catalog id of the emulator that runs `game` by default, here or on the openSU it is
 /// listed from; empty for none, the built-in runner, or another way than that one.
 std::string runnerIdOf(const library::Game& game) {
@@ -71,7 +83,7 @@ ArtworkStore::ArtworkStore(const fs::path& root) : root_{root} {
 }
 
 fs::path ArtworkStore::pathFor(const library::Game& game) const {
-    if (game.source != library::Source::Rom && !game.artworkKey.empty()) {
+    if (game.source != library::Source::Rom && !game.artworkKey.empty() && game.boxArt.empty()) {
         // The Steam app it is matched to, so another match is another file.
         return game.sourceId.empty() ? fs::path{}
                                      : root_ / library::key(game.source) /
@@ -98,13 +110,19 @@ fs::path ArtworkStore::pathFor(const library::Game& game) const {
         }
         // Another pick or title is another file, and another look.
         return folder / (game.boxArt.empty()
-                             ? game.sourceId + "-" + library::titleKey(game.title) + ".jpg"
+                             ? titledCover(game)
                              : game.sourceId + "-" + thumbnailName(game.boxArt) + ".png");
     case library::CoverFrom::Host:
         // Its host's cover comes with the listing.
         break;
     }
     return {};
+}
+
+fs::path ArtworkStore::standInFor(const library::Game& game) const {
+    return gridNamed(game) && !game.sourceId.empty()
+               ? root_ / library::key(game.source) / titledCover(game)
+               : fs::path{};
 }
 
 fs::path ArtworkStore::wideFor(const library::Game& game, WidePicture picture) const {
@@ -122,7 +140,8 @@ fs::path ArtworkStore::wideFor(const library::Game& game, WidePicture picture) c
                    ? fs::path{}
                    : place(source + "/" + game.sourceId, thumbnailName(game.artworkKey));
     case library::CoverFrom::Added:
-        return place(source, game.sourceId + "-" + library::titleKey(game.title));
+        return place(source, game.sourceId + "-" + library::titleKey(game.title) +
+                                 (gridNamed(game) ? "-" + thumbnailName(game.boxArt) : ""));
     case library::CoverFrom::Host:
         // The same title on two openSUs is one look-up.
         return place(source, library::titleKey(game.title));
@@ -220,11 +239,19 @@ void ArtworkStore::giveStored(library::Game& game) const {
     const fs::path file = pathFor(game);
     if (!file.empty() && isFile(file)) {
         game.artwork = file;
+    } else if (fs::path standIn = standInFor(game); !standIn.empty() && isFile(standIn)) {
+        game.artwork = std::move(standIn);
     }
 }
 
-bool ArtworkStore::wanted(const library::Game& game, Clock::time_point now) const {
-    return game.artwork.empty() && wantedAt(pathFor(game), now);
+bool ArtworkStore::wanted(const library::Game& game, bool keyed, Clock::time_point now) const {
+    const fs::path standIn = standInFor(game);
+    if (standIn.empty()) {
+        return game.artwork.empty() && wantedAt(pathFor(game), now);
+    }
+    const bool named = keyed && wantedAt(pathFor(game), now);
+    return game.artwork.empty() ? named || wantedAt(standIn, now)
+                                : named && game.artwork == standIn;
 }
 
 bool ArtworkStore::coverless(const library::Game& game, Clock::time_point now) const {

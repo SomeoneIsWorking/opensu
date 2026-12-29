@@ -32,6 +32,15 @@ enum class Origin : std::uint8_t {
     Folder,
 };
 
+/// The picture files a shortcut names as the game's own (`folder::coverKey`); each empty for none.
+struct Pictures {
+    std::filesystem::path cover{};
+    std::filesystem::path wide{};
+    std::filesystem::path logo{};
+
+    bool operator==(const Pictures&) const = default;
+};
+
 /// One game the player added.
 struct Entry {
     /// openSU's id for it, unique in the records; the game's `sourceId`.
@@ -67,11 +76,11 @@ struct Entry {
     std::filesystem::path winePrefix{};
     /// "NAME=value" pairs its Lutris config sets; read from Lutris, never saved.
     std::vector<std::string> environment{};
-    /// The box art its shortcut names (`boxArtKey`), `<system>/<title>` in libretro-thumbnails, as
+    /// The art its shortcut names (`boxArtKey`), `<system>/<title>` in libretro-thumbnails, as
     /// a port that is named otherwise says which game's cover it shows; empty for none.
     /// It also says which game a port is.
     std::string boxArt{};
-    /// Whether its entry among the installed applications says it is a game: it names box art or
+    /// Whether its entry among the installed applications says it is a game: it names its art,
     /// a port's label or games, or is in the Game category and neither an emulator nor a store or
     /// its shortcut; never saved.
     bool saysGame{false};
@@ -79,6 +88,7 @@ struct Entry {
     /// (`portGamesKey`).
     std::string portLabel{};
     std::string portGames{};
+    Pictures pictures{};
     /// The game's own folder, every file of it inside, when a games folder holds it as one: its
     /// subfolder, or its `.app` bundle; never saved.
     std::filesystem::path folder{};

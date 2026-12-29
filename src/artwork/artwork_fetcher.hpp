@@ -168,8 +168,10 @@ class ArtworkFetcher {
     Outcome fetchGog(const library::Game& game, const std::stop_token& stop);
     Outcome fetchRom(const library::Game& game, const std::stop_token& stop);
     Outcome fetchOwn(const library::Game& game, const std::stop_token& stop);
-    /// The box art the player picked.
+    /// The art the game's shortcut names or the player picked.
     Outcome fetchBoxPick(const library::Game& game, const std::stop_token& stop);
+    /// A SteamGridDB game's cover with the player's key; without it, box art of the title.
+    Outcome fetchGridPick(const library::Game& game, const std::stop_token& stop);
     /// The box art of the game's title on whichever system `confidentMatch` finds it.
     Outcome fetchBoxArt(const library::Game& game, const std::stop_token& stop);
     /// Reads the game's own icon from its files and hands it over.

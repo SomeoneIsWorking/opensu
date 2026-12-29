@@ -6,6 +6,7 @@
 
 #include "artwork_fetcher.hpp"
 #include "gog_art.hpp"
+#include "library/named_art.hpp"
 #include "library/steam_items.hpp"
 #include "lucent/log.h"
 
@@ -88,6 +89,11 @@ net::Result<WideArtUrls> gogWideArt(const std::stop_token& stop, const net::WebC
 } // namespace
 
 std::optional<std::uint32_t> wideArtApp(const library::Game& game) {
+    if (const auto art = library::namedArt(game.boxArt)) {
+        if (art->kind == library::NamedArt::Kind::Steam) {
+            return library::steamAppNumber(art->of);
+        }
+    }
     if (game.source != library::Source::Rom) {
         if (const std::optional<std::uint32_t> app = library::steamAppNumber(game.artworkKey)) {
             return app;

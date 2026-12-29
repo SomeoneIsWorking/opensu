@@ -10,7 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include "lucent/log.h"
-#include "rom_titles.hpp"
+#include "named_art.hpp"
 #include "titles.hpp"
 
 namespace opensu::library {
@@ -31,8 +31,8 @@ struct HeldGame {
     std::string boxArt;
 };
 
-/// The games of `X-OpenSU-Games`: `<slug>:<system>/<title>` for each, `;` between and after them.
-/// One not written so is left out, with a warning.
+/// The games of `X-OpenSU-Games`: `<slug>:<art>` for each, the art with its title (`namedArt`), `;`
+/// between and after them. One not written so is left out, with a warning.
 std::vector<HeldGame> declaredGames(const std::string& text) {
     std::vector<HeldGame> games;
     for (std::size_t start = 0; start < text.size();) {
@@ -41,7 +41,7 @@ std::vector<HeldGame> declaredGames(const std::string& text) {
         start = end + 1;
         const std::size_t colon = one.find(':');
         const std::string boxArt = colon == std::string::npos ? "" : one.substr(colon + 1);
-        std::string title = boxArtTitle(boxArt);
+        std::string title = namedArtTitle(boxArt);
         if (colon == 0 || title.empty()) {
             lucent::warn("ports", "\"{}\" names no game a port holds", one);
             continue;
@@ -103,12 +103,6 @@ class Held {
 };
 
 } // namespace
-
-std::string boxArtTitle(std::string_view boxArt) {
-    const std::size_t slash = boxArt.find('/');
-    return slash == std::string_view::npos ? std::string{}
-                                           : roms::cleanTitle(boxArt.substr(slash + 1));
-}
 
 KnownPorts KnownPorts::shipped(const std::filesystem::path& assetsDir) {
     const std::filesystem::path file = assetsDir / "ports.json";
@@ -193,6 +187,10 @@ std::vector<Game> splitPorts(std::vector<Game> games, const KnownPorts& known) {
             }
             if (!first || !one.boxArt.empty()) {
                 held.boxArt = one.boxArt;
+                held.artwork.clear();
+                held.artworkWide.clear();
+                held.logo.clear();
+                held.ownCover = false;
             }
             held.portOf = game.title;
             held.title = one.title;

@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "library/named_art.hpp"
 #include "library/rom_titles.hpp"
 #include "libretro_index.hpp"
 #include "lucent/log.h"
@@ -40,6 +41,16 @@ bool isWebUrl(const std::string& url) {
 } // namespace
 
 SteamGridDbGame steamGridDbGameOf(const library::Game& game) {
+    if (const auto art = library::namedArt(game.boxArt)) {
+        using Kind = library::NamedArt::Kind;
+        const std::string title = art->title.empty() ? game.title : art->title;
+        if (art->kind == Kind::Steam) {
+            return {art->of, title, game.versionOf};
+        }
+        if (art->kind == Kind::SteamGridDb) {
+            return {"", title, game.versionOf, art->of};
+        }
+    }
     if (game.source == library::Source::Rom && !game.artworkKey.empty()) {
         return {"", library::roms::cleanTitle(game.artworkKey)};
     }
@@ -50,7 +61,8 @@ SteamGridDbGame steamGridDbGameOf(const library::Game& game) {
 }
 
 std::string lookupKey(const SteamGridDbGame& game) {
-    return game.steamAppId + "\t" + game.title + (game.portOf.empty() ? "" : "\t" + game.portOf);
+    return game.steamAppId + "\t" + game.title + (game.portOf.empty() ? "" : "\t" + game.portOf) +
+           (game.gameId.empty() ? "" : "\tgame " + game.gameId);
 }
 
 // A portrait is under 4:5, a landscape over 5:4.
@@ -176,7 +188,9 @@ SteamGridDb::Covers SteamGridDb::lookUp(const std::stop_token& stop, const net::
         return {Status::Disconnected, {}, {}};
     }
     Covers found;
-    if (!game.steamAppId.empty()) {
+    if (!game.gameId.empty()) {
+        found = listed(web, "/game/" + encodeSegment(game.gameId), listing, key, stop);
+    } else if (!game.steamAppId.empty()) {
         found = listed(web, "/steam/" + encodeSegment(game.steamAppId), listing, key, stop);
     }
     for (const std::string& title : {game.title, game.portOf}) {

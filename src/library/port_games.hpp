@@ -73,10 +73,6 @@ class PortPicks {
     Titles titles_;
 };
 
-/// The game of the box art `<system>/<title>`, without its dump tags; empty when it is not written
-/// so.
-[[nodiscard]] std::string boxArtTitle(std::string_view boxArt);
-
 /// Each of `games` that is a port holding several games as one version per game, the first under
 /// its own id; one that declares them starts the game with `--title <slug>`.
 [[nodiscard]] std::vector<Game> splitPorts(std::vector<Game> games, const KnownPorts& known);

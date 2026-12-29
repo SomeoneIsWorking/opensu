@@ -271,6 +271,8 @@ struct Game {
     /// Artwork on disk. The shell reads it through the artwork service rather
     /// than opening these itself.
     std::filesystem::path artwork;
+    /// `artwork` came with the game, whose shortcut names it: no other cover is looked for.
+    bool ownCover{false};
     std::filesystem::path artworkWide;
     /// The game's name as a picture with nothing behind it.
     std::filesystem::path logo;
@@ -312,8 +314,7 @@ struct Game {
     /// The icon of the emulator it runs on, kept by the artwork store; empty until one is read,
     /// and for a game openSU runs itself.
     std::filesystem::path runnerIcon;
-    /// An added game's box art, picked or named by its shortcut, `<system>/<title>` in
-    /// libretro-thumbnails; empty for none.
+    /// The art an added game shows, picked or named by its shortcut (`namedArt`); empty for none.
     std::string boxArt;
     /// A game a games folder holds: it comes and goes with its file, so it has no entry to rename,
     /// repoint or remove.

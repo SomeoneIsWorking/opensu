@@ -1,5 +1,6 @@
 // A port and its game as one entry: the shipped list, the player's own pick, and a port that holds
 // several games, over a library with ROMs, store games and added ones.
+#include "library/named_art.hpp"
 #include "library/port_games.hpp"
 #include "library/titles.hpp"
 #include "support/test_main.hpp"
@@ -236,6 +237,23 @@ void testDeclaredSeveral(const KnownPorts& known) {
     expect(splitPorts({several}, KnownPorts{}).size() == 1, "what is not written so is not read");
 }
 
+void testNamedArt() {
+    using opensu::library::namedArt;
+    using opensu::library::namedArtTitle;
+    using Kind = opensu::library::NamedArt::Kind;
+    const auto steam = namedArt("steam/1160220/Paradise Killer/2");
+    expect(steam && steam->kind == Kind::Steam && steam->of == "1160220" &&
+               steam->title == "Paradise Killer/2",
+           "a store's art splits at its first two slashes");
+    const auto grid = namedArt("steamgriddb/5247");
+    expect(grid && grid->kind == Kind::SteamGridDb && grid->title.empty() &&
+               namedArtTitle("steamgriddb/5247").empty(),
+           "without a title it is art only");
+    expect(namedArtTitle("psx/Mega Man X4 (USA)") == "Mega Man X4", "box art is a dump's name");
+    expect(!namedArt("steam/Hades") && !namedArt("steamgriddb/") && !namedArt("Hades"),
+           "nothing else is art");
+}
+
 void testCandidates() {
     std::vector<Game> games{own("1", "Twilight Dusk Princess"), rom("n64", "Alpha"),
                             rom("gc", "The Legend of Zelda - Twilight Princess"),
@@ -257,6 +275,7 @@ int main() try {
     testCountryBox(known);
     testDeclared(known);
     testDeclaredSeveral(known);
+    testNamedArt();
     testCandidates();
     std::printf("port games: all checks passed\n");
     return 0;

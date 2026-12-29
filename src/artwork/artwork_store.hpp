@@ -40,9 +40,13 @@ class ArtworkStore {
     /// The same for the games of a shelf, which holds copies made before a later download.
     void apply(std::vector<library::ShelfItem>& shelf) const;
 
-    /// Whether to ask a source for a game: it has no art, a source could supply it, and it was
-    /// not missed within `missLifetime` of `now`.
-    [[nodiscard]] bool wanted(const library::Game& game, Clock::time_point now) const;
+    /// The file of the cover found by title that stands in for a SteamGridDB game's until the
+    /// player's key can fetch that one; empty for any other game.
+    [[nodiscard]] std::filesystem::path standInFor(const library::Game& game) const;
+
+    /// Whether to ask a source for a game: it has no art or a stand-in's, a source could supply it
+    /// (SteamGridDB only when `keyed`), and it was not missed within `missLifetime` of `now`.
+    [[nodiscard]] bool wanted(const library::Game& game, bool keyed, Clock::time_point now) const;
     /// Whether `game` has no art and none is coming: no source can supply it, or its source missed
     /// within `missLifetime` of `now`. A game whose download is still to come is not coverless.
     [[nodiscard]] bool coverless(const library::Game& game, Clock::time_point now) const;

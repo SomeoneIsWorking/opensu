@@ -1,5 +1,6 @@
 #include "match_pick.hpp"
 
+#include "named_art.hpp"
 #include "rom_systems.hpp"
 
 namespace opensu::library {
@@ -49,12 +50,19 @@ std::string matchSystemOf(const Game& game) {
 
 std::string matchedText(const Game& game) {
     if (!game.boxArt.empty()) {
-        const std::size_t slash = game.boxArt.find('/');
-        if (slash == std::string::npos) {
+        const std::optional<NamedArt> art = namedArt(game.boxArt);
+        if (!art) {
             return game.boxArt + " box art";
         }
-        return game.boxArt.substr(slash + 1) + " · " +
-               roms::systemLabel(game.boxArt.substr(0, slash)) + " box art";
+        const std::string title = art->title.empty() ? std::string{} : art->title + " · ";
+        switch (art->kind) {
+        case NamedArt::Kind::BoxArt:
+            return title + roms::systemLabel(art->of) + " box art";
+        case NamedArt::Kind::Steam:
+            return title + "Steam app " + art->of;
+        case NamedArt::Kind::SteamGridDb:
+            return title + "SteamGridDB game " + art->of;
+        }
     }
     switch (matchKindOf(game)) {
     case MatchKind::None:
@@ -102,6 +110,7 @@ void applyMatchPicks(const settings::SettingLayers& layers, std::vector<Game>& g
             game.matchTitle = *pick;
         }
         game.artwork.clear();
+        game.ownCover = false;
         game.artworkWide.clear();
         game.logo.clear();
     }

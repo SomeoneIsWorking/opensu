@@ -529,6 +529,31 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
            "an added shortcut keeps it");
 }
 
+void aShortcutNamesItsOwnPictures(const fs::path& root) {
+    if (folder::thisHost() == Host::Windows) {
+        return;
+    }
+    const fs::path file = root / "pictures" / "nebula.desktop";
+    const fs::path program = root / "pictures" / "app" / "nebula";
+    const fs::path cover = root / "pictures" / "app" / "art" / "cover.png";
+    writeProgram(program, "#!/bin/sh\n");
+    write(cover, "cover");
+    write(file, "[Desktop Entry]\nType=Application\nName=Nebula Reset\nExec=\"" + program.string() +
+                    "\"\n" + std::string{folder::coverKey} + "=art/cover.png\n" +
+                    std::string{folder::logoKey} + "=art/gone.png\n");
+    const std::optional<own::Entry> entry = folder::shortcutEntry(file);
+    expect(entry && entry->pictures.cover == cover, "a picture is found beside the program");
+    if (!entry) {
+        return;
+    }
+    const opensu::library::Game game = own::gameOf(*entry);
+    expect(game.artwork == cover && game.ownCover && game.artworkWide.empty() && game.logo.empty(),
+           "the game shows it, and none that is not there");
+    const own::Records records{root / "pictures" / "records.json"};
+    records.add(*entry);
+    expect(records.all().front().pictures == entry->pictures, "an added shortcut keeps them");
+}
+
 } // namespace
 
 int main() try {
@@ -552,6 +577,7 @@ int main() try {
     flatpakGamesAreTheirOwn(root);
     aFolderHoldingOneGameIsThatGame(root);
     aShortcutNamesItsBoxArt(root);
+    aShortcutNamesItsOwnPictures(root);
     std::printf("game_folder: all checks passed\n");
     return 0;
 } catch (...) {

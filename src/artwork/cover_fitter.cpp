@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "gpu2d/image/decode.hpp"
+#include "library/named_art.hpp"
 #include "lucent/log.h"
 #include "wide_art.hpp"
 
@@ -37,7 +38,10 @@ bool CoverFitter::storeMayHave(const library::Game& game, CoverShape shape) {
 bool CoverFitter::wanted(const library::Game& game, CoverShape shape) const {
     overrides_.forgetOtherFit(game.id, shape, lookupKey(steamGridDbGameOf(game)));
     const ArtworkStore::Clock::time_point now = ArtworkStore::Clock::now();
-    return game.boxArt.empty() && (!game.artwork.empty() || store_.coverless(game, now)) &&
+    // The box art a shortcut names stands as it is; a store's game has a cover of every shape.
+    const auto art = library::namedArt(game.boxArt);
+    const bool fits = game.boxArt.empty() || (art && art->kind != library::NamedArt::Kind::BoxArt);
+    return !game.ownCover && fits && (!game.artwork.empty() || store_.coverless(game, now)) &&
            (steamGridDb_.connected() || storeMayHave(game, shape)) &&
            overrides_.wantsFit(game.id, shape, now, library::dataId(game));
 }

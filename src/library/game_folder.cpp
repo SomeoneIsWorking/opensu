@@ -329,6 +329,15 @@ std::string labelOf(std::string label) {
     return static_cast<std::size_t>(letters) > portLabelMost ? std::string{} : std::move(label);
 }
 
+/// The pictures `value` gives for their keys, a relative one being in `folder`.
+template <class Value> own::Pictures picturesOf(const Value& value, const fs::path& folder) {
+    const auto file = [&](std::string_view key) {
+        const std::string named = value(key);
+        return named.empty() ? fs::path{} : (folder / named).lexically_normal();
+    };
+    return {.cover = file(coverKey), .wide = file(wideKey), .logo = file(logoKey)};
+}
+
 std::optional<Entry> desktopEntry(const fs::path& file) {
     const auto value = [&file](std::string_view key) {
         return iniValue(file, "Desktop Entry", key).value_or("");
@@ -356,6 +365,11 @@ std::optional<Entry> desktopEntry(const fs::path& file) {
                 .boxArt = value(boxArtKey).empty() ? value(formerBoxArtKey) : value(boxArtKey),
                 .portLabel = labelOf(desktopString(value(portLabelKey))),
                 .portGames = value(portGamesKey)};
+    entry.pictures = picturesOf(
+        [&value](std::string_view key) {
+            return desktopString(value(key));
+        },
+        entry.file.parent_path());
     for (const std::string& word : entry.command) {
         if (std::string app = steamAppOf(word); !app.empty()) {
             entry.steamAppId = std::move(app);
@@ -407,7 +421,12 @@ std::optional<Entry> bundleEntry(const fs::path& app) {
                  .icon = bundle.iconFile(),
                  .boxArt = bundle.value(boxArtKey),
                  .portLabel = labelOf(bundle.value(portLabelKey)),
-                 .portGames = bundle.value(portGamesKey)};
+                 .portGames = bundle.value(portGamesKey),
+                 .pictures = picturesOf(
+                     [&bundle](std::string_view key) {
+                         return bundle.value(key);
+                     },
+                     app / "Contents" / "Resources")};
 }
 
 /// Adds `entry` unless another way to the same file was found first.
@@ -577,7 +596,7 @@ std::vector<Entry> applicationEntries(const fs::path& applications) {
         }
         if (std::optional<Entry> app = desktopEntry(entry.path())) {
             app->saysGame = !app->boxArt.empty() || !app->portLabel.empty() ||
-                            !app->portGames.empty() ||
+                            !app->portGames.empty() || app->pictures != own::Pictures{} ||
                             (listsAsGame(entry.path()) && !notAGame(app->title) &&
                              !startedByStore(app->command));
             entries.push_back(*std::move(app));

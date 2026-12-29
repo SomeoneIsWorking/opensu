@@ -62,7 +62,7 @@ add_library(opensu_library STATIC
     sections.cpp
     titles.cpp
     version_defaults.cpp
-    port_games.cpp
+    named_art.cpp port_games.cpp
     emulators.cpp
     emulator_catalog.cpp
     emulator_release.cpp release_index.cpp

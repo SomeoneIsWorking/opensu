@@ -10,6 +10,7 @@
 #include "game_icon.hpp"
 #include "gog_art.hpp"
 #include "library/game_folder.hpp"
+#include "library/named_art.hpp"
 #include "libretro_index.hpp"
 #include "lucent/log.h"
 #include "rom_systems.hpp"
@@ -94,9 +95,10 @@ bool ArtworkFetcher::keyed() const {
 
 void ArtworkFetcher::request(const std::vector<library::Game>& games, WideArt wide) {
     const ArtworkStore::Clock::time_point now = ArtworkStore::Clock::now();
+    const bool withKey = keyed();
     std::vector<Work> wanted;
     for (const library::Game& game : games) {
-        if (store_.wanted(game, now) || store_.wantsIcon(game)) {
+        if (store_.wanted(game, withKey, now) || store_.wantsIcon(game)) {
             wanted.emplace_back(game);
         }
     }
@@ -107,7 +109,6 @@ void ArtworkFetcher::request(const std::vector<library::Game>& games, WideArt wi
         wanted.emplace_back(NamesWork{});
     }
     if (wide != WideArt::None) {
-        const bool withKey = keyed();
         for (const library::Game& game : games) {
             if (store_.wantsWide(game, WidePicture::Hero, withKey, now) ||
                 store_.wantsWide(game, WidePicture::Logo, withKey, now)) {
@@ -248,7 +249,10 @@ void ArtworkFetcher::run(const std::stop_token& stop) {
 
 Fetched ArtworkFetcher::arrived(const Work& work) const {
     if (const auto* game = std::get_if<library::Game>(&work)) {
-        return Fetched{Fetched::Kind::Game, game->id, store_.pathFor(*game)};
+        std::vector<library::Game> kept{*game};
+        kept.front().artwork.clear();
+        store_.apply(kept);
+        return Fetched{Fetched::Kind::Game, game->id, kept.front().artwork};
     }
     if (const auto* runner = std::get_if<RunnerWork>(&work)) {
         return Fetched{Fetched::Kind::Runner, runner->option.id,
@@ -314,7 +318,7 @@ void ArtworkFetcher::keepIcon(const library::Game& game) {
 ArtworkFetcher::Outcome ArtworkFetcher::fetchOwn(const library::Game& game,
                                                  const std::stop_token& stop) {
     keepIcon(game);
-    if (!store_.wanted(game, ArtworkStore::Clock::now())) {
+    if (!store_.wanted(game, keyed(), ArtworkStore::Clock::now())) {
         return Outcome::Settled;
     }
     if (!game.boxArt.empty()) {
@@ -332,17 +336,62 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchOwn(const library::Game& game,
 
 ArtworkFetcher::Outcome ArtworkFetcher::fetchBoxPick(const library::Game& game,
                                                      const std::stop_token& stop) {
-    const std::size_t slash = game.boxArt.find('/');
+    using Kind = library::NamedArt::Kind;
+    const std::optional<library::NamedArt> art = library::namedArt(game.boxArt);
+    if (art && art->kind == Kind::Steam) {
+        return fetchSteam(game, art->of, stop);
+    }
+    if (art && art->kind == Kind::SteamGridDb) {
+        return fetchGridPick(game, stop);
+    }
     // Any name a ROM folder of the system takes: n3ds, 3ds or nintendo3ds.
     const library::roms::RomSystem* system =
-        slash == std::string::npos ? nullptr
-                                   : library::roms::systemForFolder(game.boxArt.substr(0, slash));
-    if (system == nullptr) {
-        lucent::warn("artwork", "{}: box art \"{}\" names no system " OPENSU_DISPLAY_NAME " knows",
+        art ? library::roms::systemForFolder(art->of) : nullptr;
+    if (!art || system == nullptr) {
+        lucent::warn("artwork", "{}: box art \"{}\" names no art " OPENSU_DISPLAY_NAME " knows",
                      game.title, game.boxArt);
         return Outcome::Missing;
     }
-    return keepBoxArt(game, *system, game.boxArt.substr(slash + 1), stop);
+    return keepBoxArt(game, *system, art->title, stop);
+}
+
+ArtworkFetcher::Outcome ArtworkFetcher::fetchGridPick(const library::Game& game,
+                                                      const std::stop_token& stop) {
+    if (keyed()) {
+        const SteamGridDbGame lookup = steamGridDbGameOf(game);
+        SteamGridDb::Covers found = gridDb_->covers(stop, web_, lookup, CoverShape::Portrait);
+        if (found.status == SteamGridDb::Covers::Status::Listed && found.covers.empty()) {
+            found = gridDb_->covers(stop, web_, lookup, std::nullopt);
+        }
+        if (stop.stop_requested()) {
+            return Outcome::Stopped;
+        }
+        if (found.status == SteamGridDb::Covers::Status::Unreachable) {
+            lucent::warn("artwork", "{}", found.error);
+            return Outcome::Unreachable;
+        }
+        if (!found.covers.empty()) {
+            const Outcome kept = keep(game, found.covers.front().url, stop);
+            if (kept != Outcome::Missing) {
+                return kept;
+            }
+        }
+        if (found.status == SteamGridDb::Covers::Status::Listed) {
+            store_.recordMiss(game);
+        }
+    }
+    library::Game titled = game;
+    titled.boxArt.clear();
+    titled.artworkKey.clear();
+    if (!store_.wanted(titled, false, ArtworkStore::Clock::now())) {
+        return Outcome::Settled;
+    }
+    const Outcome outcome = fetchBoxArt(titled, stop);
+    if (outcome != Outcome::Missing) {
+        return outcome;
+    }
+    store_.recordMiss(titled);
+    return Outcome::Settled;
 }
 
 ArtworkFetcher::Outcome ArtworkFetcher::fetchBoxArt(const library::Game& game,

@@ -32,12 +32,17 @@ enum class Host : std::uint8_t { Windows, Linux, Mac };
 /// other games. A word that is also a game's ("Crash Bandicoot") does not count alone.
 [[nodiscard]] bool notAGame(std::string_view name);
 
-/// The `.desktop` key naming the box art an entry shows (`own::Entry::boxArt`).
+/// The `.desktop` key naming the art an entry shows (`own::Entry::boxArt`).
 inline constexpr std::string_view boxArtKey = "X-OpenSU-BoxArt";
 /// The keys of a port: what its Play shows, and the games it holds. An `.app` states all three in
 /// its Info.plist.
 inline constexpr std::string_view portLabelKey = "X-OpenSU-Label";
 inline constexpr std::string_view portGamesKey = "X-OpenSU-Games";
+/// The keys naming the package's own pictures, absolute or relative to its program's folder; an
+/// `.app` states them too, relative to its Resources.
+inline constexpr std::string_view coverKey = "X-OpenSU-Cover";
+inline constexpr std::string_view wideKey = "X-OpenSU-Wide";
+inline constexpr std::string_view logoKey = "X-OpenSU-Logo";
 /// A longer label is left out.
 inline constexpr std::size_t portLabelMost = 24;
 /// The key's spelling in entries written while the project was named Painted Wall.

@@ -33,12 +33,15 @@ enum class CoverShape : std::uint8_t {
 /// The shape a picture of `width` by `height` is nearest.
 [[nodiscard]] CoverShape coverShapeOf(int width, int height) noexcept;
 
-/// How a game is looked up: its Steam app id when it has one, else its title.
+/// How a game is looked up: the game its shortcut names there, else its Steam app id when it has
+/// one, else its title.
 struct SteamGridDbGame {
     std::string steamAppId;
     std::string title;
     /// The game's own title, for a port whose name finds nothing; empty for any other game.
     std::string portOf{};
+    /// SteamGridDB's own number for the game, asked first; empty when none is named.
+    std::string gameId{};
 };
 
 /// How `game` is looked up: by the Steam app a store game is matched to, by the title of the
