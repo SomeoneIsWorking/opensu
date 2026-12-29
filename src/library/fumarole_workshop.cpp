@@ -78,6 +78,11 @@ Synced syncedOf(const json& line, std::uint32_t app) {
     return synced;
 }
 
+/// fumarole's record of `app`'s items.
+std::filesystem::path recordOf(const std::filesystem::path& dataDir, std::uint32_t app) {
+    return dataDir / "workshop" / std::to_string(app) / "items.vdf";
+}
+
 } // namespace
 
 std::optional<Event> parseEvent(std::string_view text) {
@@ -127,8 +132,21 @@ std::vector<std::string> wordsOf(const Search& search) {
 
 bool hasRecord(const std::filesystem::path& dataDir, std::uint32_t app) {
     std::error_code ec;
-    return !dataDir.empty() && std::filesystem::is_regular_file(
-                                   dataDir / "workshop" / std::to_string(app) / "items.vdf", ec);
+    return !dataDir.empty() && std::filesystem::is_regular_file(recordOf(dataDir, app), ec);
+}
+
+std::optional<std::chrono::seconds> recordAge(const std::filesystem::path& dataDir,
+                                              std::uint32_t app) {
+    if (!hasRecord(dataDir, app)) {
+        return std::nullopt;
+    }
+    std::error_code ec;
+    const auto written = std::filesystem::last_write_time(recordOf(dataDir, app), ec);
+    if (ec) {
+        return std::nullopt;
+    }
+    return std::chrono::duration_cast<std::chrono::seconds>(
+        std::filesystem::file_time_type::clock::now() - written);
 }
 
 } // namespace opensu::library::fumarole::workshop

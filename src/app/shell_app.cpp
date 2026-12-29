@@ -1760,12 +1760,24 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
 }
 
 bool ShellApp::launchReady(const library::Game& game, LaunchRequest request) {
+    if (routeAsk_.waiting()) {
+        shell_.setToast("Another game asks how it should start.", false);
+        return false;
+    }
     if (saveSharing_.holding() || workshopLaunch_.waiting()) {
         shell_.setToast(saveSharing_.holding() ? "A game is waiting for its saves."
                                                : "A game is waiting for its Workshop items.",
                         false);
         return false;
     }
+    library::Game started = game;
+    if (routeAsk_.begin(started, request)) {
+        return true;
+    }
+    return launchRouted(started, std::move(request));
+}
+
+bool ShellApp::launchRouted(const library::Game& game, LaunchRequest request) {
     if (workshopLaunch_.begin(game, request)) {
         return true;
     }
@@ -1784,6 +1796,18 @@ bool ShellApp::launchWithSaves(const library::Game& game, LaunchRequest request)
     }
     const std::filesystem::path saves = profileRunnerSaves(request.profile);
     return startLaunch(game, std::move(request), saves);
+}
+
+std::vector<std::uint32_t> ShellApp::fumaroleApps() const {
+    std::vector<std::uint32_t> apps;
+    for (const library::Game& game : library_.games()) {
+        if (game.installed && game.fromFumarole) {
+            if (const std::optional<std::uint32_t> app = library::steamAppOf(game)) {
+                apps.push_back(*app);
+            }
+        }
+    }
+    return apps;
 }
 
 std::optional<library::Game> ShellApp::localGame(const std::string& id) const {
@@ -2006,6 +2030,7 @@ std::vector<library::Game> ShellApp::copiesOffered(const library::Game& game) co
 
 void ShellApp::cancelLaunch() {
     playWait_.cancel();
+    routeAsk_.cancel();
     workshopLaunch_.cancel();
     remotePlay_.cancel();
     launches_.cancel();
@@ -2236,11 +2261,12 @@ bool ShellApp::closeGameHere(const std::string& id, const std::string& why) {
     // The overlay holds until no game is left; another game here takes the screen instead.
     const bool last = launches_.count() == 1;
     if (!launches_.close(id, why)) {
-        if (!playWait_.holds(id) && !workshopLaunch_.holds(id)) {
+        if (!playWait_.holds(id) && !routeAsk_.holds(id) && !workshopLaunch_.holds(id)) {
             return false;
         }
         lucent::info("launch", "{} will not start: closed while it waited", id);
         playWait_.cancel();
+        routeAsk_.cancel();
         workshopLaunch_.cancel();
         panels_.endLaunch();
         return true;
@@ -3527,6 +3553,10 @@ void ShellApp::serviceRequests() {
         netplayRun_.ended(*ended);
         onlinePlay_.ended();
         saveSharing_.ended(*ended, playingAs_);
+        if (const std::optional<std::uint32_t> app =
+                ended->fromFumarole ? library::steamAppOf(*ended) : std::nullopt) {
+            workshopRefresh_.played(*app);
+        }
         static_cast<void>(achievementsOf(*ended, std::chrono::minutes{0}));
     }
     if (padOwner_.held() && !launching) {
@@ -3542,7 +3572,10 @@ void ShellApp::serviceRequests() {
     playWait_.service();
     workshopService_.service();
     friendsService_.service(FriendsService::Clock::now());
+    routeAsk_.service();
     workshopLaunch_.service();
+    workshopRefresh_.service(WorkshopRefresh::Clock::now(),
+                             !launches_.running() && !remotePlay_.streaming());
     achievementWatch_.service(
         launches_.running() ? achievementsOf(launches_.front(), OnlineAchievements::whilePlayed)
                             : std::nullopt,
@@ -3560,8 +3593,8 @@ void ShellApp::serviceRequests() {
         }
         panels_.update(remoteStage, std::nullopt);
     }
-    if (!launching && !playWait_.waiting() && !workshopLaunch_.waiting() && !launches_.running() &&
-        remoteStage.empty()) {
+    if (!launching && !playWait_.waiting() && !routeAsk_.waiting() && !workshopLaunch_.waiting() &&
+        !launches_.running() && remoteStage.empty()) {
         panels_.endLaunch();
         relay_.close();
     }
@@ -3781,7 +3814,7 @@ int ShellApp::run() {
         onlinePlay_.service();
         saveSharing_.service();
         remotePlay_.service(launches_.running() || saveSharing_.holding() || playWait_.waiting() ||
-                                workshopLaunch_.waiting(),
+                                routeAsk_.waiting() || workshopLaunch_.waiting(),
                             // A guest is offered the game here only while it runs alone.
                             launches_.count() == 1 ? &launches_.front() : nullptr, playingAs_,
                             mailbox_.gameRunning());

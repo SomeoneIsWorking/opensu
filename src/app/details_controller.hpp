@@ -284,6 +284,8 @@ class DetailsController final : public ui::RowActions {
     void toggleOwnPrefix(const library::Game& game);
     /// Plays `game` from the other of Steam's and fumarole's copies.
     void toggleRunsThrough(const library::Game& game);
+    /// Steps the way `game` starts, asking being the first.
+    void stepStartsBy(const library::Game& game, int step);
     /// Lists the games `game` could be a port of over the page, and takes the one at `place`.
     void askPortOf(const library::Game& game);
     void pickPortOf(const library::Game& game, std::size_t place);

@@ -240,6 +240,12 @@ target_link_libraries(remote_actions_test PRIVATE opensu::app gpu2d::ui)
 opensu_warnings(remote_actions_test)
 add_test(NAME remote_actions COMMAND remote_actions_test)
 
+add_executable(route_ask_test route_ask_test.cpp)
+target_link_libraries(route_ask_test PRIVATE opensu::app)
+opensu_warnings(route_ask_test)
+target_compile_definitions(route_ask_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME route_ask COMMAND route_ask_test)
+
 add_executable(task_board_test task_board_test.cpp)
 target_link_libraries(task_board_test PRIVATE opensu::app)
 opensu_warnings(task_board_test)

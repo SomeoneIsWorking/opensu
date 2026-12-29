@@ -2,7 +2,10 @@
 // writes down what it is asked.
 #include "app/workshop_service.hpp"
 
+#include <algorithm>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +16,7 @@
 #include <vector>
 
 #include "app/workshop_launch.hpp"
+#include "app/workshop_refresh.hpp"
 #include "library/fumarole_installs.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
@@ -57,10 +61,8 @@ struct World {
     fs::path dir;
     WorkshopService service;
     std::vector<std::string> played;
-    std::vector<std::string> args;
     std::vector<std::string> lines;
     std::vector<std::string> said;
-    app::LaunchMailbox mailbox;
     app::WorkshopLaunch launch;
     library::Game game;
 
@@ -69,24 +71,22 @@ struct World {
                                     [](std::uint32_t) {
                                         return std::string{"Hello Neighbor"};
                                     }},
-          launch{service, mailbox, dir,
-                 app::WorkshopLaunch::Hooks{
-                     .play =
-                         [this](const library::Game& started, const app::LaunchRequest&) {
-                             played.push_back(started.id);
-                             args = started.launch.args;
-                         },
-                     .show =
-                         [](const library::Game&) {
-                         },
-                     .update =
-                         [this](std::string line, std::optional<double>) {
-                             lines.push_back(std::move(line));
-                         },
-                     .say =
-                         [this](const std::string& text) {
-                             said.push_back(text);
-                         }}} {
+          launch{service, app::WorkshopLaunch::Hooks{
+                              .play =
+                                  [this](const library::Game& started, const app::LaunchRequest&) {
+                                      played.push_back(started.id);
+                                  },
+                              .show =
+                                  [](const library::Game&) {
+                                  },
+                              .update =
+                                  [this](std::string line, std::optional<double>) {
+                                      lines.push_back(std::move(line));
+                                  },
+                              .say =
+                                  [this](const std::string& text) {
+                                      said.push_back(text);
+                                  }}} {
         fs::create_directories(dir / "workshop" / "7");
         std::ofstream{dir / "workshop" / "7" / "items.vdf"} << "x";
         std::ofstream{dir / "fumarole"} << fumarole;
@@ -173,93 +173,31 @@ void aRefusalIsInThePlayersWords(const fs::path& root) {
     expect(why == library::fumarole::signInsRefusedWords, "with what the player can do");
 }
 
-void aLaunchWaitsForItsItems(const fs::path& root) {
+void aLaunchChecksNothing(const fs::path& root) {
     World world{root, "launch"};
-    expect(world.launch.begin(world.game, {}) && world.launch.holds("steam:7"),
-           "a game with items waits");
+    expect(!world.launch.begin(world.game, {}), "with nothing coming down the game starts at once");
+    expect(world.asked().empty(), "and Steam is not asked");
+}
+
+void aLaunchWaitsForItemsOnTheirWay(const fs::path& root) {
+    World world{root, "on-the-way"};
+    world.service.sync(7);
+    library::Game other = world.game;
+    other.fromFumarole = false;
+    expect(!world.launch.begin(other, {}), "a game the Steam client starts never waits");
+    expect(world.launch.begin(world.game, {}) && world.launch.holds("steam:7"), "it waits");
     world.until(
         [&world] {
             return !world.played.empty();
         },
         "it starts once they are here");
-    expect(world.said.empty() && std::ranges::count(world.asked(), R"(["sync","7"])") == 1,
-           "after one sync");
-    expect(!world.launch.begin(world.game, {}), "and again at once a moment later");
-    library::Game other = world.game;
-    other.fromFumarole = false;
-    expect(!world.launch.begin(other, {}), "a game the Steam client starts never waits");
-}
-
-/// A world whose game starts with or without its mods, held and asking which.
-void askWhichWay(World& world) {
-    world.game.launch.args = {"launch", "7"};
-    world.game.routes = {{.label = "Play Slay the Spire", .pick = {"--option", "0"}},
-                         {.label = "Play With Mods", .pick = {"--option", "1"}}};
-    expect(world.launch.begin(world.game, {}), "a game with items is held");
-    world.until(
-        [&world] {
-            return world.mailbox.openQuestion().has_value();
-        },
-        "the player is asked how it starts");
-    expect(world.played.empty() && std::ranges::count(world.asked(), R"(["sync","7"])") == 0,
-           "before anything downloads");
-}
-
-void aLaunchWithoutModsDownloadsNone(const fs::path& root) {
-    World world{root, "without-mods"};
-    askWhichWay(world);
-    world.mailbox.answer("steam:7", {.value = "0"});
-    world.until(
-        [&world] {
-            return !world.played.empty();
-        },
-        "it starts");
-    expect(std::ranges::count(world.asked(), R"(["sync","7"])") == 0, "with no mod downloaded");
-    expect(world.args == std::vector<std::string>{"launch", "7", "--option", "0"},
-           "the way the player picked");
-}
-
-void aLaunchWithModsBringsThemFirst(const fs::path& root) {
-    World world{root, "with-mods"};
-    askWhichWay(world);
-    world.mailbox.answer("steam:7", {.value = "1"});
-    world.until(
-        [&world] {
-            return !world.played.empty();
-        },
-        "it starts");
-    expect(std::ranges::count(world.asked(), R"(["sync","7"])") == 1 &&
-               world.args == std::vector<std::string>{"launch", "7", "--option", "1"},
-           "with its mods brought up to date");
-}
-
-void cancellingTheQuestionStartsNothing(const fs::path& root) {
-    World world{root, "cancelled-question"};
-    askWhichWay(world);
-    world.mailbox.answer("steam:7", {});
-    world.until(
-        [&world] {
-            return !world.launch.waiting();
-        },
-        "the start is let go");
-    expect(world.played.empty(), "and the game does not start");
-}
-
-void aLaunchWithoutItemsCostsNoSignIn(const fs::path& root) {
-    World world{root, "none-left"};
-    world.flag("none");
-    expect(world.launch.begin(world.game, {}), "a record is looked at");
-    world.until(
-        [&world] {
-            return !world.played.empty();
-        },
-        "the game starts");
-    expect(std::ranges::count(world.asked(), R"(["sync","7"])") == 0, "with no sync");
+    expect(world.said.empty(), "with nothing to say");
 }
 
 void aFailedSyncStillStarts(const fs::path& root) {
     World world{root, "failed"};
     world.flag("refuse");
+    world.service.sync(7);
     expect(world.launch.begin(world.game, {}), "it waits");
     world.until(
         [&world] {
@@ -269,9 +207,10 @@ void aFailedSyncStillStarts(const fs::path& root) {
     expect(world.said.size() == 1, "and the player is told");
 }
 
-void cancelStopsTheDownload(const fs::path& root) {
+void cancelLeavesTheDownload(const fs::path& root) {
     World world{root, "cancel"};
     world.flag("slow");
+    world.service.sync(7);
     expect(world.launch.begin(world.game, {}), "it waits");
     world.until(
         [&world] {
@@ -279,15 +218,68 @@ void cancelStopsTheDownload(const fs::path& root) {
         },
         "the launch card says what downloads");
     world.launch.cancel();
-    expect(!world.service.jobs().get().at(7).active() && world.service.downloads().empty(),
-           "it reads stopped at once");
+    world.launch.service();
+    expect(world.played.empty() && world.service.jobs().get().at(7).active(),
+           "the game does not start and the items still come");
+    world.service.stop();
+}
+
+/// How often `world`'s Steam was asked to bring the items.
+std::ptrdiff_t syncs(const World& world) {
+    return std::ranges::count(world.asked(), R"(["sync","7"])");
+}
+
+void itemsAreKeptCurrentInTheBackground(const fs::path& root) {
+    World world{root, "background"};
+    app::WorkshopRefresh refresh{world.service, world.dir, [] {
+                                     return std::vector<std::uint32_t>{7};
+                                 }};
+    WorkshopService::Clock::time_point now = WorkshopService::Clock::now();
+    refresh.service(now, true);
+    expect(!world.service.jobs().get().contains(7), "a record of today is left alone");
+
+    fs::last_write_time(world.dir / "workshop" / "7" / "items.vdf",
+                        fs::file_time_type::clock::now() - std::chrono::hours{25});
+    now += app::WorkshopRefresh::lookEvery;
+    refresh.service(now, false);
+    expect(!world.service.jobs().get().contains(7), "nothing downloads while a game runs");
+    refresh.service(now, true);
+    const auto ended = [&world] {
+        return world.service.jobs().get().at(7).ended.has_value();
+    };
+    world.until(ended, "a day later its items are brought");
+    now += app::WorkshopRefresh::lookEvery;
+    refresh.service(now, true);
+    expect(!world.service.jobs().get().at(7).running && syncs(world) == 1, "once");
+
+    refresh.played(7);
+    refresh.service(now, true);
+    expect(world.service.jobs().get().at(7).running, "and again after the game was played");
+    world.until(ended, "which ends too");
+}
+
+void aRefusedSignInIsNotRepeated(const fs::path& root) {
+    World world{root, "refused-background"};
+    world.flag("refuse");
+    fs::create_directories(world.dir / "workshop" / "8");
+    for (const char* app : {"7", "8"}) {
+        const fs::path record = world.dir / "workshop" / app / "items.vdf";
+        std::ofstream{record} << "x";
+        fs::last_write_time(record, fs::file_time_type::clock::now() - std::chrono::hours{25});
+    }
+    app::WorkshopRefresh refresh{world.service, world.dir, [] {
+                                     return std::vector<std::uint32_t>{7, 8};
+                                 }};
+    WorkshopService::Clock::time_point now = WorkshopService::Clock::now();
+    refresh.service(now, true);
     world.until(
         [&world] {
-            return !world.service.jobs().get().at(7).running;
+            return world.service.jobs().get().at(7).ended.has_value();
         },
-        "the download stops");
-    expect(world.played.empty() && world.service.downloads().empty(),
-           "the game does not start and Downloads lists nothing live");
+        "Steam refuses the first");
+    refresh.service(now, true);
+    refresh.service(now + app::WorkshopRefresh::lookEvery, true);
+    expect(!world.service.jobs().get().contains(8), "the other game does not sign in again");
 }
 
 } // namespace
@@ -296,13 +288,12 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "workshop"};
     oneSessionAnswersInOrder(scratch.path());
     aRefusalIsInThePlayersWords(scratch.path());
-    aLaunchWaitsForItsItems(scratch.path());
-    aLaunchWithoutModsDownloadsNone(scratch.path());
-    aLaunchWithModsBringsThemFirst(scratch.path());
-    cancellingTheQuestionStartsNothing(scratch.path());
-    aLaunchWithoutItemsCostsNoSignIn(scratch.path());
+    aLaunchChecksNothing(scratch.path());
+    aLaunchWaitsForItemsOnTheirWay(scratch.path());
     aFailedSyncStillStarts(scratch.path());
-    cancelStopsTheDownload(scratch.path());
+    cancelLeavesTheDownload(scratch.path());
+    itemsAreKeptCurrentInTheBackground(scratch.path());
+    aRefusedSignInIsNotRepeated(scratch.path());
     return failures == 0 ? 0 : 1;
 } catch (...) {
     return opensu::test::escaped();

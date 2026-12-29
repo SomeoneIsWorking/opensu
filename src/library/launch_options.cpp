@@ -22,6 +22,15 @@ bool setsVariable(std::string_view word) {
     });
 }
 
+/// `route` as it is kept: a store's number for it alone could come to mean another.
+std::string keptAs(const StartRoute& route) {
+    std::string kept;
+    for (const std::string& word : route.pick) {
+        kept += word + ' ';
+    }
+    return kept + route.label;
+}
+
 } // namespace
 
 std::optional<LaunchOptions> readLaunchOptions(std::string_view text, std::string& refusal) {
@@ -93,6 +102,25 @@ void startBy(const StartRoute& route, Game& game) {
         return word.starts_with("--");
     });
     args.insert(flags, route.pick.begin(), route.pick.end());
+}
+
+const StartRoute* routeKept(const settings::SettingLayers& layers, const Game& game) {
+    const std::string* kept =
+        layers.at(settings::Layer{settings::Layer::Kind::Game, game.id}, startsByKey);
+    if (kept == nullptr) {
+        return nullptr;
+    }
+    const auto found = std::ranges::find(game.routes, *kept, keptAs);
+    return found == game.routes.end() ? nullptr : &*found;
+}
+
+void keepRoute(settings::SettingLayers& layers, const Game& game, const StartRoute* route) {
+    const settings::Layer layer{settings::Layer::Kind::Game, game.id};
+    if (route == nullptr) {
+        layers.clear(layer, startsByKey);
+    } else {
+        layers.set(layer, startsByKey, keptAs(*route));
+    }
 }
 
 } // namespace opensu::library

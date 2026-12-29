@@ -12,7 +12,7 @@ game.
 
 A Steam game that has a Workshop gets a Workshop row on its page: the items subscribed to with their state, and the
 game's Workshop to browse and search with pictures, each item with Subscribe or Unsubscribe. Downloads show in
-Downloads; items are brought up to date before the game starts. With the Steam client as the source of games, Steam
+Downloads; items are kept up to date in the background. With the Steam client as the source of games, Steam
 does this itself and the row is not shown.
 
 ## How a Workshop is known
@@ -27,9 +27,8 @@ fumarole's own record, `workshop/<app>/items.vdf` in its data folder, which is o
   when it closes, or once its downloads are through. The process signs in once; every list, search, page and Subscribe
   goes over it. Its contract is fumarole's `docs/workshop.md`.
 - Downloads are rows of Downloads (`workshop:<app>`) with Cancel, on the page and after it closed.
-- A game with subscribed items gets them brought up to date before it starts, with the progress on the launch card and
-  the card's Cancel. `fumarole workshop installed` answers first, with no sign-in, so a game without items is not held up.
-  A sync that succeeded in the last 20 minutes is not repeated. A failed one is said in a toast and the game starts.
+- `workshop_refresh` keeps items current in the background, as Steam does (641): each game once a day and after it was
+  played, never while a game runs. A start checks nothing; it waits only for items that come down just then.
 - Preview pictures come from Steam's picture host, which needs no sign-in, through `artwork::WebPictures`.
 
 - Cancel reads as stopped at once; fumarole ends the pieces on their way in the background.

@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -134,5 +135,9 @@ struct Search {
 
 /// Whether fumarole has recorded Workshop items of `app` in its data directory.
 [[nodiscard]] bool hasRecord(const std::filesystem::path& dataDir, std::uint32_t app);
+
+/// How long ago fumarole wrote that record, which each sync does; nothing without one.
+[[nodiscard]] std::optional<std::chrono::seconds> recordAge(const std::filesystem::path& dataDir,
+                                                            std::uint32_t app);
 
 } // namespace opensu::library::fumarole::workshop

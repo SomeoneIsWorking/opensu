@@ -35,6 +35,7 @@ settings::Schema keptSchema() {
     schema.addOpen(std::string{library::matchTitleKey});
     schema.addOpen(std::string{library::nameKey});
     schema.addOpen(std::string{library::launchOptionsKey});
+    schema.addOpen(std::string{library::startsByKey});
     return schema;
 }
 

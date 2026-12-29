@@ -13,7 +13,6 @@
 #include "game_overlay.hpp"
 #include "lucent/log.h"
 #include "retro_launch.hpp"
-#include "route_question.hpp"
 
 namespace opensu::app {
 
@@ -219,18 +218,6 @@ std::optional<std::string> GameLaunch::awaitAnswer(Slot& slot,
     return reply ? reply->value : std::nullopt;
 }
 
-bool GameLaunch::pickRoute(Slot& slot, library::Game& game) {
-    if (game.routes.empty()) {
-        return true;
-    }
-    const std::optional<std::string> picked = awaitAnswer(slot, routeQuestion(game));
-    if (!picked) {
-        return false;
-    }
-    startAsAnswered(*picked, game);
-    return true;
-}
-
 bool GameLaunch::askCommand(Slot& slot, library::Game& game, std::vector<std::string>& environment,
                             std::string& failure) {
     if (!game.launch.ask) {
@@ -318,9 +305,9 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                            [this] {
                                                return embed_.sawWindow();
                                            }};
-    bool picked = pickRoute(slot, copy);
+    bool picked = true;
     std::vector<std::string> given = environment;
-    bool ready = picked && askCommand(slot, copy, given, failure);
+    bool ready = askCommand(slot, copy, given, failure);
     if (ready && copy.launch.conversion) {
         const library::RomConversion conversion = *copy.launch.conversion;
         copy.launch.conversion.reset();

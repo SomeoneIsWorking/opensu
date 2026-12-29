@@ -156,68 +156,6 @@ void twoGamesRunAndCloseApart() {
     expect(!launches.bringToFront("none"), "a game that does not run cannot come to front");
 }
 
-/// A game with several ways to start asks for one, and starts so.
-void thePlayerPicksHowAGameStarts() {
-    const Fixture fixture;
-    opensu::test::FakeSteamGate steam;
-    opensu::launch::Handoff handoff{{"/usr/bin", "/bin"},
-                                    "opensu-game-routes-test-" + std::to_string(getpid()),
-                                    steam,
-                                    nullptr,
-                                    fixture.base / "games",
-                                    opensu::launch::chooseContainment(),
-                                    {}};
-    opensu::app::LaunchMailbox mailbox;
-    opensu::app::RetroSession retro{fixture.base / "retro"};
-    const opensu::app::EmbedSocket embed{fixture.base / "embed", [] {
-                                             return std::string{};
-                                         }};
-    GameLaunch launches{handoff, mailbox, retro, embed};
-    Game game = fixture.game("routes");
-    const fs::path said = fixture.base / "said";
-    std::ofstream{game.launch.args.front()} << "#!/bin/sh\necho \"$@\" > " << said.string()
-                                            << "\nsleep 60\n";
-    game.routes = {{.label = "Play", .pick = {"--option", "0"}},
-                   {.label = "Settings", .pick = {"--option", "1"}}};
-    const auto asked = [&] {
-        return mailbox.openQuestion().has_value();
-    };
-
-    expect(launches.start(game, {}, false), "the game's start is taken");
-    expect(waitUntil(asked, std::chrono::seconds{20}) && !fs::exists(said),
-           "the player is asked first");
-    const std::optional<opensu::app::LaunchMailbox::Question> question = mailbox.openQuestion();
-    expect(question && question->asked.answers.size() == 2, "with both ways to pick from");
-    mailbox.answer("routes", {.value = "1"});
-    expect(waitUntil(
-               [&] {
-                   std::ifstream in{said};
-                   std::string line;
-                   return std::getline(in, line) && line == "--option 1";
-               },
-               std::chrono::seconds{20}),
-           "the game starts the way picked");
-    launches.closeAll();
-    expect(waitUntil(
-               [&] {
-                   return launches.takeEnded().has_value();
-               },
-               std::chrono::seconds{20}),
-           "and ends");
-
-    fs::remove(said);
-    expect(launches.start(game, {}, false) && waitUntil(asked, std::chrono::seconds{20}),
-           "it asks at every start");
-    mailbox.answer("routes", {});
-    expect(waitUntil(
-               [&] {
-                   return launches.takeEnded().has_value();
-               },
-               std::chrono::seconds{20}) &&
-               !fs::exists(said),
-           "cancelled, nothing starts");
-}
-
 /// A launcher that needs the player's agreement runs again with it, and its steps are told until
 /// the game is there; without it the game does not start.
 void aLauncherAsksThenTellsItsSteps() {
@@ -330,7 +268,6 @@ void questionsAreAskedOneAtATime() {
 int main() {
     questionsAreAskedOneAtATime();
     twoGamesRunAndCloseApart();
-    thePlayerPicksHowAGameStarts();
     aLauncherAsksThenTellsItsSteps();
     std::printf("game launch: all checks passed\n");
     return 0;

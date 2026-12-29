@@ -387,6 +387,17 @@ std::vector<SettingsRow> runRows(const PageCopy& copy) {
                                   Options{{std::string{sharedPrefix}, std::string{ownPrefix}},
                                           copy.ownWinePrefix ? 1U : 0U}));
     }
+    if (copy.first && !game.routes.empty()) {
+        Options ways{{"Ask when starting"}, 0};
+        for (const library::StartRoute& route : game.routes) {
+            ways.labels.push_back(route.label);
+        }
+        if (copy.settings.startsBy) {
+            ways.chosen = *copy.settings.startsBy + 1;
+        }
+        rows.push_back(
+            makeChoice(std::string{detailsStartsById}, "Starts by", {}, std::move(ways)));
+    }
     if (copy.first && library::takesLaunchOptions(game)) {
         rows.push_back(
             makePage(std::string{detailsLaunchOptionsId}, "Launch options", {},

@@ -103,6 +103,9 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     view.achievements = hooks_.achievements(game);
     const settings::SettingLayers& layers = gameSettings_.layers();
     view.launchOptions = library::launchOptionsOf(layers, game);
+    if (const library::StartRoute* kept = library::routeKept(layers, game)) {
+        view.startsBy = static_cast<std::size_t>(kept - game.routes.data());
+    }
     if (!game.emulatorOptions.empty()) {
         view.emulatorSource = emulatorSourceText(library::pickFor(layers, game).source, game);
     }
@@ -390,6 +393,8 @@ void DetailsController::run(const std::string& rowId, int step) {
         toggleOwnPrefix(*game);
     } else if (id == ui::detailsRunsThroughId) {
         toggleRunsThrough(*game);
+    } else if (id == ui::detailsStartsById) {
+        stepStartsBy(*game, step);
     } else if (id == ui::detailsHomeId) {
         // Off Home, the page closes with the tile it was opened over (`service`).
         hooks_.setOnHome(*game, !hooks_.onHome(*game));
@@ -565,6 +570,17 @@ void DetailsController::toggleRunsThrough(const library::Game& game) {
     hooks_.say(game.title + " runs through " + (fumarole ? "fumarole" : "Steam") +
                    " now, with the saves of that copy.",
                false);
+}
+
+void DetailsController::stepStartsBy(const library::Game& game, int step) {
+    settings::SettingLayers& layers = gameSettings_.layers();
+    const library::StartRoute* kept = library::routeKept(layers, game);
+    const auto ways = static_cast<std::ptrdiff_t>(game.routes.size()) + 1;
+    const std::ptrdiff_t now = kept == nullptr ? 0 : kept - game.routes.data() + 1;
+    const std::ptrdiff_t next = ((now + step) % ways + ways) % ways;
+    library::keepRoute(layers, game,
+                       next == 0 ? nullptr : &game.routes[static_cast<std::size_t>(next - 1)]);
+    gameSettings_.save();
 }
 
 void DetailsController::uninstall(const library::Game& game) {

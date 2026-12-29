@@ -896,6 +896,19 @@ void winePrefixIsChosenPerGame(const fs::path& dir) {
            "again shares the prefix again");
 }
 
+void theWayAGameStartsIsKeptAndLetGo(const fs::path& dir) {
+    Rig rig{dir};
+    rig.game.routes = {{.label = "Play", .pick = {"--option", "0"}},
+                       {.label = "Play With Mods", .pick = {"--option", "1"}}};
+    rig.open();
+    const std::string row = ui::copyRowId(rig.game.id, ui::detailsStartsById);
+    expect(rig.row(ui::detailsStartsById).value == "Ask when starting", "it asks at first");
+    rig.run(row, 2);
+    expect(rig.row(ui::detailsStartsById).value == "Play With Mods", "a way picked is kept");
+    rig.run(row, 1);
+    expect(rig.row(ui::detailsStartsById).value == "Ask when starting", "and let go again");
+}
+
 void aGameInstalledTwicePicksItsCopy(const fs::path& dir) {
     Rig rig{dir};
     rig.game.id = "steam:521890";
@@ -1044,6 +1057,7 @@ int main() try {
     backClosesWithoutActing(dir);
     panelRowsActWithoutATile(dir / "panel");
     aGameInstalledTwicePicksItsCopy(dir);
+    theWayAGameStartsIsKeptAndLetGo(dir);
     refreshFollowsTheGame(dir);
     onlyWhatThePageReadsBuildsIt(dir / "reads");
     coverSpinnerFollowsTheGame(dir);

@@ -34,6 +34,7 @@ inline constexpr std::string_view detailsEmulatorId = "details.emulator";
 inline constexpr std::string_view detailsWinePrefixId = "details.winePrefix";
 inline constexpr std::string_view detailsRunsThroughId = "details.runsThrough";
 inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
+inline constexpr std::string_view detailsStartsById = "details.startsBy";
 inline constexpr std::string_view detailsWorkshopId = "details.workshop";
 inline constexpr std::string_view detailsAchievementsId = "details.achievements";
 inline constexpr std::string_view detailsHomeId = "details.home";
@@ -189,6 +190,8 @@ struct GameSettingsView {
     std::string transfer{};
     /// What the player adds to its command (`library::launchOptionsOf`); empty for nothing.
     std::string launchOptions{};
+    /// Which of the ways its store starts it is kept (`library::routeKept`); nothing to ask.
+    std::optional<std::size_t> startsBy{};
     /// It is being updated, so Update reads Updating; with how far it is, as `installing`.
     std::optional<std::string> updating;
     /// Its files are being verified, so Verify files reads Verifying; as `installing`.

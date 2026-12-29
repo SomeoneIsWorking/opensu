@@ -21,14 +21,28 @@ If the first answer is remembered, the page has to show which way Play launches 
 
 ## Cause
 
-`WorkshopLaunch::begin` brought the subscribed items up to date before the game's launch began, and which way to start is asked only
-inside the launch (`GameLaunch::pickRoute`). So the mods downloaded before the question. No answer is remembered anywhere: the question
-comes at every start, after the download. The first launch most likely had no Workshop record yet, so nothing downloaded then.
+`WorkshopLaunch::begin` brought the subscribed items up to date before every start, and which way to start was asked only later, inside
+the launch. So the mods downloaded before the question. No answer was kept anywhere: the question came at every start, after the
+download. The first launch most likely had no Workshop record yet, so nothing downloaded then.
+
+## What Steam does
+
+Asked by the user 2026-12-29: do the same as Steam, no guessing from a way's name. Read in the client's own files and logs on Fedora:
+
+- Subscriptions are checked when the client starts and then once a day for each game, and items download in the background.
+- A game's start checks its list while the process is created, and doesn't hold the start for it. The client has a launch step for
+  Workshop downloads; none of the 114 starts in the logs showed it, so when it holds a start isn't seen.
+- The dialog that asks for a launch option has "Always use this option", and the game's properties have the same choice with "Ask when
+  starting game". Steam knows nothing about which option uses mods.
 
 ## Fix
 
-Written on `next`, not built or tested yet. A held game with several ways to start asks first (`route_question.*`), and the launch goes on
-with the answer without asking twice. Steam's data doesn't say which way plays mods, so the way's name decides: where one is
-named for mods ("Play With Mods"), only that one waits for them; where none is, every way waits as before.
+Written on `next`, not built or tested yet.
 
-To see on the Mac: Slay the Spire asks at once, and without mods starts with no download.
+- `workshop_refresh` keeps items current in the background: once a day and after the game was played, never while a game runs. The check
+  at a start moved to after the game, as the items could otherwise change under it.
+- A start checks nothing. It waits only for that game's items already coming down, whichever way was picked.
+- `route_ask` asks which way first, with Always use this option. Starts by on the game's settings shows the way kept and changes it.
+
+To see on the Mac: Slay the Spire asks at once and starts with no download; with Always use this option it stops asking, and its settings
+show the way kept.

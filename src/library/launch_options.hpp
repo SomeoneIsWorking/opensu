@@ -25,6 +25,10 @@ struct LaunchOptions {
     bool operator==(const LaunchOptions&) const = default;
 };
 
+/// The setting key of the way a copy starts when its store has several, kept at the game's own
+/// layer; without it the player is asked.
+inline constexpr std::string_view startsByKey = "startsBy";
+
 /// `text` as options, or nothing with `refusal` saying why it cannot be used.
 [[nodiscard]] std::optional<LaunchOptions> readLaunchOptions(std::string_view text,
                                                              std::string& refusal);
@@ -46,5 +50,12 @@ void addLaunchOptions(const LaunchOptions& options, Game& game);
 
 /// Makes `game`'s command, a store tool's `launch <what> ...`, start it by `route`.
 void startBy(const StartRoute& route, Game& game);
+
+/// The one of `game`'s ways to start kept for it, or null to ask: none is kept, or its store has
+/// changed that one since.
+[[nodiscard]] const StartRoute* routeKept(const settings::SettingLayers& layers, const Game& game);
+
+/// Keeps `route` as the way `game` starts, or null to ask at each start.
+void keepRoute(settings::SettingLayers& layers, const Game& game, const StartRoute* route);
 
 } // namespace opensu::library

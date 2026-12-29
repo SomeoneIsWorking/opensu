@@ -183,6 +183,7 @@
 #include "retroachievements_account.hpp"
 #include "root_helper_words.hpp"
 #include "root_install_controller.hpp"
+#include "route_ask.hpp"
 #include "runner_relay.hpp"
 #include "save_copy_controller.hpp"
 #include "save_sharing.hpp"
@@ -221,6 +222,7 @@
 #include "window_away.hpp"
 #include "workshop_controller.hpp"
 #include "workshop_launch.hpp"
+#include "workshop_refresh.hpp"
 #include "workshop_service.hpp"
 
 namespace opensu::app {
@@ -416,10 +418,14 @@ class ShellApp final {
     bool launch(const library::Game& game, LaunchRequest request);
     /// A press on `game`'s Play or Install button.
     void playOrInstall(const library::Game& game);
-    /// The rest of `launch` once its visual preset is settled: its Workshop items, its saves.
+    /// The rest of `launch` once its visual preset is settled: which way it starts.
     bool launchReady(const library::Game& game, LaunchRequest request);
+    /// The rest of `launch` once its way is picked: its Workshop items on their way, its saves.
+    bool launchRouted(const library::Game& game, LaunchRequest request);
     /// The rest of `launch` once the game can start: its saves synced, then started.
     bool launchWithSaves(const library::Game& game, LaunchRequest request);
+    /// The Steam apps installed here through fumarole.
+    [[nodiscard]] std::vector<std::uint32_t> fumaroleApps() const;
     /// The installed game here with this id.
     [[nodiscard]] std::optional<library::Game> localGame(const std::string& id) const;
     /// Starts `game` now as `request` asks with `saves` as its save folder; false when it was
@@ -3450,8 +3456,16 @@ class ShellApp final {
                 static_cast<void>(launch(
                     game, LaunchRequest{.profile = profiles_.book().active().id, .join = join}));
             }}};
+    WorkshopRefresh workshopRefresh_{workshopService_, environment_.fumaroleDataDir, [this] {
+                                         return fumaroleApps();
+                                     }};
+    /// Which way a game with several starts, before the rest of its start.
+    RouteAsk routeAsk_{gameSettings_, mailbox_,
+                       [this](const library::Game& game, LaunchRequest request) {
+                           static_cast<void>(launchRouted(game, std::move(request)));
+                       }};
     WorkshopLaunch workshopLaunch_{
-        workshopService_, mailbox_, environment_.fumaroleDataDir,
+        workshopService_,
         WorkshopLaunch::Hooks{.play =
                                   [this](const library::Game& game, LaunchRequest request) {
                                       static_cast<void>(launchWithSaves(game, std::move(request)));
