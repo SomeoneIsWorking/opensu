@@ -100,6 +100,11 @@ does not report another version yet, which it has to first.
   SDK, so the page shows no rows for it.
 - Save and close is not offered: a quick save is not a resume point until the port says it can start from one.
 
+## Mods
+
+Planned (646): a game describes how its mods work and openSU installs them. The design is in
+[the plan](../plans/port-sdk-mods.md).
+
 ## Limits
 
 - Linux and macOS at first. A Windows port under Wine cannot reach the socket, and Android ports are apps of their own.
