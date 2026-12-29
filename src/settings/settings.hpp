@@ -183,6 +183,9 @@ struct Settings {
     /// Built-in cores' games draw in the shell's window, the core still in its own process
     /// (`GameOverlay`'s `embedsGames`).
     bool embeddedRunner{false};
+    /// What a visual preset needs that the player said no to downloading (`app::LookParts`), by
+    /// download id: a launch asks for it no more.
+    std::vector<std::string> declinedLookParts;
     /// Whether openSU looks for ROM folders when `romFolders` is empty; off once the player
     /// removed their last one, until they ask it to find them.
     bool findRomFolders{true};

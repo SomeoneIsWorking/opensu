@@ -1,12 +1,15 @@
 // The visual preset catalog: the shipped file parses, Auto Console finds a console's own preset,
 // a preset applies its shader (or its filter without the pack), aspect and the art that is
 // downloaded, and a malformed catalog is refused.
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
 #include <system_error>
 
+#include "library/emulator_catalog.hpp"
+#include "library/rom_systems.hpp"
 #include "library/visual_presets.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
@@ -36,9 +39,26 @@ void shippedParses() {
     expect(shipped.forConsole("nes") != nullptr && shipped.forConsole("psx") != nullptr,
            "the NES and the PlayStation have presets of their own");
     expect(shipped.chosen("auto-console", "nes") == shipped.forConsole("nes") &&
-               shipped.chosen("auto-console", "n64") == nullptr &&
                shipped.chosen("none", "nes") == nullptr,
-           "Auto Console picks the console's own, a console without one runs as None");
+           "Auto Console picks the console's own, None picks none");
+    const EmulatorCatalog catalog = EmulatorCatalog::shipped(OPENSU_ASSETS_DIR, {});
+    for (const RomSystem& system : romSystems()) {
+        const bool played =
+            std::ranges::any_of(catalog.entries(), [&system](const EmulatorEntry& entry) {
+                return entry.builtIn() && entry.serves(system.key);
+            });
+        if (!played) {
+            continue;
+        }
+        const VisualPreset* look = shipped.chosen("auto-console", system.key);
+        expect(look != nullptr, "Auto Console changes the picture on every console a core plays");
+        VideoSettings video;
+        if (look != nullptr) {
+            shipped.apply(*look, video, "/no-pack");
+            expect(look->landscape || video.filter != Filter::None,
+                   "and without the shader pack a filter does");
+        }
+    }
     for (const PresetArt& art : shipped.art()) {
         constexpr std::string_view raw = "https://raw.githubusercontent.com/";
         const std::string_view url = art.url;
@@ -66,7 +86,9 @@ void appliesWhatIsHere() {
     const VisualPreset& crt = *presets.find("crt");
 
     VideoSettings video;
-    expect(!presets.apply(crt, video, root / "shaders"), "art not downloaded is reported");
+    expect(presets.gapsOf(crt, root / "shaders") == PresetGaps{.shader = true, .frame = true},
+           "the shader and the art not downloaded are both missing");
+    presets.apply(crt, video, root / "shaders");
     expect(video.shaderPreset.empty() && video.filter == Filter::Crt &&
                video.aspect == Aspect::FourThree && !video.landscapeArt,
            "without the pack its filter stands in, and no frame without the art");
@@ -74,7 +96,8 @@ void appliesWhatIsHere() {
     std::ofstream{root / "shaders" / "crt" / "crt-lottes.slangp"} << "x";
     std::ofstream{root / "overlays" / "tv.png", std::ios::binary} << "abcd";
     video = {};
-    expect(presets.apply(crt, video, root / "shaders"), "with its art it is whole");
+    expect(!presets.gapsOf(crt, root / "shaders").any(), "with both nothing is missing");
+    presets.apply(crt, video, root / "shaders");
     expect(video.shaderPreset == root / "shaders" / "crt" / "crt-lottes.slangp",
            "its shader from the pack");
     expect(video.landscapeArt && video.landscapeArt->image == root / "overlays" / "tv.png" &&

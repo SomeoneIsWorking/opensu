@@ -131,6 +131,7 @@
 #include "library/steam_facts.hpp"
 #include "library_additions.hpp"
 #include "listed_library.hpp"
+#include "look_parts.hpp"
 #include "loop_cost.hpp"
 #include "loop_rest.hpp"
 #include "lucent/log.h"
@@ -405,12 +406,12 @@ class ShellApp final {
     bool launch(const library::Game& game, LaunchRequest request);
     /// A press on `game`'s Play or Install button.
     void playOrInstall(const library::Game& game);
+    /// The rest of `launch` once its visual preset is settled: its Workshop items, its saves.
+    bool launchReady(const library::Game& game, LaunchRequest request);
     /// The rest of `launch` once the game can start: its saves synced, then started.
     bool launchWithSaves(const library::Game& game, LaunchRequest request);
     /// The installed game here with this id.
     [[nodiscard]] std::optional<library::Game> localGame(const std::string& id) const;
-    /// Starts downloading the visual presets' missing art, saying so, unless it is under way.
-    void fetchFrameArt();
     /// Starts `game` now as `request` asks with `saves` as its save folder; false when it was
     /// refused.
     bool startLaunch(const library::Game& game, LaunchRequest request,
@@ -1221,9 +1222,14 @@ class ShellApp final {
                                [this](const std::string& text, bool isError) {
                                    shell_.setToast(text, isError);
                                },
-                               [this] {
-                                   fetchFrameArt();
+                               [this](const library::roms::PresetGaps& gaps) {
+                                   lookParts_.chosen(gaps);
                                }}};
+    /// Asks whether to download what a visual preset needs.
+    LookParts lookParts_{emulatorDownloads_, preferences_, shell_.screens().navigator(), sounds_,
+                         [this](const std::string& text, bool isError) {
+                             shell_.setToast(text, isError);
+                         }};
     /// Settings › Runners › Emulators' rows for Global, each console and each core.
     LayerSettings layerSettings_{gameSettings_,
                                  [this]() -> const library::roms::Emulators& {

@@ -321,6 +321,7 @@ std::optional<std::uint64_t> LayeredEditor::revision() const {
     gpu2d::Fingerprint out;
     out.add(seen_(settings_.layersOf(),
                   more_.rows ? more_.rows() : std::vector<ui::SettingsCategory>{}));
+    out.add(settings_.artRevision());
     chrome_.print(out);
     return out.value();
 }

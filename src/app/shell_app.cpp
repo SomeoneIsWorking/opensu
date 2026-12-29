@@ -1715,6 +1715,16 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
             game.unavailable.empty() ? "no way to start " + game.title : game.unavailable, true);
         return false;
     }
+    if (request.audience == LaunchAudience::Player &&
+        lookParts_.before(layered_.gapsOf(game), [this, game, request] {
+            static_cast<void>(launchReady(game, request));
+        })) {
+        return true;
+    }
+    return launchReady(game, std::move(request));
+}
+
+bool ShellApp::launchReady(const library::Game& game, LaunchRequest request) {
     if (saveSharing_.holding() || workshopLaunch_.waiting()) {
         shell_.setToast(saveSharing_.holding() ? "A game is waiting for its saves."
                                                : "A game is waiting for its Workshop items.",
@@ -1782,20 +1792,6 @@ std::filesystem::path ShellApp::profileRunnerSaves(const std::string& profile) c
     return retro::profileSaveFolder(profiles_.runnerSaves(), profile);
 }
 
-void ShellApp::fetchFrameArt() {
-    if (const std::optional<EmulatorDownloads::Progress> running = emulatorDownloads_.progress();
-        running && running->id == library::roms::overlayArtId) {
-        return;
-    }
-    if (const std::string refused = emulatorDownloads_.start(library::roms::overlayArtId);
-        !refused.empty()) {
-        shell_.setToast("Couldn't download the visual preset's frame. " + ui::sentence(refused),
-                        true);
-        return;
-    }
-    shell_.setToast("Downloading the visual preset's frame. It shows once it's here.", false);
-}
-
 bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
                            const std::filesystem::path& saves) {
     library::Game started = game;
@@ -1830,19 +1826,16 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     library::addLaunchOptions(library::LaunchOptions{.environment = {}, .arguments = request.join},
                               started);
     std::string control = retro_.begin();
-    const PreparedRetro prepared = prepareRetroLaunch(
+    const std::string unwritten = prepareRetroLaunch(
         started, gameSettings_.layers(), emulatorSettings_.catalog(), retro_.settingsFile(),
         emulatorDownloads_.shaderPack().root(), emulatorDownloads_.presets(),
         presentation_.runnerLossless(), saves, romsetLists_.dats(),
         preferences_.values().embeddedRunner && embedsGames());
-    if (!prepared.refused.empty()) {
+    if (!unwritten.empty()) {
         static_cast<void>(retro_.end());
-        shell_.setToast(
-            "Couldn't save " + game.title + "'s settings. " + ui::sentence(prepared.refused), true);
+        shell_.setToast("Couldn't save " + game.title + "'s settings. " + ui::sentence(unwritten),
+                        true);
         return false;
-    }
-    if (prepared.artMissing) {
-        fetchFrameArt();
     }
 
     // A guest's openSU shows and sounds its own launch; this one's interface stays as it was.
@@ -2852,6 +2845,7 @@ void ShellApp::publishSnapshot() {
     if (const gpu2d::ui::Navigator& navigator = shell_.screens().navigator(); !navigator.atRoot()) {
         next.screen = navigator.top()->id();
         next.screenFocus = navigator.focused();
+        next.lookQuestion = lookParts_.open();
     }
     next.nightLightKelvin = static_cast<std::size_t>(nightLight_.kelvin());
     next.nightLightShown = nightLight_.active();
@@ -3760,6 +3754,7 @@ int ShellApp::run() {
                             mailbox_.gameRunning());
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         togetherQuestions_.service();
+        lookParts_.service();
         launchQuestions_.service(remotePlay_.playedFrom(), remotePlay_.streaming()
                                                                ? remotePlay_.game().hostId
                                                                : std::string{});
@@ -3785,6 +3780,7 @@ int ShellApp::run() {
             polkitPrompt_->service();
         }
         emulatorDownloads_.service();
+        layered_.service();
         wineRunners_.service(std::chrono::steady_clock::now());
         prefixUpdates_.service();
         downloadsScreen_.service();

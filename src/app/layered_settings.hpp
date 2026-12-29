@@ -8,6 +8,7 @@
 // upscaling through `GamePresentation`, an emulator pick and a resolution at the next launch.
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -58,8 +59,8 @@ class LayeredSettings {
         std::function<void()> changed;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
-        /// The visual preset now in force frames with art that is not downloaded.
-        std::function<void()> artMissing;
+        /// The visual preset just chosen needs what is not downloaded.
+        std::function<void(const library::roms::PresetGaps& gaps)> looksIncomplete;
     };
 
     struct Sources {
@@ -120,8 +121,16 @@ class LayeredSettings {
     void restore(const settings::Layer& scope, const std::string& key);
     /// Keeps the player's last Rotate screen press as `game`'s own, when it changes what it has.
     void keepScreenTurn(const library::Game& game);
-    /// Shaders or frame art were downloaded or removed: the running game's picture takes them now.
+    /// Shaders or frame art were downloaded or removed: the running game's picture takes them at
+    /// the next `service` that finds it shown.
     void artChanged();
+    void service();
+    /// Counts `artChanged`, for the pages that show what is missing.
+    [[nodiscard]] int artRevision() const noexcept {
+        return artRevision_;
+    }
+    /// What the visual preset `game` plays with on a built-in core needs that is not downloaded.
+    [[nodiscard]] library::roms::PresetGaps gapsOf(const library::Game& game) const;
     /// Removes everything `scope` keeps; how many went.
     std::size_t clear(const settings::Layer& scope);
 
@@ -163,8 +172,17 @@ class LayeredSettings {
     void changed(const std::string& key);
     /// Puts the layers' video and core options into the running game.
     void applyToRunning();
-    /// Gives the built-in runner `running`'s picture settings; whether their frame art is missing.
-    [[nodiscard]] bool sendVideo(const library::Game& running);
+    /// Gives the built-in runner `running`'s picture settings.
+    void sendVideo(const library::Game& running);
+    /// What the visual preset `choice` needs on `system` that is not downloaded.
+    [[nodiscard]] library::roms::PresetGaps gapsOf(std::string_view choice,
+                                                   std::string_view system) const;
+    /// What of the visual preset `choice` is missing on `system` and what stands in; nothing when
+    /// all of it is here.
+    [[nodiscard]] std::optional<PresentationSummary> gapSummary(std::string_view choice,
+                                                                std::string_view system) const;
+    /// Tells of what the visual preset `keys` resolve to needs, if anything.
+    void tellGaps(const settings::LayerKeys& keys) const;
 
     GameSettings& gameSettings_;
     std::function<const library::roms::Emulators&()> found_;
@@ -175,6 +193,11 @@ class LayeredSettings {
     CoreOptionStore coreOptions_;
     std::function<std::vector<audio::NamedSink>()> soundOutputs_;
     Hooks hooks_;
+    int artRevision_{0};
+    /// The running game's picture was not sent since `artChanged`.
+    bool artToShow_{false};
+    /// When a starting game may be asked again whether it shows: it answers between its frames.
+    std::chrono::steady_clock::time_point askShownAt_;
     /// Each core's options as last read, from the running core or the store.
     mutable std::map<std::string, std::vector<settings::CoreOptionDefinition>, std::less<>>
         coreOptionsKnown_;

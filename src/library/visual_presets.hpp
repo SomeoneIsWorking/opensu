@@ -62,6 +62,19 @@ struct VisualPreset {
     bool operator==(const VisualPreset&) const = default;
 };
 
+/// What a preset needs that is not downloaded.
+struct PresetGaps {
+    /// Its shader, which the shader pack holds.
+    bool shader{false};
+    /// The art of its frame.
+    bool frame{false};
+
+    [[nodiscard]] bool any() const noexcept {
+        return shader || frame;
+    }
+    bool operator==(const PresetGaps&) const = default;
+};
+
 class VisualPresets {
   public:
     /// No presets: every choice runs as None.
@@ -83,10 +96,12 @@ class VisualPresets {
     [[nodiscard]] const VisualPreset* forConsole(std::string_view system) const;
 
     /// Sets `video` as `preset` has it: its shader under `shaderRoot` when the pack holds it, else
-    /// its filter, its aspect, and the art of each orientation that is downloaded. False when some
-    /// of its art is not.
-    [[nodiscard]] bool apply(const VisualPreset& preset, settings::VideoSettings& video,
-                             const std::filesystem::path& shaderRoot) const;
+    /// its filter, its aspect, and the art of each orientation that is downloaded.
+    void apply(const VisualPreset& preset, settings::VideoSettings& video,
+               const std::filesystem::path& shaderRoot) const;
+    /// What `apply` finds missing of `preset`.
+    [[nodiscard]] PresetGaps gapsOf(const VisualPreset& preset,
+                                    const std::filesystem::path& shaderRoot) const;
 
     [[nodiscard]] const std::vector<PresetArt>& art() const noexcept {
         return art_;

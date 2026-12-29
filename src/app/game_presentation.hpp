@@ -86,7 +86,7 @@ openPresentationOutput(bool onGamescope, const display::GameDisplaySource& stage
 
 /// A summary line the editor shows over a section, and the note under it.
 struct PresentationSummary {
-    /// The row's id: `framegen.summary`, `scaling.summary`.
+    /// The row's id: `framegen.summary`, `scaling.summary`, `video.missing`.
     std::string id;
     std::string line;
     std::string note;

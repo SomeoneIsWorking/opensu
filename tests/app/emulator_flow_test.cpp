@@ -22,6 +22,7 @@
 #include "layered_settings.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/roms.hpp"
+#include "look_parts.hpp"
 #include "setting_sheet.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/release_server.hpp"
@@ -159,8 +160,12 @@ struct Rig {
                                     [this](const std::string& text, bool error) {
                                         said.emplace_back(text, error);
                                     },
-                                    [] {
+                                    [](const library::roms::PresetGaps&) {
                                     }}};
+    app::LookParts lookParts{downloads, preferences, face.navigator, sounds,
+                             [this](const std::string& text, bool error) {
+                                 said.emplace_back(text, error);
+                             }};
     /// ROMs are never uninstalled; the details page here offers no Uninstall.
     app::UninstallPrompt uninstall{app::UninstallPrompt::Hooks{[](const library::Game&) {
                                                                    return app::Removal{};
@@ -604,6 +609,33 @@ void aGamesSheetAddsAndRemovesAnOverride(const fs::path& root) {
     expect(keptAt(own) == mine, "a removed override comes back with its value");
 }
 
+/// A launch asks once for what its look needs and starts either way; choosing a look asks again.
+void aLooksPartsAreAskedForOnce(const fs::path& root) {
+    Rig rig{root};
+    constexpr library::roms::PresetGaps noShader{.shader = true};
+    int started = 0;
+    const auto start = [&started] {
+        ++started;
+    };
+    expect(!rig.lookParts.before({}, start), "a whole look asks nothing");
+    expect(rig.lookParts.before(noShader, start), "a launch waits for the answer");
+    rig.lookParts.service();
+    rig.face.frame(1.0);
+    expect(rig.face.navigator.top() != nullptr && started == 0, "the question is up");
+    expect(rig.lookParts.answerOpen(false), "it is answered");
+    expect(rig.face.navigator.top() == nullptr && started == 1, "a no starts the game");
+    expect(!rig.lookParts.before(noShader, start), "the next launch asks no more");
+    expect(rig.lookParts.before({.shader = true, .frame = true}, start),
+           "but for a part not asked about");
+    rig.lookParts.service();
+    rig.face.frame(1.0);
+    expect(rig.lookParts.answerOpen(false), "it is answered");
+    rig.lookParts.chosen(noShader);
+    rig.lookParts.service();
+    rig.face.frame(1.0);
+    expect(rig.face.navigator.top() != nullptr, "choosing the look asks again");
+}
+
 } // namespace
 
 int main() try {
@@ -618,6 +650,7 @@ int main() try {
         aFailedCheckIsTriedAgainSoon(root / "retry");
         aGamesChangedSettingsAreNamed(root / "changed");
         aGamesSheetAddsAndRemovesAnOverride(root / "sheet");
+        aLooksPartsAreAskedForOnce(root / "look");
         fs::remove_all(root, ec);
         std::puts("emulator_flow: ok");
         return 0;

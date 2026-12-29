@@ -25,42 +25,28 @@ namespace opensu::app {
 [[nodiscard]] const library::roms::EmulatorEntry*
 builtInOf(const library::Game& game, const library::roms::EmulatorCatalog& catalog);
 
-/// A game's video settings for the runner.
-struct RetroVideo {
-    settings::VideoSettings video;
-    /// The visual preset in force frames with art that is not downloaded yet.
-    bool artMissing{false};
-};
-
 /// The video settings the layers of `keys` give: a shader preset as its path under `shaders`, and
 /// the visual preset they pick from `looks` applied. Reads no shader.
-[[nodiscard]] RetroVideo layeredLook(const settings::SettingLayers& layers,
-                                     const settings::LayerKeys& keys,
-                                     const std::filesystem::path& shaders,
-                                     const library::roms::VisualPresets& looks);
+[[nodiscard]] settings::VideoSettings layeredLook(const settings::SettingLayers& layers,
+                                                  const settings::LayerKeys& keys,
+                                                  const std::filesystem::path& shaders,
+                                                  const library::roms::VisualPresets& looks);
 
 /// `layeredLook` with the parameters the layers keep for its shader, read from the shader's files.
-[[nodiscard]] RetroVideo layeredVideo(const settings::SettingLayers& layers,
-                                      const settings::LayerKeys& keys,
-                                      const std::filesystem::path& shaders,
-                                      const library::roms::VisualPresets& looks);
+[[nodiscard]] settings::VideoSettings layeredVideo(const settings::SettingLayers& layers,
+                                                   const settings::LayerKeys& keys,
+                                                   const std::filesystem::path& shaders,
+                                                   const library::roms::VisualPresets& looks);
 
 /// `game`'s video settings from the layers when it runs on a built-in core (a shader preset as its
 /// path under `shaders`, the shader pack), with the visual preset they pick from `looks` applied,
 /// Lossless Scaling's frame generation left out without the `losslessDll` the runner runs it with
 /// (`GamePresentation::runnerLossless`); nothing otherwise.
-[[nodiscard]] std::optional<RetroVideo>
+[[nodiscard]] std::optional<settings::VideoSettings>
 retroVideoOf(const library::Game& game, const settings::SettingLayers& layers,
              const library::roms::EmulatorCatalog& catalog, const std::filesystem::path& shaders,
              const library::roms::VisualPresets& looks,
              const std::optional<std::filesystem::path>& losslessDll);
-
-/// What readying a launch came to: why the settings file could not be written (empty when it
-/// was), and whether the visual preset's art is missing.
-struct PreparedRetro {
-    std::string refused;
-    bool artMissing{false};
-};
 
 /// Readies `game`, about to start, for `opensu-retro`: its saves in its console's folder under
 /// `saves` (the profile's, `retro::profileSaveFolder`), its settings written to `file` (a shader
@@ -68,8 +54,9 @@ struct PreparedRetro {
 /// options naming both added, `--lossless-dll` with the DLL the runner runs Lossless Scaling's
 /// frame generation with (`retroVideoOf`), an arcade game's controls read from `romsets`, and
 /// `--achievements` with its console, which the launch's environment gives the account for, and
-/// `--embedded` when `embedded`. A game on no built-in core is left alone.
-[[nodiscard]] PreparedRetro
+/// `--embedded` when `embedded`. A game on no built-in core is left alone. Empty on success, else
+/// why the settings file could not be written.
+[[nodiscard]] std::string
 prepareRetroLaunch(library::Game& game, const settings::SettingLayers& layers,
                    const library::roms::EmulatorCatalog& catalog, const std::filesystem::path& file,
                    const std::filesystem::path& shaders, const library::roms::VisualPresets& looks,

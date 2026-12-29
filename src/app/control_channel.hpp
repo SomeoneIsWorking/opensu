@@ -175,6 +175,8 @@ struct ShellSnapshot {
     /// focused widget; empty while none is open.
     std::string screen;
     std::string screenFocus;
+    /// The question about a visual preset's missing parts, while it is up.
+    std::string lookQuestion;
     /// Every download the Downloads page lists, in its order.
     std::vector<DownloadLine> downloads{};
     /// The installs asked of paired devices, and the devices that could take one.
@@ -338,6 +340,9 @@ struct ControlCommand {
         /// `argument` is a widget id on the toolkit screen on top (`/state`'s `screenFocus` names
         /// them): focus it and press it, as A on it does.
         ScreenPick,
+        /// `argument` is `download` or `not now`: answer the question about a visual preset's
+        /// missing parts.
+        LookAnswer,
         /// `argument` is a paired device by id or name and a game by id or title, ` > ` between
         /// them (`Fedora > I Am Fish`): install it there, as Install in its question does.
         InstallOn,

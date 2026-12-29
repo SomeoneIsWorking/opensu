@@ -235,8 +235,8 @@ void declareVideo(Schema& schema) {
         return applies(shaderKey).empty();
     };
     schema.add(choiceSetting(presetKey,
-                             "A look set at once: CRT's shader and television, or the frame of "
-                             "the game's own console with Auto Console; " +
+                             "A look set at once: CRT's shader and television, or with Auto "
+                             "Console the screen or frame of the game's own console; " +
                                  std::string{presetArtCredit},
                              section, SettingType::Preset));
     Setting aspect = choiceSetting(aspectKey(),

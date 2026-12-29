@@ -539,7 +539,7 @@ struct Rig {
                                     [this](const std::string& text, bool error) {
                                         said.push_back({text, error});
                                     },
-                                    [] {
+                                    [](const library::roms::PresetGaps&) {
                                     }}};
     app::LayerSettings layerSettings{gameSettings,
                                      [this]() -> const library::roms::Emulators& {

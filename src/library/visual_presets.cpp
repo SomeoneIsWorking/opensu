@@ -277,28 +277,29 @@ std::optional<settings::FrameArt> VisualPresets::frameOf(const PresetLayout& lay
                               .height = layout.height};
 }
 
-bool VisualPresets::apply(const VisualPreset& preset, settings::VideoSettings& video,
+void VisualPresets::apply(const VisualPreset& preset, settings::VideoSettings& video,
                           const fs::path& shaderRoot) const {
-    std::error_code ec;
-    const fs::path shader = preset.shader.empty() ? fs::path{} : shaderRoot / preset.shader;
-    const bool shaderThere = !shader.empty() && fs::is_regular_file(shader, ec);
-    video.shaderPreset = shaderThere ? shader : fs::path{};
+    const bool shaderThere = !preset.shader.empty() && !gapsOf(preset, shaderRoot).shader;
+    video.shaderPreset = shaderThere ? shaderRoot / preset.shader : fs::path{};
     video.filter = preset.filter;
     if (preset.aspect) {
         video.aspect = *preset.aspect;
     }
-    bool whole = true;
-    const auto frame = [this, &whole](const std::optional<PresetLayout>& layout) {
-        if (!layout) {
-            return std::optional<settings::FrameArt>{};
-        }
-        std::optional<settings::FrameArt> art = frameOf(*layout);
-        whole = whole && art.has_value();
-        return art;
+    const auto frame = [this](const std::optional<PresetLayout>& layout) {
+        return layout ? frameOf(*layout) : std::nullopt;
     };
     video.landscapeArt = frame(preset.landscape);
     video.portraitArt = frame(preset.portrait);
-    return whole;
+}
+
+PresetGaps VisualPresets::gapsOf(const VisualPreset& preset, const fs::path& shaderRoot) const {
+    std::error_code ec;
+    const auto noFrame = [this](const std::optional<PresetLayout>& layout) {
+        return layout && !frameOf(*layout);
+    };
+    return PresetGaps{.shader = !preset.shader.empty() &&
+                                !fs::is_regular_file(shaderRoot / preset.shader, ec),
+                      .frame = noFrame(preset.landscape) || noFrame(preset.portrait)};
 }
 
 net::Result<std::size_t> VisualPresets::install(const std::stop_token& stop,

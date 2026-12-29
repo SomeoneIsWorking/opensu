@@ -29,47 +29,48 @@ const library::roms::EmulatorEntry* builtInOf(const library::Game& game,
     return entry != nullptr && entry->builtIn() ? entry : nullptr;
 }
 
-RetroVideo layeredLook(const settings::SettingLayers& layers, const settings::LayerKeys& keys,
-                       const std::filesystem::path& shaders,
-                       const library::roms::VisualPresets& looks) {
-    RetroVideo found{.video = settings::resolveVideo(layers, keys, shaders)};
+settings::VideoSettings layeredLook(const settings::SettingLayers& layers,
+                                    const settings::LayerKeys& keys,
+                                    const std::filesystem::path& shaders,
+                                    const library::roms::VisualPresets& looks) {
+    settings::VideoSettings found = settings::resolveVideo(layers, keys, shaders);
     const std::string choice = settings::resolvePreset(layers, keys);
     if (const library::roms::VisualPreset* preset = looks.chosen(choice, keys.system)) {
-        found.artMissing = !looks.apply(*preset, found.video, shaders);
+        looks.apply(*preset, found, shaders);
     }
     return found;
 }
 
-RetroVideo layeredVideo(const settings::SettingLayers& layers, const settings::LayerKeys& keys,
-                        const std::filesystem::path& shaders,
-                        const library::roms::VisualPresets& looks) {
-    RetroVideo found = layeredLook(layers, keys, shaders, looks);
-    if (!found.video.shaderPreset.empty()) {
-        found.video.shaderParameters = settings::resolveShaderParameters(
-            layers, keys, settings::shaderParameters(found.video.shaderPreset));
+settings::VideoSettings layeredVideo(const settings::SettingLayers& layers,
+                                     const settings::LayerKeys& keys,
+                                     const std::filesystem::path& shaders,
+                                     const library::roms::VisualPresets& looks) {
+    settings::VideoSettings found = layeredLook(layers, keys, shaders, looks);
+    if (!found.shaderPreset.empty()) {
+        found.shaderParameters = settings::resolveShaderParameters(
+            layers, keys, settings::shaderParameters(found.shaderPreset));
     }
     return found;
 }
 
-std::optional<RetroVideo> retroVideoOf(const library::Game& game,
-                                       const settings::SettingLayers& layers,
-                                       const library::roms::EmulatorCatalog& catalog,
-                                       const std::filesystem::path& shaders,
-                                       const library::roms::VisualPresets& looks,
-                                       const std::optional<std::filesystem::path>& losslessDll) {
+std::optional<settings::VideoSettings>
+retroVideoOf(const library::Game& game, const settings::SettingLayers& layers,
+             const library::roms::EmulatorCatalog& catalog, const std::filesystem::path& shaders,
+             const library::roms::VisualPresets& looks,
+             const std::optional<std::filesystem::path>& losslessDll) {
     if (builtInOf(game, catalog) == nullptr) {
         return std::nullopt;
     }
     const settings::LayerKeys keys = library::layerKeysOf(game);
-    RetroVideo found = layeredVideo(layers, keys, shaders, looks);
+    settings::VideoSettings found = layeredVideo(layers, keys, shaders, looks);
     if (std::optional<settings::FrameArt> bezel =
             bezelFor(layers.resolve(keys, settings::bezelKey, std::string{}).value,
                      bezelRoot(looks), game.file)) {
-        found.video.landscapeArt = std::move(bezel);
+        found.landscapeArt = std::move(bezel);
     }
-    if (found.video.frameGen &&
-        found.video.frameGen->generator == settings::FrameGenGenerator::Lossless && !losslessDll) {
-        found.video.frameGen.reset();
+    if (found.frameGen && found.frameGen->generator == settings::FrameGenGenerator::Lossless &&
+        !losslessDll) {
+        found.frameGen.reset();
     }
     return found;
 }
@@ -96,22 +97,22 @@ std::string arcadeControls(const library::Game& game, const library::roms::Emula
 
 } // namespace
 
-PreparedRetro prepareRetroLaunch(library::Game& game, const settings::SettingLayers& layers,
-                                 const library::roms::EmulatorCatalog& catalog,
-                                 const std::filesystem::path& file,
-                                 const std::filesystem::path& shaders,
-                                 const library::roms::VisualPresets& looks,
-                                 const std::optional<std::filesystem::path>& losslessDll,
-                                 const std::filesystem::path& saves,
-                                 const library::roms::RomsetDats& romsets, bool embedded) {
-    const std::optional<RetroVideo> video =
+std::string prepareRetroLaunch(library::Game& game, const settings::SettingLayers& layers,
+                               const library::roms::EmulatorCatalog& catalog,
+                               const std::filesystem::path& file,
+                               const std::filesystem::path& shaders,
+                               const library::roms::VisualPresets& looks,
+                               const std::optional<std::filesystem::path>& losslessDll,
+                               const std::filesystem::path& saves,
+                               const library::roms::RomsetDats& romsets, bool embedded) {
+    const std::optional<settings::VideoSettings> video =
         retroVideoOf(game, layers, catalog, shaders, looks, losslessDll);
     if (!video) {
         return {};
     }
     std::string error;
-    if (!fileio::writeWhole(file, settings::videoJson(video->video), error)) {
-        return PreparedRetro{.refused = std::move(error)};
+    if (!fileio::writeWhole(file, settings::videoJson(*video), error)) {
+        return error;
     }
     std::vector<std::string> options{"--saves",
                                      retro::systemSaveFolder(saves, game.sourceId).string(),
@@ -141,7 +142,7 @@ PreparedRetro prepareRetroLaunch(library::Game& game, const settings::SettingLay
     game.launch.args.insert(game.launch.args.begin(), options.begin(), options.end());
     lucent::info("retro", "{} starts with {}, its saves in {}", game.title, file.string(),
                  saves.string());
-    return PreparedRetro{.artMissing = video->artMissing};
+    return {};
 }
 
 bool hostedLaunch(const library::Game& game) {

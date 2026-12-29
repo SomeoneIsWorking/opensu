@@ -23,6 +23,7 @@ using json = nlohmann::json;
 
 constexpr const char* pinLibraryDockKey = "pinLibraryDock";
 constexpr const char* embeddedRunnerKey = "embeddedRunner";
+constexpr const char* declinedLookPartsKey = "declinedLookParts";
 constexpr const char* iconSizeKey = "iconSize";
 constexpr const char* sortKey = "sort";
 constexpr const char* installedFirstKey = "installedFirst";
@@ -760,6 +761,8 @@ Settings readDocument(const json& document, const std::string& file,
                  "the interface sounds play in full");
     read.text(friendsShownAsKey, settings.friendsShownAs, "invisible to friends");
     read.boolean(embeddedRunnerKey, settings.embeddedRunner, "games keep their own window");
+    read.texts(declinedLookPartsKey, settings.declinedLookParts,
+               "a launch asks for a look's missing parts");
     read.paths(romFoldersKey, settings.romFolders, "using the discovered ROM folders");
     read.boolean(findRomFoldersKey, settings.findRomFolders, "ROM folders are looked for");
     read.paths(gameFoldersKey, settings.gameFolders, "with no games folders");
@@ -996,6 +999,7 @@ json documentOf(const Settings& settings) {
     json document{
         {pinLibraryDockKey, settings.pinLibraryDock},
         {embeddedRunnerKey, settings.embeddedRunner},
+        {declinedLookPartsKey, settings.declinedLookParts},
         {iconSizeKey, settings.iconSize},
         {sortKey, std::string{library::key(settings.view.sort)}},
         {installedFirstKey, settings.view.installedFirst},

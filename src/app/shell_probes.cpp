@@ -475,6 +475,15 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     case Kind::InstallOnCancel:
     case Kind::InstallGames:
         return runInstallProbe(command);
+    case Kind::LookAnswer: {
+        if (argument != "download" && argument != "not now") {
+            return refused(400, "body must be download or not now");
+        }
+        if (!lookParts_.answerOpen(argument == "download")) {
+            return refused(409, "nothing is asked about a visual preset");
+        }
+        return done({{"answered", argument}});
+    }
     case Kind::ScreenPick: {
         gpu2d::ui::Navigator& navigator = shell_.screens().navigator();
         if (!navigator.focus(argument)) {

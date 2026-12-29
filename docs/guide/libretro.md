@@ -91,7 +91,7 @@ Every libretro core's game has, under Video:
   screen's resolution, however slow.
 
 The presets come from libretro's slang shader pack (about 54 MB, each shader under its own
-licence): Settings › Runners › Emulators › Shader presets downloads it into `<data>/opensu/shaders/slang/`,
+licence): Settings › Runners › Emulators › Shader presets, or the question a visual preset asks, downloads it into `<data>/opensu/shaders/slang/`,
 checks for a newer build and removes it. The preset picker browses its folders (`crt › crt-royale`,
 `pixel-art-scaling › sharp-bilinear-simple`, `bezel › Mega_Bezel` and the rest). The runner builds
 presets with librashader, shipped beside it; without it a game with a preset refuses to start and
@@ -101,16 +101,26 @@ says why.
 
 `assets/visual-presets.json` lists them. CRT runs `crt/crt-lottes.slangp` from the shader pack (the
 built-in CRT filter while the pack is not downloaded) at 4:3 inside a television on a landscape
-screen and inside a curved CRT bezel on a portrait one. Auto Console picks the game's console's own
-preset: the NES controller frame, or the PlayStation console frame; a console with none runs as
-None.
+screen and inside a curved CRT bezel on a portrait one. Auto Console picks the look of
+the game's console:
 
-The frames are never shipped. Each image is pinned to a libretro common-overlays commit by URL,
-size and SHA-256 and downloads on demand into `<data>/opensu/overlays/<id>.png`: on the first
-launch with a preset whose art is missing (the game runs without its frame and a toast says the
-frame shows as soon as it is here), when a preset is chosen over a running game, or from Settings › Runners ›
-Emulators › Overlay art, which also removes it. The frames are CC BY 4.0; the Visual preset row and
-the Overlay art row carry the credit.
+| Consoles | Look | Without the shader pack |
+| --- | --- | --- |
+| NES, PlayStation | the console's frame at 4:3, no shader | the same |
+| Arcade and the others played on a television | `crt/crt-lottes.slangp`, no frame, the core's own aspect (some arcade games stand upright) | CRT filter |
+| Handhelds (Game Boy, Color and Advance, DS, 3DS, PSP, Game Gear, Neo Geo Pocket, WonderSwan, Lynx) | `handheld/zfast-lcd.slangp`, a grid that keeps the picture bright | LCD grid filter |
+
+Neither shaders nor frames are shipped. When a look needs one that is not downloaded, openSU asks
+whether to download it, with its size: as the look is chosen, over a running game or in Game
+settings, and at the launch of a game that keeps it, before it starts. Download fetches it and the
+running game takes the look when it is here; after Not now the filter in the table stands in, launches
+ask no more for that part (`declinedLookParts` in `settings.json`), and the Video page says what is
+missing. Choosing the look again asks again. Settings › Runners › Emulators downloads and removes both
+too (Shader presets, Overlay art).
+
+Each frame image is pinned to a libretro common-overlays commit by URL, size and SHA-256 and kept
+as `<data>/opensu/overlays/<id>.png`. The frames are CC BY 4.0; the Visual preset row and the
+Overlay art row carry the credit.
 
 The runner letterboxes the frame into the screen above the touch controls, landscape art on a
 screen wider than tall and portrait art on a taller one, places the picture inside the art's

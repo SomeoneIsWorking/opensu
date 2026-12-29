@@ -25,6 +25,8 @@ inline constexpr std::string_view shaderPackUrl =
 /// The download job's and the Downloads page's id for the pack.
 inline constexpr std::string_view shaderPackId = "shader-presets";
 inline constexpr std::string_view shaderPackName = "Shader presets";
+/// About how much the download is; the buildbot's zip changes a little from day to day.
+inline constexpr std::uint64_t shaderPackBytes = 54'400'000;
 inline constexpr std::string_view presetExtension = ".slangp";
 
 /// One build of the pack as the buildbot serves it.

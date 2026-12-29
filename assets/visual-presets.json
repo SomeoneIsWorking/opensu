@@ -53,6 +53,23 @@
       "aspect": "4:3",
       "landscape": {"art": "psx-console", "picture": [240, 0, 1440, 1080]},
       "portrait": {"art": "psx-console", "picture": [240, 0, 1440, 1080]}
+    },
+    {
+      "id": "television",
+      "consoles": [
+        "arcade", "snes", "n64", "gc", "wii", "ps2", "mastersystem", "megadrive", "segacd",
+        "sega32x", "dreamcast", "pcengine", "atari2600", "atari7800"
+      ],
+      "shader": "crt/crt-lottes.slangp",
+      "filter": "crt"
+    },
+    {
+      "id": "handheld",
+      "consoles": [
+        "gb", "gbc", "gba", "nds", "n3ds", "psp", "gamegear", "ngpc", "wonderswancolor", "atarilynx"
+      ],
+      "shader": "handheld/zfast-lcd.slangp",
+      "filter": "lcd-grid"
     }
   ]
 }

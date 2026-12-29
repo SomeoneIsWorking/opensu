@@ -19,6 +19,8 @@
 namespace opensu::app {
 namespace {
 
+constexpr std::chrono::milliseconds shownRetry{250};
+
 using settings::Layer;
 
 /// Whether `entry` is a built-in core.
@@ -181,7 +183,7 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
         settings::declareVideo(schema);
         const std::filesystem::path shader =
             layeredLook(gameSettings_.layers(), context.keys, shaders_.root(), presets_)
-                .video.shaderPreset;
+                .shaderPreset;
         if (!shader.empty()) {
             settings::declareShaderParameters(schema, parametersOf(shader));
         }
@@ -301,6 +303,9 @@ LayeredSettings::summaryOf(std::string_view section, const EditorContext& contex
         }
         return presentation_.scalingSummary(applies, where);
     }
+    if (section == settings::videoSection) {
+        return gapSummary(applies(settings::presetKey.key), context.keys.system);
+    }
     return std::nullopt;
 }
 
@@ -320,6 +325,9 @@ void LayeredSettings::set(const EditorContext& context, const Layer& scope, cons
     layers.set(scope, key, value);
     removed_.erase({scope, key});
     changed(key);
+    if (key == settings::presetKey.key) {
+        tellGaps(context.keys);
+    }
 }
 
 void LayeredSettings::remove(const Layer& scope, const std::string& key) {
@@ -375,21 +383,67 @@ void LayeredSettings::changed(const std::string& key) {
         hooks_.picksChanged();
     }
     applyToRunning();
+    if (const library::Game* running = hooks_.running();
+        key == settings::presetKey.key && running != nullptr && retro_.status()) {
+        tellGaps(library::layerKeysOf(*running));
+    }
     presentation_.changed();
     hooks_.changed();
 }
 
-bool LayeredSettings::sendVideo(const library::Game& running) {
-    const std::optional<RetroVideo> video =
+void LayeredSettings::sendVideo(const library::Game& running) {
+    const std::optional<settings::VideoSettings> video =
         retroVideoOf(running, gameSettings_.layers(), found_().catalog(), shaders_.root(), presets_,
                      presentation_.runnerLossless());
     if (!video) {
-        return false;
+        return;
     }
-    if (const std::string refused = retro_.setVideo(video->video); !refused.empty()) {
+    if (const std::string refused = retro_.setVideo(*video); !refused.empty()) {
         hooks_.say(refused, true);
     }
-    return video->artMissing;
+}
+
+library::roms::PresetGaps LayeredSettings::gapsOf(std::string_view choice,
+                                                  std::string_view system) const {
+    const library::roms::VisualPreset* preset = presets_.chosen(choice, system);
+    return preset == nullptr ? library::roms::PresetGaps{}
+                             : presets_.gapsOf(*preset, shaders_.root());
+}
+
+library::roms::PresetGaps LayeredSettings::gapsOf(const library::Game& game) const {
+    if (builtInOf(game, found_().catalog()) == nullptr) {
+        return {};
+    }
+    const settings::LayerKeys keys = library::layerKeysOf(game);
+    return gapsOf(settings::resolvePreset(gameSettings_.layers(), keys), keys.system);
+}
+
+std::optional<PresentationSummary> LayeredSettings::gapSummary(std::string_view choice,
+                                                               std::string_view system) const {
+    const library::roms::PresetGaps gaps = gapsOf(choice, system);
+    if (!gaps.any()) {
+        return std::nullopt;
+    }
+    std::string standIn = "The game shows without it.";
+    if (gaps.shader) {
+        const auto filter = static_cast<std::size_t>(presets_.chosen(choice, system)->filter);
+        standIn = "The " + std::string{settings::filterChoices.at(filter).label} +
+                  " filter stands in" + (gaps.frame ? ", without a frame." : ".");
+    }
+    return PresentationSummary{.id = "video.missing",
+                               .line = gaps.shader && gaps.frame
+                                           ? "This look's shader and frame are not downloaded"
+                                       : gaps.shader ? "This look's shader is not downloaded"
+                                                     : "This look's frame is not downloaded",
+                               .note = standIn + " Choose the look again to download it"};
+}
+
+void LayeredSettings::tellGaps(const settings::LayerKeys& keys) const {
+    const library::roms::PresetGaps gaps =
+        gapsOf(settings::resolvePreset(gameSettings_.layers(), keys), keys.system);
+    if (gaps.any()) {
+        hooks_.looksIncomplete(gaps);
+    }
 }
 
 const std::vector<settings::ShaderParameter>&
@@ -404,10 +458,32 @@ LayeredSettings::parametersOf(const std::filesystem::path& shader) const {
 
 void LayeredSettings::artChanged() {
     readShader_.reset();
+    ++artRevision_;
+    artToShow_ = true;
+}
+
+void LayeredSettings::service() {
+    if (!artToShow_) {
+        return;
+    }
     const library::Game* running = hooks_.running();
-    if (running != nullptr && retro_.status()) {
-        // What is still missing was removed or failed to come, so it is not asked for again.
-        static_cast<void>(sendVideo(*running));
+    if (running == nullptr) {
+        return;
+    }
+    if (builtInOf(*running, found_().catalog()) == nullptr) {
+        artToShow_ = false;
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (now < askShownAt_) {
+        return;
+    }
+    askShownAt_ = now + shownRetry;
+    // One still starting takes it with its first picture.
+    if (const std::optional<RetroSession::Status> status = retro_.status();
+        status && status->shown) {
+        artToShow_ = false;
+        sendVideo(*running);
     }
 }
 
@@ -416,9 +492,7 @@ void LayeredSettings::applyToRunning() {
     if (running == nullptr || !retro_.status()) {
         return;
     }
-    if (sendVideo(*running) && hooks_.artMissing) {
-        hooks_.artMissing();
-    }
+    sendVideo(*running);
     const settings::SettingLayers& layers = gameSettings_.layers();
     const std::map<std::string, std::string> wanted =
         settings::resolveCoreOptions(layers, library::layerKeysOf(*running));

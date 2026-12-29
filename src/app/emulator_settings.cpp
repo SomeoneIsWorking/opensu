@@ -347,8 +347,9 @@ void EmulatorSettings::addBiosRows(ui::SettingsCategory& page) const {
 void EmulatorSettings::addShaderPackRows(ui::SettingsCategory& page) const {
     const library::roms::ShaderPack& pack = downloads_.shaderPack();
     const std::optional<library::roms::ShaderPackBuild> installed = pack.installed();
-    std::string note = "libretro's slang shader pack from the buildbot, about 54 MB. Each shader "
-                       "keeps its own licence";
+    std::string note = "libretro's slang shader pack from the buildbot, about " +
+                       ui::sizeText(library::roms::shaderPackBytes) +
+                       ". Each shader keeps its own licence";
     if (installed) {
         note = std::to_string(pack.presets().size()) + " presets · " + installed->version();
     }
