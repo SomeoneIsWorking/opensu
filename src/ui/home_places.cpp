@@ -9,6 +9,7 @@ namespace {
 
 using Kind = HomeStyle::Press::Kind;
 
+constexpr std::string_view foldersId = "folders";
 constexpr std::string_view consolesId = "consoles";
 constexpr std::string_view storesId = "stores";
 constexpr std::string_view everyGameName = "All games";
@@ -43,6 +44,7 @@ HomePlace folderPlace(const library::Folder& folder, std::size_t games) {
                     .press = {.kind = Kind::Folder, .folder = folder}};
     if (const auto* own = std::get_if<library::FolderTile>(&folder)) {
         place.icon = folderIcon(own->icon);
+        place.under = foldersId;
     } else if (const auto* console = std::get_if<library::Console>(&folder)) {
         place.console = console->system;
         place.under = consolesId;
@@ -64,6 +66,7 @@ std::vector<HomePlace> homePlaces(const std::vector<DockTab>& tabs, const HomeSt
     for (const DockTab& tab : tabs) {
         out.push_back(tabPlace(tab, everyGame));
     }
+    std::vector<HomePlace> own;
     std::vector<HomePlace> consoles;
     std::vector<HomePlace> stores;
     for (const library::Folder& folder : places.folders) {
@@ -81,7 +84,7 @@ std::vector<HomePlace> homePlaces(const std::vector<DockTab>& tabs, const HomeSt
                    tab != out.end()) {
             tab->count = place.count;
         } else {
-            out.push_back(std::move(place));
+            own.push_back(std::move(place));
         }
     }
     const auto group = [&out](std::string_view id, std::string label, Icon icon,
@@ -95,6 +98,7 @@ std::vector<HomePlace> homePlaces(const std::vector<DockTab>& tabs, const HomeSt
             std::ranges::move(under, std::back_inserter(out));
         }
     };
+    group(foldersId, "Folders", Icon::FolderFolder, std::move(own));
     group(consolesId, "Consoles", Icon::QuickGamepad, std::move(consoles));
     group(storesId, "Stores", Icon::Store, std::move(stores));
     return out;

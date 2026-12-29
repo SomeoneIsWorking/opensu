@@ -113,7 +113,8 @@ struct Rig {
         current.places = ui::homePlaces(
             {{.tab = {library::Section::Home}, .label = "Home"},
              {.tab = {library::Section::Library}, .label = "Library"}},
-            {.folders = {library::Launcher{.source = library::Source::Steam, .games = 1062},
+            {.folders = {library::FolderTile{.id = "f1", .name = "Local Co-Op", .games = 59},
+                         library::Launcher{.source = library::Source::Steam, .games = 1062},
                          library::Launcher{.source = library::Source::Gog, .games = 9},
                          library::Console{.system = "gb", .label = "Game Boy", .games = 3}}},
             true);
@@ -232,10 +233,10 @@ void homePlacesReachTheirHooks() {
     expect(rig.controller.isOpen() && rig.ui.navigator.focused() == "guide.place/home",
            "the menu opens on its first place");
     expect(rig.places() == std::vector<std::string>{"guide.place/home", "guide.place/library",
-                                                    "guide.place/consoles", "guide.place/stores",
-                                                    "guide.search", "guide.nowPlaying",
-                                                    "guide.downloads", "guide.settings",
-                                                    "guide.power"},
+                                                    "guide.place/folders", "guide.place/consoles",
+                                                    "guide.place/stores", "guide.search",
+                                                    "guide.nowPlaying", "guide.downloads",
+                                                    "guide.settings", "guide.power"},
            "over the home screen: the sections, the pages, then Power");
     rig.choose("guide.downloads");
     expect(rig.calls == std::vector<std::string>{"downloads"} && rig.controller.isOpen(),

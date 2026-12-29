@@ -44,7 +44,7 @@ The table is for the iiSU style; what it does not say otherwise holds in all fou
 | Start | E, Menu key, Shift+F10, right click | The focused tile's menu |
 | LB / RB | `[` / `]` (R for next) | Previous / next section: Home, Library |
 | Y | S, `/`, Ctrl+F, Y | Search across every store and Settings (a category or row it names opens Settings there), from Home and Library; the bottom-left corner shows it (Y with a pad, S or a magnifier to tap otherwise). The Guide menu has it too |
-| Guide | Shift+Tab | The Guide menu: Home, Library, the folders, Consoles and Stores, Search (off a game, over any page), Downloads, Settings, Power; places and actions only |
+| Guide | Shift+Tab | The Guide menu: Home, Library, the folders shown as tabs, Folders, Consoles and Stores, Search (off a game, over any page), Downloads, Settings, Power; places and actions only |
 | Hold Start and Select together | | Guide, for a pad whose Guide button stops answering: held 0.7 s or more, letting go opens the Guide menu, and a button pressed while still holding them plays Guide's chord with it (Y sends Guide to the game, as Guide + Y does); both still reach the game as usual |
 | Guide + A | Ctrl+Tab | Quick settings: a panel at the right edge, over a game too, with icon tabs of categories of settings you arrange (see below) |
 | Guide + Y | | A Guide press for the game in front, whose own menu opens on Guide (a psxport port's RmlUi menu) |
@@ -176,7 +176,7 @@ the choice is this machine's.
 
 Guide opens the menu, and so does B on Home with nothing to go back to, for pads with no usable
 Guide button; Guide, B, Start, Right or a press beside it closes it. It opens on the place shown.
-Consoles and Stores each open a list of theirs, and Search follows the places. What you change in place is in Quick settings.
+Folders, Consoles and Stores each open a list of theirs, and Search follows the places. What you change in place is in Quick settings.
 
 ## Quick settings
 

@@ -171,8 +171,8 @@ void aNarrowWindowHasTheMenuOnItsLine() {
 void thePointerReachesEverySpot() {
     Rig rig;
     const std::size_t count = rig.tiles.tiles().size();
-    // The search, the sort, then the menu's lines, Home, Library, Favourites, Party, the consoles
-    // and the stores.
+    // The search, the sort, then the menu's lines, Home, Library, Favourites, the folders, consoles
+    // and stores.
     for (std::size_t index = count; index < count + 9; ++index) {
         expect(rig.spot(index).has_value(), "each control is under some point");
     }

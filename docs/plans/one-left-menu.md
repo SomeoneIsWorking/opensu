@@ -40,3 +40,6 @@ on the place shown, Consoles its page, Right closes it. A press beside it closes
 
 2026-12-26: the screenshot tool opens Settings and Devices by their own commands instead of counting the menu's
 rows, which moved with this plan; its guide, settings and devices scenes ran.
+
+2026-12-29: the player's own folders move behind one Folders entry, as Consoles and Stores are; a folder shown as a tab
+(Favourites) keeps its place beside Home and Library ([610](../issues/folder-in-the-main-menu.md)).
