@@ -136,7 +136,7 @@ missing probe is added rather than walked to with `/input`. `/input`, `/key`, `/
 | `POST /game/front` | A running game's id: puts it in front, as Now playing's Resume does. 404 for a game that does not run. |
 | `POST /game/setting` | `game > key > value`: sets one setting at the game's own level as its Game settings page does (`default` clears it there); 404 for a game or a key its settings do not offer. `launchOptions` takes what the game's Launch options box takes. |
 | `POST /details/open` | A game id: opens its details page, searching for its title when it is not on the shelf shown. |
-| `POST /details/settings` | A game id: opens its details page, then its Game settings page, as that row does. |
+| `POST /details/settings` | A game id: opens its details page, then its Game settings page, as that row does. ` > ` and a setting's key after it (`Super Metroid > shader`) opens that setting as its row does. |
 | `POST /details/row` | A game and one or more rows of its details page, ` > ` between them (`Super Metroid > saves`): opens the details page and picks each row, as A does. |
 | `POST /search` | Text: opens the search card with it typed; the answer says how many results. |
 | `POST /search/close` | Closes the search card, as Back on it does; 409 when it is not open. |

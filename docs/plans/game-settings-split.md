@@ -51,7 +51,8 @@ Settings › Emulators is the only place a value for many games is edited direct
   rows, Uninstall or Remove from library.
 - The Game settings row reads "Same as every game", "3 changed: Shader, Frame generation, Button
   mapping" or "5 changed: Shader, Frame generation and 3 more".
-- On a game's page a row edits that game only: no level sheet; the chip says This game, From
+- Until 2026-12-29 ([627](a-value-for-every-level-from-game-settings.md) brought the level sheet back): on a game's page a
+  row edits that game only: no level sheet; the chip says This game, From
   PlayStation, From every game or Default; the first choice is "Use <value> from <level>", X does
   the same. "Defaults for other games" opens the editor at Every game, Built-in cores, the console
   or the core, titled for who it affects. The level sheet stays in Settings › Emulators only.

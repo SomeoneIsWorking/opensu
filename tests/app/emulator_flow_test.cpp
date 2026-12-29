@@ -19,10 +19,10 @@
 #include "details_controller.hpp"
 #include "emulator_downloads.hpp"
 #include "emulator_settings.hpp"
-#include "game_value_sheet.hpp"
 #include "layered_settings.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/roms.hpp"
+#include "setting_sheet.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/release_server.hpp"
 #include "support/test_main.hpp"
@@ -557,55 +557,51 @@ void aGamesChangedSettingsAreNamed(const fs::path& root) {
            "the changed setting is named by its label");
 }
 
-/// On a game's page a value goes to that game alone, and "Use … from every game" takes it back.
-void aGamesSheetSetsThatGame(const fs::path& root) {
+/// On the sheet a game's settings open, the game's own value is added over the one for all games,
+/// removed with X and put back, and the one for all games stays.
+void aGamesSheetAddsAndRemovesAnOverride(const fs::path& root) {
     Rig rig{root};
     const app::EditorContext game = rig.layered.forGame(rig.game());
     const settings::Schema schema = rig.layered.schemaOf(game);
     const settings::Layer& own = game.scopes.back();
     const settings::Layer& all = game.scopes.front();
-    const auto valueOf = [&](const std::string& key) {
-        for (const settings::ScopedValue& value : rig.layered.rows(schema, game, own)) {
-            if (value.setting->key == key) {
-                return value;
-            }
-        }
-        test::fail("the game offers the setting");
-    };
-    std::string key;
-    std::vector<std::string> values;
+    const settings::Setting* setting = nullptr;
     for (const settings::ScopedValue& value : rig.layered.rows(schema, game, all)) {
         if (value.setting->type == settings::SettingType::Choice &&
             value.setting->choices.size() > 2) {
-            key = value.setting->key;
-            for (const settings::SettingChoice& choice : value.setting->choices) {
-                if (choice.key != value.setting->fallback) {
-                    values.push_back(choice.key);
-                }
-            }
+            setting = value.setting;
             break;
         }
     }
-    expect(values.size() >= 2, "a setting with three values is offered to a ROM");
-    expect(app::sourceName(rig.layered, valueOf(key)) == "Default", "nothing is set yet");
-    rig.layered.set(rig.layered.forGlobal(), all, key, values[0]);
-    expect(app::sourceName(rig.layered, valueOf(key)) == "From every game", "it follows the rest");
-
-    const auto pick = [&](const std::string& row) {
-        rig.face.navigator.push(
-            std::make_unique<app::GameValueSheet>(rig.layered, rig.chrome, game, key, "Setting"));
-        rig.face.frame(1.0);
-        expect(rig.face.navigator.focus(row), "the sheet has the row");
-        rig.press({Action::Accept});
-        expect(rig.face.navigator.top() == nullptr, "a pick closes the sheet");
+    if (setting == nullptr) {
+        expect(false, "a setting with three values is offered to a ROM");
+        return;
+    }
+    const std::string& everywhere = setting->choices[1].key;
+    const std::string& mine = setting->choices[2].key;
+    const auto keptAt = [&](const settings::Layer& level) {
+        const std::string* value = rig.layered.layersOf().at(level, setting->key);
+        return value == nullptr ? std::string{} : *value;
     };
-    pick("value/" + values[1]);
-    expect(valueOf(key).value == values[1] &&
-               app::sourceName(rig.layered, valueOf(key)) == "This game",
-           "the pick is the game's own");
-    expect(*rig.layered.layersOf().at(all, key) == values[0], "every other game keeps its value");
-    pick("inherit");
-    expect(!valueOf(key).own && valueOf(key).value == values[0], "the game follows them again");
+    const auto on = [&](const char* what, Action action) {
+        rig.face.frame(1.0);
+        expect(rig.face.navigator.focus(what + std::to_string(static_cast<int>(own.kind))),
+               "the sheet has the game's row");
+        rig.press({action});
+    };
+    rig.layered.set(game, all, setting->key, everywhere);
+    rig.face.navigator.push(
+        std::make_unique<app::SettingSheet>(rig.layered, rig.face.navigator, rig.chrome, game,
+                                            app::EditorLook::Page, setting->key, "Setting"));
+
+    on("add/", Action::Accept);
+    expect(keptAt(own) == everywhere, "an override starts at the value in effect");
+    rig.layered.set(game, own, setting->key, mine);
+    expect(keptAt(all) == everywhere, "the game's own changes alone");
+    on("level/", Action::Secondary);
+    expect(keptAt(own).empty() && keptAt(all) == everywhere, "X removes the override alone");
+    on("add/", Action::Accept);
+    expect(keptAt(own) == mine, "a removed override comes back with its value");
 }
 
 } // namespace
@@ -621,7 +617,7 @@ int main() try {
         settingsUpdateRemoveAndDefault(root / "settings");
         aFailedCheckIsTriedAgainSoon(root / "retry");
         aGamesChangedSettingsAreNamed(root / "changed");
-        aGamesSheetSetsThatGame(root / "sheet");
+        aGamesSheetAddsAndRemovesAnOverride(root / "sheet");
         fs::remove_all(root, ec);
         std::puts("emulator_flow: ok");
         return 0;

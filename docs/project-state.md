@@ -2580,10 +2580,9 @@ the ordinary end, not the reason).
 The layered settings editor (`app/layered_editor` over `app/layered_settings`,
 `docs/design/ui-toolkit.md` step 2): Settings › Game settings' Global row, Settings › Runners › Emulators' console and core rows, the
 details page's Game settings button and the quick menu's Game settings row (a panel over the game)
-open one editor with Global, console, core and game tabs. Each row shows the value in effect and a
-chip naming its layer; choosing sets it at the tab's scope; every list starts with "Use <value> from
-<layer>", which removes the scope's value (Y does the same; Y again restores it in the session); X
-goes to the tab the value comes from. Each change is saved at once and sent to the running game
+open one editor. Each row shows the value in effect and a chip naming its layer, and opens a sheet with
+the value for all games and each override, changed or removed in place, and Add override (again from a
+game's settings since 2026-12-29, 627; the frames below show the tabs it had before). Each change is saved at once and sent to the running game
 (`POST /video`, `POST /option`). The core's options are schema settings at the core's and the
 game's layers, passed at launch as `--option` and remembered per core (`core_option_store`) for
 editing while nothing runs. Evidence (`scratch/ui-toolkit/step2/frames/`, hidden shell, Kirby & the

@@ -1,6 +1,7 @@
 #include "setting_sheet.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <utility>
 
 #include "gpu2d/fingerprint.hpp"
@@ -29,15 +30,56 @@ std::string addId(const Layer& level) {
     return "add/" + std::to_string(static_cast<int>(level.kind));
 }
 
+/// What a row and the sheet call the value kept for all games.
+constexpr std::string_view allGames = "all games";
+
 int levelOf(const std::string& value, const Setting& setting) {
     return std::clamp(setting.levelIn(value).value_or(setting.range.low), setting.range.low,
                       setting.range.high);
 }
 
+constexpr std::string_view removeMark = "\xC3\x97";
+
+/// The round button that removes an override, its × as large as a title.
+class RemoveButton final : public tk::Button {
+  public:
+    RemoveButton(std::string id, std::function<void()> pressed)
+        : Button{std::move(id), "Remove", std::move(pressed)} {
+    }
+
+    [[nodiscard]] tk::Size measure(tk::LayoutContext& context, float maxWidth) override {
+        const float side = Button::measure(context, maxWidth).height;
+        return tk::Size{side, side};
+    }
+    void paint(tk::Painter& painter) const override {
+        const gpu2d::Colour ink = paintFace(painter);
+        const gpu2d::Rect& box = frame();
+        const float size = painter.theme.type.title;
+        const float width = painter.text.measure(removeMark, painter.px(size));
+        painter.label(std::string{removeMark},
+                      gpu2d::Point{box.x + (box.width - width) * 0.5f, box.y + box.height * 0.5f},
+                      size, ink);
+    }
+};
+
 } // namespace
 
 std::string valueLabel(const Setting& setting, const std::string& value) {
     return setting.type == SettingType::Path ? presetLabel(value) : setting.labelOf(value);
+}
+
+std::string sourceName(const LayeredSettings& settings, const settings::ScopedValue& value) {
+    if (!value.from) {
+        return "Default";
+    }
+    switch (value.from->kind) {
+    case Layer::Kind::Game:
+        return "This game";
+    case Layer::Kind::Global:
+        return "From " + std::string{allGames};
+    default:
+        return "From " + settings.scopeName(*value.from);
+    }
 }
 
 SettingSheet::SettingSheet(LayeredSettings& settings, tk::Navigator& navigator,
@@ -61,6 +103,9 @@ const Layer& SettingSheet::layerOf(Layer::Kind kind) const {
 }
 
 std::string SettingSheet::levelName(const Layer& level) const {
+    if (level.kind == Layer::Kind::Global) {
+        return std::string{allGames};
+    }
     return level.kind == Layer::Kind::Game && !context_.gameTitle.empty()
                ? context_.gameTitle
                : settings_.scopeName(level);
@@ -211,7 +256,7 @@ void SettingSheet::addLevel(tk::Column& rows, const settings::ScopedValue& value
         navigator_.focus(addId(at));
     };
     item->onAction(tk::Action::Secondary, remove, "Remove");
-    line->add<tk::Button>(removeId(level), "\xC3\x97", remove);
+    line->add<RemoveButton>(removeId(level), remove);
 }
 
 void SettingSheet::addOverride(tk::Column& rows, const settings::ScopedValue& value,

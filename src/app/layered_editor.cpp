@@ -7,7 +7,6 @@
 #include "gpu2d/ui/widgets.hpp"
 
 #include "bezel_folder.hpp"
-#include "game_value_sheet.hpp"
 #include "library/text_fold.hpp"
 #include "lucent/text.h"
 #include "setting_sheet.hpp"
@@ -22,7 +21,6 @@ namespace {
 namespace tk = gpu2d::ui;
 using settings::Layer;
 using settings::Setting;
-using settings::SettingType;
 
 constexpr std::string_view rowPrefix = "row/";
 constexpr std::string_view clearId = "clear";
@@ -31,8 +29,11 @@ constexpr std::string_view nextLaunch = "Applies next launch";
 constexpr float panelShare = 0.5f;
 constexpr float panelMaxDp = 720.0f;
 
-/// `scope` as a sentence names it: "this game", "Game Boy Advance".
+/// `scope` as a sentence names it: "this game", "all games", "Game Boy Advance".
 std::string phrased(const LayeredSettings& settings, const Layer& scope) {
+    if (scope.kind == Layer::Kind::Global) {
+        return "all games";
+    }
     return scope.kind == Layer::Kind::Game ? std::string{"this game"} : settings.scopeName(scope);
 }
 
@@ -65,7 +66,13 @@ std::vector<ui::SettingsRow> rowsIn(const std::vector<ui::SettingsCategory>& cat
     return rows;
 }
 
-} // namespace
+/// The tree a screen of a look lays out in: the side column (a page's) or the panel's head, and the
+/// column its body goes in; the hint bar is under them.
+struct EditorFrame {
+    std::unique_ptr<tk::Widget> root;
+    tk::Column* head{};
+    tk::Column* body{};
+};
 
 EditorFrame editorFrame(EditorLook look, const tk::Theme& theme, const ui::Chrome& chrome) {
     const float pad = theme.spacing.pad;
@@ -111,6 +118,7 @@ EditorFrame editorFrame(EditorLook look, const tk::Theme& theme, const ui::Chrom
     return EditorFrame{std::move(root), &head, &pane};
 }
 
+/// Where that tree stands in `viewport`.
 gpu2d::Rect editorArea(EditorLook look, const gpu2d::Rect& viewport, const tk::Theme& theme,
                        const ui::Chrome& chrome) {
     // A panel on a narrow screen takes it all; half of it holds no row.
@@ -120,6 +128,8 @@ gpu2d::Rect editorArea(EditorLook look, const gpu2d::Rect& viewport, const tk::T
     const float width = std::min(viewport.width * panelShare, theme.px(panelMaxDp));
     return gpu2d::Rect{viewport.x + viewport.width - width, viewport.y, width, viewport.height};
 }
+
+} // namespace
 
 LayeredEditor::LayeredEditor(LayeredSettings& settings, tk::Navigator& navigator,
                              const ui::Chrome& chrome, OpenSearch search, EditorContext context,
@@ -171,7 +181,6 @@ std::string EditorPages::addCategories(tk::Column& rows,
                                                        phrased(settings_, context_.scopes.back())});
     }
     addClear(rows);
-    addDefaults(rows);
     return first;
 }
 
@@ -303,21 +312,6 @@ void EditorPages::addClear(tk::Column& rows) const {
         });
 }
 
-void EditorPages::addDefaults(tk::Column& rows) const {
-    if (context_.scopes.back().kind != Layer::Kind::Game || context_.scopes.size() < 2) {
-        return;
-    }
-    rows.add<tk::Item>("defaults", tk::Item::Text{"Defaults for other games",
-                                                  "What this game follows where it has no value "
-                                                  "of its own"})
-        .onPress(
-            [this] {
-                navigator_.push(std::make_unique<GameDefaultsScreen>(settings_, navigator_, chrome_,
-                                                                     search_, context_, look_));
-            },
-            "Open", true);
-}
-
 bool LayeredEditor::below(const settings::ScopedValue& value) const {
     return (section_.empty() || value.setting->section == section_) &&
            (group_.empty() || value.setting->group == group_);
@@ -419,8 +413,8 @@ void LayeredEditor::addRow(tk::Column& rows, const settings::ScopedValue& value)
         rows.add<tk::Item>(rowId(setting.key), tk::Item::Text{setting.label, std::move(line)});
     row.value(valueLabel(setting, value.value)).chip(std::move(source), value.from.has_value());
     row.onPress(
-        [this, key = setting.key] {
-            change(key);
+        [this, &setting] {
+            openSheet(setting);
         },
         "Change", true);
     if (game && value.own) {
@@ -430,20 +424,6 @@ void LayeredEditor::addRow(tk::Column& rows, const settings::ScopedValue& value)
                 settings_.remove(scope(), key);
             },
             "Remove");
-    }
-}
-
-void LayeredEditor::change(const std::string& key) {
-    const Setting& setting = *schema_.find(key);
-    if (scope().kind != Layer::Kind::Game) {
-        navigator_.push(std::make_unique<SettingSheet>(settings_, navigator_, chrome_, context_,
-                                                       look_, key, setting.label));
-    } else if (setting.type == SettingType::Path) {
-        navigator_.push(std::make_unique<PathPickerScreen>(settings_, navigator_, chrome_, context_,
-                                                           scope(), look_, key));
-    } else {
-        navigator_.push(
-            std::make_unique<GameValueSheet>(settings_, chrome_, context_, key, setting.label));
     }
 }
 
@@ -461,6 +441,21 @@ std::vector<tk::Hint> LayeredEditor::hints() const {
 
 std::string LayeredEditor::initialFocus() const {
     return focus_.empty() ? firstRow_ : focus_;
+}
+
+void LayeredEditor::openSheet(const settings::Setting& setting) const {
+    navigator_.push(std::make_unique<SettingSheet>(settings_, navigator_, chrome_, context_, look_,
+                                                   setting.key, setting.label));
+}
+
+bool LayeredEditor::openSetting(const std::string& key) const {
+    const settings::Setting* setting = schema_.find(key);
+    if (setting == nullptr) {
+        return false;
+    }
+    pages_.openOn(key);
+    openSheet(*setting);
+    return true;
 }
 
 bool LayeredEditor::act(tk::Action action, tk::ActContext& /*context*/) {
@@ -521,7 +516,7 @@ void PathPickerScreen::addTop(tk::Column& rows, const std::string* own) {
     rows.add<tk::Item>("inherit",
                        tk::Item::Text{inherited.from
                                           ? "Use " + presetLabel(inherited.value) + " from " +
-                                                settings_.scopeName(*inherited.from)
+                                                phrased(settings_, *inherited.from)
                                           : "Use the default: None",
                                       (bezels() ? "Removes the bezel set for "
                                                 : "Removes the preset set for ") +

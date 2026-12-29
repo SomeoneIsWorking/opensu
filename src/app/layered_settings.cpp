@@ -309,11 +309,8 @@ void LayeredSettings::set(const EditorContext& context, const Layer& scope, cons
     settings::SettingLayers& layers = gameSettings_.layers();
     // Custom starts from what the preset it replaces did.
     if (key == settings::frameGenKeys.front().key && value == "custom") {
-        const std::string before =
-            layers
-                .resolve(context.keys, key,
-                         std::string{settings::frameGenKeys.front().defaultKey()})
-                .value;
+        const settings::Schema schema = schemaOf(context);
+        const std::string before = settings::scopeLookup(schema, layers, context.keys, scope)(key);
         for (const auto& [detail, seeded] : settings::frameGenPresetValues(before)) {
             if (layers.at(scope, detail) == nullptr) {
                 layers.set(scope, detail, std::string{seeded});

@@ -220,6 +220,12 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     homeShelf_.catchUp();
     using Kind = ControlCommand::Kind;
     std::string argument = command.argument;
+    std::string setting;
+    if (command.kind == Kind::OpenGameSettings) {
+        const std::vector<std::string> parts = steps(argument);
+        argument = parts.front();
+        setting = parts.size() > 1 ? parts[1] : std::string{};
+    }
     if (command.kind == Kind::LaunchGame || command.kind == Kind::OpenDetails ||
         command.kind == Kind::OpenGameSettings) {
         std::variant<std::string, ControlAnswer> game = probeGame(argument);
@@ -324,6 +330,14 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         if (command.kind == Kind::OpenGameSettings) {
             // Details' Game settings row.
             details_.openPage(ui::copyRowId(argument, ui::detailsSettingsId));
+            if (setting.empty()) {
+                return done({{"gameSettings", argument}});
+            }
+            const auto* page =
+                dynamic_cast<const LayeredEditor*>(shell_.screens().navigator().top());
+            if (page == nullptr || !page->openSetting(setting)) {
+                return refused(404, "its settings have no " + setting);
+            }
             return done({{"gameSettings", argument}});
         }
         return done({{"details", argument}});

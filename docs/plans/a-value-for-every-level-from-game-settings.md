@@ -1,8 +1,9 @@
 ---
 id: 627
 title: Game settings sets a value for the console, the core or every game, not only for the game
-status: in-progress
+status: done
 created: 2026-12-29
+updated: 2026-12-29
 ---
 
 # Game settings sets a value for the console, the core or every game, not only for the game
@@ -20,3 +21,7 @@ What comes back, a setting's own sheet from Game settings:
   core, this game), each changed in place and removed by its × (X on a pad).
 - Then Add override, a row for each level that has none; one just removed is offered back with its value.
 - Where a more specific level decides, the row says which one and with what value.
+
+Built 2026-12-29: `SettingSheet` opens from every setting's row again, in Game settings and on Quick settings' Game tab;
+`GameValueSheet` and "Defaults for other games" are gone. A whole level is looked through and cleared in Settings › Game
+settings and Settings › Runners › Emulators.

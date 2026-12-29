@@ -490,13 +490,12 @@ Settings › Runners › Emulators opens the layered editor for Global, each con
 each built-in core; a game's details page shows the source of each value a layer keeps.
 
 The layered editor (`app/layered_editor` over `app/layered_settings`, from Settings › Runners › Emulators,
-the details page's "Game settings" button and the quick menu's row) has a tab per scope (Global,
-the console, the core, the game), LB/RB between them. Each row shows the value in effect with a chip
-naming its layer ("Global", "Game Boy Advance", "mGBA", "This game", "Default"); choosing sets it at
-the tab's scope; the first entry of every list is "Use <value> from <layer>", which deletes the
-scope's key (Y too; Y again restores it during the session); X goes to the tab the value comes from.
+the details page's "Game settings" button and the quick menu's row) shows each setting's value in
+effect with a chip naming its layer ("From all games", "From Game Boy Advance", "This game",
+"Default"); its sheet (`app/setting_sheet`) sets the value of every layer in place, the game's last,
+removes an override with its × (X), and adds one where a layer has none, a removed one with its value.
 Shown-when conditions (Sampling and Filter under a shader preset, the frame generation detail rows
-under Custom) read the values in effect at the tab's scope. The core's own options are rows of the
+under Custom) read the values in effect at each layer. The core's own options are rows of the
 same editor at the core's and the game's layers, as `core.<option>`; a launch passes them as
 `--option`, and a running core gets a change over `POST /option`. Each change is saved at once and,
 when that game is running, resolved again (`retroVideoOf`) and sent as `POST /video`, so it shows

@@ -133,11 +133,11 @@ page and each only when it has rows; Controls leads with the game's Button mappi
 holds each copy's Build and Wine prefix, and Core options opens on the core's own groups. The
 details page's Game settings row says what the game changes: "Same as every game", "2 changed:
 Shader, Button mapping", or "5 changed: Shader, Frame generation and 3 more". A
-setting there is the game's own: its list starts with "Use <value> from <level>", which gives the
-game's value up (X on the row does the same), then every value. Defaults for other games, at the
-end, opens the same pages for every game, the console and the core. In Settings › Runners › Emulators a
-setting opens on its value for all games, then the overrides it has, each with an × to remove it (X
-on a controller), then Add override for each level that has none.
+setting opens on its value for all games, then the overrides it has (Libretro, the console, the
+core, this game), each changed in place and removed by its × (X on a controller), then Add override
+for each level that has none; one just removed comes back there with its value. Where another level
+decides, the row says which and with what value. X on a setting's row in a game's settings removes
+the game's own value without opening it.
 
 ![The layered editor over a game](../screenshots/layered-editor.webp)
 

@@ -19,6 +19,10 @@ namespace opensu::app {
 
 /// `value` of `setting` as a row reads it.
 [[nodiscard]] std::string valueLabel(const settings::Setting& setting, const std::string& value);
+/// Where a game's value comes from, on its row: "This game", "From PlayStation", "From all games"
+/// or "Default".
+[[nodiscard]] std::string sourceName(const LayeredSettings& settings,
+                                     const settings::ScopedValue& value);
 
 class SettingSheet final : public gpu2d::ui::Screen {
   public:
@@ -49,7 +53,7 @@ class SettingSheet final : public gpu2d::ui::Screen {
     find(const std::vector<settings::ScopedValue>& values) const;
     /// The context's level of `kind`.
     [[nodiscard]] const settings::Layer& layerOf(settings::Layer::Kind kind) const;
-    /// "Alien vs Predator" for the game's level, else the level's name.
+    /// "Alien vs Predator" for the game's level, "all games", else the level's name.
     [[nodiscard]] std::string levelName(const settings::Layer& level) const;
     /// The level's row: "FinalBurn Neo", or "All games".
     [[nodiscard]] std::string levelTitle(const settings::Layer& level) const;
