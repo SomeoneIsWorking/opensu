@@ -15,7 +15,6 @@
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lucent/wine_prefix.h"
-#include "lutris_wine.hpp"
 #include "proton_prefix.hpp"
 #include "shell_word.hpp"
 
@@ -487,8 +486,8 @@ std::vector<Runner> discover(const Search& search) {
                           std::back_inserter(steam));
     }
     addNew(runners, std::move(steam));
-    if (!search.lutris.data.empty()) {
-        addNew(runners, buildsIn(lutris::wineDir(search.lutris.data), Origin::Lutris, any));
+    if (!search.lutrisBuilds.empty()) {
+        addNew(runners, buildsIn(search.lutrisBuilds, Origin::Lutris, any));
     }
     if (fs::path system = launch::resolveExecutable("wine", search.executablePath);
         !system.empty()) {
@@ -501,44 +500,7 @@ fs::path umuRunOf(const fs::path& managed, const Search& search) {
     if (!managed.empty()) {
         return managed;
     }
-    if (fs::path onPath = launch::resolveExecutable("umu-run", search.executablePath);
-        !onPath.empty()) {
-        return onPath;
-    }
-    return search.lutris.data.empty() ? fs::path{} : lutris::umuRun(search.lutris.data);
-}
-
-std::optional<Runner> lutrisDefault(const lutris::Folders& folders,
-                                    const std::vector<Runner>& found) {
-    if (folders.config.empty()) {
-        return std::nullopt;
-    }
-    const std::string version = lutris::defaultWineVersion(folders.config);
-    if (version == lutris::geProtonLatest) {
-        // umu's GE-Proton lives in a compatibilitytools.d; `found` is newest first.
-        const auto newest = std::ranges::find_if(found, [](const Runner& runner) {
-            return runner.origin == Origin::SteamTools && runner.name.starts_with("GE-Proton");
-        });
-        return newest == found.end() ? std::nullopt : std::optional{*newest};
-    }
-    if (const auto named = std::ranges::find(found, version, &Runner::name); named != found.end()) {
-        return *named;
-    }
-    if (const std::optional<fs::path> system = lutris::systemWineOf(version)) {
-        const auto same = std::ranges::find_if(found, [&system](const Runner& runner) {
-            return runner.origin == Origin::System &&
-                   (system->is_relative() ? runner.wine.filename() == *system
-                                          : runner.wine == *system);
-        });
-        if (same != found.end()) {
-            return *same;
-        }
-        std::error_code error;
-        if (system->is_absolute() && fs::is_regular_file(*system, error)) {
-            return Runner{.name = version, .wine = *system, .origin = Origin::Lutris};
-        }
-    }
-    return std::nullopt;
+    return launch::resolveExecutable("umu-run", search.executablePath);
 }
 
 void OwnPrefixes::set(const std::string& gameId, bool own) {
@@ -606,9 +568,6 @@ std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId)
     if (std::optional<Resolved> steam =
             firstOf(choice, {Origin::SteamTools, Origin::Steam}, Reason::SteamProton)) {
         return steam;
-    }
-    if (choice.lutris && canRun(*choice.lutris, choice)) {
-        return Resolved{.runner = *choice.lutris, .reason = Reason::Lutris};
     }
     return firstOf(choice, {Origin::System}, Reason::SystemWine);
 }

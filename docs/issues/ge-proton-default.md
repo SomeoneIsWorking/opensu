@@ -41,7 +41,7 @@ that waited for the download: no such waits: until GE-Proton is downloaded, fall
   Lutris's `runtime/umu`). A launch never waits: it runs under what Automatic finds now, and picks
   GE-Proton up once the background download has installed it. The launch, Test the runner and
   Settings' game counts all use this rule.
-- What Lutris uses (`library/lutris_wine`, read only): Lutris 0.5.22 here; its default Wine
+- What Lutris uses (a step Automatic no longer has since 2026-12-29, plan 621; read only): Lutris 0.5.22 here; its default Wine
   version is `ge-proton` (`lutris/util/wine/wine.py` `get_default_wine_version`), umu-run with
   `PROTONPATH=GE-Proton`, which umu resolves to the newest GE-Proton in
   `~/.local/share/Steam/compatibilitytools.d` and downloads when there is none. `runners/wine.yml`

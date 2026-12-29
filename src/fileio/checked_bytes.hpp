@@ -13,6 +13,9 @@
 
 namespace opensu::fileio {
 
+/// Adds code point `code` to `out` as UTF-8.
+void appendUtf8(std::string& out, std::uint32_t code);
+
 class CheckedBytes {
   public:
     explicit CheckedBytes(std::span<const std::uint8_t> bytes) noexcept : bytes_{bytes} {

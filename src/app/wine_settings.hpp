@@ -41,8 +41,6 @@ class WineSettings {
     /// What a search for runners found.
     struct Found {
         std::vector<library::wine::Runner> runners;
-        /// The one Lutris uses.
-        std::optional<library::wine::Runner> lutris;
         std::filesystem::path umuRun;
         /// The installed Steam games' ids by the folder of the tool Steam runs them under.
         std::map<std::filesystem::path, std::vector<std::string>> steamOn;

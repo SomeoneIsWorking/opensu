@@ -10,9 +10,11 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <sqlite3.h>
@@ -136,11 +138,16 @@ void launchesFollowTheKind(const fs::path& dir) {
                gone.unavailable.find("Change file") != std::string::npos,
            "a file that is gone points at Change file");
 
-    const Game lutris = own::gameOf(
-        {.id = "5", .title = "L", .file = {}, .origin = own::Origin::Lutris, .originId = "7"});
-    expect(lutris.launch.program == "lutris" &&
-               lutris.launch.args == std::vector<std::string>{"lutris:rungameid/7"},
-           "a Lutris game runs through Lutris");
+    const Game unknown = own::gameOf({.id = "5",
+                                      .title = "L",
+                                      .file = {},
+                                      .origin = own::Origin::Lutris,
+                                      .originId = "7",
+                                      .startUnknown = true});
+    expect(unknown.installed && unknown.launch.empty() &&
+               unknown.unavailable.find("Lutris") != std::string::npos &&
+               unknown.unavailable.find("Change file") != std::string::npos,
+           "a game imported with only Lutris's id says what is missing");
 
     const fs::path flatpak = file(dir / "org.srb2.SRB2.desktop", "x", false);
     const Game sandboxed =
@@ -258,16 +265,112 @@ void steamShortcutsAreRead(const fs::path& dir) {
            "launch options after %command%, quoted words kept whole");
 }
 
+/// How each of `games` starts, by title.
+std::string startsOf(const std::vector<Game>& games) {
+    std::string starts;
+    for (const Game& game : games) {
+        starts += game.title + ": " + game.launch.program + " in " +
+                  game.launch.workingDirectory.string() + ", prefix " + game.winePrefix.string() +
+                  ", app " + game.artworkKey + ", " + game.unavailable;
+        for (const std::vector<std::string>& words : {game.launch.args, game.launch.environment}) {
+            for (const std::string& word : words) {
+                starts += " [" + word + "]";
+            }
+        }
+        starts += '\n';
+    }
+    return starts;
+}
+
+std::string textOf(const fs::path& file) {
+    std::ifstream in{file};
+    return {std::istreambuf_iterator<char>{in}, {}};
+}
+
+/// Lutris has Resident Evil 4 Remake (4) and Old Wine (6), whose files `<dir>/games` holds, and
+/// Lies of P (2), whose file is not there.
+void importsAreKeptWhole(const fs::path& dir, const opensu::library::lutris::Folders& lutris,
+                         const fs::path& re4Exe) {
+    const opensu::library::lutris::Folders gone{dir / "none", dir / "none"};
+    const fs::path file = dir / "own-games.json";
+    // As the records were when they kept only Lutris's id for a game, one with a file even so.
+    const std::string before =
+        R"({"next": 9, "games": [
+{"id": "1", "title": "RE4", "file": "", "origin": "lutris", "originId": "4"},
+{"id": "2", "title": "Lies of P", "file": "", "origin": "lutris", "originId": "2", "steamAppId": "999"},
+{"id": "5", "title": "Lost", "file": "/old/lost.exe", "origin": "lutris", "originId": "77"}]})";
+    std::ofstream{file} << before;
+    const own::Records records{file};
+    const auto list = [&](const opensu::library::lutris::Folders& from) {
+        own::Provider provider{records, from, {dir / "games"}, {}, dir / "no-applications"};
+        return provider.list(std::stop_token{});
+    };
+
+    const std::vector<Game> without = list(gone);
+    expect(textOf(file) == before, "with no Lutris the records stay as they are");
+    expect(without.size() == 5 && without[0].id == "own:1" && without[0].launch.empty() &&
+               !without[0].unavailable.empty(),
+           "and every entry is still listed, saying what is missing");
+
+    const std::vector<Game> games = list(lutris);
+    expect(games.size() == 4, "a found game that is an entry's is that entry");
+    const Game& re4 = games[0];
+    expect(re4.id == "own:1" && re4.title == "RE4",
+           "a kept game loses its favourites and name when its id or title changes");
+    expect(re4.winePrefix == "/pfx", "a kept game without its prefix starts with no saves");
+    expect(re4.launch.program == re4Exe.string() &&
+               re4.launch.args == std::vector<std::string>{"-dx12", "two words"} &&
+               re4.launch.workingDirectory == "/games" &&
+               re4.launch.environment == std::vector<std::string>{"A=1", "GAMEID=2050650",
+                                                                  "LANG=fr",
+                                                                  "WINEDLLOVERRIDES=winmm=n,b"},
+           "one without its arguments, variables or DLL overrides starts unlike in Lutris");
+    expect(re4.artworkKey == "2050650", "one without its Steam app shows another game's cover");
+    expect(games[1].artworkKey == "999" && games[1].file == "/far/Lies/LOP.exe" &&
+               games[1].unavailable.find("/far/Lies/LOP.exe") != std::string::npos,
+           "its own match wins; a file not there now is kept and named");
+    expect(games[2].id == "own:5" && games[2].launch.empty() &&
+               games[2].unavailable.find("Lutris") != std::string::npos,
+           "one Lutris no longer has is kept and says so");
+    expect(games[3].fromGameFolder && games[3].launch.program.ends_with("old.exe") &&
+               games[3].winePrefix == dir / "games/pfx",
+           "a found game Lutris has starts in the prefix with its saves");
+
+    const std::string kept = textOf(file);
+    expect(startsOf(list(gone)) == startsOf(games) && textOf(file) == kept,
+           "with Lutris gone the next listing starts every one the same, writing nothing");
+    expect(records.setFile("5", re4Exe) && list(gone)[2].launch.program == re4Exe.string(),
+           "picking its file starts the one whose start was not known");
+    records.add(own::lutrisGames(lutris).value().at(1));
+    expect(records.all().back().winePrefix == "/far/Lies" && !records.all().back().startUnknown,
+           "an import is kept whole from the start");
+}
+
+void lutrisConfigsAreRead(const fs::path& dir) {
+    namespace lutris = opensu::library::lutris;
+    const fs::path yaml = file(dir / "folded.yml",
+                               "game:\n  exe: /g/Kirby and the\n    Forgotten: Land.exe\n"
+                               "  args: \"Luigi\\u2019s \\\"M\\\"\\\n    \\ \\xE9\"\n"
+                               "  prefix: 'it''s'\nsystem:\n  env:\n    A: ''\n    B: b\n",
+                               false);
+    expect(lutris::configValue(yaml, {"game", "exe"}) == "/g/Kirby and the Forgotten: Land.exe",
+           "a long value is folded over lines");
+    expect(lutris::configValue(yaml, {"game", "args"}) == "Luigi\xE2\x80\x99s \"M\" \xC3\xA9",
+           "a double-quoted one has escapes, its folds too");
+    expect(lutris::configValue(yaml, {"game", "prefix"}) == "it's", "a quote is written twice");
+    expect(lutris::configMapping(yaml, {"system", "env"}) ==
+               std::vector<std::pair<std::string, std::string>>{{"A", ""}, {"B", "b"}},
+           "an empty value is a value");
+}
+
 void lutrisGamesAreRead(const fs::path& dir) {
-    expect(own::lutrisGames({dir / "none", dir / "none"}).empty(), "no Lutris is no games");
+    expect(!own::lutrisGames({dir / "none", dir / "none"}), "no Lutris is no games");
     // Newer Lutris keeps its YAML under the config home, its database under the data home.
     fs::create_directories(dir / "config/lutris/games");
     const opensu::library::lutris::Folders lutris =
         opensu::library::lutris::foldersOf(dir, dir / "config");
-    expect(lutris.data == dir / "lutris" && lutris.config == dir / "config/lutris",
-           "Lutris's YAML is read from its config folder once there is one");
     expect(opensu::library::lutris::foldersOf(dir, dir / "none").config == dir / "lutris",
-           "else from its data folder");
+           "an older Lutris, with its YAML beside its database, offers its games");
     fs::create_directories(dir / "lutris");
     const fs::path db = dir / "lutris/pga.db";
     sqlite3* database = nullptr;
@@ -297,43 +400,30 @@ void lutrisGamesAreRead(const fs::path& dir) {
            "  prefix: /pfx\n  working_dir: /games\nsystem:\n  env:\n"
            "    GAMEID: '2050650'\nwine:\n  overrides:\n    winmm: n, b\n";
     std::ofstream{dir / "config/lutris/games/lies.yml"}
-        << "system:\n  env:\n    GAMEID: umu-1627720\n";
+        << "game:\n  exe: LOP.exe\n  prefix: /far/Lies\nsystem:\n  env:\n"
+           "    GAMEID: umu-1627720\n    LANG: de\n";
+    std::ofstream{dir / "config/lutris/system.yml"}
+        << "system:\n  env:\n    LANG: fr\n    A: '1'\n";
     std::ofstream{dir / "config/lutris/games/elden.yml"} << "game:\n  appid: 1245620\n";
-    std::ofstream{dir / "config/lutris/games/pinned.yml"}
-        << "game:\n  exe: " << oldExe.string()
-        << "\n  prefix: /pfx\nwine:\n  version: lutris-7.2\n";
+    std::ofstream{dir / "config/lutris/games/pinned.yml"} << "game:\n  exe: " << oldExe.string()
+                                                          << "\nwine:\n  version: lutris-7.2\n";
+    fs::create_directories(dir / "games/pfx/drive_c");
+    std::ofstream{dir / "games/pfx/user.reg"} << "";
     const fs::path appImage = dir / "tool.AppImage";
     std::ofstream{appImage} << "#!/bin/sh\n";
     fs::permissions(appImage, fs::perms::owner_all);
     std::ofstream{dir / "config/lutris/games/shad.yml"}
         << "game:\n  args: -d\n  exe: " << appImage.string() << "\n";
     const auto before = fs::last_write_time(db);
-    const std::vector<own::Entry> found = own::lutrisGames(lutris);
-    expect(found.size() == 6 && found[0].title == "Elden Ring" && found[0].originId == "9" &&
-               found[2].title == "Lies of P" && found[0].origin == own::Origin::Lutris,
-           "installed games by name");
-    const auto named = [&found](std::string_view title) {
-        return *std::ranges::find(found, title, &own::Entry::title);
-    };
-    const own::Entry re4 = named("Resident Evil 4 Remake");
-    expect(re4.file == re4Exe && re4.winePrefix == "/pfx" && re4.workingDirectory == "/games" &&
-               re4.args == std::vector<std::string>{"-dx12", "two words"},
-           "a game on Lutris's GE-Proton starts from its config");
-    expect(re4.environment ==
-               std::vector<std::string>{"GAMEID=2050650", "WINEDLLOVERRIDES=winmm=n,b"},
-           "its environment and DLL overrides come with it");
-    expect(named("Old Wine").file.empty(), "a game on a Wine build of its own stays with Lutris");
-    expect(named("Lies of P").file.empty(), "a game with no program stays with Lutris");
-    expect(named("Elden Ring").file.empty(), "a Steam game stays with Lutris");
-    expect(named("Emulated").file == appImage && named("Emulated").winePrefix.empty(),
-           "a Linux game starts from its config");
-    expect(re4.title == "Resident Evil 4 Remake" && re4.steamAppId == "2050650",
-           "a Wine game is the Steam app umu runs it as");
-    expect(re4.lutrisProgram == "re4.exe", "a game's program is its exe's file name");
-    expect(named("Lies of P").steamAppId == "1627720", "umu's umu- prefix is dropped");
-    expect(found[0].steamAppId == "1245620", "a Steam runner's game is its appid");
-    expect(named("Portal").steamAppId == "400",
-           "a game from Lutris's Steam service is its service id");
+    const std::vector<own::Entry> found = own::lutrisGames(lutris).value();
+    std::vector<std::string> offered;
+    offered.reserve(found.size());
+    for (const own::Entry& entry : found) {
+        offered.push_back(entry.title);
+    }
+    expect(offered == std::vector<std::string>{"Emulated", "Lies of P", "Old Wine",
+                                               "Resident Evil 4 Remake"},
+           "Add a game offers only what openSU can start: not Steam's games, not removed ones");
     expect(fs::last_write_time(db) == before && !fs::exists(dir / "lutris/pga.db-journal") &&
                !fs::exists(dir / "lutris/pga.db-shm"),
            "Lutris's database is only read");
@@ -342,31 +432,7 @@ void lutrisGamesAreRead(const fs::path& dir) {
     if (folder::thisHost() != folder::Host::Linux) {
         return;
     }
-    const own::Records records{dir / "own-games.json"};
-    records.add({.id = {},
-                 .title = "Resident Evil 4 Remake",
-                 .origin = own::Origin::Lutris,
-                 .originId = "4"});
-    records.add({.id = {},
-                 .title = "Lies of P",
-                 .origin = own::Origin::Lutris,
-                 .originId = "2",
-                 .steamAppId = "999"});
-    own::Provider provider{records, lutris, {dir / "games"}, {}, dir / "no-applications"};
-    const std::vector<Game> games = provider.list(std::stop_token{});
-    expect(games.size() == 3, "a found game Lutris runs as an entry is that entry");
-    expect(games[2].fromGameFolder && games[2].fromLutris && games[2].launch.program == "lutris" &&
-               games[2].launch.args == std::vector<std::string>{"lutris:rungameid/6"} &&
-               games[2].processHint == "old.exe",
-           "a found game Lutris runs runs as Lutris runs it");
-    expect(games[0].artworkKey == "2050650",
-           "an entry imported without its Steam app takes the one Lutris names");
-    expect(games[1].artworkKey == "999", "the entry's own match wins over Lutris's");
-    expect(games[0].launch.program == re4Exe.string() && games[0].fromLutris &&
-               games[0].winePrefix == "/pfx" && games[0].launch.environment.size() == 2,
-           "a listed Lutris game takes how it starts from Lutris");
-    expect(games[1].launch.program == "lutris", "one Lutris's config cannot say stays with Lutris");
-    expect(games[0].processHint == "re4.exe", "a Lutris game is watched by its program");
+    importsAreKeptWhole(dir, lutris, re4Exe);
 }
 
 void aShortcutStartsAsItSaysNow(const fs::path& dir) {
@@ -417,6 +483,7 @@ int main() try {
     launchesFollowTheKind(scratch.path() / "launch");
     windowsRunsInItsOwnPrefix(scratch.path() / "windows");
     steamShortcutsAreRead(scratch.path() / "shortcuts");
+    lutrisConfigsAreRead(scratch.path() / "lutris-config");
     lutrisGamesAreRead(scratch.path() / "lutris");
     aShortcutStartsAsItSaysNow(scratch.path() / "shortcut-now");
     shortcutsSharingAProgramAreEachListed(scratch.path() / "shared-program");

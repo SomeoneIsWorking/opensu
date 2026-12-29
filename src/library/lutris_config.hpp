@@ -1,6 +1,7 @@
-// lutris_config — values in Lutris's YAML files (`runners/<runner>.yml`, `games/<config>.yml`),
-// read only. Lutris writes them as plain nested mappings, one `key: value` a line, indented by
-// spaces; lists and flow styles are skipped.
+// lutris_config — Lutris's folders and the values in its YAML files (`system.yml`,
+// `runners/<runner>.yml`, `games/<config>.yml`), read only. Lutris writes them as plain nested
+// mappings, one `key: value` a line, indented by spaces, a long value folded onto deeper lines;
+// lists and flow styles are skipped.
 #pragma once
 
 #include <filesystem>
@@ -12,8 +13,25 @@
 
 namespace opensu::library::lutris {
 
-/// The value at `keys`, each one mapping deeper (`{"system", "env", "GAMEID"}`), quotes dropped;
-/// empty when the file or the key is not there.
+/// Lutris's folders: `data` holds `pga.db` and its Wine builds; `config` its games' and runners'
+/// YAML.
+struct Folders {
+    std::filesystem::path data;
+    std::filesystem::path config;
+
+    bool operator==(const Folders&) const = default;
+};
+
+/// `<data home>/lutris`, and `<config home>/lutris` for the YAML once that folder exists (where
+/// newer Lutris keeps it), else the data folder.
+[[nodiscard]] Folders foldersOf(const std::filesystem::path& xdgDataHome,
+                                const std::filesystem::path& xdgConfigHome);
+
+/// The Wine builds Lutris downloaded: `runners/wine/<name>`.
+[[nodiscard]] std::filesystem::path wineDir(const std::filesystem::path& lutrisData);
+
+/// The value at `keys`, each one mapping deeper (`{"system", "env", "GAMEID"}`), its quotes and
+/// escapes read; empty when the file or the key is not there.
 [[nodiscard]] std::string configValue(const std::filesystem::path& file,
                                       std::initializer_list<std::string_view> keys);
 

@@ -3,7 +3,7 @@ id: 110
 title: The Smurfs – Dreams under Proton sees no controller
 status: resolved
 created: 2026-11-27
-updated: 2026-12-01
+updated: 2026-12-29
 ---
 
 # The Smurfs – Dreams under Proton sees no controller
@@ -34,3 +34,7 @@ Fixed (2026-11-27): Lutris's YAML is read from `<config home>/lutris` once that 
 (`own_games.cpp:Provider::takeFromLutris`): here `lutris lutris:rungameid/24`, since Lutris pins
 GE-Proton10-34 for it. On the Ally, launched through `/game/launch`, it reaches "Press any button"
 and Enter opens its menu (Play, Options, Credits, Quit).
+
+Since 2026-12-29 (plan 621) it no longer goes through Lutris: openSU keeps the prefix with its saves
+(`own-games.json`, `folderStarts`) and runs it there under its own GE-Proton, which the run above under
+GE-Proton11-6 showed enough where the saves are.

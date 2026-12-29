@@ -1,7 +1,7 @@
 ---
 id: 621
 title: Games imported from Lutris are openSU's own and need nothing of Lutris
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -29,3 +29,34 @@ Supraland, SpongeBob, Cuphead FPS, My Little Universe, Ys X and The Smurfs – D
 Smurfs ran on GE-Proton10-34 through Lutris ([110](../issues/smurfs-dreams-no-controller.md)).
 
 Done when each of these starts with Lutris's folders out of sight, and its saves are there.
+
+## Built (2026-12-29)
+
+- `own::Records::keepLutris`, at the start of each listing, writes down what the records lack while Lutris's database is
+  there, in one atomic write: how each entry with only Lutris's id starts (`startKept` marks it done), and once, as
+  `folderStarts`, how every `.exe` Lutris has starts, whether its file is there at that moment or not. With nothing lacking
+  Lutris's files are not opened. A hidden run does this in its own copy of the records.
+- A games-folder `.exe` is looked up in `folderStarts` by its path. They are in `own-games.json` and not in the settings,
+  which hold the player's choices and belong to the main loop: a listing runs off it, and one file keeps the take-over whole.
+- An entry Lutris no longer has says so and offers Change file; it then starts in a new prefix.
+- Lutris's variables for every game and for the runner are kept as well, and a value its YAML folds over lines or escapes is
+  read whole.
+- Automatic no longer asks what Lutris uses, nor takes its `umu-run`. Lutris's Wine builds can still be picked.
+- A game added to Lutris after the take-over is imported with Add a game; its `.exe` in a games folder alone starts in a
+  prefix of its own.
+
+Checked by the `own_games` test (entries whole, the second listing with Lutris's folders gone the same and nothing written,
+a missing game, a games-folder `.exe`). On the PC's own
+library (its records copied, the library read in place) the eight imported games start with the same program, arguments,
+folder, prefix and environment before the change, at the take-over and with Lutris's folders out of sight; a hidden run
+without them shows ELDEN RING with its file, Play and Change file.
+
+The Ally's library, listed the same way: Supraland, SpongeBob, Cuphead FPS, Ys X and The Smurfs – Dreams start by themselves in
+`~/.wineprefix` with Lutris out of sight. Lutris is not installed there any more, so all of them but Ys X could not start before.
+
+Left:
+
+- My Little Universe is not in openSU's library on the Ally: its program is two folders down, and a games folder is read
+  one down. Import it from Lutris with Add a game before Lutris's files go; picked as a file it would get a new prefix without
+  its saves.
+- Not yet seen: the games themselves started this way, with their saves.

@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 #include <fstream>
+#include <mutex>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
@@ -28,6 +29,11 @@ namespace {
 
 namespace fs = std::filesystem;
 using nlohmann::json;
+
+/// How the `.exe` files Lutris had start in a games folder, in the records.
+constexpr const char* folderStartsKey = "folderStarts";
+/// Set on an imported game whose start is in the records; the ones from before say only its id.
+constexpr const char* startKeptKey = "startKept";
 
 std::string lowered(std::string text) {
     std::ranges::transform(text, text.begin(), [](unsigned char c) {
@@ -262,6 +268,104 @@ void fileLaunch(const Entry& entry, Kind kind, Game& game) {
     game.launch = std::move(launch);
 }
 
+/// Has `entry` start as `lutris`, the same game in Lutris, does; its own Steam app stays.
+void takeStart(Entry& entry, const Entry& lutris) {
+    entry.file = lutris.file;
+    entry.args = lutris.args;
+    entry.workingDirectory = lutris.workingDirectory;
+    entry.winePrefix = lutris.winePrefix;
+    entry.environment = lutris.environment;
+    if (entry.steamAppId.empty()) {
+        entry.steamAppId = lutris.steamAppId;
+    }
+}
+
+/// `lutris`'s games; nothing when it is not here or cannot be read, which is logged.
+std::optional<std::vector<Entry>> readLutris(const lutris::Folders& lutris) {
+    try {
+        return lutrisGames(lutris);
+    } catch (const std::runtime_error& error) {
+        lucent::warn("own-games", "Lutris's games: {}", error.what());
+        return std::nullopt;
+    }
+}
+
+/// `entry` as the records keep it.
+json jsonOf(const Entry& entry) {
+    json game = {{"id", entry.id},
+                 {"title", entry.title},
+                 {"file", entry.file.string()},
+                 {"origin", originKey(entry.origin)}};
+    if (!entry.args.empty()) {
+        game["args"] = entry.args;
+    }
+    if (!entry.workingDirectory.empty()) {
+        game["workingDirectory"] = entry.workingDirectory.string();
+    }
+    if (!entry.originId.empty()) {
+        game["originId"] = entry.originId;
+    }
+    if (!entry.steamAppId.empty()) {
+        game["steamAppId"] = entry.steamAppId;
+    }
+    if (!entry.icon.empty()) {
+        game["icon"] = entry.icon.string();
+        game["iconIndex"] = entry.iconIndex;
+    }
+    if (!entry.command.empty()) {
+        game["command"] = entry.command;
+    }
+    if (!entry.boxArt.empty()) {
+        game["boxArt"] = entry.boxArt;
+    }
+    for (const auto& [name, file] : picturesOf(entry.pictures)) {
+        if (!file->empty()) {
+            game[name] = file->string();
+        }
+    }
+    if (!entry.portLabel.empty()) {
+        game["portLabel"] = entry.portLabel;
+    }
+    if (!entry.portGames.empty()) {
+        game["portGames"] = entry.portGames;
+    }
+    if (!entry.winePrefix.empty()) {
+        game["winePrefix"] = entry.winePrefix.string();
+    }
+    if (!entry.environment.empty()) {
+        game["environment"] = entry.environment;
+    }
+    if (entry.origin == Origin::Lutris && !entry.startUnknown) {
+        game[startKeptKey] = true;
+    }
+    return game;
+}
+
+/// The entry `game` keeps.
+Entry entryOf(const json& game) {
+    Entry entry{.id = game.value("id", ""),
+                .title = game.value("title", ""),
+                .file = game.value("file", ""),
+                .args = game.value("args", std::vector<std::string>{}),
+                .workingDirectory = game.value("workingDirectory", ""),
+                .origin = originOf(game.value("origin", "")),
+                .originId = game.value("originId", ""),
+                .steamAppId = game.value("steamAppId", ""),
+                .icon = game.value("icon", ""),
+                .iconIndex = game.value("iconIndex", 0),
+                .command = game.value("command", std::vector<std::string>{}),
+                .winePrefix = game.value("winePrefix", ""),
+                .environment = game.value("environment", std::vector<std::string>{}),
+                .boxArt = game.value("boxArt", ""),
+                .portLabel = game.value("portLabel", ""),
+                .portGames = game.value("portGames", "")};
+    for (const auto& [name, file] : picturesOf(entry.pictures)) {
+        *file = game.value(name, "");
+    }
+    entry.startUnknown = entry.origin == Origin::Lutris && !game.value(startKeptKey, false);
+    return entry;
+}
+
 /// Adds the `applications` that say they are games and are not among `entries` yet, whatever way
 /// those start them. One whose program is gone is left over from an uninstall.
 void addDeclared(const std::vector<Entry>& applications, std::vector<Entry>& entries) {
@@ -280,15 +384,19 @@ void addDeclared(const std::vector<Entry>& applications, std::vector<Entry>& ent
 
 } // namespace
 
+bool isWindowsProgram(const fs::path& file) {
+    return lowered(file.extension().string()) == ".exe";
+}
+
 std::optional<Kind> kindOf(const fs::path& file) {
     std::error_code error;
     if (!fs::is_regular_file(file, error)) {
         return std::nullopt;
     }
-    const std::string extension = lowered(file.extension().string());
-    if (extension == ".exe") {
+    if (isWindowsProgram(file)) {
         return Kind::Windows;
     }
+    const std::string extension = lowered(file.extension().string());
     if (extension == ".sh") {
         return Kind::Script;
     }
@@ -335,24 +443,13 @@ Records::Document Records::read() const {
         if (!game.is_object() || !game.contains("id") || !game.contains("title")) {
             continue;
         }
-        Entry entry{.id = game.value("id", ""),
-                    .title = game.value("title", ""),
-                    .file = game.value("file", ""),
-                    .args = game.value("args", std::vector<std::string>{}),
-                    .workingDirectory = game.value("workingDirectory", ""),
-                    .origin = originOf(game.value("origin", "")),
-                    .originId = game.value("originId", ""),
-                    .steamAppId = game.value("steamAppId", ""),
-                    .icon = game.value("icon", ""),
-                    .iconIndex = game.value("iconIndex", 0),
-                    .command = game.value("command", std::vector<std::string>{}),
-                    .boxArt = game.value("boxArt", ""),
-                    .portLabel = game.value("portLabel", ""),
-                    .portGames = game.value("portGames", "")};
-        for (const auto& [name, file] : picturesOf(entry.pictures)) {
-            *file = game.value(name, "");
+        read.entries.push_back(entryOf(game));
+    }
+    if (document.contains(folderStartsKey) && document[folderStartsKey].is_array()) {
+        std::vector<Entry>& starts = read.folderStarts.emplace();
+        for (const json& start : document[folderStartsKey]) {
+            starts.push_back(entryOf(start));
         }
-        read.entries.push_back(std::move(entry));
     }
     return read;
 }
@@ -386,92 +483,114 @@ std::optional<Entry> pickedEntry(const fs::path& file, std::string& refused) {
     return Entry{.id = {}, .title = {}, .file = file};
 }
 
-std::string Records::add(Entry entry) const {
+template <typename Change> bool Records::edit(Change change) const {
+    const std::lock_guard lock{writing_};
     Document document = read();
-    entry.id = std::to_string(document.next++);
-    document.entries.push_back(std::move(entry));
+    if (!change(document)) {
+        return false;
+    }
     write(document);
-    return document.entries.back().id;
+    return true;
+}
+
+template <typename Change> bool Records::editEntry(std::string_view id, Change change) const {
+    return edit([id, &change](Document& document) {
+        const auto found = std::ranges::find(document.entries, id, &Entry::id);
+        if (found == document.entries.end()) {
+            return false;
+        }
+        change(*found);
+        return true;
+    });
+}
+
+std::string Records::add(Entry entry) const {
+    edit([&entry](Document& document) {
+        entry.id = std::to_string(document.next++);
+        document.entries.push_back(entry);
+        return true;
+    });
+    return entry.id;
 }
 
 bool Records::remove(std::string_view id) const {
-    Document document = read();
-    if (std::erase_if(document.entries, [id](const Entry& entry) {
-            return entry.id == id;
-        }) == 0) {
-        return false;
-    }
-    write(document);
-    return true;
+    return edit([id](Document& document) {
+        return std::erase_if(document.entries, [id](const Entry& entry) {
+                   return entry.id == id;
+               }) > 0;
+    });
 }
 
 bool Records::setFile(std::string_view id, const fs::path& file) const {
-    Document document = read();
-    const auto found = std::ranges::find(document.entries, id, &Entry::id);
-    if (found == document.entries.end()) {
-        return false;
-    }
-    found->file = file;
-    write(document);
-    return true;
+    return editEntry(id, [&file](Entry& entry) {
+        entry.file = file;
+        entry.startUnknown = false;
+    });
 }
 
 bool Records::rename(std::string_view id, const std::string& title) const {
+    return editEntry(id, [&title](Entry& entry) {
+        entry.title = title;
+    });
+}
+
+Records::Kept Records::keepLutris(const lutris::Folders& lutris) const {
+    const auto keptOf = [](Document document) {
+        return Kept{.entries = std::move(document.entries),
+                    .folderStarts = std::move(document.folderStarts).value_or({})};
+    };
     Document document = read();
-    const auto found = std::ranges::find(document.entries, id, &Entry::id);
-    if (found == document.entries.end()) {
-        return false;
+    if (document.folderStarts && std::ranges::none_of(document.entries, &Entry::startUnknown)) {
+        return keptOf(std::move(document));
     }
-    found->title = title;
-    write(document);
-    return true;
+    const std::optional<std::vector<Entry>> known = readLutris(lutris);
+    if (!known) {
+        return keptOf(std::move(document));
+    }
+    const auto take = [&known, &document](Document& now) {
+        bool changed = false;
+        for (Entry& entry : now.entries) {
+            const auto found = std::ranges::find(*known, entry.originId, &Entry::originId);
+            if (entry.startUnknown && found != known->end()) {
+                takeStart(entry, *found);
+                entry.startUnknown = false;
+                changed = true;
+                lucent::info("own-games", "{} is kept as Lutris had it: {} in {}", entry.title,
+                             entry.file.string(), entry.winePrefix.string());
+            }
+        }
+        if (!now.folderStarts) {
+            now.folderStarts = *known;
+            std::erase_if(*now.folderStarts, [](const Entry& start) {
+                return !isWindowsProgram(start.file);
+            });
+            changed = true;
+        }
+        document = now;
+        return changed;
+    };
+    try {
+        edit(take);
+    } catch (const std::runtime_error& error) {
+        // This listing has them all the same, and the next one writes them.
+        lucent::warn("own-games", "Lutris's games are not written down: {}", error.what());
+    }
+    return keptOf(std::move(document));
 }
 
 void Records::write(const Document& document) const {
-    json games = json::array();
+    json kept = {{"next", document.next}, {"games", json::array()}};
     for (const Entry& entry : document.entries) {
-        json game = {{"id", entry.id},
-                     {"title", entry.title},
-                     {"file", entry.file.string()},
-                     {"origin", originKey(entry.origin)}};
-        if (!entry.args.empty()) {
-            game["args"] = entry.args;
+        kept["games"].push_back(jsonOf(entry));
+    }
+    if (document.folderStarts) {
+        kept[folderStartsKey] = json::array();
+        for (const Entry& start : *document.folderStarts) {
+            kept[folderStartsKey].push_back(jsonOf(start));
         }
-        if (!entry.workingDirectory.empty()) {
-            game["workingDirectory"] = entry.workingDirectory.string();
-        }
-        if (!entry.originId.empty()) {
-            game["originId"] = entry.originId;
-        }
-        if (!entry.steamAppId.empty()) {
-            game["steamAppId"] = entry.steamAppId;
-        }
-        if (!entry.icon.empty()) {
-            game["icon"] = entry.icon.string();
-            game["iconIndex"] = entry.iconIndex;
-        }
-        if (!entry.command.empty()) {
-            game["command"] = entry.command;
-        }
-        if (!entry.boxArt.empty()) {
-            game["boxArt"] = entry.boxArt;
-        }
-        for (const auto& [name, file] : picturesOf(entry.pictures)) {
-            if (!file->empty()) {
-                game[name] = file->string();
-            }
-        }
-        if (!entry.portLabel.empty()) {
-            game["portLabel"] = entry.portLabel;
-        }
-        if (!entry.portGames.empty()) {
-            game["portGames"] = entry.portGames;
-        }
-        games.push_back(std::move(game));
     }
     std::string error;
-    if (!fileio::writeWhole(
-            file_, json{{"next", document.next}, {"games", std::move(games)}}.dump(2), error)) {
+    if (!fileio::writeWhole(file_, kept.dump(2), error)) {
         throw std::runtime_error{error};
     }
 }
@@ -508,12 +627,10 @@ Game gameOf(const Entry& entry) {
     game.installed = true;
     game.fromGameFolder = entry.origin == Origin::Folder;
     game.installFolder = entry.folder;
-    game.fromLutris = entry.origin == Origin::Lutris || !entry.lutrisProgram.empty();
     game.winePrefix = entry.winePrefix;
-    if (game.fromLutris && entry.file.empty()) {
-        game.processHint = entry.lutrisProgram;
-        game.launch =
-            LaunchSpec{.program = "lutris", .args = {"lutris:rungameid/" + entry.originId}};
+    if (entry.startUnknown) {
+        game.unavailable = entry.title + " was imported from Lutris, which no longer says how it "
+                                         "starts; pick its file with Change file";
         return game;
     }
     std::error_code error;
@@ -536,57 +653,8 @@ Game gameOf(const Entry& entry) {
     return game;
 }
 
-void Provider::takeFromLutris(std::vector<Entry>& entries) const {
-    std::vector<Entry> known;
-    try {
-        known = lutrisGames(lutris_);
-    } catch (const std::exception& error) {
-        // The games still list; only what Lutris knows of them is missing.
-        lucent::warn("own-games", "Lutris's games: {}", error.what());
-    }
-    const auto imported = [&entries](const std::string& lutrisId) {
-        return std::ranges::any_of(entries, [&lutrisId](const Entry& entry) {
-            return entry.origin == Origin::Lutris && entry.originId == lutrisId;
-        });
-    };
-    std::erase_if(entries, [&](Entry& entry) {
-        Entry* lutris = nullptr;
-        if (entry.origin == Origin::Lutris) {
-            const auto found = std::ranges::find(known, entry.originId, &Entry::originId);
-            lutris = found == known.end() ? nullptr : &*found;
-            if (lutris == nullptr) {
-                entry.file.clear();
-                return false;
-            }
-        } else if (entry.origin == Origin::Folder && !entry.file.empty()) {
-            // A games-folder exe Lutris has runs as Lutris runs it, in the prefix with its saves.
-            const auto found = std::ranges::find(known, entry.file, &Entry::lutrisExe);
-            if (found == known.end()) {
-                return false;
-            }
-            if (imported(found->originId)) {
-                return true;
-            }
-            lutris = &*found;
-            entry.originId = lutris->originId;
-        } else {
-            return false;
-        }
-        entry.file = lutris->file;
-        entry.args = lutris->args;
-        entry.workingDirectory = lutris->workingDirectory;
-        entry.lutrisProgram = lutris->lutrisProgram;
-        entry.winePrefix = lutris->winePrefix;
-        entry.environment = lutris->environment;
-        if (entry.steamAppId.empty()) {
-            entry.steamAppId = lutris->steamAppId;
-        }
-        return false;
-    });
-}
-
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
-    std::vector<Entry> entries = records_.all();
+    auto [entries, folderStarts] = records_.keepLutris(lutris_);
     for (Entry& entry : entries) {
         // A shortcut says how its game starts now, not when it was added.
         if (entry.origin != Origin::File || !folder::isShortcut(entry.file)) {
@@ -622,12 +690,12 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     if (entries.empty()) {
         throw SourceAbsent{"no games added"};
     }
-    const bool askLutris = std::ranges::any_of(entries, [](const Entry& entry) {
-        return entry.origin == Origin::Lutris ||
-               (entry.origin == Origin::Folder && kindOf(entry.file) == Kind::Windows);
-    });
-    if (askLutris) {
-        takeFromLutris(entries);
+    for (Entry& entry : entries) {
+        const auto start = std::ranges::find(folderStarts, entry.file, &Entry::file);
+        if (entry.origin == Origin::Folder && entry.command.empty() &&
+            start != folderStarts.end()) {
+            takeStart(entry, *start);
+        }
     }
     std::vector<Game> games;
     games.reserve(entries.size());

@@ -441,13 +441,12 @@ void ownGame() {
     expect(valueOf(details, "Steam app") == "None matched", "no Steam app is said");
 
     game.file.clear();
-    const GameDetails lutris = detailsOf(game, GameMarks{.hidden = false}, now);
+    const GameDetails unknown = detailsOf(game, GameMarks{.hidden = false}, now);
     game.artworkKey = "2050650";
     expect(valueOf(detailsOf(game, GameMarks{.hidden = false}, now), "Steam app") == "2050650",
            "the Steam app it is matched to is said");
-    expect(valueOf(lutris, "Runs through") == "Lutris" &&
-               settingsRowOf(lutris, game.id, detailsChangeFileId) == nullptr,
-           "a Lutris game has no file to change");
+    expect(settingsRowOf(unknown, game.id, detailsChangeFileId) != nullptr,
+           "a game whose file is not known can be given one");
 }
 
 void versionLabels() {
@@ -463,11 +462,10 @@ void versionLabels() {
     own.title = "Country Box";
     expect(versionLabel(own) == system + " \xC2\xB7 AppImage", "one that is the program does not");
     own.appImage = false;
-    own.fromLutris = true;
-    expect(versionLabel(own) == system, "a native Lutris game is this OS's, Lutris unnamed");
+    expect(versionLabel(own) == system, "a program is this OS's");
     own.winePrefix = "/games/prefix";
     expect(versionLabel(own) == "Windows \xC2\xB7 Wine",
-           "one in Lutris's Wine prefix runs under Wine");
+           "one in another launcher's Wine prefix runs under Wine");
     Game exe;
     exe.source = Source::Own;
     exe.windowsInstall = true;

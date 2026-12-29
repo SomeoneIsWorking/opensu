@@ -210,8 +210,9 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
         facts.push_back(detailsFact("Play time", minutesText(game.playtimeMinutes)));
     }
     if (own) {
-        facts.push_back(game.file.empty() ? detailsFact("Runs through", "Lutris")
-                                          : detailsFact("File", game.file.string()));
+        if (!game.file.empty()) {
+            facts.push_back(detailsFact("File", game.file.string()));
+        }
         facts.push_back(
             detailsFact("Steam app", game.artworkKey.empty() ? "None matched" : game.artworkKey));
     }
@@ -403,7 +404,7 @@ std::vector<SettingsRow> appEntryRows(const PageCopy& copy) {
 std::vector<SettingsRow> fileRows(const PageCopy& copy) {
     const library::Game& game = copy.game;
     std::vector<SettingsRow> rows;
-    if (ownedOutright(game) && !game.file.empty() && !game.fromLutris) {
+    if (ownedOutright(game)) {
         rows.push_back(withIcon(action(detailsChangeFileId, "Change file"), Icon::FolderDown));
     }
     std::ranges::move(verifyRows(copy), std::back_inserter(rows));

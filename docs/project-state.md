@@ -229,14 +229,14 @@ same day: 397, 402, 398, 400, 393.
 | S035 | Downloads page: Steam queue, store installs and emulator downloads with progress and cancel (`docs/issues/downloads-page.md`) | partial | S016, S026 | G001 |
 | S036 | Game updates for Steam, Epic and GOG (`docs/issues/game-updates.md`) | partial | S035 | G001 |
 | S037 | Uninstalling Steam, Epic and GOG games (`docs/issues/uninstall-games.md`) | partial | S006, S007, S016 | G001 |
-| S038 | Windows GOG and Epic games in one shared Wine prefix (own prefix per game on request), Automatic runner (openSU's GE-Proton kept up to date through umu-launcher, else Steam's Proton, Lutris's, system Wine; no waits), runner setting with per-game pins and the runtimes list, Steam left to Steam (`docs/issues/windows-games-wine-prefix.md`, `docs/issues/ge-proton-default.md`) | partial | S006, S007, S020 | G001 |
+| S038 | Windows GOG and Epic games in one shared Wine prefix (own prefix per game on request), Automatic runner (openSU's GE-Proton kept up to date through umu-launcher, else Steam's Proton, system Wine; no waits), runner setting with per-game pins and the runtimes list, Steam left to Steam (`docs/issues/windows-games-wine-prefix.md`, `docs/issues/ge-proton-default.md`) | partial | S006, S007, S020 | G001 |
 | S040 | Video settings for built-in cores (aspect, integer scale, sampling, filter, slang shader preset, shader resolution: Auto lowers a preset's resolution only while the GPU misses the frame budget, `docs/plans/shader-resolution.md`) and the core's own options in setting layers per game, core, console and Global, declared once in `settings::Schema` and edited in one layered editor (Settings › Game settings for Global, Settings › Runners › Emulators, details, the quick menu's panel over the game, live), with the emulator pick in the same layers (`docs/issues/retro-shaders-overlays.md`) | partial | S031, S032 | G001 |
 | S039 | Opt-in integrations (Steam, Epic, GOG, standalone emulators, Lua plugins), all off on a fresh start with a Set up tile each in Library; Steam Off, Normal, Managed or Isolated with a controller choice (`docs/issues/integrations-opt-in.md`) | partial | S016, S020 | G001, G004 |
 | S042 | Platform seams: every Linux-only concept behind one owner with a per-OS backend picked in CMake (process launching, pads, the shell over a game, Steam modes, user directories, buildbot folder, library loading, battery), Linux unchanged (`docs/issues/cross-platform-releases.md` step 1) | partial | — | G005 |
 | S041 | Adaptive frame generation for the focused game inside openSU's Gamescope, own MIT generator (`docs/issues/adaptive-lsfg-vk.md`): generator and pacing verified headless; openSU's `framegen.*` layered settings (presets, Custom details) and the atoms for the game in front verified with a ROM game in the headless fork and with a GOG game (Absolute Drift, 4K) in the nested (Wayland) backend on the player's own setup, every preset and Custom row, live changes and Off, Global and game layers; the DRM backend not run; outside Gamescope the built-in runner runs Lossless on the core's frames scaled up 4x nearest, adaptive (Super Metroid Europe 50 to 60 shown, 706 generated, 0 dropped), the shell giving it the DLL; not yet on Android or Windows | partial | S013 | G004 |
 | S043 | SteamGridDB: the API key through Steam's browser or typed in, kept in the keyring or a 0600 file; covers fitted to Home's square tiles; "Choose artwork" per game (connected on the player's account, key in the keyring, fitting (games with no art included), the picker and Disconnect's dialog checked on the real library; not checked in a shown session or Normal mode; `docs/issues/steamgriddb.md`) | partial | S002, S020 | G001, G002 |
 | S044 | Giveaways: free-to-keep offers from Epic, GOG and Steam read in the background, a Library tile opening a toolkit screen with art, store, ends-in and Owned, details with Claim (store page; Steam's in Big Picture when openSU's Steam runs) (`docs/issues/giveaways.md`) | partial | S002, S007, S043 | G001 |
-| S045 | The player's own games: Add a game picks a Linux program, script, AppImage, Windows `.exe` or shortcut, identifies it (title, platform, Steam app and cover) for the player to confirm; Steam shortcuts and Lutris games imported read only, picked from a list, a Lutris game as the Steam app Lutris runs it as; Add a game folder keeps a folder of shortcuts or games in step with the library; Match a different game, Rename, Change file, Remove from library (`docs/issues/own-games.md`) | partial | S004, S038 | G001 |
+| S045 | The player's own games: Add a game picks a Linux program, script, AppImage, Windows `.exe` or shortcut, identifies it (title, platform, Steam app and cover) for the player to confirm; Steam shortcuts and Lutris games imported read only, picked from a list, a Lutris game kept whole so it needs nothing of Lutris (`docs/plans/lutris-games-are-opensus-own.md`); Add a game folder keeps a folder of shortcuts or games in step with the library; Match a different game, Rename, Change file, Remove from library (`docs/issues/own-games.md`) | partial | S004, S038 | G001 |
 | S046 | Windows release: clang-cl build with vcpkg, Job Object launches, Win32 process table and game windows, the shell minimized under a game and raised for the Guide, Steam from the registry and `steam://`, native GOG and Epic builds, controller batteries through SDL, librashader `.dll`, per-user Inno Setup installer, `windows` CI and release jobs (`docs/issues/cross-platform-releases.md` step 2) | partial | S042 | G005 |
 | S047 | macOS release: Homebrew LLVM build with vcpkg, process-group launches, libproc process table, game windows from the window server, the shell minimized under a game and raised for the Guide, Steam from Application Support and `steam://`, GOG and Epic Mac builds, `apple/osx/arm64` cores, librashader `.dylib`, MoltenVK through portability enumeration, ad-hoc signed `openSU.app` zip, `macos` CI and release jobs (`docs/issues/cross-platform-releases.md` step 3); Mac work abandoned (the user, 2026-12-10, Fedora) | partial | S042 | G005 |
 | S049 | A game's saves per emulator (`library::saves`: Switch's yuzu, Eden's newer, Ryubing's and Kenji-NX's layouts, Flatpak folders, the runner's `.srm`, state and LRPS2's `.ps2` card, mGBA's `.sav`, DuckStation's cards) and Copy saves between installed emulators of a game from the details page (Switch emulators; mGBA and the runner for GB/GBC/GBA; DuckStation and the runner for PS1, converted where the formats differ), into a save the target lacks too, off the frame, refused while either runs, backed up first and undoable (`docs/plans/save-transfer.md`, `docs/plans/cloud-saves.md` step 1) | partial | S008, S026 | G001 |
@@ -1939,7 +1939,7 @@ dialog for `OpenUninstallWizard(..., true)`), a real Epic or GOG uninstall. Deta
 
 A GOG or Epic install of a Windows build launches under the runner it resolves to
 (`library::wine::resolve`: the game's pin, else Settings › Runners › Wine's pick, else Automatic, the first
-that can run of openSU's newest GE-Proton, Steam's newest Proton, what Lutris uses, system Wine),
+that can run of openSU's newest GE-Proton, Steam's newest Proton, system Wine),
 from `ShellApp::launch` through `WineSettings`; a launch never waits for a download. Plain Wine gets
 `--wine <runner> --wine-prefix <prefix>`; a Proton build gets `--no-wine --wrapper <umu-run>` and
 umu's environment (`PROTONPATH`, `WINEPREFIX`, `GAMEID`, `STORE`, `UMU_FOLDERS_PATH=<data>/wine`).
@@ -1969,7 +1969,7 @@ games and pins. Verified (`docs/issues/ge-proton-default.md`): three real
 GE-Proton releases installed and checked, the rotation, `cmd /c ver` through GE-Proton and system
 Wine, and on the player's setup Nuclear Throne (Epic) under openSU's GE-Proton, under Steam's
 GE-Proton while openSU's downloaded, and under system Wine in the plain-Wine twin prefix.
-Unverified: a GOG game; a distinct Lutris runner (none on this machine); the background update of
+Unverified: a GOG game; the background update of
 the shared and fumarole prefixes after a GE-Proton change (`PrefixUpdates`,
 `docs/plans/wine-session-warm-up.md`), written and not yet built.
 Missing: "Use <compatibility tool>" for Steam games (writing `CompatToolMapping`), not built until
@@ -2007,9 +2007,8 @@ identified, six with their Steam app and cover, two by folder name; Little Kitty
 GE-Proton and Nebula Reset (AppImage) to their windows; 12 Steam shortcuts and 9 Lutris games
 imported; from the player's 9 Lutris games, Deselect all, three switched on and Undo imported the
 two left chosen (hidden run on a profile with no imports, Lutris's data as it is); Remove from
-library. A Lutris game is the Steam app Lutris knows it as (its Steam service id, a Steam
-runner's `appid`, or the umu `GAMEID` in its config, `lutris_games`), read again on each listing
-for an entry imported without one, so its cover, SteamGridDB lookup and Proton fixes follow the
+library. A Lutris game is the Steam app Lutris knows it as (its Steam service id or the umu `GAMEID` in
+its config, `lutris_games`), so its cover, SteamGridDB lookup and Proton fixes follow the
 right game; a fitted SteamGridDB cover is kept with the lookup it was found by
 (`fitted/<id>.for`) and fitted again when the lookup changes. Seen on the player's Resident Evil 4
 Remake (Lutris `GAMEID: '2050650'`): before, SteamGridDB's first title match gave the 2005 game's
@@ -2029,7 +2028,10 @@ lookup (the matched name's title) follow it: the player's PlayStation Crash Band
 (USA) matched to Crash Bandicoot 3 - Warped (Europe) took the PAL box on its details and tile
 (hidden runs, the player's files). A regional variant of the same title on a system whose tiles
 show a fitted SteamGridDB cover (SNES) keeps that cover, since SteamGridDB knows the game by its
-title. A Lutris game on `ge-proton` starts without Lutris, in its own prefix: ELDEN RING reached its title screen from the tablet, sound on the remote sink. Unverified: a Steam-shortcut entry.
+title. An imported Lutris game is written down whole (plan 621), entries from before at the next listing, and so is how
+each `.exe` Lutris had starts in a games folder; nothing of Lutris is read after that, and all run in the prefix with
+their saves under openSU's runner. ELDEN RING reached its title screen from the tablet, sound on the remote sink,
+while its start was still read from Lutris. Unverified: a game started from its kept record; a Steam-shortcut entry.
 
 Every toolkit `TextField` pastes (`gpu2d::ui`): Ctrl+V, Command+V, Shift+Insert, a right click or
 long press, the regular grid's Paste key and A on the daisy wheel with no petal picked, trimmed of

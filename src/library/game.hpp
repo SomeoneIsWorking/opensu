@@ -303,7 +303,7 @@ struct Game {
     /// The installed build is a Windows one this OS runs under Wine (`wine::prepare`); GOG, Epic
     /// and an added `.exe`. Never on Windows, which runs them itself (`windowsBuildsNative`).
     bool windowsInstall{false};
-    /// The Wine prefix another launcher keeps the game in, which it stays in; empty when openSU
+    /// The Wine prefix another launcher kept the game in, which it stays in; empty when openSU
     /// picks one (`wine::prefixFor`).
     std::filesystem::path winePrefix;
     /// A picture of the game's own that a shortcut names: a file, or a theme icon's name; empty
@@ -321,8 +321,6 @@ struct Game {
     /// A game a games folder holds: it comes and goes with its file, so it has no entry to rename,
     /// repoint or remove.
     bool fromGameFolder{false};
-    /// A game imported from Lutris, whose config names its file: that is changed in Lutris.
-    bool fromLutris{false};
     /// A Steam game fumarole installed, started by `fumarole launch` under the player's Wine.
     bool fromFumarole{false};
     /// A Steam game installed twice, by Steam and by fumarole, each in a folder of its own.

@@ -5,6 +5,16 @@ namespace {
 
 constexpr std::uint32_t replacement = 0xFFFDU;
 
+bool highSurrogate(std::uint32_t unit) noexcept {
+    return unit >= 0xD800U && unit < 0xDC00U;
+}
+
+bool lowSurrogate(std::uint32_t unit) noexcept {
+    return unit >= 0xDC00U && unit < 0xE000U;
+}
+
+} // namespace
+
 void appendUtf8(std::string& out, std::uint32_t code) {
     if (code < 0x80U) {
         out += static_cast<char>(code);
@@ -22,16 +32,6 @@ void appendUtf8(std::string& out, std::uint32_t code) {
         out += static_cast<char>(0x80U | (code & 0x3FU));
     }
 }
-
-bool highSurrogate(std::uint32_t unit) noexcept {
-    return unit >= 0xD800U && unit < 0xDC00U;
-}
-
-bool lowSurrogate(std::uint32_t unit) noexcept {
-    return unit >= 0xDC00U && unit < 0xE000U;
-}
-
-} // namespace
 
 std::string CheckedBytes::utf16(std::size_t at, std::size_t units) const {
     std::string out;

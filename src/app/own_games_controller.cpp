@@ -12,7 +12,6 @@
 #include "import_picks_screen.hpp"
 #include "library/game_folder.hpp"
 #include "library/lutris_games.hpp"
-#include "library/lutris_wine.hpp"
 #include "library/own_games.hpp"
 #include "library/steam.hpp"
 #include "library/steam_shortcuts.hpp"
@@ -97,7 +96,8 @@ std::vector<Entry> OwnGamesController::steamShortcuts() const {
 
 std::vector<Entry> OwnGamesController::lutrisGames() const {
     try {
-        return notImported(library::own::lutrisGames(places_.lutris));
+        return notImported(
+            library::own::lutrisGames(places_.lutris).value_or(std::vector<Entry>{}));
     } catch (const std::runtime_error& error) {
         lucent::warn("own-games", "Lutris: {}", error.what());
         return {};
@@ -308,11 +308,11 @@ void OwnGamesController::changeFile(const library::Game& game) {
 }
 
 void OwnGamesController::remove(const library::Game& game) {
-    const std::string where = game.file.empty() ? std::string{"Lutris keeps it as it is."}
-                                                : game.file.string() + " stays where it is.";
+    const std::string where =
+        game.file.empty() ? std::string{} : " " + game.file.string() + " stays where it is.";
     const std::string& title = game.portOf.empty() ? game.title : game.portOf;
     navigator_.push(gpu2d::ui::confirm("Remove " + title + " from the library?",
-                                       "Only " OPENSU_DISPLAY_NAME "'s entry goes. " + where,
+                                       "Only " OPENSU_DISPLAY_NAME "'s entry goes." + where,
                                        "Remove", [this, id = game.sourceId, title] {
                                            apply(
                                                [this, &id] {

@@ -50,15 +50,13 @@ Requested: how to add games that are not Steam, GOG, Epic or emulated. Then: on 
   comes. Old-style `.icns` elements (RLE) are not read, only PNG ones. A retyped title on the confirm
   card drops the store's match, so the title typed is what is looked up; a `steam_appid.txt` stays.
 - Imports, read only: Steam's `userdata/*/config/shortcuts.vdf` (binary KeyValues, `vdf/binary`),
-  and Lutris's `pga.db` opened `immutable`. openSU starts a Lutris game itself when its runner is
-  `linux`, or `wine` on Lutris's `ge-proton` with an absolute `game.prefix`: `game.exe`, `args` and
-  `working_dir`, `system.env` and `wine.overrides`, read on each listing and never saved, under the
-  runner Settings › Wine resolves. Lutris's other options (its Gamescope, pre-launch scripts) are
-  not read. A game on a Wine build stays with Lutris, since a Proton build would upgrade the prefix
-  under it; so does any other runner (`lutris lutris:rungameid/<id>`). A Lutris game is the
-  Steam app Lutris knows it as: its Steam service id, a Steam runner's `game.appid`, or
-  `system.env.GAMEID` (`umu-<id>` or the bare id) in `games/<configpath>.yml`. An entry imported
-  before that was read takes it from Lutris on each listing; a match the entry keeps wins.
+  and Lutris's `pga.db` opened `immutable`. A game of its `linux` or `wine` runner is kept whole in
+  `own-games.json` when imported (plan 621): `game.exe`, `args`, `working_dir` and `prefix` (else the
+  prefix the program lies in), `system.env` over the runner's and every game's, and `wine.overrides`;
+  it runs under the runner Settings › Wine resolves, whatever Wine Lutris had for it. Lutris's other
+  options (its Gamescope, pre-launch scripts) are not read, and games of its other runners are not
+  offered. A Lutris game is the Steam app Lutris knows it as: its Steam service id or
+  `system.env.GAMEID` (`umu-<id>` or the bare id); a match the entry keeps wins.
 - Match a different game, on a game's details and as X in Choose artwork: Steam's store
   search for the title, dropping its last words while it finds none, or a name typed after X;
   up to eight apps, each with its Steam portrait (else header, else its hashed art) under the

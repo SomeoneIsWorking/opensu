@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "game_folder.hpp"
-#include "lutris_wine.hpp"
+#include "lutris_config.hpp"
 
 namespace opensu::library {
 

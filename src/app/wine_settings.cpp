@@ -12,7 +12,7 @@
 #include "library/fumarole_installs.hpp"
 #include "library/game_fixes.hpp"
 #include "library/ge_proton.hpp"
-#include "library/lutris_wine.hpp"
+#include "library/lutris_config.hpp"
 #include "library/steam.hpp"
 #include "library/steam_compat.hpp"
 #include "lucent/log.h"
@@ -126,7 +126,8 @@ library::wine::Search WineSettings::search(const library::steam::Library* steam)
         .steamRoots = {},
         .steamLibraries = {},
         .managed = library::ge_proton::runnersDir(config_.dataDir),
-        .lutris = library::lutris::foldersOf(config_.xdgDataHome, config_.xdgConfigHome)};
+        .lutrisBuilds = library::lutris::wineDir(
+            library::lutris::foldersOf(config_.xdgDataHome, config_.xdgConfigHome).data)};
     if (steam == nullptr) {
         return search;
     }
@@ -145,7 +146,6 @@ void WineSettings::rescan() {
     const library::wine::Search where = search(steam ? &*steam : nullptr);
     Found found;
     found.runners = library::wine::discover(where);
-    found.lutris = library::wine::lutrisDefault(where.lutris, found.runners);
     found.umuRun = library::wine::umuRunOf(runners_.umuRun(), where);
     umu_ = library::umu::Database::read(library::umu::databaseFile(config_.dataDir));
     steamOn_ = steam ? steamGamesByTool(*steam, hooks_.games())
@@ -164,7 +164,6 @@ library::wine::Choice WineSettings::choice() const {
     return library::wine::Choice{.runner = v.wineRunner,
                                  .pins = v.wineRunnerPins,
                                  .found = found_.get().runners,
-                                 .lutris = found_.get().lutris,
                                  .dataDir = config_.dataDir,
                                  .own = v.ownWinePrefixes,
                                  .umuRun = found_.get().umuRun,

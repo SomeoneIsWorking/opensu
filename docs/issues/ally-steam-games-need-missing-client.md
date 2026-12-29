@@ -3,7 +3,7 @@ id: 358
 title: Steam games on the Ally fail because the Steam client is not installed
 status: open
 created: 2026-12-19
-updated: 2026-12-23
+updated: 2026-12-29
 ---
 
 # Steam games on the Ally fail because the Steam client is not installed
@@ -33,7 +33,8 @@ Work:
   neither.
 - fumarole has no native `steamclient.so` (its project-state row is "missing"), so openSU sends
   Linux builds to the Steam client (`store_builds.hpp:fumaroleOwnOs` is empty on Linux).
-- Ys X: start it on openSU's own Wine as Lutris would, not through the `lutris` program.
+- Ys X: start it on openSU's own Wine as Lutris would, not through the `lutris` program (built 2026-12-29 for every
+  Lutris game, plan 621).
 
 Steam start (2026-12-19): `steam::Client::program` is the one lookup of the client's launcher,
 `steam` on PATH, else `steam.sh` in the discovered Steam install; Managed and Isolated start it,

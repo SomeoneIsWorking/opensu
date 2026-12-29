@@ -241,7 +241,15 @@ or another install or uninstall is under way, and shows on the Downloads page wh
 
 Library's Add a game tile picks a Linux program, script or AppImage, a Windows `.exe`, or a shortcut
 (`.lnk`, `.url`, `.desktop`), and identifies it (title, platform, Steam app and cover) for you to
-confirm. Steam's non-Steam shortcuts and Lutris's games are imported read-only. openSU starts a Lutris game itself, in Lutris's prefix and with its environment, unless it needs a runner openSU doesn't have; those still go through Lutris. An added game's details
+confirm. Steam's non-Steam shortcuts and Lutris's games are imported read-only.
+A Lutris game, Windows or Linux, is written down whole when it is imported: its program, arguments, folder,
+Wine prefix, environment, DLL overrides and Steam app. It then starts without Lutris and is changed here like any
+other; the prefix with its saves stays where it is, and the Wine it runs under is [openSU's](wine.md#the-runner).
+A Lutris game on an emulator is not offered: its ROM lists itself from a [ROM folder](roms-and-emulators.md).
+Games imported by an older openSU, and how the `.exe` files Lutris had start in a games folder, are written down the
+same way at the next start with Lutris's files still there. After that Lutris and its folders can go; keep the
+Wine prefixes. An imported game Lutris no longer had by then stays listed, says so, and starts once
+Change file names its program, in a new prefix. An added game's details
 page has Remove from library under More, and its Game settings page Change file. Android has no Add a game.
 
 The same from a terminal or a script, for example a project's install step:

@@ -79,7 +79,7 @@ void runnersAreFound(const fs::path& dir) {
         wine::discover(wine::Search{.executablePath = {bin},
                                     .steamRoots = {root},
                                     .steamLibraries = {library},
-                                    .lutris = {lutris, lutris}});
+                                    .lutrisBuilds = lutris / "runners/wine"});
     const auto steam = [](const char* name, const fs::path& wine,
                           wine::Origin origin = wine::Origin::Steam) {
         // No `proton` script in these fakes: each is taken as its plain Wine.
@@ -136,7 +136,6 @@ void automaticTakesTheFirstThatRuns(const fs::path& dir) {
     wine::Choice choice{.runner = {},
                         .pins = {},
                         .found = {ours, steam, lutris, system},
-                        .lutris = lutris,
                         .dataDir = dir,
                         .own = {},
                         .umuRun = dir / "umu-run"};
@@ -153,10 +152,7 @@ void automaticTakesTheFirstThatRuns(const fs::path& dir) {
     expect(reason() == wine::Reason::SteamProton && wine::runnerOf(choice, "gog:1") == added,
            "a build added to Steam's tools folder is Steam's Proton too");
     choice.found = {lutris, system};
-    expect(reason() == wine::Reason::Lutris && wine::runnerOf(choice, "gog:1") == lutris,
-           "neither: what Lutris uses");
-    choice.lutris.reset();
-    expect(reason() == wine::Reason::SystemWine, "none of those: system Wine");
+    expect(reason() == wine::Reason::SystemWine, "neither: system Wine, never a build of Lutris's");
     choice.found = {ours, steam, system};
     choice.umuRun.clear();
     expect(reason() == wine::Reason::SystemWine, "a Proton build needs a umu-run");
@@ -165,32 +161,6 @@ void automaticTakesTheFirstThatRuns(const fs::path& dir) {
            "a pin wins over Automatic");
     choice.found.clear();
     expect(!wine::resolve(choice, "gog:2"), "nothing found: nothing");
-}
-
-void lutrisDefaultIsRead(const fs::path& dir) {
-    const fs::path data = dir / "lutris";
-    const opensu::library::lutris::Folders folders{.data = data, .config = data};
-    const wine::Runner ge{.name = "GE-Proton11-5",
-                          .wine = dir / "Steam/compatibilitytools.d/GE-Proton11-5/files/bin/wine",
-                          .proton = dir / "Steam/compatibilitytools.d/GE-Proton11-5",
-                          .origin = wine::Origin::SteamTools};
-    const wine::Runner valve{.name = "Proton 10.0",
-                             .wine = dir / "common/Proton 10.0/files/bin/wine",
-                             .proton = dir / "common/Proton 10.0",
-                             .origin = wine::Origin::Steam};
-    const wine::Runner system{.name = "System Wine", .wine = dir / "bin/wine"};
-    fs::create_directories(data / "runners");
-    std::ofstream{data / "runners/wine.yml"} << "{}\n";
-    expect(wine::lutrisDefault(folders, {valve, ge, system}) == ge,
-           "no version set: Lutris's latest GE-Proton, the one in compatibilitytools.d");
-    expect(!wine::lutrisDefault(folders, {valve, system}),
-           "no GE-Proton on disk: nothing, as Lutris would have umu download one");
-    std::ofstream{data / "runners/wine.yml"} << "wine:\n  version: system\nsystem:\n  x: 1\n";
-    expect(wine::lutrisDefault(folders, {valve, ge, system}) == system,
-           "\"system\" is system Wine");
-    std::ofstream{data / "runners/wine.yml"} << "wine:\n  version: 'Proton 10.0'\n";
-    expect(wine::lutrisDefault(folders, {valve, ge, system}) == valve, "a version by name");
-    expect(!wine::lutrisDefault({}, {valve, ge, system}), "no Lutris folder: nothing");
 }
 
 void prefixesAreReadiedForTheRunner(const fs::path& dir) {
@@ -862,7 +832,6 @@ int main() try {
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "wine"};
     runnersAreFound(scratch.path() / "found");
     automaticTakesTheFirstThatRuns(scratch.path() / "automatic");
-    lutrisDefaultIsRead(scratch.path() / "lutris");
     prefixesAreReadiedForTheRunner(scratch.path() / "saves");
     prefixesAreSharedUnlessOwn(scratch.path() / "prefixes");
     savesFollowAMacsRunner(scratch.path() / "mac-saves");

@@ -150,11 +150,6 @@ bool looksRunnable(const fs::path& file) {
                                                "ELF";
 }
 
-/// Whether `file` is a program of a Windows game here.
-bool isWindowsProgram(const fs::path& file) {
-    return extensionOf(file) == ".exe";
-}
-
 /// Whether `file` is a Linux game's own program, not a library or data with an execute bit.
 bool isLinuxProgram(const fs::path& file) {
     const std::string extension = extensionOf(file);
@@ -395,7 +390,7 @@ std::optional<fs::path> programIn(const fs::path& subfolder, Host host) {
         const fs::path& file = entry.path();
         std::error_code type;
         const bool program =
-            (isWindowsProgram(file) || (host == Host::Linux && isLinuxProgram(file))) &&
+            (own::isWindowsProgram(file) || (host == Host::Linux && isLinuxProgram(file))) &&
             entry.is_regular_file(type);
         if (!program || notAGame(file.stem().string())) {
             continue;

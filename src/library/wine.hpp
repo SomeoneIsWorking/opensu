@@ -4,12 +4,11 @@
 // Every store game shares one prefix, `<data dir>/wine-prefix`, unless the player gave it its own,
 // `<data dir>/wine-prefixes/<store>-<id>`; an added `.exe` always has its own (`own-<id>`). The
 // runner is the game's pin, else the player's pick, else Automatic, the first that can run of: the
-// newest GE-Proton openSU installed (`ge_proton`), the newest Proton in Steam's folders, what
-// Lutris uses (`lutris`), system Wine. A launch never waits for a download. Discovery only reads
-// Steam's and Lutris's folders. Steam's own games are left to Steam. Plain Wine runs the game
-// itself; a Proton build runs it through `umu-run` (openSU's, else one on PATH, else
-// Lutris's) with `PROTONPATH`, inside the Steam Linux Runtime umu keeps under openSU's data
-// dir.
+// newest GE-Proton openSU installed (`ge_proton`), the newest Proton in Steam's folders, system
+// Wine. A launch never waits for a download. Discovery only reads Steam's and Lutris's folders.
+// Steam's own games are left to Steam. Plain Wine runs the game itself; a Proton build runs it
+// through `umu-run` (openSU's, else one on PATH) with `PROTONPATH`, inside the Steam Linux Runtime
+// umu keeps under openSU's data dir.
 #pragma once
 
 #include <cstdint>
@@ -22,7 +21,6 @@
 #include <vector>
 
 #include "game.hpp"
-#include "lutris_wine.hpp"
 #include "umu_database.hpp"
 
 namespace opensu::library::wine {
@@ -43,7 +41,7 @@ enum class Origin : std::uint8_t {
     SteamTools,
     /// Valve's Proton builds Steam installed into a library's `steamapps/common`.
     Steam,
-    /// Lutris's `runners/wine`.
+    /// Lutris's `runners/wine`, only ever picked or pinned: Automatic takes none.
     Lutris,
     System,
 };
@@ -74,8 +72,8 @@ struct Search {
     std::vector<std::filesystem::path> steamLibraries;
     /// openSU's own GE-Proton folder (`ge_proton::runnersDir`); empty for none.
     std::filesystem::path managed{};
-    /// Lutris's folders (`lutris::foldersOf`); empty for none.
-    lutris::Folders lutris{};
+    /// The folder of Lutris's Wine builds (`lutris::wineDir`); empty for none.
+    std::filesystem::path lutrisBuilds{};
 };
 
 /// Every runner found in Automatic's order: openSU's GE-Proton builds, the Proton builds in
@@ -83,16 +81,10 @@ struct Search {
 /// then system Wine.
 [[nodiscard]] std::vector<Runner> discover(const Search& search);
 
-/// The `umu-run` a Proton build runs through: openSU's `managed` one, else `umu-run` on PATH,
-/// else Lutris's; empty when there is none.
+/// The `umu-run` a Proton build runs through: openSU's `managed` one, else `umu-run` on PATH;
+/// empty when there is none.
 [[nodiscard]] std::filesystem::path umuRunOf(const std::filesystem::path& managed,
                                              const Search& search);
-
-/// The runner Lutris uses for a game with no version of its own, among `found`: the newest
-/// GE-Proton in a `compatibilitytools.d` for Lutris's "ge-proton", a build by name, or the system
-/// Wine it names; nothing when it is not on this machine (Lutris would have umu download it).
-[[nodiscard]] std::optional<Runner> lutrisDefault(const lutris::Folders& lutris,
-                                                  const std::vector<Runner>& found);
 
 /// The games the player gave a prefix of their own, by game id.
 class OwnPrefixes {
@@ -123,7 +115,7 @@ class OwnPrefixes {
 [[nodiscard]] std::filesystem::path ownPrefix(const std::filesystem::path& dataDir,
                                               const Game& game);
 
-/// The prefix `game` runs in: the one another launcher keeps it in (`Game::winePrefix`), else its
+/// The prefix `game` runs in: the one another launcher kept it in (`Game::winePrefix`), else its
 /// own for a game in `own` or one the player added.
 [[nodiscard]] std::filesystem::path prefixFor(const std::filesystem::path& dataDir,
                                               const Game& game, const OwnPrefixes& own);
@@ -144,8 +136,6 @@ struct Choice {
     std::map<std::string, std::filesystem::path> pins{};
     /// In Automatic's order (`discover`).
     std::vector<Runner> found;
-    /// What Lutris uses (`lutrisDefault`).
-    std::optional<Runner> lutris{};
     std::filesystem::path dataDir;
     OwnPrefixes own;
     /// The `umu-run` a Proton build needs (`umuRunOf`); empty when there is none.
@@ -159,14 +149,7 @@ struct Choice {
 };
 
 /// Why a game runs under its runner.
-enum class Reason : std::uint8_t {
-    Pinned,
-    Picked,
-    OpenSUGeProton,
-    SteamProton,
-    Lutris,
-    SystemWine
-};
+enum class Reason : std::uint8_t { Pinned, Picked, OpenSUGeProton, SteamProton, SystemWine };
 
 struct Resolved {
     Runner runner;
@@ -175,7 +158,7 @@ struct Resolved {
 
 /// The runner game `gameId` launches with and why: its pin, else the player's pick (a binary not
 /// found is taken as plain Wine), else Automatic's first that can run: openSU's newest
-/// GE-Proton, Steam's newest Proton, Lutris's, system Wine, a Proton build only with a `umu-run`.
+/// GE-Proton, Steam's newest Proton, system Wine, a Proton build only with a `umu-run`.
 /// openSU's own Wine build runs only when picked or pinned. Nothing when none can. The one rule the
 /// launch, the test and Settings' game counts share.
 [[nodiscard]] std::optional<Resolved> resolve(const Choice& choice, const std::string& gameId);

@@ -13,9 +13,10 @@ openSU then keeps it up to date in place of the Rosetta build.
 ## The runner
 
 Settings › Runners › Wine › Wine runner is Automatic by default: the first that can run of openSU's own
-newest GE-Proton, Steam's newest Proton, what Lutris uses, and the system `wine`. The row shows what
+newest GE-Proton, Steam's newest Proton, and the system `wine`. The row shows what
 Automatic comes to now and why. It can be set to any runner found instead, and a game can be pinned
-to one of its own. A launch never waits for a download.
+to one of its own; Wine builds in Lutris's folder are among those to pick, never Automatic's. A launch
+never waits for a download.
 
 GE-Proton and umu-launcher are openSU's own, under `<data>/opensu/wine/`: downloaded in the
 background while GOG or Epic is signed in, checked at start, every day and on Check for GE-Proton
@@ -65,6 +66,9 @@ the prefix up for itself as it does after an update. The two do not run in one p
 second game is refused until the first is closed. fumarole's prefix is taken over and given back the same
 way. Uninstalling a game never deletes a prefix. A Steam game fumarole runs is in fumarole's own prefix,
 so its details page has no Wine prefix row.
+
+A game imported from Lutris, and an `.exe` in a games folder that Lutris had, stay in the prefix Lutris kept
+them in, which holds their saves: openSU never moves or copies it, and runs them there under its own runner.
 
 Proton updates a prefix the first time another build runs in it, which takes several seconds. openSU
 does this in the background for the shared prefix and fumarole's, after it installed a GE-Proton and
