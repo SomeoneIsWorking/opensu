@@ -32,4 +32,4 @@ the ways without the switch.
 
 Looked at in a hidden run over Home and over the game's page. Waits for the user's look.
 
-2026-12-29: an answer that did not arrive is reported as "The answer did not arrive", not "Your answer".
+2026-12-29: the switch says "Can be changed in Game settings", and an answer that did not arrive is "The answer did not arrive".
