@@ -7,6 +7,8 @@ created: 2026-12-15
 
 # Dark interface themes as themes of their own
 
+Replaced 2026-12-29 by one entry per theme with a dark mode switch (`theme-dark-mode.md`, 605).
+
 Asked 2026-12-15 (Fedora PC): dark mode for openSU. The user then narrowed it: rather than making
 every interface theme support a dark mode, add separate dark themes.
 

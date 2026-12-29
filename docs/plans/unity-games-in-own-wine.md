@@ -1,11 +1,14 @@
 ---
 id: 499
 title: Unity games run faster in openSU's own Wine
-status: in-progress
+status: dropped
 created: 2026-12-23
 ---
 
 # Unity games run faster in openSU's own Wine
+
+Dropped 2026-12-29: no more work on I Am Fish's speed. It comes off the Ally with its saves kept, and is streamed from
+the PC instead. What was learned stays below.
 
 A maybe of the user's, 2026-12-23: make Unity games in general lighter in openSU's own Wine. It covers the whole layer
 between the game and the chip, so DXVK and the graphics driver as well.

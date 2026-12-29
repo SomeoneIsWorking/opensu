@@ -12,9 +12,8 @@
   (`ssh <host> 'bash -s' < tools/deploy/restart_if_idle.sh`), never with `systemctl` directly: a
   restart closes the game it runs. When the script refuses, leave the new build installed and say
   it takes effect at openSU's next start.
-- The Ally does not host remote play: its library sharing stays off (0 games shared), as the user
-  decided on 2026-12-16. Remote play proofs host from Fedora and use the Ally, the tablet or Fedora
-  as the guest.
+- The Ally hosts remote play for the Mac (asked 2026-12-29, `docs/plans/ally-streams-to-the-mac.md`), which ended the
+  decision of 2026-12-16 to keep its library sharing off.
 - fumarole (`~/repo/fumarole`) is openSU's Steam layer and belongs to openSU: its work is done from
   this repo's coordinator session or a subagent of it, never a standalone fumarole session
   (decided 2026-12-16). openSU features on Steam data (friends, plan 100) build on it.
