@@ -164,6 +164,11 @@ std::vector<std::string> plainEnvironment(const Runner& runner, std::string_view
         const std::string app{gameId.substr(umuIdPrefix.size())};
         environment.insert(environment.end(), {"SteamAppId=" + app, "SteamGameId=" + app});
     }
+    // The Mac's runner carries an OpenGL drawn through Metal, taken in place of macOS's own.
+    const fs::path opengl = runner.wine.parent_path().parent_path() / "lib/winemetalgl";
+    if (std::error_code error; fs::is_directory(opengl, error)) {
+        environment.push_back("WINEDLLPATH_PREPEND=" + opengl.string());
+    }
     return environment;
 }
 
@@ -345,21 +350,6 @@ std::vector<std::string> applyFix(Game& game, const Runner& runner, const Choice
                      left);
     }
     return std::move(fix.environment);
-}
-
-/// What `game`'s launch gets for itself: its fix, and OpenGL through Metal when it is listed for
-/// that and `runner` carries it.
-std::vector<std::string> gameEnvironment(Game& game, const Runner& runner, const Choice& choice,
-                                         const fs::path& prefix, std::string_view gameId) {
-    std::vector<std::string> environment = applyFix(game, runner, choice, prefix, gameId);
-    const fs::path opengl = runner.wine.parent_path().parent_path() / "lib/winemetalgl";
-    std::error_code error;
-    if (gameId.starts_with(umuIdPrefix) && fs::is_directory(opengl, error) &&
-        game_fixes::drawsThroughMetal(choice.compatibility, gameId.substr(umuIdPrefix.size()))) {
-        lucent::info("wine", "{} draws its OpenGL through Metal", game.title);
-        environment.push_back("WINEDLLPATH_PREPEND=" + opengl.string());
-    }
-    return environment;
 }
 
 /// Whether openSU runs `game` under Wine: a Windows GOG, Epic or plugin's install, an added `.exe`
@@ -737,9 +727,9 @@ Prepared prepare(Game& game, const Choice& choice) {
             lucent::info("wine", "{} runs under {} through fumarole and umu-run, GAMEID {}",
                          game.title, runner->name, gameId);
         }
-        std::ranges::move(gameEnvironment(game, *runner, choice, choice.fumarolePrefix, gameId),
+        std::ranges::move(applyFix(game, *runner, choice, choice.fumarolePrefix, gameId),
                           std::back_inserter(environment));
-        if (std::string swaps = game_fixes::programSwaps(choice.compatibility, game.sourceId);
+        if (std::string swaps = game_fixes::programSwaps(choice.programSwaps, game.sourceId);
             !swaps.empty()) {
             lucent::info("wine", "{} passes over its launcher: {}", game.title, swaps);
             environment.push_back("FUMAROLE_PROGRAM_SWAPS=" + std::move(swaps));
@@ -768,7 +758,7 @@ Prepared prepare(Game& game, const Choice& choice) {
                                     invocation.command.end());
             game.launch.program = invocation.command.front();
         }
-        std::ranges::move(gameEnvironment(game, *runner, choice, prefix, gameId),
+        std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
                           std::back_inserter(invocation.environment));
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         return {.refusal = {}, .environment = std::move(invocation.environment)};
@@ -778,7 +768,7 @@ Prepared prepare(Game& game, const Choice& choice) {
                                                          "--wine-prefix", prefix.string()});
         lucent::info("wine", "{} runs under {} in {}", game.title, runner->name, prefix.string());
         std::vector<std::string> environment = plainEnvironment(*runner, gameId);
-        std::ranges::move(gameEnvironment(game, *runner, choice, prefix, gameId),
+        std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
                           std::back_inserter(environment));
         return {.refusal = {}, .environment = std::move(environment)};
     }
@@ -786,7 +776,7 @@ Prepared prepare(Game& game, const Choice& choice) {
         invocationOf(*runner, prefix, choice.umuRun, choice.dataDir, umuStore(game.source), gameId);
     game.launch.args.insert(game.launch.args.end(),
                             {"--no-wine", "--wrapper", shellWord(invocation.command.front())});
-    std::ranges::move(gameEnvironment(game, *runner, choice, prefix, gameId),
+    std::ranges::move(applyFix(game, *runner, choice, prefix, gameId),
                       std::back_inserter(invocation.environment));
     lucent::info("wine", "{} runs under {} through umu-run in {}, GAMEID {}", game.title,
                  runner->name, prefix.string(), gameId);

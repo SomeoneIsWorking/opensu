@@ -50,11 +50,6 @@ struct Fix {
 [[nodiscard]] std::string programSwaps(const std::vector<std::filesystem::path>& lists,
                                        std::string_view app);
 
-/// Whether the first of `lists` that says how the Steam app `app` draws its OpenGL says through
-/// Metal.
-[[nodiscard]] bool drawsThroughMetal(const std::vector<std::filesystem::path>& lists,
-                                     std::string_view app);
-
 /// The command that applies `setup` for `gameId` in `prefix` with the runner at `root` and marks it
 /// done; it must run while nothing else does there, as winetricks waits for the prefix's Wine to
 /// end. Empty when `setup` is, or is done there. False with `failure` when its script cannot be

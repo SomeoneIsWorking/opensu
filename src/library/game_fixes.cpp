@@ -32,31 +32,6 @@ std::vector<std::string> wordsOf(const std::string& text) {
     return words;
 }
 
-/// What `read` makes of `field` in the first of `lists` whose Steam app `app` has it; empty when
-/// none does.
-std::string firstListed(const std::vector<fs::path>& lists, std::string_view app, const char* field,
-                        std::string (*read)(const json&)) {
-    for (const fs::path& list : lists) {
-        std::string error;
-        const std::optional<std::string> text = fileio::readWhole(list, error);
-        if (!text) {
-            lucent::warn("wine", "no per-game fixes: {}", error);
-            continue;
-        }
-        try {
-            const json stores = json::parse(*text);
-            const json games = stores.value("steam", json::object());
-            const auto game = games.find(app);
-            if (game != games.end() && game->contains(field)) {
-                return read(game->at(field));
-            }
-        } catch (const json::exception& malformed) {
-            lucent::warn("wine", "{} is no list of fixes: {}", list.string(), malformed.what());
-        }
-    }
-    return {};
-}
-
 /// Adds `line` as a command that ends the script when it fails.
 void addCommand(std::string& setup, const std::string& line) {
     setup += line + " || exit 1\n";
@@ -165,20 +140,31 @@ fs::path ownList(const fs::path& assetsDir) {
 }
 
 std::string programSwaps(const std::vector<fs::path>& lists, std::string_view app) {
-    return firstListed(lists, app, "replace", [](const json& pairs) {
-        std::string swaps;
-        for (const json& pair : pairs) {
-            swaps += swaps.empty() ? "" : "|";
-            swaps += pair.at(0).get<std::string>() + "|" + pair.at(1).get<std::string>();
+    for (const fs::path& list : lists) {
+        std::string error;
+        const std::optional<std::string> text = fileio::readWhole(list, error);
+        if (!text) {
+            lucent::warn("wine", "no per-game fixes: {}", error);
+            continue;
         }
-        return swaps;
-    });
-}
-
-bool drawsThroughMetal(const std::vector<fs::path>& lists, std::string_view app) {
-    return firstListed(lists, app, "opengl", [](const json& opengl) {
-               return opengl.get<std::string>();
-           }) == "metal";
+        try {
+            const json stores = json::parse(*text);
+            const json games = stores.value("steam", json::object());
+            const auto game = games.find(app);
+            if (game == games.end() || !game->contains("replace")) {
+                continue;
+            }
+            std::string swaps;
+            for (const json& pair : game->at("replace")) {
+                swaps += swaps.empty() ? "" : "|";
+                swaps += pair.at(0).get<std::string>() + "|" + pair.at(1).get<std::string>();
+            }
+            return swaps;
+        } catch (const json::exception& malformed) {
+            lucent::warn("wine", "{} is no list of fixes: {}", list.string(), malformed.what());
+        }
+    }
+    return {};
 }
 
 Fix read(const fs::path& file, std::string_view store, std::string_view gameId, unsigned cores) {

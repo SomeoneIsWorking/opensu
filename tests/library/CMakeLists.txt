@@ -39,9 +39,7 @@ add_test(NAME epic COMMAND epic_test)
 
 add_executable(wine_test wine_test.cpp)
 target_link_libraries(wine_test PRIVATE opensu::library)
-target_compile_definitions(wine_test PRIVATE
-    OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch"
-    OPENSU_TEST_ASSETS="${PROJECT_SOURCE_DIR}/assets")
+target_compile_definitions(wine_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME wine COMMAND wine_test)
 
 add_executable(game_fixes_test game_fixes_test.cpp)

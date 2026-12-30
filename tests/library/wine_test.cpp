@@ -15,7 +15,6 @@
 
 #include "launch/child_process.hpp"
 #include "library/android_wine.hpp"
-#include "library/game_fixes.hpp"
 #include "library/ge_proton.hpp"
 #include "library/umu_database.hpp"
 #include "lucent/wine_prefix.h"
@@ -627,7 +626,7 @@ void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
                               .umuRun = binary(dir / "umu/umu-run"),
                               .fumarolePrefix = dir / "fumarole/prefix",
                               .protonFixes = fixes,
-                              .compatibility = {fixes}};
+                              .programSwaps = {fixes}};
     const auto has = [](const std::vector<std::string>& in, const std::string& what) {
         return std::ranges::find(in, what) != in.end();
     };
@@ -662,31 +661,25 @@ void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
            "and nothing runs for a fix that leaves the prefix alone");
 }
 
-void listedGamesDrawOpenGlThroughMetal(const fs::path& dir) {
+void gamesDrawOpenGlThroughMetal(const fs::path& dir) {
     const fs::path build = dir / "runners/wine-arm64-1";
     const fs::path program = binary(build / "bin/wine");
-    const umu::Database database;
-    const wine::Choice choice{
-        .runner = program,
-        .found = {{"wine-arm64-1", program}},
-        .dataDir = dir / "data",
-        .fumarolePrefix = dir / "fumarole/prefix",
-        .umu = &database,
-        .compatibility = {opensu::library::game_fixes::ownList(OPENSU_TEST_ASSETS)}};
-    const auto throughMetal = [&](const std::string& app) {
-        Game game = windowsGame(Source::Steam, app);
-        game.fromFumarole = true;
-        game.launch = LaunchSpec{.program = "fumarole", .args = {"launch", app}};
+    const wine::Choice choice{.runner = program,
+                              .found = {{"wine-arm64-1", program}},
+                              .dataDir = dir / "data",
+                              .fumarolePrefix = dir / "fumarole/prefix"};
+    const auto throughMetal = [&](Source source) {
+        Game game = windowsGame(source, "7");
+        game.fromFumarole = source == Source::Steam;
         const std::vector<std::string> environment = wine::prepare(game, choice).environment;
         return std::ranges::find(environment,
                                  "WINEDLLPATH_PREPEND=" + (build / "lib/winemetalgl").string()) !=
                environment.end();
     };
-    expect(!throughMetal("646570"),
-           "a runner without OpenGL through Metal starts the game as ever");
+    expect(!throughMetal(Source::Steam), "a runner without OpenGL through Metal is given none");
     fs::create_directories(build / "lib/winemetalgl");
-    expect(throughMetal("646570"), "Slay the Spire draws through Metal");
-    expect(!throughMetal("21690"), "a game not listed for it does not");
+    expect(throughMetal(Source::Steam) && throughMetal(Source::Gog),
+           "every store's games draw their OpenGL through Metal");
 }
 
 void androidsWineRunsFumarolesGames(const fs::path& dir) {
@@ -875,7 +868,7 @@ int main() try {
     ownBuildRunsAProtonPrefix(scratch.path() / "own");
     androidsWineRunsFumarolesGames(scratch.path() / "android");
     geProtonLaunchesGetTheirFixes(scratch.path() / "fixes");
-    listedGamesDrawOpenGlThroughMetal(scratch.path() / "opengl");
+    gamesDrawOpenGlThroughMetal(scratch.path() / "opengl");
     aSetupCutShortIsDoneAgain(scratch.path() / "setup");
     std::printf("wine: all checks passed\n");
     return 0;
