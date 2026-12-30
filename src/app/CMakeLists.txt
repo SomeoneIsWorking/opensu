@@ -19,10 +19,10 @@ elseif(ANDROID)
         game_presentation_none.cpp night_light_none.cpp screen_power_none.cpp host_services_android.cpp game_typing_android.cpp game_mouse_none.cpp web_browser_none.cpp stage_front_none.cpp)
     target_link_libraries(opensu_app PRIVATE opensu::file_requests)
 elseif(APPLE)
-    target_sources(opensu_app PRIVATE shell_session_desktop.cpp game_overlay_layer_host.mm cocoa_input_wait.mm desktop_window_away_mac.mm
+    target_sources(opensu_app PRIVATE shell_session_desktop.cpp game_overlay_layer_host.mm cocoa_input_wait.mm cocoa_held_buttons.mm desktop_window_away_mac.mm
         game_presentation_none.cpp night_light_none.cpp screen_power_none.cpp host_services_none.cpp
         game_typing_layer_host.cpp game_mouse_none.cpp web_browser_none.cpp stage_front_none.cpp)
-    set_source_files_properties(game_overlay_layer_host.mm cocoa_input_wait.mm desktop_window_away_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_source_files_properties(game_overlay_layer_host.mm cocoa_input_wait.mm cocoa_held_buttons.mm desktop_window_away_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(opensu_app PRIVATE "-framework AppKit" "-framework QuartzCore")
 elseif(WIN32)
     target_sources(opensu_app PRIVATE shell_session_desktop.cpp desktop_window_away_sdl.cpp game_overlay_raised_window.cpp

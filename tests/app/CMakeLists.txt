@@ -440,6 +440,12 @@ if(APPLE)
     target_link_libraries(cocoa_input_wait_test PRIVATE opensu::app)
     opensu_warnings(cocoa_input_wait_test)
     add_test(NAME cocoa_input_wait COMMAND cocoa_input_wait_test)
+
+    add_executable(cocoa_held_buttons_test cocoa_held_buttons_test.mm)
+    set_source_files_properties(cocoa_held_buttons_test.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(cocoa_held_buttons_test PRIVATE opensu::app)
+    opensu_warnings(cocoa_held_buttons_test)
+    add_test(NAME cocoa_held_buttons COMMAND cocoa_held_buttons_test)
 endif()
 
 add_executable(window_away_test window_away_test.cpp)

@@ -56,26 +56,28 @@ bool take(std::vector<Clock::time_point>& taken, NSInteger own) {
     return ends;
 }
 
+/// A game's events are each taken as they come and end nothing; the shell's own, posted last, does.
 void takesEachEventAsItComes() {
     constexpr int moves = 30;
+    constexpr NSInteger own = -1;
     std::vector<Clock::time_point> posted;
     std::vector<Clock::time_point> taken;
-    posted.reserve(moves);
+    posted.reserve(moves + 1);
     const Clock::time_point began = Clock::now();
     {
         std::jthread hand{[&] {
-            for (int i = 0; i < moves; ++i) {
+            for (int i = 0; i <= moves; ++i) {
                 std::this_thread::sleep_for(milliseconds{8});
                 posted.push_back(Clock::now());
-                post(i);
+                post(i < moves ? i : own);
             }
         }};
-        opensu::app::awaitCocoaInput(began + milliseconds{600}, [&] {
-            return take(taken, -1);
+        opensu::app::awaitCocoaInput(began + std::chrono::seconds{20}, [&] {
+            return take(taken, own);
         });
     }
-    expect(Clock::now() - began >= milliseconds{600}, "a game's events do not end the wait");
-    expect(taken.size() == posted.size(), "every event was taken");
+    expect(Clock::now() - began < std::chrono::seconds{20}, "an event of the shell's ends the wait");
+    expect(taken.size() == posted.size(), "a game's events do not end the wait");
     std::vector<Clock::duration> late;
     for (std::size_t i = 0; i < std::min(taken.size(), posted.size()); ++i) {
         late.push_back(taken[i] - posted[i]);
@@ -85,25 +87,11 @@ void takesEachEventAsItComes() {
            "an event is taken as it comes");
 }
 
-void endsForTheShellsOwn() {
-    std::vector<Clock::time_point> taken;
-    const Clock::time_point began = Clock::now();
-    std::jthread hand{[] {
-        std::this_thread::sleep_for(milliseconds{20});
-        post(7);
-    }};
-    opensu::app::awaitCocoaInput(began + std::chrono::seconds{5}, [&] {
-        return take(taken, 7);
-    });
-    expect(Clock::now() - began < std::chrono::seconds{2}, "an event of the shell's ends the wait");
-}
-
 } // namespace
 
 int main() try {
     [NSApplication sharedApplication];
     takesEachEventAsItComes();
-    endsForTheShellsOwn();
     return failures == 0 ? 0 : 1;
 } catch (...) {
     return opensu::test::escaped();

@@ -20,6 +20,7 @@
 #include <string_view>
 #include <vector>
 
+#include "cocoa_held_buttons.hpp"
 #include "cocoa_input_wait.hpp"
 #include "game_overlay.hpp"
 #include "input/key_names.hpp"
@@ -206,6 +207,7 @@ class LayerHostOverlay final : public GameOverlay {
         if (state_ == State::Embedded) {
             embed_.setFocus(mode != display::OverlayMode::Interactive);
             if (mode == display::OverlayMode::Interactive) {
+                held_.clear();
                 showCursor(true);
             }
             return;
@@ -426,9 +428,7 @@ class LayerHostOverlay final : public GameOverlay {
             }
             const double x = (point.x - place->rect.origin.x) / place->scale;
             const double y = (NSMaxY(place->rect) - point.y) / place->scale;
-            // NSEvent's bits are left 1, right 2, other 4, as the socket's.
-            embed_.mouse(place->window, x, y,
-                         static_cast<unsigned>(NSEvent.pressedMouseButtons) & 7U);
+            embed_.mouse(place->window, x, y, held_.after(event));
             if (embed_.cursorHidden() && (event.deltaX != 0 || event.deltaY != 0)) {
                 embed_.relative(event.deltaX / place->scale, event.deltaY / place->scale);
             }
@@ -480,6 +480,7 @@ class LayerHostOverlay final : public GameOverlay {
     NSSize laidOut_{};
     std::vector<Placed> placed_;
     std::map<std::uint64_t, CALayer*> hosts_;
+    CocoaHeldButtons held_;
     input::ShortcutChord chord_;
     std::vector<input::Combo> pressed_;
     bool cursorHidden_{false};
