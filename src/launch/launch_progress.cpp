@@ -61,6 +61,8 @@ std::string describe(const LaunchProgress& progress) {
         return "Loading";
     case LaunchProgress::Stage::BetweenWindows:
         return "Waiting for the game";
+    case LaunchProgress::Stage::Closing:
+        return "Closing…";
     case LaunchProgress::Stage::Quiet:
         return "No picture from the game yet" +
                (progress.task.empty() ? std::string{} : " · " + progress.task);

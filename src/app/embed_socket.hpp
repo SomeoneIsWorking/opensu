@@ -108,6 +108,11 @@ class EmbedSocket {
     [[nodiscard]] bool sawWindow() const noexcept {
         return sawWindow_.load();
     }
+    /// Whether the game showed a window and its programs have all closed since; its launcher may
+    /// still be at work (saves going to the cloud). Any thread.
+    [[nodiscard]] bool gameLeft() const noexcept {
+        return gameLeft_.load();
+    }
     /// What the game in front does with the pointer: leaves it, keeps it inside its window, or
     /// holds it where it is, only its motion counting.
     enum class Pointer : std::uint8_t { Free, Confined, Held };
@@ -155,6 +160,7 @@ class EmbedSocket {
     std::vector<Window> windows_;
     std::vector<Hello> hellos_;
     std::atomic<bool> sawWindow_{false};
+    std::atomic<bool> gameLeft_{false};
     struct Cursor {
         bool hidden{false};
         Pointer pointer{Pointer::Free};

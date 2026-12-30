@@ -3706,10 +3706,15 @@ void ShellApp::serviceRequests() {
         closePages();
         panels_.endLaunch();
         if (launches_.frontIsBlank() && remotePlay_.playedFrom().empty()) {
-            panels_.showLaunch(launches_.front().title, launches_.front().artwork);
-            panels_.update(
-                launch::describe({.stage = launch::LaunchProgress::Stage::BetweenWindows}),
-                std::nullopt);
+            const library::Game& front = launches_.front();
+            if (embed_.gameLeft()) {
+                panels_.showClosing(front.title, front.artwork);
+            } else {
+                panels_.showLaunch(front.title, front.artwork);
+                panels_.update(
+                    launch::describe({.stage = launch::LaunchProgress::Stage::BetweenWindows}),
+                    std::nullopt);
+            }
         } else if (!running) {
             // Emulators write their play time as a game ends.
             plugins_.request(library_.games());

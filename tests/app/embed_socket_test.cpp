@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 #include <sys/socket.h>
@@ -41,11 +42,16 @@ class Peer {
                "winemac connects");
     }
     ~Peer() {
-        ::close(fd_);
+        close();
     }
     Peer(const Peer&) = delete;
     Peer& operator=(const Peer&) = delete;
 
+    void close() {
+        if (fd_ >= 0) {
+            ::close(std::exchange(fd_, -1));
+        }
+    }
     void send(const Json& message) const {
         const std::string line = message.dump() + "\n";
         expect(::send(fd_, line.data(), line.size(), 0) == static_cast<ssize_t>(line.size()),
@@ -153,6 +159,13 @@ void talks() {
         return embed.pointer() == EmbedSocket::Pointer::Free;
     });
     expect(embed.pointer() == EmbedSocket::Pointer::Free, "and gives it back");
+
+    expect(!embed.gameLeft(), "a running game has not left");
+    game.close();
+    pollUntil(embed, [&] {
+        return embed.gameLeft();
+    });
+    expect(embed.gameLeft(), "a game whose programs have closed has left");
 
     embed.close();
     expect(!std::filesystem::exists(path), "the socket goes with the launch");

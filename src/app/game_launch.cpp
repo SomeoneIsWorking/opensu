@@ -304,6 +304,10 @@ void GameLaunch::run(Slot& slot, const std::vector<std::string>& environment,
                                        .embedded =
                                            [this] {
                                                return embed_.sawWindow();
+                                           },
+                                       .left =
+                                           [this] {
+                                               return embed_.gameLeft();
                                            }};
     bool picked = true;
     std::vector<std::string> given = environment;

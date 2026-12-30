@@ -378,17 +378,19 @@ bool Handoff::awaitEnd(Run& run, const library::Game& game, bool viaSteam, const
     Clock::time_point looked = pictured;
     while (!run.forced_.load() && !left) {
         const Clock::time_point now = Clock::now();
-        if (hooks.pictured && hooks.blank) {
-            if (hooks.pictured()) {
+        if (hooks.blank && (hooks.pictured || hooks.left)) {
+            const bool gone = hooks.left && hooks.left();
+            if (!gone && (!hooks.pictured || hooks.pictured())) {
                 pictured = now;
             }
-            if (const bool nothing = now - pictured >= blankAfter; nothing != blank) {
+            if (const bool nothing = now - pictured >= (gone ? leftAfter : blankAfter);
+                nothing != blank) {
                 blank = nothing;
                 lucent::info("launch", "{} shows {}", game.title,
                              blank ? "no picture" : "a picture again");
                 hooks.blank(blank);
             }
-            if (blank && now - pictured >= quietAfter && !told) {
+            if (blank && !gone && now - pictured >= quietAfter && !told) {
                 told = true;
                 hooks.progress(awaitedPicture(since(pictured), hooks.log,
                                               LaunchProgress::Stage::BetweenWindows));

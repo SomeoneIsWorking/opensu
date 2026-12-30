@@ -71,6 +71,9 @@ class PanelFlow {
 
     /// Shows the card for a launch of `title` on its way, with its `cover` when it has one.
     void showLaunch(const std::string& title, const std::filesystem::path& cover);
+    /// The same for a game that has closed, whose launcher finishes: nothing to cancel, which would
+    /// cut off the saves going to the cloud.
+    void showClosing(const std::string& title, const std::filesystem::path& cover);
     /// The launch's stage, and how far through it when it has a measure.
     void update(std::string line, std::optional<double> fraction);
     /// Takes the card down if it was up for a launch.
@@ -93,12 +96,12 @@ class PanelFlow {
     }
 
   private:
-    /// Cancelling: the player cancelled the launch, which goes on until it is over.
-    enum class Use : std::uint8_t { None, Launch, Cancelling, Eula };
+    /// Ending: the game closed or the player cancelled, and the launch goes on until it is over.
+    enum class Use : std::uint8_t { None, Launch, Ending, Eula };
 
     /// Whether the card is up for a launch, cancelled or not.
     [[nodiscard]] bool forLaunch() const noexcept {
-        return use_ == Use::Launch || use_ == Use::Cancelling;
+        return use_ == Use::Launch || use_ == Use::Ending;
     }
     /// Whether the licence question waits: a launch holds the card or a game runs.
     [[nodiscard]] bool licenceWaits() const;

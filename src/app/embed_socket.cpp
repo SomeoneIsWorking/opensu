@@ -64,6 +64,7 @@ void EmbedSocket::close() {
     windows_.clear();
     hellos_.clear();
     sawWindow_ = false;
+    gameLeft_ = false;
     cursors_.clear();
     focused_ = true;
 }
@@ -97,6 +98,7 @@ bool EmbedSocket::poll() {
             });
         }
     }
+    gameLeft_ = sawWindow_ && !gameSaidHello();
     const auto same = [](const Window& a, const Window& b) {
         return a.id == b.id && a.context == b.context && a.x == b.x && a.y == b.y &&
                a.width == b.width && a.height == b.height && a.z == b.z;

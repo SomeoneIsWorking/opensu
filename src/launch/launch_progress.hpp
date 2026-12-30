@@ -24,6 +24,8 @@ struct LaunchProgress {
         Loading,
         /// The game runs and shows no picture between two of its windows, or as it ends.
         BetweenWindows,
+        /// The game has closed and its launcher is finishing.
+        Closing,
         /// The game has shown no picture for long; `task` is the last its log says.
         Quiet,
         /// The player cancelled; Steam is letting go of the launch.

@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "gpu2d/ui/screen.hpp"
+#include "launch/launch_progress.hpp"
 #include "library/game_builds.hpp"
 #include "lucent/log.h"
 #include "start_ways_screen.hpp"
@@ -97,7 +98,7 @@ void PanelFlow::leave() {
         hooks_.cancelLaunch();
         // Nothing is left to press while the launch winds down.
         shown_.leave.clear();
-        use_ = Use::Cancelling;
+        use_ = Use::Ending;
     }
 }
 
@@ -106,6 +107,12 @@ void PanelFlow::showLaunch(const std::string& title, const std::filesystem::path
     shown_.leave = "Cancel";
     shown_.cover = cover;
     use_ = Use::Launch;
+}
+
+void PanelFlow::showClosing(const std::string& title, const std::filesystem::path& cover) {
+    showCard(title, launch::describe({.stage = launch::LaunchProgress::Stage::Closing}));
+    shown_.cover = cover;
+    use_ = Use::Ending;
 }
 
 void PanelFlow::update(std::string line, std::optional<double> fraction) {

@@ -101,6 +101,9 @@ class Handoff {
     /// How long a running game may show no picture before `Hooks::blank`: a game that makes its
     /// window anew takes less.
     static constexpr std::chrono::milliseconds blankAfter{1000};
+    /// The same for a game with no program left, which a launcher handing over to it leaves for
+    /// less.
+    static constexpr std::chrono::milliseconds leftAfter{300};
 
     /// `executablePath` is where a launch's program is looked up; `session` names
     /// the scopes (`<session>-game-N.scope`); `steam` is the client Steam games wait for;
@@ -135,7 +138,8 @@ class Handoff {
         /// Whether the game `hide` announced shows a picture now, where every one is reported;
         /// empty otherwise. Any thread.
         std::function<bool()> pictured;
-        /// That game has shown no picture for `blankAfter`, or shows one again (false).
+        /// That game has shown no picture for `blankAfter`, or has `left` for `leftAfter`; false
+        /// when it shows one again.
         std::function<void(bool)> blank;
         /// The file such a game's log goes to; empty for none.
         std::filesystem::path log{};
@@ -143,6 +147,9 @@ class Handoff {
         /// display (macOS's embedded Wine windows) has reported a window, asked besides the
         /// display; empty otherwise. Any thread.
         std::function<bool()> embedded;
+        /// Whether such a game's programs have all closed while its launcher is still at work;
+        /// empty otherwise. Any thread.
+        std::function<bool()> left;
     };
 
     /// Starts a game, calls `hide` once it shows a window, waits for it to finish,

@@ -16,3 +16,7 @@ Reported 2026-12-30 on the Mac: starting a game takes long, and after it exits t
 Measured in a hidden run, Slay the Spire: 9 s from Play to its window with the prefix set up; the first start after a change of Wine
 takes 12 to 22 s more to update the prefix. The start reported took 40 s while other hidden test games ran on the same Mac. After the game
 closed, 1.6 s passed, nearly all of it the cloud sync, before openSU came back.
+
+openSU held the game's empty view until the launcher itself had ended. It now comes back 0.3 s after the game's last program has closed
+(`EmbedSocket::gameLeft`, `Handoff::Hooks::left`), with the game's card saying "Closing…" while the launcher syncs the saves; seen in a
+hidden run, under 1 s from the end of Slay the Spire. The slow start is still open.
