@@ -401,6 +401,17 @@ struct Invitation {
 };
 [[nodiscard]] std::string write(const Invitation& invitation);
 [[nodiscard]] std::optional<Invitation> readInvitation(std::string_view body);
+/// `POST /lan/invite/port`: the caller's player invites this openSU to the online game a fan port
+/// runs there on a connection of its own, which the same port here joins with the port's `code`.
+inline constexpr std::string_view portInviteRoute = "/lan/invite/port";
+struct PortInvitation {
+    /// The game the port is of, and what the port's Play shows beside it; empty for none.
+    std::string title;
+    std::string port;
+    std::string code;
+};
+[[nodiscard]] std::string write(const PortInvitation& invitation);
+[[nodiscard]] std::optional<PortInvitation> readPortInvitation(std::string_view body);
 /// `POST /lan/join/ask`: the host passes a guest's ask to join its game to the openSU its
 /// player plays the game from, whose player answers it; `asker` and `name` are the guest's.
 inline constexpr std::string_view joinAskRoute = "/lan/join/ask";

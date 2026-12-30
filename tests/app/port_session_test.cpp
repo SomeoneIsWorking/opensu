@@ -1,6 +1,7 @@
 // A fan port's options, quick saves and online game in openSU, with the SDK's example port as the
 // game.
 #include "online_screen.hpp"
+#include "port_invites.hpp"
 #include "port_online.hpp"
 #include "port_session.hpp"
 
@@ -35,6 +36,8 @@ struct Rig {
         game.id = "own:7";
         game.title = "Crossing";
         game.portName = "Revamped";
+        game.installed = true;
+        game.onlinePlayers = 2;
     }
 
     /// Starts the game, into `online` when given, and waits until it told of itself.
@@ -114,7 +117,7 @@ void savesAreToldToThePlayer(const fs::path& dir) {
 
 /// Play online with the port, driven as the player does.
 struct OnlineRig {
-    explicit OnlineRig(const fs::path& dir) : rig{dir} {
+    explicit OnlineRig(const fs::path& dir) : rig{(fs::create_directories(dir), dir)} {
     }
 
     /// Presses the button `id` of the screen on top.
@@ -141,23 +144,53 @@ struct OnlineRig {
     audio::SdlSoundPlayer sounds;
     app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, sounds};
     std::string copied;
-    app::PortOnline online{ui.navigator,
-                           ui.text,
-                           sounds,
-                           rig.ports,
-                           pad,
-                           {.say =
-                                [this](const std::string& text, bool) {
-                                    rig.said.push_back(text);
-                                },
-                            .copy =
-                                [this](const std::string& text) {
-                                    copied = text;
-                                },
-                            .start =
-                                [this](const library::Game&, const port::Go& go) {
-                                    rig.start(go);
-                                }}};
+    app::PortOnline online{
+        ui.navigator,
+        ui.text,
+        sounds,
+        rig.ports,
+        pad,
+        {.say =
+             [this](const std::string& text, bool) {
+                 rig.said.push_back(text);
+             },
+         .copy =
+             [this](const std::string& text) {
+                 copied = text;
+             },
+         .start =
+             [this](const library::Game&, const port::Go& go) {
+                 rig.start(go);
+             },
+         .peers =
+             [] {
+                 return std::vector<lan::Peer>{{.id = "sofa", .name = "Sofa"}};
+             },
+         .invite =
+             [this](const lan::Peer& peer, const library::Game& game, const std::string& code) {
+                 invites.send(peer, game, code);
+             }}};
+    /// Sent from here, and the games here.
+    std::optional<lan::wire::PortInvitation> sent;
+    std::vector<library::Game> games{rig.game};
+    app::PortInvites invites{
+        {.say =
+             [this](const std::string& text, bool) {
+                 rig.said.push_back(text);
+             },
+         .send =
+             [this](const std::string&, const lan::wire::PortInvitation& invitation,
+                    const std::function<void(std::string)>&) {
+                 sent = invitation;
+                 return true;
+             },
+         .games = [this]() -> const std::vector<library::Game>& {
+             return games;
+         },
+         .join =
+             [this](const library::Game& game, const std::string& code) {
+                 online.join(game, code);
+             }}};
 };
 
 void hostingGivesTheCode(const fs::path& dir) {
@@ -206,6 +239,32 @@ void aFriendJoinsByCode(const fs::path& dir) {
            "a stray press does not leave the game just joined");
 }
 
+void anInvitedFriendJoinsWithOnePress(const fs::path& dir) {
+    OnlineRig host{dir / "host"};
+    host.online.offer(host.rig.game);
+    host.press("dialog/2");
+    host.until("Waiting");
+    host.online.open(host.rig.game);
+    host.press("port-online/invite/sofa");
+    const lan::wire::PortInvitation invitation = test::need(host.sent, "the invitation goes out");
+
+    OnlineRig sofa{dir / "sofa"};
+    const lan::Peer desk{.id = "desk", .name = "Desk"};
+    sofa.invites.received(desk, invitation);
+    sofa.invites.service();
+    expect(test::need(sofa.invites.next(), "the friend is asked").title == "Crossing",
+           "to which game");
+    sofa.invites.answer("desk", true);
+    sofa.until("2 players");
+
+    OnlineRig without{dir / "without"};
+    without.games.clear();
+    without.invites.received(desk, invitation);
+    without.invites.service();
+    expect(!without.invites.next() && !without.rig.said.empty(),
+           "a friend without the port hears of it and is asked nothing");
+}
+
 } // namespace
 
 int main() try {
@@ -217,6 +276,8 @@ int main() try {
     hostingGivesTheCode(hosted.path());
     const test::ScratchDir joined{OPENSU_TEST_SCRATCH, "port_joined"};
     aFriendJoinsByCode(joined.path());
+    const test::ScratchDir invited{OPENSU_TEST_SCRATCH, "port_invited"};
+    anInvitedFriendJoinsWithOnePress(invited.path());
     return 0;
 } catch (...) {
     return test::escaped();

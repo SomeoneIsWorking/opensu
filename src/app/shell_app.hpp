@@ -170,6 +170,7 @@
 #include "plugin_settings.hpp"
 #include "pointing_pads.hpp"
 #include "polkit_prompt_controller.hpp"
+#include "port_invites.hpp"
 #include "port_online.hpp"
 #include "preferences.hpp"
 #include "prefix_updates.hpp"
@@ -2074,6 +2075,31 @@ class ShellApp final {
                 [this](const std::string& text, bool error) {
                     shell_.setToast(text, error);
                 }}};
+    /// Invitations to the online games of fan ports with the SDK, both ways.
+    PortInvites portInvites_{PortInvites::Hooks{
+        .say =
+            [this](const std::string& text, bool isError) {
+                shell_.setToast(text, isError);
+            },
+        .send =
+            [this](const std::string& peerId, const lan::wire::PortInvitation& invitation,
+                   std::function<void(std::string)> refused) {
+                return lan_.askPeers([peerId = peerId, invitation = invitation,
+                                      refused = std::move(refused)](const lan::LanNode& node,
+                                                                    const std::stop_token& stop) {
+                    std::string error;
+                    if (!node.invite(stop, peerId, invitation, error) && !stop.stop_requested()) {
+                        refused(std::move(error));
+                    }
+                });
+            },
+        .games = [this]() -> const std::vector<library::Game>& {
+            return library_.games();
+        },
+        .join =
+            [this](const library::Game& game, const std::string& code) {
+                portOnline_.join(game, code);
+            }}};
     /// This openSU on the LAN while LAN is on: pairing, and the paired openSUs' games.
     LanService lan_{
         LanService::Places{.bookFile = files_.lanBookFile(),
@@ -2119,6 +2145,11 @@ class ShellApp final {
             .invited =
                 [this](const lan::Peer& peer, const lan::wire::Invitation& game) {
                     return remotePlay_.invited(peer, game);
+                },
+            .portInvited =
+                [this](const lan::Peer& peer, const lan::wire::PortInvitation& invitation) {
+                    portInvites_.received(peer, invitation);
+                    rest_.wake();
                 },
             .joinAsked =
                 [this](const lan::Peer& peer, const lan::wire::JoinAsk& ask) {
@@ -2166,7 +2197,7 @@ class ShellApp final {
                 }}};
     /// What play together asks the player here.
     TogetherQuestions togetherQuestions_{shell_.screens().navigator(), sounds_, remotePlay_,
-                                         passedAsks_};
+                                         passedAsks_, portInvites_};
     /// A remote game asked for while its host plays it or another.
     BusyHost busyHost_{
         shell_.screens().navigator(), lan_,
@@ -2437,20 +2468,29 @@ class ShellApp final {
         sounds_,
         ports_,
         keyboardPad_,
-        PortOnline::Hooks{.say =
-                              [this](const std::string& text, bool isError) {
-                                  shell_.setToast(text, isError);
-                              },
-                          .copy =
-                              [this](const std::string& text) {
-                                  window_->setClipboard(text);
-                              },
-                          .start =
-                              [this](const library::Game& game, const port::Go& go) {
-                                  static_cast<void>(launch(
-                                      game, LaunchRequest{.profile = profiles_.book().active().id,
-                                                          .online = go}));
-                              }}};
+        PortOnline::Hooks{
+            .say =
+                [this](const std::string& text, bool isError) {
+                    shell_.setToast(text, isError);
+                },
+            .copy =
+                [this](const std::string& text) {
+                    window_->setClipboard(text);
+                },
+            .start =
+                [this](const library::Game& game, const port::Go& go) {
+                    static_cast<void>(
+                        launch(game, LaunchRequest{.profile = profiles_.book().active().id,
+                                                   .online = go}));
+                },
+            .peers =
+                [this] {
+                    return lan_.announced();
+                },
+            .invite =
+                [this](const lan::Peer& peer, const library::Game& game, const std::string& code) {
+                    portInvites_.send(peer, game, code);
+                }}};
     /// The Settings screen's Plugins category.
     PluginSettings pluginSettings_{
         plugins_,

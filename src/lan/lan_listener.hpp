@@ -103,6 +103,9 @@ class LanListener {
         std::function<std::optional<std::string>(const Peer& peer,
                                                  const wire::Invitation& invitation)>
             invited;
+        /// A peer invites this one to a fan port's own online game there. Called on the listener's
+        /// thread.
+        std::function<void(const Peer& peer, const wire::PortInvitation& invitation)> portInvited;
         /// The host a game here streams from passes another guest's ask to join it, for the player
         /// here, who plays it there; why it will not be asked, or nothing. Called on the
         /// listener's thread.
@@ -203,6 +206,8 @@ class LanListener {
                                                          const Signed& verified);
     /// `/lan/invite`, `body` opened.
     [[nodiscard]] lucent::http::Response inviteRoute(std::string_view body, const Signed& verified);
+    [[nodiscard]] lucent::http::Response portInviteRoute(std::string_view body,
+                                                         const Signed& verified);
     /// `/lan/play/question` and `/lan/play/answer`, `body` opened.
     [[nodiscard]] lucent::http::Response launchRoute(std::string_view path, std::string_view body,
                                                      const Signed& verified);

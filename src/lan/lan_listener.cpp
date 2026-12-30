@@ -113,18 +113,18 @@ Response LanListener::handle(const Request& request) {
          (path == "/lan/unpair" || path == wire::playRoute || path == wire::playStatusRoute ||
           path == wire::launchQuestionRoute || path == wire::launchAnswerRoute ||
           path == wire::fileAskRoute || path == wire::fileStepRoute || path == wire::closeRoute ||
-          path == wire::inviteRoute || path == wire::joinAskRoute ||
-          path == wire::joinAnswerRoute || path == wire::libraryNewsRoute ||
-          path.starts_with(savesPrefix) || path == wire::romFileRoute ||
-          path == wire::romChunkRoute || path == wire::installFilesRoute ||
-          path == wire::profileCopyRoute || path == wire::profileCopyStatusRoute ||
-          path == wire::profileUnlinkRoute || path == wire::loginRoute ||
-          path == wire::loginStatusRoute || path == wire::netplayRoute ||
-          path == wire::netplayStatusRoute || path == wire::netplaySaveRoute ||
-          path == wire::coverOffersRoute || path == wire::coverPickRoute ||
-          path == wire::gameMatchRoute || path == wire::installRoute ||
-          path == wire::installStatusRoute || path == wire::installCancelRoute ||
-          path == wire::installLicenceRoute));
+          path == wire::inviteRoute || path == wire::portInviteRoute ||
+          path == wire::joinAskRoute || path == wire::joinAnswerRoute ||
+          path == wire::libraryNewsRoute || path.starts_with(savesPrefix) ||
+          path == wire::romFileRoute || path == wire::romChunkRoute ||
+          path == wire::installFilesRoute || path == wire::profileCopyRoute ||
+          path == wire::profileCopyStatusRoute || path == wire::profileUnlinkRoute ||
+          path == wire::loginRoute || path == wire::loginStatusRoute ||
+          path == wire::netplayRoute || path == wire::netplayStatusRoute ||
+          path == wire::netplaySaveRoute || path == wire::coverOffersRoute ||
+          path == wire::coverPickRoute || path == wire::gameMatchRoute ||
+          path == wire::installRoute || path == wire::installStatusRoute ||
+          path == wire::installCancelRoute || path == wire::installLicenceRoute));
     if (!peerPath) {
         return refused(notFound, "Not Found", "no such route");
     }
@@ -152,6 +152,8 @@ Response LanListener::handle(const Request& request) {
             answer = netplayRoute(path, *body, *verified);
         } else if (path == wire::inviteRoute) {
             answer = inviteRoute(*body, *verified);
+        } else if (path == wire::portInviteRoute) {
+            answer = portInviteRoute(*body, *verified);
         } else if (path == wire::joinAskRoute || path == wire::joinAnswerRoute) {
             answer = joinRoute(path, *body, *verified);
         } else if (path == wire::fileAskRoute || path == wire::fileStepRoute) {
@@ -654,6 +656,19 @@ Response LanListener::inviteRoute(std::string_view body, const Signed& verified)
     if (refusal) {
         return refused(conflict, "Conflict", *refusal);
     }
+    return Response::json(ok, "OK", "{}");
+}
+
+Response LanListener::portInviteRoute(std::string_view body, const Signed& verified) {
+    const std::optional<wire::PortInvitation> invitation = wire::readPortInvitation(body);
+    if (!invitation) {
+        return refused(badRequest, "Bad Request", "not an invitation");
+    }
+    if (!sources_.portInvited) {
+        return refused(conflict, "Conflict",
+                       "this " OPENSU_DISPLAY_NAME " does not take invitations to online games");
+    }
+    sources_.portInvited(verified.peer, *invitation);
     return Response::json(ok, "OK", "{}");
 }
 

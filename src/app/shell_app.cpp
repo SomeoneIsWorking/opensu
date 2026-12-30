@@ -3853,6 +3853,7 @@ int ShellApp::run() {
                             launches_.count() == 1 ? &launches_.front() : nullptr, playingAs_,
                             mailbox_.gameRunning());
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
+        portInvites_.service();
         togetherQuestions_.service();
         lookParts_.service();
         launchQuestions_.service(remotePlay_.playedFrom(), remotePlay_.streaming()

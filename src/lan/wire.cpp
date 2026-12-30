@@ -798,6 +798,25 @@ std::optional<Invitation> readInvitation(std::string_view body) {
     return Invitation{std::move(game), std::move(title)};
 }
 
+std::string write(const PortInvitation& invitation) {
+    return json{{"title", invitation.title}, {"port", invitation.port}, {"code", invitation.code}}
+        .dump();
+}
+
+std::optional<PortInvitation> readPortInvitation(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    PortInvitation invitation{.title = textField(*document, "title"),
+                              .port = textField(*document, "port"),
+                              .code = textField(*document, "code")};
+    if (invitation.title.empty() || invitation.code.empty()) {
+        return std::nullopt;
+    }
+    return invitation;
+}
+
 std::string write(const JoinAsk& ask) {
     json document{{"asker", ask.asker}, {"name", ask.name}, {"title", ask.title}};
     if (ask.takeOver) {

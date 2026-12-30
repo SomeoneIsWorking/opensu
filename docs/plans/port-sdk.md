@@ -40,4 +40,5 @@ options set and its quick saves made. Left: openSU's side, the pilot, the plugin
 it runs, and says where its game stands and which code to give. Shown with the example port, whose online game is pretended.
 
 Later that day: `X-OpenSU-Online` and the rows. Play online on the port's page hosts or joins; the Guide's Play online shows the code
-with Copy, takes the friend's reply and leaves. Left of online play: the invitation to a paired openSU, `share`, a real port.
+with Copy, takes the friend's reply and leaves. A paired openSU is invited from the
+same card and joins with one press. Left of online play: `share`, a real port.

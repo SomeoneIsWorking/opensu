@@ -78,6 +78,8 @@ class LanNode {
         decltype(LanListener::Sources::close) close;
         /// A peer invites this one to its game (`LanListener::Sources::invited`).
         decltype(LanListener::Sources::invited) invited;
+        /// A peer invites this one to a port's online game (`LanListener::Sources::portInvited`).
+        decltype(LanListener::Sources::portInvited) portInvited;
         /// An ask to join passed here, and the answer to one passed on
         /// (`LanListener::Sources::joinAsked`, `joinAnswered`).
         decltype(LanListener::Sources::joinAsked) joinAsked;
@@ -331,6 +333,9 @@ class LanNode {
     /// call, so never on the loop. False with `error` when it is gone or will not be asked.
     [[nodiscard]] bool invite(const std::stop_token& stop, const std::string& peerId,
                               const wire::Invitation& game, std::string& error) const;
+    /// The same to the online game of a fan port running here.
+    [[nodiscard]] bool invite(const std::stop_token& stop, const std::string& peerId,
+                              const wire::PortInvitation& game, std::string& error) const;
     /// Passes a guest's ask to join the game here to the paired, announced openSU `peerId`
     /// the player plays it from, and sends the host `peerId` its player's answer to one. Block for
     /// the call, so never on the loop; false with `error` when it was not taken.

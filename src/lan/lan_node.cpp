@@ -99,6 +99,7 @@ LanNode::LanNode(Setup setup)
                                      .playStatus = std::move(setup.playStatus),
                                      .close = std::move(setup.close),
                                      .invited = std::move(setup.invited),
+                                     .portInvited = std::move(setup.portInvited),
                                      .joinAsked = std::move(setup.joinAsked),
                                      .joinAnswered = std::move(setup.joinAnswered),
                                      .launchAsked = std::move(setup.launchAsked),
@@ -501,6 +502,13 @@ fs::path LanNode::coverFrom(const std::stop_token& stop, const std::string& host
 bool LanNode::invite(const std::stop_token& stop, const std::string& peerId,
                      const wire::Invitation& game, std::string& error) const {
     return askHost(stop, peerId, "POST", wire::inviteRoute, wire::write(game), largestNotice, error)
+        .has_value();
+}
+
+bool LanNode::invite(const std::stop_token& stop, const std::string& peerId,
+                     const wire::PortInvitation& game, std::string& error) const {
+    return askHost(stop, peerId, "POST", wire::portInviteRoute, wire::write(game), largestNotice,
+                   error)
         .has_value();
 }
 

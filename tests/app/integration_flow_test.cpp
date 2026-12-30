@@ -767,6 +767,7 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                .playStatus = {},
                                .close = {},
                                .invited = {},
+                               .portInvited = {},
                                .joinAsked = {},
                                .joinAnswered = {},
                                .launchAsked = {},

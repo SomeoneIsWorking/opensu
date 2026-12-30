@@ -10,22 +10,24 @@ namespace opensu::app {
 
 std::optional<TogetherQuestions::Question> TogetherQuestions::next() const {
     if (std::optional<RemotePlay::JoinQuestion> join = remote_.joinQuestion()) {
-        return Question{.invitation = false,
-                        .passed = false,
+        return Question{.kind = Question::Kind::Join,
                         .peer = std::move(join->peer),
                         .title = std::move(join->title),
                         .takeOver = join->takeOver};
     }
     if (std::optional<PassedAsks::Passed> passed = passed_.next()) {
-        return Question{.invitation = false,
-                        .passed = true,
+        return Question{.kind = Question::Kind::Passed,
                         .peer = std::move(passed->asker),
                         .title = std::move(passed->title),
                         .takeOver = passed->takeOver};
     }
     if (std::optional<RemotePlay::Invited> invited = remote_.invitation()) {
-        return Question{.invitation = true,
-                        .passed = false,
+        return Question{.kind = Question::Kind::Invitation,
+                        .peer = std::move(invited->peer),
+                        .title = std::move(invited->title)};
+    }
+    if (std::optional<PortInvites::Waiting> invited = ports_.next()) {
+        return Question{.kind = Question::Kind::PortInvitation,
                         .peer = std::move(invited->peer),
                         .title = std::move(invited->title)};
     }
@@ -50,7 +52,8 @@ void TogetherQuestions::service() {
                                                     },
                                                 .kind = gpu2d::ui::ButtonKind::Normal,
                                                 .exits = true});
-    const bool invitation = asked_->invitation;
+    const bool toPort = asked_->kind == Question::Kind::PortInvitation;
+    const bool invitation = toPort || asked_->kind == Question::Kind::Invitation;
     choices.push_back(gpu2d::ui::Dialog::Choice{.label = invitation ? "Join" : "Let in",
                                                 .chosen =
                                                     [this] {
@@ -66,10 +69,12 @@ void TogetherQuestions::service() {
     sounds_.play(audio::Effect::Open);
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
         title_,
-        invitation
-            ? peer + " invites you to play " + asked_->title +
-                  ". You see the game from there and play it with your own controller as the "
-                  "next player. Its saves stay there."
+        toPort ? peer + " invites to an online game of " + asked_->title +
+                     ". It starts here and connects to the other machine itself."
+        : invitation
+            ? peer + " invites to play " + asked_->title +
+                  ". The game shows here from there, and the controller here plays as the next "
+                  "player. The saves stay there."
         : takeOver
             ? peer + " asks to take over " + asked_->title + " and play it from there. Let in, " +
                   peer +
@@ -83,12 +88,22 @@ void TogetherQuestions::service() {
 
 void TogetherQuestions::answer(bool allow) {
     title_.clear();
-    if (asked_ && asked_->invitation) {
-        remote_.answerInvitation(asked_->peer.id, allow);
-    } else if (asked_ && asked_->passed) {
-        passed_.answer(asked_->peer.id, allow);
-    } else if (asked_) {
+    if (!asked_) {
+        return;
+    }
+    switch (asked_->kind) {
+    case Question::Kind::Join:
         remote_.answerJoin(asked_->peer.id, allow);
+        break;
+    case Question::Kind::Passed:
+        passed_.answer(asked_->peer.id, allow);
+        break;
+    case Question::Kind::Invitation:
+        remote_.answerInvitation(asked_->peer.id, allow);
+        break;
+    case Question::Kind::PortInvitation:
+        ports_.answer(asked_->peer.id, allow);
+        break;
     }
 }
 

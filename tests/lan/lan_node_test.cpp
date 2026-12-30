@@ -265,6 +265,12 @@ struct Node {
                   invitedTo = peer.name + " " + game.game + " " + game.title;
                   return std::nullopt;
               },
+              .portInvited =
+                  [this](const lan::Peer& peer, const lan::wire::PortInvitation& invitation) {
+                      const std::lock_guard lock{mutex};
+                      invitedTo = peer.name + " " + invitation.title + " " + invitation.port + " " +
+                                  invitation.code;
+                  },
               .joinAsked = [this](const lan::Peer& peer,
                                   const lan::wire::JoinAsk& ask) -> std::optional<std::string> {
                   const std::lock_guard lock{mutex};
@@ -686,6 +692,15 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                              lan::wire::Invitation{"game-1", "Host game"}, inviteError) &&
                inviteError == "it is in a game",
            "a guest that will not be asked says why");
+    expect(host.node.invite(std::stop_token{}, guest.node.id(),
+                            lan::wire::PortInvitation{"Crossing", "Example", "CROSSING-1"},
+                            inviteError),
+           "an invitation to a port's online game reaches it too");
+    {
+        const std::lock_guard lock{guest.mutex};
+        expect(guest.invitedTo.ends_with("Crossing Example CROSSING-1"),
+               "with the port and the code to join with");
+    }
     std::string passError;
     expect(host.node.passJoinAsk(
                std::stop_token{}, guest.node.id(),
@@ -1854,6 +1869,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                                                         .playStatus = {},
                                                         .close = {},
                                                         .invited = {},
+                                                        .portInvited = {},
                                                         .joinAsked = {},
                                                         .joinAnswered = {},
                                                         .launchAsked = {},

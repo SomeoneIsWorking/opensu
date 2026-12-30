@@ -23,6 +23,7 @@ constexpr std::string_view codeCardId = "port-online/code";
 constexpr const char* hostId = "port-online/host";
 constexpr const char* joinId = "port-online/join";
 constexpr const char* leaveId = "port-online/leave";
+constexpr std::string_view invitePrefix = "port-online/invite/";
 /// A port's code is its own, so only what no code needs is cut.
 constexpr std::size_t mostCodeBytes = 1024;
 
@@ -89,6 +90,10 @@ void PortOnline::go(const library::Game& game, const Go& go) {
     }
 }
 
+void PortOnline::join(const library::Game& game, std::string code) {
+    go(game, {.way = Go::Way::Join, .code = std::move(code)});
+}
+
 void PortOnline::askCode(const library::Game& game) {
     joining_ = game;
     codeDraft_.clear();
@@ -126,7 +131,7 @@ void PortOnline::submitCode() {
     const std::optional<library::Game> game = std::exchange(joining_, std::nullopt);
     closeCode();
     if (game) {
-        go(*game, {.way = Go::Way::Join, .code = std::move(code)});
+        join(*game, std::move(code));
     }
 }
 
@@ -222,14 +227,20 @@ OnlineCard::Page PortOnline::shown() const {
                     (given ? " One more friend can join with this code." : "");
         break;
     }
-    page.offers = {{.id = leaveId, .label = "Leave the online game", .ends = true}};
+    if (given && online->state != Online::State::Connecting) {
+        for (const lan::Peer& peer : hooks_.peers()) {
+            page.offers.push_back(
+                {.id = std::string{invitePrefix} + peer.id, .label = "Invite " + peer.name});
+        }
+    }
+    page.offers.push_back({.id = leaveId, .label = "Leave the online game", .ends = true});
     return page;
 }
 
 void PortOnline::submitReply() {
     std::string code = takeCode(replyDraft_);
     if (game_ && !code.empty()) {
-        go(*game_, {.way = Go::Way::Join, .code = std::move(code)});
+        join(*game_, std::move(code));
     }
 }
 
@@ -244,7 +255,15 @@ void PortOnline::act(const std::string& offer) {
     if (!game_) {
         return;
     }
-    if (offer == joinId) {
+    if (offer.starts_with(invitePrefix)) {
+        const std::vector<lan::Peer> peers = hooks_.peers();
+        const auto peer =
+            std::ranges::find(peers, offer.substr(invitePrefix.size()), &lan::Peer::id);
+        const std::optional<Online> online = ports_.online(*game_);
+        if (peer != peers.end() && online && !online->code.empty()) {
+            hooks_.invite(*peer, *game_, online->code);
+        }
+    } else if (offer == joinId) {
         askCode(*game_);
     } else {
         go(*game_, {.way = offer == hostId ? Go::Way::Host : Go::Way::Leave, .code = {}});

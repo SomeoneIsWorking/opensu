@@ -7,11 +7,14 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "gpu2d/ui/navigator.hpp"
 
 #include "audio/sdl_sound_player.hpp"
 #include "keyboard_pad.hpp"
+#include "lan/peer_book.hpp"
 #include "library/game.hpp"
 #include "online_card.hpp"
 #include "port/messages.hpp"
@@ -28,6 +31,12 @@ class PortOnline final : public OnlineCard {
         std::function<void(const std::string& text)> copy;
         /// Starts `game` into the online game `go`.
         std::function<void(const library::Game& game, const port::Go& go)> start;
+        /// The paired openSUs on the LAN now.
+        std::function<std::vector<lan::Peer>()> peers;
+        /// Invites `peer` to `game`'s online game, which it joins with `code`.
+        std::function<void(const lan::Peer& peer, const library::Game& game,
+                           const std::string& code)>
+            invite;
     };
 
     /// Codes are drawn with `codeText`.
@@ -37,6 +46,8 @@ class PortOnline final : public OnlineCard {
 
     /// Play online on `game`'s page: host or join, or how it stands when the game runs already.
     void offer(const library::Game& game);
+    /// Joins the online game of `code` with `game`, started for it unless it runs.
+    void join(const library::Game& game, std::string code);
     /// How `game`'s online game stands, in a word or two; nothing unless it runs and has one.
     [[nodiscard]] std::optional<std::string> standing(const library::Game& game) const;
     /// Opens the card of `game`, which runs.

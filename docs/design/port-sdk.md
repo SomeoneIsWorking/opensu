@@ -61,8 +61,10 @@ game. A port of several games names the ones it is for: `X-OpenSU-Online=spyro1:
 The Guide's Play online stays while the port runs: the code with Copy, the field for the friend's reply, Leave, and Host and Join
 again once a game is over. A new code and a failure are told as they come (`app::PortSession`, `app::PortOnline`).
 
-Not built yet: an invitation to a paired openSU goes over their own sealed link and names the game too, so the friend gets a card and
-presses Join. A port that is not installed there is offered first, and joins once it is there. Anyone else gets the code by whatever the player sends it with.
+An invitation to a paired openSU goes over their own sealed link and names the game too: the card has Invite <name> for each on the
+LAN beside the code, and the friend there is asked and presses Join (`app::PortInvites`, `POST /lan/invite/port`). A friend without
+the port is told of it. Not built yet: offering the port first, and joining once it is there. Anyone else gets the code by whatever
+the player sends it with.
 
 **On the socket:**
 
