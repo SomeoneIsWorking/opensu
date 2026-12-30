@@ -71,7 +71,8 @@ std::optional<DrmScreen> shownScreenOf(const fs::path& drm) {
                      .monitorName = monitorNameOf(edid),
                      .identity = screenIdentityOf(edid),
                      .gpu = fs::canonical(card / "device", failure).filename().string(),
-                     .panel = panelOf(edid, builtIn(name))};
+                     .panel = panelOf(edid, builtIn(name)),
+                     .hdmiPort = hdmiPortOf(edid)};
 }
 
 } // namespace opensu::display

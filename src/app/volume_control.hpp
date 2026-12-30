@@ -28,6 +28,9 @@ class VolumeControl {
         std::function<void(const audio::VolumeState&)> show;
         /// Tells the player something; `error` marks a refusal.
         std::function<void(const std::string& text, bool error)> say;
+        /// Does the action on the TV; false when the volume here is the one to change. None on a
+        /// machine that reaches no TV.
+        std::function<bool(input::Action)> onTv{};
     };
 
     /// The mixer found on this machine: `wpctl`, else `pactl`; Android's AudioManager there. With

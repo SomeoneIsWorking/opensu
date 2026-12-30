@@ -32,6 +32,7 @@
 #include "host/session_mode.hpp"
 #include "host/wifi_networks.hpp"
 #include "launch/containment.hpp"
+#include "tv/television.hpp"
 
 namespace opensu::app {
 
@@ -62,6 +63,8 @@ struct HostServices {
     /// The screens openSU can be shown on, through the desktop's display settings; null off
     /// Linux and in services made `over` fakes.
     std::unique_ptr<host::Screens> screens;
+    /// The TV reached over the network; null in a hidden run and off Linux.
+    std::unique_ptr<tv::Television> television;
     /// Keeps the machine awake while it hosts games for other devices or the player says so; null
     /// off Linux, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::Block> sleep;
@@ -78,8 +81,8 @@ struct HostServices {
     /// session bus, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::DesktopActivity> activity;
 
-    /// The files programs ask for: Windows games' on Linux and Android, and on Linux what comes over
-    /// the session bus (`session_file_requests`), in a hidden run only when it asks for that
+    /// The files programs ask for: Windows games' on Linux and Android, and on Linux what comes
+    /// over the session bus (`session_file_requests`), in a hidden run only when it asks for that
     /// (`Config::testedFileRequests`); null elsewhere.
     std::unique_ptr<host::FileRequests> fileRequests;
 

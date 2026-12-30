@@ -26,6 +26,10 @@ namespace opensu::display {
 /// a screen finds it again; empty for a short block or one with no maker.
 [[nodiscard]] std::string screenIdentityOf(std::span<const std::uint8_t> edid);
 
+/// The TV's HDMI input this cable is in, from 1, by the physical address the HDMI block of a whole
+/// EDID carries; 0 when it has none, or the way there leads through a receiver.
+[[nodiscard]] int hdmiPortOf(std::span<const std::uint8_t> edid);
+
 /// A screen as DRM drives it.
 struct DrmScreen {
     /// The connector (`DP-2`).
@@ -38,6 +42,8 @@ struct DrmScreen {
     std::string gpu;
     /// `panelOf` its EDID.
     Panel panel{};
+    /// `hdmiPortOf` its EDID.
+    int hdmiPort{0};
 
     bool operator==(const DrmScreen&) const = default;
 };

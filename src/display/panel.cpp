@@ -105,4 +105,32 @@ std::string screenIdentityOf(std::span<const std::uint8_t> edid) {
     return std::format("{}:{:04X}:{}", letters, product, serial);
 }
 
+int hdmiPortOf(std::span<const std::uint8_t> edid) {
+    constexpr std::uint8_t ctaExtension = 0x02;
+    constexpr std::size_t blocksEndAt = 2;
+    constexpr std::size_t firstBlock = 4;
+    constexpr unsigned vendorBlock = 3;
+    for (std::size_t at = baseBlockBytes; at + baseBlockBytes <= edid.size();
+         at += baseBlockBytes) {
+        const std::span<const std::uint8_t> extension = edid.subspan(at, baseBlockBytes);
+        if (extension[0] != ctaExtension) {
+            continue;
+        }
+        const std::size_t end = std::min<std::size_t>(extension[blocksEndAt], baseBlockBytes);
+        for (std::size_t block = firstBlock; block < end;) {
+            const std::size_t length = extension[block] & 0x1FU;
+            // HDMI's vendor number 00-0C-03, low byte first, then the address, four bits a step.
+            if (extension[block] >> 5U == vendorBlock && length >= 5 && block + length < end &&
+                extension[block + 1] == 0x03 && extension[block + 2] == 0x0C &&
+                extension[block + 3] == 0x00) {
+                const bool direct =
+                    (extension[block + 4] & 0x0FU) == 0 && extension[block + 5] == 0;
+                return direct ? extension[block + 4] >> 4U : 0;
+            }
+            block += length + 1;
+        }
+    }
+    return 0;
+}
+
 } // namespace opensu::display

@@ -49,6 +49,8 @@ class ShortcutRouter {
         std::function<bool(port::PortLink::Act act)> portAct;
         /// Moves the picture to the next screen; empty, else why not.
         std::function<std::string()> swapScreens;
+        /// Has the TV show this machine; empty when asked, else why not.
+        std::function<std::string()> showOnTv;
         /// Disconnects the pad `source` (`DevicesController::disconnectPad`); empty, else why not.
         std::function<std::string(const std::string& source)> disconnectPad;
         /// Closes what the first tap of a double tap opened, if it is open.

@@ -61,6 +61,9 @@ std::string VolumeControl::toggleMute() {
 }
 
 void VolumeControl::act(input::Action action) {
+    if (hooks_.onTv && hooks_.onTv(action)) {
+        return;
+    }
     const std::optional<audio::VolumeState> before = volume_.state();
     std::string refused;
     switch (action) {

@@ -217,6 +217,7 @@
 #include "themes_controller.hpp"
 #include "together_questions.hpp"
 #include "trigger_follow.hpp"
+#include "tv_controls.hpp"
 #include "ui/message_text.hpp"
 #include "ui/shell.hpp"
 #include "ui/style_picker.hpp"
@@ -1631,6 +1632,9 @@ class ShellApp final {
                              },
                              [this](const std::string& text, bool isError) {
                                  shell_.setToast(text, isError);
+                             },
+                             [this](input::Action action) {
+                                 return tv_.volume(action);
                              }}};
     /// Power, Bluetooth and the backlight; a hidden run reads them and changes nothing.
     HostServices host_{
@@ -1644,6 +1648,20 @@ class ShellApp final {
     AudioDevices outputs_{volume_.system()};
     /// The screen the interface is sized for.
     SizedScreen sizedScreen_;
+    /// The TV on the network, whose rows Display has.
+    TvControls tv_{host_.television.get(), preferences_, shell_.screens().navigator(),
+                   TvControls::Hooks{.say =
+                                         [this](const std::string& text, bool isError) {
+                                             shell_.setToast(text, isError);
+                                         },
+                                     .changed =
+                                         [this] {
+                                             settingsScreen_.mark(devicesDisplayPage);
+                                         },
+                                     .openKeyboard =
+                                         [this] {
+                                             keyboardPad_.open();
+                                         }}};
     /// The shown screen's resolution, in openSU's own session.
     ScreenResolution resolution_{host_.screens.get(), preferences_, shell_.screens().navigator(),
                                  [this](const std::string& why) {
@@ -1750,6 +1768,10 @@ class ShellApp final {
                                   [this] {
                                       screenSound_.screenSwapped(std::chrono::steady_clock::now());
                                       return host::useNextScreen(host_.screens.get());
+                                  },
+                              .showOnTv =
+                                  [this] {
+                                      return tv_.show();
                                   },
                               .disconnectPad =
                                   [this](const std::string& source) {
@@ -3050,7 +3072,7 @@ class ShellApp final {
         DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
                                     padCalibration_, gyroCalibration_, host_.screens.get(),
                                     backButtons_, wifi_.get(), &keyboardPad_,
-                                    host_.rootHelper.get(), &resolution_},
+                                    host_.rootHelper.get(), &resolution_, &tv_},
         sounds_,
         DevicesController::Hooks{
             [this](const std::string& text, bool isError) {

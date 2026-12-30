@@ -1,7 +1,7 @@
 ---
 id: 655
 title: The TV switched to the machine's HDMI input and its volume changed from openSU
-status: planned
+status: in-progress
 created: 2026-12-30
 updated: 2026-12-30
 ---
@@ -27,3 +27,13 @@ Asked 2026-12-30 (Ally on a TV): openSU should be able to tell the TV to go to i
   to the TV or wakes. The TV is woken first when it is asleep.
 - Volume: while openSU shows on the TV, the volume keys and Quick settings' slider change the TV's volume where the
   player chose that; the service reports the TV's level and takes volume up, down and mute.
+
+## Progress
+
+- 2026-12-30: `src/tv/` (`tv::Television`; the Android TV remote service over TLS, found through Avahi), its rows on Settings ›
+  Display (`app::TvControls`): Connect with the code the TV shows, Show this device on the TV, TV input, Switch the TV by
+  itself (off as shipped, so that a restart of openSU does not take the TV from who watches it), Volume buttons change the
+  TV's volume. The input is read from the TV's EDID (`display::hdmiPortOf`): the Ally's says HDMI 1. The action "TV to this
+  device" goes on a chord. Checked against a stand-in TV (`television_test`), not yet against the real one.
+- Left: seen on the player's TV, where not every model takes the HDMI keys; by itself after sleep; CEC where a `/dev/cec*` exists;
+  the TV's level on Quick settings' slider.

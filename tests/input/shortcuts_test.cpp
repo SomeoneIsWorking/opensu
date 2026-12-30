@@ -167,7 +167,7 @@ void everyActionHasAHandlerNameAndKey() {
                                 action == Action::Downloads || action == Action::BrightnessUp ||
                                 action == Action::BrightnessDown || action == Action::ScreenOff ||
                                 action == Action::NowPlaying || action == Action::GameSettings ||
-                                action == Action::Screenshot;
+                                action == Action::Screenshot || action == Action::ShowOnTv;
         const bool padOnly = action == Action::Keyboard || action == Action::GuideToGame ||
                              action == Action::DisconnectController ||
                              action == Action::SwapScreens;

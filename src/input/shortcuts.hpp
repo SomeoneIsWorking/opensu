@@ -76,6 +76,8 @@ enum class Action : std::uint8_t {
     Screenshot,
     /// The picture to the next connected screen: from the TV to the built-in one and back.
     SwapScreens,
+    /// The TV to the HDMI input this machine is in.
+    ShowOnTv,
 };
 
 inline constexpr std::array allActions{
@@ -87,7 +89,7 @@ inline constexpr std::array allActions{
     Action::LoadState,    Action::ResetGame,      Action::Devices,     Action::Home,
     Action::Downloads,    Action::Keyboard,       Action::GuideToGame, Action::DisconnectController,
     Action::BrightnessUp, Action::BrightnessDown, Action::ScreenOff,   Action::NowPlaying,
-    Action::GameSettings, Action::Screenshot,     Action::SwapScreens};
+    Action::GameSettings, Action::Screenshot,     Action::SwapScreens, Action::ShowOnTv};
 
 /// The action's name in the Settings screen.
 [[nodiscard]] std::string_view label(Action action) noexcept;

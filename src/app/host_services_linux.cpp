@@ -12,11 +12,14 @@
 #include <unistd.h>
 
 #include "host/bluetooth_pairing.hpp"
+#include "host/drm_modes.hpp"
 #include "host/wine_file_requests.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
+#include "secrets/secret_store.hpp"
 #include "session/root_properties.hpp"
 #include "session_file_requests.hpp"
+#include "tv/network_television.hpp"
 #include "update/versioned_install.hpp"
 #include "wayland_desktop_idle.hpp"
 
@@ -61,6 +64,34 @@ std::unique_ptr<host::Screens> sessionScreens(const std::string& waylandDisplay)
         lucent::warn("screens", "{}", refused.what());
         return nullptr;
     }
+}
+
+/// The TV's pairing, kept with the player's other secrets.
+tv::Kept tvKept(const config::Config& config) {
+    static constexpr std::string_view name = "tv-remote";
+    const secrets::SecretStore store{config.configDir / secrets::secretsFolder, config.keyring};
+    return {
+        .read =
+            [store] {
+                std::string error;
+                const std::optional<secrets::SecretStore::Found> found = store.read(name, error);
+                if (!error.empty()) {
+                    lucent::warn("tv", "the TV's key could not be read: {}", error);
+                }
+                return found ? found->value : std::string{};
+            },
+        .write =
+            [store](const std::string& kept) {
+                std::string error;
+                const bool done =
+                    kept.empty()
+                        ? store.forget(name, error)
+                        : store.save(name, "The TV " OPENSU_DISPLAY_NAME " controls", kept, error)
+                              .has_value();
+                if (!done) {
+                    lucent::warn("tv", "the TV's key could not be kept: {}", error);
+                }
+            }};
 }
 
 } // namespace
@@ -127,6 +158,7 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
         services.screens =
             host::makeReadOnlyScreens(std::move(services.screens), std::string{hiddenRunRefusal});
     } else {
+        services.television = tv::makeNetworkTelevision(tvKept(config));
         services.sleep = std::make_unique<host::LogindBlock>(host::Blocked::Sleep);
         services.power = host::withoutOwnBlock(std::move(services.power), *services.sleep);
         try {

@@ -109,6 +109,10 @@ struct Rig {
                                                     ++swaps;
                                                     return std::string{"no other screen"};
                                                 },
+                                            .showOnTv =
+                                                [] {
+                                                    return std::string{};
+                                                },
                                             .disconnectPad =
                                                 [this](const std::string& source) {
                                                     disconnected.push_back(source);

@@ -242,11 +242,6 @@ class ReadOnlyScreens final : public Screens {
 
 } // namespace
 
-bool builtInConnector(std::string_view connector) {
-    return connector.starts_with("eDP") || connector.starts_with("LVDS") ||
-           connector.starts_with("DSI");
-}
-
 std::optional<std::vector<Screen>> screensOf(std::string_view kscreenJson) {
     const json answer = json::parse(kscreenJson, nullptr, false);
     if (!answer.is_object() || !answer.contains("outputs") || !answer["outputs"].is_array()) {

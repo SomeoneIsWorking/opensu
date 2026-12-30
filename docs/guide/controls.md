@@ -281,6 +281,12 @@ on Settings › Display. The interface size is kept for the screen it is set on,
 each have theirs. In openSU's own session the page has the screen's Resolution too, with the rate each size runs at, kept
 for each screen as well; a new one goes back by itself after 15 seconds unless Keep is pressed.
 
+On Linux the page also connects an Android TV or Google TV on the same network (Avahi finds it): Connect has the TV show a
+code, typed once. Then Show this device on the TV turns the TV on and to this machine's HDMI input, which the TV's cable
+tells or TV input picks; Switch the TV by itself does that when openSU starts on the TV or moves to it; and the volume
+buttons change the TV's volume while openSU shows there. The action TV to this device can go on a chord. The key made for the TV is
+kept with openSU's other secrets.
+
 ## Calibrating a controller
 
 Settings › Devices › Controllers lists each controller once, by player number, with how it is connected, its battery

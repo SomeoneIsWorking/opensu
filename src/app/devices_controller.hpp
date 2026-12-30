@@ -39,6 +39,7 @@
 #include "pad_calibration_flow.hpp"
 #include "screen_resolution.hpp"
 #include "screen_sound.hpp"
+#include "tv_controls.hpp"
 #include "ui/row_widgets.hpp"
 #include "ui/screen_stack.hpp"
 #include "ui/setting_row.hpp"
@@ -125,6 +126,8 @@ class DevicesController final : public ui::RowActions {
         const host::RootHelper* rootHelper{nullptr};
         /// The shown screen's resolution; null leaves its row out.
         ScreenResolution* resolution{nullptr};
+        /// The TV on the network; null leaves its rows out.
+        TvControls* tv{nullptr};
     };
 
     /// Questions and the password card go on `navigator`'s stack.
@@ -134,8 +137,8 @@ class DevicesController final : public ui::RowActions {
           outputs_{services.outputs}, screenSound_{services.screenSound},
           calibration_{services.calibration}, gyro_{services.gyro}, screens_{services.screens},
           backButtons_{services.backButtons}, wifi_{services.wifi}, keyboard_{services.keyboard},
-          rootHelper_{services.rootHelper}, resolution_{services.resolution}, sounds_{sounds},
-          hooks_{std::move(hooks)} {
+          rootHelper_{services.rootHelper}, resolution_{services.resolution}, tv_{services.tv},
+          sounds_{sounds}, hooks_{std::move(hooks)} {
     }
 
     /// Follows the page Settings shows, and keeps what is read from the system's files fresh while
@@ -244,6 +247,7 @@ class DevicesController final : public ui::RowActions {
     KeyboardPad* keyboard_;
     const host::RootHelper* rootHelper_;
     ScreenResolution* resolution_;
+    TvControls* tv_;
     /// The password the entry card edits, and the network it is for; cleared once used.
     std::string password_;
     std::string passwordFor_;

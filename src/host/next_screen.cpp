@@ -19,4 +19,9 @@ std::string useNextScreen(Screens* screens) {
     return screens->use((*connected)[next % connected->size()].id);
 }
 
+bool builtInConnector(std::string_view connector) {
+    return connector.starts_with("eDP") || connector.starts_with("LVDS") ||
+           connector.starts_with("DSI");
+}
+
 } // namespace opensu::host

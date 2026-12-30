@@ -40,6 +40,9 @@ inline constexpr int minIconSize = 1;
 inline constexpr int maxIconSize = 20;
 inline constexpr int defaultIconSize = 9;
 
+/// The HDMI inputs a TV may have.
+inline constexpr int tvInputs = 4;
+
 /// The interface scale in percent: 100 is the size the layouts are drawn at.
 inline constexpr int minUiScale = 70;
 inline constexpr int maxUiScale = 150;
@@ -248,6 +251,14 @@ struct Settings {
     /// The resolution set on a screen in openSU's own session (`host::spelling`), by the same; one
     /// without its own is driven at the mode it starts with (`app::ScreenResolution`).
     std::map<std::string, std::string> screenModes;
+
+    /// The HDMI input this machine is in on the TV on the network, from 1; 0 for the one the TV
+    /// says (`display::hdmiPortOf`).
+    int tvInput{0};
+    /// openSU has the TV show this machine as it starts on the TV or moves to it.
+    bool tvFollows{false};
+    /// The volume buttons change the TV's volume while openSU shows on it.
+    bool tvVolume{true};
 
     /// The on-screen keyboard openSU's fields open.
     input::KeyboardChoice keyboard;

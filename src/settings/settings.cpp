@@ -111,6 +111,9 @@ constexpr const char* wineRunnerPinsKey = "wineRunnerPins";
 constexpr const char* screenSinksKey = "screenSinks";
 constexpr const char* screenUiScalesKey = "screenUiScales";
 constexpr const char* screenModesKey = "screenModes";
+constexpr const char* tvInputKey = "tvInput";
+constexpr const char* tvFollowsKey = "tvFollows";
+constexpr const char* tvVolumeKey = "tvVolume";
 constexpr const char* keepGeProtonKey = "keepGeProtonCurrent";
 constexpr const char* integrationsKey = "integrations";
 constexpr const char* steamKey = "steam";
@@ -812,6 +815,9 @@ Settings readDocument(const json& document, const std::string& file,
     read.integer(powerCelsiusOnBatteryKey, 0, mostCeilingCelsius,
                  settings.powerCeilingOnBattery.celsius, "with no temperature limit");
     read.boolean(keepAwakeKey, settings.keepAwake, "the machine may sleep by itself");
+    read.integer(tvInputKey, 0, tvInputs, settings.tvInput, "the input the TV says");
+    read.boolean(tvFollowsKey, settings.tvFollows, "the TV stays on its input");
+    read.boolean(tvVolumeKey, settings.tvVolume, "the volume buttons change the TV's volume");
     read.boolean(agentAccessKey, settings.agentAccess, "agents are allowed");
     read.integer(screenOffAfterKey, 0, longestScreenOffAfter, settings.screenOffAfter,
                  "using the default");
@@ -1071,6 +1077,9 @@ json documentOf(const Settings& settings) {
         {uiScaleKey, settings.uiScale},
         {portraitKey, settings.portrait},
         {keepAwakeKey, settings.keepAwake},
+        {tvInputKey, settings.tvInput},
+        {tvFollowsKey, settings.tvFollows},
+        {tvVolumeKey, settings.tvVolume},
         {agentAccessKey, settings.agentAccess},
         {powerProfileKey, settings.powerProfile},
         {powerProfileOnBatteryKey, settings.powerProfileOnBattery},

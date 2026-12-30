@@ -4,8 +4,8 @@ add_library(opensu::power_limits ALIAS opensu_power_limits)
 target_include_directories(opensu_power_limits PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
 target_compile_features(opensu_power_limits PUBLIC cxx_std_20)
 opensu_warnings(opensu_power_limits)
-# Which screen is next, over any system's `Screens`: the Swap screens action asks it everywhere.
-add_library(opensu_next_screen STATIC next_screen.cpp)
+# What is the same of any system's `Screens`: which is next, a machine's own one and a mode's name.
+add_library(opensu_next_screen STATIC next_screen.cpp screen_mode.cpp)
 add_library(opensu::next_screen ALIAS opensu_next_screen)
 target_include_directories(opensu_next_screen PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(opensu_next_screen PUBLIC opensu::command)
@@ -32,9 +32,9 @@ endif()
 add_library(opensu_host STATIC runner.cpp bluetooth.cpp bluetooth_pairing.cpp desktop_request.cpp login_session_end.cpp power.cpp
             root_install.cpp session_mode.cpp root_helper.cpp backlight.cpp desktop_night_light.cpp polkit_helper.cpp
             polkit_authentication.cpp polkit_agent.cpp file_requests.cpp file_chooser_object.cpp mime_types.cpp sd_bus.cpp wifi_networks.cpp input_plumber.cpp power_profiles.cpp
-            screens.cpp screen_mode.cpp sysfs_file.cpp performance_sensors.cpp logind_block.cpp desktop_activity.cpp idle_sleep.cpp)
+            screens.cpp drm_modes.cpp sysfs_file.cpp performance_sensors.cpp logind_block.cpp desktop_activity.cpp idle_sleep.cpp)
 add_library(opensu::host ALIAS opensu_host)
-target_link_libraries(opensu_host PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(opensu_host PUBLIC opensu::next_screen PRIVATE nlohmann_json::nlohmann_json)
 target_include_directories(opensu_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" INTERFACE "${CMAKE_SOURCE_DIR}/src")
 pkg_check_modules(LIBSYSTEMD IMPORTED_TARGET libsystemd)
 if(NOT LIBSYSTEMD_FOUND)

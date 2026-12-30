@@ -90,6 +90,11 @@ void ShortcutRouter::perform(input::Action action, const std::string& source) {
             hooks_.say(refused, true);
         }
         break;
+    case Action::ShowOnTv:
+        if (const std::string refused = hooks_.showOnTv(); !refused.empty()) {
+            hooks_.say(refused, true);
+        }
+        break;
     case Action::DisconnectController:
         if (source.empty()) {
             hooks_.say("Use this on the controller you want to disconnect.", false);

@@ -668,6 +668,9 @@ std::vector<SettingsRow> DevicesController::displayPage() const {
             rows.push_back(std::move(*row));
         }
     }
+    if (tv_ != nullptr) {
+        std::ranges::move(tv_->rows(), std::back_inserter(rows));
+    }
     return rows;
 }
 
@@ -709,6 +712,9 @@ void DevicesController::tick(Clock::time_point now) {
             outputs_.refresh();
         } else if (shows(devicesDisplayPage)) {
             readScreens();
+            if (tv_ != nullptr) {
+                tv_->read();
+            }
         } else if (showsWifi()) {
             wifi_->readSoon();
         } else if (showsBluetooth()) {
@@ -819,6 +825,8 @@ void DevicesController::run(const std::string& id, int step) {
     } else if (id == resolutionId && resolution_ != nullptr) {
         resolution_->choose(step, Clock::now());
         hooks_.changed(devicesDisplayPage);
+    } else if (TvControls::owns(id) && tv_ != nullptr) {
+        tv_->run(id, step);
     }
 }
 
