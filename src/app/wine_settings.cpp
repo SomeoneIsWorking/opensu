@@ -163,18 +163,18 @@ void WineSettings::rescan() {
 
 library::wine::Choice WineSettings::choice() const {
     const settings::Settings& v = preferences_.values();
-    return library::wine::Choice{.runner = v.wineRunner,
-                                 .pins = v.wineRunnerPins,
-                                 .found = found_.get().runners,
-                                 .dataDir = config_.dataDir,
-                                 .own = v.ownWinePrefixes,
-                                 .umuRun = found_.get().umuRun,
-                                 .fumarolePrefix =
-                                     library::fumarole::prefixIn(config_.fumaroleDataDir),
-                                 .umu = &umu_,
-                                 .protonFixes = library::game_fixes::shipped(config_.assetsDir),
-                                 .programSwaps = {library::game_fixes::ownList(config_.assetsDir),
-                                                  library::game_fixes::shipped(config_.assetsDir)}};
+    return library::wine::Choice{
+        .runner = v.wineRunner,
+        .pins = v.wineRunnerPins,
+        .found = found_.get().runners,
+        .dataDir = config_.dataDir,
+        .own = v.ownWinePrefixes,
+        .umuRun = found_.get().umuRun,
+        .fumarolePrefix = library::fumarole::prefixIn(config_.fumaroleDataDir),
+        .umu = &umu_,
+        .protonFixes = library::game_fixes::shipped(config_.assetsDir),
+        .compatibility = {library::game_fixes::ownList(config_.assetsDir),
+                          library::game_fixes::shipped(config_.assetsDir)}};
 }
 
 std::vector<library::Game> WineSettings::windowsGames() const {
