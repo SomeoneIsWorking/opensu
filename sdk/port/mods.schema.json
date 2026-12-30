@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SomeoneIsWorking/opensu/main/sdk/port/mods.schema.json",
+  "title": "How a game takes mods, version 1",
+  "description": "A JSON file beside the game, named by X-OpenSU-Mods in its .desktop entry. openSU reads it to install mods while the game is closed. Fields openSU does not know are ignored.",
+  "type": "object",
+  "required": ["mods", "folder"],
+  "anyOf": [{ "required": ["files"] }, { "required": ["folders"] }],
+  "$defs": {
+    "inside": { "description": "A path with `/` between and no `.` or `..` in it.", "type": "string", "pattern": "^(?!.*(^|/)\\.{0,2}(/|$))[^\\\\]+$" },
+    "key": { "description": "A field of the file `about` names; `/` steps into an object.", "type": "string", "minLength": 1 }
+  },
+  "properties": {
+    "mods": { "description": "The version of this file's format.", "const": 1 },
+    "folder": {
+      "description": "Where mods lie. The game reads them there however it was started.",
+      "type": "object",
+      "required": ["in", "path"],
+      "properties": {
+        "in": { "description": "`data` and `config` are the player's own folders for them ($XDG_DATA_HOME and $XDG_CONFIG_HOME, on a Mac Application Support for both), `program` the folder the game's program is in.", "enum": ["data", "config", "program"] },
+        "path": { "$ref": "#/$defs/inside" }
+      }
+    },
+    "files": {
+      "description": "A mod can be one file with one of these endings, put in the folder as it is.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^\\.[a-z0-9.]+$" }
+    },
+    "folders": {
+      "description": "A mod can be a folder of its own, known by the file `about` in it; an archive that holds such a folder is unpacked.",
+      "type": "object",
+      "required": ["about"],
+      "properties": {
+        "about": { "description": "A JSON file at the top of the mod's folder.", "$ref": "#/$defs/inside" },
+        "name": { "$ref": "#/$defs/key" },
+        "version": { "$ref": "#/$defs/key" },
+        "author": { "$ref": "#/$defs/key" },
+        "description": { "$ref": "#/$defs/key" },
+        "game": { "description": "The game version the mod was made for.", "$ref": "#/$defs/key" },
+        "picture": { "description": "A picture in the mod's folder.", "$ref": "#/$defs/inside" }
+      }
+    },
+    "ordered": { "description": "The order of the mods matters.", "type": "boolean" },
+    "restart": { "description": "A change of the mods needs the game started again.", "type": "boolean" },
+    "sites": {
+      "description": "Where the game's mods are found.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["site", "game"],
+        "properties": {
+          "site": { "description": "One openSU does not know is passed over.", "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "game": { "description": "The game's id or name in its page's address there.", "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

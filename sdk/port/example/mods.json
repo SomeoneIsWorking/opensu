@@ -1,0 +1,12 @@
+{
+  "mods": 1,
+  "folder": { "in": "program", "path": "crossing/mods" },
+  "folders": {
+    "about": "mod.json",
+    "name": "name",
+    "version": "version",
+    "author": "author",
+    "description": "description"
+  },
+  "restart": true
+}

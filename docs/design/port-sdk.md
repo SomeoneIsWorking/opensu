@@ -134,8 +134,18 @@ does not report another version yet, which it has to first.
 
 ## Mods
 
-Planned (646): a game describes how its mods work and openSU installs them. The design is in
-[the plan](../plans/port-sdk-mods.md).
+In work (646), designed in [the plan](../plans/port-sdk-mods.md). A game describes how it takes mods in a JSON file beside its
+program ([mods.schema.json](../../sdk/port/mods.schema.json), version 1), so that openSU can read it while the game is closed:
+
+- `folder`: where mods lie, inside the player's data or settings folder or beside the program, never the whole of one and never
+  outside it.
+- `files`: the endings of a mod that is one file. `folders`: a mod that is a folder, the JSON file it is known by, and which fields of
+  that file hold its name, version, author and the game version it was made for.
+- `ordered`, `restart`: whether the order matters, and whether a change needs a new start.
+- `sites`: the game's page at a mod site; one openSU does not know is passed over.
+
+`port::readModRules` reads it and refuses one that would put a mod elsewhere. `tools/port_check --mods FILE` does the same for the
+game's maker and names the mods that lie there.
 
 ## Limits
 

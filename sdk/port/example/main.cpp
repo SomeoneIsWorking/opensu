@@ -1,8 +1,9 @@
 // The example port: a square crossing a window, with three options, quick saves and a pretended
 // online game that openSU shows and does through the SDK: its host waits for ever, and a friend
 // with the code gets in after a second. A `level.json` in the folder's `levels` sets the square's
-// size, and goes to the friend; the port itself goes to one without it. The C key is the port's own
-// menu: it picks the next colour.
+// size, and goes to the friend; the port itself goes to one without it. A mod is a folder in `mods`
+// whose `mod.json` sets it too (example/mods.json). The C key is the port's own menu: it picks the
+// next colour.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -41,6 +42,7 @@ class Game {
         speed_ = kept.value("speed", speed_);
         detail_ = kept.value("detail", detail_);
         readLevel();
+        readMods();
     }
 
     /// What needs a restart is read here, after openSU's changes from before the start.
@@ -171,7 +173,14 @@ class Game {
     void readLevel() {
         size_ = read("levels/level.json").value("square", size_);
     }
-    [[nodiscard]] nlohmann::json read(const char* name) const {
+    void readMods() {
+        std::error_code none;
+        for (const auto& mod : std::filesystem::directory_iterator{folder_ / "mods", none}) {
+            size_ = read(mod.path() / "mod.json").value("square", size_);
+        }
+    }
+    /// A file of the port's folder; one with a whole path is read there.
+    [[nodiscard]] nlohmann::json read(const std::filesystem::path& name) const {
         std::ifstream file{folder_ / name};
         nlohmann::json value = nlohmann::json::parse(file, nullptr, false);
         return value.is_object() ? value : nlohmann::json::object();

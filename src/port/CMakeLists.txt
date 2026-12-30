@@ -1,6 +1,6 @@
 # openSU's side of a fan port with the SDK (sdk/port): the lines it tells, and the socket it connects
 # to (docs/design/port-sdk.md).
-add_library(opensu_port STATIC messages.cpp)
+add_library(opensu_port STATIC messages.cpp mod_rules.cpp)
 add_library(opensu::port ALIAS opensu_port)
 if(WIN32 OR ANDROID)
     target_sources(opensu_port PRIVATE port_link_none.cpp)

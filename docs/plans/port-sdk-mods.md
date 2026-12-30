@@ -1,7 +1,7 @@
 ---
 id: 646
 title: A game tells openSU how it is modded, and openSU installs its mods
-status: planned
+status: in-progress
 created: 2026-12-30
 ---
 
@@ -42,3 +42,8 @@ program code is said to before it is installed. openSU installs nothing by itsel
 4. A real game: its agent describes the mods it has.
 
 A game without the SDK can be described by the same file, written for it by somebody else, as long as its mods are only files in a folder.
+
+## Progress
+
+2026-12-30: step 1. The format (`sdk/port/mods.schema.json`), its reader (`src/port/mod_rules.*`), `port_check --mods` and an example
+port that takes a mod. openSU does not use any of it yet; the `.desktop` key `X-OpenSU-Mods` comes with step 2.
