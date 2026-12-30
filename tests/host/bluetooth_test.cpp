@@ -9,6 +9,10 @@
 
 namespace {
 
+std::string noPairing(const std::string& /*path*/) {
+    return "no pairing here";
+}
+
 using opensu::host::Bluetooth;
 using opensu::host::BluetoothState;
 using opensu::host::Holder;
@@ -148,19 +152,20 @@ void reportsWhatIsMissing() {
     Script script;
     script.status = 1;
     Spawns spawns;
-    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
     expect(bluez->read().unavailable == "BlueZ is not running", "a failing busctl is no BlueZ");
     Script gone;
     gone.missing = true;
-    expect(opensu::host::makeBluez(gone.runner(), spawns.spawner())->read().unavailable ==
-               "BlueZ is not running",
-           "a missing busctl is no BlueZ");
+    expect(
+        opensu::host::makeBluez(gone.runner(), spawns.spawner(), noPairing)->read().unavailable ==
+            "BlueZ is not running",
+        "a missing busctl is no BlueZ");
 }
 
 void issuesTheCommands() {
     Script script;
     Spawns spawns;
-    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
     expect(bluez->read().adapter.has_value(), "read goes through busctl");
     expect(script.calls.back() == Args({"--system", "--json=short", "call", "org.bluez", "/",
                                         "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"}),
@@ -170,9 +175,6 @@ void issuesTheCommands() {
     expect(script.calls.back() == call({"/org/bluez/hci0", "org.freedesktop.DBus.Properties", "Set",
                                         "ssv", "org.bluez.Adapter1", "Powered", "b", "false"}),
            "Powered through Properties.Set");
-    expect(bluez->pair(padPath).empty() &&
-               script.calls.back() == call({padPath, "org.bluez.Device1", "Pair"}),
-           "Pair");
     expect(bluez->connect(padPath).empty() &&
                script.calls.back() == call({padPath, "org.bluez.Device1", "Connect"}),
            "Connect");
@@ -192,10 +194,10 @@ void issuesTheCommands() {
 void trimsRefusals() {
     Script script;
     Spawns spawns;
-    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
     script.status = 1;
     script.output = "Call failed: Authentication Failed\n";
-    expect(bluez->pair(padPath) == "Authentication Failed", "BlueZ's reason is kept");
+    expect(bluez->connect(padPath) == "Authentication Failed", "BlueZ's reason is kept");
     script.output = "Failed to call method: Page Timeout\nmore\n";
     expect(bluez->connect(padPath) == "Page Timeout", "only the first line, without the noise");
     script.output = "\n";
@@ -205,7 +207,7 @@ void trimsRefusals() {
 void refusesBadPaths() {
     Script script;
     Spawns spawns;
-    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
     for (const char* bad : {"", "/org/bluez/", "/etc/passwd", "/org/bluez/hci0/dev;rm", "--help",
                             "/org/bluez/hci0/dev x"}) {
         expect(!bluez->pair(bad).empty() && !bluez->remove(bad).empty() &&
@@ -215,7 +217,7 @@ void refusesBadPaths() {
     expect(script.calls.empty(), "a refused path runs nothing");
     Script none;
     none.readOutput = R"({"data":[{}]})";
-    expect(opensu::host::makeBluez(none.runner(), spawns.spawner())->startDiscovery() ==
+    expect(opensu::host::makeBluez(none.runner(), spawns.spawner(), noPairing)->startDiscovery() ==
                    "no Bluetooth adapter" &&
                spawns.started.empty(),
            "a scan without an adapter is refused and holds nothing");
@@ -225,7 +227,7 @@ void holdsTheScan() {
     Script script;
     Spawns spawns;
     {
-        auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+        auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
         expect(bluez->stopDiscovery().empty() && spawns.ended == 0,
                "stopping without a scan does nothing");
         expect(bluez->startDiscovery().empty(), "a scan starts");
@@ -249,7 +251,7 @@ void holdsTheScan() {
     }
     expect(spawns.ended == 3, "destroying the backend ends a running scan");
     spawns.missing = true;
-    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
     expect(bluez->startDiscovery() == "scanning needs bluetoothctl (package bluez)",
            "without bluetoothctl a scan is refused with the package");
     expect(bluez->stopDiscovery().empty(), "and there is nothing to stop");
@@ -264,7 +266,7 @@ void readsTheScanAsSoonAsItChanges() {
     lagging.replace(lagging.find(discovering), discovering.size(), idle);
     script.readOutput = lagging;
     Spawns spawns;
-    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner());
+    auto bluez = opensu::host::makeBluez(script.runner(), spawns.spawner(), noPairing);
     expect(!bluez->read().scanning, "nothing scans at first");
     expect(bluez->startDiscovery().empty() && bluez->read().scanning,
            "the read right after starting shows the scan before BlueZ does");

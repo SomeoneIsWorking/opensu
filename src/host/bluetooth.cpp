@@ -108,7 +108,8 @@ std::string reasonOf(std::string output) {
 
 class Bluez final : public Bluetooth {
   public:
-    Bluez(Runner run, Spawner spawn) : run_{std::move(run)}, spawn_{std::move(spawn)} {
+    Bluez(Runner run, Spawner spawn, Pairer pair)
+        : run_{std::move(run)}, spawn_{std::move(spawn)}, pair_{std::move(pair)} {
     }
 
     BluetoothState read() override {
@@ -142,7 +143,7 @@ class Bluez final : public Bluetooth {
         return {};
     }
     std::string pair(const std::string& path) override {
-        return callDevice(path, "Pair");
+        return validPath(path) ? pair_(path) : invalid();
     }
     std::string connect(const std::string& path) override {
         return callDevice(path, "Connect");
@@ -210,6 +211,7 @@ class Bluez final : public Bluetooth {
 
     Runner run_;
     Spawner spawn_;
+    Pairer pair_;
     /// The held scan; destroying it stops the scan.
     std::unique_ptr<Holder> scan_;
 };
@@ -305,8 +307,8 @@ BluetoothState parseManagedObjects(std::string_view text) {
     return state;
 }
 
-std::unique_ptr<Bluetooth> makeBluez(Runner run, Spawner spawn) {
-    return std::make_unique<Bluez>(std::move(run), std::move(spawn));
+std::unique_ptr<Bluetooth> makeBluez(Runner run, Spawner spawn, Pairer pair) {
+    return std::make_unique<Bluez>(std::move(run), std::move(spawn), std::move(pair));
 }
 
 std::unique_ptr<Bluetooth> makeReadOnlyBluetooth(std::unique_ptr<Bluetooth> inner,

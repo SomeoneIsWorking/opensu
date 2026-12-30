@@ -29,7 +29,7 @@ endif()
 # interface plus a real backend that runs the system's own tools through a `Runner`. openSU's
 # polkit agent serves an object on the system bus and its file requests one on the session bus, which
 # needs sd-bus.
-add_library(opensu_host STATIC runner.cpp bluetooth.cpp desktop_request.cpp login_session_end.cpp power.cpp
+add_library(opensu_host STATIC runner.cpp bluetooth.cpp bluetooth_pairing.cpp desktop_request.cpp login_session_end.cpp power.cpp
             root_install.cpp session_mode.cpp root_helper.cpp backlight.cpp desktop_night_light.cpp polkit_helper.cpp
             polkit_authentication.cpp polkit_agent.cpp file_requests.cpp file_chooser_object.cpp mime_types.cpp sd_bus.cpp wifi_networks.cpp input_plumber.cpp power_profiles.cpp
             screens.cpp sysfs_file.cpp performance_sensors.cpp logind_block.cpp desktop_activity.cpp idle_sleep.cpp)

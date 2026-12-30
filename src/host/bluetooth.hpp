@@ -3,6 +3,7 @@
 // `Runner`; tests use a fake `Bluetooth` or canned busctl output, never the real adapter.
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -74,10 +75,14 @@ class Bluetooth {
     virtual std::string remove(const std::string& path) = 0;
 };
 
-/// BlueZ over the system bus, through `busctl`. BlueZ ends a scan when the client that started it
+/// Pairs with the device at a BlueZ path: why it failed, or nothing.
+using Pairer = std::function<std::string(const std::string& path)>;
+
+/// BlueZ over the system bus, through `busctl`, but for pairing, which has to answer BlueZ's own
+/// questions (`pairOnSystemBus`). BlueZ ends a scan when the client that started it
 /// leaves the bus, so a scan is a held `bluetoothctl --timeout 60 scan on` from `spawn`; ending it
 /// (stopDiscovery or destroying the backend) stops the scan.
-[[nodiscard]] std::unique_ptr<Bluetooth> makeBluez(Runner run, Spawner spawn);
+[[nodiscard]] std::unique_ptr<Bluetooth> makeBluez(Runner run, Spawner spawn, Pairer pair);
 
 /// Wraps `inner` so it can be read and nothing else: every change is refused with `reason`. For
 /// hidden runs, which must never start a scan or touch the player's devices.

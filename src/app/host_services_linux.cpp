@@ -11,6 +11,7 @@
 #include <pwd.h>
 #include <unistd.h>
 
+#include "host/bluetooth_pairing.hpp"
 #include "host/wine_file_requests.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
@@ -145,7 +146,7 @@ HostServices HostServices::over(const host::Runner& run, const host::Spawner& sp
         services.session = host::makeReadOnlySessionMode(
             std::move(services.session), std::string{hiddenRunRefusal}, standInStep);
     }
-    services.bluetooth = host::makeBluez(run, spawn);
+    services.bluetooth = host::makeBluez(run, spawn, host::pairOnSystemBus);
     services.wifi =
         host::makeNetworkManagerWifi(run, host::systemNetworkManagerCalls(), loginName());
     services.backlight = host::makeLogindBacklight(run, sysRoot / "class/backlight");
