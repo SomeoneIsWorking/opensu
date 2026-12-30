@@ -39,3 +39,11 @@ Both ends need the version with the fix for the device's name. To see: Astro Bot
 the Mac while the game starts and ends.
 
 On the Mac 2026-12-30: not seen, as no game ran on another device during the look. The installed openSU there has the fix (38a16f084).
+
+Seen on the Mac 2026-12-30 (cd3d43884, hidden), Astro Bot running on fedora (0.7.2-1199) and streamed to the Ally, nothing pressed:
+
+- Right: Home names it "Playing now, On fedora"; its page leads with Join, then Continue here with "Moves the game to this device".
+- Wrong: the page has no "Now" fact, so it does not say that the game runs, or where. `ui/game_details.cpp:detailsOf` fills
+  `running` only from `copies`, and a game with a single copy comes with none, so the page built from `game` itself never gets the
+  fact. The test has two copies. Left: count `game` as running there too, with a test of a game only another openSU has.
+- Not known: whether fedora names the Ally, as that fact would show it. The end of the game was not watched.
