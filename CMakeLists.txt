@@ -98,5 +98,14 @@ if(TARGET opensu_dbus_proxy)
     add_dependencies(opensu opensu_dbus_proxy)
 endif()
 
+# What `cmake --install` takes, without the tests; librashader is loaded at run time, so no program depends on it.
+add_custom_target(opensu_installed)
+foreach(part IN ITEMS opensu opensu-retro opensu-browser opensu-pads opensu-input-method opensu_librashader
+        opensu_signin_xpi)
+    if(TARGET ${part})
+        add_dependencies(opensu_installed ${part})
+    endif()
+endforeach()
+
 enable_testing()
 add_subdirectory(tests)

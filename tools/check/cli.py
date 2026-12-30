@@ -30,8 +30,8 @@ from tools.checkout import REPO, require_own_environment
 STEPS = ("deps", "configure", "build", "test", "lint")
 # Every component: the shell, the runner, the fork, assets, the menu entry and the icon.
 INSTALL_COMPONENT = "Unspecified"
-# What those are made from; librashader is loaded at run time, so no program depends on it.
-INSTALLED_TARGETS = ("opensu", "opensu-retro", "opensu_librashader")
+# Everything the install takes, and no test (the root CMakeLists.txt).
+INSTALLED_TARGETS = ("opensu_installed",)
 
 
 def plan_from(args: argparse.Namespace) -> cmake.Plan:
