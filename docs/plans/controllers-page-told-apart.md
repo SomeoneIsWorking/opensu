@@ -28,3 +28,7 @@ the rows of every pad are stacked on one another.
 - 2026-12-30: written. `DevicesController::controllersPage` lists one row per pad (`controller:<id>`), `padPage` is the
   pad's own page; the strength is `Settings::padVibration` by `calibrationKey`, applied in `EvdevPads::strengthOf`.
   Left: seen on a screen with two controllers, and felt on a real one.
+- 2026-12-30: seen in pictures: still a plain list. The rows have one icon, and a press changes only the small text at a
+  row's right, not the row. Mockups sent to the user: a card for each controller with its drawing, player number in a
+  colour of its own, battery, and the whole card lit while one of its buttons is pressed; the controller's own page with the same card
+  beside its options; the rows about every controller on a page of their own. Built once the user has seen them.

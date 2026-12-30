@@ -60,6 +60,18 @@ inline constexpr std::array allHomeModes{HomeMode::Standard, HomeMode::Pages, Ho
 /// spelling.
 [[nodiscard]] std::optional<device::WifiStatus> wifiStandInOf(std::string_view text);
 
+/// A controller a test run shows as connected.
+struct ControllerStandIn {
+    std::string name;
+    /// A handheld's own controls.
+    bool own{false};
+    std::optional<device::BatteryStatus> battery;
+};
+
+/// The controllers `text` spells for OPENSU_CONTROLLERS, in player order: names split by `;`, each
+/// with `=65` or `=65,charging` for a battery, `own:` before a handheld's own controls.
+[[nodiscard]] std::vector<ControllerStandIn> controllerStandInsOf(std::string_view text);
+
 /// Emulator commands per system, as "SYSTEM=program|arg|arg".
 using EmulatorCommands = std::map<std::string, std::vector<std::string>, std::less<>>;
 
@@ -326,6 +338,8 @@ struct Config {
     std::optional<device::BatteryStatus> batteryStandIn;
     /// The Wi-Fi a test run shows, from OPENSU_WIFI; nothing for the machine's own.
     std::optional<device::WifiStatus> wifiStandIn;
+    /// The controllers a test run shows, from OPENSU_CONTROLLERS; empty for the machine's own.
+    std::vector<ControllerStandIn> controllerStandIns;
 
     /// The GE-Proton release openSU installs, as GitHub release JSON, from
     /// OPENSU_GE_PROTON_RELEASE (a test run names an older release by tag); empty for the

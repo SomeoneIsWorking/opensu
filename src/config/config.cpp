@@ -226,6 +226,28 @@ std::optional<device::WifiStatus> wifiStandInOf(std::string_view text) {
     return device::WifiStatus{true, percent};
 }
 
+std::vector<ControllerStandIn> controllerStandInsOf(std::string_view text) {
+    constexpr std::string_view own = "own:";
+    std::vector<ControllerStandIn> pads;
+    while (!text.empty()) {
+        std::string_view one = text.substr(0, text.find(';'));
+        text.remove_prefix(std::min(one.size() + 1, text.size()));
+        ControllerStandIn pad{.name = {}, .own = one.starts_with(own), .battery = {}};
+        if (pad.own) {
+            one.remove_prefix(own.size());
+        }
+        const std::size_t level = one.rfind('=');
+        pad.name = one.substr(0, level);
+        if (level != std::string_view::npos) {
+            pad.battery = batteryStandInOf(one.substr(level + 1));
+        }
+        if (!pad.name.empty()) {
+            pads.push_back(std::move(pad));
+        }
+    }
+    return pads;
+}
+
 namespace {
 
 /// `relative` under the prefix above `executable`'s directory; empty when `executable` is.
@@ -402,6 +424,7 @@ Config read() {
     value.geProtonRelease = std::string{env("OPENSU_GE_PROTON_RELEASE")};
     value.batteryStandIn = envBattery("OPENSU_BATTERY");
     value.wifiStandIn = envWifi("OPENSU_WIFI");
+    value.controllerStandIns = controllerStandInsOf(env("OPENSU_CONTROLLERS"));
     value.keyring = env("OPENSU_SECRET_STORE") != "file";
     for (const char* name : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
         if (const std::string_view locale = env(name); !locale.empty()) {

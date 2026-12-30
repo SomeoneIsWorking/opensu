@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "config/config.hpp"
 #include "device/battery.hpp"
 #include "gamepad/event.hpp"
 #include "gamepad/pad_source.hpp"
@@ -54,6 +55,9 @@ class ControllerRoster {
 
     explicit ControllerRoster(Sources sources) : sources_{std::move(sources)} {
     }
+
+    /// The controllers a test run shows (OPENSU_CONTROLLERS).
+    [[nodiscard]] static Sources standIns(std::vector<config::ControllerStandIn> pads);
 
     using Held = std::map<std::string, std::vector<gamepad::Button>>;
 

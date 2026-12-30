@@ -22,3 +22,6 @@
 - The user's phone and tablet are put to sleep when an agent is done with them (user, 2026-12-26): stay-awake
   settings the agent made undone, then `adb shell input keyevent 223`; `dumpsys power` then says
   `mWakefulness=Asleep`, or `Dozing` with an always-on display.
+- A change of how a screen looks is shown to the user in pictures (user, 2026-12-30): a mockup sent before it is built,
+  and pictures of the running product once it is. `tools/screenshots/settings_pages.py` takes those of Settings,
+  controllers included.

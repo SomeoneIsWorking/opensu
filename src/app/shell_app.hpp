@@ -2962,12 +2962,14 @@ class ShellApp final {
                                 window_->leavePointer();
                             }}};
     /// The pads as Settings › Devices › Controllers lists them.
-    ControllerRoster roster_{ControllerRoster::Sources{[this] {
-                                                           return pads_->connected();
-                                                       },
-                                                       [this](const gamepad::PadInfo& pad) {
-                                                           return pads_->battery(pad);
-                                                       }}};
+    ControllerRoster roster_{environment_.controllerStandIns.empty()
+                                 ? ControllerRoster::Sources{[this] {
+                                                                 return pads_->connected();
+                                                             },
+                                                             [this](const gamepad::PadInfo& pad) {
+                                                                 return pads_->battery(pad);
+                                                             }}
+                                 : ControllerRoster::standIns(environment_.controllerStandIns)};
     /// The handheld's stick lights, set to the saved choice at start.
     RingLightSettings ringLights_{
         preferences_,

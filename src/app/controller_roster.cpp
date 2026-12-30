@@ -5,6 +5,26 @@
 
 namespace opensu::app {
 
+ControllerRoster::Sources ControllerRoster::standIns(std::vector<config::ControllerStandIn> pads) {
+    std::map<std::string, std::optional<device::BatteryStatus>> batteries;
+    std::vector<gamepad::PadInfo> infos;
+    for (config::ControllerStandIn& pad : pads) {
+        const std::string id = "stand-in:" + std::to_string(infos.size() + 1);
+        batteries.emplace(id, pad.battery);
+        infos.push_back({.id = id,
+                         .name = std::move(pad.name),
+                         .uniq = {},
+                         .calibration = id,
+                         .ownControls = pad.own});
+    }
+    return {[infos = std::move(infos)] {
+                return infos;
+            },
+            [batteries = std::move(batteries)](const gamepad::PadInfo& pad) {
+                return batteries.at(pad.id);
+            }};
+}
+
 void ControllerRoster::note(const gamepad::Event& event) {
     if (event.kind != gamepad::Event::Kind::Button || event.source.empty()) {
         return;
