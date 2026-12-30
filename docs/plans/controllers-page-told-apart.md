@@ -21,6 +21,11 @@ the rows of every pad are stacked on one another.
   the Joy-Con rows, Disconnect.
 - Vibration strength for each controller (asked 2026-12-30), kept with the pad across reconnects, on
   its own page; the strength set for a game still applies on top of it.
+- Each controller is a card with a drawing that looks like the real one: Xbox, PlayStation, Switch Pro and the ROG
+  Ally, drawn after the device (user, 2026-12-30, of the first mockup).
+- Identify vibrates one controller, so that it is found in the hand (user, 2026-12-30).
+- A controller can be given a colour, which its card and drawing take. It stays with that very controller by its device
+  ID, so that several Xbox controllers are told apart for good (user, 2026-12-30).
 - The rows about every pad (chords, the Guide button, Wii Remotes) stand apart from the list.
 
 ## Progress

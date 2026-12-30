@@ -51,7 +51,6 @@ class Mdns:
 
 
 def start(at: Node, folder: Path, uid: int, gid: int) -> Mdns:
-    folder = folder.resolve()  # Avahi leaves the working directory.
     folder.mkdir(parents=True, exist_ok=True)
     socket = folder / "bus"
     socket.unlink(missing_ok=True)

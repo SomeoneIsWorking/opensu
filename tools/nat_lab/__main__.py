@@ -45,7 +45,7 @@ def main() -> int:
     names = every if args.case == "all" else [args.case]
     for name in names:
         print(f"== {name}", flush=True)
-        cases.CASES[name](cases.Context(args.out / name, args.build, REPO))
+        cases.CASES[name](cases.Context(args.out.resolve() / name, args.build.resolve(), REPO))
         print(f"== {name}: passed", flush=True)
     return 0
 
