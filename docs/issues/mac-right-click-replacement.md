@@ -13,3 +13,6 @@ updated: 2026-12-30
 
 Asked for 2026-12-30 on the Mac, playing Resident Evil 5: a substitute for the right button is needed, so that aim can be held
 while firing.
+
+Left Option is the right mouse button while the game holds or confines the pointer; right Option stays Alt. Open until it has been seen
+in play.

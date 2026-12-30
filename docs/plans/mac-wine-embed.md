@@ -76,22 +76,30 @@ winemac to openSU:
 - `{"window": <id>, "gone": true}` when it is hidden or destroyed.
 - `{"cursor": "shown"|"hidden"}` when the game hides or shows its cursor; openSU follows it over
   the game's area.
+- `{"pointer": "held"|"confined"|"free"}`: held when the game takes it for its camera (hidden, and
+  clipped or warped), confined when it is only clipped. While openSU is the app in use, it keeps the
+  Mac's pointer in place for the first and on the game's window for the second, and in both left
+  Option is the right mouse button (a trackpad presses one button at a time).
+- openSU follows the `cursor` and `pointer` of the process whose window is in front: Wine's
+  explorer.exe sends its own. A cursor with nothing in its picture counts as hidden.
 
 openSU to winemac:
 
 - `{"screen": {"width", "height", "scale"}}` once after `hello` and whenever openSU's view
-  changes: the size Wine reports as the display (its desktop and fullscreen modes), in points.
+  changes: the size Wine reports as the display, in points. The modes it offers go up to the
+  view's pixels, `scale` times that.
   A fullscreen game then takes openSU's view's size, as a Gamescope game takes its output's.
 - `{"focus": true|false}`: the game is (or is not) the foreground app, as if its window were key.
-  openSU sends `false` while the Guide or another openSU screen has the input, `true` when the
-  game does. A game that pauses on losing focus pauses then, as it would on Windows.
+  openSU sends `false` while the Guide or another openSU screen has the input or another app is in
+  use, after letting go of every key held, and `true` when the game has the input again. ⌘ is never
+  passed on. A game that pauses on losing focus pauses then, as it would on Windows.
 - `{"key": {"down": true|false, "keycode": <Mac virtual keycode>, "chars": "...",
   "modifiers": <NSEventModifierFlags>, "repeat": true|false}}`.
 - `{"mouse": {"window": <id>, "x", "y", "buttons": <bit mask, left 1, right 2, middle 4>}}` for
   motion and button changes, in that window's points; `{"scroll": {"window": <id>, "dx", "dy",
   "precise": true|false}}`; `{"relative": {"dx", "dy"}}`, also in the game window's points and
-  fractional, beside each move's `mouse` while the game hides its cursor. Each move is applied once:
-  winemac uses `relative` while Wine has the cursor captured (clipped, or warped for mouselook) and
+  fractional, beside each move's `mouse`. The cursor is moved by one of them:
+  winemac uses `relative` while the game holds the pointer and
   `mouse` otherwise, as its NSWindow does for Cocoa's own events, and keeps the cursor position it
   dedupes `mouse` against in step with what it applied. (2026-12-09: winemac 4e51660 applied both
   and truncated `relative` to whole points, so the game's cursor juddered and drifted once the
@@ -169,8 +177,7 @@ by frames reaching openSU's view rather than by a Metal timestamp.
   `explorer.exe` a background-only process, so neither has a Dock icon or a Cmd-Tab entry. With
   Vampire Survivors embedded, Mission Control showed only openSU's window, and clicks in the
   game's picture reached the game while openSU stayed the front app.
-- **Not yet done**: the on-screen keyboard typing into a game with a text field, and relative mouse for a
-  game that captures it (sent while the game hides its cursor; no game here tried it).
+- **Not yet done**: the on-screen keyboard typing into a game with a text field.
 - **Guide also opens the Games app**, with or without a game: an existing macOS problem, not the
   embed's (`docs/issues/mac-guide-opens-games-app.md`).
 

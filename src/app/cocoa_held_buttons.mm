@@ -4,7 +4,6 @@ namespace opensu::app {
 
 unsigned CocoaHeldButtons::after(NSEvent* event) {
     constexpr unsigned left = 1;
-    constexpr unsigned right = 2;
     constexpr unsigned middle = 4;
     switch (event.type) {
     case NSEventTypeLeftMouseDown:
@@ -32,7 +31,7 @@ unsigned CocoaHeldButtons::after(NSEvent* event) {
     default:
         break;
     }
-    return held_;
+    return buttons();
 }
 
 } // namespace opensu::app

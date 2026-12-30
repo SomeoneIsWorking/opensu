@@ -306,6 +306,22 @@ void anArm64MacFollowsArm64(const fs::path& root) {
            "a tarball that is not the release's is not installed");
 }
 
+void aListBehindAnInstalledReleaseMovesNothing(const fs::path& root) {
+    Releases releases{root / "made"};
+    releases.addArm64(firstTag, "2026-12-25T12:29:16Z");
+    const fs::path data = root / "data";
+    std::string error;
+    for (const auto& [tag, published] : {std::pair{firstTag, "2026-12-25T12:29:16Z"},
+                                         std::pair{secondTag, "2026-12-25T19:02:44Z"}}) {
+        place(ge::runnersDir(data) / tag);
+        expect(ge::notePublished(ge::runnersDir(data) / tag, published, error), "noted");
+    }
+    Mac mac{data, releases.api(), current};
+    mac.pick() = mac.wineOf(secondTag);
+    expect(mac.nextDay() && mac.pick() == mac.wineOf(secondTag),
+           "a list that does not have the newest release yet leaves games on it");
+}
+
 void aRosettaMacStaysOnRosetta(const fs::path& root, const Releases& releases) {
     place(ge::runnersDir(root) / "GE-Proton11-12-macos-14");
     Mac mac{root, releases.api(), current};
@@ -336,6 +352,7 @@ int main() try {
     aCopyThatIsTheNewestIsKept(scratch.path() / "newest", releases);
     aCopyNewerThanTheListIsKept(scratch.path() / "newer");
     anArm64MacFollowsArm64(scratch.path() / "arm64");
+    aListBehindAnInstalledReleaseMovesNothing(scratch.path() / "behind");
     aRosettaMacStaysOnRosetta(scratch.path() / "rosetta", releases);
     anOldMacIsTold(scratch.path() / "old", releases);
     std::puts("mac_wine: ok");

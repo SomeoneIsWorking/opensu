@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -107,9 +108,15 @@ class EmbedSocket {
     [[nodiscard]] bool sawWindow() const noexcept {
         return sawWindow_.load();
     }
-    /// Whether the game hides its cursor.
-    [[nodiscard]] bool cursorHidden() const noexcept {
-        return cursorHidden_;
+    /// What the game in front does with the pointer: leaves it, keeps it inside its window, or
+    /// holds it where it is, only its motion counting.
+    enum class Pointer : std::uint8_t { Free, Confined, Held };
+    [[nodiscard]] Pointer pointer() const {
+        return cursor().pointer;
+    }
+    /// Whether the game in front shows no cursor of Windows' own.
+    [[nodiscard]] bool cursorHidden() const {
+        return cursor().hidden;
     }
     /// The launch's processes, for the log.
     [[nodiscard]] std::string launchTree() const {
@@ -130,8 +137,9 @@ class EmbedSocket {
     /// 2, middle 4).
     void mouse(const Window& window, double x, double y, unsigned buttons);
     void scroll(const Window& window, double dx, double dy, bool precise);
-    /// Mouse motion while the game has hidden its cursor, in the game window's points, sent with
-    /// the same move's `mouse`; Wine applies one of the two (docs/plans/mac-wine-embed.md).
+    /// Mouse motion in the game window's points, sent with the same move's `mouse`: what raw input
+    /// reads, and what moves the cursor of a game that holds the pointer
+    /// (docs/plans/mac-wine-embed.md).
     void relative(double dx, double dy);
 
   private:
@@ -147,7 +155,13 @@ class EmbedSocket {
     std::vector<Window> windows_;
     std::vector<Hello> hellos_;
     std::atomic<bool> sawWindow_{false};
-    bool cursorHidden_{false};
+    struct Cursor {
+        bool hidden{false};
+        Pointer pointer{Pointer::Free};
+    };
+    /// The cursor of the process in front.
+    [[nodiscard]] Cursor cursor() const;
+    std::map<std::uint32_t, Cursor> cursors_;
     Screen screen_;
     bool focused_{true};
 };

@@ -64,7 +64,7 @@ void EmbedSocket::close() {
     windows_.clear();
     hellos_.clear();
     sawWindow_ = false;
-    cursorHidden_ = false;
+    cursors_.clear();
     focused_ = true;
 }
 
@@ -139,7 +139,16 @@ void EmbedSocket::handle(std::uint32_t peer, std::string_view line) {
     }
     if (const auto cursor = message.find("cursor");
         cursor != message.end() && cursor->is_string()) {
-        cursorHidden_ = cursor->get<std::string>() == "hidden";
+        cursors_[peer].hidden = cursor->get<std::string>() == "hidden";
+        return;
+    }
+    if (const auto pointer = message.find("pointer");
+        pointer != message.end() && pointer->is_string()) {
+        const std::string state = pointer->get<std::string>();
+        cursors_[peer].pointer = state == "held"       ? Pointer::Held
+                                 : state == "confined" ? Pointer::Confined
+                                                       : Pointer::Free;
+        lucent::info("embed", "{}: pointer {}", programOf(peer), state);
         return;
     }
     const auto id = message.find("window");
@@ -189,6 +198,12 @@ std::optional<std::uint32_t> EmbedSocket::front() const {
         }
     }
     return std::nullopt;
+}
+
+EmbedSocket::Cursor EmbedSocket::cursor() const {
+    const std::optional<std::uint32_t> peer = front();
+    const auto found = peer ? cursors_.find(*peer) : cursors_.end();
+    return found == cursors_.end() ? Cursor{} : found->second;
 }
 
 void EmbedSocket::setScreen(Screen screen) {

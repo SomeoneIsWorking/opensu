@@ -16,13 +16,29 @@ class CocoaHeldButtons {
     /// The buttons down after `event`.
     unsigned after(NSEvent* event);
 
+    /// The buttons down after `down` of the key that stands in for the right one.
+    unsigned rightKey(bool down) noexcept {
+        rightKey_ = down;
+        return buttons();
+    }
+    [[nodiscard]] bool rightKeyDown() const noexcept {
+        return rightKey_;
+    }
+
     /// The shell has the input, so a release may never come here.
     void clear() noexcept {
         held_ = 0;
+        rightKey_ = false;
     }
 
   private:
+    static constexpr unsigned right = 2;
+    [[nodiscard]] unsigned buttons() const noexcept {
+        return held_ | (rightKey_ ? right : 0U);
+    }
+
     unsigned held_{0};
+    bool rightKey_{false};
 };
 
 } // namespace opensu::app

@@ -12,12 +12,15 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "cocoa_held_buttons.hpp"
@@ -104,6 +107,10 @@ std::optional<int> keyOf(unsigned short code) {
     return std::nullopt;
 }
 
+/// Left Option: the right mouse button while a game keeps the pointer to itself, since a trackpad presses one
+/// button at a time and aiming needs both.
+constexpr unsigned short rightButtonKey = 58;
+
 /// The modifier flag a modifier key's code holds while it is down, or 0 for another key.
 NSEventModifierFlags flagOf(unsigned short code) {
     switch (code) {
@@ -161,7 +168,7 @@ class LayerHostOverlay final : public GameOverlay {
         if (monitor_ != nil) {
             [NSEvent removeMonitor:monitor_];
         }
-        showCursor(true);
+        freePointer();
         [gameView_ removeFromSuperview];
     }
     LayerHostOverlay(const LayerHostOverlay&) = delete;
@@ -183,7 +190,7 @@ class LayerHostOverlay final : public GameOverlay {
             deadline_ = Clock::now() + windowWait;
             gameView_.hidden = NO;
             layout();
-            embed_.setFocus(shown_ != display::OverlayMode::Interactive);
+            followFocus();
             // The game's own window may have taken the front; the shell's is the one it plays in.
             window_.raise();
             if (embed_.sawWindow()) {
@@ -205,10 +212,9 @@ class LayerHostOverlay final : public GameOverlay {
     void show(display::OverlayMode mode) override {
         shown_ = mode;
         if (state_ == State::Embedded) {
-            embed_.setFocus(mode != display::OverlayMode::Interactive);
+            followFocus();
             if (mode == display::OverlayMode::Interactive) {
-                held_.clear();
-                showCursor(true);
+                freePointer();
             }
             return;
         }
@@ -224,7 +230,8 @@ class LayerHostOverlay final : public GameOverlay {
         state_ = State::Idle;
         shown_ = display::OverlayMode::Hidden;
         clearLayers();
-        showCursor(true);
+        held_.clear();
+        freePointer();
         if (gameView_ != nil) {
             gameView_.hidden = YES;
         }
@@ -269,6 +276,7 @@ class LayerHostOverlay final : public GameOverlay {
             window_.lower();
             return;
         }
+        followFocus();
         followCursor();
     }
 
@@ -391,21 +399,26 @@ class LayerHostOverlay final : public GameOverlay {
             embed_.key({.down = down,
                         .keycode = event.keyCode,
                         .chars = event.characters.UTF8String ?: "",
-                        .modifiers = event.modifierFlags,
+                        .modifiers = modifiersOf(event),
                         .repeat = down && event.isARepeat});
             watch(event.keyCode, down);
             return true;
         }
         case NSEventTypeFlagsChanged: {
             const NSEventModifierFlags flag = flagOf(event.keyCode);
-            if (flag == 0) {
+            if (flag == 0 || flag == NSEventModifierFlagCommand) {
                 return false;
             }
             const bool down = (event.modifierFlags & flag) != 0;
+            if (event.keyCode == rightButtonKey &&
+                (held_.rightKeyDown() || (down && (pointerHeld_ || confined())))) {
+                pressRightKey(!held_.rightKeyDown());
+                return true;
+            }
             embed_.key({.down = down,
                         .keycode = event.keyCode,
                         .chars = {},
-                        .modifiers = event.modifierFlags,
+                        .modifiers = modifiersOf(event),
                         .repeat = false});
             watch(event.keyCode, down);
             return true;
@@ -421,15 +434,19 @@ class LayerHostOverlay final : public GameOverlay {
             return true;
         }
         default: {
-            const NSPoint point = [gameView_ convertPoint:event.locationInWindow fromView:nil];
+            NSPoint point = [gameView_ convertPoint:event.locationInWindow fromView:nil];
             const Placed* place = windowAt(point);
+            if (place == nullptr && confined()) {
+                place = mainPlace();
+                point = inside(point, *place);
+            }
             if (place == nullptr) {
                 return false;
             }
             const double x = (point.x - place->rect.origin.x) / place->scale;
             const double y = (NSMaxY(place->rect) - point.y) / place->scale;
             embed_.mouse(place->window, x, y, held_.after(event));
-            if (embed_.cursorHidden() && (event.deltaX != 0 || event.deltaY != 0)) {
+            if (event.deltaX != 0 || event.deltaY != 0) {
                 embed_.relative(event.deltaX / place->scale, event.deltaY / place->scale);
             }
             return true;
@@ -437,8 +454,62 @@ class LayerHostOverlay final : public GameOverlay {
         }
     }
 
-    /// Keeps a forwarded key for the in-game shortcuts.
+    /// The game sees no Option from the key that is its right mouse button.
+    [[nodiscard]] std::uint64_t modifiersOf(NSEvent* event) const {
+        return held_.rightKeyDown() ? event.modifierFlags & ~NSEventModifierFlagOption
+                                    : event.modifierFlags;
+    }
+
+    /// Presses or lets go of the right mouse button for its stand-in key.
+    void pressRightKey(bool down) {
+        if (down == held_.rightKeyDown()) {
+            return;
+        }
+        const unsigned buttons = held_.rightKey(down);
+        const NSPoint point = [gameView_ convertPoint:nsWindow_.mouseLocationOutsideOfEventStream
+                                             fromView:nil];
+        const Placed* place = windowAt(point);
+        if (place == nullptr && !placed_.empty()) {
+            place = &placed_.back();
+        }
+        if (place != nullptr) {
+            embed_.mouse(place->window, (point.x - place->rect.origin.x) / place->scale,
+                         (NSMaxY(place->rect) - point.y) / place->scale, buttons);
+        }
+    }
+
+    /// Whether openSU is the app in use; in a hidden run, always.
+    [[nodiscard]] bool appInUse() const {
+        if (NSApp.isHidden || nsWindow_.isMiniaturized) {
+            return false;
+        }
+        return !nsWindow_.isVisible || (NSApp.isActive && nsWindow_.isKeyWindow);
+    }
+
+    /// The game has the focus while it has the input and openSU is the app in use. What is held
+    /// when it loses it is let go first: the release goes elsewhere.
+    void followFocus() {
+        const bool focused = forwarding() && appInUse();
+        if (!focused) {
+            pressRightKey(false);
+            held_.clear();
+            for (const unsigned short code : std::exchange(keysDown_, {})) {
+                embed_.key(
+                    {.down = false, .keycode = code, .chars = {}, .modifiers = 0, .repeat = false});
+                watch(code, false);
+            }
+        }
+        embed_.setFocus(focused);
+    }
+
+    /// Keeps a forwarded key for the in-game shortcuts, and as held until its release.
     void watch(unsigned short code, bool down) {
+        constexpr unsigned short capsLock = 57;
+        if (down && code != capsLock) {
+            keysDown_.insert(code);
+        } else {
+            keysDown_.erase(code);
+        }
         if (const std::optional<int> key = keyOf(code)) {
             if (const std::optional<input::Combo> combo = chord_.key(*key, down)) {
                 pressed_.push_back(*combo);
@@ -446,7 +517,8 @@ class LayerHostOverlay final : public GameOverlay {
         }
     }
 
-    /// Hides the pointer over the game while the game hides its own and has the input.
+    /// Hides the pointer over the game while the game hides its own and has the input, and keeps it
+    /// in place while the game holds it and openSU is the app in use.
     void followCursor() {
         bool hide = false;
         if (forwarding() && embed_.cursorHidden()) {
@@ -454,6 +526,68 @@ class LayerHostOverlay final : public GameOverlay {
             hide = windowAt([gameView_ convertPoint:inWindow fromView:nil]) != nullptr;
         }
         showCursor(!hide);
+        holdPointer(hide && embed_.pointer() == EmbedSocket::Pointer::Held &&
+                    nsWindow_.isKeyWindow && NSApp.isActive);
+        keepPointerInside();
+        if (!pointerHeld_ && !confined()) {
+            pressRightKey(false);
+        }
+    }
+
+    /// Whether the game in use keeps the pointer inside its window.
+    [[nodiscard]] bool confined() const {
+        return forwarding() && nsWindow_.isKeyWindow && NSApp.isActive && mainPlace() != nullptr &&
+               embed_.pointer() == EmbedSocket::Pointer::Confined;
+    }
+
+    /// Where the game's main window shows, or null.
+    [[nodiscard]] const Placed* mainPlace() const {
+        const EmbedSocket::Window* main = embed_.main();
+        const auto found = std::ranges::find_if(placed_, [&](const Placed& place) {
+            return main != nullptr && place.window.id == main->id;
+        });
+        return found == placed_.end() ? nullptr : &*found;
+    }
+
+    static NSPoint inside(NSPoint point, const Placed& place) {
+        return NSMakePoint(
+            std::clamp(point.x, NSMinX(place.rect), std::max(NSMinX(place.rect), NSMaxX(place.rect) - 1)),
+            std::clamp(point.y, NSMinY(place.rect), std::max(NSMinY(place.rect), NSMaxY(place.rect) - 1)));
+    }
+
+    /// Puts the pointer back on the game's window when a game that confines it is in use and it
+    /// has left, as Windows' ClipCursor does.
+    void keepPointerInside() {
+        if (!confined()) {
+            return;
+        }
+        const NSPoint at = [gameView_ convertPoint:nsWindow_.mouseLocationOutsideOfEventStream
+                                          fromView:nil];
+        const NSPoint back = inside(at, *mainPlace());
+        if (std::abs(at.x - back.x) <= 1 && std::abs(at.y - back.y) <= 1) {
+            return;
+        }
+        const NSPoint onScreen =
+            [nsWindow_ convertPointToScreen:[gameView_ convertPoint:back toView:nil]];
+        // Quartz counts from the top of the first screen.
+        CGWarpMouseCursorPosition(
+            CGPointMake(onScreen.x, NSMaxY(NSScreen.screens.firstObject.frame) - onScreen.y));
+        // Else the mouse is ignored for a quarter of a second after the move.
+        CGAssociateMouseAndMouseCursorPosition(1);
+    }
+
+    void freePointer() {
+        holdPointer(false);
+        showCursor(true);
+    }
+
+    void holdPointer(bool held) {
+        if (held == pointerHeld_) {
+            return;
+        }
+        pointerHeld_ = held;
+        // Apart, the mouse still sends its motion while the pointer stays where it is.
+        CGAssociateMouseAndMouseCursorPosition(held ? 0 : 1);
     }
 
     void showCursor(bool shown) {
@@ -483,7 +617,9 @@ class LayerHostOverlay final : public GameOverlay {
     CocoaHeldButtons held_;
     input::ShortcutChord chord_;
     std::vector<input::Combo> pressed_;
+    std::set<unsigned short> keysDown_;
     bool cursorHidden_{false};
+    bool pointerHeld_{false};
 };
 
 } // namespace

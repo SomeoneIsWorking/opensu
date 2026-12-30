@@ -140,11 +140,19 @@ void talks() {
 
     game.send({{"window", 8}, {"gone", true}});
     game.send({{"cursor", "hidden"}});
+    game.send({{"pointer", "held"}});
     pollUntil(embed, [&] {
-        return embed.windows().size() == 1 && embed.cursorHidden();
+        return embed.windows().size() == 1 && embed.pointer() == EmbedSocket::Pointer::Held;
     });
     expect(embed.windows().size() == 1 && embed.cursorHidden(),
            "gone windows go, the cursor follows");
+    expect(embed.pointer() == EmbedSocket::Pointer::Held,
+           "a game that takes the pointer for its camera holds it");
+    game.send({{"pointer", "free"}});
+    pollUntil(embed, [&] {
+        return embed.pointer() == EmbedSocket::Pointer::Free;
+    });
+    expect(embed.pointer() == EmbedSocket::Pointer::Free, "and gives it back");
 
     embed.close();
     expect(!std::filesystem::exists(path), "the socket goes with the launch");

@@ -365,6 +365,14 @@ void WineRunners::arrived(const fs::path& dir, const std::string& published, con
         lucent::warn("wine", "cannot note when {} was published: {}", dir.string(), error);
     }
     const fs::path wine = dir / "bin" / "wine";
+    // The release list can be hours behind: the last one on it may be older than what is here.
+    const std::vector<library::ge_proton::Build> builds = library::ge_proton::ofLine(
+        library::ge_proton::installed(dir.parent_path()), library::ge_proton::Line::MacArm64);
+    if (!order.byHand && !builds.empty() && builds.front().dir != dir) {
+        lucent::info("wine", "{} is older than {}, which games stay on", dir.filename().string(),
+                     builds.front().name);
+        return;
+    }
     if (!order.byHand &&
         (order.chosen.empty() || order.chosen != newestBefore || order.chosen == wine)) {
         return;

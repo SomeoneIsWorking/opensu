@@ -15,3 +15,10 @@ Reported 2026-12-30 on the Mac, playing Resident Evil 5 in openSU: the mouse doe
 pointer to it either.
 
 Narrowed the same day: clicks reach the game; what is missing is the movement for camera and aiming.
+
+Cause: with a mouse connected, `macdrv_gcmouse_input_active` made winemac take raw motion only from macOS's GameController, which gives
+a hosted game none, so everything read through raw input or DirectInput moved by zero. Clicks came another way. `tests/embed/client.py
+--capture` of geproton-mac shows it: 0,0 before, the motion sent after. From Wine f275519 openSU's `relative` is the raw motion, and the
+game reports whether it holds or confines the pointer, which `LayerHostOverlay` then does with the Mac's.
+
+Open until it has been seen in play.
