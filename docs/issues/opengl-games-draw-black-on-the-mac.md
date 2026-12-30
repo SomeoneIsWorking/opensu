@@ -20,4 +20,7 @@ gets it when `WINEDLLPATH_PREPEND` names that folder, and macOS's OpenGL otherwi
 Wanted: openSU picks it for the games listed with `"opengl": "metal"` in `assets/compatibility.json`, under a runner that has the
 folder. Slay the Spire is the first.
 
+2026-12-30, hidden openSU on the M2: Slay the Spire starts with it, its main menu is drawn right and about 60 frames a second are handed
+over. How it looks inside openSU's window is for the user to see; a hidden run cannot show a game's own layer. Installed on the Mac.
+
 Still to come: a choice for the player on a game's page, for a game the list lacks.
