@@ -44,6 +44,6 @@ Seen on the Mac 2026-12-30 (cd3d43884, hidden), Astro Bot running on fedora (0.7
 
 - Right: Home names it "Playing now, On fedora"; its page leads with Join, then Continue here with "Moves the game to this device".
 - Wrong: the page has no "Now" fact, so it does not say that the game runs, or where. `ui/game_details.cpp:detailsOf` fills
-  `running` only from `copies`, and a game with a single copy comes with none, so the page built from `game` itself never gets the
-  fact. The test has two copies. Left: count `game` as running there too, with a test of a game only another openSU has.
+  `running` only from `copies`, and a game with a single copy comes with none, so the page built from `game` itself never got the
+  fact. Fixed 2026-12-30: `game` is counted as running there too, with a test of a game only another openSU has. Not yet seen.
 - Not known: whether fedora names the Ally, as that fact would show it. The end of the game was not watched.

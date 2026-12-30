@@ -565,6 +565,9 @@ void runsElsewhere() {
     };
     expect(valueOf(pageOf(), "Now") == "Running on Desk",
            "a host that does not say where it is played is named alone");
+    expect(valueOf(detailsOf(desk, GameMarks{}, now, {}, false, {}, {}), "Now") ==
+               "Running on Desk",
+           "as does the page of a game only that host has");
     desk.seats = {.on = {"Deck"}};
     const GameDetails details = pageOf();
     expect(valueOf(details, "Now") == "Running on Desk, played on Deck",

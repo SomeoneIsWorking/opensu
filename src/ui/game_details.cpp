@@ -657,6 +657,9 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     }
     if (page.empty()) {
         page.push_back(PageCopy{game, settings, ownWinePrefix, false, versionLabel(game)});
+        if (library::runsOnItsHost(game)) {
+            running.push_back(&game);
+        }
     }
     if (page.size() == 1) {
         page.front().named = false;
