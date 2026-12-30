@@ -19,4 +19,8 @@ Its picture also leaves bars above and below in openSU's window: the game had no
 Cause: `LayerHostOverlay` set the game's focus only when openSU's own screens opened over it, never when openSU stopped being the
 app in use, and it passed on the press of ⌘ (Alt to Wine) whose release went to the other app.
 
+Resident Evil 5 would not have come back at all: Direct3D 9 minimises a fullscreen game that loses the focus, and Wine's Mac driver
+never restored a hosted one. Wine d4f98fa restores it when the focus returns (`cocoa_window.m:embedRestore`), and the game's keys and
+pointer hold were seen to resume in a hidden run.
+
 The focus now follows openSU being the app in use, held keys are let go first, and ⌘ is not passed on. Open until it has been seen in play.
