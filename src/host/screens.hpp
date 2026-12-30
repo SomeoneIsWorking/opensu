@@ -33,6 +33,9 @@ struct Screen {
     bool operator==(const Screen&) const = default;
 };
 
+/// Whether the DRM `connector` is a machine's own panel.
+[[nodiscard]] bool builtInConnector(std::string_view connector);
+
 /// The connected screens in `kscreenJson` (`kscreen-doctor -j`), the built-in one first; nothing
 /// when it is no such answer.
 [[nodiscard]] std::optional<std::vector<Screen>> screensOf(std::string_view kscreenJson);

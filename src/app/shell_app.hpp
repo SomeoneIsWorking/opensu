@@ -485,6 +485,8 @@ class ShellApp final {
     ControlAnswer pickFromMenu(const std::string& argument);
     /// Gives the screen the style, layout, pin and icon size the preferences hold.
     void applyLayout();
+    /// Takes the interface size of the screen openSU shows on now, once it is another one.
+    void sizeFor(SizedScreen shown);
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
     /// The Settings categories and rows `text` names, as lines of the search results.
@@ -1639,6 +1641,8 @@ class ShellApp final {
                                                   : nullptr};
     AudioDevices outputs_{volume_.system()};
     /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
+    /// The screen the interface is sized for.
+    SizedScreen sizedScreen_;
     ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
     HiddenGameSound hiddenSound_{settings_.silencesGames};
     /// The games behind the one in front, and each game's volume.
@@ -3137,6 +3141,10 @@ class ShellApp final {
                                              machine_.battery().get();
                                          return battery ? std::optional{battery->charging}
                                                         : std::nullopt;
+                                     },
+                                 .shownScreen =
+                                     [this] {
+                                         return sizedScreen_;
                                      }},
         SystemControls::Hooks{.applyLayout =
                                   [this] {

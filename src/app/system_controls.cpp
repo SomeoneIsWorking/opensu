@@ -100,7 +100,7 @@ SystemControls::SystemControls(Services services, Hooks hooks)
       sensors_{services.sensors}, preferences_{services.preferences}, lights_{services.lights},
       nightLight_{services.nightLight}, blocksSleep_{services.blocksSleep},
       turnsScreenOff_{services.turnsScreenOff}, loginSession_{services.loginSession},
-      hooks_{std::move(hooks)} {
+      shownScreen_{std::move(services.shownScreen)}, hooks_{std::move(hooks)} {
 }
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
@@ -233,7 +233,7 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
     case SystemControl::Readings:
         return readingRows();
     case SystemControl::InterfaceSize:
-        return {interfaceSizeRow(scaleId, values)};
+        return {interfaceSizeRow(scaleId, values, shownScreen_())};
     case SystemControl::NightLight:
         return {ui::makeChoice(nightLightId, "Night light",
                                loginSession_ ? "Warms the screen's colours at night"
@@ -292,7 +292,7 @@ void SystemControls::setLevel(const std::string& id, int level) {
     } else if (id == brightnessId) {
         refuse(brightness_.set(level));
     } else if (id == scaleId) {
-        setInterfaceSize(preferences_, level);
+        setInterfaceSize(preferences_, shownScreen_(), level);
         hooks_.applyLayout();
     }
 }

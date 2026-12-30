@@ -231,6 +231,9 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     pads_->setOrder(preferences_.values().padOrder);
     pads_->setPadStrengths(preferences_.values().padVibration);
     machine_.service(std::chrono::steady_clock::now());
+    if (const std::optional<display::DrmScreen> shown = display::shownScreen()) {
+        sizedScreen_ = sizedScreenOf(shown->identity, shown->connector, shown->monitorName);
+    }
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
         shell_.setToast(
@@ -405,6 +408,15 @@ void ShellApp::removeLibrary(const library::Launcher& launcher) {
     shell_.setToast(library::name(library::Folder{launcher}) + " removed", false);
 }
 
+void ShellApp::sizeFor(SizedScreen shown) {
+    if (shown == sizedScreen_) {
+        return;
+    }
+    sizedScreen_ = std::move(shown);
+    applyLayout();
+    settingsScreen_.mark(devicesDisplayPage);
+}
+
 void ShellApp::applyLayout() {
     const settings::Settings& chosen = preferences_.values();
     ui::HomeGrid& grid = shell_.grid();
@@ -415,7 +427,7 @@ void ShellApp::applyLayout() {
     shell_.setGameColours(interfaceThemeSettings_.gameColours());
     shell_.setCoverBehind(chosen.coverBehind);
     grid.setHomeMode(interfaceThemeSettings_.homeMode(settings_.homeMode));
-    shell_.setUiScale(settings::uiScaleFactor(chosen.uiScale));
+    shell_.setUiScale(settings::uiScaleFactor(interfaceSize(chosen, sizedScreen_)));
     shell_.setKeyboard(chosen.keyboard, ui::systemKeyboardLanguage());
     shell_.setFacePositions(chosen.facePositions);
     if (standing_ != chosen.portrait) {
@@ -2965,7 +2977,7 @@ void ShellApp::publishSnapshot() {
     next.padCheck = padCalibration_.shownReading();
     next.volumeShown = shell_.volumeOsd().holding();
     next.chordHint = gamepad::name(shell_.chordHint().modifier().value_or(gamepad::Button::None));
-    next.uiScale = preferences_.values().uiScale;
+    next.uiScale = static_cast<std::size_t>(interfaceSize(preferences_.values(), sizedScreen_));
     if (const auto& level = volume_.system().state()) {
         next.volumePercent = level->percent;
         next.volumeMuted = level->muted;
@@ -3824,6 +3836,9 @@ int ShellApp::run() {
         systemControls_.poll(std::chrono::steady_clock::now());
         if (screenSound_.poll(std::chrono::steady_clock::now(), !screenOff_.off())) {
             window_->screenChanged();
+        }
+        if (const std::optional<ScreenSound::Reading>& reading = screenSound_.reading()) {
+            sizeFor(sizedScreenOf(reading->identity, reading->connector, reading->monitorName));
         }
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
         paths_.poll();

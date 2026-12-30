@@ -85,6 +85,10 @@ struct Rig {
                                               .onCharger =
                                                   [this] {
                                                       return charger;
+                                                  },
+                                              .shownScreen =
+                                                  [this] {
+                                                      return shown;
                                                   }},
                 app::SystemControls::Hooks{.applyLayout =
                                                [this] {
@@ -115,6 +119,7 @@ struct Rig {
     app::SystemControls quick;
     int layouts{0};
     std::optional<bool> charger;
+    app::SizedScreen shown;
 };
 
 void offeredFollowsTheMachine() {
@@ -191,6 +196,23 @@ void readingsListWhatRunsNow() {
            "a battery's draw shows once it is read again");
     Rig desktop{false};
     expect(!desktop.offers(app::SystemControl::Readings), "no sensors and no limits, no readings");
+}
+
+void eachScreenKeepsItsInterfaceSize() {
+    Rig rig;
+    const auto size = [&rig] {
+        return rig.quick.rows(app::SystemControl::InterfaceSize).front().level;
+    };
+    rig.quick.setLevel("system.scale", 90);
+    const app::SizedScreen panel = app::sizedScreenOf("panel", "eDP-1", "TL070FVXS01-0");
+    const app::SizedScreen tv = app::sizedScreenOf("tv", "DP-2", "58UHD_LCD_TV");
+    rig.shown = tv;
+    expect(size() == 90, "a screen without its own takes the size set so far");
+    rig.quick.setLevel("system.scale", 150);
+    rig.shown = panel;
+    expect(size() == 90, "a size set on the TV leaves the handheld's alone");
+    rig.shown = tv;
+    expect(size() == 150 && rig.onDisk().screenUiScales.at("tv") == 150, "and is kept for the TV");
 }
 
 void changesReachTheirOwners() {
@@ -343,6 +365,7 @@ int main() try {
     offeredFollowsTheMachine();
     keepAwakeIsKept();
     screenOffTimeIsKept();
+    eachScreenKeepsItsInterfaceSize();
     changesReachTheirOwners();
     thePickedProfileIsKept();
     heatHoldsEveryProfileDown();

@@ -242,6 +242,9 @@ struct Settings {
 
     /// How large the interface is drawn, in percent (`minUiScale` to `maxUiScale`).
     int uiScale{defaultUiScale};
+    /// The interface size set on a screen, by `display::DrmScreen::identity`; one without its own
+    /// takes `uiScale`.
+    std::map<std::string, int> screenUiScales;
 
     /// The on-screen keyboard openSU's fields open.
     input::KeyboardChoice keyboard;

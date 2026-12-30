@@ -17,6 +17,7 @@
 #include "brightness_control.hpp"
 #include "host/performance_sensors.hpp"
 #include "host/power_profiles.hpp"
+#include "interface_size_setting.hpp"
 #include "observe/observable.hpp"
 #include "power_control.hpp"
 #include "preferences.hpp"
@@ -66,6 +67,8 @@ class SystemControls final : public ui::RowActions {
         bool loginSession;
         /// Whether the machine is on its charger; nothing for one without a battery.
         std::function<std::optional<bool>()> onCharger;
+        /// The screen openSU shows on, whose interface size is set.
+        std::function<SizedScreen()> shownScreen;
     };
 
     struct Hooks {
@@ -119,6 +122,7 @@ class SystemControls final : public ui::RowActions {
     bool blocksSleep_;
     bool turnsScreenOff_;
     bool loginSession_;
+    std::function<SizedScreen()> shownScreen_;
     Hooks hooks_;
     observe::Observable<std::optional<host::PerformanceReading>> reading_;
 };

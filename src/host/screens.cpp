@@ -20,13 +20,8 @@ constexpr const char* kscreenDoctor = "kscreen-doctor";
 // libkscreen's Output::Type for a laptop or handheld panel.
 constexpr int panelType = 7;
 
-bool builtIn(std::string_view connector) {
-    return connector.starts_with("eDP") || connector.starts_with("LVDS") ||
-           connector.starts_with("DSI");
-}
-
 bool builtIn(const json& output, std::string_view connector) {
-    return output.value("type", 0) == panelType || builtIn(connector);
+    return output.value("type", 0) == panelType || builtInConnector(connector);
 }
 
 std::string nameOf(bool builtIn, const std::string& connector) {
@@ -137,9 +132,9 @@ class SessionScreens final : public Screens {
             }
             const std::string connector = folder.substr(dash + 1);
             screens.push_back(Screen{.id = connector,
-                                     .name = nameOf(builtIn(connector), connector),
+                                     .name = nameOf(builtInConnector(connector), connector),
                                      .mode = firstLine(entry.path() / "modes"),
-                                     .builtIn = builtIn(connector)});
+                                     .builtIn = builtInConnector(connector)});
         }
         if (error) {
             lucent::warn("screens", "the screens under {}: {}", drm_.string(), error.message());
@@ -159,7 +154,7 @@ class SessionScreens final : public Screens {
         if (!screens || std::ranges::find(*screens, id, &Screen::id) == screens->end()) {
             return id + " is not connected";
         }
-        forced_ = builtIn(id);
+        forced_ = builtInConnector(id);
         forceBuiltIn_(forced_);
         lucent::info("screens", "openSU moves to {}", id);
         return {};
@@ -197,6 +192,11 @@ class ReadOnlyScreens final : public Screens {
 };
 
 } // namespace
+
+bool builtInConnector(std::string_view connector) {
+    return connector.starts_with("eDP") || connector.starts_with("LVDS") ||
+           connector.starts_with("DSI");
+}
 
 std::optional<std::vector<Screen>> screensOf(std::string_view kscreenJson) {
     const json answer = json::parse(kscreenJson, nullptr, false);

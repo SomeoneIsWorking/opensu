@@ -1,7 +1,7 @@
 ---
 id: 654
 title: Interface size and resolution kept for each screen
-status: planned
+status: in-progress
 created: 2026-12-30
 updated: 2026-12-30
 ---
@@ -19,3 +19,10 @@ their own. Today one size (`Settings::uiScale`) goes for both, so what suits the
   values at once.
 - In openSU's own session the resolution is the output mode Gamescope drives the screen in; on a desktop the desktop
   keeps it. A game's own Resolution setting stays a share of the screen's.
+
+## Progress
+
+- 2026-12-30: interface size (`Settings::screenUiScales`, `app::interfaceSize`), kept for the screen it is set on and
+  taken as soon as another screen shows.
+- Left: the resolution. The TV offers 3840x2160 and Gamescope picks 1920x1080; it has no request for another mode of a
+  real output, so the Gamescope fork gets one, and the stage follows the output's size.

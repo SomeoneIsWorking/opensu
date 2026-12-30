@@ -109,6 +109,7 @@ constexpr const char* windowsBuildKey = "windowsBuild";
 constexpr const char* throughFumaroleKey = "throughFumarole";
 constexpr const char* wineRunnerPinsKey = "wineRunnerPins";
 constexpr const char* screenSinksKey = "screenSinks";
+constexpr const char* screenUiScalesKey = "screenUiScales";
 constexpr const char* keepGeProtonKey = "keepGeProtonCurrent";
 constexpr const char* integrationsKey = "integrations";
 constexpr const char* steamKey = "steam";
@@ -209,18 +210,18 @@ class Reader {
         }
     }
 
-    /// Percentages by name.
-    void percentages(const char* name, std::map<std::string, int>& out,
-                     const char* fallback) const {
+    /// Whole numbers from `low` to `high` by name.
+    void integersByName(const char* name, int low, int high, std::map<std::string, int>& out,
+                        const char* fallback) const {
         const auto found = document_.find(name);
         if (found == document_.end()) {
             return;
         }
-        const bool percent =
-            found->is_object() && std::ranges::all_of(*found, [](const json& each) {
-                return each.is_number_integer() && each >= 0 && each <= 100;
+        const bool numbers =
+            found->is_object() && std::ranges::all_of(*found, [low, high](const json& each) {
+                return each.is_number_integer() && each >= low && each <= high;
             });
-        if (!percent) {
+        if (!numbers) {
             reject(name, *found, fallback);
             return;
         }
@@ -817,7 +818,8 @@ Settings readDocument(const json& document, const std::string& file,
     read.pointerRange(wiiPointerKey, settings.wiiPointer, "the camera's whole view is the screen");
     read.padCalibrations(settings.padCalibrations, "that pad reads as it reports");
     read.padOrder(padOrderKey, settings.padOrder, "the pads stand as they connect");
-    read.percentages(padVibrationKey, settings.padVibration, "every controller vibrates fully");
+    read.integersByName(padVibrationKey, 0, 100, settings.padVibration,
+                        "every controller vibrates fully");
     read.text(ringLightColourKey, settings.ringLightColour, "the ring lights are left alone");
     read.integer(ringLightBrightnessKey, 0, 100, settings.ringLightBrightness,
                  "at full brightness");
@@ -825,6 +827,8 @@ Settings readDocument(const json& document, const std::string& file,
     read.text(wineRunnerKey, runner, "using the newest GE-Proton");
     settings.wineRunner = runner;
     read.pathsByName(wineRunnerPinsKey, settings.wineRunnerPins, "no game is pinned to a runner");
+    read.integersByName(screenUiScalesKey, minUiScale, maxUiScale, settings.screenUiScales,
+                        "every screen has the same interface size");
     read.textsByName(screenSinksKey, settings.screenSinks, "every screen's sound follows it");
     read.boolean(keepGeProtonKey, settings.keepGeProtonCurrent, "keeping GE-Proton up to date");
     std::vector<std::string> ownPrefixes;
@@ -1176,6 +1180,9 @@ json documentOf(const Settings& settings) {
             places.push_back(json{{"pad", place.key}, {"at", place.id}});
         }
         document[padOrderKey] = std::move(places);
+    }
+    if (!settings.screenUiScales.empty()) {
+        document[screenUiScalesKey] = settings.screenUiScales;
     }
     if (!settings.padVibration.empty()) {
         document[padVibrationKey] = settings.padVibration;
