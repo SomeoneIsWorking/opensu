@@ -3,7 +3,7 @@
 // (`hardware_codec_vaapi.cpp`), MediaCodec on Android (`hardware_codec_mediacodec.cpp`) and
 // VideoToolbox on macOS
 // (`hardware_codec_videotoolbox.cpp`), which only decode, else `hardware_codec_none.cpp`. Only
-// `video_codec.cpp` calls them.
+// `video_codec.cpp` and the coder's process (`video_coder.hpp`) call them.
 #pragma once
 
 #include <memory>

@@ -110,6 +110,9 @@ class VideoEncoder {
     }
 
   protected:
+    [[nodiscard]] LinkWay way() const noexcept {
+        return way_;
+    }
     [[nodiscard]] std::size_t packetBytes() const noexcept {
         return videoPacketBytes(way_);
     }
@@ -122,7 +125,8 @@ class VideoEncoder {
     return pixels - pixels % 2;
 }
 
-/// An encoder for `codec`; throws `std::runtime_error` saying why there is none.
+/// An encoder for `codec`, a hardware codec's in a process of its own (`video_coder.hpp`), so the
+/// program has to run that one; throws `std::runtime_error` saying why there is none.
 [[nodiscard]] std::unique_ptr<VideoEncoder> openEncoder(VideoCodec codec);
 
 /// `frame` put in GPU memory and handed out as a DMA-BUF picture, as the stage hands out

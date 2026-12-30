@@ -29,6 +29,7 @@
 #include "fileio/instance_lock.hpp"
 #include "library/own_games_command.hpp"
 #include "lucent/log.h"
+#include "stream/video_coder.hpp"
 #include "theme/theme_check.hpp"
 #include "update/package_installer.hpp"
 #include "update/service_menu.hpp"
@@ -145,6 +146,9 @@ int main(int argc, char** argv) try {
     // Its output is the stage's log; it never touches the shell's.
     if (arguments.stageKeeper) {
         return opensu::app::runStageKeeper(config, *arguments.stageKeeper);
+    }
+    if (arguments.videoCoder) {
+        return opensu::stream::runVideoCoder(*arguments.videoCoder);
     }
     if (config.formerLocations) {
         config.locations().adopt(*config.formerLocations);

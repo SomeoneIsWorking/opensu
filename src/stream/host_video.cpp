@@ -259,6 +259,14 @@ bool HostVideo::due(const StageFrame& frame, VideoCodec codec, const Group& grou
            found->second.pace.due(frame.capturedUs, group.framesPerSecond, videoFramesPerSecond);
 }
 
+void HostVideo::giveUp(VideoCodec codec, const Group& group, const char* why) {
+    lucent::warn("video", "cannot code with {}: {}", nameOf(codec), why);
+    encodings_.erase(codec);
+    for (HostStream* stream : group.guests) {
+        stream->refuse(codec);
+    }
+}
+
 bool HostVideo::code(const StageFrame& frame, VideoCodec codec, const Group& group,
                      std::uint32_t number) {
     bool key = false;
@@ -273,11 +281,7 @@ bool HostVideo::code(const StageFrame& frame, VideoCodec codec, const Group& gro
                 throw std::runtime_error{"it reads planes, and the stage's frames stay on the GPU"};
             }
         } catch (const std::runtime_error& failure) {
-            lucent::warn("video", "cannot code with {}: {}", nameOf(codec), failure.what());
-            encodings_.erase(codec);
-            for (HostStream* stream : group.guests) {
-                stream->refuse(codec);
-            }
+            giveUp(codec, group, failure.what());
             return false;
         }
         key = true;
@@ -304,10 +308,7 @@ bool HostVideo::code(const StageFrame& frame, VideoCodec codec, const Group& gro
             codedBits(frame, codec, group.bitsPerSecond, group.priority, group.framesPerSecond),
             key);
     } catch (const std::runtime_error& failure) {
-        encodings_.erase(codec);
-        for (HostStream* stream : group.guests) {
-            stream->end(failure.what());
-        }
+        giveUp(codec, group, failure.what());
         return false;
     }
     if (coded.packets.empty()) {

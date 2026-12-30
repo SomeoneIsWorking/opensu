@@ -58,7 +58,7 @@ class LinkRate {
     void probed(std::uint32_t burst, std::uint32_t count);
     /// The guest's report, heard at `nowUs`.
     void report(const wire::Report& report, std::uint64_t nowUs);
-    /// `codec` cannot code here after all; another is planned.
+    /// `codec` cannot code here after all, or failed; another is planned.
     void refuse(VideoCodec codec);
 
     /// What to code at; nothing until the opening probe was heard.

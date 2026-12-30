@@ -1,6 +1,7 @@
 #include "video_codec.hpp"
 
 #include "codec_backends.hpp"
+#include "video_coder.hpp"
 
 namespace opensu::stream {
 
@@ -37,7 +38,7 @@ VideoCodecs decodableHere() {
 
 std::unique_ptr<VideoEncoder> openEncoder(VideoCodec codec) {
     return codec == VideoCodec::PyroWave ? backend::openPyroWaveEncoder()
-                                         : backend::openHardwareEncoder(codec);
+                                         : openCoderProcess(codec);
 }
 
 gpu2d::ImportedYcbcr gpuPicture(const CapturedFrame& frame) {

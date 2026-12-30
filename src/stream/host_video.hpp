@@ -4,14 +4,14 @@
 // (`HostStream::plan`); the guests planned onto one codec share one encode of it at the lowest of
 // their rates, so a slow guest on a hardware codec does not take PyroWave from the others. A frame
 // is numbered once, the same in every encode. Frames before a guest joined and its link was probed
-// are not sent to it. A codec that cannot open is refused to its guests' links, which plan another;
-// a key frame goes out when a codec's guests change or one of them asks. A guest may ask for fewer
-// frames a second (`HostStream::wantedRate`); a codec's guests get the most any of them asks, every
-// frame for one that asks for all, and each frame keeps its byte budget, so 30 halves the bit rate
-// and the encode work. The newest frame is kept,
-// so the control channel can show what went out; the newest frame captured while held is sent when
-// the hold ends. A frame never leaves the GPU: a hardware codec codes Gamescope's buffer where it
-// lies (`VideoEncoder::encodePicture`), so PyroWave, which reads planes, is not hosted.
+// are not sent to it. A codec that cannot open or fails is refused to its guests' links, which plan
+// another; a key frame goes out when a codec's guests change or one of them asks. A guest may ask
+// for fewer frames a second (`HostStream::wantedRate`); a codec's guests get the most any of them
+// asks, every frame for one that asks for all, and each frame keeps its byte budget, so 30 halves
+// the bit rate and the encode work. The newest frame is kept, so the control channel can show what
+// went out; the newest frame captured while held is sent when the hold ends. A frame never leaves
+// the GPU: a hardware codec codes Gamescope's buffer where it lies (`VideoEncoder::encodePicture`),
+// so PyroWave, which reads planes, is not hosted.
 #pragma once
 
 #include <atomic>
@@ -97,6 +97,8 @@ class HostVideo {
     void send(const StageFrame& frame);
     /// Whether `frame` is due for `codec`'s `group` at the rate it wants.
     [[nodiscard]] bool due(const StageFrame& frame, VideoCodec codec, const Group& group) const;
+    /// `codec` failed for `group`: its encoder goes, and the guests' links plan another codec.
+    void giveUp(VideoCodec codec, const Group& group, const char* why);
     /// Codes `frame` as `number` for `group` with `codec` and sends it to each of them; false when
     /// nothing went.
     bool code(const StageFrame& frame, VideoCodec codec, const Group& group, std::uint32_t number);

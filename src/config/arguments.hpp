@@ -40,6 +40,8 @@ struct Arguments {
     /// `--stage-keeper FILE PID`: the keeper of the stage games run on, which reports its display
     /// to FILE and waits while the openSU of process PID runs (`session::GameStage`).
     std::optional<StageKeeper> stageKeeper;
+    /// `--video-coder CODEC`: code pictures for the openSU that started it (`stream/video_coder.hpp`).
+    std::optional<std::string> videoCoder;
     /// `--play ID`: play the library's game ID, in the openSU that runs when one does.
     std::optional<std::string> play;
     /// `--add PATH`: add the game, ROM or folder at PATH, in the openSU that runs when one does.

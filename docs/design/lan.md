@@ -561,7 +561,12 @@ that profile's; the host's own active profile does not change.
   (`WifiHold.java`).
 - Hardware codecs (`hardware_codec_vaapi.cpp`): libavcodec on a VA-API DRM device, CBR at the
   plan's rate with a two-frame buffer, no B-frames, one frame in flight, a key frame every 300
-  frames or when asked, reopened when the rate moves by a fifth. The guest decodes the same way
+  frames or when asked, reopened when the rate moves by a fifth. The encoder runs in a process of its
+  own (`video_coder.hpp`, `opensu --video-coder CODEC`), since radeonsi aborts the process whose
+  encoder hung (issue 288): `VideoEncoder::encodePicture` sends it the picture's descriptors and size
+  over a socket and takes the packets back. A picture that takes it over 250 ms is dropped and the
+  next is a key frame; a coder that ended, failed or was silent for 15 s has its codec refused to
+  the guests' links, which plan the next one. Its log lines come through openSU's, after `coder:`. The guest decodes the same way
   into NV12 surfaces (four more than the codec needs, so shown pictures are not overwritten).
   Where its window's device imports pictures (`ShellWindow::importsPictures`: SDL GPU on Vulkan
   through openSU's SDL fork) each surface is exported as two DMA-BUF planes (`av_hwframe_map` to

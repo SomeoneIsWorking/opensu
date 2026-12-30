@@ -27,6 +27,8 @@ Arguments Arguments::parse(std::span<const std::string> args) {
                 parsed.stageKeeper = std::move(keeper);
             }
             i += 2;
+        } else if (args[i] == "--video-coder" && i + 1 < args.size()) {
+            parsed.videoCoder = args[++i];
         } else if (args[i] == "--keyboard") {
             parsed.keyboardPrompts = true;
         } else if (args[i] == "--hidden") {

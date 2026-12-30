@@ -1,7 +1,7 @@
 ---
 id: 288
 title: Hosting from the Ally on opensu-os aborts openSU when the GPU's video encoder hangs
-status: open
+status: investigating
 created: 2026-12-15
 updated: 2026-12-30
 ---
@@ -46,6 +46,12 @@ ring reset succeeded and openSU, idle, went on. The same test has passed on the 
 So a suspend is not needed, nor a driver as old as the first one's. Both hangs were openSU's own AV1 encode; ffmpeg's alone never hung.
 The Ally hosts since 2026-12-29 (600): a guest that decodes AV1, such as the PC, gets AV1 from it and can meet this, which ends
 openSU there. The Mac decodes HEVC and H.264 only.
+
+The second problem is mended 2026-12-30: a hardware codec's encoder runs in a process of its own
+(`src/stream/video_coder.hpp`; openSU started again as `opensu --video-coder CODEC`), so the driver's abort ends that process. The
+stream then goes on in the next codec both ends have, on a key frame; a coder that only hangs costs the frames it is late for and is
+given up after 15 s. Before, any failure while coding ended the guest's stream. Shown on the PC by `stream_test`, which stops the
+coder and then aborts it in mid-stream. Not shown: a real hang of the Ally's encoder.
 
 Left: what openSU's AV1 encode does that ffmpeg's does not (linear DMA-BUF pictures, decode on the same ring, the low-delay
 settings), tried on the Ally only while nobody uses it, and whether HEVC ever hangs.

@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -21,8 +22,14 @@
 #include <thread>
 #include <vector>
 
+#ifdef __linux__
+#include <signal.h>
+#include <unistd.h>
+#endif
+
 #include "coded_picture.hpp"
 #include "lan/pairing_keys.hpp"
+#include "stream/audience.hpp"
 #include "stream/audio_codec.hpp"
 #include "stream/capture_rate.hpp"
 #include "stream/frame_pace.hpp"
@@ -48,6 +55,7 @@
 #include "stream/token_bucket.hpp"
 #include "stream/udp_socket.hpp"
 #include "stream/video_codec.hpp"
+#include "stream/video_coder.hpp"
 #include "support/test_main.hpp"
 
 namespace {
@@ -1897,9 +1905,114 @@ void aStageThatCameBackIsLinkedAgain() {
     expect(record.opened == 2, "nobody subscribed, nothing is opened");
 }
 
+#ifdef __linux__
+/// The coder this thread started last (`stream::openCoderProcess`).
+pid_t coderProcess() {
+    std::ifstream children{"/proc/thread-self/children"};
+    pid_t last = -1;
+    for (pid_t child = -1; children >> child;) {
+        last = child;
+    }
+    return last;
+}
+
+/// A guest over loopback of a host that codes HEVC and H.264 in turn, and the stage it shows: a
+/// driver that ends its process, as radeonsi does when the encoder hangs, costs the stream that
+/// codec and no more, and a coder that is late costs the frames it was late for.
+void aCoderThatDiesCostsTheStreamItsCodec() {
+    using stream::VideoCodec;
+    const stream::VideoCodecs both =
+        stream::adding(stream::codecBit(VideoCodec::Hevc), VideoCodec::H264);
+    if ((stream::encodableHere() & both) != both) {
+        std::printf("stream: HEVC and H.264 are not both coded here\n");
+        return;
+    }
+    stream::HostStream host{stream::HostStream::Setup{.keys = keysFor(6),
+                                                      .guest = "Guest",
+                                                      .pad = {},
+                                                      .motion = {},
+                                                      .keyboard = {},
+                                                      .mouse = {},
+                                                      .mapping = {},
+                                                      .encoders = both}};
+    std::mutex cameMutex;
+    std::vector<stream::wire::VideoPacket> came;
+    const stream::GuestStream guest{stream::GuestStream::Setup{
+        .host = stream::udpAddress("127.0.0.1", host.port()).value(),
+        .keys = keysFor(6),
+        .video =
+            [&](const stream::wire::VideoPacket& packet, std::uint64_t /*receivedUs*/,
+                std::int64_t /*hostAheadUs*/) {
+                const std::lock_guard lock{cameMutex};
+                came.push_back(packet);
+                return false;
+            },
+        .audio = {},
+        .decoders = both}};
+    FakeStageLink::Record record;
+    stream::StageCapture stage{opensInto(record), display::GameDisplaySource{}};
+    stream::Audience audience;
+    audience.add(host);
+    {
+        const stream::HostVideo video{audience, stage};
+        expect(waitFor([&host] {
+                   return host.plan().has_value();
+               }),
+               "the guest joins and its link is measured");
+        const Nv12 source = testPicture(640, 384);
+        const gpu2d::ImportedYcbcr picture = stream::gpuPicture(captured(source));
+        // The stage shows frames until the guest hears one of `codec`, or none for ten seconds.
+        const auto heard = [&](VideoCodec codec) {
+            {
+                const std::lock_guard lock{cameMutex};
+                came.clear();
+            }
+            std::optional<stream::wire::VideoPacket> first;
+            static_cast<void>(waitFor([&] {
+                record.hand(stream::StageFrame{.picture = picture,
+                                               .capturedUs = stream::wire::nowMicros()});
+                const std::lock_guard lock{cameMutex};
+                const auto found = std::ranges::find(came, static_cast<std::uint8_t>(codec),
+                                                     &stream::wire::VideoPacket::codec);
+                if (found != came.end()) {
+                    first = *found;
+                }
+                return first.has_value();
+            }));
+            return first;
+        };
+        expect(heard(VideoCodec::Hevc).has_value(), "the stream begins on HEVC");
+
+        const pid_t late = coderProcess();
+        expect(late > 0 && late != ::getpid(), "a hardware codec codes in a process of its own");
+        ::kill(late, SIGSTOP);
+        const auto stopped = std::chrono::steady_clock::now();
+        for (int frame = 0; frame < 30; ++frame) {
+            record.hand(
+                stream::StageFrame{.picture = picture, .capturedUs = stream::wire::nowMicros()});
+        }
+        expect(std::chrono::steady_clock::now() - stopped < std::chrono::seconds{1},
+               "a coder that hangs does not hold up the shell frame after frame");
+        std::this_thread::sleep_for(std::chrono::milliseconds{100});
+        ::kill(late, SIGCONT);
+        const std::optional<stream::wire::VideoPacket> resumed = heard(VideoCodec::Hevc);
+        expect(resumed && resumed->key, "and once it goes on, so does the stream, on a key frame");
+
+        ::kill(coderProcess(), SIGABRT);
+        const std::optional<stream::wire::VideoPacket> after = heard(VideoCodec::H264);
+        expect(after && after->key, "a coder that dies leaves the stream to go on in H.264");
+        expect(!host.over(), "with the guest still there");
+    }
+    audience.remove(host);
+}
+#endif
+
 } // namespace
 
 int main(int argc, char** argv) try {
+    if (argc == 3 && argv[1] == stream::videoCoderCommand) {
+        return stream::runVideoCoder(argv[2]);
+    }
     if (argc == 4 && std::string_view{argv[1]} == "--write-coded-picture") {
         writeCodedPicture(argv[2], argv[3]);
         return 0;
@@ -1934,6 +2047,9 @@ int main(int argc, char** argv) try {
     }
 #endif
     picturesSurviveTheHardwareCodecs();
+#ifdef __linux__
+    aCoderThatDiesCostsTheStreamItsCodec();
+#endif
     aGuestThatMissesPyroWaveFramesGivesItUp();
     aStreamsRateComesFromItsCaptureTimes();
     aShortfallCountsOnlyOnceItHolds();
