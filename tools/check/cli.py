@@ -49,8 +49,8 @@ def plan_from(args: argparse.Namespace) -> cmake.Plan:
 
 
 def install(plan: cmake.Plan, prefix: Path, destdir: Path | None, env: Mapping[str, str]) -> None:
-    """What the tree installs, built first and no test with it: a plain tree under `destdir` when one is given,
-    else on Linux a versioned folder in `prefix`, elsewhere a plain tree in `prefix`."""
+    """What the tree installs, built first and no test with it: a plain tree under `destdir` when
+    one is given, else on Linux a versioned folder in `prefix`, elsewhere a plain tree there."""
     cmake.build(plan, env, INSTALLED_TARGETS)
     if destdir is not None:
         cmake.install_to(plan, prefix, INSTALL_COMPONENT, {**env, "DESTDIR": str(destdir)})
