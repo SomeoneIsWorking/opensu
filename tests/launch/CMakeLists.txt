@@ -29,6 +29,16 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME session_scopes COMMAND session_scopes_test)
 endif()
 
+# Its programs are shell scripts.
+if(NOT WIN32)
+    add_executable(session_join_test session_join_test.cpp)
+    target_link_libraries(session_join_test PRIVATE opensu::launch lucent::lucent Threads::Threads)
+    target_compile_definitions(session_join_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    opensu_warnings(session_join_test)
+    add_test(NAME session_join COMMAND session_join_test)
+    set_tests_properties(session_join PROPERTIES TIMEOUT 60)
+endif()
+
 foreach(test handoff_test process_launcher_test process_tree_test command_test)
     target_compile_definitions(${test} PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 endforeach()

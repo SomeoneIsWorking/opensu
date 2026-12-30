@@ -49,6 +49,15 @@ struct SharedSession {
     /// A command this game needs run there once, with none of the shared processes up; none when
     /// empty. The game starts whether or not it succeeds.
     std::vector<std::string> once{};
+    /// The environment variable that names a file to a game's program which works on other things
+    /// before it needs the shared processes: it then starts beside `start` and reads `up` or
+    /// `failed` there. Empty for a game that must find them up.
+    std::string gate{};
+
+    /// Whether a game may be started before this session is up.
+    [[nodiscard]] bool startsBeside() const {
+        return !gate.empty() && once.empty();
+    }
 
     bool operator==(const SharedSession&) const = default;
 };

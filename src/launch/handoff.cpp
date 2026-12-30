@@ -67,6 +67,14 @@ void Handoff::Run::pause(std::chrono::milliseconds interval) {
     });
 }
 
+void Handoff::Run::pauseUntil(std::chrono::milliseconds interval,
+                              const std::function<bool()>& seen) {
+    const Clock::time_point until = Clock::now() + interval;
+    while (!forced_.load() && Clock::now() < until && !(seen && seen())) {
+        pause(seen ? std::min(interval, firstFrameInterval) : interval);
+    }
+}
+
 std::string Handoff::Run::group() const {
     const std::lock_guard lock{groupMutex_};
     return group_;
@@ -150,7 +158,7 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
     }
     const std::string name = session_ + "-game-" + std::to_string(launches_.fetch_add(1));
     std::filesystem::path output;
-    if (!ProcessLauncher::keepsOutput() || game.launch.steps) {
+    if (!ProcessLauncher::keepsOutput() || game.launch.steps || game.launch.shared) {
         std::error_code error;
         std::filesystem::create_directories(outputDir_, error);
         if (error) {
@@ -164,6 +172,14 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
     }
     std::vector<std::string> set = display->environment();
     set.insert(set.end(), environment.begin(), environment.end());
+    if (game.launch.shared && game.launch.shared->startsBeside()) {
+        const std::filesystem::path gate = outputDir_ / (name + ".gate");
+        if (!run.join_.open(gate)) {
+            failure = "cannot write " + gate.string();
+            return Begun::Failed;
+        }
+        set.push_back(game.launch.shared->gate + "=" + gate.string());
+    }
     run.steps_.clear();
     if (game.launch.steps) {
         run.steps_ = outputDir_ / (name + ".steps");
@@ -176,7 +192,11 @@ Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
     }
     if (!run.instance_.start(name + ".scope", game.launch.program, game.launch.args, failure, set,
                              game.launch.workingDirectory, output)) {
+        run.join_.end();
         return Begun::Failed;
+    }
+    if (game.launch.shared && game.launch.shared->startsBeside()) {
+        run.join_.begin(shared_, *game.launch.shared);
     }
     return Begun::Started;
 }
@@ -308,6 +328,11 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
     Clock::time_point quiet = Clock::now();
     while (!run.forced_.load()) {
         const bool shown = hooks.shown && hooks.shown();
+        // A prefix's first start takes minutes, within a time of its own.
+        if (run.join_.pending()) {
+            quiet = Clock::now();
+            deadline = quiet + Handoff::startTimeout;
+        }
         // A launcher at work before the game has no window and ends within its own time.
         if (std::string words = step(run, game);
             !shown && !words.empty() && run.instance_.startedRunning()) {
@@ -340,7 +365,7 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
             report(hooks.shown
                        ? awaitedPicture(since(quiet), hooks.log, LaunchProgress::Stage::Starting)
                        : LaunchProgress{.stage = LaunchProgress::Stage::Loading});
-            run.pause(hooks.shown ? firstFrameInterval : pollInterval);
+            run.pauseUntil(hooks.shown ? firstFrameInterval : pollInterval, hooks.embedded);
             continue;
         }
         if (appeared) {
@@ -490,8 +515,11 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
     }
     run.protonWait_ = {};
     int baseline = 0;
-    // Before the game, so what it shares runs outside its group.
-    if (!viaSteam && game.launch.shared && !shared_.join(*game.launch.shared, failure, stop)) {
+    // What the game shares runs outside its group, so it is started here: before the game, or
+    // beside one that waits for it itself (`beginScope`).
+    const bool beside = !viaSteam && game.launch.shared && game.launch.shared->startsBeside();
+    const bool before = !viaSteam && game.launch.shared && !beside;
+    if (before && !shared_.join(*game.launch.shared, failure, stop)) {
         if (!run.forced_.load()) {
             return false;
         }
@@ -502,7 +530,7 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
     const Begun begun = viaSteam ? beginSteam(run, game, hooks, baseline, failure)
                                  : beginScope(run, game, environment, failure);
     if (begun == Begun::Failed) {
-        if (!viaSteam && game.launch.shared) {
+        if (before) {
             shared_.leave(*game.launch.shared);
         }
         return false;
@@ -530,9 +558,10 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
                 std::error_code error;
                 std::filesystem::remove(run.steps_, error);
             }
-            if (game.launch.shared) {
+            if (before) {
                 shared_.leave(*game.launch.shared);
             }
+            run.join_.end();
             // Ended here, the group's status is not the game's.
             if (!run.forced_.load() && !left && hooks.ended) {
                 hooks.ended(run.instance_.exitStatus());
@@ -565,6 +594,10 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         return true;
     }
     if (shown == Shown::Failed) {
+        // The game's program gave up because of it.
+        if (std::string session = run.join_.failure(); !session.empty()) {
+            failure = std::move(session);
+        }
         finish();
         return false;
     }

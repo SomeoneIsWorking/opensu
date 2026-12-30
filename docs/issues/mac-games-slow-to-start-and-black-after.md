@@ -23,6 +23,9 @@ hidden run, under 1 s from the end of Slay the Spire.
 
 The start: a prefix that another plain Wine set up last is now updated in the background, as after a new Proton build
 (`library::wine::prefixUpdates`), not at Play; the update took 13 s on the Mac, a start after it 0.9 s. fumarole asks Steam for the
-licences, the app info and the Workshop items side by side, 0.6 s less of 2.4 s; the Mac package carries it (fumarole 0.1.2). Left of the 9 s:
-about 4 s in which Slay the Spire itself loads, and the prefix's session (1.3 s), which starts before fumarole talks to Steam and
-could start beside it.
+licences, the app info and the Workshop items side by side, 0.6 s less of 2.4 s; the Mac package carries it (fumarole 0.1.2).
+
+The prefix's session now starts beside fumarole's talk with Steam (`SessionJoin`, fumarole's `FUMAROLE_PREFIX_GATE`), and the game's
+window is looked for every 50 ms in place of 750. Slay the Spire from Play to its window, hidden runs, taken in turns:
+9.0 to 9.5 s before, 6.7 to 7.6 s now, about 4 s of them the game's own loading. With the prefix's update due, fumarole waits for it
+before it signs in, as before.

@@ -269,6 +269,10 @@ SharedSession fumaroleSession(const Game& game, const Runner& runner, const Choi
     if (isOwnBuild(runner.wine)) {
         session.ready = adoptPrefix;
     }
+    // Proton's start does more to a prefix than fumarole can tell from outside.
+    if (runner.proton.empty()) {
+        session.gate = "FUMAROLE_PREFIX_GATE";
+    }
     return session;
 }
 

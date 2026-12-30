@@ -19,6 +19,7 @@
 #include "library/game.hpp"
 #include "process_launcher.hpp"
 #include "proton_wait.hpp"
+#include "session_join.hpp"
 #include "shared_sessions.hpp"
 #include "steam_ask.hpp"
 #include "steam_gate.hpp"
@@ -56,6 +57,8 @@ class Handoff {
         }
         /// Sleeps one poll interval, or less when forceClose() wakes it.
         void pause(std::chrono::milliseconds interval);
+        /// The same, ended early once `seen`, asked often.
+        void pauseUntil(std::chrono::milliseconds interval, const std::function<bool()>& seen);
         /// The game's processes: its launch group's, whatever the started program exec'd into,
         /// and every tree its hint names. Any thread.
         [[nodiscard]] std::vector<ProcessId> processes(const library::Game& game);
@@ -89,6 +92,8 @@ class Handoff {
         std::string group_;
         /// The file this launch's program tells its steps in (`LaunchSpec::steps`); empty for none.
         std::filesystem::path steps_;
+        /// The session of a game started beside its start (`SharedSession::startsBeside`).
+        SessionJoin join_;
         /// A process of the scope held still, 0 for none; under `groupMutex_`.
         ProcessId frozen_{0};
     };
@@ -225,7 +230,8 @@ class Handoff {
     GameWindows* windows_;
     Containment containment_;
     std::atomic<unsigned> launches_{0};
-    /// What games of one place share; their games join before they start and leave once over.
+    /// What games of one place share; their games join before or beside their start and
+    /// leave once over.
     SharedSessions shared_;
 };
 

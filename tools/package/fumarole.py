@@ -21,23 +21,23 @@ class Release:
 
 
 LINUX = Release(
-    "0.1.3",
-    "fumarole-7ca52feaaa60-linux-x86_64.tar.xz",
-    "e3bdfa46e65b74a960e8b24e8c88c97a3a65119bc8cf72f70e317c30e1a858bd",
+    "0.1.4",
+    "fumarole-a3ffffdb6571-linux-x86_64.tar.xz",
+    "b2a08557f83d4312337d61064557f67149427936caa1f18458047e8f6864c8d9",
 )
 
 
 ANDROID = Release(
-    "0.1.3",
-    "fumarole-7ca52feaaa60-android-arm64.tar.xz",
-    "8fd72d10565fde500c1b7feaa02aecb65825e38f8918d78a2fbe38560fe286e9",
+    "0.1.4",
+    "fumarole-a3ffffdb6571-android-arm64.tar.xz",
+    "deb40b3fe4a3cc04fe3ee91911fe4678f3674666c06e97ed197a2cd396513cc8",
 )
 
 
 MACOS = Release(
-    "0.1.2",
-    "fumarole-3e8c125d004e-macos-arm64.tar.xz",
-    "4363a9ec1996cf6dfbedc5dec4b533bd7c8efb44ad976f5d8dba881408e04172",
+    "0.1.4",
+    "fumarole-a3ffffdb6571-macos-arm64.tar.xz",
+    "ed90bb3c69e7dd1ce3763afe609720030f5f4dfb6374df25ac3de6d70b301144",
 )
 
 
