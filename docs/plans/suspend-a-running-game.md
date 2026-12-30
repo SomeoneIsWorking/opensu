@@ -14,6 +14,10 @@ connection drops, or the handheld goes to sleep, and the player wants to go on i
 over. Met with Astro Bot, hosted by the Fedora PC and played on the Ally: the player ended remote play
 and pressed the Ally's power button, and the PC closed the game.
 
+It is meant for every game openSU runs, not for Astro Bot, which is only where it was met (user,
+2026-12-30): the player's own games on the machine they sit at as much as streamed ones, whatever
+starts them. Games the Steam client starts are therefore part of it.
+
 ## What happens today (2026-12-30, main d4c19637b)
 
 - The player ends remote play, or its openSU quits: a game started for a guest closes at once
@@ -61,6 +65,9 @@ and pressed the Ally's power button, and the PC closed the game.
 1. The guest's game waits: seat, freeze, memory, Resume on both sides, `/state`, the restart script.
 2. Another game beside it, the host's own and another guest's.
 3. Suspend game in the Guide on the host.
-4. Proof: first a small Vulkan program with sound and a pad in the lab, held for minutes and for hours,
-   its connection cut and its guest ended; then Astro Bot, hidden, with the astrobot session's help and
+4. Games the Steam client starts, which have no scope of their own to hold: their processes moved into
+   one, or held another way.
+5. Proof: first a small Vulkan program with sound and a pad in the lab, held for minutes and for hours,
+   its connection cut and its guest ended; then several real games
+   of different kinds (native, Windows, an emulator, openSU's own runner), and Astro Bot, hidden, with the astrobot session's help and
    never the copy someone plays.
