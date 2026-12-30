@@ -20,6 +20,10 @@ Found 2026-12-30 while looking at openSU on the Mac.
 2. `tools.game_run` ended on macOS before `--help`: `apart.py` read Linux's `os.ST_NODEV` and its like
    when loaded. The flags are named by value now, `--help` answers everywhere, and a run is refused
    outside Linux with the reason.
-3. A second `tools.package macos` run compiled all 1098 steps again after a change of one test and some
-   Python, and not through ccache. The cause is not found; `ninja -d explain` in the tree after such a
-   run names what is stale.
+3. A second `tools.package macos` run compiled every step again, and not through ccache. The tree's
+   `.ninja_deps` holds one bad record (path 6504 where 6523 was due), which two ninja processes
+   writing at once would leave; which two is not known. Ninja 1.13.2 recovers by cutting the file
+   behind the bad record, not before it, so each load stops there again, drops all that the last build
+   appended, and calls those outputs stale. It says only `premature end of file; recovering`.
+   `ninja -t recompact` writes the file anew without the record, and the warning is gone. Still to do:
+   `tools.check.cmake.build` runs it before a build. The Mac tree compiles through ccache now.

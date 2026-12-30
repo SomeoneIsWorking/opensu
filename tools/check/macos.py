@@ -170,6 +170,15 @@ def compiler_defines(env: Mapping[str, str]) -> list[str]:
     ]
 
 
+def launcher_defines(env: Mapping[str, str]) -> list[str]:
+    """Compiles through ccache where it is installed. Not part of `compiler_defines`: the cache
+    changes no object, and the shared prefixes are named by those."""
+    ccache = shutil.which("ccache", path=env.get("PATH"))
+    if ccache is None:
+        return []
+    return [f"-DCMAKE_{lang}_COMPILER_LAUNCHER={ccache}" for lang in ("C", "CXX", "OBJCXX")]
+
+
 def configure_defines(vcpkg: Path, build_dir: Path, env: Mapping[str, str]) -> list[str]:
     return [
         f"-DCMAKE_TOOLCHAIN_FILE={vcpkg / 'scripts' / 'buildsystems' / 'vcpkg.cmake'}",
@@ -179,6 +188,7 @@ def configure_defines(vcpkg: Path, build_dir: Path, env: Mapping[str, str]) -> l
         f"-DVCPKG_OVERLAY_PORTS={ports(build_dir)}",
         f"-DVCPKG_INSTALLED_DIR={installed(build_dir)}",
         *compiler_defines(env),
+        *launcher_defines(env),
         # The SDL3, Vulkan, Vorbis and SQLite modules are found through their .pc files.
         f"-DPKG_CONFIG_EXECUTABLE={build_dir / PKGCONF}",
         f"-DGLSLC={build_dir / GLSLC}",
