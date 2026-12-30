@@ -783,27 +783,51 @@ Prepared prepare(Game& game, const Choice& choice) {
     return {.refusal = {}, .environment = std::move(invocation.environment)};
 }
 
+namespace {
+
+/// Whether the plain Wine `wine` updates `prefix`, which the Proton build `last` set up last if
+/// any, at its next start there. Not where it makes a prefix of its own beside it first.
+bool plainWineUpdates(const fs::path& prefix, const fs::path& last, const fs::path& wine) {
+    std::error_code error;
+    return last.empty() && !proton_prefix::made(prefix) && android::buildOf(wine).empty() &&
+           fs::exists(prefix / "system.reg", error) &&
+           lucent::wine_prefix::prefix_for(prefix, wine) == prefix &&
+           lucent::wine_prefix::needs_update(prefix, wine);
+}
+
+} // namespace
+
 std::vector<PrefixUpdate> prefixUpdates(const std::vector<Game>& games, const Choice& choice) {
     std::vector<PrefixUpdate> updates;
     for (const fs::path& prefix : {sharedPrefix(choice.dataDir), choice.fumarolePrefix}) {
-        const fs::path last = prefix.empty() ? fs::path{} : proton_prefix::lastBuild(prefix);
-        const Game* game = last.empty() ? nullptr : gameIn(prefix, games, choice);
+        const Game* game = prefix.empty() ? nullptr : gameIn(prefix, games, choice);
         const std::optional<Runner> runner =
             game == nullptr ? std::nullopt : runnerOf(choice, game->id);
         std::error_code error;
-        if (!runner || (runner->proton.empty() && !isOwnBuild(runner->wine)) ||
-            !canRun(*runner, choice) || !fs::is_regular_file(runner->wine, error) ||
-            sameFolder(last, runner->proton)) {
+        if (!runner || !canRun(*runner, choice) || !fs::is_regular_file(runner->wine, error)) {
+            continue;
+        }
+        const fs::path last = proton_prefix::lastBuild(prefix);
+        const bool plain = runner->proton.empty() && !isOwnBuild(runner->wine);
+        if (plain ? !plainWineUpdates(prefix, last, runner->wine)
+                  : last.empty() || sameFolder(last, runner->proton)) {
             continue;
         }
         // No game starts, so none's fixes are applied.
         std::string failure;
         std::optional<SharedSession> session =
             sessionOf(*game, *runner, choice, prefix, umu::unknownGameId, failure);
+        if (!session && failure.empty()) {
+            continue;
+        }
         if (!session) {
             lucent::warn("wine", "{} cannot be updated for {}: {}", prefix.string(), runner->name,
                          failure);
             continue;
+        }
+        if (plain) {
+            // winemac's own switch: its update window stays behind the player's.
+            session->environment.emplace_back("WINEMAC_BACKGROUND=1");
         }
         updates.push_back(PrefixUpdate{
             .prefix = prefix, .from = last, .runner = *runner, .session = std::move(*session)});

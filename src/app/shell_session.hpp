@@ -47,6 +47,10 @@ class ShellSession {
     /// Whether the shell's window can leave the desktop while openSU goes on running: a
     /// desktop window, not a session of its own.
     [[nodiscard]] virtual bool hidesWindow() const noexcept = 0;
+    /// Whether a Windows game shows on the desktop without an X display, as macOS's Wine does.
+    [[nodiscard]] virtual bool showsWineItself() const noexcept {
+        return false;
+    }
     /// Whether the system shows a window put away again itself, as macOS's Dock does.
     [[nodiscard]] virtual bool bringsWindowBack() const noexcept {
         return false;

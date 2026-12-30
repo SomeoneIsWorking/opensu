@@ -247,10 +247,10 @@ struct Prepared {
 /// by itself under openSU's own Wine build. Any other game is left as it is.
 [[nodiscard]] Prepared prepare(Game& game, const Choice& choice);
 
-/// A prefix Proton updates when a session next starts in it.
+/// A prefix Wine or Proton updates when a session next starts in it.
 struct PrefixUpdate {
     std::filesystem::path prefix;
-    /// The Proton build that last set it up.
+    /// The Proton build that last set it up; empty for another plain Wine.
     std::filesystem::path from;
     /// The build its games run under now.
     Runner runner;
@@ -258,10 +258,10 @@ struct PrefixUpdate {
     SharedSession session;
 };
 
-/// Which of the shared prefix and fumarole's another Proton build set up last than the one the
-/// `games` there run under now (`resolve`; the games pinned to a runner decide only when all are).
-/// openSU's own Wine build counts as another. A prefix that does not exist, that no Proton build
-/// set up last, or whose games run under any other plain Wine is left out. Writes the session's
+/// Which of the shared prefix and fumarole's another build set up last than the one the `games`
+/// there run under now (`resolve`; the games pinned to a runner decide only when all are).
+/// openSU's own Wine build counts as another. A prefix that does not exist, or that a build of the
+/// other kind (Proton, a plain Wine) set up last, is left out. Writes the session's
 /// holder into a prefix it names.
 [[nodiscard]] std::vector<PrefixUpdate> prefixUpdates(const std::vector<Game>& games,
                                                       const Choice& choice);

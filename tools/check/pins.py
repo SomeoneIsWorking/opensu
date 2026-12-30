@@ -13,7 +13,7 @@ class GitPin:
 LUCENT = GitPin(
     "lucent",
     "https://github.com/SomeoneIsWorking/lucent.git",
-    "9afe3ffcfdb697eff8f9df819f4c150dfa5ed107",
+    "283ea436ae384966f98ba1ec6fc1ff1e1cd4cd37",
 )
 GPU2D = GitPin(
     "gpu2d",

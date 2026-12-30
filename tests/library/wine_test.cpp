@@ -612,6 +612,38 @@ void prefixesOfAnotherBuildNeedAnUpdate(const fs::path& dir) {
     expect(wine::prefixUpdates({steam}, choice).empty(), "no umu-run: no Proton build runs");
 }
 
+void plainWinePrefixesAreUpdatedToo(const fs::path& dir) {
+    const fs::path build = dir / "runners/wine-arm64-2";
+    const wine::Runner runner{
+        .name = "wine-arm64-2", .wine = binary(build / "bin/wine"), .origin = wine::Origin::OpenSU};
+    wine::Choice choice{.runner = runner.wine,
+                        .pins = {},
+                        .found = {runner},
+                        .dataDir = dir / "data",
+                        .own = {},
+                        .umuRun = {},
+                        .fumarolePrefix = dir / "fumarole/prefix"};
+    Game steam = windowsGame(Source::Steam, "21690");
+    steam.id = "steam:21690";
+    steam.fromFumarole = true;
+    steam.launch = LaunchSpec{.program = "fumarole", .args = {"launch", "21690"}};
+    fs::create_directories(build / "share/wine");
+    std::ofstream{build / "share/wine/wine.inf"} << "";
+    expect(wine::prefixUpdates({steam}, choice).empty(), "a prefix not made yet is left alone");
+    fs::create_directories(choice.fumarolePrefix);
+    std::ofstream{choice.fumarolePrefix / "system.reg"} << "";
+    std::ofstream{choice.fumarolePrefix / ".update-timestamp"} << "1";
+    const std::vector<wine::PrefixUpdate> updates = wine::prefixUpdates({steam}, choice);
+    expect(updates.size() == 1 && updates[0].prefix == choice.fumarolePrefix &&
+               updates[0].from.empty(),
+           "a prefix another Wine set up last is updated before a game needs it");
+    Game played = steam;
+    expect(wine::prepare(played, choice).refusal.empty() && played.launch.shared &&
+               played.launch.shared->key == updates[0].session.key &&
+               played.launch.shared->start == updates[0].session.start,
+           "a game started meanwhile joins its session");
+}
+
 void geProtonLaunchesGetTheirFixes(const fs::path& dir) {
     const fs::path proton = dir / "data/wine/runners/GE-Proton11-19";
     const fs::path wine = binary(proton / "files/bin/wine");
@@ -865,6 +897,7 @@ int main() try {
     plainWineIsStoppedAndAsksForNothing(scratch.path() / "plain");
     protonLaunchesGetTheirUmuId(scratch.path() / "umu");
     prefixesOfAnotherBuildNeedAnUpdate(scratch.path() / "updates");
+    plainWinePrefixesAreUpdatedToo(scratch.path() / "plain-updates");
     ownBuildRunsAProtonPrefix(scratch.path() / "own");
     androidsWineRunsFumarolesGames(scratch.path() / "android");
     geProtonLaunchesGetTheirFixes(scratch.path() / "fixes");

@@ -27,6 +27,9 @@ class DesktopSession final : public ShellSession {
     [[nodiscard]] bool hidesWindow() const noexcept override {
         return true;
     }
+    [[nodiscard]] bool showsWineItself() const noexcept override {
+        return true;
+    }
     [[nodiscard]] bool bringsWindowBack() const noexcept override {
         return desktopBringsWindowBack();
     }

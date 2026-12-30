@@ -4156,11 +4156,13 @@ class ShellApp final {
     /// The game the shell runs; after the handoff, the mailbox and the runner session its thread
     /// uses, so destroying it closes the game and joins that thread before they go.
     GameLaunch launches_{handoff_, mailbox_, retro_, embed_};
-    /// The Wine prefixes brought up to date for a new Proton build before a game needs them. After
-    /// `launches_`, so quitting ends an update before a game waiting for its session is joined.
+    /// The Wine prefixes brought up to date for a new Wine or Proton build before a game needs
+    /// them. After `launches_`, so quitting ends an update before a game waiting for its session is
+    /// joined.
     PrefixUpdates prefixUpdates_{
         handoff_.sharedSessions(),
-        !settings_.hidden && (hostsGames_ || !environment_.x11Display.empty()),
+        !settings_.hidden && (hostsGames_ || !environment_.x11Display.empty() ||
+                              (session_ && session_->showsWineItself())),
         PrefixUpdates::Hooks{.outdated =
                                  [this] {
                                      return wineSettings_.prefixUpdates();

@@ -58,7 +58,8 @@ void PrefixUpdates::keepFiles(const FromLutris& lutris) {
 void PrefixUpdates::update(const library::wine::PrefixUpdate& outdated,
                            const std::stop_token& stop) {
     lucent::info("wine", "updating {} from {} to {}", outdated.prefix.string(),
-                 outdated.from.filename().string(), outdated.runner.name);
+                 outdated.from.empty() ? "another Wine" : outdated.from.filename().string(),
+                 outdated.runner.name);
     const auto began = std::chrono::steady_clock::now();
     std::string failure;
     if (!sessions_.join(outdated.session, failure, stop)) {

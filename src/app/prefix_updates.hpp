@@ -1,10 +1,10 @@
-// prefix_updates — Wine prefixes brought up to date for a new Proton build before a game needs
-// them: each one another build set up last (`library::wine::prefixUpdates`) has its shared session
-// joined and left on a thread, as a game would, so Proton updates it then. A game started
-// meanwhile joins the same session. Waits while a game runs or a runner downloads; each prefix is
-// tried once per build and run. A prefix taken over from Lutris first gets Lutris's files in place
-// of its links to them (`library::lutris::replaceLinks`), once a run. Never in a hidden run or
-// without the display games show on.
+// prefix_updates — Wine prefixes brought up to date for a new Wine or Proton build before a game
+// needs them: each one another build set up last (`library::wine::prefixUpdates`) has its shared
+// session joined and left on a thread, as a game would, so the build updates it then. A game
+// started meanwhile joins the same session. Waits while a game runs or a runner downloads; each
+// prefix is tried once per build and run. A prefix taken over from Lutris first gets Lutris's files
+// in place of its links to them (`library::lutris::replaceLinks`), once a run. Never in a hidden
+// run or without the display games show on.
 #pragma once
 
 #include <atomic>
