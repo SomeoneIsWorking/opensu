@@ -46,3 +46,7 @@ same card and joins with one press.
 `share` came the same day for mods, levels and settings: the port names the files, the friend's question says how much comes, and they
 are there before the game starts. A friend without the port gets the port first where its makers give it away. Left of online play: a
 real port.
+
+2026-12-31, as its agent reports: X-Men Legends II 0.5.40 is public with the port's side of online play (`X-OpenSU-Online=2`, Linux). Host,
+join and leave work over the socket between two copies on the Ally, and `port_check --online` passes; `share` answers with nothing.
+Left: openSU's own screens with this port, host and friend, in a hidden run.
