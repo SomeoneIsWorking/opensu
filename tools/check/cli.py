@@ -21,7 +21,7 @@ links with lld and keeps line tables only (`--debug-info full` for a debugger's 
 """
 
 import argparse
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from tools.check import cmake, container, deps, lint, macos, process, shortcut, versioned, windows
@@ -71,13 +71,17 @@ def lint_step(plan: cmake.Plan, base: str | None, env: Mapping[str, str]) -> Non
 
 
 def step_actions(
-    plan: cmake.Plan, prefix: Path, destdir: Path | None, base: str | None
+    plan: cmake.Plan,
+    prefix: Path,
+    destdir: Path | None,
+    base: str | None,
+    targets: Sequence[str],
 ) -> dict[str, Callable[[Mapping[str, str]], None]]:
     return {
         "install": lambda env: install(plan, prefix, destdir, env),
         "deps": lambda env: cmake.prepare(plan, env),
         "configure": lambda env: cmake.configure(plan, env),
-        "build": lambda env: cmake.build(plan, env),
+        "build": lambda env: cmake.build(plan, env, targets),
         "lint": lambda env: lint_step(plan, base, env),
         "test": lambda env: cmake.test(plan, env),
     }
@@ -135,6 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--base", help=f"the ref --changed compares with (default {lint.DEFAULT_BASE})"
     )
+    parser.add_argument(
+        "--target",
+        action="append",
+        default=[],
+        help="build only: this CMake target and what it needs, not everything (repeatable)",
+    )
     args = parser.parse_args(argv)
     if args.jobs < 1:
         parser.error("--jobs must be at least 1")
@@ -142,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--changed goes with the lint step")
     if args.base is not None and not args.changed:
         parser.error("--base goes with --changed")
+    if args.target and args.step != "build":
+        parser.error("--target goes with the build step")
     require_own_environment()
     plan = plan_from(args)
     cmake.require_own_tree(plan.cmake_dir)
@@ -164,13 +176,15 @@ def main(argv: list[str] | None = None) -> int:
     prefix = Path(args.prefix).resolve()
     destdir = Path(args.destdir).resolve() if args.destdir else None
     base = (args.base or lint.DEFAULT_BASE) if args.changed else None
-    actions = step_actions(plan, prefix, destdir, base)
+    actions = step_actions(plan, prefix, destdir, base, args.target)
     options = ["--gamescope", plan.gamescope, "--pyrowave", plan.pyrowave, "--jobs", str(plan.jobs),
                "--prefix", str(prefix), "--debug-info", plan.debug_info]  # fmt: skip
     if destdir is not None:
         options += ["--destdir", str(destdir)]
     if base is not None:
         options += ["--changed", "--base", base]
+    for target in args.target:
+        options += ["--target", target]
     writes = [destdir or prefix] if args.step == "install" else []
     for step in STEPS if args.step == "all" else (args.step,):
         print(f"== {step}", flush=True)
