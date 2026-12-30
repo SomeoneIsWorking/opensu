@@ -35,9 +35,9 @@ ANDROID = Release(
 
 
 MACOS = Release(
-    "0.1.1",
-    "fumarole-0e627c4af5fa-macos-arm64.tar.xz",
-    "b1b0559d1f3c9a5de35992e65bd81783a0442be4944aee9cbc607e6357f898fe",
+    "0.1.2",
+    "fumarole-3e8c125d004e-macos-arm64.tar.xz",
+    "4363a9ec1996cf6dfbedc5dec4b533bd7c8efb44ad976f5d8dba881408e04172",
 )
 
 
