@@ -6,7 +6,7 @@ symptom: Astro Bot is streaming from fedora to the Ally; its page on the Mac say
 state_items: [S067]
 tags: [ui, details, lan, remote-play]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # A game another device is streaming right now says nothing of it and offers no Join
@@ -37,3 +37,5 @@ Wanted: the page says the game is running and on which device, and the first but
 
 Both ends need the version with the fix for the device's name. To see: Astro Bot from fedora on the Ally, its page open on
 the Mac while the game starts and ends.
+
+On the Mac 2026-12-30: not seen, as no game ran on another device during the look. The installed openSU there has the fix (38a16f084).

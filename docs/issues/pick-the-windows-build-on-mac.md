@@ -6,7 +6,7 @@ symptom: Slay the Spire's page on the Mac offers no choice between its macOS and
 state_items: [S067]
 tags: [ui, details, install, wine, mac]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # The page doesn't say how to install a game's Windows build where it has a Mac one
@@ -30,7 +30,7 @@ one build changes a file, which links do not.
 (`fumarole_installs:parseInstalled` dropped the other, GOG's records replaced it) and the only place left for the
 choice was a setting that the next install read. An uninstall through fumarole named no build, and that removes all.
 
-## Fix, built with its tests passing, not yet seen
+## Fix, seen on the Mac in a hidden run
 
 - A game stays one entry with one id, so its play time, art, favourites, settings and saves are the game's. Its
   second installed build is `Game::otherBuild`; the page, the menu, Downloads, Updates and Uninstall take the builds
@@ -55,3 +55,8 @@ Where it applies:
 
 To see on the Mac: Slay the Spire's page with neither, one and both builds, each Play, and one uninstalled with the
 other left.
+
+Seen on the Mac 2026-12-30 (38a16f084, hidden run, a library of its own): Slay the Spire with the Windows build has Play Windows and
+Install macOS; Install macOS counts up on its own row and leaves the other playable; with both it has Play Windows and Play macOS, and More
+has Uninstall for each, which names the build in its question. The macOS one uninstalled, the Windows one stayed. Terraria, with neither,
+has Install macOS and Install Windows. Play Windows started the game; Play macOS was not pressed, as nothing diverts a Mac game's sound.

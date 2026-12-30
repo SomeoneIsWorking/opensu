@@ -6,7 +6,7 @@ symptom: the fedora tile's "Playing Astro Bot" jumps between one and two lines d
 state_items: []
 tags: [ui, tiles, motion]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # A tile's text changes its number of lines while the tile grows or shrinks
@@ -18,4 +18,7 @@ scale with the tile.
 Cause: `TilePainter::paintBlock` broke the words again in every frame at the tile's size then. The font measures at the nearest quarter
 pixel while the tile's width moves freely, so a line that just fits flips between fitting and not.
 
-Fix (built with its test passing, not yet seen moving): `ui::settledLines` decides the lines at one fixed size from the proportion of room to letters.
+Fix (built with its test passing, seen moving, below): `ui::settledLines` decides the lines at one fixed size from the proportion of room to letters.
+
+Seen on the Mac 2026-12-30 (38a16f084, hidden run): "Local Co-Op", a tile whose name takes two lines, recorded at 60 frames a second while it
+grew and shrank twice. It has two lines in every frame and only scales. The fedora tile itself had nothing playing.

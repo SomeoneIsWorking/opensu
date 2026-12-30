@@ -6,7 +6,7 @@ symptom: in Tiles, R goes Home, Library, Favourites and round again, past Settin
 state_items: [S067]
 tags: [ui, home, tiles, prompts]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # The key that steps through the top tabs is named nowhere and never reaches Settings
@@ -27,7 +27,7 @@ Cause: `ShellApp::cycleSection` cycles `ShelfBrowser`'s tabs, which hold no Sett
 own; and `Showcase::paintSections` never drew the glyphs that the iiSU dock (`DockPainter`) has at its ends. On the keyboard R was a second
 key for next alone.
 
-Fix, built, not yet seen:
+Fix:
 
 - Showcase draws LB and RB at the ends of its tabs, as the device in use names them, and none while a mouse, a finger or a TV remote leads.
 - A step past the last tab or before the first opens Settings (`ShellApp::stepSection`, `HomeStyle::settingsAmongTabs`). LB and RB then go
@@ -38,3 +38,7 @@ Fix, built, not yet seen:
   A key the player gave another action stays with that action.
 
 To look at: Showcase's top bar with a pad and with the keyboard, on a wide and a narrow window, and RB from Favourites into Settings and LB back.
+
+Seen on the Mac 2026-12-30 (38a16f084, hidden run, 1280x800 and 520x900): the bar shows LB and RB at its ends, and Q and R after a key was
+pressed. RB goes Home, Library, Favourites, Settings, and LB from Settings' first category goes back to Favourites; R and Q do the same.
+On the narrow window Q from Home opens Settings. The buttons there came from the control channel, not from a real pad.

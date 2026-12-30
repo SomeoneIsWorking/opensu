@@ -6,7 +6,7 @@ symptom: Slay the Spire's Play shows "Downloading The Packmaster…" though the 
 state_items: []
 tags: [launch, workshop, fumarole]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Play downloads Workshop mods before a launch that doesn't use them, and doesn't ask how to launch
@@ -46,3 +46,7 @@ Built 2026-12-29, its tests pass; in a hidden run the question, Always use this 
 
 To see on the Mac: Slay the Spire asks at once and starts with no download; with Always use this option it stops asking, and its settings
 show the way kept.
+
+Seen on the Mac 2026-12-30 (38a16f084, hidden run): Play asks "How should it start?" within two seconds, and Play there starts the game with
+nothing downloaded. With Always use this option the next Play starts without the question, and Compatibility shows Starts by: Play. With Mods was
+not started.
