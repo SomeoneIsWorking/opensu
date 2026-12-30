@@ -306,7 +306,8 @@ through the same translator (`gamepad::Pads` with `OwnVirtualPads::Read`, never 
 positions follow the Xbox layout: A (bottom) is libretro's B, B is A, X (left) is Y, Y is X; L1/R1
 are L/R, L2/R2, L3/R3, Select, Start and the d-pad and left stick are themselves; Guide reaches no
 core. Keyboard: arrows, Z (B), X (A), A (Y), S (X), Q/W (L/R), Enter (Start), Right Shift (Select);
-Escape quits. With `--players 1` (the default) every pad, the keyboard, the touch layer and the
+Escape quits. An arcade machine's buttons stand on the keyboard as on its panel (`cabinetKeys`): two rows on
+A S D F over Z X C V, so a fighter's punches are A S D and its kicks Z X C; a single row on Z X C V. With `--players 1` (the default) every pad, the keyboard, the touch layer and the
 control pads are port 0. With `--players N` each pad (a real or virtual evdev pad, the touch layer,
 each named control pad) takes the lowest free port of the N when it first presses a button or
 moves a stick, keeps it until it leaves, and a pad beyond N plays on none; the keyboard is port 0.

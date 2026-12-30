@@ -11,6 +11,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "gamepad/event.hpp"
 #include "gamepad/pad_translator.hpp"
@@ -21,18 +22,27 @@ namespace opensu::retro {
 /// The most ports a launch spreads pads over.
 inline constexpr unsigned maxPlayers = 8;
 
+/// A key and the RETRO_DEVICE_ID_JOYPAD_* it drives.
+struct ButtonKey {
+    int scancode{0};
+    unsigned id{0};
+
+    bool operator==(const ButtonKey&) const = default;
+};
+
 class Joypad final : public PortInput {
   public:
     /// The ports pads are spread over; at least one.
-    explicit Joypad(unsigned players = 1) : players_{players == 0 ? 1 : players} {
-    }
+    explicit Joypad(unsigned players = 1);
 
     /// The RETRO_DEVICE_ID_JOYPAD_* a control drives, or nothing (Guide).
     [[nodiscard]] static std::optional<unsigned> idOf(gamepad::Button button);
     /// The control that drives RETRO_DEVICE_ID_JOYPAD_* `id`, or nothing.
     [[nodiscard]] static std::optional<gamepad::Button> buttonOf(unsigned id);
     /// The RETRO_DEVICE_ID_JOYPAD_* an SDL scancode drives, or nothing.
-    [[nodiscard]] static std::optional<unsigned> idOfKey(int scancode);
+    [[nodiscard]] std::optional<unsigned> idOfKey(int scancode) const;
+    /// The letters drive `keys` alone, in place of a console pad's buttons.
+    void letterKeys(std::vector<ButtonKey> keys);
 
     /// A press, release or pad leaving from the pads' reader.
     void apply(const gamepad::Event& event);
@@ -71,6 +81,8 @@ class Joypad final : public PortInput {
     /// Presses per button per pad: a pad's hat and stick report the same direction separately.
     std::map<std::string, std::array<int, buttons>, std::less<>> pads_;
     std::map<std::string, gamepad::Sticks, std::less<>> sticks_;
+    /// The letters' buttons; the arrows, Enter and Right Shift never change.
+    std::vector<ButtonKey> letters_;
     std::array<bool, buttons> keys_{};
 };
 

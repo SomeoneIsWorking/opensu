@@ -8,7 +8,9 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "joypad.hpp"
 #include "touch/arcade_layout.hpp"
 
 namespace opensu::retro {
@@ -42,5 +44,9 @@ struct CabinetListing {
 /// and the buttons they name, Coin and Start being the panel's own.
 [[nodiscard]] touch::ArcadePanel panelOf(std::span<const InputDescriptor> descriptors,
                                          const CabinetListing& listing);
+
+/// `panel`'s buttons on a keyboard as they stand on the machine: two rows on A S D F over Z X C V,
+/// a single row on Z X C V.
+[[nodiscard]] std::vector<ButtonKey> cabinetKeys(const touch::ArcadePanel& panel);
 
 } // namespace opensu::retro

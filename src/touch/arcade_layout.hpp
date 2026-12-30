@@ -6,6 +6,8 @@
 // clear.
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -42,6 +44,10 @@ struct ArcadePanel {
 
     bool operator==(const ArcadePanel&) const = default;
 };
+
+/// How many of `panel`'s buttons stand in the cabinet's top row and in the one under it: a
+/// fighter's punches above its kicks.
+[[nodiscard]] std::array<std::size_t, 2> panelRows(const ArcadePanel& panel);
 
 /// `panel` on `surface` around the frame drawn at `picture`, with a button to turn the screen when
 /// `rotate` says the target can.

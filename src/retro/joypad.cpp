@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <utility>
 
 #include <SDL3/SDL_scancode.h>
@@ -27,19 +28,20 @@ constexpr std::pair<Button, unsigned> buttonIds[] = {
     {Button::Left, RETRO_DEVICE_ID_JOYPAD_LEFT},     {Button::Right, RETRO_DEVICE_ID_JOYPAD_RIGHT},
 };
 
-constexpr std::pair<int, unsigned> keyIds[] = {
+constexpr ButtonKey fixedKeys[] = {
     {SDL_SCANCODE_UP, RETRO_DEVICE_ID_JOYPAD_UP},
     {SDL_SCANCODE_DOWN, RETRO_DEVICE_ID_JOYPAD_DOWN},
     {SDL_SCANCODE_LEFT, RETRO_DEVICE_ID_JOYPAD_LEFT},
     {SDL_SCANCODE_RIGHT, RETRO_DEVICE_ID_JOYPAD_RIGHT},
-    {SDL_SCANCODE_Z, RETRO_DEVICE_ID_JOYPAD_B},
-    {SDL_SCANCODE_X, RETRO_DEVICE_ID_JOYPAD_A},
-    {SDL_SCANCODE_A, RETRO_DEVICE_ID_JOYPAD_Y},
-    {SDL_SCANCODE_S, RETRO_DEVICE_ID_JOYPAD_X},
-    {SDL_SCANCODE_Q, RETRO_DEVICE_ID_JOYPAD_L},
-    {SDL_SCANCODE_W, RETRO_DEVICE_ID_JOYPAD_R},
     {SDL_SCANCODE_RETURN, RETRO_DEVICE_ID_JOYPAD_START},
     {SDL_SCANCODE_RSHIFT, RETRO_DEVICE_ID_JOYPAD_SELECT},
+};
+
+/// A console pad's buttons.
+constexpr ButtonKey consoleLetters[] = {
+    {SDL_SCANCODE_Z, RETRO_DEVICE_ID_JOYPAD_B}, {SDL_SCANCODE_X, RETRO_DEVICE_ID_JOYPAD_A},
+    {SDL_SCANCODE_A, RETRO_DEVICE_ID_JOYPAD_Y}, {SDL_SCANCODE_S, RETRO_DEVICE_ID_JOYPAD_X},
+    {SDL_SCANCODE_Q, RETRO_DEVICE_ID_JOYPAD_L}, {SDL_SCANCODE_W, RETRO_DEVICE_ID_JOYPAD_R},
 };
 
 /// A stick pushed this far counts as input: as far as the shell's translator takes for a direction.
@@ -54,6 +56,11 @@ bool pushed(const gamepad::Sticks& sticks) {
 }
 
 } // namespace
+
+Joypad::Joypad(unsigned players)
+    : players_{players == 0 ? 1 : players},
+      letters_{std::begin(consoleLetters), std::end(consoleLetters)} {
+}
 
 std::optional<unsigned> Joypad::idOf(Button button) {
     for (const auto& [control, id] : buttonIds) {
@@ -73,13 +80,22 @@ std::optional<Button> Joypad::buttonOf(unsigned id) {
     return std::nullopt;
 }
 
-std::optional<unsigned> Joypad::idOfKey(int scancode) {
-    for (const auto& [key, id] : keyIds) {
-        if (key == scancode) {
-            return id;
-        }
+std::optional<unsigned> Joypad::idOfKey(int scancode) const {
+    if (const auto* const fixed = std::ranges::find(fixedKeys, scancode, &ButtonKey::scancode);
+        fixed != std::end(fixedKeys)) {
+        return fixed->id;
     }
-    return std::nullopt;
+    const auto letter = std::ranges::find(letters_, scancode, &ButtonKey::scancode);
+    return letter == letters_.end() ? std::nullopt : std::optional{letter->id};
+}
+
+void Joypad::letterKeys(std::vector<ButtonKey> keys) {
+    if (keys == letters_) {
+        return;
+    }
+    // A key held across the change would never be let go.
+    keys_.fill(false);
+    letters_ = std::move(keys);
 }
 
 std::optional<unsigned> Joypad::portOf(const std::string& source) const {

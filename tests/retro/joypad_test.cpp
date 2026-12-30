@@ -39,17 +39,17 @@ void mapping() {
     expect(Joypad::buttonOf(RETRO_DEVICE_ID_JOYPAD_B) == Button::A, "libretro's B is bottom");
     expect(Joypad::buttonOf(RETRO_DEVICE_ID_JOYPAD_L2) == Button::L2, "L2 is L2");
     expect(!Joypad::buttonOf(99), "an id past the pad is no control");
-    expect(Joypad::idOfKey(SDL_SCANCODE_Z) == RETRO_DEVICE_ID_JOYPAD_B, "Z is B");
-    expect(Joypad::idOfKey(SDL_SCANCODE_X) == RETRO_DEVICE_ID_JOYPAD_A, "X is A");
-    expect(Joypad::idOfKey(SDL_SCANCODE_A) == RETRO_DEVICE_ID_JOYPAD_Y, "A is Y");
-    expect(Joypad::idOfKey(SDL_SCANCODE_S) == RETRO_DEVICE_ID_JOYPAD_X, "S is X");
-    expect(Joypad::idOfKey(SDL_SCANCODE_Q) == RETRO_DEVICE_ID_JOYPAD_L, "Q is L");
-    expect(Joypad::idOfKey(SDL_SCANCODE_W) == RETRO_DEVICE_ID_JOYPAD_R, "W is R");
-    expect(Joypad::idOfKey(SDL_SCANCODE_RETURN) == RETRO_DEVICE_ID_JOYPAD_START, "Enter is Start");
-    expect(Joypad::idOfKey(SDL_SCANCODE_RSHIFT) == RETRO_DEVICE_ID_JOYPAD_SELECT,
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_Z) == RETRO_DEVICE_ID_JOYPAD_B, "Z is B");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_X) == RETRO_DEVICE_ID_JOYPAD_A, "X is A");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_A) == RETRO_DEVICE_ID_JOYPAD_Y, "A is Y");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_S) == RETRO_DEVICE_ID_JOYPAD_X, "S is X");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_Q) == RETRO_DEVICE_ID_JOYPAD_L, "Q is L");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_W) == RETRO_DEVICE_ID_JOYPAD_R, "W is R");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_RETURN) == RETRO_DEVICE_ID_JOYPAD_START, "Enter is Start");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_RSHIFT) == RETRO_DEVICE_ID_JOYPAD_SELECT,
            "Right Shift is Select");
-    expect(Joypad::idOfKey(SDL_SCANCODE_LEFT) == RETRO_DEVICE_ID_JOYPAD_LEFT, "Left is Left");
-    expect(!Joypad::idOfKey(SDL_SCANCODE_ESCAPE), "Escape drives no button");
+    expect(Joypad{}.idOfKey(SDL_SCANCODE_LEFT) == RETRO_DEVICE_ID_JOYPAD_LEFT, "Left is Left");
+    expect(!Joypad{}.idOfKey(SDL_SCANCODE_ESCAPE), "Escape drives no button");
 }
 
 void state() {

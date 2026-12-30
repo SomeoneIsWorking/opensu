@@ -177,25 +177,11 @@ struct ButtonRows {
     }
 };
 
-/// The cabinet's rows for `panel`: a fighter's punches above its kicks.
-std::array<std::size_t, 2> rowsOf(const ArcadePanel& panel) {
-    const auto limbs = [&panel](Limb limb) {
-        return static_cast<std::size_t>(
-            std::ranges::count(panel.buttons, limb, &ArcadeButton::limb));
-    };
-    const std::size_t punches = limbs(Limb::Punch);
-    const std::size_t kicks = limbs(Limb::Kick);
-    if (punches != 0 && kicks != 0 && punches + kicks == panel.buttons.size()) {
-        return {punches, kicks};
-    }
-    return rowsByCount.at(std::min(panel.buttons.size(), rowsByCount.size() - 1));
-}
-
 /// `panel`'s buttons for a `bar` wide, or over the picture up to `room` when the bar cannot hold
 /// them.
 ButtonRows rowsFor(const ArcadePanel& panel, float bar, float room, float dp) {
     ButtonRows rows;
-    rows.rows = rowsOf(panel);
+    rows.rows = panelRows(panel);
     rows.gap = buttonGap * dp;
     if (rows.widest() == 0) {
         return rows;
@@ -276,9 +262,22 @@ void addButtons(ControlPlan& plan, const ButtonRows& rows, float left, float top
 
 } // namespace
 
+std::array<std::size_t, 2> panelRows(const ArcadePanel& panel) {
+    const auto limbs = [&panel](Limb limb) {
+        return static_cast<std::size_t>(
+            std::ranges::count(panel.buttons, limb, &ArcadeButton::limb));
+    };
+    const std::size_t punches = limbs(Limb::Punch);
+    const std::size_t kicks = limbs(Limb::Kick);
+    if (punches != 0 && kicks != 0 && punches + kicks == panel.buttons.size()) {
+        return {punches, kicks};
+    }
+    return rowsByCount.at(std::min(panel.buttons.size(), rowsByCount.size() - 1));
+}
+
 ControlPlan arcadeLayout(const WindowSurface& surface, const Box& picture, const ArcadePanel& panel,
                          const ArtSource& art, LabelFace& labels, bool rotate) {
-    const ButtonRows largest{.rows = rowsOf(panel), .size = buttonLargest, .gap = buttonGap};
+    const ButtonRows largest{.rows = panelRows(panel), .size = buttonLargest, .gap = buttonGap};
     const ButtonRows smallest{.rows = largest.rows, .size = buttonSmallest, .gap = buttonGap};
     const float pills = pillDrop + (2.0F * pillHeight) + pillGap;
     const bool upright = surface.upright();

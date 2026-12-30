@@ -3,9 +3,11 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include <SDL3/SDL_scancode.h>
 #include <libretro.h>
 
 #include "arcade_cabinet.hpp"
@@ -19,6 +21,7 @@
 namespace {
 
 using opensu::gamepad::Button;
+using opensu::retro::cabinetKeys;
 using opensu::retro::CabinetListing;
 using opensu::retro::cabinetListingOf;
 using opensu::retro::InputDescriptor;
@@ -122,6 +125,40 @@ void countedByTheListing() {
            "MAME 2010's table is cut to the buttons the set lists");
     expect(three.buttons[0].button == Button::B, "its Button 1 is libretro's A");
     expect(panelOf(mame2010, {}).buttons.size() == 7, "with no listing, the buttons it reports");
+}
+
+/// The strengths a player gets pressing A S D then Z X C, by the core's own button for each key.
+void aFighterOnAKeyboard() {
+    const std::vector<InputDescriptor> mame2010 =
+        withStick({{RETRO_DEVICE_ID_JOYPAD_A, "Button 1"},
+                   {RETRO_DEVICE_ID_JOYPAD_B, "Button 2"},
+                   {RETRO_DEVICE_ID_JOYPAD_X, "Button 3"},
+                   {RETRO_DEVICE_ID_JOYPAD_Y, "Button 4"},
+                   {RETRO_DEVICE_ID_JOYPAD_L, "Button 5"},
+                   {RETRO_DEVICE_ID_JOYPAD_R, "Button 6"}});
+    const auto pressed = [&mame2010](const Joypad& joypad, int key) {
+        const std::optional<unsigned> id = joypad.idOfKey(key);
+        const auto named = std::ranges::find_if(mame2010, [&id](const InputDescriptor& one) {
+            return one.id == id;
+        });
+        return named == mame2010.end() ? std::string{} : named->description;
+    };
+    Joypad joypad;
+    joypad.letterKeys(cabinetKeys(panelOf(mame2010, {.buttons = 6, .ways = 8, .fighter = true})));
+    expect(pressed(joypad, SDL_SCANCODE_A) == "Button 1" &&
+               pressed(joypad, SDL_SCANCODE_S) == "Button 2" &&
+               pressed(joypad, SDL_SCANCODE_D) == "Button 3",
+           "the punches are A S D");
+    expect(pressed(joypad, SDL_SCANCODE_Z) == "Button 4" &&
+               pressed(joypad, SDL_SCANCODE_X) == "Button 5" &&
+               pressed(joypad, SDL_SCANCODE_C) == "Button 6",
+           "the kicks are Z X C");
+    expect(joypad.idOfKey(SDL_SCANCODE_RETURN) == RETRO_DEVICE_ID_JOYPAD_START,
+           "Enter still starts");
+    joypad.letterKeys(cabinetKeys(panelOf(mame2010, {.buttons = 2, .ways = 8})));
+    expect(pressed(joypad, SDL_SCANCODE_Z) == "Button 1" &&
+               pressed(joypad, SDL_SCANCODE_X) == "Button 2",
+           "a machine of two buttons has them on Z X");
 }
 
 void noData() {
@@ -507,6 +544,7 @@ void shownByTheLatestInput() {
 int main() try {
     namedByTheCore();
     countedByTheListing();
+    aFighterOnAKeyboard();
     noData();
     rowsOfTheCabinet();
     onTheBlack();

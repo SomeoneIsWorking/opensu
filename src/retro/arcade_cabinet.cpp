@@ -8,9 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include <SDL3/SDL_scancode.h>
 #include <libretro.h>
-
-#include "joypad.hpp"
 
 namespace opensu::retro {
 namespace {
@@ -29,6 +28,10 @@ constexpr std::array<std::string_view, 7> notOnThePanel{"buttons ", "turbo", "se
                                                         "reset",    "test",  "tilt"};
 constexpr std::string_view buttonWord = "Button ";
 constexpr std::size_t fighterButtons = 6;
+/// A keyboard's rows under the left hand, the upper one first.
+constexpr std::array<std::array<int, 4>, 2> keyRows{
+    {{SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_F},
+     {SDL_SCANCODE_Z, SDL_SCANCODE_X, SDL_SCANCODE_C, SDL_SCANCODE_V}}};
 /// The strength a core's name for a punch or kick starts with, weakest first.
 constexpr std::string_view strengthOrder = "LMH";
 constexpr std::array<std::pair<std::string_view, std::string_view>, 11> strengths{
@@ -207,6 +210,23 @@ touch::ArcadePanel panelOf(std::span<const InputDescriptor> descriptors,
         panel.vertical = vertical && !horizontal;
     }
     return panel;
+}
+
+std::vector<ButtonKey> cabinetKeys(const touch::ArcadePanel& panel) {
+    const std::array<std::size_t, 2> rows = touch::panelRows(panel);
+    std::vector<ButtonKey> keys;
+    std::size_t first = 0;
+    for (std::size_t row = 0; row < rows.size(); ++row) {
+        const auto& under = keyRows.at(rows[1] == 0 ? 1 : row);
+        for (std::size_t at = 0; at < std::min(rows.at(row), under.size()); ++at) {
+            if (const std::optional<unsigned> id =
+                    Joypad::idOf(panel.buttons.at(first + at).button)) {
+                keys.push_back(ButtonKey{.scancode = under.at(at), .id = *id});
+            }
+        }
+        first += rows.at(row);
+    }
+    return keys;
 }
 
 } // namespace opensu::retro

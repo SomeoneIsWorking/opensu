@@ -5,6 +5,7 @@
 #include <exception>
 #include <format>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -359,9 +360,18 @@ RunnerExit RunnerApp::run() {
     if (touch && options_.arcade) {
         touch->cabinet(*options_.arcade);
     }
-    if (control && options_.arcade) {
-        control->reportPanel(touch::panelText(panelOf({}, *options_.arcade)));
-    }
+    const auto shapePanel = [this, &joypad,
+                             &control](std::span<const InputDescriptor> descriptors) {
+        if (!options_.arcade) {
+            return;
+        }
+        const touch::ArcadePanel panel = panelOf(descriptors, *options_.arcade);
+        joypad.letterKeys(cabinetKeys(panel));
+        if (control) {
+            control->reportPanel(touch::panelText(panel));
+        }
+    };
+    shapePanel({});
     const bool padAtLaunch = pads && !pads->connected().empty();
     // Until any input comes, a pad at launch counts as the latest; a hosted game waits for the
     // shell's count.
@@ -610,9 +620,7 @@ RunnerExit RunnerApp::run() {
             if (touch) {
                 touch->named(*named, environment.namesSticks());
             }
-            if (control && options_.arcade) {
-                control->reportPanel(touch::panelText(panelOf(*named, *options_.arcade)));
-            }
+            shapePanel(*named);
         }
         if (shown.width != 0) {
             pointer.shownAt(presenter->picture(shown));
