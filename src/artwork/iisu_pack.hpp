@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-#include "apk_archive.hpp"
+#include "zip/ranged_archive.hpp"
 #include "zip/zip_archive.hpp"
 
 namespace opensu::artwork {
@@ -51,7 +51,7 @@ class IisuPack {
     [[nodiscard]] std::optional<std::string> sound(std::string_view file, std::string& error) const;
 
   private:
-    IisuPack(std::filesystem::path file, ApkArchive archive, bool apk);
+    IisuPack(std::filesystem::path file, zip::RangedArchive archive, bool apk);
 
     using Logos = std::map<std::string, std::string, std::less<>>;
 
@@ -63,7 +63,7 @@ class IisuPack {
     std::filesystem::path file_;
     bool apk_;
     mutable std::mutex mutex_;
-    mutable ApkArchive archive_;
+    mutable zip::RangedArchive archive_;
     mutable std::optional<zip::Archive> starterPack_;
     mutable std::optional<Logos> logos_;
 };

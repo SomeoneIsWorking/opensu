@@ -16,12 +16,6 @@ target_compile_definitions(game_icon_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_B
 opensu_warnings(game_icon_test)
 add_test(NAME game_icon COMMAND game_icon_test)
 
-add_executable(apk_archive_test apk_archive_test.cpp)
-target_link_libraries(apk_archive_test PRIVATE opensu::artwork ZLIB::ZLIB lucent::lucent
-                                               Threads::Threads)
-opensu_warnings(apk_archive_test)
-add_test(NAME apk_archive COMMAND apk_archive_test)
-
 add_executable(iisu_pack_test iisu_pack_test.cpp)
 target_link_libraries(iisu_pack_test PRIVATE opensu::artwork ZLIB::ZLIB lucent::lucent)
 target_compile_definitions(iisu_pack_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")

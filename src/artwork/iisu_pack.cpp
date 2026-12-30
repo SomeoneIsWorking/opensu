@@ -39,14 +39,14 @@ bool plainName(std::string_view name) {
 
 } // namespace
 
-IisuPack::IisuPack(std::filesystem::path file, ApkArchive archive, bool apk)
+IisuPack::IisuPack(std::filesystem::path file, zip::RangedArchive archive, bool apk)
     : file_{std::move(file)}, apk_{apk}, archive_{std::move(archive)} {
 }
 
 std::shared_ptr<const IisuPack> IisuPack::open(const std::filesystem::path& file,
                                                std::string& error) {
     const std::string name = file.filename().string();
-    std::optional<ApkArchive> archive = ApkArchive::overFile(file, error);
+    std::optional<zip::RangedArchive> archive = zip::RangedArchive::overFile(file, error);
     if (!archive) {
         return nullptr;
     }

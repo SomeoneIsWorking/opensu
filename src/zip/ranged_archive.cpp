@@ -1,11 +1,11 @@
-#include "apk_archive.hpp"
+#include "ranged_archive.hpp"
 
 #include <algorithm>
 #include <fstream>
 #include <system_error>
 #include <utility>
 
-namespace opensu::artwork {
+namespace opensu::zip {
 namespace {
 
 // The zip's last bytes, which hold its end record.
@@ -15,34 +15,35 @@ constexpr std::uint64_t chunkBytes = 4ULL * 1024 * 1024;
 
 } // namespace
 
-ApkArchive::ApkArchive(std::uint64_t size, RangeRead read) : size_{size}, read_{std::move(read)} {
+RangedArchive::RangedArchive(std::uint64_t size, RangeRead read)
+    : size_{size}, read_{std::move(read)} {
 }
 
-std::optional<ApkArchive> ApkArchive::overFile(const std::filesystem::path& file,
-                                               std::string& error) {
+std::optional<RangedArchive> RangedArchive::overFile(const std::filesystem::path& file,
+                                                     std::string& error) {
     std::error_code ec;
     const std::uintmax_t size = std::filesystem::file_size(file, ec);
     if (ec) {
         error = "cannot read " + file.filename().string() + ": " + ec.message();
         return std::nullopt;
     }
-    return ApkArchive{size,
-                      [file = file](std::uint64_t first, std::uint64_t last,
-                                    std::string& reason) -> std::optional<std::string> {
-                          std::ifstream in{file, std::ios::binary};
-                          std::string bytes(static_cast<std::size_t>(last - first + 1), '\0');
-                          in.seekg(static_cast<std::streamoff>(first));
-                          in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-                          if (!in) {
-                              reason = "cannot read " + file.filename().string();
-                              return std::nullopt;
-                          }
-                          return bytes;
-                      }};
+    return RangedArchive{size,
+                         [file = file](std::uint64_t first, std::uint64_t last,
+                                       std::string& reason) -> std::optional<std::string> {
+                             std::ifstream in{file, std::ios::binary};
+                             std::string bytes(static_cast<std::size_t>(last - first + 1), '\0');
+                             in.seekg(static_cast<std::streamoff>(first));
+                             in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+                             if (!in) {
+                                 reason = "cannot read " + file.filename().string();
+                                 return std::nullopt;
+                             }
+                             return bytes;
+                         }};
 }
 
-std::optional<std::string> ApkArchive::span(std::uint64_t first, std::uint64_t last,
-                                            std::string& error) const {
+std::optional<std::string> RangedArchive::span(std::uint64_t first, std::uint64_t last,
+                                               std::string& error) const {
     std::string out;
     for (std::uint64_t at = first; at <= last; at += chunkBytes) {
         const std::optional<std::string> part =
@@ -55,7 +56,7 @@ std::optional<std::string> ApkArchive::span(std::uint64_t first, std::uint64_t l
     return out;
 }
 
-const std::vector<zip::Entry>* ApkArchive::entries(std::string& error) {
+const std::vector<Entry>* RangedArchive::entries(std::string& error) {
     if (entries_) {
         return &*entries_;
     }
@@ -68,7 +69,7 @@ const std::vector<zip::Entry>* ApkArchive::entries(std::string& error) {
     if (!tail) {
         return nullptr;
     }
-    const std::optional<zip::Directory> directory = zip::findDirectory(*tail, tailOffset, error);
+    const std::optional<Directory> directory = findDirectory(*tail, tailOffset, error);
     if (!directory) {
         return nullptr;
     }
@@ -83,28 +84,28 @@ const std::vector<zip::Entry>* ApkArchive::entries(std::string& error) {
         }
         listing = *fetched;
     }
-    entries_ = zip::parseDirectory(listing, *directory, error);
+    entries_ = parseDirectory(listing, *directory, error);
     return entries_ ? &*entries_ : nullptr;
 }
 
-const zip::Entry* ApkArchive::find(std::string_view name, std::string& error) {
+const Entry* RangedArchive::find(std::string_view name, std::string& error) {
     error.clear();
-    const std::vector<zip::Entry>* all = entries(error);
+    const std::vector<Entry>* all = entries(error);
     if (all == nullptr) {
         return nullptr;
     }
-    const auto found = std::ranges::find(*all, name, &zip::Entry::name);
+    const auto found = std::ranges::find(*all, name, &Entry::name);
     return found == all->end() ? nullptr : &*found;
 }
 
-std::optional<std::string> ApkArchive::extract(const zip::Entry& entry, std::string& error,
-                                               std::uint32_t maxSize) {
+std::optional<std::string> RangedArchive::extract(const Entry& entry, std::string& error,
+                                                  std::uint32_t maxSize) {
     const std::optional<std::string> header =
-        span(entry.localHeaderOffset, entry.localHeaderOffset + zip::localHeaderSize - 1, error);
+        span(entry.localHeaderOffset, entry.localHeaderOffset + localHeaderSize - 1, error);
     if (!header) {
         return std::nullopt;
     }
-    const std::optional<std::uint64_t> start = zip::dataOffset(entry, *header, error);
+    const std::optional<std::uint64_t> start = dataOffset(entry, *header, error);
     if (!start) {
         return std::nullopt;
     }
@@ -118,13 +119,13 @@ std::optional<std::string> ApkArchive::extract(const zip::Entry& entry, std::str
     return zip::extract(entry, *data, error, maxSize);
 }
 
-ApkFile ApkArchive::fetch(std::string_view name) {
-    ApkFile result;
-    result.status = ApkFile::Status::Failed;
-    const zip::Entry* entry = find(name, result.error);
+RangedFile RangedArchive::fetch(std::string_view name) {
+    RangedFile result;
+    result.status = RangedFile::Status::Failed;
+    const Entry* entry = find(name, result.error);
     if (entry == nullptr) {
         if (result.error.empty()) {
-            result.status = ApkFile::Status::Missing;
+            result.status = RangedFile::Status::Missing;
         }
         return result;
     }
@@ -132,9 +133,9 @@ ApkFile ApkArchive::fetch(std::string_view name) {
     if (!bytes) {
         return result;
     }
-    result.status = ApkFile::Status::Found;
+    result.status = RangedFile::Status::Found;
     result.bytes = std::move(*bytes);
     return result;
 }
 
-} // namespace opensu::artwork
+} // namespace opensu::zip
