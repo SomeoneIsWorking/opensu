@@ -14,9 +14,10 @@ connection drops, or the handheld goes to sleep, and the player wants to go on i
 over. Met with Astro Bot, hosted by the Fedora PC and played on the Ally: the player ended remote play
 and pressed the Ally's power button, and the PC closed the game.
 
-It is meant for every game openSU runs, not for Astro Bot, which is only where it was met (user,
-2026-12-30): the player's own games on the machine they sit at as much as streamed ones, whatever
-starts them. Games the Steam client starts are therefore part of it.
+It is a feature of its own and not only what happens when a stream ends (user, 2026-12-30): the player
+puts any running game aside, on the machine they sit at with no remote play involved, and resumes it
+later. The dropped connection is one more way into it. It is for every game openSU runs, whatever
+starts it, the Steam client's included.
 
 ## What happens today (2026-12-30, main d4c19637b)
 
@@ -71,3 +72,11 @@ starts them. Games the Steam client starts are therefore part of it.
    its connection cut and its guest ended; then several real games
    of different kinds (native, Windows, an emulator, openSU's own runner), and Astro Bot, hidden, with the astrobot session's help and
    never the copy someone plays.
+
+## Progress
+
+- 2026-12-30: step 3 written: Suspend game in the Guide (`/game/suspend`), for any game with a scope
+  of its own or on openSU's runner.
+- 2026-12-30: steps 1 and 2 written: a suspended game's session waits apart from the one streamed, so
+  the PC streams or runs another game beside it.
+- A game that cannot be held (one the Steam client runs) closes as before.
