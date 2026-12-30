@@ -19,4 +19,6 @@ the rows of every pad are stacked on one another.
   lights up.
 - A row opens the pad's own page: its player number and how to change it, Calibrate, Calibrate motion,
   the Joy-Con rows, Disconnect.
+- Vibration strength for each controller (asked 2026-12-30), kept with the pad across reconnects, on
+  its own page; the strength set for a game still applies on top of it.
 - The rows about every pad (chords, the Guide button, Wii Remotes) stand apart from the list.
