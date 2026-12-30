@@ -50,6 +50,12 @@ struct Rig {
         ui.frame(1.0);
     }
 
+    /// What the row reads; empty without one.
+    [[nodiscard]] std::string shown() const {
+        const std::optional<opensu::ui::SettingsRow> row = resolution.row("r");
+        return row ? row->value : std::string{};
+    }
+
     test::InterfaceRig ui;
     app::Preferences preferences{settings::Store{std::filesystem::path{OPENSU_TEST_SCRATCH} /
                                                  "screen_resolution" / "settings.json"},
@@ -66,7 +72,7 @@ struct Rig {
 void aScreenKeepsItsOwnResolution() {
     Rig rig;
     rig.resolution.shownOn(rig.tv);
-    expect(rig.screens.asked.empty() && rig.resolution.row("r")->value == "Automatic",
+    expect(rig.screens.asked.empty() && rig.shown() == "Automatic",
            "a screen with none set is left at its own");
     rig.resolution.choose(1, rig.now);
     rig.ui.frame(1.0);
@@ -74,12 +80,10 @@ void aScreenKeepsItsOwnResolution() {
            "a picked one is shown and not kept yet");
     rig.press(Action::Accept);
     rig.resolution.tick(rig.now + 1min);
-    expect(rig.screens.asked.size() == 1 &&
-               rig.resolution.row("r")->value == "3840 x 2160 at 30 Hz",
-           "Keep keeps it");
+    expect(rig.screens.asked.size() == 1 && rig.shown() == "3840 x 2160 at 30 Hz", "Keep keeps it");
     rig.screens.offered = {panel};
     rig.resolution.shownOn(rig.own);
-    expect(rig.screens.asked.size() == 1 && rig.resolution.row("r")->value == "Automatic",
+    expect(rig.screens.asked.size() == 1 && rig.shown() == "Automatic",
            "the built-in screen does not take the TV's");
     rig.screens.offered = {large, fast};
     rig.resolution.shownOn(rig.tv);
@@ -87,7 +91,7 @@ void aScreenKeepsItsOwnResolution() {
            "back on the TV it is given again");
     rig.screens.offered = {fast};
     rig.resolution.shownOn(rig.tv);
-    expect(rig.screens.asked.size() == 2 && rig.resolution.row("r")->value == "Automatic",
+    expect(rig.screens.asked.size() == 2 && rig.shown() == "Automatic",
            "a cable that cannot carry it is not asked to");
 }
 

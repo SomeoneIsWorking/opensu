@@ -290,31 +290,33 @@ class NetworkTelevision final : public Television {
         if (!paired_) {
             return false;
         }
+        Paired& paired = *paired_;
         std::string error;
-        remote_ = connectAt(paired_->tv.address, error);
+        remote_ = connectAt(paired, paired.tv.address, error);
         if (!remote_) {
             const std::vector<FoundTv> found = parts_.find();
-            const auto moved = std::ranges::find(found, paired_->tv.name, &FoundTv::name);
-            if (moved != found.end() && moved->address != paired_->tv.address) {
-                remote_ = connectAt(moved->address, error);
+            const auto moved = std::ranges::find(found, paired.tv.name, &FoundTv::name);
+            if (moved != found.end() && moved->address != paired.tv.address) {
+                remote_ = connectAt(paired, moved->address, error);
             }
         }
         if (!remote_) {
-            refuse(paired_->tv.name + " can't be reached: " + error);
+            refuse(paired.tv.name + " can't be reached: " + error);
         }
         return remote_ != nullptr;
     }
 
-    std::unique_ptr<TvRemote> connectAt(const std::string& address, std::string& error) {
-        std::string peer = paired_->peer;
+    std::unique_ptr<TvRemote> connectAt(Paired& paired, const std::string& address,
+                                        std::string& error) {
+        std::string peer = paired.peer;
         std::unique_ptr<TvRemote> remote =
-            TvRemote::connect(address, parts_.remotePort, paired_->identity, peer, error);
-        if (remote && (peer != paired_->peer || address != paired_->tv.address)) {
-            paired_->peer = peer;
-            paired_->tv.address = address;
-            parts_.kept.write(textOf(*paired_));
+            TvRemote::connect(address, parts_.remotePort, paired.identity, peer, error);
+        if (remote && (peer != paired.peer || address != paired.tv.address)) {
+            paired.peer = peer;
+            paired.tv.address = address;
+            parts_.kept.write(textOf(paired));
             const std::lock_guard lock{mutex_};
-            state_.paired = paired_->tv;
+            state_.paired = paired.tv;
         }
         used_ = Clock::now();
         return remote;

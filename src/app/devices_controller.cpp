@@ -837,6 +837,7 @@ void DevicesController::setPlayer(const std::string& id, int step) {
         return;
     }
     std::vector<std::size_t> players;
+    players.reserve(pads.size());
     for (const ControllerStatus& each : pads) {
         players.push_back(each.player);
     }
