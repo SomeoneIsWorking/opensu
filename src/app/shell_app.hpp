@@ -79,6 +79,8 @@
 #include "gamepad/pad_source.hpp"
 #include "giveaways/giveaway_board.hpp"
 #include "giveaways_controller.hpp"
+#include "given_files.hpp"
+#include "given_port.hpp"
 #include "guest_files.hpp"
 #include "guide_menu_controller.hpp"
 #include "hidden_game_sound.hpp"
@@ -2110,6 +2112,34 @@ class ShellApp final {
                 [this](const std::string& text, bool error) {
                     shell_.setToast(text, error);
                 }}};
+    /// What a host's port gives for its online game.
+    GivenFiles givenFiles_{GivenFiles::Hooks{
+        .say =
+            [this](const std::string& text, bool isError) {
+                shell_.setToast(text, isError);
+            },
+        .list =
+            [this](const std::string& peerId, const std::string& id,
+                   LanService::FilesAnswer answer) {
+                return lan_.askInstallFiles(peerId, id, std::move(answer));
+            },
+        .fetch =
+            [this](lan::RomImport::Item item) {
+                lan::LanNode* node = lan_.node();
+                if (node != nullptr) {
+                    node->imports().add({std::move(item)});
+                }
+                return node != nullptr;
+            },
+        .progress = [this](const std::string& id) -> std::optional<lan::RomImport::Progress> {
+            const lan::LanNode* node = lan_.node();
+            if (node == nullptr) {
+                return std::nullopt;
+            }
+            const std::vector<lan::RomImport::Progress> all = node->imports().progress();
+            const auto found = std::ranges::find(all, id, &lan::RomImport::Progress::id);
+            return found == all.end() ? std::nullopt : std::optional{*found};
+        }}};
     /// Invitations to the online games of fan ports with the SDK, both ways.
     PortInvites portInvites_{PortInvites::Hooks{
         .say =
@@ -2131,9 +2161,48 @@ class ShellApp final {
         .games = [this]() -> const std::vector<library::Game>& {
             return library_.games();
         },
+        .give =
+            [this](const library::Game& game, lan::wire::PortInvitation& invitation) {
+                if (lan::LanNode* node = lan_.node()) {
+                    giveShared(node->shelf(), game, ports_.share(game), invitation);
+                }
+            },
+        .take =
+            [this](const lan::Peer& peer, const lan::wire::Given& given, const std::string& title,
+                   const std::string& name, bool programs,
+                   std::function<void(const std::filesystem::path&)> here) {
+                auto [folder, kept] = ports_.givenPlace(name);
+                givenFiles_.take({.host = peer,
+                                  .given = given,
+                                  .title = title,
+                                  .folder = std::move(folder),
+                                  .name = std::move(kept),
+                                  .programs = programs,
+                                  .here = std::move(here)});
+            },
+        .refusal =
+            [this](const lan::wire::PortProgram& program) {
+                std::string why;
+                static_cast<void>(copyPlaces_.folderFor(copyOf(program), why));
+                return why;
+            },
+        .install =
+            [this](const std::filesystem::path& arrived, const lan::wire::PortProgram& program) {
+                std::string why;
+                const std::optional<std::filesystem::path> folder =
+                    copyPlaces_.folderFor(copyOf(program), why);
+                if (folder) {
+                    why = settlePort(arrived, *folder, program);
+                }
+                if (why.empty()) {
+                    reloadCatalog();
+                }
+                return why;
+            },
         .join =
-            [this](const library::Game& game, const std::string& code) {
-                portOnline_.join(game, code);
+            [this](const library::Game& game, const std::string& code,
+                   const std::filesystem::path& given) {
+                portOnline_.join(game, code, given);
             }}};
     /// This openSU on the LAN while LAN is on: pairing, and the paired openSUs' games.
     LanService lan_{

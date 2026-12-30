@@ -1758,6 +1758,32 @@ void installsComeOver(const fs::path& root) {
     expect(importEnded(guest, leak.id).state == lan::RomImport::State::Failed &&
                !fs::exists(mine / "leak.txt"),
            "a link out of the install is refused when asked for by name");
+
+    writeFile(root / "levels" / "one.json", "first level");
+    writeFile(root / "levels" / "private.json", "private");
+    const lan::wire::Given given = host.node.shelf().give(
+        "own:cave", root / "levels", {"one.json", "gone.json", "../private.txt"});
+    expect(given.files == 1 && given.bytes == 11, "only files that are there are given");
+    const auto take = [&](const std::string& path, const std::string& id) {
+        lan::RomImport::Item item{id, host.node.id(), "Host", "Cave Story", {}, {}};
+        item.files.push_back(lan::RomImport::File{lan::wire::RomKind::Install, 0,
+                                                  given.id + "/" + path, 11, mine, "given/" + path,
+                                                  false, true});
+        guest.node.imports().add({item});
+        return importEnded(guest, id).state;
+    };
+    expect(take("one.json", "given:1") == lan::RomImport::State::Done &&
+               readFile(mine / "given" / "one.json") == "first level",
+           "a given file arrives");
+    expect(take("private.json", "given:2") == lan::RomImport::State::Failed,
+           "its neighbour in the folder does not");
+    writeFile(root / "levels" / "one.json", "other level");
+    expect(take("one.json", "given:3") == lan::RomImport::State::Done &&
+               readFile(mine / "given" / "one.json") == "other level",
+           "a file changed there replaces the one here");
+    host.node.shelf().giveNoMore("own:cave");
+    expect(take("one.json", "given:4") == lan::RomImport::State::Failed,
+           "nothing is given once the game is over");
 }
 
 void oneNodePerProfileJoinsTheLan(const fs::path& root) {

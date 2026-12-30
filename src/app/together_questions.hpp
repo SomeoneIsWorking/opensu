@@ -46,6 +46,10 @@ class TogetherQuestions {
         std::string title;
         /// The guest asks to take over the player's seat rather than join.
         bool takeOver{false};
+        /// The files that come first for a port's online game.
+        lan::wire::Given given{};
+        /// The port itself, when it is not here.
+        lan::wire::Given port{};
 
         bool operator==(const Question&) const = default;
     };

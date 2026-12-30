@@ -5,8 +5,8 @@ port is changed: it is greeted, asked for its options and what can be saved, and
 it has to refuse. --set gives every option another value and then its own back, and starts the port
 twice more to see that a change is kept. --saves makes a quick save, which replaces the one that is
 there, loads it and undoes the load. --online hosts an online game until there is a code for a
-friend, leaves it, and gives the port a code that is none. Prints a line for each part; exits 1 at
-the first fault.
+friend, looks for the files it shares, leaves it, and gives the port a code that is none. Prints a
+line for each part; exits 1 at the first fault.
 """
 
 import argparse

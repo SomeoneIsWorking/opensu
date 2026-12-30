@@ -5,6 +5,7 @@
 #include <system_error>
 
 #include "fileio/atomic_write.hpp"
+#include "fileio/desktop_command.hpp"
 #include "lucent/log.h"
 #include "service_menu.hpp"
 #include "versioned_install.hpp"
@@ -19,26 +20,6 @@ constexpr const char* menuInShare = "kio/servicemenus/opensu-add.desktop";
 std::string textOf(const fs::path& file) {
     std::ifstream in{file, std::ios::binary};
     return {std::istreambuf_iterator<char>{in}, {}};
-}
-
-/// `program` as an Exec line takes it: quoted where a plain word would be split or expanded.
-std::string execWord(const fs::path& program) {
-    std::string quoted{"\""};
-    for (const char letter : program.string()) {
-        if (letter == '%') {
-            quoted += "%%";
-            continue;
-        }
-        // A string value reads one backslash of two before Exec's own quoting does.
-        if (letter == '"' || letter == '`' || letter == '$' || letter == '\\') {
-            quoted += letter == '\\' ? "\\\\\\" : "\\\\";
-        }
-        quoted += letter;
-    }
-    quoted += '"';
-    const bool plain =
-        program.string().find_first_of(" \t\"'\\><~|&;$*?#()`%") == std::string::npos;
-    return plain ? program.string() : quoted;
 }
 
 } // namespace
@@ -58,7 +39,8 @@ void placeServiceMenu(const fs::path& executable, const fs::path& program,
         return;
     }
     const std::size_t start = line + key.size();
-    text.replace(start, rest - start, execWord(appImage ? program : install->command()));
+    text.replace(start, rest - start,
+                 fileio::desktopCommandWord((appImage ? program : install->command()).string()));
     const fs::path file = dataHome / menuInShare;
     if (textOf(file) != text) {
         std::string error;

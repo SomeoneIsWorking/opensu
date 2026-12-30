@@ -31,6 +31,8 @@ class PortLink {
         Saves saves;
         /// Nothing for a port without online play.
         std::optional<Online> online;
+        /// What a friend may be given while there is a code.
+        Share share;
 
         bool operator==(const State&) const = default;
     };

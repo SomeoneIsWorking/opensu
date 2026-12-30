@@ -2,11 +2,13 @@
 // folders it lists (each game's file, or every file of its game folder), grouped by console under
 // the folder name they are kept in, and the BIOS files its runner has for each of those consoles;
 // and the installed store and games-folder games with a folder of their own (`installs`), each
-// one's files walked when a peer asks for them and read only from inside that folder as it is now.
-// The listing is worked out when first asked after the catalog changed, off the shell's loop. A
-// peer names a file by its kind, ROM folder and path; only a listed file is read, so a path outside
-// the folders listed is refused. A file's SHA-256 is worked out on a thread of the shelf's the
-// first time it is asked for, and kept while the file's size and time stay. Safe from any thread.
+// one's files walked when a peer asks for them and read only from inside that folder as it is now;
+// and the files a running game gives the peers invited to its online game (`give`), known only by
+// an id nobody can guess. The listing is worked out when first asked after the catalog changed, off
+// the shell's loop. A peer names a file by its kind, ROM folder and path; only a listed file is
+// read, so a path outside the folders listed is refused. A file's SHA-256 is worked out on a thread
+// of the shelf's the first time it is asked for, and kept while the file's size and time stay. Safe
+// from any thread.
 #pragma once
 
 #include <condition_variable>
@@ -17,6 +19,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -48,6 +51,18 @@ class RomShelf {
 
     /// Offers `contents` from now on.
     void share(Contents contents);
+
+    /// What installs here were built for (`wire::InstallCopy::platform`), Windows ones apart.
+    [[nodiscard]] static std::string_view platformHere();
+    /// Gives the files of `folder` at the paths `files` as `what`, a game's id or more, from now
+    /// on, in place of those given for it before: the install id to ask for them by, the same as
+    /// before when nothing changed, and what is there; empty when nothing is.
+    [[nodiscard]] wire::Given give(const std::string& what, std::filesystem::path folder,
+                                   std::vector<std::string> files);
+    void giveNoMore(const std::string& what);
+    /// Whether `id` is one of `give`'s. A peer that knows it was invited, so it needs no leave to
+    /// copy anything else.
+    [[nodiscard]] bool gives(std::string_view id);
 
     /// The consoles and their games, and the installs, as `/lan/roms` lists them. The first after
     /// `share` walks every ROM folder, which takes as long as the disk does.
@@ -84,6 +99,13 @@ class RomShelf {
     [[nodiscard]] std::optional<std::filesystem::path> installFolderOf(std::string_view id);
     void hashAll(const std::stop_token& stop);
 
+    struct Given {
+        std::string id;
+        std::filesystem::path folder;
+        std::vector<std::string> files;
+    };
+    [[nodiscard]] std::optional<Given> givenBy(std::string_view id);
+
     struct Install {
         wire::InstallCopy copy;
         std::filesystem::path folder;
@@ -92,6 +114,8 @@ class RomShelf {
     /// Apart from `mutex_`, which a walk of the ROM folders holds.
     std::mutex installsMutex_;
     std::vector<Install> installs_;
+    /// By what they are given as.
+    std::map<std::string, Given, std::less<>> given_;
     std::mutex mutex_;
     Contents contents_;
     bool built_{false};

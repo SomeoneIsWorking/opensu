@@ -194,11 +194,28 @@ Json onlineOf(const Port& port) {
     return line;
 }
 
-/// `join` with the code of `params`.
+Json shareOf(const Port& port) {
+    const Share share = port.share();
+    Json line = Json::object();
+    if (!share.content.files.empty()) {
+        line["content"] = {{"folder", share.content.folder}, {"files", share.content.files}};
+    }
+    if (!share.port.files.empty()) {
+        line["port"] = {
+            {"folder", share.port.folder}, {"files", share.port.files}, {"program", share.program}};
+    }
+    return line;
+}
+
+/// `join` with the code of `params`, the files that came with it taken first.
 void join(const Port& port, const Json& params) {
     const auto code = params.find("code");
     if (code == params.end() || !code->is_string() || code->get<std::string>().empty()) {
         throw Fault{"bad_params", "There is no code to join with."};
+    }
+    const auto given = params.find("given");
+    if (given != params.end() && given->is_string() && port.receive) {
+        port.receive(given->get<std::string>());
     }
     port.join(code->get<std::string>());
 }
@@ -255,6 +272,9 @@ Json greet(const Port& port, const Json& params) {
 std::optional<Json> onlineAnswer(const Port& port, const std::string& request, const Json& params) {
     if (!playsOnline(port)) {
         return std::nullopt;
+    }
+    if (request == "share" && port.share) {
+        return shareOf(port);
     }
     if (request == "host") {
         port.host();

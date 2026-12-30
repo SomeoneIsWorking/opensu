@@ -3615,6 +3615,9 @@ void ShellApp::serviceRequests() {
     if (const std::optional<library::Game> ended = launches_.takeEnded()) {
         embed_.close();
         ports_.ended(*ended);
+        if (lan::LanNode* node = lan_.node()) {
+            giveNoMore(node->shelf(), *ended);
+        }
         layered_.keepScreenTurn(*ended);
         lanNetplay_.ended(*ended);
         lanDrive_.ended(*ended);
@@ -3894,6 +3897,7 @@ int ShellApp::run() {
                             mailbox_.gameRunning());
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         portInvites_.service();
+        givenFiles_.service();
         togetherQuestions_.service();
         lookParts_.service();
         launchQuestions_.service(remotePlay_.playedFrom(), remotePlay_.streaming()

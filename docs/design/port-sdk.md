@@ -63,7 +63,7 @@ again once a game is over. A new code and a failure are told as they come (`app:
 
 An invitation to a paired openSU goes over their own sealed link and names the game too: the card has Invite <name> for each on the
 LAN beside the code, and the friend there is asked and presses Join (`app::PortInvites`, `POST /lan/invite/port`). A friend without
-the port is told of it. Not built yet: offering the port first, and joining once it is there. Anyone else gets the code by whatever
+the port is offered it first where its makers give it away, and told of the invitation otherwise. Anyone else gets the code by whatever
 the player sends it with.
 
 **On the socket:**
@@ -72,6 +72,8 @@ the player sends it with.
 | --- | --- |
 | `start` in openSU's `hello` | `host`, or `join` with the code. The port reads it before its first screen; without it, it starts as always. Why it could not is `refused` in its answer |
 | `host`, `join`, `leave` | The same to a port already running; it refuses with a reason when it cannot now |
+| `share` | Asked with each new code: the files a friend may be given for this game, as a folder and the paths in it, and the port itself where it is free |
+| `given` in `start` and `join` | On the friend's side, the folder those files are in there; the port reads or copies them before it joins |
 | `online` | Asked at the start and whenever the port says `changed`: where it stands (`idle`, `waiting`, `connecting`, `playing`, `ended`), the code to give, the players in it, a failure in words for the player and whether it can be tried again. A port without online play does not know the request |
 
 - The code is the port's own, unchanged: a friend without openSU pastes it into the port's own menu, and a code from there
@@ -89,10 +91,26 @@ the player sends it with.
   there.
 
 **Files a friend may be given (`share`, 647).** The port says which of its files its makers may give away: the game itself when it is
-free, mods, levels, settings. It waits for the rows above, since the port owns its connection and openSU has no path of its own to a
-friend who has only a code. So openSU gives them only to a paired openSU it invited, over their own sealed link, each checked by its
-hash and kept only on the friend's yes; a friend with the code alone gets nothing from openSU. Files taken from a commercial disc or
-ROM are never among them.
+free, mods, levels, settings. Files taken from a commercial disc or ROM are never among them. The port owns its connection and openSU
+has no path of its own to a friend who has only a code, so openSU gives them only to a paired openSU it invited; a friend with the
+code alone gets nothing from openSU.
+
+What an online game needs beside the port (`content`):
+
+- The host's openSU lists them on its shelf under an id nobody can guess (`lan::RomShelf::give`), which goes with the invitation, as do
+  their number and size. Only those files are given, only until the game ends, and to an invited friend who may copy nothing else too.
+- The friend's question says how many files come and how large they are. Join takes them (`app::GivenFiles`) over the sealed link, each
+  checked by its hash, shown in Downloads; then the port starts with the folder they are in, `<data>/ports/given/<game>`. The next
+  invitation's files take their place, and one that did not change is not sent again.
+- The port decides what it does with them. openSU writes nothing into the port's own folders and lets none of them run.
+
+The port itself (`port`, with the program that starts it), for a friend without it, where all of it is free:
+
+- It comes the same way, and first. `app::settlePort` moves it into the first games folder, under a name nothing there has, and writes
+  a `.desktop` entry beside it with what the host's entry says (`app::giveShared`: name, cover, label, games, players). Once the library
+  has it, the friend's side goes on as if it had been there: the `content`, then the game.
+- A friend whose device cannot run the host's build, or who has no games folder, is told so in place of the question.
+- What the port still needs from a disc or ROM is the friend's own to bring; the port asks for it itself.
 
 **Ports without netcode.** A port for several players on one machine declares `X-OpenSU-Players=2`. Its row is Play with a
 friend: the port runs here, and a paired openSU is let in as the next player through remote play's Play together. The friend

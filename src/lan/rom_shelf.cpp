@@ -21,6 +21,7 @@ namespace fs = std::filesystem;
 
 /// Files up to this size are hashed when asked about, so a copy never waits on the hasher.
 constexpr std::uint64_t hashedAtOnce = std::uint64_t{16} << 20;
+constexpr std::size_t givenIdBytes = 16;
 
 /// The SHA-256 of `file` read whole at `bytes`; nothing when it cannot be, or `stop` asks.
 std::optional<std::string> hashOf(const fs::path& file, std::uint64_t bytes,
@@ -43,18 +44,18 @@ bool copyable(const library::Game& game) {
 
 /// What `game`'s files were built for.
 std::string platformOf(const library::Game& game) {
-    if (game.windowsInstall) {
-        return "windows";
+    return game.windowsInstall ? "windows" : std::string{RomShelf::platformHere()};
+}
+
+/// The file at `path` of `folder` as it is now; nothing when it is a link out of the folder.
+std::optional<fs::path> fileInside(const fs::path& folder, const fs::path& path) {
+    std::error_code ec;
+    const fs::path inside = fs::canonical(folder, ec);
+    fs::path file = ec ? fs::path{} : fs::canonical(folder / path, ec);
+    if (ec || !fileio::staysInside(file.lexically_relative(inside).generic_string())) {
+        return std::nullopt;
     }
-    switch (library::folder::thisHost()) {
-    case library::folder::Host::Windows:
-        return "windows";
-    case library::folder::Host::Linux:
-        return "linux";
-    case library::folder::Host::Mac:
-        return "mac";
-    }
-    return "linux";
+    return file;
 }
 
 /// Whether `file` may be run by its owner.
@@ -239,7 +240,72 @@ std::optional<fs::path> RomShelf::installFolderOf(std::string_view id) {
     return found == installs_.end() ? std::nullopt : std::optional{found->folder};
 }
 
+std::string_view RomShelf::platformHere() {
+    switch (library::folder::thisHost()) {
+    case library::folder::Host::Windows:
+        return "windows";
+    case library::folder::Host::Linux:
+        break;
+    case library::folder::Host::Mac:
+        return "mac";
+    }
+    return "linux";
+}
+
+wire::Given RomShelf::give(const std::string& what, fs::path folder,
+                           std::vector<std::string> files) {
+    wire::Given offer;
+    {
+        const std::lock_guard lock{installsMutex_};
+        Given& given = given_[what];
+        if (given.id.empty() || given.folder != folder || given.files != files) {
+            given = {.id = "given-" + secrets::hexText(secrets::crypto::randomBytes(givenIdBytes)),
+                     .folder = std::move(folder),
+                     .files = std::move(files)};
+        }
+        offer.id = given.id;
+    }
+    for (const wire::RomFile& file :
+         installFiles(offer.id).value_or(std::vector<wire::RomFile>{})) {
+        ++offer.files;
+        offer.bytes += file.bytes;
+    }
+    return offer.files == 0 ? wire::Given{} : offer;
+}
+
+void RomShelf::giveNoMore(const std::string& what) {
+    const std::lock_guard lock{installsMutex_};
+    given_.erase(what);
+}
+
+std::optional<RomShelf::Given> RomShelf::givenBy(std::string_view id) {
+    const std::lock_guard lock{installsMutex_};
+    const auto found = std::ranges::find_if(given_, [id](const auto& given) {
+        return given.second.id == id;
+    });
+    return found == given_.end() ? std::nullopt : std::optional{found->second};
+}
+
+bool RomShelf::gives(std::string_view id) {
+    return givenBy(id).has_value();
+}
+
 std::optional<std::vector<wire::RomFile>> RomShelf::installFiles(std::string_view id) {
+    if (const std::optional<Given> given = givenBy(id)) {
+        std::vector<wire::RomFile> files;
+        for (const std::string& path : given->files) {
+            const std::optional<fs::path> file = fileInside(given->folder, path);
+            const auto stamp = file ? stampOf(*file) : std::nullopt;
+            if (!stamp) {
+                lucent::warn("lan", "{} is not given: it is no file in {}", path,
+                             given->folder.string());
+                continue;
+            }
+            files.push_back(wire::RomFile{
+                .path = path, .bytes = stamp->first, .executable = executableFile(*file)});
+        }
+        return files;
+    }
     const std::optional<fs::path> folder = installFolderOf(id);
     if (!folder) {
         return std::nullopt;
@@ -247,13 +313,8 @@ std::optional<std::vector<wire::RomFile>> RomShelf::installFiles(std::string_vie
     std::optional<std::vector<wire::RomFile>> files = filesOf(*folder, *folder);
     if (files) {
         // A link out of the folder is not the game's; `find` refuses it too.
-        std::error_code ec;
-        const fs::path inside = fs::canonical(*folder, ec);
-        std::erase_if(*files, [&](const wire::RomFile& file) {
-            std::error_code fileError;
-            const fs::path real = fs::canonical(*folder / file.path, fileError);
-            return ec || fileError ||
-                   !fileio::staysInside(real.lexically_relative(inside).generic_string());
+        std::erase_if(*files, [&folder](const wire::RomFile& file) {
+            return !fileInside(*folder, file.path);
         });
     }
     return files;
@@ -262,23 +323,20 @@ std::optional<std::vector<wire::RomFile>> RomShelf::installFiles(std::string_vie
 std::optional<RomShelf::Listed> RomShelf::find(const wire::RomAsk& ask) {
     if (ask.kind == wire::RomKind::Install) {
         const std::size_t slash = ask.path.find('/');
-        const std::optional<fs::path> folder =
-            slash == std::string::npos
-                ? std::nullopt
-                : installFolderOf(std::string_view{ask.path}.substr(0, slash));
-        if (!folder) {
+        if (slash == std::string::npos) {
             return std::nullopt;
         }
-        // Only a file inside the install as it is now, a link out of it refused.
-        std::error_code ec;
-        const fs::path inside = fs::canonical(*folder, ec);
-        const fs::path file = fs::canonical(*folder / ask.path.substr(slash + 1), ec);
-        const std::optional<std::pair<std::uint64_t, std::int64_t>> stamp =
-            ec ? std::nullopt : stampOf(file);
-        if (!stamp || !fileio::staysInside(file.lexically_relative(inside).generic_string())) {
-            return std::nullopt;
+        const std::string_view id = std::string_view{ask.path}.substr(0, slash);
+        const std::string path = ask.path.substr(slash + 1);
+        std::optional<fs::path> folder = installFolderOf(id);
+        if (const std::optional<Given> given = givenBy(id);
+            given && std::ranges::find(given->files, path) != given->files.end()) {
+            folder = given->folder;
         }
-        return Listed{file, stamp->first};
+        // Only a file inside it as it is now.
+        const std::optional<fs::path> file = folder ? fileInside(*folder, path) : std::nullopt;
+        const auto stamp = file ? stampOf(*file) : std::nullopt;
+        return stamp ? std::optional{Listed{*file, stamp->first}} : std::nullopt;
     }
     const std::lock_guard lock{mutex_};
     build();

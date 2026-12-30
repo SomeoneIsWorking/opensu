@@ -379,6 +379,20 @@ bool RomImport::fetchUntilHere(const Item& item, std::size_t file, const std::st
     }
 }
 
+bool RomImport::awaitHash(const Item& item, const std::stop_token& stop,
+                          const std::function<std::optional<wire::RomFacts>()>& askFacts,
+                          std::optional<wire::RomFacts>& facts, std::string& error) {
+    while (facts && facts->sha256.empty()) {
+        rest(hashPoll, item.id, stop);
+        if (stop.stop_requested() || !wanted(item.id)) {
+            error = "stopped";
+            return false;
+        }
+        facts = askFacts();
+    }
+    return facts.has_value();
+}
+
 bool RomImport::fetchFile(const Item& item, std::size_t index, const std::stop_token& stop,
                           std::string& error, bool& lasting) {
     const File& file = item.files.at(index);
@@ -412,8 +426,20 @@ bool RomImport::fetchFile(const Item& item, std::size_t index, const std::stop_t
     if (!facts) {
         return false;
     }
-    const fs::path part = partOf(item.host, file);
     std::error_code ec;
+    if (const fs::path there = file.folder / file.place; file.perhapsHere &&
+                                                         fs::is_regular_file(there, ec) &&
+                                                         fs::file_size(there, ec) == facts->bytes) {
+        if (!awaitHash(item, stop, askFacts, facts, error)) {
+            return false;
+        }
+        const auto here = secrets::crypto::fileSha256(there, stop);
+        if (here && here->sha256 == facts->sha256) {
+            reached(item.id, index, facts->bytes);
+            return true;
+        }
+    }
+    const fs::path part = partOf(item.host, file);
     fs::create_directories(part.parent_path(), ec);
     std::uint64_t have = fs::exists(part, ec) ? fs::file_size(part, ec) : 0;
     secrets::crypto::Sha256 hash;
@@ -484,16 +510,8 @@ bool RomImport::fetchFile(const Item& item, std::size_t index, const std::stop_t
     if (hashing) {
         update(item.id, State::Checking, {});
     }
-    while (facts->sha256.empty()) {
-        rest(hashPoll, item.id, stop);
-        if (stop.stop_requested() || !wanted(item.id)) {
-            error = "stopped";
-            return false;
-        }
-        facts = askFacts();
-        if (!facts) {
-            return false;
-        }
+    if (!awaitHash(item, stop, askFacts, facts, error)) {
+        return false;
     }
     const std::string arrived = secrets::hexText(hash.finish());
     if (arrived != facts->sha256 || have != facts->bytes) {

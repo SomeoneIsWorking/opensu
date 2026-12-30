@@ -62,6 +62,11 @@ def answer(fault: str, kept: Path, asked: dict) -> dict:
         if fault == "no-code":
             state = {"state": "ended", "failure": "The network is down."}
         return {"result": state}
+    if request == "share":
+        name = "gone.json" if fault == "shares-nothing" else kept.name
+        name = f"../{kept.parent.name}/{kept.name}" if fault == "shares-outside" else name
+        folder = kept.parent / "sub" if fault == "shares-outside" else kept.parent
+        return {"result": {"content": {"folder": str(folder), "files": [name]}}}
     if request == "join":
         ended = {"state": "ended", "failure": "No such game."}
         return {"result": {"state": "ended"} if fault == "no-reason" else ended}

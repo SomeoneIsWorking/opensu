@@ -91,6 +91,24 @@ struct Online {
     bool retry{false};
 };
 
+/// What a friend invited from openSU may be given for the online game: only files the port's makers
+/// may give away, never one taken from a commercial disc, ROM or install.
+struct Share {
+    struct Files {
+        /// The whole path of the folder they are in.
+        std::string folder{};
+        /// Paths inside it, with `/` between.
+        std::vector<std::string> files{};
+    };
+    /// What this online game needs beside the port: mods, levels, settings.
+    Files content{};
+    /// The port itself, for a friend without it, where all of it is free; what it still needs from
+    /// a disc or ROM is the friend's own to bring.
+    Files port{};
+    /// The one of `port.files` that starts it, with no arguments.
+    std::string program{};
+};
+
 /// Thrown by a callback that could not do it; the text is shown to the player.
 class Refused : public std::runtime_error {
   public:
@@ -116,6 +134,11 @@ struct Port {
     std::function<void()> host{};
     std::function<void(const std::string& code)> join{};
     std::function<void()> leave{};
+    /// Asked whenever there is a code to give.
+    std::function<Share()> share{};
+    /// Before `join`, on the friend's side: `folder` holds the files the host shared, at the same
+    /// paths, and keeps them until the next ones come. Copy what is to stay.
+    std::function<void(const std::string& folder)> receive{};
 };
 
 class Link {
@@ -136,7 +159,7 @@ class Link {
     void optionsChanged();
     /// What `saves` answers is no longer what it was.
     void savesChanged();
-    /// What `online` answers is no longer what it was: a code, a friend, an end.
+    /// What `online` or `share` answers is no longer what it was: a code, a friend, an end.
     void onlineChanged();
 
   private:

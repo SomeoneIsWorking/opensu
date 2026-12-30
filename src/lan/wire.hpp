@@ -404,11 +404,37 @@ struct Invitation {
 /// `POST /lan/invite/port`: the caller's player invites this openSU to the online game a fan port
 /// runs there on a connection of its own, which the same port here joins with the port's `code`.
 inline constexpr std::string_view portInviteRoute = "/lan/invite/port";
+/// The files the host's port gives a friend for it, asked for by `installFilesRoute` under `id`; an
+/// empty id for none.
+struct Given {
+    std::string id;
+    std::uint64_t files{0};
+    std::uint64_t bytes{0};
+
+    bool operator==(const Given&) const = default;
+};
+/// The port itself, for a friend without it; `given`'s id is empty when its makers do not give it.
+struct PortProgram {
+    Given given;
+    /// The one of its files that starts it, and what it was built for (`InstallCopy::platform`).
+    std::string file;
+    std::string platform;
+    /// What it says of itself, as the keys of a port in `library::folder` hold it.
+    std::string name;
+    std::string boxArt;
+    std::string label;
+    std::string games;
+    std::string online;
+
+    bool operator==(const PortProgram&) const = default;
+};
 struct PortInvitation {
     /// The game the port is of, and what the port's Play shows beside it; empty for none.
     std::string title;
     std::string port;
     std::string code;
+    Given given{};
+    PortProgram program{};
 };
 [[nodiscard]] std::string write(const PortInvitation& invitation);
 [[nodiscard]] std::optional<PortInvitation> readPortInvitation(std::string_view body);

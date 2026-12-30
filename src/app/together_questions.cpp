@@ -6,7 +6,28 @@
 
 #include "gpu2d/ui/screen.hpp"
 
+#include "ui/size_text.hpp"
+
 namespace opensu::app {
+namespace {
+
+/// What comes from the host before a port's online game starts.
+std::string filesText(const lan::wire::Given& port, const lan::wire::Given& given) {
+    std::string text;
+    if (!port.id.empty()) {
+        text = " It is not installed here. Its makers give it away, so it is copied from there "
+               "first (" +
+               ui::sizeText(port.bytes) + ").";
+    }
+    if (!given.id.empty()) {
+        text += " The game there shares " + std::to_string(given.files) +
+                (given.files == 1 ? " file" : " files") + " for it (" + ui::sizeText(given.bytes) +
+                "), copied here first.";
+    }
+    return text;
+}
+
+} // namespace
 
 std::optional<TogetherQuestions::Question> TogetherQuestions::next() const {
     if (std::optional<RemotePlay::JoinQuestion> join = remote_.joinQuestion()) {
@@ -29,7 +50,9 @@ std::optional<TogetherQuestions::Question> TogetherQuestions::next() const {
     if (std::optional<PortInvites::Waiting> invited = ports_.next()) {
         return Question{.kind = Question::Kind::PortInvitation,
                         .peer = std::move(invited->peer),
-                        .title = std::move(invited->title)};
+                        .title = std::move(invited->title),
+                        .given = std::move(invited->given),
+                        .port = std::move(invited->port)};
     }
     return std::nullopt;
 }
@@ -63,6 +86,7 @@ void TogetherQuestions::service() {
                                                 .exits = false});
     const std::string& peer = asked_->peer.name;
     const bool takeOver = asked_->takeOver;
+    const std::string files = filesText(asked_->port, asked_->given);
     title_ = invitation ? "Play with " + peer + "?"
              : takeOver ? "Let " + peer + " take over?"
                         : "Let " + peer + " join?";
@@ -70,7 +94,7 @@ void TogetherQuestions::service() {
     navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
         title_,
         toPort ? peer + " invites to an online game of " + asked_->title +
-                     ". It starts here and connects to the other machine itself."
+                     ". It starts here and connects to the other machine itself." + files
         : invitation
             ? peer + " invites to play " + asked_->title +
                   ". The game shows here from there, and the controller here plays as the next "

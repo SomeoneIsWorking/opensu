@@ -103,17 +103,26 @@ const Option* named(const std::vector<Option>& options, std::string_view rowId) 
     return found == options.end() ? nullptr : &*found;
 }
 
-} // namespace
-
-std::filesystem::path PortSession::fileOf(const std::string& gameId) const {
-    std::string name = gameId;
+/// `gameId` as a file or folder name.
+std::string nameOf(std::string gameId) {
     std::ranges::replace_if(
-        name,
+        gameId,
         [](char c) {
             return c == '/' || c == '\\' || c == ':';
         },
         '_');
-    return folder_ / (name + ".json");
+    return gameId;
+}
+
+} // namespace
+
+std::filesystem::path PortSession::fileOf(const std::string& gameId) const {
+    return folder_ / (nameOf(gameId) + ".json");
+}
+
+std::pair<std::filesystem::path, std::string>
+PortSession::givenPlace(const std::string& name) const {
+    return {folder_ / "given", nameOf(name)};
 }
 
 const PortSession::Kept& PortSession::keptOf(const std::string& gameId) const {
@@ -250,6 +259,13 @@ std::optional<port::Online> PortSession::online(const library::Game& game) const
     }
     std::optional<port::PortLink::State> state = running->second.link->state();
     return state ? std::move(state->online) : std::nullopt;
+}
+
+port::Share PortSession::share(const library::Game& game) const {
+    const auto running = running_.find(game.id);
+    std::optional<port::PortLink::State> state =
+        running == running_.end() ? std::nullopt : running->second.link->state();
+    return state ? std::move(state->share) : port::Share{};
 }
 
 bool PortSession::go(const library::Game& game, port::Go go) {

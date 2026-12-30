@@ -1,6 +1,6 @@
 #include "copy_places.hpp"
 
-#include "library/game_folder.hpp"
+#include "lan/rom_shelf.hpp"
 #include "library/gog_installs.hpp"
 
 namespace opensu::app {
@@ -9,25 +9,12 @@ namespace {
 namespace fs = std::filesystem;
 using library::Source;
 
-/// The platform name `InstallCopy::platform` gives this OS's own builds.
-std::string_view hostPlatform() noexcept {
-    switch (library::folder::thisHost()) {
-    case library::folder::Host::Windows:
-        return "windows";
-    case library::folder::Host::Linux:
-        return "linux";
-    case library::folder::Host::Mac:
-        return "mac";
-    }
-    return "linux";
-}
-
 /// Whether a build for `platform` runs here.
 bool runsHere(std::string_view platform) noexcept {
 #ifdef __ANDROID__
     return false;
 #else
-    return platform == hostPlatform() || platform == "windows";
+    return platform == lan::RomShelf::platformHere() || platform == "windows";
 #endif
 }
 

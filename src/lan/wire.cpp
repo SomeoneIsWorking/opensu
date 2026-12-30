@@ -798,9 +798,36 @@ std::optional<Invitation> readInvitation(std::string_view body) {
     return Invitation{std::move(game), std::move(title)};
 }
 
+namespace {
+
+json jsonOf(const Given& given) {
+    return {{"id", given.id}, {"files", given.files}, {"bytes", given.bytes}};
+}
+
+/// `document`'s `given`; an empty one when there is none.
+Given givenIn(const json& document) {
+    const auto given = document.find("given");
+    return given == document.end() ? Given{}
+                                   : Given{.id = textField(*given, "id"),
+                                           .files = countField(*given, "files").value_or(0),
+                                           .bytes = countField(*given, "bytes").value_or(0)};
+}
+
+} // namespace
+
 std::string write(const PortInvitation& invitation) {
-    return json{{"title", invitation.title}, {"port", invitation.port}, {"code", invitation.code}}
-        .dump();
+    json document{
+        {"title", invitation.title}, {"port", invitation.port}, {"code", invitation.code}};
+    if (!invitation.given.id.empty()) {
+        document["given"] = jsonOf(invitation.given);
+    }
+    if (const PortProgram& program = invitation.program; !program.given.id.empty()) {
+        document["program"] = {{"given", jsonOf(program.given)}, {"file", program.file},
+                               {"platform", program.platform},   {"name", program.name},
+                               {"boxArt", program.boxArt},       {"label", program.label},
+                               {"games", program.games},         {"online", program.online}};
+    }
+    return document.dump();
 }
 
 std::optional<PortInvitation> readPortInvitation(std::string_view body) {
@@ -813,6 +840,20 @@ std::optional<PortInvitation> readPortInvitation(std::string_view body) {
                               .code = textField(*document, "code")};
     if (invitation.title.empty() || invitation.code.empty()) {
         return std::nullopt;
+    }
+    invitation.given = givenIn(*document);
+    if (const auto program = document->find("program"); program != document->end()) {
+        PortProgram named{.given = givenIn(*program),
+                          .file = textField(*program, "file"),
+                          .platform = textField(*program, "platform"),
+                          .name = textField(*program, "name"),
+                          .boxArt = textField(*program, "boxArt"),
+                          .label = textField(*program, "label"),
+                          .games = textField(*program, "games"),
+                          .online = textField(*program, "online")};
+        if (!named.file.empty() && fileio::staysInside(named.file)) {
+            invitation.program = std::move(named);
+        }
     }
     return invitation;
 }

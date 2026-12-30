@@ -8,6 +8,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "fileio/relative_path.hpp"
+
 namespace opensu::port {
 namespace {
 
@@ -119,6 +121,20 @@ json rowOf(const Option& option) {
     return row;
 }
 
+Share::Files readFiles(const json& shared) {
+    Share::Files files{.folder = shared.at("folder").get<std::string>(),
+                       .files = shared.at("files").get<std::vector<std::string>>()};
+    if (!files.folder.is_absolute()) {
+        throw Broken{"share: its folder is not a whole path"};
+    }
+    for (const std::string& file : files.files) {
+        if (file.empty() || !fileio::staysInside(file)) {
+            throw Broken{"share: " + file + " is no path inside its folder"};
+        }
+    }
+    return files;
+}
+
 } // namespace
 
 Value valueOf(const Option& option) {
@@ -218,9 +234,38 @@ Online readOnline(const json& result) {
     });
 }
 
+Share readShare(const json& result) {
+    return checked("share", [&result] {
+        Share share;
+        if (result.contains("content")) {
+            share.content = readFiles(result.at("content"));
+        }
+        if (result.contains("port")) {
+            share.port = readFiles(result.at("port"));
+            share.program = result.at("port").at("program").get<std::string>();
+            if (std::ranges::find(share.port.files, share.program) == share.port.files.end()) {
+                throw Broken{"share: " + share.program + " is not among the port's files"};
+            }
+        }
+        return share;
+    });
+}
+
+json joinJson(const Go& go) {
+    json with{{"code", go.code}};
+    if (!go.given.empty()) {
+        with["given"] = go.given.string();
+    }
+    return with;
+}
+
 json startJson(const Go& go) {
-    return go.way == Go::Way::Join ? json{{"play", "join"}, {"code", go.code}}
-                                   : json{{"play", "host"}};
+    if (go.way != Go::Way::Join) {
+        return json{{"play", "host"}};
+    }
+    json start = joinJson(go);
+    start["play"] = "join";
+    return start;
 }
 
 std::string readStartRefusal(const json& result) {

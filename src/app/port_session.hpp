@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "library/game.hpp"
@@ -48,6 +49,13 @@ class PortSession {
 
     /// How `game`'s online game stands; nothing unless it runs and has online play.
     [[nodiscard]] std::optional<port::Online> online(const library::Game& game) const;
+    /// The files a friend invited to `game`'s online game may be given; none but while it has a
+    /// code.
+    [[nodiscard]] port::Share share(const library::Game& game) const;
+    /// Where files a host gave under `name`, a game's id or another, are kept: a folder, and theirs
+    /// in it.
+    [[nodiscard]] std::pair<std::filesystem::path, std::string>
+    givenPlace(const std::string& name) const;
     /// Has `game` host, join or leave; false when it does not run or has no online play.
     bool go(const library::Game& game, port::Go go);
 

@@ -4,6 +4,7 @@
 // and Leave. The port owns the connection; its codes are passed on as they are and never logged.
 #pragma once
 
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -47,7 +48,8 @@ class PortOnline final : public OnlineCard {
     /// Play online on `game`'s page: host or join, or how it stands when the game runs already.
     void offer(const library::Game& game);
     /// Joins the online game of `code` with `game`, started for it unless it runs.
-    void join(const library::Game& game, std::string code);
+    /// `given` holds the files the host shared for it.
+    void join(const library::Game& game, std::string code, std::filesystem::path given = {});
     /// How `game`'s online game stands, in a word or two; nothing unless it runs and has one.
     [[nodiscard]] std::optional<std::string> standing(const library::Game& game) const;
     /// Opens the card of `game`, which runs.

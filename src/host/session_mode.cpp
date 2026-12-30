@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "fileio/desktop_command.hpp"
 #include "fileio/read_whole.hpp"
 #include "lucent/log.h"
 #include "session_scripts.hpp"
@@ -16,28 +17,9 @@ namespace fs = std::filesystem;
 
 constexpr std::string_view sessionArgument = " --session";
 constexpr std::string_view switchArgument = " --switch-to-session";
-/// The characters a desktop entry's Exec value must quote, and those escaped inside the quotes.
-constexpr std::string_view execPlain =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./+-:,@%";
-constexpr std::string_view execEscaped = "\"`$\\";
 
-/// `program` as the first word of an Exec value, quoted when it has to be.
-std::string execWord(const std::string& program) {
-    if (!program.empty() && program.find_first_not_of(execPlain) == std::string::npos) {
-        return program;
-    }
-    std::string word = "\"";
-    for (const char c : program) {
-        if (execEscaped.find(c) != std::string_view::npos) {
-            // The Exec rule's backslash, itself escaped as a desktop entry string.
-            word += "\\\\";
-        }
-        word += c == '\\' ? std::string{"\\\\"} : std::string{c};
-    }
-    return word + "\"";
-}
-
-/// The program an Exec value starts, undoing `execWord`; the rest after it in `rest`.
+/// The program an Exec value starts, undoing `fileio::desktopCommandWord`; the rest after it in
+/// `rest`.
 std::string execProgram(std::string_view command, std::string_view& rest) {
     if (!command.starts_with('"')) {
         const std::size_t space = command.find(' ');
@@ -56,6 +38,9 @@ std::string execProgram(std::string_view command, std::string_view& rest) {
             program += next;
             i += 2;
             continue;
+        }
+        if (command.substr(i).starts_with("%%")) {
+            ++i;
         }
         if (command[i] == '"') {
             rest = command.substr(i + 1);
@@ -236,7 +221,7 @@ std::string sessionEntry(const fs::path& program) {
            "Name=" OPENSU_DISPLAY_NAME "\n"
            "Comment=Gamepad-first game shell as its own session on Gamescope\n"
            "Exec=" +
-           execWord(program.string()) + std::string{sessionArgument} +
+           fileio::desktopCommandWord(program.string()) + std::string{sessionArgument} +
            "\n"
            "DesktopNames=gamescope\n";
 }
@@ -250,7 +235,7 @@ std::string switchEntry(const fs::path& program) {
            "Icon=opensu-gaming-mode\n"
            "Categories=System;\n"
            "Exec=" +
-           execWord(program.string()) + std::string{switchArgument} + "\n";
+           fileio::desktopCommandWord(program.string()) + std::string{switchArgument} + "\n";
 }
 
 RootStepPlan installPlan(const SessionPaths& paths) {

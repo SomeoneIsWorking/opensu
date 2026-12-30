@@ -1,6 +1,8 @@
 // The example port: a square crossing a window, with three options, quick saves and a pretended
 // online game that openSU shows and does through the SDK: its host waits for ever, and a friend
-// with the code gets in after a second. The C key is the port's own menu: it picks the next colour.
+// with the code gets in after a second. A `level.json` in the folder's `levels` sets the square's
+// size, and goes to the friend; the port itself goes to one without it. The C key is the port's own
+// menu: it picks the next colour.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -31,12 +33,14 @@ constexpr std::chrono::milliseconds frameTime{16};
 /// The port's options and its quick save, in files of its own.
 class Game {
   public:
-    explicit Game(std::filesystem::path folder) : folder_{std::move(folder)} {
+    Game(std::filesystem::path program, std::filesystem::path folder)
+        : program_{std::move(program)}, folder_{std::move(folder)} {
         std::filesystem::create_directories(folder_);
         const nlohmann::json kept = read("options.json");
         colour_ = kept.value("colour", colour_);
         speed_ = kept.value("speed", speed_);
         detail_ = kept.value("detail", detail_);
+        readLevel();
     }
 
     /// What needs a restart is read here, after openSU's changes from before the start.
@@ -117,6 +121,22 @@ class Game {
     void leave() {
         online_ = {};
     }
+    [[nodiscard]] Share share() const {
+        Share share{.port = {.folder = program_.parent_path().string(),
+                             .files = {program_.filename().string()}},
+                    .program = program_.filename().string()};
+        const std::filesystem::path levels = std::filesystem::absolute(folder_ / "levels");
+        if (std::filesystem::exists(levels / level)) {
+            share.content = {.folder = levels.string(), .files = {std::string{level}}};
+        }
+        return share;
+    }
+    void receive(const std::filesystem::path& given) {
+        std::filesystem::create_directories(folder_ / "levels");
+        std::filesystem::copy_file(given / level, folder_ / "levels" / level,
+                                   std::filesystem::copy_options::overwrite_existing);
+        readLevel();
+    }
 
     /// Moves on by a frame; whether the online game did.
     bool step() {
@@ -138,7 +158,7 @@ class Game {
                                SDL_ALPHA_OPAQUE);
         SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);
-        const SDL_FRect square{static_cast<float>(place_), height / 2.0F, 80, 80};
+        const SDL_FRect square{static_cast<float>(place_), height / 2.0F, size_, size_};
         SDL_RenderFillRect(renderer, &square);
         if (drawsFrame_) {
             const SDL_FRect frame{square.x - 8, square.y - 8, square.w + 16, square.h + 16};
@@ -148,6 +168,9 @@ class Game {
     }
 
   private:
+    void readLevel() {
+        size_ = read("levels/level.json").value("square", size_);
+    }
     [[nodiscard]] nlohmann::json read(const char* name) const {
         std::ifstream file{folder_ / name};
         nlohmann::json value = nlohmann::json::parse(file, nullptr, false);
@@ -157,15 +180,18 @@ class Game {
         std::ofstream{folder_ / name} << value.dump(2) << '\n';
     }
 
+    std::filesystem::path program_;
     std::filesystem::path folder_;
     std::string colour_{"sea"};
     double speed_{100};
+    float size_{80};
     bool detail_{false};
     /// What `detail_` was at the start, which is what shows until the next one.
     bool drawsFrame_{false};
     double place_{0};
     std::optional<double> before_;
     static constexpr std::string_view invitation = "CROSSING-1";
+    static constexpr std::string_view level = "level.json";
     Online online_;
     int framesToFriend_{0};
 };
@@ -212,6 +238,14 @@ Port portOf(Game& game) {
             .leave =
                 [&game] {
                     game.leave();
+                },
+            .share =
+                [&game] {
+                    return game.share();
+                },
+            .receive =
+                [&game](const std::string& folder) {
+                    game.receive(folder);
                 }};
 }
 
@@ -262,14 +296,18 @@ bool playInWindow(Game& game, Link& link) {
 } // namespace opensu::port::example
 
 int main(int argc, char** argv) try {
+    const std::filesystem::path program = std::filesystem::canonical(argv[0]);
     const std::vector<std::string_view> given{argv + 1, argv + argc};
-    const bool unseen = given.size() == 2 && given[1] == "--no-window";
-    if (given.empty() || given[0] == "--help" || (given.size() > 1 && !unseen)) {
-        std::cout << "Usage: example_port FOLDER [--no-window]\n"
-                     "openSU's example port. It keeps its options and its quick save in FOLDER.\n";
-        return !given.empty() && given[0] == "--help" ? EXIT_SUCCESS : EXIT_FAILURE;
+    const bool unseen = (given.size() == 2 && given[1] == "--no-window") ||
+                        std::getenv("CROSSING_NO_WINDOW") != nullptr;
+    if ((!given.empty() && given[0] == "--help") || (given.size() > 1 && !unseen)) {
+        std::cout << "Usage: example_port [FOLDER] [--no-window]\n"
+                     "openSU's example port. It keeps its options and its quick save in FOLDER, "
+                     "\"crossing\" beside it without one.\n";
+        return given[0] == "--help" ? EXIT_SUCCESS : EXIT_FAILURE;
     }
-    opensu::port::example::Game game{given[0]};
+    opensu::port::example::Game game{program, given.empty() ? program.parent_path() / "crossing"
+                                                            : std::filesystem::path{given[0]}};
     opensu::port::Link link{opensu::port::example::portOf(game)};
     link.poll();
     game.start();

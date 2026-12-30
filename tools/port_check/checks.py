@@ -1,7 +1,9 @@
 """What a port with the SDK has to get right."""
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from tools.port_check.started_port import BrokenPort, StartedPort
 
@@ -126,6 +128,27 @@ def _online(port: StartedPort) -> dict | None:
     return line["result"]
 
 
+def _check_share(port: StartedPort) -> str:
+    """The files it gives a friend are there."""
+    line = port.ask("share")
+    if "error" in line:
+        _refused(line, "unknown_request", "share, which it does not have,")
+        return "it has none"
+    shared = line["result"]
+    for part in shared.values():
+        folder = Path(part["folder"]).resolve()
+        for name in part["files"]:
+            file = (folder / name).resolve()
+            _need(file.is_relative_to(folder), f"it shares {name}, which is outside its folder")
+            _need(file.is_file(), f"it shares {name}, which is no file")
+    if port_itself := shared.get("port"):
+        program = port_itself["program"]
+        _need(program in port_itself["files"], f"its program {program} is not among its files")
+        _need(os.access(Path(port_itself["folder"]) / program, os.X_OK), f"{program} does not run")
+    told = [f"{len(part['files'])} files of its {what}" for what, part in shared.items()]
+    return ", ".join(told) or "nothing now"
+
+
 def _check_online(port: StartedPort, report: Report) -> None:
     """Hosts until there is a code to give, leaves, and gives a code that is none."""
     now = port.result("host")
@@ -133,6 +156,7 @@ def _check_online(port: StartedPort, report: Report) -> None:
     _need("code" in now, f"it hosts and has no code: {now.get('failure', 'no reason given')}")
     _need(now["state"] == "waiting", f"it has a code for a friend and is {now['state']}")
     report("it hosts and gives a code")
+    report(f"share: {_check_share(port)}")
     left = port.result("leave")
     _need(left["state"] in ("idle", "ended"), f"it was left and is {left['state']}")
     _need("code" not in left, "it was left and still gives a code")

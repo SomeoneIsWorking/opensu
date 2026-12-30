@@ -41,4 +41,8 @@ it runs, and says where its game stands and which code to give. Shown with the e
 
 Later that day: `X-OpenSU-Online` and the rows. Play online on the port's page hosts or joins; the Guide's Play online shows the code
 with Copy, takes the friend's reply and leaves. A paired openSU is invited from the
-same card and joins with one press. Left of online play: `share`, a real port.
+same card and joins with one press.
+
+`share` came the same day for mods, levels and settings: the port names the files, the friend's question says how much comes, and they
+are there before the game starts. A friend without the port gets the port first where its makers give it away. Left of online play: a
+real port.

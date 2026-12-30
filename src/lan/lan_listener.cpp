@@ -414,12 +414,14 @@ Response LanListener::loginRoute(std::string_view path, std::string_view body,
 
 Response LanListener::romsRoute(std::string_view path, std::string_view body,
                                 const Signed& verified) {
-    if (!verified.peer.copy) {
+    const std::optional<wire::RomAsk> ask = wire::readRomAsk(body);
+    const bool given = ask && ask->kind == wire::RomKind::Install &&
+                       sources_.roms.gives(ask->path.substr(0, ask->path.find('/')));
+    if (!verified.peer.copy && !given) {
         lucent::info("lan", "refused {} from {}: it may not copy from here", path,
                      verified.peer.name);
         return refused(forbidden, "Forbidden", "this " OPENSU_DISPLAY_NAME " lets it copy nothing");
     }
-    const std::optional<wire::RomAsk> ask = wire::readRomAsk(body);
     if (!ask) {
         lucent::info("lan", "refused {} from {}: not a file inside a ROM or BIOS folder", path,
                      verified.peer.name);
@@ -446,12 +448,12 @@ Response LanListener::romsRoute(std::string_view path, std::string_view body,
 }
 
 Response LanListener::installFilesRoute(std::string_view body, const Signed& verified) {
-    if (!verified.peer.copy) {
+    const std::optional<std::string> id = wire::readInstallAsk(body);
+    if (!verified.peer.copy && !(id && sources_.roms.gives(*id))) {
         lucent::info("lan", "refused {} an install's files: it may not copy from here",
                      verified.peer.name);
         return refused(forbidden, "Forbidden", "this " OPENSU_DISPLAY_NAME " lets it copy nothing");
     }
-    const std::optional<std::string> id = wire::readInstallAsk(body);
     std::optional<std::vector<wire::RomFile>> files =
         id ? sources_.roms.installFiles(*id) : std::nullopt;
     if (!files) {

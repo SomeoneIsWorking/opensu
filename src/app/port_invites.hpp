@@ -2,10 +2,12 @@
 // over their sealed link: the host's code sent to one of them (`send`), and one that came here
 // (`received`), which waits for the player for `RemotePlay::askPatience` and is asked by
 // `TogetherQuestions`. Join starts the port here straight into the game with the code, which is
-// shown to nobody and never logged.
+// shown to nobody and never logged. Files the host's port gives for the game (`Hooks::give`) come
+// first, once the player said yes.
 #pragma once
 
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -31,13 +33,35 @@ class PortInvites {
             send;
         /// The games of this catalog.
         std::function<const std::vector<library::Game>&()> games;
-        /// Joins the online game of `code` with `game`, started for it unless it runs.
-        std::function<void(const library::Game& game, const std::string& code)> join;
+        /// Gives the friends invited what `game` shares for its online game now, and itself where
+        /// its makers do: `invitation` says so.
+        std::function<void(const library::Game& game, lan::wire::PortInvitation& invitation)> give;
+        /// Takes `given` from `peer` for `title`, kept under `name`, its programs able to run or
+        /// not, and calls `here` with the folder it is in.
+        std::function<void(const lan::Peer& peer, const lan::wire::Given& given,
+                           const std::string& title, const std::string& name, bool programs,
+                           std::function<void(const std::filesystem::path& folder)> here)>
+            take;
+        /// Why `program` cannot be installed here; empty when it can.
+        std::function<std::string(const lan::wire::PortProgram& program)> refusal;
+        /// Installs `program` from `arrived`, and reads the games again; why not, or empty.
+        std::function<std::string(const std::filesystem::path& arrived,
+                                  const lan::wire::PortProgram& program)>
+            install;
+        /// Joins the online game of `code` with `game`, started for it unless it runs, and with the
+        /// files in `given`, empty for none.
+        std::function<void(const library::Game& game, const std::string& code,
+                           const std::filesystem::path& given)>
+            join;
     };
     /// An invitation that waits for the player here.
     struct Waiting {
         lan::Peer peer;
         std::string title;
+        /// The files that come with it.
+        lan::wire::Given given;
+        /// The port itself, which is not here; an empty id when it is.
+        lan::wire::Given port{};
     };
 
     explicit PortInvites(Hooks hooks) : hooks_{std::move(hooks)} {
@@ -68,6 +92,13 @@ class PortInvites {
         std::vector<std::string> texts;
     };
 
+    /// Why the port of `invitation`, which is not here, does not come from its host; empty when it
+    /// does.
+    [[nodiscard]] std::string absence(const lan::wire::PortInvitation& invitation) const;
+    /// Joins with `game`, once what comes for it is here.
+    void join(const Received& invited, const library::Game& game);
+    /// Joins the game installed for `installing_` once the catalog has it.
+    void joinInstalled();
     /// The installed port with the online game `invitation` is to.
     [[nodiscard]] std::optional<library::Game>
     gameOf(const lan::wire::PortInvitation& invitation) const;
@@ -76,6 +107,8 @@ class PortInvites {
     std::shared_ptr<Refusals> refusals_{std::make_shared<Refusals>()};
     mutable std::mutex mutex_;
     std::vector<Received> received_;
+    /// Said yes to, its port installed just now; `at` is when.
+    std::optional<Received> installing_;
 };
 
 } // namespace opensu::app

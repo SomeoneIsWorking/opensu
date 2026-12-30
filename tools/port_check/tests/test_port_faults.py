@@ -40,6 +40,8 @@ def test_a_sound_port_passes(tmp_path: Path) -> None:
         ("leaves", "when openSU closed the socket"),
         ("forgets", "with hello"),
         ("no-code", "The network is down."),
+        ("shares-nothing", "no file"),
+        ("shares-outside", "outside its folder"),
         ("never-leaves", "it was left and is waiting"),
         ("no-reason", "without a reason"),
     ],

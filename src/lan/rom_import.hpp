@@ -43,6 +43,8 @@ class RomImport {
         std::string place;
         /// Whether the host may run it, which the copy keeps.
         bool executable{false};
+        /// The host's very file may be in place from before, which then stays.
+        bool perhapsHere{false};
     };
     /// A game, or a BIOS file, to import from `host`.
     struct Item {
@@ -119,6 +121,10 @@ class RomImport {
     /// False with `error`; `lasting` when trying again cannot help.
     [[nodiscard]] bool fetchFile(const Item& item, std::size_t index, const std::stop_token& stop,
                                  std::string& error, bool& lasting);
+    /// Asks `askFacts` until the host has `facts`' hash; false when it is stopped or cannot say.
+    [[nodiscard]] bool awaitHash(const Item& item, const std::stop_token& stop,
+                                 const std::function<std::optional<wire::RomFacts>()>& askFacts,
+                                 std::optional<wire::RomFacts>& facts, std::string& error);
     [[nodiscard]] std::filesystem::path partOf(const std::string& host, const File& file) const;
     void update(const std::string& id, State state, std::string note);
     void reached(const std::string& id, std::size_t file, std::uint64_t bytes);

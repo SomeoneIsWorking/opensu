@@ -90,8 +90,8 @@ void PortOnline::go(const library::Game& game, const Go& go) {
     }
 }
 
-void PortOnline::join(const library::Game& game, std::string code) {
-    go(game, {.way = Go::Way::Join, .code = std::move(code)});
+void PortOnline::join(const library::Game& game, std::string code, std::filesystem::path given) {
+    go(game, {.way = Go::Way::Join, .code = std::move(code), .given = std::move(given)});
 }
 
 void PortOnline::askCode(const library::Game& game) {

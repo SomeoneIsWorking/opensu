@@ -21,6 +21,9 @@ and starts its online games, however the port was installed. A port started with
    goes and when the game ends. The connection, the code and its rules stay the port's: openSU shows the code and passes on
    the one the player pastes. `host` and `join` may come in the first `poll()`; go straight into the game then, past the
    menus. Throw `Refused` with a reason when it cannot be done now.
+6. If the online game needs files the friend may lack, mods or levels, fill `share` with those the port's makers may give away,
+   and `receive` to take them on the friend's side: it is called before `join` with a folder that has them at the same paths.
+   Where all of the port is free, `share` can give the port itself too (`port`, `program`) to a friend without it. Never share a file taken from a commercial disc, ROM or install. openSU sends them only to a friend it invited.
 
 The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
 option's id stays the same between versions.
@@ -33,4 +36,4 @@ On Windows, a build of its own or one under Wine, `Link` does nothing.
 
 plays openSU's side against the port and changes nothing. `--set` sets every option to another value and back, and `--saves`
 makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written. `--online` hosts a
-game until there is a code, leaves it and gives a code that is none.
+game until there is a code, looks for the files it shares, leaves it and gives a code that is none.

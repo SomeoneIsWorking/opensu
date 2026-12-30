@@ -1,5 +1,6 @@
 // A fan port's options, quick saves and online game in openSU, with the SDK's example port as the
 // game.
+#include "given_port.hpp"
 #include "online_screen.hpp"
 #include "port_invites.hpp"
 #include "port_online.hpp"
@@ -7,6 +8,8 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -14,6 +17,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
+#include "library/game_folder.hpp"
 #include "support/fake_interface_text.hpp"
 #include "support/running_port.hpp"
 #include "support/scratch_dir.hpp"
@@ -38,6 +42,7 @@ struct Rig {
         game.portName = "Revamped";
         game.installed = true;
         game.onlinePlayers = 2;
+        game.declares = {.label = "Revamped", .online = "2"};
     }
 
     /// Starts the game, into `online` when given, and waits until it told of itself.
@@ -187,10 +192,35 @@ struct OnlineRig {
          .games = [this]() -> const std::vector<library::Game>& {
              return games;
          },
+         .give =
+             [this](const library::Game& game, lan::wire::PortInvitation& invitation) {
+                 app::giveShared(shelf, game, rig.ports.share(game), invitation);
+             },
+         .take =
+             [this](const lan::Peer&, const lan::wire::Given& given, const std::string&,
+                    const std::string&, bool, std::function<void(const fs::path&)> here) {
+                 taking = given;
+                 arrive = std::move(here);
+             },
+         .refusal =
+             [this](const lan::wire::PortProgram&) {
+                 return noPlace;
+             },
+         .install =
+             [this](const fs::path& arrived, const lan::wire::PortProgram& program) {
+                 return app::settlePort(arrived, places / "Crossing", program);
+             },
          .join =
-             [this](const library::Game& game, const std::string& code) {
-                 online.join(game, code);
+             [this](const library::Game& game, const std::string& code, const fs::path& given) {
+                 online.join(game, code, given);
              }}};
+    lan::RomShelf shelf;
+    /// The host's files asked for last, and who waits for them.
+    lan::wire::Given taking;
+    std::function<void(const fs::path&)> arrive;
+    /// The games folder, and why nothing can go there.
+    fs::path places;
+    std::string noPlace;
 };
 
 void hostingGivesTheCode(const fs::path& dir) {
@@ -259,10 +289,70 @@ void anInvitedFriendJoinsWithOnePress(const fs::path& dir) {
 
     OnlineRig without{dir / "without"};
     without.games.clear();
+    without.noPlace = "add a games folder first";
     without.invites.received(desk, invitation);
     without.invites.service();
     expect(!without.invites.next() && !without.rig.said.empty(),
            "a friend without the port hears of it and is asked nothing");
+}
+
+void aHostsLevelReachesTheInvitedFriend(const fs::path& dir) {
+    OnlineRig host{dir / "host"};
+    fs::create_directories(host.rig.data / "levels");
+    std::ofstream{host.rig.data / "levels" / "level.json"} << R"({"square": 200})";
+    host.online.offer(host.rig.game);
+    host.press("dialog/2");
+    host.until("Waiting");
+    host.online.open(host.rig.game);
+    host.press("port-online/invite/sofa");
+    const lan::wire::PortInvitation sent = test::need(host.sent, "the invitation goes out");
+    const lan::wire::PortInvitation invitation =
+        test::need(lan::wire::readPortInvitation(lan::wire::write(sent)), "and is read there");
+    expect(invitation.given.files == 1 && invitation.given.bytes == 15,
+           "the port's own level goes with it");
+
+    OnlineRig sofa{dir / "sofa"};
+    sofa.invites.received({.id = "desk", .name = "Desk"}, invitation);
+    sofa.invites.service();
+    expect(test::need(sofa.invites.next(), "the friend is asked").given.files == 1,
+           "and hears that files come first");
+    sofa.invites.answer("desk", true);
+    expect(!sofa.rig.running && sofa.arrive, "the game waits for them");
+    sofa.arrive(host.rig.data / "levels");
+    sofa.until("2 players");
+    expect(fs::exists(sofa.rig.data / "levels" / "level.json"), "and starts with the level");
+
+    OnlineRig without{dir / "without"};
+    without.places = dir / "Games";
+    fs::create_directories(without.places / "Crossing");
+    std::ofstream{without.places / "Crossing" / "own.txt"} << "the player's";
+    const fs::path arrived = dir / "arrived";
+    fs::create_directories(arrived);
+    fs::copy_file(OPENSU_EXAMPLE_PORT, arrived / invitation.program.file);
+    std::vector<library::Game> later;
+    later.swap(without.games);
+    without.invites.received({.id = "desk", .name = "Desk"}, invitation);
+    without.invites.service();
+    const app::PortInvites::Waiting asked =
+        test::need(without.invites.next(), "a friend without the port is asked too");
+    expect(asked.port.bytes == fs::file_size(OPENSU_EXAMPLE_PORT), "and told how much comes");
+    without.invites.answer("desk", true);
+    expect(without.taking == invitation.program.given, "the port itself comes first");
+    without.arrive(arrived);
+    const std::vector<library::own::Entry> found =
+        library::folder::scan(without.places, library::folder::Host::Linux);
+    const auto port = std::ranges::find(found, "2", &library::own::Entry::portOnline);
+    expect(port != found.end() && port->portLabel == "Revamped" && port->title == "Crossing" &&
+               fs::is_regular_file(port->file),
+           "it is a game in the games folder, with online play and its label");
+    expect(fs::exists(without.places / "Crossing" / "own.txt") &&
+               port->file.parent_path() != without.places / "Crossing",
+           "and leaves a folder of the same name alone");
+    without.games.swap(later);
+    without.invites.service();
+    expect(without.taking == invitation.given, "then the level comes");
+    without.arrive(host.rig.data / "levels");
+    without.until("2 players");
 }
 
 } // namespace
@@ -278,6 +368,8 @@ int main() try {
     aFriendJoinsByCode(joined.path());
     const test::ScratchDir invited{OPENSU_TEST_SCRATCH, "port_invited"};
     anInvitedFriendJoinsWithOnePress(invited.path());
+    const test::ScratchDir shared{OPENSU_TEST_SCRATCH, "port_shared"};
+    aHostsLevelReachesTheInvitedFriend(shared.path());
     return 0;
 } catch (...) {
     return test::escaped();

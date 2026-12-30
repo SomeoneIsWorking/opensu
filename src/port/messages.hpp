@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -102,12 +103,32 @@ struct Online {
     bool operator==(const Online&) const = default;
 };
 
+/// The files a port's makers let its players give to a friend in the online game.
+struct Share {
+    struct Files {
+        /// Whole, with the files' paths inside it.
+        std::filesystem::path folder;
+        std::vector<std::string> files;
+
+        bool operator==(const Files&) const = default;
+    };
+    /// What the online game needs beside the port.
+    Files content;
+    /// The port itself, with the one of its files that starts it.
+    Files port;
+    std::string program;
+
+    bool operator==(const Share&) const = default;
+};
+
 /// What is asked of a port's online play.
 struct Go {
     enum class Way : unsigned char { Host, Join, Leave };
     Way way{Way::Host};
     /// To join with.
     std::string code;
+    /// The folder with the files the host gave for it; empty for none.
+    std::filesystem::path given{};
 
     bool operator==(const Go&) const = default;
 };
@@ -130,6 +151,9 @@ bool assign(Option& option, const Value& value);
 [[nodiscard]] nlohmann::json optionsJson(const std::vector<Option>& options);
 [[nodiscard]] Saves readSaves(const nlohmann::json& result);
 [[nodiscard]] Online readOnline(const nlohmann::json& result);
+[[nodiscard]] Share readShare(const nlohmann::json& result);
+/// The parameters of a `join`.
+[[nodiscard]] nlohmann::json joinJson(const Go& go);
 /// `go` as `hello` carries it, for a port to start into.
 [[nodiscard]] nlohmann::json startJson(const Go& go);
 /// Why a port did not do the start its `hello` carried; empty when it did.

@@ -224,6 +224,7 @@ class PosixPortLink final : public PortLink {
         now.options = readOptions(ask(stop, "options"));
         now.saves = readSaves(ask(stop, "saves"));
         now.online = askOnline(stop);
+        now.share = askShare(stop, now.online);
         if (start) {
             // A port from before online play knows nothing of the start.
             std::string refused =
@@ -246,7 +247,7 @@ class PosixPortLink final : public PortLink {
             } else if (std::exchange(savesChanged_, false)) {
                 show(readSaves(ask(stop, "saves")));
             } else if (std::exchange(onlineChanged_, false)) {
-                show(askOnline(stop));
+                show(stop, askOnline(stop));
             } else if (std::optional<Request> asked = nextAsked()) {
                 carryOut(stop, *asked);
             } else {
@@ -261,6 +262,18 @@ class PosixPortLink final : public PortLink {
             return readOnline(ask(stop, "online"));
         } catch (const Refused&) {
             return std::nullopt;
+        }
+    }
+
+    /// What may go to a friend with the code of `online`; asked with each, as it can be another.
+    Share askShare(const std::stop_token& stop, const std::optional<Online>& online) {
+        if (!online || online->code.empty()) {
+            return {};
+        }
+        try {
+            return readShare(ask(stop, "share"));
+        } catch (const Refused&) {
+            return {};
         }
     }
 
@@ -285,12 +298,10 @@ class PosixPortLink final : public PortLink {
                 }
                 bool inTime = true;
                 if (const auto* go = std::get_if<Go>(&asked)) {
-                    json with = json::object();
-                    if (go->way == Go::Way::Join) {
-                        with["code"] = go->code;
-                    }
-                    show(readOnline(
-                        ask(stop, requestOf(go->way), std::move(with), &asked, &inTime)));
+                    show(stop,
+                         readOnline(ask(stop, requestOf(go->way),
+                                        go->way == Go::Way::Join ? joinJson(*go) : json::object(),
+                                        &asked, &inTime)));
                     return inTime;
                 }
                 show(readSaves(
@@ -330,10 +341,12 @@ class PosixPortLink final : public PortLink {
             state_->saves = std::move(saves);
         }
     }
-    void show(std::optional<Online> online) {
+    void show(const std::stop_token& stop, std::optional<Online> online) {
+        Share share = askShare(stop, online);
         const std::lock_guard lock{mutex_};
         if (state_) {
             state_->online = std::move(online);
+            state_->share = std::move(share);
         }
     }
 

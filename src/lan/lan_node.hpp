@@ -217,6 +217,10 @@ class LanNode {
     void shareRoms(RomShelf::Contents contents) {
         shelf_.share(std::move(contents));
     }
+    /// The files a game here gives the peers invited to its online game (`RomShelf::give`).
+    [[nodiscard]] RomShelf& shelf() noexcept {
+        return shelf_;
+    }
     /// The ROMs and installs the paired, announced openSU `hostId` offers. Blocks for the
     /// call, so never on the loop. Nothing with `error` when it is gone, unpaired or refuses;
     /// nothing without one when `stop` ended the call.
