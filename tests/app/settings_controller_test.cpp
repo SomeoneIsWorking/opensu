@@ -804,7 +804,11 @@ struct Rig {
                                       .blocksSleep = false,
                                       .turnsScreenOff = false,
                                       .loginSession = false,
-                                      .onCharger = {}},
+                                      .onCharger = {},
+                                      .shownScreen =
+                                          [] {
+                                              return app::SizedScreen{};
+                                          }},
         {.applyLayout =
              [this] {
                  ++applied;
