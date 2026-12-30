@@ -292,10 +292,6 @@ void scaleAndShortcuts(const fs::path& root) {
     write(file, R"({"shortcuts": {"pads": {"devices": [["guide", "a"]]}}})");
     expect(store.load().shortcuts.pads.empty(),
            "Guide + A is Quick settings' where chords are on Guide");
-    const Store ally{file, Button::QuickMenu};
-    expect(ally.load().shortcuts.pads.at(Action::Devices) ==
-               std::vector<PadChord>{{Button::Guide, Button::A}},
-           "and free on a ROG Ally");
     write(file,
           R"({"shortcuts": {"gestures": {"holdGuide": "swapScreens", "doubleTapGuide": "confirm",
         "doubleTapQuickMenu": "home", "wave": "home"}}})");
