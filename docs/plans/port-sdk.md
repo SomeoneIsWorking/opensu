@@ -35,3 +35,7 @@ and the port starts straight into that game. A port stays playable online withou
 
 Step 1 was built 2026-12-29: `sdk/port` with the example port, and `tools/port_check`, which passes on the example with its
 options set and its quick saves made. Left: openSU's side, the pilot, the plugin.
+
+2026-12-30: online play's messages, on both sides and in the checker (`--online`): a port is started to host or join, or asked while
+it runs, and says where its game stands and which code to give. Shown with the example port, whose online game is pretended. Left of
+online play: `X-OpenSU-Online`, the rows, `share`, a real port.

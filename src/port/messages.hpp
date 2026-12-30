@@ -85,6 +85,33 @@ struct Saves {
     bool operator==(const Saves&) const = default;
 };
 
+/// A port's online game. The port owns the connection: its code is shown and passed on, never read,
+/// and never logged.
+struct Online {
+    enum class State : unsigned char { Idle, Waiting, Connecting, Playing, Ended };
+    State state{State::Idle};
+    /// The newest code to give to a friend; empty for none.
+    std::string code;
+    /// In it now, this one counted.
+    int players{0};
+    /// Why it ended, in the port's words; empty for no fault.
+    std::string failure;
+    /// The same again may work.
+    bool retry{false};
+
+    bool operator==(const Online&) const = default;
+};
+
+/// What is asked of a port's online play.
+struct Go {
+    enum class Way : unsigned char { Host, Join, Leave };
+    Way way{Way::Host};
+    /// To join with.
+    std::string code;
+
+    bool operator==(const Go&) const = default;
+};
+
 struct Hello {
     std::string name;
     std::string version;
@@ -102,6 +129,11 @@ bool assign(Option& option, const Value& value);
 [[nodiscard]] std::vector<Option> readOptions(const nlohmann::json& result);
 [[nodiscard]] nlohmann::json optionsJson(const std::vector<Option>& options);
 [[nodiscard]] Saves readSaves(const nlohmann::json& result);
+[[nodiscard]] Online readOnline(const nlohmann::json& result);
+/// `go` as `hello` carries it, for a port to start into.
+[[nodiscard]] nlohmann::json startJson(const Go& go);
+/// Why a port did not do the start its `hello` carried; empty when it did.
+[[nodiscard]] std::string readStartRefusal(const nlohmann::json& result);
 [[nodiscard]] nlohmann::json changeJson(const Change& change);
 [[nodiscard]] Change readChange(const nlohmann::json& change);
 

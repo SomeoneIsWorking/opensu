@@ -51,7 +51,8 @@ The second problem is mended 2026-12-30: a hardware codec's encoder runs in a pr
 (`src/stream/video_coder.hpp`; openSU started again as `opensu --video-coder CODEC`), so the driver's abort ends that process. The
 stream then goes on in the next codec both ends have, on a key frame; a coder that only hangs costs the frames it is late for and is
 given up after 15 s. Before, any failure while coding ended the guest's stream. Shown on the PC by `stream_test`, which stops the
-coder and then aborts it in mid-stream. Not shown: a real hang of the Ally's encoder.
+coder and then aborts it in mid-stream, and by a streamed game (`tools.nat_lab online-stream`) whose HEVC coder was aborted by hand: H.264
+went on a tenth of a second later and the friend stayed in. The process costs 28 MB. Not shown: a real hang of the Ally's encoder.
 
 Left: what openSU's AV1 encode does that ffmpeg's does not (linear DMA-BUF pictures, decode on the same ring, the low-delay
 settings), tried on the Ally only while nobody uses it, and whether HEVC ever hangs.

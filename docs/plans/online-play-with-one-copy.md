@@ -54,6 +54,7 @@ is joined; and made clear the same day: a general means of fetching, as a torren
 
 1. Remote play's stream over the sealed connection online play makes, with its rate following the upload.
 2. In Play online: a friend whose openSU does not have the ROM is offered to play on the host's, in place of the refusal.
-3. `share` in the SDK.
+3. `share` in the SDK, after its online play (603 step 4), which it needs
+   ([port-sdk.md](../design/port-sdk.md#playing-online)). In progress: the online messages are built.
 4. Download lists.
 5. A look at the delay between two real networks before it is offered for fast games.

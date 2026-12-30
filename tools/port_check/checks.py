@@ -1,12 +1,23 @@
 """What a port with the SDK has to get right."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from tools.port_check.started_port import BrokenPort, StartedPort
 
 Report = Callable[[str], None]
 Start = Callable[[list[dict]], StartedPort]
 NO_SUCH_OPTION = "no-such-option"
+NO_SUCH_CODE = "no-such-code"
+
+
+@dataclass(frozen=True)
+class Trying:
+    """What of the port may be changed."""
+
+    options: bool = False
+    saves: bool = False
+    online: bool = False
 
 
 def _need(holds: bool, fault: str) -> None:
@@ -106,8 +117,35 @@ def _check_saves(port: StartedPort, report: Report) -> None:
         report("the load is undone")
 
 
-def check(start: Start, setting: bool, saving: bool, report: Report) -> None:
-    """Raises BrokenPort at the first fault; changes nothing without `setting` and `saving`."""
+def _online(port: StartedPort) -> dict | None:
+    """Where its online game stands; nothing for a port without one."""
+    line = port.ask("online")
+    if "error" in line:
+        _refused(line, "unknown_request", "online, which it does not have,")
+        return None
+    return line["result"]
+
+
+def _check_online(port: StartedPort, report: Report) -> None:
+    """Hosts until there is a code to give, leaves, and gives a code that is none."""
+    now = port.result("host")
+    now = port.until("online", now, lambda state: "code" in state or state["state"] == "ended")
+    _need("code" in now, f"it hosts and has no code: {now.get('failure', 'no reason given')}")
+    _need(now["state"] == "waiting", f"it has a code for a friend and is {now['state']}")
+    report("it hosts and gives a code")
+    left = port.result("leave")
+    _need(left["state"] in ("idle", "ended"), f"it was left and is {left['state']}")
+    _need("code" not in left, "it was left and still gives a code")
+    report("it leaves")
+    line = port.ask("join", {"code": NO_SUCH_CODE})
+    if "result" in line:
+        ended = port.until("online", line["result"], lambda state: state["state"] == "ended")
+        _need("failure" in ended, "a code that is none ends the game without a reason")
+    report("a code that is none is refused")
+
+
+def check(start: Start, trying: Trying, report: Report) -> None:
+    """Raises BrokenPort at the first fault; changes nothing but what `trying` names."""
     port = start([])
     report(f"hello: {port.hello['name']} {port.hello['version']}")
     _refused(port.ask("no-such-request"), "unknown_request", "a request it cannot know")
@@ -124,13 +162,18 @@ def check(start: Start, setting: bool, saving: bool, report: Report) -> None:
     saves = port.result("saves")
     able = [name for name in ("save", "load", "undo_load") if saves[name]]
     report(f"saves: {', '.join(able) or saves.get('reason', 'nothing now, without a reason')}")
-    if setting:
+    online = _online(port)
+    report(f"online: {online['state'] if online else 'it has none'}")
+    if trying.options:
         report(f"set and back: {_check_set(port, rows)}")
-    if saving:
+    if trying.saves:
         _check_saves(port, report)
+    if trying.online:
+        _need(online is not None, "it has no online play to try")
+        _check_online(port, report)
     port.leave()
     port.close()
     report("goes on when openSU closes the socket")
-    if setting:
+    if trying.options:
         _check_kept(start, rows)
         report("a change made while it was closed holds, and is kept")

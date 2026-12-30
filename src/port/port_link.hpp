@@ -1,8 +1,9 @@
 // port_link — openSU's end of the socket a fan port with the SDK (sdk/port) connects to: made
 // before the game starts, named in the game's environment, and spoken over by a thread of its own,
 // so neither the frame loop nor the port waits for the other. The thread greets the port, keeps its
-// options and what can be saved as they are, and asks for what is requested of it, one thing at a
-// time. A game without the SDK never connects. `port_link_posix.cpp`; none on Windows and Android
+// options, what can be saved and its online game as they are, and asks for what is requested of it,
+// one thing at a time. A game without the SDK never connects. `port_link_posix.cpp`; none on
+// Windows and Android
 // (`port_link_none.cpp`).
 #pragma once
 
@@ -28,21 +29,24 @@ class PortLink {
         Hello port;
         std::vector<Option> options;
         Saves saves;
+        /// Nothing for a port without online play.
+        std::optional<Online> online;
 
         bool operator==(const State&) const = default;
     };
     /// How a request came out.
     struct Outcome {
-        /// What was done; nothing for a change of an option.
+        /// What was done; nothing for a change of an option or an online game.
         std::optional<Act> act;
         /// Why it was not done, for the player; empty when it was.
         std::string refused;
     };
 
-    /// Listens at `socket`, whose folder is there, and tells the port `changes` as it greets it.
-    /// Null, reported, when it cannot listen.
+    /// Listens at `socket`, whose folder is there, and tells the port `changes` as it greets it,
+    /// and `start`, the online game it goes straight into. Null, reported, when it cannot listen.
     [[nodiscard]] static std::unique_ptr<PortLink> listen(const std::filesystem::path& socket,
-                                                          std::vector<Change> changes);
+                                                          std::vector<Change> changes,
+                                                          std::optional<Go> start = {});
 
     virtual ~PortLink() = default;
     PortLink(const PortLink&) = delete;
@@ -55,6 +59,8 @@ class PortLink {
     /// Asks the port to set an option. How it goes is told by `state` and `takeOutcomes`.
     virtual void set(Change change) = 0;
     virtual void act(Act act) = 0;
+    /// Hosts, joins or leaves an online game.
+    virtual void go(Go go) = 0;
     /// What came of the requests since the last call.
     [[nodiscard]] virtual std::vector<Outcome> takeOutcomes() = 0;
 

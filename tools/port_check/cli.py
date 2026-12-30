@@ -4,12 +4,14 @@ Starts the port, a window included, and ends it again. Without --set and --saves
 port is changed: it is greeted, asked for its options and what can be saved, and asked for things
 it has to refuse. --set gives every option another value and then its own back, and starts the port
 twice more to see that a change is kept. --saves makes a quick save, which replaces the one that is
-there, loads it and undoes the load. Prints a line for each part; exits 1 at the first fault.
+there, loads it and undoes the load. --online hosts an online game until there is a code for a
+friend, leaves it, and gives the port a code that is none. Prints a line for each part; exits 1 at
+the first fault.
 """
 
 import argparse
 
-from tools.port_check.checks import check
+from tools.port_check.checks import Trying, check
 from tools.port_check.started_port import BrokenPort, StartedPort
 
 
@@ -17,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.port_check", description=__doc__)
     parser.add_argument("--set", action="store_true", help="change every option and change it back")
     parser.add_argument("--saves", action="store_true", help="make, load and undo a quick save")
+    parser.add_argument("--online", action="store_true", help="host an online game and leave it")
     parser.add_argument("--timeout", type=float, default=30, help="seconds for each request")
     parser.add_argument("command", nargs="+", help="the port and its arguments, after --")
     options = parser.parse_args(argv)
@@ -27,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         return started[-1]
 
     try:
-        check(start, options.set, options.saves, print)
+        check(start, Trying(options.set, options.saves, options.online), print)
     except BrokenPort as fault:
         print(f"FAULT: {fault}")
         return 1

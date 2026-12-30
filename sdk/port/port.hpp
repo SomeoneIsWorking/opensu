@@ -1,4 +1,5 @@
-// port: lets openSU show a fan port's options and do its quick saves (docs/design/port-sdk.md).
+// port: lets openSU show a fan port's options, do its quick saves and start its online games
+// (docs/design/port-sdk.md).
 // Fill a `Port`, keep a `Link` while the port runs and call `poll` once a frame. Started without
 // openSU, on Windows or on Android, the link stays closed and `poll` does nothing.
 #pragma once
@@ -66,6 +67,30 @@ struct Saves {
     std::optional<std::int64_t> saved{};
 };
 
+/// The port's online game. The port owns the connection; openSU shows the code and passes on what
+/// the player pastes.
+struct Online {
+    enum class State : unsigned char {
+        Idle,
+        /// For a friend; a host may play on meanwhile.
+        Waiting,
+        Connecting,
+        Playing,
+        /// Told until the next one.
+        Ended,
+    };
+    State state{State::Idle};
+    /// The newest code to give to a friend; empty for none. The side that joins has one when the
+    /// host needs its reply.
+    std::string code{};
+    /// In it now, this one counted.
+    int players{0};
+    /// Why it ended, for the player: "The friend plays another version."
+    std::string failure{};
+    /// The same again may work.
+    bool retry{false};
+};
+
 /// Thrown by a callback that could not do it; the text is shown to the player.
 class Refused : public std::runtime_error {
   public:
@@ -84,6 +109,13 @@ struct Port {
     std::function<void()> save{};
     std::function<void()> load{};
     std::function<void()> undoLoad{};
+    /// A port with online play fills these four. `host` and `join` go into the online game with no
+    /// menu on the way. They may come in the first `poll`, before the first frame, and `join` to a
+    /// host with a friend's reply.
+    std::function<Online()> online{};
+    std::function<void()> host{};
+    std::function<void(const std::string& code)> join{};
+    std::function<void()> leave{};
 };
 
 class Link {
@@ -104,6 +136,8 @@ class Link {
     void optionsChanged();
     /// What `saves` answers is no longer what it was.
     void savesChanged();
+    /// What `online` answers is no longer what it was: a code, a friend, an end.
+    void onlineChanged();
 
   private:
     class Wire;

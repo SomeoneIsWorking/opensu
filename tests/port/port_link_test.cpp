@@ -90,6 +90,50 @@ void aPortIsSpokenWith(const fs::path& dir) {
     expect(valueOf(*link, "speed") == port::Value{150.0}, "and kept its options itself");
 }
 
+/// The port's online game once it is at `state`.
+port::Online onlineOf(const PortLink& link, port::Online::State state) {
+    port::Online online;
+    waitUntil("the online game moves on", [&] {
+        const std::optional<PortLink::State> now = link.state();
+        online = now && now->online ? *now->online : port::Online{};
+        return now && now->online && online.state == state;
+    });
+    return online;
+}
+
+void aPortPlaysOnline(const fs::path& dir) {
+    using State = port::Online::State;
+    using Way = port::Go::Way;
+    const fs::path socket = dir / "online.sock";
+    std::string code;
+    {
+        const std::unique_ptr<PortLink> link =
+            PortLink::listen(socket, {}, port::Go{.way = Way::Host, .code = {}});
+        const RunningPort game{dir / "host", socket};
+        const port::Online hosting = onlineOf(*link, State::Waiting);
+        expect(!hosting.code.empty() && hosting.players == 1,
+               "started to host, it waits for a friend and gives the code for one");
+        code = hosting.code;
+        link->go({.way = Way::Leave, .code = {}});
+        expect(onlineOf(*link, State::Idle).code.empty(), "left, there is no code to give");
+        link->go({.way = Way::Join, .code = "nonsense"});
+        expect(outcomesOf(*link)[0].refused == "That is no code of this game.",
+               "a code it does not know is refused in the port's words");
+    }
+    const std::unique_ptr<PortLink> link =
+        PortLink::listen(socket, {}, port::Go{.way = Way::Join, .code = code});
+    std::optional<RunningPort> game{std::in_place, dir / "join", socket};
+    expect(onlineOf(*link, State::Playing).players == 2,
+           "started to join, it gets in, and says so when it does");
+    game.reset();
+
+    const std::unique_ptr<PortLink> wrong =
+        PortLink::listen(dir / "wrong.sock", {}, port::Go{.way = Way::Join, .code = "nonsense"});
+    game.emplace(dir / "wrong", dir / "wrong.sock");
+    expect(outcomesOf(*wrong)[0].refused == "That is no code of this game.",
+           "a start it cannot do is told too");
+}
+
 void linesThatDoNotHold() {
     const auto broken = [](const char* text) {
         try {
@@ -120,6 +164,7 @@ int main() try {
     linesThatDoNotHold();
     const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "port_link"};
     aPortIsSpokenWith(scratch.path());
+    aPortPlaysOnline(scratch.path());
     std::cout << "port_link: all passed\n";
     return EXIT_SUCCESS;
 } catch (const std::exception& failed) {

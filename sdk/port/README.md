@@ -1,7 +1,7 @@
 # openSU port SDK
 
-For the maker of a fan port. With it, openSU shows the port's own options in its menus and does the port's quick saves,
-however the port was installed. A port started without openSU behaves as if the SDK were not there. The design is in
+For the maker of a fan port. With it, openSU shows the port's own options in its menus, does the port's quick saves
+and starts its online games, however the port was installed. A port started without openSU behaves as if the SDK were not there. The design is in
 [port-sdk.md](../../docs/design/port-sdk.md).
 
 - `port.hpp`, `port.cpp`: the C++20 library, MIT, needing only nlohmann/json. Copy the two files or build this folder.
@@ -16,6 +16,10 @@ however the port was installed. A port started without openSU behaves as if the 
    the player changed in openSU while the port was closed.
 3. Call `poll()` once a frame, on the thread that owns the settings and the saves. Every callback runs inside it.
 4. Call `optionsChanged()` when the port's own menu changes a row, and `savesChanged()` when what can be saved changes.
+5. A port with online play fills `online`, `host`, `join` and `leave`, and calls `onlineChanged()` when there is a code to give,
+   when a friend comes or goes and when the game ends. The connection, the code and its rules stay the port's: openSU shows the
+   code and passes on the one the player pastes. `host` and `join` may come in the first `poll()`; go straight into the game
+   then, past the menus. Throw `Refused` with a reason when it cannot be done now.
 
 The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
 option's id stays the same between versions.
@@ -27,4 +31,5 @@ On Windows, a build of its own or one under Wine, `Link` does nothing.
     uv run --frozen python -m tools.port_check -- PROGRAM ARGS...
 
 plays openSU's side against the port and changes nothing. `--set` sets every option to another value and back, and `--saves`
-makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written.
+makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written. `--online` hosts a
+game until there is a code, leaves it and gives a code that is none.

@@ -1,7 +1,9 @@
 #include "messages.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <string_view>
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -24,6 +26,15 @@ template <typename... Parts> struct Overloaded : Parts... {
     using Parts::operator()...;
 };
 template <typename... Parts> Overloaded(Parts...) -> Overloaded<Parts...>;
+
+struct OnlineName {
+    std::string_view name;
+    Online::State state;
+};
+constexpr std::array onlineStates{
+    OnlineName{"idle", Online::State::Idle}, OnlineName{"waiting", Online::State::Waiting},
+    OnlineName{"connecting", Online::State::Connecting},
+    OnlineName{"playing", Online::State::Playing}, OnlineName{"ended", Online::State::Ended}};
 
 std::string named(const json& object, const char* field) {
     std::string text = object.at(field).get<std::string>();
@@ -189,6 +200,32 @@ Saves readSaves(const json& result) {
             saves.saved = result.at("saved").get<std::int64_t>();
         }
         return saves;
+    });
+}
+
+Online readOnline(const json& result) {
+    return checked("online", [&result] {
+        const auto state = result.at("state").get<std::string>();
+        const auto known = std::ranges::find(onlineStates, state, &OnlineName::name);
+        if (known == onlineStates.end()) {
+            throw Broken{"online: it is " + state};
+        }
+        return Online{.state = known->state,
+                      .code = result.value("code", std::string{}),
+                      .players = result.value("players", 0),
+                      .failure = result.value("failure", std::string{}),
+                      .retry = result.value("retry", false)};
+    });
+}
+
+json startJson(const Go& go) {
+    return go.way == Go::Way::Join ? json{{"play", "join"}, {"code", go.code}}
+                                   : json{{"play", "host"}};
+}
+
+std::string readStartRefusal(const json& result) {
+    return checked("hello", [&result] {
+        return result.value("refused", std::string{});
     });
 }
 

@@ -3,8 +3,8 @@
 Status: design of 2026-12-29 for plan [603](../plans/port-sdk.md), online play
 added the same day. Built: what a port declares
 ([stores.md](../guide/stores.md#your-own-games), 601), the SDK with its example port and checker
-([sdk/port](../../sdk/port/README.md)), and openSU's side of it (`src/port`, `src/app/port_session.*`). The pilot, online play
-and the plugin are not started.
+([sdk/port](../../sdk/port/README.md)), and openSU's side of it (`src/port`, `src/app/port_session.*`). Online play's messages are built on both
+sides (2026-12-30), its rows in openSU are not. The pilot and the plugin are not started.
 
 Two parts that do not need each other. The **plugin** finds, installs and updates ports. The **SDK** is a small library a
 port builds in, so that openSU shows the port's options and does its quick saves, however the port was installed.
@@ -64,9 +64,9 @@ presses Join. Anyone else gets the code by whatever the player sends it with.
 
 | Message | Meaning |
 | --- | --- |
-| `start` in openSU's `hello` | `host`, or `join` with the code. The port reads it before its first screen; without it, it starts as always |
+| `start` in openSU's `hello` | `host`, or `join` with the code. The port reads it before its first screen; without it, it starts as always. Why it could not is `refused` in its answer |
 | `host`, `join`, `leave` | The same to a port already running; it refuses with a reason when it cannot now |
-| `online`, from the port | Where it stands (`waiting`, `connecting`, `playing`, `ended`), the code to give, the players in it, a failure in words for the player and whether it can be tried again |
+| `online` | Asked at the start and whenever the port says `changed`: where it stands (`idle`, `waiting`, `connecting`, `playing`, `ended`), the code to give, the players in it, a failure in words for the player and whether it can be tried again. A port without online play does not know the request |
 
 - The code is the port's own, unchanged: a friend without openSU pastes it into the port's own menu, and a code from there
   works in openSU. openSU does not read it.
@@ -80,6 +80,12 @@ presses Join. Anyone else gets the code by whatever the player sends it with.
   shows it with Copy, and the host's row takes it.
 - A port that is another version says so as a failure, never as `connecting` without an end.
 - A port that never connects to the socket after `start` is shown at its own menu, and openSU says to join there.
+
+**Files a friend may be given (`share`, 647).** The port says which of its files its makers may give away: the game itself when it is
+free, mods, levels, settings. It waits for the rows above, since the port owns its connection and openSU has no path of its own to a
+friend who has only a code. So openSU gives them only to a paired openSU it invited, over their own sealed link, each checked by its
+hash and kept only on the friend's yes; a friend with the code alone gets nothing from openSU. Files taken from a commercial disc or
+ROM are never among them.
 
 **Ports without netcode.** A port for several players on one machine declares `X-OpenSU-Players=2`. Its row is Play with a
 friend: the port runs here, and a paired openSU is let in as the next player through remote play's Play together. The friend
@@ -117,7 +123,7 @@ Planned (646): a game describes how its mods work and openSU installs them. The 
 2. openSU's side: the socket at launch, the Guide's rows, the details page.
 3. The pilot, **psxport**: it has one owner for its settings rows (`title_settings`) and one for quick saves
    (`state::QuickSave`, with undo), so one change gives it to every game it runs. The change is its agent's to make.
-4. Online play: the messages in `sdk/port` and `port_check`, openSU's rows, then X-Men Legends II.
+4. Online play: the messages in `sdk/port` and `port_check` (built), openSU's rows, `share`, then X-Men Legends II.
 5. The plugin, from the recomps program, with the pilot's ports in its list. The program does not take
    AppImage releases or releases with several games yet; both come first.
 

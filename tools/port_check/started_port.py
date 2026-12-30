@@ -6,6 +6,7 @@ import socket
 import subprocess
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from tools.plugin_check.contract import Contract
@@ -85,6 +86,20 @@ class StartedPort:
         if "error" in line:
             raise BrokenPort(f"{request} failed: {line['error']['message']}")
         return line["result"]
+
+    def until(self, request: str, result: dict, holds: Callable[[dict], bool]) -> dict:
+        """`result`, or what `request` says once it holds, asked at each change the port tells."""
+        until = time.monotonic() + self._timeout
+        self.changed = [what for what in self.changed if what != request]
+        while not holds(result):
+            while request not in self.changed:
+                line = self._next(until, request)
+                if "changed" not in line:
+                    raise BrokenPort("it answers what was not asked")
+                self.changed.append(line["changed"])
+            self.changed.remove(request)
+            result = self.result(request)
+        return result
 
     def _next(self, until: float, request: str) -> dict:
         while b"\n" not in self._read:

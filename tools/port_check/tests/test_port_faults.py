@@ -12,7 +12,7 @@ PORT = Path(__file__).with_name("faulty_port.py")
 
 def run(fault: str, folder: Path) -> int:
     return main(
-        ["--timeout", "2", "--set", "--saves", "--"]
+        ["--timeout", "2", "--set", "--saves", "--online", "--"]
         + [sys.executable, str(PORT), fault, str(folder / "options.json")]
     )
 
@@ -39,6 +39,9 @@ def test_a_sound_port_passes(tmp_path: Path) -> None:
         ("cannot-load", "cannot load"),
         ("leaves", "when openSU closed the socket"),
         ("forgets", "with hello"),
+        ("no-code", "The network is down."),
+        ("never-leaves", "it was left and is waiting"),
+        ("no-reason", "without a reason"),
     ],
 )
 def test_a_fault_is_found(

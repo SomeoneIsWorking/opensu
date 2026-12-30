@@ -1,5 +1,6 @@
-// The example port: a square crossing a window, with three options and quick saves that openSU
-// shows and does through the SDK. The C key is the port's own menu: it picks the next colour.
+// The example port: a square crossing a window, with three options, quick saves and a pretended
+// online game that openSU shows and does through the SDK: its host waits for ever, and a friend
+// with the code gets in after a second. The C key is the port's own menu: it picks the next colour.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -100,11 +101,34 @@ class Game {
         place_ = std::exchange(before_, std::nullopt).value_or(place_);
     }
 
-    void step() {
+    [[nodiscard]] Online online() const {
+        return online_;
+    }
+    void host() {
+        online_ = {.state = Online::State::Waiting, .code = std::string{invitation}, .players = 1};
+    }
+    void join(const std::string& code) {
+        if (code != invitation) {
+            throw Refused{"That is no code of this game."};
+        }
+        online_ = {.state = Online::State::Connecting};
+        framesToFriend_ = 60;
+    }
+    void leave() {
+        online_ = {};
+    }
+
+    /// Moves on by a frame; whether the online game did.
+    bool step() {
         place_ += speed_ / 25;
         if (place_ > width) {
             place_ = 0;
         }
+        if (online_.state != Online::State::Connecting || --framesToFriend_ > 0) {
+            return false;
+        }
+        online_ = {.state = Online::State::Playing, .players = 2};
+        return true;
     }
 
     void draw(SDL_Renderer* renderer) const {
@@ -141,6 +165,9 @@ class Game {
     bool drawsFrame_{false};
     double place_{0};
     std::optional<double> before_;
+    static constexpr std::string_view invitation = "CROSSING-1";
+    Online online_;
+    int framesToFriend_{0};
 };
 
 Port portOf(Game& game) {
@@ -169,7 +196,30 @@ Port portOf(Game& game) {
             .undoLoad =
                 [&game] {
                     game.undoLoad();
+                },
+            .online =
+                [&game] {
+                    return game.online();
+                },
+            .host =
+                [&game] {
+                    game.host();
+                },
+            .join =
+                [&game](const std::string& code) {
+                    game.join(code);
+                },
+            .leave =
+                [&game] {
+                    game.leave();
                 }};
+}
+
+void playFrame(Game& game, Link& link) {
+    link.poll();
+    if (game.step()) {
+        link.onlineChanged();
+    }
 }
 
 /// Until the window is closed; false when there is none.
@@ -192,8 +242,7 @@ bool playInWindow(Game& game, Link& link) {
                 link.optionsChanged();
             }
         }
-        link.poll();
-        game.step();
+        playFrame(game, link);
         game.draw(renderer);
         SDL_Delay(8);
     }
@@ -204,8 +253,7 @@ bool playInWindow(Game& game, Link& link) {
 /// Until the program is ended.
 [[noreturn]] void playUnseen(Game& game, Link& link) {
     while (true) {
-        link.poll();
-        game.step();
+        playFrame(game, link);
         std::this_thread::sleep_for(frameTime);
     }
 }

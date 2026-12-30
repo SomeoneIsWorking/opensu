@@ -165,6 +165,68 @@ Json act(const Port& port, const std::function<void()>& action, const char* able
     return savesOf(port);
 }
 
+std::string_view nameOf(Online::State state) {
+    switch (state) {
+    case Online::State::Idle:
+        return "idle";
+    case Online::State::Waiting:
+        return "waiting";
+    case Online::State::Connecting:
+        return "connecting";
+    case Online::State::Playing:
+        return "playing";
+    case Online::State::Ended:
+        break;
+    }
+    return "ended";
+}
+
+Json onlineOf(const Port& port) {
+    const Online online = port.online();
+    Json line{{"state", nameOf(online.state)}, {"players", online.players}};
+    if (!online.code.empty()) {
+        line["code"] = online.code;
+    }
+    if (!online.failure.empty()) {
+        line["failure"] = online.failure;
+        line["retry"] = online.retry;
+    }
+    return line;
+}
+
+/// `join` with the code of `params`.
+void join(const Port& port, const Json& params) {
+    const auto code = params.find("code");
+    if (code == params.end() || !code->is_string() || code->get<std::string>().empty()) {
+        throw Fault{"bad_params", "There is no code to join with."};
+    }
+    port.join(code->get<std::string>());
+}
+
+bool playsOnline(const Port& port) {
+    return port.online && port.host && port.join && port.leave;
+}
+
+/// Goes into the online game openSU started the port for; why not, or empty.
+std::string start(const Port& port, const Json& wanted) {
+    if (!playsOnline(port)) {
+        return port.name + " has no online play.";
+    }
+    try {
+        const std::string play = wanted.is_object() ? wanted.value("play", "") : "";
+        if (play == "host") {
+            port.host();
+        } else if (play == "join") {
+            join(port, wanted);
+        } else {
+            return port.name + " cannot start that way.";
+        }
+    } catch (const std::exception& error) {
+        return error.what();
+    }
+    return {};
+}
+
 /// Changes made while the port was closed; one it no longer takes is left out, and `options` shows
 /// openSU what holds.
 Json greet(const Port& port, const Json& params) {
@@ -180,7 +242,30 @@ Json greet(const Port& port, const Json& params) {
             }
         }
     }
-    return {{"contract", contractVersion}, {"name", port.name}, {"version", port.version}};
+    Json greeted{{"contract", contractVersion}, {"name", port.name}, {"version", port.version}};
+    if (const auto wanted = params.find("start"); wanted != params.end()) {
+        if (std::string refused = start(port, *wanted); !refused.empty()) {
+            greeted["refused"] = std::move(refused);
+        }
+    }
+    return greeted;
+}
+
+/// What came of `request` when it is one about online play and the port has that.
+std::optional<Json> onlineAnswer(const Port& port, const std::string& request, const Json& params) {
+    if (!playsOnline(port)) {
+        return std::nullopt;
+    }
+    if (request == "host") {
+        port.host();
+    } else if (request == "join") {
+        join(port, params);
+    } else if (request == "leave") {
+        port.leave();
+    } else if (request != "online") {
+        return std::nullopt;
+    }
+    return onlineOf(port);
 }
 
 Json answerTo(const Port& port, const std::string& request, const Json& params) {
@@ -205,6 +290,9 @@ Json answerTo(const Port& port, const std::string& request, const Json& params) 
     }
     if (request == "undo_load") {
         return act(port, port.undoLoad, "undo_load");
+    }
+    if (std::optional<Json> online = onlineAnswer(port, request, params)) {
+        return std::move(*online);
     }
     throw Fault{"unknown_request", "This port does not know " + request + "."};
 }
@@ -454,6 +542,10 @@ void Link::optionsChanged() {
 
 void Link::savesChanged() {
     changed("saves");
+}
+
+void Link::onlineChanged() {
+    changed("online");
 }
 
 void Link::changed(const char* what) {

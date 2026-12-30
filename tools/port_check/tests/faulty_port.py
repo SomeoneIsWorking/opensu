@@ -56,6 +56,15 @@ def answer(fault: str, kept: Path, asked: dict) -> dict:
     if request in ("saves", "save", "load", "undo_load"):
         saves = {"save": True, "load": fault != "cannot-load", "undo_load": True, "saved": 1}
         return {"result": saves}
+    if request in ("online", "host", "leave"):
+        hosting = request == "host" or (request == "leave" and fault == "never-leaves")
+        state = {"state": "waiting", "code": "CODE"} if hosting else {"state": "idle"}
+        if fault == "no-code":
+            state = {"state": "ended", "failure": "The network is down."}
+        return {"result": state}
+    if request == "join":
+        ended = {"state": "ended", "failure": "No such game."}
+        return {"result": {"state": "ended"} if fault == "no-reason" else ended}
     if fault == "knows-everything":
         return {"result": {}}
     return {"error": {"code": "unknown_request", "message": "No."}}
