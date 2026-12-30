@@ -1759,6 +1759,34 @@ bool ShellApp::launch(const library::Game& game, LaunchRequest request) {
     return launchReady(game, std::move(request));
 }
 
+std::string ShellApp::streamOnline(const library::Game& game, OnlineWay way) {
+    if (!launch(game, LaunchRequest{})) {
+        return "it was refused here";
+    }
+    try {
+        remotePlay_.hostOnline(game.id, game.title, std::move(way));
+    } catch (const std::runtime_error& failure) {
+        lucent::warn("remote", "cannot stream online: {}", failure.what());
+        return "it cannot be streamed: " + std::string{failure.what()};
+    }
+    shell_.setToast("The other player has no copy, so " + game.title + " is streamed from here",
+                    false);
+    return {};
+}
+
+void ShellApp::playOnline(const std::string& title, OnlineWay way) {
+    library::Game game;
+    game.id = "online";
+    game.source = library::Source::Remote;
+    game.title = title;
+    game.hostName = "the host";
+    game.installed = true;
+    remotePlay_.startOnline(game, remoteMap(game),
+                            window_->importsPictures() ? stream::PictureMemory::Gpu
+                                                       : stream::PictureMemory::Cpu,
+                            std::move(way));
+}
+
 bool ShellApp::launchReady(const library::Game& game, LaunchRequest request) {
     if (routeAsk_.waiting()) {
         shell_.setToast("Another game asks how it should start.", false);

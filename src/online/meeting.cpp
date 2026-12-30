@@ -33,6 +33,8 @@ constexpr unsigned mostAhead = 12;
 constexpr std::size_t mostRefusal = 200;
 constexpr std::string_view yes = "Y";
 constexpr std::string_view no = "N";
+/// Yes, streamed.
+constexpr std::string_view streamed = "S";
 /// The purpose the runners' session keys are derived for.
 constexpr std::string_view gamePurpose = "game";
 
@@ -159,6 +161,11 @@ void Meeting::accept(std::string save) {
     inbox_.accepted = std::move(save);
 }
 
+void Meeting::acceptStream() {
+    const std::lock_guard lock{mutex_};
+    inbox_.streamed = true;
+}
+
 void Meeting::decline(std::string why) {
     const std::lock_guard lock{mutex_};
     inbox_.declined = std::move(why);
@@ -198,7 +205,7 @@ std::string Meeting::textOf(Failure failure) {
     case Failure::None:
         return {};
     case Failure::Unreachable:
-        return "Your two networks could not reach each other directly, and " OPENSU_DISPLAY_NAME
+        return "The two networks could not reach each other directly, and " OPENSU_DISPLAY_NAME
                " uses no "
                "relay "
                "server. Install Tailscale or ZeroTier on both machines and join one network, then "
@@ -307,18 +314,21 @@ void Meeting::agreeAsHost(const std::stop_token& stop, ReliableLink& link,
     if (!answer) {
         return;
     }
-    if (!answer->body.starts_with(yes)) {
+    agreement.streamed = ask.streams && answer->body == streamed;
+    if (!agreement.streamed && !answer->body.starts_with(yes)) {
         fail(Failure::Refused,
              lan::shownName(std::string_view{answer->body}.substr(1), mostRefusal));
         return;
     }
-    link.send(byteOf(LinkKind::Save), save_);
-    const std::optional<LinkMessage> save = await(stop, link, LinkKind::Save, until);
-    if (!save) {
-        return;
+    if (!agreement.streamed) {
+        link.send(byteOf(LinkKind::Save), save_);
+        const std::optional<LinkMessage> save = await(stop, link, LinkKind::Save, until);
+        if (!save) {
+            return;
+        }
+        agreement.hostSave = std::move(save_);
+        agreement.friendSave = save->body;
     }
-    agreement.hostSave = std::move(save_);
-    agreement.friendSave = save->body;
     agreement.delay = delayFor(link.round_trip().value_or(0ms));
     if (rollback_) {
         agreement.ahead = aheadFor(agreement.delay);
@@ -351,7 +361,7 @@ void Meeting::agreeAsFriend(const std::stop_token& stop, ReliableLink& link, Agr
         view_.asked = std::move(ask);
     }
     std::optional<std::string> own;
-    while (!own) {
+    while (!own && !agreement.streamed) {
         if (stop.stop_requested()) {
             return;
         }
@@ -364,6 +374,7 @@ void Meeting::agreeAsFriend(const std::stop_token& stop, ReliableLink& link, Agr
             return;
         }
         own = std::move(inbox.accepted);
+        agreement.streamed = inbox.streamed;
         if (link.broken() || link.silent() || Clock::now() >= until) {
             fail(Failure::Dropped);
             return;
@@ -371,11 +382,15 @@ void Meeting::agreeAsFriend(const std::stop_token& stop, ReliableLink& link, Agr
     }
     show(Step::Agreeing);
     until = Clock::now() + patience_.agreeing;
-    link.send(byteOf(LinkKind::Answer), yes);
-    link.send(byteOf(LinkKind::Save), *own);
-    const std::optional<LinkMessage> save = await(stop, link, LinkKind::Save, until);
-    if (!save) {
-        return;
+    link.send(byteOf(LinkKind::Answer), agreement.streamed ? streamed : yes);
+    if (own) {
+        link.send(byteOf(LinkKind::Save), *own);
+        const std::optional<LinkMessage> save = await(stop, link, LinkKind::Save, until);
+        if (!save) {
+            return;
+        }
+        agreement.hostSave = save->body;
+        agreement.friendSave = std::move(*own);
     }
     const std::optional<LinkMessage> go = await(stop, link, LinkKind::Go, until);
     if (!go) {
@@ -385,8 +400,6 @@ void Meeting::agreeAsFriend(const std::stop_token& stop, ReliableLink& link, Agr
         fail(Failure::Dropped);
         return;
     }
-    agreement.hostSave = save->body;
-    agreement.friendSave = std::move(*own);
     agreement.delay =
         std::clamp<unsigned>(static_cast<std::uint8_t>(go->body[0]), leastDelay, mostDelay);
     agreement.ahead = std::min<unsigned>(static_cast<std::uint8_t>(go->body[1]), mostAhead);

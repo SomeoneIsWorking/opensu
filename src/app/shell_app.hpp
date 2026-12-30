@@ -423,6 +423,10 @@ class ShellApp final {
     void playOrInstall(const library::Game& game);
     /// The rest of `launch` once its visual preset is settled: which way it starts.
     bool launchReady(const library::Game& game, LaunchRequest request);
+    /// Starts `game` here and streams it to the friend at `way`; why it did not, or empty.
+    std::string streamOnline(const library::Game& game, OnlineWay way);
+    /// Plays the host's game `title` at `way` from here.
+    void playOnline(const std::string& title, OnlineWay way);
     /// The rest of `launch` once its way is picked: its Workshop items on their way, its saves.
     bool launchRouted(const library::Game& game, LaunchRequest request);
     /// The rest of `launch` once the game can start: its saves synced, then started.
@@ -2407,6 +2411,18 @@ class ShellApp final {
                           .copy =
                               [this](const std::string& text) {
                                   window_->setClipboard(text);
+                              },
+                          .streams =
+                              [this] {
+                                  return remotePlay_.hosting().empty() && !launches_.running();
+                              },
+                          .hostStream =
+                              [this](const library::Game& game, OnlineWay way) {
+                                  return streamOnline(game, std::move(way));
+                              },
+                          .playStream =
+                              [this](const std::string& title, OnlineWay way) {
+                                  playOnline(title, std::move(way));
                               }}};
     /// The Settings screen's Plugins category.
     PluginSettings pluginSettings_{

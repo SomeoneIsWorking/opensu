@@ -13,11 +13,14 @@
 #include "ui/message_text.hpp"
 
 #include "lan/netplay_asks.hpp"
+#include "lan/peer_book.hpp"
 #include "library/linked_play.hpp"
 #include "lobby_screen.hpp"
 #include "lucent/log.h"
 #include "online_screen.hpp"
 #include "secrets/secret.hpp"
+#include "stream/remote_reach.hpp"
+#include "stream/udp_socket.hpp"
 #include "ui/entry_screen.hpp"
 
 namespace opensu::app {
@@ -30,16 +33,18 @@ constexpr std::string_view zeroTierRowId = "online.zerotier";
 constexpr std::string_view codeCardId = "online/code";
 /// An invite with every address it can hold, and room for what a chat app adds.
 constexpr std::size_t mostCodeBytes = 256;
+/// Of a host's title, as shown.
+constexpr std::size_t mostTitle = 80;
 constexpr std::string_view seesYou =
-    "Your friend will see your public IP address, which shows roughly where you "
-    "are. " OPENSU_DISPLAY_NAME " "
-    "may "
-    "open a port on your router while you play, and closes it when the session ends. Only play "
-    "with someone you trust.";
+    "The friend will see this machine's public IP address, which shows roughly where it "
+    "is. " OPENSU_DISPLAY_NAME
+    " may open a port on the router during the game, and closes it when the session ends. Only "
+    "for playing with someone trusted.";
 constexpr std::string_view seenByAnyone =
-    "Anyone who finds your game in the list and asks for a seat gets your code and sees your "
-    "public IP address, which shows roughly where you are. The list shows only the name you type. "
-    "The first person to ask gets the code, and the game leaves the list then or when you cancel.";
+    "Anyone who finds the game in the list and asks for a seat gets the code and sees this "
+    "machine's public IP address, which shows roughly where it is. The list shows only the name "
+    "typed next. The first player to ask gets the code, and the game leaves the list then or on "
+    "Cancel.";
 
 std::string unspaced(std::string text) {
     std::erase_if(text, [](char letter) {
@@ -95,7 +100,7 @@ ui::SettingsCategory OnlinePlay::page() const {
     join.id = joinRowId;
     join.kind = ui::RowKind::Action;
     join.label = "Join a friend's game";
-    join.note = "Paste the code your friend sent you. To host, open a game and pick Play online.";
+    join.note = "Paste the code a friend sent. To host, open a game and pick Play online.";
     page.rows.push_back(std::move(join));
     ui::SettingsRow find;
     find.id = findRowId;
@@ -111,21 +116,20 @@ ui::SettingsCategory OnlinePlay::page() const {
     ui::SettingsRow fallback;
     fallback.id = "online.fallback";
     fallback.kind = ui::RowKind::Info;
-    fallback.label = "If you cannot connect";
+    fallback.label = "If connecting fails";
     if (!online::ZeroTier::built()) {
         fallback.note =
-            "There is no relay server. When two routers will not let you through, install "
+            "There is no relay server. When two routers block the way, install "
             "Tailscale or ZeroTier on both machines and join one network: the same codes "
             "then work over it.";
     } else if (zeroTier) {
         fallback.note =
-            "When two routers will not let you through, " OPENSU_DISPLAY_NAME
-            " tries again over ZeroTier, "
+            "When two routers block the way, " OPENSU_DISPLAY_NAME " tries again over ZeroTier, "
             "which it brings along: nothing to install. If that fails too, install Tailscale "
             "on both machines and join one network: the same codes then work over it.";
     } else {
         fallback.note =
-            "There is no relay server. When two routers will not let you through, turn "
+            "There is no relay server. When two routers block the way, turn "
             "ZeroTier on here on both machines, or install Tailscale on both and join one "
             "network: the same codes then work over it.";
     }
@@ -232,7 +236,8 @@ void OnlinePlay::serviceHash() {
                               .sha256 = sha256,
                               .salt = secrets::crypto::randomBytes(secrets::crypto::nonceBytes),
                               .facts = run_.factsOf(game),
-                              .clock = lan::netplayClockNow()};
+                              .clock = lan::netplayClockNow(),
+                              .streams = hooks_.streams()};
     meeting_ = std::make_unique<online::Meeting>(network(), online::Patience{}, std::move(ask),
                                                  NetplayRun::contentsOf(run_.profileSave(game)),
                                                  !library::netplayCore(game).empty());
@@ -266,7 +271,7 @@ void OnlinePlay::askCode() {
     navigator_.push(
         std::make_unique<ui::EntryScreen>(ui::Entry{.id = std::string{codeCardId},
                                                     .title = "Join a friend's game",
-                                                    .note = "Paste the code your friend sent you.",
+                                                    .note = "Paste the code a friend sent.",
                                                     .label = "Code",
                                                     .placeholder = "OSU...",
                                                     .secret = false,
@@ -448,7 +453,7 @@ void OnlinePlay::askLobbyName() {
     lobbyNameDraft_ = game_ ? game_->title : std::string{};
     navigator_.push(std::make_unique<ui::EntryScreen>(
         ui::Entry{.id = std::string{lobbyNameCardId},
-                  .title = "Name your public game",
+                  .title = "Name the public game",
                   .note = "Players see only this name in the list.",
                   .label = "Name",
                   .placeholder = "Game name",
@@ -521,25 +526,26 @@ OnlinePlay::Page OnlinePlay::shown() const {
         page.note = "Finding how the internet can reach this machine...";
         break;
     case Step::Inviting:
-        page.title = "Send this code to your friend";
+        page.title = "Send this code to a friend";
         page.code = view_.code;
-        page.note = "It works once, for ten minutes. If your friend gets a reply code to send "
+        page.note = "It works once, for ten minutes. If the friend gets a reply code to send "
                     "back, paste it below.";
         if (view_.closed) {
-            page.note += " Your router is a strict one: a friend behind another strict router "
-                         "will not get through.";
+            page.note +=
+                " This network's router is a strict one: a friend behind another strict router "
+                "will not get through.";
         }
         page.replyField = true;
         page.listable = publicLobby_ == nullptr;
         break;
     case Step::Trying:
-        page.note = "Trying to reach your friend...";
+        page.note = "Trying to reach the host...";
         break;
     case Step::Replying:
-        page.title = "Send this code back to your friend";
+        page.title = "Send this code back to the host";
         page.code = view_.code;
-        page.note = "Your friend's router did not let this machine in. Your friend pastes this on "
-                    "their screen, and you keep waiting here.";
+        page.note = "The host's router did not let this machine in. The host pastes this code on "
+                    "their screen, and this one keeps waiting here.";
         break;
     case Step::Punching:
         page.note = "Trying to connect both ways...";
@@ -556,9 +562,9 @@ OnlinePlay::Page OnlinePlay::shown() const {
         break;
     }
     if (std::string typed = unspaced(replyDraft_); page.replyField && !typed.empty()) {
-        page.title = "Your friend's reply code";
+        page.title = "The friend's reply code";
         page.code = std::move(typed);
-        page.note = "Check it against the code your friend sent.";
+        page.note = "Check it against the code the friend sent.";
         page.readsBack = true;
         page.listable = false;
     }
@@ -567,10 +573,10 @@ OnlinePlay::Page OnlinePlay::shown() const {
     }
     if (publicLobby_) {
         const online::PublicLobby::View listed = publicLobby_->view();
-        page.listing = listed.seated            ? "A player from the public list has your code."
+        page.listing = listed.seated            ? "A player from the public list has the code."
                        : listed.listed          ? "Listed publicly as \"" + lobbyNameDraft_ +
-                                                      "\". Anyone who asks gets your code and your "
-                                                      "public IP address."
+                                                      "\". Anyone who asks gets the code and this "
+                                                      "machine's public IP address."
                        : listed.problem.empty() ? "Listing publicly..."
                                                 : listed.problem;
     }
@@ -612,55 +618,81 @@ void OnlinePlay::serviceLookup() {
     const std::optional<library::Game> found = lookup_->get();
     lookup_.reset();
     if (!found || !library::netplayable(*found) || !view_.asked) {
-        meeting_->decline("it does not have this ROM on a libretro core");
+        offerStream("it does not have this ROM on a libretro core");
         return;
     }
     const lan::wire::NetplayFacts here = run_.factsOf(*found);
     if (const std::string toHost = lan::netplayDifference(here, view_.asked->facts);
         !toHost.empty()) {
-        meeting_->decline(toHost);
+        offerStream(toHost);
         return;
     }
     game_ = found;
     question(*found);
 }
 
+void OnlinePlay::offerStream(const std::string& why) {
+    if (!meeting_ || !view_.asked) {
+        return;
+    }
+    if (!view_.asked->streams || !stream::playingMissing().empty()) {
+        meeting_->decline(why);
+        return;
+    }
+    lucent::info("online", "offering the host's stream: this side cannot run it, {}", why);
+    const std::string title = lan::shownName(view_.asked->title, mostTitle);
+    ask("Play " + title + " on the host's machine?",
+        "This device has no copy that can join. The game runs on the host's machine, which sends "
+        "the picture and sound here. No part of the game is copied, and the save stays with the "
+        "host.",
+        [this] {
+            if (meeting_) {
+                meeting_->acceptStream();
+            }
+        });
+}
+
 void OnlinePlay::question(const library::Game& game) {
+    ask("Play " + game.title + " online?",
+        library::netplayCore(game).empty()
+            ? "The save here goes to the host's machine for the session, and the host's comes "
+              "here. Each player keeps their own."
+            : "The game runs on the host's save. The one here stays as it is, and nothing done in "
+              "this game is kept here.",
+        [this] {
+            if (meeting_ && game_) {
+                // One console on each machine runs on the host's save.
+                meeting_->accept(library::netplayCore(*game_).empty()
+                                     ? NetplayRun::contentsOf(run_.profileSave(*game_))
+                                     : std::string{});
+            }
+        });
+}
+
+void OnlinePlay::ask(std::string title, std::string body, std::function<void()> play) {
     std::vector<gpu2d::ui::Dialog::Choice> choices;
     choices.push_back({.label = "Decline",
                        .chosen =
                            [this] {
                                questionTitle_.clear();
                                if (meeting_) {
-                                   meeting_->decline("your friend said no");
+                                   meeting_->decline("the other player said no");
                                }
                            },
                        .kind = gpu2d::ui::ButtonKind::Normal,
                        .exits = true});
     choices.push_back({.label = "Play",
                        .chosen =
-                           [this] {
+                           [this, play = std::move(play)] {
                                questionTitle_.clear();
-                               if (meeting_ && game_) {
-                                   // One console on each machine runs on the host's save.
-                                   meeting_->accept(
-                                       library::netplayCore(*game_).empty()
-                                           ? NetplayRun::contentsOf(run_.profileSave(*game_))
-                                           : std::string{});
-                               }
+                               play();
                            },
                        .kind = gpu2d::ui::ButtonKind::Primary,
                        .exits = true});
-    questionTitle_ = "Play " + game.title + " online?";
+    questionTitle_ = title;
     sounds_.play(audio::Effect::Open);
-    navigator_.push(std::make_unique<gpu2d::ui::Dialog>(
-        questionTitle_,
-        library::netplayCore(game).empty()
-            ? "Your save for this game goes to your friend's machine for the session, and theirs "
-              "comes to yours. Each of you keeps your own."
-            : "You play on your friend's save. Yours stays as it is, and nothing you do in this "
-              "game is kept here.",
-        std::move(choices), 0));
+    navigator_.push(std::make_unique<gpu2d::ui::Dialog>(std::move(title), std::move(body),
+                                                        std::move(choices), 0));
 }
 
 void OnlinePlay::closeQuestion() {
@@ -699,6 +731,33 @@ void OnlinePlay::begin(online::Agreement& agreement, const library::Game& game) 
     bridge_ = std::move(agreement.bridge);
 }
 
+void OnlinePlay::beginStream(online::Agreement& agreement) {
+    const bool host = hosting_;
+    closeScreen();
+    const std::optional<stream::UdpAddress> peer =
+        stream::udpAddress(lucent::net::format_ipv4(agreement.peer.address), agreement.peer.port);
+    if (!peer) {
+        hooks_.say("The game didn't start: the other player is at no IPv4 address", true);
+        return;
+    }
+    OnlineWay way{.keys = {.host = host ? agreement.sendKey : agreement.receiveKey,
+                           .guest = host ? agreement.receiveKey : agreement.sendKey},
+                  .peer = *peer,
+                  .port = agreement.port,
+                  .lease = std::move(agreement.lease),
+                  .bridge = std::move(agreement.bridge)};
+    if (!host) {
+        hooks_.playStream(
+            lan::shownName(view_.asked ? view_.asked->title : std::string{}, mostTitle),
+            std::move(way));
+        return;
+    }
+    if (const std::string why = game_ ? hooks_.hostStream(*game_, std::move(way)) : "it is gone";
+        !why.empty()) {
+        hooks_.say("The game didn't start. " + ui::sentence(why), true);
+    }
+}
+
 void OnlinePlay::service() {
     serviceHash();
     serviceLobbies();
@@ -717,8 +776,12 @@ void OnlinePlay::service() {
     }
     if (view_.step == Step::Ready) {
         const std::unique_ptr<online::Agreement> agreement = meeting_->takeAgreement();
-        if (agreement && game_) {
-            begin(*agreement, *game_);
+        if (agreement && (game_ || agreement->streamed)) {
+            if (agreement->streamed) {
+                beginStream(*agreement);
+            } else if (game_) {
+                begin(*agreement, *game_);
+            }
             meeting_.reset();
             game_.reset();
             view_ = {};

@@ -1054,7 +1054,8 @@ std::string write(const NetplayAsk& ask) {
                 {"options", ask.facts.options},
                 {"bios", ask.facts.bios},
                 {"clockMs", ask.clock.epochMs},
-                {"utcOffset", ask.clock.utcOffset}}
+                {"utcOffset", ask.clock.utcOffset},
+                {"streams", ask.streams}}
         .dump();
 }
 
@@ -1080,6 +1081,7 @@ std::optional<NetplayAsk> readNetplayAsk(std::string_view body) {
         return std::nullopt;
     }
     ask.salt = std::move(*salt);
+    ask.streams = document->value("streams", json{}) == json(true);
     if (const auto options = document->find("options");
         options != document->end() && options->is_object()) {
         for (const auto& [key, value] : options->items()) {

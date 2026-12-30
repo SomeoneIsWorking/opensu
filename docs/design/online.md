@@ -33,6 +33,7 @@ shells to agree on a game over it; the game itself then runs as a LAN session do
    answers in full. Reaching a Linux NAT first would move the host's public port.
 4. `Hello`, `Welcome`, and the first `PacketSeal` datagram spend the code. The friend is asked about
    the game found by hash, facts are compared as on the LAN, saves cross, and the host sends `Go`.
+   A friend with no copy that matches is offered the host's stream instead (below).
 5. The shell closes its socket and the runner binds the same port, so the NAT's mapping carries over.
    A game found over ZeroTier keeps its path in the shell instead, as only the shell's node can carry
    it: the runner plays to a Lucent `PathBridge` on loopback, which `OnlinePlay` holds with the lease.
@@ -64,6 +65,17 @@ internet:
   that stands on the link (`stream::StandingQueue`), and `stream::LinkRate` opens with a ramp from 1 Mbit/s that stops when the queue
   has grown 15 ms, lowers the rate by a fifth when 25 ms stand, raises it by 15% every 10 s while under 10 ms stand, and goes down to
   1 Mbit/s. Only the hardware codecs code, unless both ends have none in common.
+
+A friend without the game gets there from Play online:
+
+- The host's `Ask` says whether it can stream (`NetplayAsk::streams`: hosting works there and no game runs). The friend's side looks for the
+  game; with none, or one that differs, `OnlinePlay::offerStream` asks to play on the host's machine. The yes is an `Answer` of its own
+  (`Meeting::acceptStream`), no saves cross, and `Agreement::streamed` tells both shells. A host that cannot stream is declined with
+  the reason, as before.
+- `app::OnlineWay` carries the sealing keys, the peer, the port, the router's lease and ZeroTier's bridge to `RemotePlay`, which holds
+  them as long as the stream. The host starts the game as the player's own and `hostOnline` seats the friend; the friend gets the
+  start screen until the game shows a window, two minutes at most. `startOnline` is the friend's end.
+- The code is spent, so a friend who drops out cannot come back to a held seat; it takes a new code.
 
 `stream_test` plays it over a simulated upload of 4, 8 and 20 Mbit/s that loses nothing, five minutes each, then halves the line.
 
@@ -133,7 +145,7 @@ reasons it is taken now are there. What stands:
   the meeting gets none; on, the node starts then. libzt cannot start a node twice in one process,
   so a node already started is not stopped when the switch goes off: no later meeting uses it, it
   stays until openSU closes, and the row says so; turned on again, meetings use that same node.
-  With the switch off, "If you cannot connect" names the switch and Tailscale.
+  With the switch off, "If connecting fails" names the switch and Tailscale.
 - `onlineZeroTierRoots` names a root set file in place of ZeroTier's roots (the lab's) and has no
   row. `OPENSU_BUILD_ZEROTIER` (on) builds it on every platform; a build without it has no switch
   and says so in Settings.
@@ -180,8 +192,10 @@ Play with <name> on the LAN stays on the link core.
 
 `uv run --frozen python -m tools.nat_lab <case>|all` runs two hidden shells in rootless namespaces
 across `nft` NATs with a STUN server and, for `nat-pmp` and `upnp`, a router (`gateway.py`), and keeps
-frames and logs in `scratch/wan-netplay-proof/<case>/`. `all` leaves out `lan-busy` and `lan-question`, whose host streams a game and so
-makes a virtual pad the whole machine sees; they are run by name. Each case that plays checks each player's
+frames and logs in `scratch/wan-netplay-proof/<case>/`. `all` leaves out `lan-busy`, `lan-question` and `online-stream`, whose host streams a game and so
+makes a virtual pad the whole machine sees; they are run by name. `online-stream` has a friend without the ROM accept the
+stream over an 8 Mbit/s upload. A build copied from another machine needs `LD_LIBRARY_PATH` on openSU's own SDL: the
+system's draws a stream as plain green. Each case that plays checks each player's
 held A on both screens' bands, and that no code is in a log and no socket is left. Pad B is the
 console's A: pads name buttons by place. Every shell plays on mGBA (built-in) as openSU downloads
 it (`core_cache.py`): a hidden openSU outside the namespaces downloads the catalog's pinned release

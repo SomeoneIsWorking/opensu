@@ -48,7 +48,7 @@ struct Patience : lucent::p2p::Patience {
 enum class LinkKind : std::uint8_t {
     /// The ROM, its console and what must match (`lan::wire::NetplayAsk`).
     Ask = 1,
-    /// Yes, or no and why.
+    /// Yes, no and why, or yes to the host's stream.
     Answer = 2,
     /// One player's save.
     Save = 3,
@@ -64,6 +64,8 @@ struct Agreement {
     /// The keys the runners' session seals under: this side's, then the other's.
     lucent::p2p::crypto::Bytes sendKey;
     lucent::p2p::crypto::Bytes receiveKey;
+    /// The friend has no copy: the host streams the game, and no saves crossed.
+    bool streamed{false};
     std::string hostSave;
     std::string friendSave;
     lan::wire::NetplayClock clock;
@@ -143,6 +145,9 @@ class Meeting {
     [[nodiscard]] std::optional<lucent::p2p::CodeProblem> reply(std::string_view code);
     /// The friend's player said yes, offering `save`.
     void accept(std::string save);
+    /// The friend's player said yes to the game streamed from the host, which offered it
+    /// (`NetplayAsk::streams`).
+    void acceptStream();
     /// The friend said no, or cannot play; the host is told `why`.
     void decline(std::string why);
     /// The session, once, at `Ready`.
@@ -164,6 +169,7 @@ class Meeting {
     struct Inbox {
         std::optional<std::string> accepted;
         std::optional<std::string> declined;
+        bool streamed{false};
     };
     using ReliableLink = lucent::p2p::ReliableLink;
     using LinkMessage = lucent::p2p::LinkMessage;

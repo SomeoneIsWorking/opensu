@@ -697,10 +697,15 @@ void theSwitchAppliesAChange(const fs::path& root) {
     };
     library::CatalogLoader loader{catalogOf(inForce.catalogStores())};
     app::PluginService plugins{config, preferences, inForce.current().plugins,
-                               app::PluginService::Hooks{[](const std::string&, bool) {
-                                                         },
-                                                         [] {
-                                                         }}};
+                               app::PluginService::Hooks{.say =
+                                                             [](const std::string&, bool) {
+                                                             },
+                                                         .playTimeChanged =
+                                                             [] {
+                                                             },
+                                                         .programsChanged =
+                                                             [] {
+                                                             }}};
     library::roms::EmulatorSetup setup;
     setup.standalone = inForce.current().emulators;
     app::EmulatorDownloads emulators{setup,
@@ -764,6 +769,10 @@ void theSwitchAppliesAChange(const fs::path& root) {
                                .invited = {},
                                .joinAsked = {},
                                .joinAnswered = {},
+                               .launchAsked = {},
+                               .launchAnswered = {},
+                               .fileAsked = {},
+                               .fileStepped = {},
                                .frameGenModules = {},
                                .logins = {},
                                .heard = {}}};

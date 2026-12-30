@@ -45,6 +45,10 @@ is joined; and made clear the same day: a general means of fetching, as a torren
 
 - 2026-12-30, step 1: both ends of a stream go over the internet ([online.md](../design/online.md), "A stream over the internet"). Nothing
   offers it yet. Tried over a simulated line and on one machine, not between two homes.
+- 2026-12-30, step 2: in Play online, a friend with no copy of the game is offered to play on the host's machine; the host's openSU starts
+  the game and streams it. Shown in the lab (`tools.nat_lab online-stream`): two openSUs behind routers of their own, an upload of
+  8 Mbit/s, one minute at 5 to 6 Mbit/s with nothing lost and a round trip of 40 to 50 ms. Not tried yet: two homes, the friend's
+  buttons in a game for two. The host has to run inside Gamescope, as for all of remote play; elsewhere the friend is declined as before.
 
 ## Order
 

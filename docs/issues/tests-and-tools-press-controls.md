@@ -34,7 +34,7 @@ the same day; a first reading banned every press). The product's own virtual pad
 An openSU that hosts a stream makes a virtual pad for its guest (`gamepad::RemotePad`), hidden runs included, and the whole machine sees
 it. Trying that is allowed since 2026-12-30 as a one-off by hand when a change needs it, never in a standard run:
 
-- `lan-busy` and `lan-question` of `tools/nat_lab`, which `all` leaves out (`cases.HOSTING`), the remote shot of `tools/trailer`
+- `lan-busy`, `lan-question` and `online-stream` of `tools/nat_lab`, which `all` leaves out (`cases.HOSTING`), the remote shot of `tools/trailer`
   (`--guest`), and the file chooser of a streamed game.
 - The player's own openSU skips pads that carry openSU's mark (`VirtualPad::isOwn`). Other programs do not, Steam and a running game above
   all, so such a try waits until neither runs.

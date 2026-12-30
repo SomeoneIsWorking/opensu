@@ -192,6 +192,37 @@ void oneCodeToASession(bool rollback) {
     expect(!host.takeAgreement(), "a session is taken once");
 }
 
+void aFriendWithoutTheGameGetsTheStream() {
+    const StunServer stun;
+    opensu::lan::wire::NetplayAsk offer = ask();
+    offer.streams = true;
+    Meeting host{network(stun.address()), quick(), offer, "host save", false};
+    Meeting joiner{network(stun.address()), quick(), invited(inviteFrom(host))};
+    expect(waitFor(
+               [&joiner] {
+                   return stepOf(joiner) == Meeting::Step::Asking;
+               },
+               3s),
+           "the friend is asked");
+    const auto asked = joiner.view().asked;
+    expect(asked && asked->streams, "and hears that the host can stream");
+    joiner.acceptStream();
+    expect(waitFor(
+               [&host, &joiner] {
+                   return stepOf(host) == Meeting::Step::Ready &&
+                          stepOf(joiner) == Meeting::Step::Ready;
+               },
+               4s),
+           "both are ready");
+    const std::unique_ptr<Agreement> onHost = host.takeAgreement();
+    const std::unique_ptr<Agreement> onFriend = joiner.takeAgreement();
+    expect(onHost && onFriend && onHost->streamed && onFriend->streamed,
+           "both know that the host streams it");
+    expect(onHost->hostSave.empty() && onFriend->hostSave.empty(), "no save left its machine");
+    expect(onHost->sendKey == onFriend->receiveKey && onHost->receiveKey == onFriend->sendKey,
+           "one key each way for the stream");
+}
+
 void declinedSaysSo() {
     const StunServer stun;
     Meeting host{network(stun.address()), quick(), ask(), {}, false};
@@ -328,6 +359,7 @@ int main() try {
     delayFollowsTheRoundTrip();
     oneCodeToASession(false);
     oneCodeToASession(true);
+    aFriendWithoutTheGameGetsTheStream();
     declinedSaysSo();
     codeLapses();
     bothStrictFailsAtOnce();

@@ -53,11 +53,11 @@ std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
         card.add<tk::Label>(page.listing, tk::TextRole::Body, true).colour(theme.colours.inkMuted);
     }
     if (page.replyField) {
-        card.add<tk::TextField>(fieldId, "Your friend's reply code", online_.replyDraft(),
+        card.add<tk::TextField>(fieldId, "The friend's reply code", online_.replyDraft(),
                                 [this](std::string text) {
                                     online_.editReply(std::move(text));
                                 })
-            .placeholder("Only if your friend gets one to send you")
+            .placeholder("Only if the friend gets one to send")
             .limit(mostReplyBytes)
             .onSubmit([this] {
                 online_.submitReply();

@@ -77,6 +77,7 @@ class Rig:
         relay: bool = False,
         busy_host: bool = False,
         asking_game: bool = False,
+        streams: bool = False,
     ) -> None:
         if context.out.exists():
             shutil.rmtree(context.out)
@@ -98,6 +99,7 @@ class Rig:
         self.with_relay = relay
         self.busy_host = busy_host
         self.asking_game = asking_game
+        self.streams = streams
         # __exit__ never runs for a failed __init__, so a failed start stops what it started.
         try:
             self.start(context, zerotier, lan, gateway, lease, any_core)
@@ -216,8 +218,15 @@ class Rig:
                 settings["integrations"] |= {"steam": True, "steamMode": "fumarole"}
                 env = {"PATH": f"{asking_fumarole(context.out / 'bin')}:{os.environ['PATH']}"}
                 runs = in_gamescope(binary, context.out / "bin")
+            owned = roms
+            if self.streams and not made:
+                (context.out / "bin").mkdir()
+                runs = in_gamescope(binary, context.out / "bin")
+            elif self.streams:
+                owned = context.out / "no-roms"
+                owned.mkdir()
             made.append(
-                Instance(name.lower(), at, folder, runs, roms, stun_list(), settings, bus, env=env)
+                Instance(name.lower(), at, folder, runs, owned, stun_list(), settings, bus, env=env)
             )
         self.host, self.friend = made
         self.instances = made
@@ -822,6 +831,41 @@ def lan_question(context: Context) -> None:
         rig.shot(friend, "answered")
 
 
+def online_stream(context: Context) -> None:
+    """A friend without the ROM plays on the host's, over a home upload of 8 Mbit/s that queues a
+    second before it drops anything."""
+    with Rig(context, "full-cone", "restricted", streams=True) as rig:
+        shape = ["root", "netem", "rate", "8mbit", "limit", "800"]
+        rig.lab.host_router.run("tc", "qdisc", "add", "dev", "wan0", *shape)
+        host, friend = rig.host, rig.friend
+        code = host_offers(rig)
+        friend_enters(rig, code)
+        friend.wait("offered the stream", lambda state: state["screen"] == "dialog", seconds=20)
+        time.sleep(1)
+        rig.shot(friend, "3-offer")
+        friend.command("/screen/pick", "dialog/1")
+        friend.wait("playing it", lambda state: state["remotePlay"] == "playing", seconds=30)
+        until = time.monotonic() + 60
+        while time.monotonic() < until:
+            time.sleep(5)
+            there, here = host.state(), friend.state()
+            print("host", there["remoteVideo"], "| friend round trip", here["remoteRoundTripUs"])
+        streamed = rig.frame("friend-4-streamed")
+        friend.frame(streamed)
+        played = rig.frame("host-4-plays")
+        host.frame(played, host.runner_port())
+        # In the ROM's white bar; the friend's screen is 80 lines taller than the game's picture.
+        there, here = colour_at(played, 370, 18), colour_at(streamed, 370, 58)
+        print("the game's bar", there, "as streamed", here)
+        if any(abs(one - other) > 12 for one, other in zip(here, there, strict=True)):
+            raise RuntimeError("the friend sees another picture than the host")
+        if "codec=none" in host.state()["remoteVideo"]:
+            raise RuntimeError("no picture was coded")
+        host.command("/game/close", "")
+        friend.wait("told it ended", lambda state: state["remotePlay"] == "", seconds=20)
+        rig.shot(friend, "5-ended")
+
+
 def play_remote_version(friend: Instance) -> dict:
     """From the focused link test tile: its page, then Play on Host; the question's state."""
     friend.press("a")
@@ -1097,6 +1141,7 @@ CASES: dict[str, Callable[[Context], None]] = {
     "lan-homes": lan_homes,
     "lan-busy": lan_busy,
     "lan-question": lan_question,
+    "online-stream": online_stream,
     "zerotier-embedded": zerotier_embedded,
     "nat-pmp": nat_pmp,
     "upnp": upnp,
@@ -1106,4 +1151,4 @@ CASES: dict[str, Callable[[Context], None]] = {
 
 # Their host streams a game, for which openSU makes a virtual pad that the whole machine sees. They
 # run only by name, never with "all".
-HOSTING = frozenset({"lan-busy", "lan-question"})
+HOSTING = frozenset({"lan-busy", "lan-question", "online-stream"})

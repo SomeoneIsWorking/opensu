@@ -35,6 +35,11 @@ constexpr std::chrono::milliseconds stageEvery{500};
 constexpr std::chrono::seconds factsEvery{1};
 /// The longest side of a picture sent at its own size, for the guest to upscale.
 constexpr int lowResSide = 640;
+/// The guest Play online found, who is paired with nobody, and how long the player's game has to
+/// start for it.
+constexpr std::string_view onlineId = "online";
+constexpr std::string_view onlineName = "Online player";
+constexpr std::chrono::minutes onlineStart{2};
 
 void wipe(lan::StreamKeys& keys) {
     secrets::wipeBytes(keys.host.data(), keys.host.size());
@@ -78,36 +83,41 @@ RemotePlay::~RemotePlay() {
 
 std::uint16_t RemotePlay::openStream(Hosted& hosted, Guest& guest, const lan::StreamKeys& keys) {
     stream::HostInput& player = *guest.input;
-    guest.stream = std::make_unique<stream::HostStream>(
-        stream::HostStream::Setup{.keys = keys,
-                                  .guest = guest.peer.name,
-                                  .pad =
-                                      [&player](const stream::wire::PadState& state) {
-                                          player.pad(state);
-                                      },
-                                  .motion =
-                                      [&player](const stream::wire::PadMotion& motion) {
-                                          player.motion(motion);
-                                      },
-                                  .keyboard =
-                                      [&player](const stream::wire::KeyState& state) {
-                                          player.keys(state);
-                                      },
-                                  .mouse =
-                                      [&player](const stream::wire::MouseState& state) {
-                                          player.mouse(state);
-                                      },
-                                  .mapping =
-                                      [&player](const stream::wire::PadMapping& mapping) {
-                                          player.mapping(mapping);
-                                      },
-                                  .encoders = stream::hostableHere()});
+    guest.stream = std::make_unique<stream::HostStream>(stream::HostStream::Setup{
+        .keys = keys,
+        .guest = guest.peer.name,
+        .pad =
+            [&player](const stream::wire::PadState& state) {
+                player.pad(state);
+            },
+        .motion =
+            [&player](const stream::wire::PadMotion& motion) {
+                player.motion(motion);
+            },
+        .keyboard =
+            [&player](const stream::wire::KeyState& state) {
+                player.keys(state);
+            },
+        .mouse =
+            [&player](const stream::wire::MouseState& state) {
+                player.mouse(state);
+            },
+        .mapping =
+            [&player](const stream::wire::PadMapping& mapping) {
+                player.mapping(mapping);
+            },
+        .encoders = stream::hostableHere(),
+        .way = guest.online ? stream::LinkWay::Internet : stream::LinkWay::Lan,
+        .port = guest.online ? guest.online->port : std::uint16_t{0},
+        .guestAt = guest.online ? std::optional{guest.online->peer} : std::nullopt});
     hosted.audience.add(*guest.stream);
     return guest.stream->port();
 }
 
-std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::StreamKeys& keys) {
+std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::StreamKeys& keys,
+                                std::unique_ptr<OnlineWay> online) {
     auto guest = std::make_unique<Guest>();
+    guest->online = std::move(online);
     static_cast<Seat&>(*guest) = seat;
     std::shared_ptr<gamepad::VirtualPad> pad = seat.own ? hooks_.lendPad() : hooks_.seatPad();
     const bool lent = pad != nullptr;
@@ -181,7 +191,7 @@ std::optional<lan::PlayOutcome> RemotePlay::continueSeat(const lan::Peer& peer,
     }
     const bool same = profile == runningProfile_;
     if (!hosted_) {
-        hostOwnGame(gameId);
+        hostOwnGame(gameId, runningTitle_);
     }
     // A paired device continues it as the profile playing it.
     const std::uint16_t port = admit(*hosted_,
@@ -201,10 +211,10 @@ bool RemotePlay::seated(const Hosted& hosted, const std::string& profile) const 
            });
 }
 
-void RemotePlay::hostOwnGame(const std::string& gameId) {
+void RemotePlay::hostOwnGame(const std::string& gameId, const std::string& title) {
     auto hosted = std::make_unique<Hosted>();
     hosted->gameId = gameId;
-    hosted->title = runningTitle_;
+    hosted->title = title;
     hosted->launched = true;
     hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
     hosted->audio = std::make_unique<stream::HostAudio>(hosted->audience, std::string{});
@@ -417,7 +427,7 @@ std::optional<lan::wire::PlayVerdict> RemotePlay::playStatus(const lan::Peer& pe
     if (ask.verdict == Ask::Verdict::Allowed) {
         try {
             if (!hosted_) {
-                hostOwnGame(ask.gameId);
+                hostOwnGame(ask.gameId, runningTitle_);
             }
             const auto held = std::ranges::find_if(hosted_->guests, [&ask](const auto& guest) {
                 return guest->peer.id == ask.peer.id && !guest->stream;
@@ -781,6 +791,7 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
     mapping_ = std::move(mapping);
     pictures_ = pictures;
     takingOver_ = seat == RemoteSeat::TakeOver;
+    online_.reset();
     waiting_->store(false);
     saidWaiting_ = false;
     asking_ = hooks_.ask(
@@ -805,6 +816,58 @@ void RemotePlay::start(const library::Game& game, stream::wire::PadMapping mappi
         return;
     }
     lucent::info("remote", "asking {} to stream {}", game.hostName, game.title);
+}
+
+void RemotePlay::hostOnline(const std::string& gameId, const std::string& title, OnlineWay way) {
+    const std::lock_guard lock{hostMutex_};
+    if (hosted_) {
+        throw std::runtime_error{"it is streaming " + hosted_->title + " now"};
+    }
+    if (std::string why = hosting(); !why.empty()) {
+        throw std::runtime_error{why};
+    }
+    hostOwnGame(gameId, title);
+    hosted_->launched = false;
+    hosted_->starts = true;
+    hosted_->startsBy = Clock::now() + onlineStart;
+    try {
+        const lan::StreamKeys keys = way.keys;
+        admit(*hosted_,
+              Seat{.peer = {.id = std::string{onlineId}, .name = std::string{onlineName}},
+                   .profile = {},
+                   .linked = false,
+                   .withKeys = false,
+                   .own = false},
+              keys, std::make_unique<OnlineWay>(std::move(way)));
+    } catch (const std::runtime_error&) {
+        hosted_.reset();
+        throw;
+    }
+}
+
+void RemotePlay::startOnline(const library::Game& game, stream::wire::PadMapping mapping,
+                             stream::PictureMemory pictures, OnlineWay way) {
+    if (playing()) {
+        hooks_.say("Remote play is already on.", false);
+        return;
+    }
+    game_ = game;
+    mapping_ = std::move(mapping);
+    pictures_ = pictures;
+    takingOver_ = false;
+    waiting_->store(false);
+    saidWaiting_ = false;
+    online_ = std::make_unique<OnlineWay>(std::move(way));
+    asking_ = true;
+    // The host agreed already: the session starts as after a host's answer.
+    const std::lock_guard lock{*answerMutex_};
+    *answer_ =
+        Answer{lan::LanNode::PlayOffer{.stream = {.address = stream::dotted(online_->peer.ip),
+                                                  .port = online_->peer.port},
+                                       .keys = online_->keys,
+                                       .joined = true,
+                                       .continued = false},
+               {}};
 }
 
 void RemotePlay::playWith(stream::wire::PadMapping mapping) {
@@ -965,6 +1028,15 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
             }
         }
     }
+    if (hosted.starts && !hosted.launched) {
+        if (runningId_ == hosted.gameId) {
+            hosted.launched = true;
+        } else if (Clock::now() > hosted.startsBy) {
+            for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+                guest->stream->end("the game did not start there");
+            }
+        }
+    }
     const bool factsDue = Clock::now() - hosted.factsSent >= factsEvery;
     if (hooks_.facts && factsDue) {
         hosted.factsSent = Clock::now();
@@ -972,7 +1044,7 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
     }
     tellCursor(hosted, factsDue);
     tellRumble(hosted);
-    const bool held = hosted.forGuest && !shown_;
+    const bool held = hosted.starts ? !hosted.launched || !shown_ : hosted.forGuest && !shown_;
     if (held && !hosted.stage.empty() && Clock::now() - hosted.stageSent >= stageEvery) {
         hosted.stageSent = Clock::now();
         for (const std::unique_ptr<Guest>& guest : hosted.guests) {
@@ -1023,7 +1095,8 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
             ++it;
             continue;
         }
-        if (on && !guest.kicked && guest.stream->dropped()) {
+        // A code is spent once, so a friend from Play online cannot come back to a held seat.
+        if (on && !guest.kicked && !guest.online && guest.stream->dropped()) {
             hold(hosted, guest);
             ++it;
             continue;
@@ -1117,7 +1190,9 @@ void RemotePlay::serviceGuest() {
                                            std::uint64_t receivedUs, std::int64_t hostAheadUs) {
                         sound->take(packet, receivedUs, hostAheadUs);
                     },
-                .decoders = stream::decodableHere()});
+                .decoders = stream::decodableHere(),
+                .way = online_ ? stream::LinkWay::Internet : stream::LinkWay::Lan,
+                .port = online_ ? online_->port : std::uint16_t{0}});
             guest_->mapping(mapping_);
             // A new session's host sends uncapped.
             if (linkCap_ > 0) {
@@ -1339,6 +1414,7 @@ void RemotePlay::drop() {
     audio_.reset();
     speaker_.reset();
     video_.reset();
+    online_.reset();
     joined_ = false;
     pictured_ = false;
     meter_ = {};

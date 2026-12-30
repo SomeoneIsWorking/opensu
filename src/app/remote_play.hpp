@@ -52,6 +52,7 @@
 #include "lan/lan_node.hpp"
 #include "launch_request.hpp"
 #include "library/game.hpp"
+#include "online_way.hpp"
 #include "remote_frame_gen.hpp"
 #include "settings/framegen_settings.hpp"
 #include "settings/scaling_settings.hpp"
@@ -269,6 +270,14 @@ class RemotePlay {
     /// game takes as its screen; `seat` is the one asked for when it runs there. Main loop only.
     void start(const library::Game& game, stream::wire::PadMapping mapping,
                stream::PictureMemory pictures, stream::PictureSize shownIn, RemoteSeat seat);
+    /// Streams game `gameId`, just started here by the player and called `title`, to the friend
+    /// Play online found at `way`, who gets a pad and nothing else; the pictures go once it shows a
+    /// window. Throws `std::runtime_error` when it cannot be streamed. Main loop only.
+    void hostOnline(const std::string& gameId, const std::string& title, OnlineWay way);
+    /// Plays the game `game` describes from the host Play online found at `way`; the rest as
+    /// `start`. Main loop only.
+    void startOnline(const library::Game& game, stream::wire::PadMapping mapping,
+                     stream::PictureMemory pictures, OnlineWay way);
     /// The pad plays the game asked for or streaming here with `mapping` from now on. Main loop
     /// only.
     void playWith(stream::wire::PadMapping mapping);
@@ -411,6 +420,8 @@ class RemotePlay {
     };
     /// One guest of the host's session: who, its pad and the stream it plays over.
     struct Guest : Seat {
+        /// The way to a friend from Play online, held while its stream runs; null on the LAN.
+        std::unique_ptr<OnlineWay> online;
         /// Before the stream, whose thread plays the guest's input into it.
         std::unique_ptr<stream::HostInput> input;
         /// Null while the seat is held.
@@ -442,6 +453,9 @@ class RemotePlay {
         std::string profile;
         /// Started for its first guest, rather than by the player here.
         bool forGuest{false};
+        /// Started with the session, so its guests wait for its window; and by when it must run.
+        bool starts{false};
+        std::chrono::steady_clock::time_point startsBy;
         /// Whether the game was started.
         bool launched{false};
         /// Whether it closes once no one plays it.
@@ -486,7 +500,8 @@ class RemotePlay {
 
     /// Makes `seat` a guest of `hosted` over a stream sealed with `keys`; its UDP port. Throws
     /// `std::runtime_error` when it cannot. Holding `hostMutex_`.
-    std::uint16_t admit(Hosted& hosted, const Seat& seat, const lan::StreamKeys& keys);
+    std::uint16_t admit(Hosted& hosted, const Seat& seat, const lan::StreamKeys& keys,
+                        std::unique_ptr<OnlineWay> online = nullptr);
     /// `playerScreen` of `hosted`. Holding `hostMutex_`.
     [[nodiscard]] static std::optional<settings::ScreenSize> playerScreenOf(const Hosted& hosted);
     /// Opens `guest`'s stream on the pad it has; its UDP port. Holding `hostMutex_`.
@@ -504,7 +519,7 @@ class RemotePlay {
     [[nodiscard]] bool seated(const Hosted& hosted, const std::string& profile) const;
     /// The player's own game, streamed: its picture and this computer's output. Throws
     /// `std::runtime_error` when it cannot be captured. Holding `hostMutex_`.
-    void hostOwnGame(const std::string& gameId);
+    void hostOwnGame(const std::string& gameId, const std::string& title);
     /// `peer` waits for the player to let it join, or take over the player's seat with
     /// `takeOver`; its ask is kept with `keys`. Holding `hostMutex_`.
     lan::PlayOutcome waitFor(const lan::Peer& peer, const std::string& gameId,
@@ -592,6 +607,8 @@ class RemotePlay {
         std::optional<lan::LanNode::PlayOffer> offer;
         std::string error;
     };
+    /// The way to the host Play online found; null on the LAN.
+    std::unique_ptr<OnlineWay> online_;
     std::shared_ptr<std::mutex> answerMutex_{std::make_shared<std::mutex>()};
     std::shared_ptr<std::optional<Answer>> answer_{std::make_shared<std::optional<Answer>>()};
     /// What other threads have for the player, and whether it is an error, said on the loop; under

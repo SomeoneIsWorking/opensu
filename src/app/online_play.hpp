@@ -24,6 +24,7 @@
 #include "online/lobbies.hpp"
 #include "online/meeting.hpp"
 #include "online/zero_tier.hpp"
+#include "online_way.hpp"
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
@@ -38,6 +39,12 @@ class OnlinePlay {
         std::function<const std::vector<library::Game>&()> games;
         /// Puts `text` on the system clipboard.
         std::function<void(const std::string& text)> copy;
+        /// Whether a game started here can be streamed to the friend.
+        std::function<bool()> streams;
+        /// Starts `game` here and streams it over the way; why it did not, or empty.
+        std::function<std::string(const library::Game& game, OnlineWay way)> hostStream;
+        /// Plays the host's game `title` over the way.
+        std::function<void(const std::string& title, OnlineWay way)> playStream;
     };
 
     /// What `OnlineScreen` shows.
@@ -136,6 +143,11 @@ class OnlinePlay {
     void openScreen();
     void closeScreen();
     void question(const library::Game& game);
+    /// This side cannot run the game, for `why`: the host's stream is offered when it has one, else
+    /// the host is told.
+    void offerStream(const std::string& why);
+    void ask(std::string title, std::string body, std::function<void()> play);
+    void beginStream(online::Agreement& agreement);
     void closeQuestion();
     void lookFor(const lan::wire::NetplayAsk& asked);
     void serviceLookup();

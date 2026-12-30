@@ -594,6 +594,8 @@ struct NetplayAsk {
     secrets::crypto::Bytes salt;
     NetplayFacts facts;
     NetplayClock clock;
+    /// The asker can stream the game to a player who has no copy.
+    bool streams{false};
 
     bool operator==(const NetplayAsk&) const = default;
 };
