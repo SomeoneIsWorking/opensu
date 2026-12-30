@@ -1873,7 +1873,10 @@ class ShellApp final {
     /// Remote play with the paired openSUs, both ways; before `lan_`, whose listener offers
     /// to it.
     RemotePlay remotePlay_{
-        RemotePlay::Screen{.stage = stageCapture_.get(), .display = gameDisplay_},
+        RemotePlay::Screen{.stage = stageCapture_.get(),
+                           .display = gameDisplay_,
+                           .guestPads = settings_.hidden ? stream::GuestPads::None
+                                                         : stream::GuestPads::Made},
         RemotePlay::Hooks{
             .say =
                 [this](const std::string& text, bool isError) {

@@ -121,7 +121,7 @@ std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::Str
     static_cast<Seat&>(*guest) = seat;
     std::shared_ptr<gamepad::VirtualPad> pad = seat.own ? hooks_.lendPad() : hooks_.seatPad();
     const bool lent = pad != nullptr;
-    if (seat.motion && !seat.own) {
+    if (seat.motion && !seat.own && screen_.guestPads == stream::GuestPads::Made) {
         if (pad) {
             // A game in Isolated Steam's sandbox reads only the kept pads.
             lucent::warn("remote",
@@ -137,7 +137,8 @@ std::uint16_t RemotePlay::admit(Hosted& hosted, const Seat& seat, const lan::Str
         }
     }
     guest->input = std::make_unique<stream::HostInput>(
-        seat.withKeys ? std::optional{screen_.display} : std::nullopt, pad, lent);
+        seat.withKeys ? std::optional{screen_.display} : std::nullopt, pad, lent,
+        screen_.guestPads);
     const std::uint16_t port = openStream(hosted, *guest, keys);
     lucent::info("remote", "{} is guest {} of {}, its pad {}, its stream on UDP port {}",
                  seat.peer.name, hosted.guests.size() + 1,

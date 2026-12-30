@@ -171,10 +171,12 @@ class RemotePlay {
 
     /// Where a host's game is shown: the capture of the Gamescope this openSU runs in, whose
     /// screen it streams (null outside one, where nothing is offered; it outlives this), and where
-    /// in that Gamescope the keys and pointer of the guest a game was started for go.
+    /// in that Gamescope the keys and pointer of the guest a game was started for go, and whether
+    /// guests get a pad.
     struct Screen {
         stream::StageCapture* stage{nullptr};
         display::GameDisplaySource display;
+        stream::GuestPads guestPads{stream::GuestPads::Made};
     };
     RemotePlay(Screen screen, Hooks hooks);
     ~RemotePlay();

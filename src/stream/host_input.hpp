@@ -6,6 +6,7 @@
 // done. Called from the stream's thread only.
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,14 +22,22 @@ class VirtualPad;
 
 namespace opensu::stream {
 
+/// Whether guests get a pad here. A hidden run makes none: a virtual pad is the whole machine's,
+/// and the player's desktop would read it.
+enum class GuestPads : std::uint8_t {
+    Made,
+    None,
+};
+
 class HostInput {
   public:
     /// Opens a virtual pad, or plays `seat`: one lent by the pads here when `lent`, else one made
     /// for this guest (one that carries motion for a pad with sensors); and the Gamescope `screen`
     /// for the keys and pointer (without one, they are dropped). Throws `std::runtime_error` (or
     /// `std::system_error` for uinput) saying why it cannot.
+    /// With `GuestPads::None` there is no pad, and what the guest's does is dropped.
     HostInput(const std::optional<display::GameDisplaySource>& screen,
-              const std::shared_ptr<gamepad::VirtualPad>& seat, bool lent);
+              const std::shared_ptr<gamepad::VirtualPad>& seat, bool lent, GuestPads pads);
     ~HostInput();
     HostInput(const HostInput&) = delete;
     HostInput& operator=(const HostInput&) = delete;
@@ -45,7 +54,7 @@ class HostInput {
     void rest();
     /// What the game asked of the guest's pad's motors since the last call, oldest first.
     [[nodiscard]] std::vector<gamepad::Rumble> takeRumble();
-    /// The evdev node of the guest's pad here.
+    /// The evdev node of the guest's pad here; "none" without one.
     [[nodiscard]] std::string padNode() const;
     /// The virtual pad the guest's seat plays, at rest, for the player here to take over; null
     /// where there is none.
