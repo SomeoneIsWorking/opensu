@@ -386,6 +386,9 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
             if (!row.starts_with("details.")) {
                 row.insert(0, "details.");
             }
+            if (!details_.hasRow(row)) {
+                return refused(404, "the page of " + parts.front() + " has no row " + row);
+            }
             // A on the row: a page row opens its page, any other row acts.
             if (opensPage(row)) {
                 details_.openPage(ui::copyRowId(id, row));

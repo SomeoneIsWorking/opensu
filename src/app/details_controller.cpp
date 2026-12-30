@@ -87,6 +87,24 @@ const ui::GameDetails* DetailsController::details() const {
     return isOpen() && details_ ? &*details_ : nullptr;
 }
 
+bool DetailsController::hasRow(std::string_view id) const {
+    const ui::GameDetails* shown = details();
+    if (shown == nullptr) {
+        return false;
+    }
+    const auto among = [id](const std::vector<ui::SettingsRow>& rows) {
+        return std::ranges::any_of(rows, [id](const ui::SettingsRow& row) {
+            return ui::copyRowOf(row.id).id == id;
+        });
+    };
+    return id == ui::detailsLaunchId || id == shown->launch.rowId || among(shown->actions) ||
+           among(shown->more) || among(shown->ports) || among(portRows_) ||
+           std::ranges::any_of(everyRow(portRows(shown_), *shown),
+                               [&among](const ui::SettingsCategory& category) {
+                                   return among(category.rows);
+                               });
+}
+
 ui::GameSettingsView DetailsController::jobsOf(const library::Game& game) const {
     ui::GameSettingsView view;
     view.installing = hooks_.installing(game);

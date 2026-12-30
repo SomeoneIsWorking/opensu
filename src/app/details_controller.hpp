@@ -234,6 +234,8 @@ class DetailsController final : public ui::RowActions {
     [[nodiscard]] std::string downloadOf(const library::Game& game) const;
     /// What the page shows; null while it is closed.
     [[nodiscard]] const ui::GameDetails* details() const;
+    /// Whether the page, or a page of its own, has the row `id` for any copy of the game.
+    [[nodiscard]] bool hasRow(std::string_view id) const;
     /// Counts each change to what the page shows.
     [[nodiscard]] std::uint64_t revision() const noexcept {
         return revision_;
