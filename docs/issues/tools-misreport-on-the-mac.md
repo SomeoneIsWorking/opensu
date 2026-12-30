@@ -27,4 +27,6 @@ Found 2026-12-30 while looking at openSU on the Mac.
    appended, and calls those outputs stale. It says only `premature end of file; recovering`.
    `ninja -t recompact` writes the file anew without the record, and the warning is gone.
    `tools.check.cmake.build` runs it before a build: shown on Linux with Ninja 1.13.2 and a tree of one
-   file whose log was given such a record, which was rebuilt at every run until then and once after. The Mac tree compiles through ccache now.
+   file whose log was given such a record, which was rebuilt at every run until then and once after. The Mac
+   tree compiles through ccache now. On the Mac at cd3d43884 a package run after the pull compiled 5
+   files, and the next one, with nothing changed, none.
