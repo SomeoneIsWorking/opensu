@@ -61,6 +61,23 @@ starts it, the Steam client's included.
 - The player's own game on the host gets Suspend game in the Guide. A game on openSU's own runner is
   suspended the same way; its Save and close stays, and is the one that outlives a restart.
 
+## A game that suspends itself
+
+Proposed by the user 2026-12-30: a game built with openSU's SDK can say that it has a way to suspend
+itself, so that the whole of its memory need not be kept.
+
+- The port says so in `saves` as it stands now (`suspend`, or a short reason why not, such as a
+  cutscene). Suspend game, and a guest leaving, then ask the port: it writes its own state to its own
+  folder, answers, and closes. Nothing of it stays in memory, on the graphics card or in swap.
+- openSU remembers that the game is suspended; the page and Now playing show it as any other. Resume
+  starts the game with `start` in `hello` saying `resume`, and the port goes back to where it was
+  before its first screen. For a guest the seat and pad are made anew, as in any launch.
+- Such a game outlives a restart of openSU and of the machine, which one held in memory does not.
+- A port that refuses, does not answer in a few seconds or cannot suspend itself is held in memory
+  instead. One that cannot take its state back says why, starts as always and keeps the state.
+- openSU's own runner has this already: its resume state is what Save and close writes. Suspend game
+  uses it for games on a core that can save states, and holds the others.
+
 ## Steps
 
 1. The guest's game waits: seat, freeze, memory, Resume on both sides, `/state`, the restart script.
@@ -68,7 +85,9 @@ starts it, the Steam client's included.
 3. Suspend game in the Guide on the host.
 4. Games the Steam client starts, which have no scope of their own to hold: their processes moved into
    one, or held another way.
-5. Proof: first a small Vulkan program with sound and a pad in the lab, held for minutes and for hours,
+5. A game that suspends itself: openSU's own runner first, then `suspend` and `resume` in the SDK, its
+   example port and `tools/port_check`; then a real port.
+6. Proof: first a small Vulkan program with sound and a pad in the lab, held for minutes and for hours,
    its connection cut and its guest ended; then several real games
    of different kinds (native, Windows, an emulator, openSU's own runner), and Astro Bot, hidden, with the astrobot session's help and
    never the copy someone plays.

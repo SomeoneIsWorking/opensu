@@ -112,6 +112,7 @@ does not report another version yet, which it has to first.
   at the next start (`<data>/ports/<game>.json`, with the rows). Before a first start openSU cannot know that a game has the
   SDK, so the page shows no rows for it.
 - Save and close is not offered: a quick save is not a resume point until the port says it can start from one.
+  A port that can suspend itself is planned (`docs/plans/suspend-a-running-game.md`, 650).
 
 ## Mods
 
