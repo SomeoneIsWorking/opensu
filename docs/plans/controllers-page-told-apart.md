@@ -1,0 +1,22 @@
+---
+id: 653
+title: A Controllers page where each pad is told apart and has its own options
+status: in-progress
+state_items: S003
+created: 2026-12-30
+updated: 2026-12-30
+---
+
+# A Controllers page where each pad is told apart and has its own options
+
+Asked 2026-12-30 (Ally): on Settings › Devices › Controllers it is not clear which device is which, and
+the rows of every pad are stacked on one another.
+
+## Design
+
+- One row per pad, in player order: its player number, its name, how it is connected and its battery.
+  Two pads of one make are told apart by the number and by pressing: the row of the pad being pressed
+  lights up.
+- A row opens the pad's own page: its player number and how to change it, Calibrate, Calibrate motion,
+  the Joy-Con rows, Disconnect.
+- The rows about every pad (chords, the Guide button, Wii Remotes) stand apart from the list.
