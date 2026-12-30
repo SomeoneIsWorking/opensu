@@ -86,6 +86,8 @@ class GuestStream {
     [[nodiscard]] std::string panel() const;
     /// The step of the game's start the host last named; empty before any. Any thread.
     [[nodiscard]] std::string stage() const;
+    /// What the host said to the player since the last call; empty for nothing. Any thread.
+    [[nodiscard]] std::string takeNotice();
     /// The pixels the picture is shown in, which the host fits what it sends to. Any thread.
     void showsIn(int width, int height);
     /// Asks the host for `framesPerSecond` frames a second, 0 for every one it captures. Any
@@ -156,6 +158,7 @@ class GuestStream {
     /// Whether a withdrawal was refused, as it left no codec; said once.
     bool keptLast_{false};
     std::string stage_;
+    std::string notice_;
     std::string panel_;
     float shape_{0.0F};
     std::optional<bool> nearest_;

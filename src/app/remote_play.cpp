@@ -31,6 +31,8 @@ using Clock = std::chrono::steady_clock;
 constexpr std::chrono::seconds answerKept{30};
 /// How often a guest waiting on the game's start hears its step again: a datagram can be lost.
 constexpr std::chrono::milliseconds stageEvery{500};
+/// How often the guests are told that their idle game is about to be suspended.
+constexpr std::chrono::seconds warnEvery{10};
 /// How often guests hear the game's panel and shape, which a core may name late.
 constexpr std::chrono::seconds factsEvery{1};
 /// The longest side of a picture sent at its own size, for the guest to upscale.
@@ -83,24 +85,32 @@ RemotePlay::~RemotePlay() {
 
 std::uint16_t RemotePlay::openStream(Hosted& hosted, Guest& guest, const lan::StreamKeys& keys) {
     stream::HostInput& player = *guest.input;
+    stream::PlayerWatch& watch = guest.watch;
+    watch.begin(Clock::now());
     guest.stream = std::make_unique<stream::HostStream>(stream::HostStream::Setup{
         .keys = keys,
         .guest = guest.peer.name,
         .pad =
-            [&player](const stream::wire::PadState& state) {
-                player.pad(state);
+            [&player, &watch](const stream::wire::PadState& state) {
+                if (watch.pad(state, Clock::now())) {
+                    player.pad(state);
+                }
             },
         .motion =
             [&player](const stream::wire::PadMotion& motion) {
                 player.motion(motion);
             },
         .keyboard =
-            [&player](const stream::wire::KeyState& state) {
-                player.keys(state);
+            [&player, &watch](const stream::wire::KeyState& state) {
+                if (watch.keys(state, Clock::now())) {
+                    player.keys(state);
+                }
             },
         .mouse =
-            [&player](const stream::wire::MouseState& state) {
-                player.mouse(state);
+            [&player, &watch](const stream::wire::MouseState& state) {
+                if (watch.mouse(state, Clock::now())) {
+                    player.mouse(state);
+                }
             },
         .mapping =
             [&player](const stream::wire::PadMapping& mapping) {
@@ -1017,8 +1027,11 @@ void RemotePlay::followPlayers() {
         if (hooks_.suspended(hosted.gameId)) {
             hosted.leftEmpty = {};
             hooks_.goOn(hosted.gameId);
+            return;
         }
-        return;
+        if (!suspendIdle(hosted)) {
+            return;
+        }
     }
     if (hosted.cannotWait || !hosted.leftEmpty.waits(hosted.forGuest, hosted.guests.size())) {
         return;
@@ -1038,6 +1051,58 @@ void RemotePlay::followPlayers() {
     hosted.video.reset();
     hosted.window.reset();
     suspended_.push_back(std::move(hosted_));
+}
+
+bool RemotePlay::suspendIdle(Hosted& hosted) {
+    // In the player's own game a guest of a seat of its own says nothing of who plays here.
+    if (!hosted.forGuest && playerSeat(hosted) == hosted.guests.end()) {
+        return false;
+    }
+    const Clock::time_point now = Clock::now();
+    Clock::time_point played;
+    for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+        if (guest->stream) {
+            played = std::max(played, guest->watch.lastPlayed());
+        }
+    }
+    const std::chrono::minutes limit = hooks_.idleLimit();
+    const stream::Idleness idleness = stream::idlenessOf(now - played, limit);
+    if (idleness == stream::Idleness::Played ||
+        (idleness == stream::Idleness::Warned && now - hosted.warned < warnEvery)) {
+        return false;
+    }
+    if (idleness == stream::Idleness::Warned && hooks_.canSuspend(hosted.gameId)) {
+        hosted.warned = now;
+        const auto left = std::chrono::ceil<std::chrono::seconds>(limit - (now - played));
+        for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+            if (guest->stream) {
+                guest->watch.warn();
+                guest->stream->send(
+                    stream::PacketKind::Notice,
+                    std::format("{} is idle and will be suspended in {} seconds. Any button keeps "
+                                "it going",
+                                hosted.title, left.count()));
+            }
+        }
+        return false;
+    }
+    if (idleness == stream::Idleness::Warned || !hooks_.suspend(hosted.gameId)) {
+        lucent::info("remote", "{} is idle, and cannot be suspended", hosted.title);
+        for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+            guest->watch.begin(now);
+        }
+        return false;
+    }
+    lucent::info("remote", "nobody played {} for {} minutes", hosted.title, limit.count());
+    for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+        if (guest->stream) {
+            guest->stream->end(
+                std::format("suspended, as nobody played for {} minutes", limit.count()));
+            hosted.leftEmpty.left(guest->own, false);
+            hold(hosted, *guest);
+        }
+    }
+    return true;
 }
 
 void RemotePlay::followSuspended(std::span<const Suspended> suspended) {
@@ -1388,6 +1453,9 @@ void RemotePlay::serviceGuest() {
         if (std::optional<stream::StreamReading> reading =
                 meter_.take(counts, stream::wire::nowMicros())) {
             reading_ = *reading;
+        }
+        if (const std::string notice = guest_->takeNotice(); !notice.empty()) {
+            hooks_.say(notice, false);
         }
         if (const std::optional<std::string> over = guest_->over()) {
             hooks_.say(game_.title + " on " + game_.hostName + ": " + *over, !pictured_);

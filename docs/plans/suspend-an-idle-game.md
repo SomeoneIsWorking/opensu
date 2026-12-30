@@ -1,7 +1,7 @@
 ---
 id: 667
 title: A game nobody has played for a while is suspended by itself
-status: planned
+status: in-progress
 created: 2026-12-30
 ---
 
@@ -25,6 +25,10 @@ It stands on suspending a running game ([650](suspend-a-running-game.md)), which
 - A long cutscene or a video has no input either: the time is never short, and the warning is there for it.
 - A game that cannot be suspended (one the Steam client runs) is left running, never closed: closing would lose what was not saved.
 
-## Open
+## Progress
 
-- Whether an existing idle clock (the screen's, the remote play host's) already knows each player's last input; found out before building.
+- Streamed games, 2026-12-30: built, 15 minutes to start with (`suspendIdleStreamed`, Settings › Network › Streaming); how it works is
+  in [lan.md](../design/lan.md), "An idle game".
+- Not known to it: somebody at the host who plays along on a pad there in a game started for a guest.
+- Left: games on this device. openSU counts the pads' input there (`input::LastDevice::inputs`), but a keyboard and mouse go straight to
+  the game's own window, so it cannot tell yet that somebody plays with those.

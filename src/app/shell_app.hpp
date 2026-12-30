@@ -1912,6 +1912,14 @@ class ShellApp final {
                 [this](const std::string& id) {
                     return launches_.suspend(id);
                 },
+            .canSuspend =
+                [this](const std::string& id) {
+                    return launches_.canSuspend(id);
+                },
+            .idleLimit =
+                [this] {
+                    return std::chrono::minutes{preferences_.values().suspendIdleStreamed};
+                },
             .goOn =
                 [this](const std::string& id) {
                     launches_.bringToFront(id);

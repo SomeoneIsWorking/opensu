@@ -434,6 +434,11 @@ that profile's; the host's own active profile does not change.
   (`bringBack`) and the game goes on; the player here resumes it with `resumedHere`, which gives the
   seat to the first pad here. A game that cannot be suspended (one the Steam client runs) closes when
   its last player leaves, as does one whose guests the player here removed.
+- An idle game (plan 667): each guest's `stream::PlayerWatch` knows when it last played. Once the
+  latest of them is `suspendIdleStreamed` minutes ago, `RemotePlay::suspendIdle` suspends the game,
+  ends the streams and holds the seats. In the last minute the guests get a `PacketKind::Notice`
+  every 10 s, and the press that answers it does not reach the game. It leaves alone a game that
+  cannot be suspended, and one whose player is at the host.
 - Continue here: `/lan/library` lists with a running game the profiles in its seats (`playingAs`,
   `SharedLibrary::playing`). `LanNode` posts `/lan/library/news` to the paired, announced openSUs
   when they change, and they read the listing again. Continue here asks for the seat of the active

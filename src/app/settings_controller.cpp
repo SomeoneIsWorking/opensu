@@ -359,6 +359,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     }
     if (in.lan) {
         pages.push_back(layers_.streamingPage());
+        headWith(pages.back(), lan_.idleRow());
         headWith(pages.back(), lan_.hostingRow());
     }
     addMachine({devicesBluetoothPage, devicesControllersPage, devicesButtonsPage, devicesPairedPage,

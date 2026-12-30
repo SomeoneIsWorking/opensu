@@ -74,6 +74,7 @@ constexpr const char* interfaceThemeKey = "interfaceTheme";
 constexpr const char* lanNameKey = "lanName";
 constexpr const char* streamMeterKey = "streamMeter";
 constexpr const char* lanShareGamesKey = "lanShareGames";
+constexpr const char* suspendIdleStreamedKey = "suspendIdleStreamed";
 constexpr const char* onlineStunServersKey = "onlineStunServers";
 constexpr const char* onlineLobbyRelaysKey = "onlineLobbyRelays";
 constexpr const char* onlineLobbyServerKey = "onlineLobbyServer";
@@ -922,6 +923,8 @@ Settings readDocument(const json& document, const std::string& file,
     read.text(lanNameKey, settings.lanName, "going by the machine's name on the LAN");
     read.boolean(streamMeterKey, settings.streamMeter, "the stream meter shows");
     read.boolean(lanShareGamesKey, settings.lanShareGames, "sharing the games here on the LAN");
+    read.integer(suspendIdleStreamedKey, 0, 24 * 60, settings.suspendIdleStreamed,
+                 "suspending an idle streamed game after 15 minutes");
     read.text(onlineStunServersKey, settings.onlineStunServers, "asking the default STUN servers");
     read.text(onlineLobbyRelaysKey, settings.onlineLobbyRelays, "listing on the default relays");
     read.text(onlineLobbyServerKey, settings.onlineLobbyServer, "listing on the relays");
@@ -1102,6 +1105,7 @@ json documentOf(const Settings& settings) {
         {lanNameKey, settings.lanName},
         {streamMeterKey, settings.streamMeter},
         {lanShareGamesKey, settings.lanShareGames},
+        {suspendIdleStreamedKey, settings.suspendIdleStreamed},
         {onlineStunServersKey, settings.onlineStunServers},
         {onlineLobbyRelaysKey, settings.onlineLobbyRelays},
         {onlineLobbyServerKey, settings.onlineLobbyServer},

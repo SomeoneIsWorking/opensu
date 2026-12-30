@@ -226,6 +226,11 @@ std::string GuestStream::panel() const {
     return panel_;
 }
 
+std::string GuestStream::takeNotice() {
+    const std::lock_guard lock{mutex_};
+    return std::exchange(notice_, std::string{});
+}
+
 std::string GuestStream::stage() const {
     const std::lock_guard lock{mutex_};
     return stage_;
@@ -439,6 +444,11 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
     case PacketKind::Stage: {
         const std::lock_guard lock{mutex_};
         stage_ = wire::readText(opened.payload);
+        break;
+    }
+    case PacketKind::Notice: {
+        const std::lock_guard lock{mutex_};
+        notice_ = wire::readText(opened.payload);
         break;
     }
     case PacketKind::Pointer: {

@@ -67,6 +67,7 @@
 #include "stream/host_input.hpp"
 #include "stream/host_stream.hpp"
 #include "stream/host_video.hpp"
+#include "stream/player_watch.hpp"
 #include "stream/rumble_relay.hpp"
 #include "stream/stage_capture.hpp"
 #include "stream/stream_meter.hpp"
@@ -117,6 +118,11 @@ class RemotePlay {
         /// Suspends game `id` here, whose last player left (`GameLaunch::suspend`); false when it
         /// cannot be. Asked again, a suspended one stays so.
         std::function<bool(const std::string& id)> suspend;
+        /// Whether game `id` here can be suspended now.
+        std::function<bool(const std::string& id)> canSuspend;
+        /// How long a game played from another openSU goes unplayed before it is suspended; zero
+        /// for ever.
+        std::function<std::chrono::minutes()> idleLimit;
         /// A player came back to the suspended game `id`, which goes on.
         std::function<void(const std::string& id)> goOn;
         /// Whether game `id` is suspended here.
@@ -445,7 +451,8 @@ class RemotePlay {
     struct Guest : Seat {
         /// The way to a friend from Play online, held while its stream runs; null on the LAN.
         std::unique_ptr<OnlineWay> online;
-        /// Before the stream, whose thread plays the guest's input into it.
+        /// Before the stream, whose thread plays the guest's input into them.
+        stream::PlayerWatch watch;
         std::unique_ptr<stream::HostInput> input;
         /// Null while the seat is held.
         std::unique_ptr<stream::HostStream> stream;
@@ -485,6 +492,8 @@ class RemotePlay {
         bool launched{false};
         /// What it does once no one plays it.
         GameLeftEmpty leftEmpty;
+        /// When the guests were last told that the game is about to be suspended.
+        std::chrono::steady_clock::time_point warned;
         /// Its game cannot be suspended, and closes once its last player left.
         bool cannotWait{false};
         /// The step its start is at, and when the guests last heard it.
@@ -575,6 +584,9 @@ class RemotePlay {
     /// Suspends the hosted game once no one plays it, moving it to `suspended_`, and has it go on
     /// once someone does. Holding `hostMutex_`.
     void followPlayers();
+    /// Suspends the hosted game once its players let it be for `Hooks::idleLimit`, their streams
+    /// ended and their seats held, and warns them before; whether it did. Holding `hostMutex_`.
+    [[nodiscard]] bool suspendIdle(Hosted& hosted);
     /// Keeps `suspended_` to the games `suspended` names. Holding `hostMutex_`.
     void followSuspended(std::span<const Suspended> suspended);
     /// Has the suspended game `choice` names streamed again for `peer`, who plays as `profile`;
