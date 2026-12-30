@@ -6,7 +6,7 @@ symptom: a red notice says "The fumarole here is too old to list Steam's games. 
 state_items: []
 tags: [steam, fumarole, mac, install]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # A fumarole older than openSU is only complained about, with no way to update it
@@ -35,6 +35,5 @@ Done:
   with their checksums; both were fetched from the release and unpacked by it. An AppImage with an earlier build of it
   starts, and its fumarole runs, on Fedora 44 and Ubuntu 24.04 (2026-12-24).
 
-Left:
-- The macOS app, which needs fumarole's own macOS package.
-- Until a package with it is installed, an agent that updates openSU on a machine updates its fumarole in the same go.
+- The Mac app carries fumarole 0.1.1 (2026-12-30, built from its 0e627c4, the first with a macOS package) in
+  `Contents/libexec/opensu/fumarole`, inside the app's signature; the package's smoke run starts it.

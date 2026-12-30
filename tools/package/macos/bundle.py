@@ -1,6 +1,7 @@
 """openSU.app from the stage: `cmake --install` of the default component into Contents, its
 icon drawn from assets/icons/opensu.svg, the dylibs it links copied into Frameworks, MoltenVK
-as its Vulkan driver, ad-hoc signed and zipped with its SHA-256 beside it."""
+as its Vulkan driver, fumarole in libexec/opensu, ad-hoc signed and zipped with its SHA-256 beside
+it."""
 
 import json
 import shutil
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from tools import download
 from tools.check import cmake, macos, process
+from tools.package import fumarole
 from tools.package.macos import config
 
 # Everything openSU installs.
@@ -125,6 +127,8 @@ def stage(plan: cmake.Plan, layout: config.Layout, version: str, env: Mapping[st
     add_icon(layout, env)
     carry_libraries(layout.contents, layout.libraries, env)
     add_moltenvk(layout.contents, plan.build_dir / "moltenvk")
+    # It comes signed; the app's own signature seals it.
+    fumarole.place(layout.contents / "libexec" / "opensu", layout.downloads, fumarole.MACOS)
     sign(layout.app, env)
     return layout.app
 

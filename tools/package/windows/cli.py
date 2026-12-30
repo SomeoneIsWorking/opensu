@@ -4,7 +4,8 @@ Builds the Windows tree in D (the `tools.check --platform windows` tree, default
 with the release's version, installs it into a stage, packs the per-user Inno Setup installer
 with its .sha256 into D/package/out, and beside it each program plugin as a zip for the plugins'
 repository, started once (tools/package/plugins.py). Then it runs the installer silently into a
-scratch folder and has the installed opensu.exe draw a frame (D/package/smoke/frame.png) through lavapipe.
+scratch folder and has the installed opensu.exe draw a frame (D/package/smoke/frame.png) through
+lavapipe.
 """
 
 import argparse

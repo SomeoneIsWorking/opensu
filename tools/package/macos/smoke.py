@@ -1,7 +1,7 @@
 """The zipped app unpacked as a player's Mac unpacks it, checked, and run from there with its user
-data in scratch folders: the shell prints its help, draws a frame, and logs to its log file when
-started as Finder starts it, and the runner draws the tests' fake core through the MoltenVK the app
-carries."""
+data in scratch folders: the shell and its fumarole print their help, the shell draws a frame and
+logs to its log file when started as Finder starts it, and the runner draws the tests' fake core
+through the MoltenVK the app carries."""
 
 import plistlib
 import shutil
@@ -73,6 +73,9 @@ def run(layout: config.Layout, archive: Path, env: Mapping[str, str]) -> Path:
     if "opensu" not in usage:
         raise RuntimeError(f"`opensu --help` printed no usage:\n{usage}")
     print(usage, flush=True)
+    carried = app / "Contents" / "libexec" / "opensu" / "fumarole" / "fumarole"
+    if "usage" not in run_logged([carried, "--help"], layout.smoke / "fumarole.log", user):
+        raise RuntimeError("the carried fumarole printed no usage")
     rendered = layout.smoke / "frame.png"
     run_logged([opensu, "--render", rendered], layout.smoke / "render.log", user)
     frame.check(rendered)

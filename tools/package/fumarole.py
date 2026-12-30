@@ -34,6 +34,13 @@ ANDROID = Release(
 )
 
 
+MACOS = Release(
+    "0.1.1",
+    "fumarole-0e627c4af5fa-macos-arm64.tar.xz",
+    "b1b0559d1f3c9a5de35992e65bd81783a0442be4944aee9cbc607e6357f898fe",
+)
+
+
 def place(folder: Path, downloads: Path, release: Release) -> Path:
     """Unpacks the release into `folder`/fumarole and returns that folder."""
     archive = fetch_verified(release.url, release.sha256, downloads / release.name)

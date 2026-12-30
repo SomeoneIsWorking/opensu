@@ -3,12 +3,12 @@
 
 Builds the macOS tree in D (the `tools.check --platform macos` tree, default build/macos-ci) with
 the release's version, with or without PyroWave (`--pyrowave off`: remote play decodes the hardware
-codecs alone), installs it into openSU.app, draws its icon, carries its dylibs and
-MoltenVK, signs it ad hoc and zips it with its .sha256 into D/package/out, and beside it each
+codecs alone), installs it into openSU.app, draws its icon, carries its dylibs, MoltenVK and
+fumarole, signs it ad hoc and zips it with its .sha256 into D/package/out, and beside it each
 program plugin as a zip for the plugins' repository, started once (tools/package/plugins.py). Then
-it unpacks the app and has it print its help, draw a frame (D/package/smoke/frame.png), log to ~/Library/Logs/openSU
-when it has no stderr, and its runner draw a fake core's frame (D/package/smoke/runner.png) on the
-Mac's Metal device.
+it unpacks the app and has it print its help, draw a frame (D/package/smoke/frame.png), log to
+~/Library/Logs/openSU when it has no stderr, and its runner draw a fake core's frame
+(D/package/smoke/runner.png) on the Mac's Metal device.
 """
 
 import argparse

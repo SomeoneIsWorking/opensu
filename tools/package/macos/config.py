@@ -48,6 +48,10 @@ class Layout:
         return self.root / "out"
 
     @property
+    def downloads(self) -> Path:
+        return self.root / "downloads"
+
+    @property
     def smoke(self) -> Path:
         return self.root / "smoke"
 
