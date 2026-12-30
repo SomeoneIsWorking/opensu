@@ -71,6 +71,25 @@ void anAbsentPadKeepsItsPlace() {
            "the one away is still player 1 when it returns");
 }
 
+/// An Xbox pad starts a game on a handheld, the other two after it; so does the handheld itself.
+void theOneThatStartsTheGameLeads() {
+    const auto led = [](const PadPlace& lead, std::vector<PadInfo> pads) {
+        std::vector<std::string> out;
+        for (const PadInfo& each : inPlayerOrder(std::move(pads), {}, lead)) {
+            out.push_back(each.id);
+        }
+        return out;
+    };
+    const std::vector<PadInfo> pads{pad("ally", "0", true), pad("xbox", "1"), pad("xbox", "2")};
+    expect(led({.key = "xbox", .id = "2"}, pads) == Ids{"2", "1", "0"},
+           "the pad that started the game is player 1, not another of its make");
+    expect(led({.key = "ally", .id = "0"}, pads) == Ids{"0", "1", "2"},
+           "the handheld's own controls are player 1 when they start the game");
+    expect(led({.key = "xbox", .id = "9"}, {pad("ally", "0", true), pad("xbox", "3")}) ==
+               Ids{"3", "0"},
+           "it is player 1 again when it comes back at another node");
+}
+
 } // namespace
 
 int main() try {
@@ -78,6 +97,7 @@ int main() try {
     aMoveIsKept();
     twoOfAMakeMove();
     anAbsentPadKeepsItsPlace();
+    theOneThatStartsTheGameLeads();
     std::printf("pad_order: all checks passed\n");
     return 0;
 } catch (const std::exception& error) {

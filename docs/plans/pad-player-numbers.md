@@ -33,3 +33,6 @@ The light on the pad stays the kernel's number: its LEDs are writable by root on
 
 2026-12-25, a hidden run with two kernel test pads: Make it player 1 under the second one puts it before the first in the
 next game's order of pads.
+
+2026-12-30: whichever pad starts a game is its player 1, and a new order reaches the running game
+(issue 651).

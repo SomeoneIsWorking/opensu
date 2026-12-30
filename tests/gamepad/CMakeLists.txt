@@ -82,6 +82,13 @@ target_include_directories(pad_order_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/.
 opensu_warnings(pad_order_test)
 add_test(NAME pad_order COMMAND pad_order_test)
 
+add_executable(pad_listing_test pad_listing_test.cpp)
+target_link_libraries(pad_listing_test PRIVATE opensu::pad)
+target_include_directories(pad_listing_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
+target_compile_definitions(pad_listing_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+opensu_warnings(pad_listing_test)
+add_test(NAME pad_listing COMMAND pad_listing_test)
+
 add_executable(gyro_rest_test gyro_rest_test.cpp)
 target_link_libraries(gyro_rest_test PRIVATE opensu::pad)
 target_include_directories(gyro_rest_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../ui")

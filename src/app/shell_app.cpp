@@ -1939,6 +1939,9 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
         started, emulatorSettings_.catalog(), emulatorDownloads_.setup().wiiControls,
         wiiRemoteSettings_.realRemotes() && device::findWiiRemotes(hidPlaces_).present());
     mouseMode_.forget(game.id);
+    // Whoever starts a game is its player 1.
+    pads_->setLead(request.audience == LaunchAudience::Player ? roster_.lastPressed()
+                                                              : std::string{});
     // A Wii game on real remotes plays them itself: openSU lets them go for it.
     gamepad::HeldPads held = padOwner_.hold(
         playedMap(game),

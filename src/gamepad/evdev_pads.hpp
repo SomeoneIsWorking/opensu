@@ -148,6 +148,7 @@ class EvdevPads final : public PadSource {
     /// Under the service: only `user`, the seat's, may borrow the controllers. Any thread.
     void setSessionUser(uid_t user) noexcept;
     void rumble(const std::string& source, const Rumble& rumble) override;
+    void setLead(const std::string& id) override;
     void setOrder(const PadOrder& order) override;
     void joinJoyCons(const std::string& id, bool joined) override;
     std::vector<std::filesystem::path> keepVirtualPads(std::size_t count,
@@ -190,6 +191,9 @@ class EvdevPads final : public PadSource {
         std::shared_ptr<VirtualPad> made;
         /// A borrowed pad's virtual pad for a game shown another kind than `made`.
         std::shared_ptr<VirtualPad> own;
+        /// The virtual pad a borrowed pad plays: its own or another's, so that the pads stand in a
+        /// game's list in player order (`seatPlayers`).
+        std::shared_ptr<VirtualPad> seat;
         Motion moved;
         /// What its gyroscope reads at rest.
         GyroRest gyroRest{};
@@ -267,6 +271,8 @@ class EvdevPads final : public PadSource {
         ForwardMap map;
         PadCalibrations calibrations;
         PadOrder order;
+        /// The pad that started the game.
+        std::optional<PadPlace> lead;
         WiiRemoteHold remotes{WiiRemoteHold::AsPads};
         WiiPointerRange pointer;
         /// The kind of the virtual Xbox pads made for the game held.
@@ -295,8 +301,16 @@ class EvdevPads final : public PadSource {
     void request(std::unique_lock<std::mutex>& lock, Claim claim);
     void scan();
     void add(const std::filesystem::path& node, bool joins = true);
-    /// Puts the pads, and the list of them, in `applied_.order`; whether any moved.
+    /// Puts the pads, and the list of them, in player order; whether any moved.
     bool arrange();
+    /// Brings every pad to `wanted`.
+    void applyAll(const Wanted& wanted);
+    /// In the shell: shares the virtual pads out so that the first a game lists is player 1's, the
+    /// next player 2's and so on. A game that takes the pads as listed then has them in the
+    /// player's order, a running one as well.
+    void seatPlayers(const Wanted& wanted);
+    /// Rests what `pad` drives and takes it away.
+    void unseat(Pad& pad);
     /// Splits the pairs and joins the halves asked for, by the buttons held on them or from openSU.
     void changeJoyCons(std::vector<Event>& events);
     void splitJoyCons(Pad& pad);
@@ -354,7 +368,7 @@ class EvdevPads final : public PadSource {
     [[nodiscard]] static bool suits(VirtualPad::Kind kind, PadShown shown);
     /// The virtual pad a borrowed pad plays: the service's, or under a game shown another kind one
     /// of the shell's own.
-    VirtualPad* standInFor(Pad& pad, const Wanted& wanted, bool game) const;
+    std::shared_ptr<VirtualPad> standInFor(Pad& pad, const Wanted& wanted, bool game) const;
     /// The file name of the physical node a pad's virtual pad stands for, under the service;
     /// empty for the shell's.
     [[nodiscard]] std::string servesOf(const Pad& pad) const;
@@ -434,6 +448,8 @@ class EvdevPads final : public PadSource {
 
     // Reading thread only.
     std::vector<std::unique_ptr<Pad>> pads_;
+    /// Pads came, left or moved since `seatPlayers`.
+    bool reseat_{false};
     /// Extensions and cameras whose remote is not here yet.
     std::vector<EvdevDevice> loose_;
     /// When the service next tries again for the pads another reader holds.

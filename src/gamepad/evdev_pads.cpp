@@ -19,6 +19,7 @@
 
 #include "device/handheld.hpp"
 #include "lucent/log.h"
+#include "pad_listing.hpp"
 #include "pad_service_lock.hpp"
 #include "rumble_gain.hpp"
 
@@ -347,6 +348,7 @@ void EvdevPads::release(Claim after) {
     wanted_.shown = PadShown::Xbox;
     wanted_.blocked = false;
     wanted_.seat.reset();
+    wanted_.lead.reset();
     request(lock, after);
 }
 
@@ -400,25 +402,111 @@ void EvdevPads::setCalibrations(PadCalibrations calibrations) {
     awaitApplied(lock, ++wanted_.serial);
 }
 
+void EvdevPads::setLead(const std::string& id) {
+    std::unique_lock lock{mutex_};
+    const auto pad = std::ranges::find(connected_, id, &PadInfo::id);
+    wanted_.lead = pad == connected_.end()
+                       ? std::nullopt
+                       : std::optional{PadPlace{.key = pad->calibration, .id = pad->id}};
+    awaitApplied(lock, ++wanted_.serial);
+}
+
 void EvdevPads::setOrder(const PadOrder& order) {
     std::unique_lock lock{mutex_};
     wanted_.order = order;
+    wanted_.lead.reset();
     awaitApplied(lock, ++wanted_.serial);
 }
 
 bool EvdevPads::arrange() {
     const std::lock_guard lock{mutex_};
-    const auto before = [this](const PadInfo& a, const PadInfo& b) {
-        return standing(applied_.order, a) < standing(applied_.order, b);
-    };
-    if (std::ranges::is_sorted(connected_, before)) {
+    std::vector<PadInfo> ordered = inPlayerOrder(connected_, applied_.order, applied_.lead);
+    if (std::ranges::equal(ordered, connected_, {}, &PadInfo::id, &PadInfo::id)) {
         return false;
     }
-    std::ranges::stable_sort(connected_, before);
+    connected_ = std::move(ordered);
     std::ranges::stable_sort(pads_, {}, [this](const auto& pad) {
         return std::ranges::find(connected_, pad->id(), &PadInfo::id) - connected_.begin();
     });
+    reseat_ = true;
     return true;
+}
+
+void EvdevPads::applyAll(const Wanted& wanted) {
+    missed_ = false;
+    seatPlayers(wanted);
+    for (const auto& pad : pads_) {
+        if (!apply(*pad, wanted)) {
+            missed_ = true;
+        }
+    }
+}
+
+void EvdevPads::seatPlayers(const Wanted& wanted) {
+    if (reader_ == PadReader::Service) {
+        return;
+    }
+    using Seat = std::shared_ptr<VirtualPad>;
+    const bool game = wanted.claim == Claim::Game || wanted.claim == Claim::Away;
+    std::vector<Pad*> borrowed;
+    std::vector<Seat> borrowedSeats;
+    std::vector<Pad*> own;
+    std::vector<Seat> ownSeats;
+    for (const auto& pad : pads_) {
+        if (pad->lent) {
+            borrowed.push_back(pad.get());
+            borrowedSeats.push_back(standInFor(*pad, wanted, game));
+        } else if (game && pad->made && pad->output == pad->made.get()) {
+            own.push_back(pad.get());
+            ownSeats.push_back(pad->made);
+        }
+    }
+    const auto listed = [](const Seat& seat) {
+        return listingOf(seat->node());
+    };
+    if (game) {
+        std::ranges::stable_sort(borrowedSeats, {}, listed);
+        std::ranges::stable_sort(ownSeats, {}, listed);
+    }
+    // Every seat that changes hands is rested before anyone takes it.
+    for (std::size_t i = 0; i < borrowed.size(); ++i) {
+        Pad& pad = *borrowed[i];
+        if (pad.seat && pad.seat != borrowedSeats[i] && pad.output == pad.seat.get()) {
+            unseat(pad);
+        }
+    }
+    for (std::size_t i = 0; i < own.size(); ++i) {
+        if (own[i]->made != ownSeats[i]) {
+            unseat(*own[i]);
+        }
+    }
+    for (std::size_t i = 0; i < borrowed.size(); ++i) {
+        Pad& pad = *borrowed[i];
+        pad.seat = std::move(borrowedSeats[i]);
+        if (!game || suits(pad.made->kind(), wanted.shown)) {
+            pad.own.reset();
+        }
+    }
+    for (std::size_t i = 0; i < own.size(); ++i) {
+        Pad& pad = *own[i];
+        if (pad.output == nullptr) {
+            pad.made = std::move(ownSeats[i]);
+            pad.output = pad.made.get();
+            const std::lock_guard lock{mutex_};
+            drive(pad.output);
+        }
+    }
+}
+
+void EvdevPads::unseat(Pad& pad) {
+    if (pad.live) {
+        write(pad, pad.translator.rest());
+        pad.output->still();
+        pad.live = false;
+    }
+    undrive(pad.output);
+    pad.motors.reset();
+    pad.output = nullptr;
 }
 
 void EvdevPads::setRumbleStrength(int percent) {
@@ -796,6 +884,7 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     }
     publish(events);
     pads_.push_back(std::move(pad));
+    reseat_ = true;
 }
 
 void EvdevPads::addPart(EvdevDevice part) {
@@ -971,9 +1060,9 @@ bool EvdevPads::suits(VirtualPad::Kind kind, PadShown shown) {
     return true;
 }
 
-VirtualPad* EvdevPads::standInFor(Pad& pad, const Wanted& wanted, bool game) const {
+std::shared_ptr<VirtualPad> EvdevPads::standInFor(Pad& pad, const Wanted& wanted, bool game) const {
     if (!game || suits(pad.made->kind(), wanted.shown)) {
-        return pad.made.get();
+        return pad.made;
     }
     if (!pad.own) {
         try {
@@ -981,10 +1070,10 @@ VirtualPad* EvdevPads::standInFor(Pad& pad, const Wanted& wanted, bool game) con
         } catch (const std::system_error& failure) {
             lucent::error("gamepad", "{} keeps its own kind of pad: {}", pad.name(),
                           failure.what());
-            return pad.made.get();
+            return pad.made;
         }
     }
-    return pad.own.get();
+    return pad.own;
 }
 
 std::string EvdevPads::servesOf(const Pad& pad) const {
@@ -1249,6 +1338,7 @@ void EvdevPads::drop(std::size_t index, std::vector<Event>& events) {
         }
     }
     pads_.erase(pads_.begin() + static_cast<std::ptrdiff_t>(index));
+    reseat_ = true;
 }
 
 void EvdevPads::setSessionUser(uid_t user) noexcept {
@@ -1465,7 +1555,10 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
     pad.grabbed = true;
     const bool first = !pads_.empty() && &pad == pads_.front().get();
     const bool game = wanted.claim == Claim::Game || wanted.claim == Claim::Away;
-    VirtualPad* const standIn = standInFor(pad, wanted, game);
+    if (!pad.seat) {
+        pad.seat = standInFor(pad, wanted, game);
+    }
+    VirtualPad* const standIn = pad.seat.get();
     VirtualPad* output = first && game && wanted.seat ? wanted.seat.get() : standIn;
     if (output == standIn && game && wanted.kept == KeptPads::Read) {
         // A Steam launch reads only the kept pads; with the mutex, so a guest's seat and a
@@ -1492,15 +1585,12 @@ bool EvdevPads::applyLent(Pad& pad, const Wanted& wanted) {
             const std::lock_guard lock{mutex_};
             drive(pad.output);
         }
-        if (standIn != pad.own.get()) {
-            pad.own.reset();
-        }
         pad.translator.setForwarding(forwarding);
     }
     const bool lent = wanted.lent && first;
     if (lent) {
         const std::lock_guard lock{mutex_};
-        lentPad_ = standIn == pad.own.get() ? pad.own : pad.made;
+        lentPad_ = pad.seat;
     }
     // Under Shell the menus have it; under Free and Away every program reads it whole.
     const bool live =
@@ -1551,8 +1641,10 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     const bool virtualPad =
         (wanted.claim == Claim::Game || wanted.claim == Claim::Away) && !pad.elsewhere;
     const bool playsKept = isKept(pad.output);
-    const bool wrongSide = pad.output != nullptr && pad.output != wanted.seat.get() &&
-                           playsKept != (wanted.kept == KeptPads::Read);
+    const bool first = !pads_.empty() && &pad == pads_.front().get();
+    const bool wrongSide =
+        pad.output != nullptr &&
+        (pad.output == wanted.seat.get() ? !first : playsKept != (wanted.kept == KeptPads::Read));
     if (!virtualPad || wrongSide) {
         // A kept pad outlives this claim, so it must not keep the last press.
         if (pad.live) {
@@ -1584,7 +1676,6 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
             pad.output = pad.made.get();
         }
     }
-    const bool first = !pads_.empty() && &pad == pads_.front().get();
     if (virtualPad && first && wanted.seat && pad.output != wanted.seat.get()) {
         if (pad.live) {
             write(pad, pad.translator.rest());
@@ -1601,7 +1692,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
     if ((pad.output != nullptr) != drove) {
         setRumble(pad, wanted.rumble.value_or(100));
     }
-    const bool lent = wanted.lent && !pads_.empty() && &pad == pads_.front().get();
+    const bool lent = wanted.lent && first;
     if (lent && pad.output != nullptr) {
         const auto kept = std::ranges::find(kept_, pad.output, &std::shared_ptr<VirtualPad>::get);
         const std::lock_guard lock{mutex_};
@@ -1665,6 +1756,9 @@ void EvdevPads::publish(std::vector<Event>& events) {
 void EvdevPads::run(const std::stop_token& stop) {
     while (!stop.stop_requested()) {
         arrange();
+        if (std::exchange(reseat_, false) && reader_ == PadReader::Shell) {
+            applyAll(applied_);
+        }
         std::vector<pollfd> fds;
         fds.push_back(pollfd{wake_, POLLIN, 0});
         fds.push_back(pollfd{watch_, POLLIN, 0});
@@ -1804,8 +1898,9 @@ void EvdevPads::run(const std::stop_token& stop) {
         for (const AskedRumble& asked : askedRumble) {
             playAsked(asked);
         }
-        if (wanted.order != applied_.order) {
+        if (wanted.order != applied_.order || wanted.lead != applied_.lead) {
             applied_.order = wanted.order;
+            applied_.lead = wanted.lead;
             if (arrange()) {
                 // They index the pads as they stood.
                 polled.clear();
@@ -1864,13 +1959,10 @@ void EvdevPads::run(const std::stop_token& stop) {
             keep(wanted.keep);
         }
         if (keepChanged || wanted.claim != applied_.claim || wanted.blocked != applied_.blocked ||
-            wanted.lent != applied_.lent || wanted.seat != applied_.seat) {
-            missed_ = false;
-            for (const auto& pad : pads_) {
-                if (!apply(*pad, wanted)) {
-                    missed_ = true;
-                }
-            }
+            wanted.lent != applied_.lent || wanted.seat != applied_.seat ||
+            (reseat_ && reader_ == PadReader::Shell)) {
+            reseat_ = false;
+            applyAll(wanted);
         }
         applied_ = wanted;
         // After the claim and the block, which the ask may have just lifted.

@@ -23,6 +23,26 @@ std::size_t standing(const PadOrder& order, const PadInfo& pad) {
     return order.size() + (pad.ownControls ? 1 : 0);
 }
 
+std::vector<PadInfo> inPlayerOrder(std::vector<PadInfo> pads, const PadOrder& order,
+                                   const std::optional<PadPlace>& lead) {
+    std::ranges::stable_sort(pads, {}, [&order](const PadInfo& pad) {
+        return standing(order, pad);
+    });
+    if (lead) {
+        auto first = std::ranges::find_if(pads, [&lead](const PadInfo& pad) {
+            return pad.id == lead->id && pad.calibration == lead->key;
+        });
+        if (first == pads.end()) {
+            // It may have come back at another node.
+            first = std::ranges::find(pads, lead->key, &PadInfo::calibration);
+        }
+        if (first != pads.end()) {
+            std::rotate(pads.begin(), first, std::next(first));
+        }
+    }
+    return pads;
+}
+
 PadOrder movedUp(const PadOrder& order, std::span<const PadInfo> connected, const std::string& id) {
     PadOrder now;
     for (const PadInfo& pad : connected) {

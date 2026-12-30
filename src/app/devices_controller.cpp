@@ -257,7 +257,7 @@ std::optional<SettingsRow> padUpRow(const ControllerStatus& pad) {
     }
     const std::string earlier = "player " + std::to_string(pad.player - 1);
     return ui::makeRow(padUpPrefix + pad.id, RowKind::Action, "Make it " + earlier,
-                       "Kept for the next time it connects. A game sees it from its next start",
+                       "Kept for the next time it connects. A running game takes it at once",
                        "Move up");
 }
 

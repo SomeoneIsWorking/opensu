@@ -191,8 +191,12 @@ class PadSource {
     /// until told, each keeps the strength it has.
     /// Any thread.
     virtual void setRumbleStrength(int percent) = 0;
-    /// Puts the pads in the player's `order` (`standing`), now and as each connects; a game reads
-    /// them so from its next start.
+    /// The pad `id` starts a game: it is player 1 until the game is over or the player sets an
+    /// order.
+    virtual void setLead(const std::string& /*id*/) {
+    }
+    /// Puts the pads in the player's `order` (`standing`), now and as each connects, in the game
+    /// running as well.
     virtual void setOrder(const PadOrder& /*order*/) {
     }
     /// Joins the Joy-Con half `id` with a lone other half, or splits the pair `id`; nothing for a
