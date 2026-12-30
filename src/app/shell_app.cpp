@@ -1897,6 +1897,9 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     if (!started.portDisc.empty()) {
         started.launch.args.push_back(started.portDisc.string());
     }
+    if (settings_.hidden && started.fromFumarole) {
+        library::fumarole::keepSavesHere(started);
+    }
     const library::wine::Prepared wine = wineSettings_.prepare(started);
     if (wine.noRunner) {
         panels_.offerWine(game);

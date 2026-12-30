@@ -377,6 +377,11 @@ std::vector<Game> parseInstalled(std::string_view text, const fs::path& program)
     return games;
 }
 
+void keepSavesHere(Game& game) {
+    // After "launch" and the app id: a game's own arguments end the line.
+    game.launch.args.insert(game.launch.args.begin() + 2, "--no-cloud-upload");
+}
+
 void launchThrough(Game& game, const fs::path& program, bool windows) {
     game.windowsInstall = windows;
     game.fromFumarole = true;

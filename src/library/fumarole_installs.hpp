@@ -163,6 +163,10 @@ struct Installs {
 /// launch knows the statuses above, and asks before Steam first makes a game's program.
 void launchThrough(Game& game, const std::filesystem::path& program, bool windows);
 
+/// Has the launch of `game`, one of `launchThrough`'s, leave Steam Cloud's copies as they are: a
+/// tool's run must not replace the player's saves there.
+void keepSavesHere(Game& game);
+
 /// Steam's shared redistributables, which fumarole installs as an app but is no game.
 inline constexpr std::uint64_t redistributablesAppId = 228980;
 
