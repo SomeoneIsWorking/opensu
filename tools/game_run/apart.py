@@ -24,14 +24,15 @@ DRIVES = ("/mnt/", "/media/", "/run/media/")
 # linux/mount.h and linux/prctl.h.
 MS_RDONLY, MS_REMOUNT, MS_BIND, MS_REC, MS_PRIVATE = 0x1, 0x20, 0x1000, 0x4000, 0x40000
 PR_SET_PDEATHSIG = 1
-# A namespace may not drop these from a mount it inherits: statvfs's flag, then mount's.
+# A namespace may not drop these from a mount it inherits: nosuid, nodev, noexec, noatime,
+# nodiratime and relatime, each statvfs's flag (linux/statfs.h), then mount's.
 KEPT_FLAGS = (
-    (os.ST_NOSUID, 0x2),
-    (os.ST_NODEV, 0x4),
-    (os.ST_NOEXEC, 0x8),
-    (os.ST_NOATIME, 0x400),
-    (os.ST_NODIRATIME, 0x800),
-    (os.ST_RELATIME, 0x200000),
+    (0x2, 0x2),
+    (0x4, 0x4),
+    (0x8, 0x8),
+    (0x400, 0x400),
+    (0x800, 0x800),
+    (0x1000, 0x200000),
 )
 END_SECONDS = 10.0
 

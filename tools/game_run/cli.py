@@ -218,6 +218,8 @@ def _in_turn(args: argparse.Namespace, argv: list[str]) -> int | None:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse(argv)
+    if sys.platform != "linux":
+        raise SystemExit("tools.game_run needs Linux: its mount namespaces and Gamescope")
     if not args.opensu.is_file():
         raise SystemExit(f"no openSU executable at {args.opensu}; install it or pass --opensu")
     out = args.out or WORK / f"{args.game.replace(':', '-')}.png"
