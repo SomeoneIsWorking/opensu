@@ -25,5 +25,6 @@ Found 2026-12-30 while looking at openSU on the Mac.
    writing at once would leave; which two is not known. Ninja 1.13.2 recovers by cutting the file
    behind the bad record, not before it, so each load stops there again, drops all that the last build
    appended, and calls those outputs stale. It says only `premature end of file; recovering`.
-   `ninja -t recompact` writes the file anew without the record, and the warning is gone. Still to do:
-   `tools.check.cmake.build` runs it before a build. The Mac tree compiles through ccache now.
+   `ninja -t recompact` writes the file anew without the record, and the warning is gone.
+   `tools.check.cmake.build` runs it before a build: shown on Linux with Ninja 1.13.2 and a tree of one
+   file whose log was given such a record, which was rebuilt at every run until then and once after. The Mac tree compiles through ccache now.

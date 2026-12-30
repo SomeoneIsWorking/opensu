@@ -312,6 +312,9 @@ def require_configured(plan: Plan, env: Mapping[str, str], prefixes: bool = True
 def build(plan: Plan, env: Mapping[str, str], targets: Sequence[str] = ()) -> None:
     """Everything, or `targets` alone."""
     ensure_configured(plan, env)
+    if (plan.cmake_dir / ".ninja_deps").exists():
+        # Ninja keeps a damaged record in its log and then rebuilds what follows it every time.
+        process.run(["ninja", "-C", plan.cmake_dir, "-t", "recompact"], env)
     wanted = ["--target", *targets] if targets else []
     # cargo, which builds librashader under one ninja job, would otherwise start a job per core.
     process.run(
