@@ -152,7 +152,8 @@ void aPageIsByKind() {
            "a store's page is its games, under its name");
     page.options.search = "mario";
     const std::vector<std::string> found = spelled(page.shown());
-    expect(found.size() == 1 && found[0].starts_with("Results: "), "a search's are its results");
+    expect(found.size() == 1 && found[0].find("mario") < found[0].find(": "),
+           "a search's say what was searched");
 }
 
 void aFolderHasTheArtOfAGameInIt() {

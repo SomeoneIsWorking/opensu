@@ -166,11 +166,11 @@ Kind kindOf(const ShelfItem& item) {
     return std::holds_alternative<AddTile>(item) ? Kind::Adds : Kind::Games;
 }
 
-/// What a page's games are called: the folder they are in, or that they were searched for.
+/// What a page's games are called: the folder they are in, or what was searched for.
 std::string gamesTitle(const ShelfBrowser& browser, const ViewOptions& options,
                        const PlayerFolders& folders) {
     if (!options.search.empty()) {
-        return "Results";
+        return "Results for “" + options.search + "”";
     }
     if (const std::optional<Folder> folder = browser.folder()) {
         return name(*folder);
