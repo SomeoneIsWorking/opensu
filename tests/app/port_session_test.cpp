@@ -1,4 +1,7 @@
-// A fan port's options and quick saves in openSU, with the SDK's example port as the game.
+// A fan port's options, quick saves and online game in openSU, with the SDK's example port as the
+// game.
+#include "online_screen.hpp"
+#include "port_online.hpp"
 #include "port_session.hpp"
 
 #include <algorithm>
@@ -8,9 +11,13 @@
 #include <utility>
 #include <vector>
 
+#include "gpu2d/ui/screen.hpp"
+
+#include "support/fake_interface_text.hpp"
 #include "support/running_port.hpp"
 #include "support/scratch_dir.hpp"
 #include "support/test_main.hpp"
+#include "ui/entry_screen.hpp"
 #include "ui/game_details.hpp"
 
 namespace {
@@ -30,9 +37,9 @@ struct Rig {
         game.portName = "Revamped";
     }
 
-    /// Starts the game and waits until it told of itself.
-    void start() {
-        const std::string named = ports.begin(game).value();
+    /// Starts the game, into `online` when given, and waits until it told of itself.
+    void start(std::optional<port::Go> online = {}) {
+        const std::string named = ports.begin(game, std::move(online)).value();
         running.emplace(data, named.substr(named.find('=') + 1));
         waitUntil("the port is there", [this] {
             ports.service();
@@ -105,6 +112,100 @@ void savesAreToldToThePlayer(const fs::path& dir) {
            "a save, which can be loaded then");
 }
 
+/// Play online with the port, driven as the player does.
+struct OnlineRig {
+    explicit OnlineRig(const fs::path& dir) : rig{dir} {
+    }
+
+    /// Presses the button `id` of the screen on top.
+    void press(const std::string& id) {
+        ui.frame(1.0);
+        ui.navigator.focus(id);
+        ui.frame(1.0);
+        expect(ui.navigator.focused() == id, (id + " can be pressed").c_str());
+        ui.navigator.act(gpu2d::ui::Action::Accept);
+        ui.frame(1.0);
+    }
+    void until(const std::string& standing) {
+        waitUntil("it stands at \"" + standing + "\"", [&] {
+            rig.ports.service();
+            return online.standing(rig.game) == standing;
+        });
+    }
+
+    Rig rig;
+    test::InterfaceRig ui;
+    ui::OnScreenKeyboard keyboard;
+    ui::TouchKeyboard touchKeyboard;
+    input::LastDevice device;
+    audio::SdlSoundPlayer sounds;
+    app::KeyboardPad pad{keyboard, touchKeyboard, ui.navigator, device, sounds};
+    std::string copied;
+    app::PortOnline online{ui.navigator,
+                           ui.text,
+                           sounds,
+                           rig.ports,
+                           pad,
+                           {.say =
+                                [this](const std::string& text, bool) {
+                                    rig.said.push_back(text);
+                                },
+                            .copy =
+                                [this](const std::string& text) {
+                                    copied = text;
+                                },
+                            .start =
+                                [this](const library::Game&, const port::Go& go) {
+                                    rig.start(go);
+                                }}};
+};
+
+void hostingGivesTheCode(const fs::path& dir) {
+    OnlineRig play{dir};
+    play.online.offer(play.rig.game);
+    play.press("dialog/2");
+    play.until("Waiting");
+    expect(!play.rig.said.empty(), "the player hears where the code is");
+    play.online.open(play.rig.game);
+    play.press(app::OnlineScreen::copyId);
+    expect(play.online.shown().code == "CROSSING-1" && play.copied == "CROSSING-1",
+           "the port's own code goes to the friend unchanged");
+    play.press("port-online/leave");
+    play.until("");
+    play.rig.close();
+    play.online.service();
+    play.ui.frame(1.0);
+    expect(!play.online.isOpen(), "the card goes with its game");
+}
+
+void aFriendJoinsByCode(const fs::path& dir) {
+    OnlineRig play{dir};
+    const auto enter = [&play](std::string_view code) {
+        play.ui.frame(1.0);
+        play.ui.navigator.focus(ui::EntryScreen::fieldId);
+        play.ui.frame(1.0);
+        play.ui.navigator.edit(true);
+        play.ui.navigator.text(code);
+        play.ui.navigator.act(gpu2d::ui::Action::Submit);
+        play.ui.frame(1.0);
+    };
+    play.online.offer(play.rig.game);
+    play.press("dialog/1");
+    enter("WRONG");
+    waitUntil("the port says why it cannot join", [&play] {
+        play.rig.ports.service();
+        return std::ranges::find(play.rig.said, "That is no code of this game.") !=
+               play.rig.said.end();
+    });
+    play.online.offer(play.rig.game);
+    play.press("port-online/join");
+    enter(" CROSSING-1 ");
+    play.until("2 players");
+    play.ui.frame(1.0);
+    expect(play.ui.navigator.focused() == app::OnlineScreen::closeId,
+           "a stray press does not leave the game just joined");
+}
+
 } // namespace
 
 int main() try {
@@ -112,6 +213,10 @@ int main() try {
     aChangeMadeWhileClosedReachesThePort(options.path());
     const test::ScratchDir saves{OPENSU_TEST_SCRATCH, "port_saves"};
     savesAreToldToThePlayer(saves.path());
+    const test::ScratchDir hosted{OPENSU_TEST_SCRATCH, "port_hosted"};
+    hostingGivesTheCode(hosted.path());
+    const test::ScratchDir joined{OPENSU_TEST_SCRATCH, "port_joined"};
+    aFriendJoinsByCode(joined.path());
     return 0;
 } catch (...) {
     return test::escaped();

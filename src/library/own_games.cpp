@@ -178,6 +178,7 @@ void takeDeclaration(Entry& entry, const Entry& shortcut) {
     }
     entry.portLabel = shortcut.portLabel;
     entry.portGames = shortcut.portGames;
+    entry.portOnline = shortcut.portOnline;
     entry.pictures = shortcut.pictures;
 }
 
@@ -352,6 +353,9 @@ json jsonOf(const Entry& entry) {
     if (!entry.portGames.empty()) {
         game["portGames"] = entry.portGames;
     }
+    if (!entry.portOnline.empty()) {
+        game["portOnline"] = entry.portOnline;
+    }
     if (!entry.winePrefix.empty()) {
         game["winePrefix"] = entry.winePrefix.string();
     }
@@ -381,7 +385,8 @@ Entry entryOf(const json& game) {
                 .environment = game.value("environment", std::vector<std::string>{}),
                 .boxArt = game.value("boxArt", ""),
                 .portLabel = game.value("portLabel", ""),
-                .portGames = game.value("portGames", "")};
+                .portGames = game.value("portGames", ""),
+                .portOnline = game.value("portOnline", "")};
     for (const auto& [name, file] : picturesOf(entry.pictures)) {
         *file = game.value(name, "");
     }
@@ -640,8 +645,10 @@ Game gameOf(const Entry& entry) {
     game.file = entry.file;
     game.artworkKey = entry.steamAppId;
     game.boxArt = entry.boxArt;
-    game.declares = {
-        .game = namedArtTitle(entry.boxArt), .label = entry.portLabel, .games = entry.portGames};
+    game.declares = {.game = namedArtTitle(entry.boxArt),
+                     .label = entry.portLabel,
+                     .games = entry.portGames,
+                     .online = entry.portOnline};
     game.artwork = present(entry.pictures.cover, entry.title);
     game.ownCover = !game.artwork.empty();
     game.artworkWide = present(entry.pictures.wide, entry.title);

@@ -30,6 +30,7 @@ constexpr std::string_view playersId = "guide.players";
 constexpr std::string_view invitePrefix = "guide.invite/";
 constexpr std::string_view kickPrefix = "guide.kick/";
 constexpr const char* continueHereId = "guide.continueHere";
+constexpr const char* onlineId = "guide.online";
 constexpr std::string_view windowsId = "guide.windows";
 constexpr std::string_view windowPrefix = "guide.window/";
 constexpr const char* saveStateId = "guide.saveState";
@@ -204,6 +205,11 @@ std::vector<SettingsRow> GuideMenuController::places() const {
             rows.push_back(ui::withIcon(ui::makePage(std::string{playersId}, "Players", {},
                                                      std::to_string(context_.guests.size())),
                                         ui::Icon::People));
+        }
+        if (std::optional<std::string> online =
+                context_.remote ? std::nullopt : hooks_.portOnline()) {
+            rows.push_back(ui::withIcon(
+                ui::makePage(onlineId, "Play online", {}, *std::move(online)), ui::Icon::Globe));
         }
         if (context_.gameSettings) {
             rows.push_back(ui::withIcon(ui::makePage(gameSettingsId, "Game settings", {}, {}),
@@ -598,6 +604,8 @@ void GuideMenuController::openPage(const std::string& id) {
             std::make_unique<GuideListScreen>(*this, id, group->label, [this, under = group->id] {
                 return placesUnder(under);
             }));
+    } else if (id == onlineId) {
+        show(hooks_.online);
     } else if (id == gameSettingsId) {
         // The game's Game settings, a panel beside it in the Guide's place.
         close();

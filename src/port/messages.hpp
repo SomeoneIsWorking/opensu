@@ -78,9 +78,9 @@ struct Saves {
     bool load{false};
     bool undoLoad{false};
     /// Why not, in the port's words; empty for none given.
-    std::string reason;
+    std::string reason{};
     /// When the last one was made, in seconds since 1970.
-    std::optional<std::int64_t> saved;
+    std::optional<std::int64_t> saved{};
 
     bool operator==(const Saves&) const = default;
 };

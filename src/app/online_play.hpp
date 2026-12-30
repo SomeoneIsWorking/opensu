@@ -24,13 +24,14 @@
 #include "online/lobbies.hpp"
 #include "online/meeting.hpp"
 #include "online/zero_tier.hpp"
+#include "online_card.hpp"
 #include "online_way.hpp"
 #include "preferences.hpp"
 #include "ui/setting_row.hpp"
 
 namespace opensu::app {
 
-class OnlinePlay {
+class OnlinePlay final : public OnlineCard {
   public:
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
@@ -45,26 +46,6 @@ class OnlinePlay {
         std::function<std::string(const library::Game& game, OnlineWay way)> hostStream;
         /// Plays the host's game `title` over the way.
         std::function<void(const std::string& title, OnlineWay way)> playStream;
-    };
-
-    /// What `OnlineScreen` shows.
-    struct Page {
-        std::string title;
-        std::string note;
-        /// The code to send; empty for none.
-        std::string code;
-        /// Whether the host may paste a reply.
-        bool replyField{false};
-        /// The code is the reply being typed, to check against what the friend sent.
-        bool readsBack{false};
-        /// The meeting is over: Close, not Cancel.
-        bool over{false};
-        /// The host may list this game publicly now.
-        bool listable{false};
-        /// How the public listing stands; empty when the game is not listed.
-        std::string listing;
-
-        bool operator==(const Page&) const = default;
     };
 
     /// What `LobbyScreen` shows.
@@ -101,23 +82,20 @@ class OnlinePlay {
     /// The game ended: the router's mapping and the ZeroTier bridge go.
     void ended();
 
-    [[nodiscard]] Page shown() const;
-    [[nodiscard]] const std::string& replyDraft() const noexcept {
+    [[nodiscard]] Page shown() const override;
+    [[nodiscard]] const std::string& replyDraft() const override {
         return replyDraft_;
     }
-    void editReply(std::string text) {
+    void editReply(std::string text) override {
         replyDraft_ = std::move(text);
         // What was wrong was wrong with the code before.
         replyProblem_.clear();
     }
-    /// The player's reply field is done.
-    void submitReply();
-    void copyCode();
-    /// Cancel, or Close once it is over.
-    void close();
+    void submitReply() override;
+    void copyCode() override;
+    void act(const std::string& offer) override;
+    void close() override;
 
-    /// The host lists its game publicly, once it has read who will see what and typed a name.
-    void listPublicly();
     [[nodiscard]] Lobbies lobbies() const;
     void refreshLobbies();
     /// Asks the host of the listed game `index` for its code.
@@ -136,6 +114,8 @@ class OnlinePlay {
     void closeCode();
     void submitCode();
     void meet(lucent::p2p::Invite invite);
+    /// The host lists its game publicly, once it has read who will see what and typed a name.
+    void listPublicly();
     void askLobbyName();
     void closeLobbyName();
     void serviceLobbies();

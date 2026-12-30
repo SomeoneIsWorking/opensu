@@ -3,8 +3,6 @@
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/widgets.hpp"
 
-#include "lucent/p2p/descriptor.h"
-
 #include "ui/code_block.hpp"
 
 namespace opensu::app {
@@ -23,7 +21,7 @@ std::optional<std::uint64_t> OnlineScreen::revision() const {
 }
 
 std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
-    const OnlinePlay::Page page = online_.shown();
+    const OnlineCard::Page page = online_.shown();
     const tk::Spacing& spacing = theme.spacing;
     auto root = std::make_unique<tk::Centre>(cardDp);
     root->pad(tk::Insets::all(spacing.pad));
@@ -34,7 +32,7 @@ std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
         card.add<tk::Label>(page.note, tk::TextRole::Body, true);
     }
     if (!page.code.empty()) {
-        card.add<ui::CodeBlock>(codeText_, lucent::p2p::spaced(page.code));
+        card.add<ui::CodeBlock>(codeText_, page.code);
     }
     if (!page.code.empty() && !page.readsBack) {
         card.add<tk::Button>(
@@ -44,28 +42,34 @@ std::unique_ptr<tk::Widget> OnlineScreen::build(const tk::Theme& theme) {
             },
             tk::ButtonKind::Primary);
     }
-    if (page.listable) {
-        card.add<tk::Button>(listId, "List publicly", [this] {
-            online_.listPublicly();
-        });
-    }
     if (!page.listing.empty()) {
         card.add<tk::Label>(page.listing, tk::TextRole::Body, true).colour(theme.colours.inkMuted);
     }
-    if (page.replyField) {
-        card.add<tk::TextField>(fieldId, "The friend's reply code", online_.replyDraft(),
+    if (page.reply) {
+        card.add<tk::TextField>(fieldId, page.reply->label, online_.replyDraft(),
                                 [this](std::string text) {
                                     online_.editReply(std::move(text));
                                 })
-            .placeholder("Only if the friend gets one to send")
+            .placeholder(page.reply->placeholder)
             .limit(mostReplyBytes)
             .onSubmit([this] {
                 online_.submitReply();
             });
     }
+    for (const OnlineCard::Offer& offer : page.offers) {
+        card.add<tk::Button>(offer.id, offer.label, [this, id = offer.id] {
+            online_.act(id);
+        });
+    }
     card.add<tk::Button>(closeId, page.over ? "Close" : "Cancel", [this] {
         online_.close();
     });
+    if (page.offers != offersSeen_) {
+        offersSeen_ = page.offers;
+        if (!page.offers.empty() && page.code.empty()) {
+            view().focused = page.offers.front().ends ? closeId : page.offers.front().id;
+        }
+    }
     // A code that just appeared takes the focus, so A copies it and never cancels.
     if (!page.readsBack && page.code != codeSeen_) {
         codeSeen_ = page.code;

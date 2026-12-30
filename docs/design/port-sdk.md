@@ -50,15 +50,19 @@ Asked 2026-12-29. A port with netcode of its own is hosted and joined from openS
 friend, past its own menus.
 
 **Declared before a first start**, in the `.desktop` entry as the rest is: `X-OpenSU-Online=2`, the most players of an online
-game. A port of several games names the ones it is for: `X-OpenSU-Online=spyro1:2;spyro3:2`. Without it nothing is offered.
+game. A port of several games names the ones it is for: `X-OpenSU-Online=spyro1:2;spyro3:2`. Without it nothing is offered
+(`library::splitPorts`).
 
 **Two ways in, one row.** The game's page has Play online, as a libretro game's has ([online.md](online.md)):
 
 - **Host a game.** The port starts and makes the code; openSU shows it with Copy, and in the Guide while the game runs.
-- **Join a friend.** The player pastes the code. A port that is not installed is offered first, and joins once it is there.
+- **Join a friend.** The player pastes the code.
 
-An invitation to a paired openSU goes over their own sealed link and names the game too, so the friend gets a card and
-presses Join. Anyone else gets the code by whatever the player sends it with.
+The Guide's Play online stays while the port runs: the code with Copy, the field for the friend's reply, Leave, and Host and Join
+again once a game is over. A new code and a failure are told as they come (`app::PortSession`, `app::PortOnline`).
+
+Not built yet: an invitation to a paired openSU goes over their own sealed link and names the game too, so the friend gets a card and
+presses Join. A port that is not installed there is offered first, and joins once it is there. Anyone else gets the code by whatever the player sends it with.
 
 **On the socket:**
 
@@ -79,7 +83,8 @@ presses Join. Anyone else gets the code by whatever the player sends it with.
 - The joining side can have a code to give too: a reply the host has to enter, where the direct way in is closed. openSU
   shows it with Copy, and the host's row takes it.
 - A port that is another version says so as a failure, never as `connecting` without an end.
-- A port that never connects to the socket after `start` is shown at its own menu, and openSU says to join there.
+- A port that never connects to the socket after `start` is shown at its own menu, and openSU says after 30 seconds to host or join
+  there.
 
 **Files a friend may be given (`share`, 647).** The port says which of its files its makers may give away: the game itself when it is
 free, mods, levels, settings. It waits for the rows above, since the port owns its connection and openSU has no path of its own to a

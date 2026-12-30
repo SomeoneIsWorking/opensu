@@ -1,10 +1,12 @@
 #include "port_games.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <fstream>
 #include <functional>
 #include <iterator>
 #include <set>
+#include <system_error>
 #include <unordered_set>
 
 #include <nlohmann/json.hpp>
@@ -26,6 +28,8 @@ bool added(const Game& game) {
 
 /// A game a port holds: what starts the port in it, its title and its box art.
 struct HeldGame {
+    /// As the port says it; empty for one of the shipped list.
+    std::string slug;
     std::vector<std::string> args;
     std::string title;
     std::string boxArt;
@@ -46,11 +50,38 @@ std::vector<HeldGame> declaredGames(const std::string& text) {
             lucent::warn("ports", "\"{}\" names no game a port holds", one);
             continue;
         }
-        games.push_back({.args = {"--title", one.substr(0, colon)},
+        games.push_back({.slug = one.substr(0, colon),
+                         .args = {"--title", one.substr(0, colon)},
                          .title = std::move(title),
                          .boxArt = boxArt});
     }
     return games;
+}
+
+/// The most players of the online game `X-OpenSU-Online` says for the game `slug`: a number for
+/// every game of the port, or `<slug>:<number>` for each that has one, `;` between them. 0 for
+/// none.
+int onlinePlayersOf(std::string_view text, std::string_view slug) {
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = std::min(text.find(';', start), text.size());
+        const std::string_view one = text.substr(start, end - start);
+        start = end + 1;
+        const std::size_t colon = one.find(':');
+        if (colon != std::string_view::npos && one.substr(0, colon) != slug) {
+            continue;
+        }
+        const std::string_view number =
+            colon == std::string_view::npos ? one : one.substr(colon + 1);
+        int players = 0;
+        const auto [read, failed] =
+            std::from_chars(number.data(), number.data() + number.size(), players);
+        if (failed != std::errc{} || read != number.data() + number.size() || players < 2) {
+            lucent::warn("ports", "\"{}\" says no number of online players", one);
+            continue;
+        }
+        return players;
+    }
+    return 0;
 }
 
 /// The words of `title` that tell games apart.
@@ -166,12 +197,14 @@ std::vector<Game> splitPorts(std::vector<Game> games, const KnownPorts& known) {
         if (holds.empty() && port != nullptr && port->games.size() > 1) {
             for (std::size_t at = 0; at < port->games.size(); ++at) {
                 holds.push_back(
-                    {.args = at < port->args.size() ? port->args[at] : std::vector<std::string>{},
+                    {.slug = {},
+                     .args = at < port->args.size() ? port->args[at] : std::vector<std::string>{},
                      .title = port->games[at],
                      .boxArt = {}});
             }
         }
         if (holds.empty()) {
+            game.onlinePlayers = onlinePlayersOf(game.declares.online, {});
             split.push_back(std::move(game));
             continue;
         }
@@ -196,6 +229,7 @@ std::vector<Game> splitPorts(std::vector<Game> games, const KnownPorts& known) {
             held.title = one.title;
             held.versionOf = one.title;
             held.portName = label;
+            held.onlinePlayers = onlinePlayersOf(game.declares.online, one.slug);
             if (!held.launch.empty()) {
                 held.launch.args.insert(held.launch.args.end(), one.args.begin(), one.args.end());
             }

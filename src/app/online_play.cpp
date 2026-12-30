@@ -430,6 +430,12 @@ void OnlinePlay::serviceLobbies() {
     meet(std::move(*invite));
 }
 
+void OnlinePlay::act(const std::string& offer) {
+    if (offer == OnlineScreen::listId) {
+        listPublicly();
+    }
+}
+
 void OnlinePlay::listPublicly() {
     if (!meeting_ || view_.step != online::Meeting::Step::Inviting || publicLobby_) {
         return;
@@ -527,7 +533,7 @@ OnlinePlay::Page OnlinePlay::shown() const {
         break;
     case Step::Inviting:
         page.title = "Send this code to a friend";
-        page.code = view_.code;
+        page.code = lucent::p2p::spaced(view_.code);
         page.note = "It works once, for ten minutes. If the friend gets a reply code to send "
                     "back, paste it below.";
         if (view_.closed) {
@@ -535,15 +541,18 @@ OnlinePlay::Page OnlinePlay::shown() const {
                 " This network's router is a strict one: a friend behind another strict router "
                 "will not get through.";
         }
-        page.replyField = true;
-        page.listable = publicLobby_ == nullptr;
+        page.reply = {.label = "The friend's reply code",
+                      .placeholder = "Only if the friend gets one to send"};
+        if (publicLobby_ == nullptr) {
+            page.offers = {{.id = OnlineScreen::listId, .label = "List publicly"}};
+        }
         break;
     case Step::Trying:
         page.note = "Trying to reach the host...";
         break;
     case Step::Replying:
         page.title = "Send this code back to the host";
-        page.code = view_.code;
+        page.code = lucent::p2p::spaced(view_.code);
         page.note = "The host's router did not let this machine in. The host pastes this code on "
                     "their screen, and this one keeps waiting here.";
         break;
@@ -561,14 +570,14 @@ OnlinePlay::Page OnlinePlay::shown() const {
         page.over = true;
         break;
     }
-    if (std::string typed = unspaced(replyDraft_); page.replyField && !typed.empty()) {
+    if (std::string typed = unspaced(replyDraft_); page.reply && !typed.empty()) {
         page.title = "The friend's reply code";
-        page.code = std::move(typed);
+        page.code = lucent::p2p::spaced(typed);
         page.note = "Check it against the code the friend sent.";
         page.readsBack = true;
-        page.listable = false;
+        page.offers.clear();
     }
-    if (!replyProblem_.empty() && page.replyField) {
+    if (!replyProblem_.empty() && page.reply) {
         page.note = replyProblem_;
     }
     if (publicLobby_) {

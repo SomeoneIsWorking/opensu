@@ -83,9 +83,10 @@ struct Entry {
     /// its shortcut; never saved.
     bool saysGame{false};
     /// What its shortcut says a port's Play shows (`portLabelKey`), and the games it holds
-    /// (`portGamesKey`).
+    /// (`portGamesKey`), and the players of its online games (`portOnlineKey`).
     std::string portLabel{};
     std::string portGames{};
+    std::string portOnline{};
     Pictures pictures{};
     /// The game's own folder, every file of it inside, when a games folder holds it as one: its
     /// subfolder, or its `.app` bundle; never saved.

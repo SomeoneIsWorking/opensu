@@ -37,5 +37,7 @@ Step 1 was built 2026-12-29: `sdk/port` with the example port, and `tools/port_c
 options set and its quick saves made. Left: openSU's side, the pilot, the plugin.
 
 2026-12-30: online play's messages, on both sides and in the checker (`--online`): a port is started to host or join, or asked while
-it runs, and says where its game stands and which code to give. Shown with the example port, whose online game is pretended. Left of
-online play: `X-OpenSU-Online`, the rows, `share`, a real port.
+it runs, and says where its game stands and which code to give. Shown with the example port, whose online game is pretended.
+
+Later that day: `X-OpenSU-Online` and the rows. Play online on the port's page hosts or joins; the Guide's Play online shows the code
+with Copy, takes the friend's reply and leaves. Left of online play: the invitation to a paired openSU, `share`, a real port.

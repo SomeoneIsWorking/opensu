@@ -229,6 +229,8 @@ struct PortDeclaration {
     std::string label{};
     /// The games it holds, as `X-OpenSU-Games` writes them; empty for a port of one game.
     std::string games{};
+    /// The most players of an online game of its own, as `X-OpenSU-Online` writes it.
+    std::string online{};
 };
 
 /// One launchable entry.
@@ -256,6 +258,8 @@ struct Game {
     bool portTitled{false};
     /// The title of the port that holds this game and others (`splitPorts`); empty for any other.
     std::string portOf;
+    /// The most players of the port's own online game of this (`splitPorts`); 0 for none.
+    int onlinePlayers{0};
     /// The disc image such a port starts this game from (`applyPorts`); empty when it takes none.
     std::filesystem::path portDisc;
     /// A ROM's game file, the one its emulator starts, or the file of a game the player added;

@@ -510,7 +510,8 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
                             "Exec=/bin/true\n"} +
                     std::string{folder::boxArtKey} + "=psx/Mega Man X4 (USA)\n" +
                     std::string{folder::portLabelKey} + "=Revamped\n" +
-                    std::string{folder::portGamesKey} + "=x4:psx/Mega Man X4 (USA);\n");
+                    std::string{folder::portGamesKey} + "=x4:psx/Mega Man X4 (USA);\n" +
+                    std::string{folder::portOnlineKey} + "=2\n");
     const std::optional<own::Entry> entry = folder::shortcutEntry(file);
     expect(entry && entry->boxArt == "psx/Mega Man X4 (USA)", "a port names the box art it shows");
     if (!entry) {
@@ -525,7 +526,8 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
     records.add(*entry);
     expect(records.all().front().boxArt == entry->boxArt &&
                records.all().front().portLabel == entry->portLabel &&
-               records.all().front().portGames == entry->portGames,
+               records.all().front().portGames == entry->portGames &&
+               own::gameOf(records.all().front()).declares.online == "2",
            "an added shortcut keeps it");
 }
 

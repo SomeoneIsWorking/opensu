@@ -359,7 +359,8 @@ std::optional<Entry> desktopEntry(const fs::path& file) {
                 .command = std::move(command),
                 .boxArt = value(boxArtKey).empty() ? value(formerBoxArtKey) : value(boxArtKey),
                 .portLabel = labelOf(desktopString(value(portLabelKey))),
-                .portGames = value(portGamesKey)};
+                .portGames = value(portGamesKey),
+                .portOnline = value(portOnlineKey)};
     entry.pictures = picturesOf(
         [&value](std::string_view key) {
             return desktopString(value(key));
@@ -417,6 +418,7 @@ std::optional<Entry> bundleEntry(const fs::path& app) {
                  .boxArt = bundle.value(boxArtKey),
                  .portLabel = labelOf(bundle.value(portLabelKey)),
                  .portGames = bundle.value(portGamesKey),
+                 .portOnline = bundle.value(portOnlineKey),
                  .pictures = picturesOf(
                      [&bundle](std::string_view key) {
                          return bundle.value(key);
@@ -591,7 +593,8 @@ std::vector<Entry> applicationEntries(const fs::path& applications) {
         }
         if (std::optional<Entry> app = desktopEntry(entry.path())) {
             app->saysGame = !app->boxArt.empty() || !app->portLabel.empty() ||
-                            !app->portGames.empty() || app->pictures != own::Pictures{} ||
+                            !app->portGames.empty() || !app->portOnline.empty() ||
+                            app->pictures != own::Pictures{} ||
                             (listsAsGame(entry.path()) && !notAGame(app->title) &&
                              !startedByStore(app->command));
             entries.push_back(*std::move(app));

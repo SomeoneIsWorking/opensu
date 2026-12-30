@@ -1,6 +1,6 @@
-// online_screen — Play online's card over the dimmed screen, reading `OnlinePlay` each time it
-// builds: where things stand, the code with Copy, List publicly or how the listing stands, the
-// host's field for a reply, Cancel or Close.
+// online_screen — Play online's card over the dimmed screen, reading an `OnlineCard` each time it
+// builds: where things stand, the code with Copy, what else can be done or how a listing stands,
+// the host's field for a reply, Cancel or Close.
 #pragma once
 
 #include <memory>
@@ -9,7 +9,7 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-#include "online_play.hpp"
+#include "online_card.hpp"
 
 namespace opensu::app {
 
@@ -21,7 +21,7 @@ class OnlineScreen final : public gpu2d::ui::Screen {
     static constexpr const char* listId = "online/list";
     static constexpr const char* closeId = "online/close";
 
-    OnlineScreen(OnlinePlay& online, gpu2d::ui::Typesetter& codeText)
+    OnlineScreen(OnlineCard& online, gpu2d::ui::Typesetter& codeText)
         : Screen{screenId, "Play online"}, online_{online}, codeText_{codeText} {
     }
 
@@ -35,10 +35,11 @@ class OnlineScreen final : public gpu2d::ui::Screen {
     [[nodiscard]] std::vector<gpu2d::ui::Hint> hints() const override;
 
   private:
-    gpu2d::ui::ModelRevision<OnlinePlay::Page, std::string> seen_;
-    OnlinePlay& online_;
+    gpu2d::ui::ModelRevision<OnlineCard::Page, std::string> seen_;
+    OnlineCard& online_;
     gpu2d::ui::Typesetter& codeText_;
     std::string codeSeen_;
+    std::vector<OnlineCard::Offer> offersSeen_;
 };
 
 } // namespace opensu::app

@@ -16,10 +16,11 @@ and starts its online games, however the port was installed. A port started with
    the player changed in openSU while the port was closed.
 3. Call `poll()` once a frame, on the thread that owns the settings and the saves. Every callback runs inside it.
 4. Call `optionsChanged()` when the port's own menu changes a row, and `savesChanged()` when what can be saved changes.
-5. A port with online play fills `online`, `host`, `join` and `leave`, and calls `onlineChanged()` when there is a code to give,
-   when a friend comes or goes and when the game ends. The connection, the code and its rules stay the port's: openSU shows the
-   code and passes on the one the player pastes. `host` and `join` may come in the first `poll()`; go straight into the game
-   then, past the menus. Throw `Refused` with a reason when it cannot be done now.
+5. A port with online play says so with `X-OpenSU-Online` in its `.desktop` entry ([keys](../../docs/guide/stores.md)). It
+   fills `online`, `host`, `join` and `leave`, and calls `onlineChanged()` when there is a code to give, when a friend comes or
+   goes and when the game ends. The connection, the code and its rules stay the port's: openSU shows the code and passes on
+   the one the player pastes. `host` and `join` may come in the first `poll()`; go straight into the game then, past the
+   menus. Throw `Refused` with a reason when it cannot be done now.
 
 The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
 option's id stays the same between versions.

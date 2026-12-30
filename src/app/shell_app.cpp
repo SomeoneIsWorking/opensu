@@ -31,7 +31,6 @@
 #include "launcher_status.hpp"
 #include "library/emulator_choice.hpp"
 #include "library/launch_options.hpp"
-#include "library/linked_play.hpp"
 #include "library/match_pick.hpp"
 #include "library/name_pick.hpp"
 #include "library/own_games.hpp"
@@ -1985,7 +1984,7 @@ bool ShellApp::startLaunch(const library::Game& game, LaunchRequest request,
     }
     // A program of this system may be a fan port with the SDK; any other ignores the socket.
     if (library::own::nativeOwn(game) || (game.source.info().plugin && !game.windowsInstall)) {
-        if (std::optional<std::string> socket = ports_.begin(game)) {
+        if (std::optional<std::string> socket = ports_.begin(game, std::move(request.online))) {
             environment.push_back(std::move(*socket));
         }
     }
@@ -3846,6 +3845,7 @@ int ShellApp::run() {
         lanLoginAsks_.service();
         lanNetplay_.service();
         onlinePlay_.service();
+        portOnline_.service();
         saveSharing_.service();
         remotePlay_.service(launches_.running() || saveSharing_.holding() || playWait_.waiting() ||
                                 routeAsk_.waiting() || workshopLaunch_.waiting(),

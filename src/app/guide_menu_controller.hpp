@@ -98,6 +98,8 @@ class GuideMenuController final : public ui::RowActions {
         Page nowPlaying;
         Page downloads;
         Page settings;
+        /// How the running port's online game stands (`PortOnline`).
+        Page online;
         /// Opens the search panel.
         std::function<void()> openSearch;
         /// Ends the running game, or remote play.
@@ -131,6 +133,8 @@ class GuideMenuController final : public ui::RowActions {
         /// with the SDK (`PortSession`). And asks it for one.
         std::function<std::optional<port::Saves>()> portSaves;
         std::function<void(port::PortLink::Act act)> portAct;
+        /// How the running port's online game stands, in a word or two; nothing for any other game.
+        std::function<std::optional<std::string>()> portOnline;
         /// Moves openSU and its game to screen `id` (`host::Screens::use`).
         std::function<void(const std::string& id)> showOn;
     };

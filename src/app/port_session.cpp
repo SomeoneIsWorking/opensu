@@ -28,6 +28,8 @@ using port::Switch;
 constexpr std::string_view rowPrefix = "port.option:";
 /// A number with more stops than this gets no row of its own stops.
 constexpr double mostStops = 1000;
+/// A port connects as it starts, before its first screen.
+constexpr std::chrono::seconds longestStart{30};
 
 bool whole(double number) {
     return std::floor(number) == number && std::abs(number) < 1e6;
@@ -156,17 +158,27 @@ void PortSession::keep(const std::string& gameId, Kept kept) {
     kept_.insert_or_assign(gameId, std::move(kept));
 }
 
-std::optional<std::string> PortSession::begin(const library::Game& game) {
+std::optional<std::string> PortSession::begin(const library::Game& game,
+                                              std::optional<port::Go> start) {
     running_.erase(game.id);
     const std::filesystem::path socket =
         sockets_ / ("port-" + std::to_string(launch::ownProcessId()) + "-" +
                     std::to_string(++launches_) + ".sock");
     std::vector<port::Change> changes = keptOf(game.id).changes;
-    std::unique_ptr<port::PortLink> link = port::PortLink::listen(socket, changes);
+    const bool goes = start.has_value();
+    std::unique_ptr<port::PortLink> link =
+        port::PortLink::listen(socket, changes, std::move(start));
     if (link == nullptr) {
         return std::nullopt;
     }
-    running_.emplace(game.id, Running{std::move(link), std::move(changes)});
+    running_.emplace(
+        game.id,
+        Running{.link = std::move(link),
+                .waiting = std::move(changes),
+                .title = game.title,
+                .startBy = goes ? std::optional{std::chrono::steady_clock::now() + longestStart}
+                                : std::nullopt,
+                .told = {}});
     return std::string{port::PortLink::variable} + "=" + socket.string();
 }
 
@@ -177,7 +189,9 @@ void PortSession::ended(const library::Game& game) {
 
 void PortSession::service() {
     for (auto& [gameId, running] : running_) {
-        if (std::optional<port::PortLink::State> state = running.link->state()) {
+        std::optional<port::PortLink::State> state = running.link->state();
+        tellOnline(running, state);
+        if (state) {
             if (running.waiting) {
                 // Those made between its start and its connecting.
                 for (const port::Change& change : keptOf(gameId).changes) {
@@ -204,6 +218,46 @@ void PortSession::tell(const std::vector<port::PortLink::Outcome>& outcomes) con
                  false);
         }
     }
+}
+
+void PortSession::tellOnline(Running& running,
+                             const std::optional<port::PortLink::State>& state) const {
+    if (!state) {
+        if (running.startBy && std::chrono::steady_clock::now() > *running.startBy) {
+            running.startBy.reset();
+            say_(running.title + " did not take the online game. Host or join from its own menu.",
+                 true);
+        }
+        return;
+    }
+    running.startBy.reset();
+    if (!state->online || *state->online == running.told) {
+        return;
+    }
+    const port::Online& now = *state->online;
+    if (!now.failure.empty() && now.failure != running.told.failure) {
+        say_(now.failure, true);
+    } else if (!now.code.empty() && now.code != running.told.code) {
+        say_("The code for the friend is in the Guide, under Play online", false);
+    }
+    running.told = now;
+}
+
+std::optional<port::Online> PortSession::online(const library::Game& game) const {
+    const auto running = running_.find(game.id);
+    if (running == running_.end()) {
+        return std::nullopt;
+    }
+    std::optional<port::PortLink::State> state = running->second.link->state();
+    return state ? std::move(state->online) : std::nullopt;
+}
+
+bool PortSession::go(const library::Game& game, port::Go go) {
+    if (!online(game)) {
+        return false;
+    }
+    running_.find(game.id)->second.link->go(std::move(go));
+    return true;
 }
 
 std::optional<port::Saves> PortSession::saves(const library::Game& game) const {

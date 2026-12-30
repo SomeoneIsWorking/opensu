@@ -5,6 +5,7 @@
 // itself.
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -31,17 +32,24 @@ class PortSession {
         : sockets_{std::move(sockets)}, folder_{std::move(folder)}, say_{std::move(say)} {
     }
 
-    /// Makes the socket for `game`'s launch: the `NAME=value` for its environment, or nothing where
-    /// there is none to make.
-    [[nodiscard]] std::optional<std::string> begin(const library::Game& game);
+    /// Makes the socket for `game`'s launch, which goes straight into the online game `start`: the
+    /// `NAME=value` for its environment, or nothing where there is none to make.
+    [[nodiscard]] std::optional<std::string> begin(const library::Game& game,
+                                                   std::optional<port::Go> start = {});
     void ended(const library::Game& game);
-    /// Once a loop pass: keeps the options the running ports give, and says how requests came out.
+    /// Once a loop pass: keeps the options the running ports give, and says how requests came out
+    /// and what changed in their online games.
     void service();
 
     /// What can be saved and loaded in `game` now; nothing unless it runs with the SDK.
     [[nodiscard]] std::optional<port::Saves> saves(const library::Game& game) const;
     /// Asks `game` to save or load; false when it does not run with the SDK.
     bool act(const library::Game& game, Act act);
+
+    /// How `game`'s online game stands; nothing unless it runs and has online play.
+    [[nodiscard]] std::optional<port::Online> online(const library::Game& game) const;
+    /// Has `game` host, join or leave; false when it does not run or has no online play.
+    bool go(const library::Game& game, port::Go go);
 
     /// `game`'s options under its name, with the sections as headings; nothing for a game that
     /// never gave any. The rows are `ui::copyRowId`'s.
@@ -67,6 +75,11 @@ class PortSession {
         std::unique_ptr<port::PortLink> link;
         /// The changes it gets as it connects; nothing once it did.
         std::optional<std::vector<port::Change>> waiting;
+        std::string title;
+        /// When a port started into an online game should have connected; nothing once it did.
+        std::optional<std::chrono::steady_clock::time_point> startBy;
+        /// Its online game as the player was last told of it.
+        port::Online told;
     };
 
     [[nodiscard]] std::filesystem::path fileOf(const std::string& gameId) const;
@@ -76,6 +89,7 @@ class PortSession {
     [[nodiscard]] std::vector<port::Option> optionsOf(const std::string& gameId) const;
     void set(const library::Game& game, const port::Option& option, port::Value value);
     void tell(const std::vector<port::PortLink::Outcome>& outcomes) const;
+    void tellOnline(Running& running, const std::optional<port::PortLink::State>& state) const;
 
     std::filesystem::path sockets_;
     std::filesystem::path folder_;

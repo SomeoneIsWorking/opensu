@@ -49,6 +49,7 @@ struct Rig {
                          .nowPlaying = page("nowPlaying"),
                          .downloads = page("downloads"),
                          .settings = page("settings"),
+                         .online = page("online"),
                          .openSearch =
                              [this] {
                                  calls.emplace_back("search");
@@ -112,6 +113,10 @@ struct Rig {
                          .portAct =
                              [this](port::PortLink::Act act) {
                                  calls.push_back("port " + std::to_string(static_cast<int>(act)));
+                             },
+                         .portOnline =
+                             [this] {
+                                 return portOnline;
                              },
                          .showOn =
                              [this](const std::string& id) {
@@ -202,6 +207,8 @@ struct Rig {
     std::string shown;
     /// The running game is a fan port with the SDK.
     std::optional<port::Saves> portSaves;
+    /// And has an online game, standing so.
+    std::optional<std::string> portOnline;
     /// A window picked closed before the pick reached it.
     bool windowClosed{false};
 };
@@ -252,6 +259,15 @@ void aPortSavesItself() {
     const auto save = std::ranges::find(rows, "guide.saveState", &ui::SettingsRow::id);
     expect(save != rows.end() && save->kind == ui::RowKind::Info && save->note == "Not in a menu.",
            "while the port cannot save, the row says why");
+}
+
+void aPortsOnlineGameOpensItsCard() {
+    Rig rig{app::GuideContext{.inGame = true, .title = "Crossing"}};
+    rig.portOnline = "Waiting for a friend";
+    rig.open();
+    rig.choose("guide.online");
+    expect(rig.calls == std::vector<std::string>{"online"} && rig.controller.isOpen(),
+           "the card with the code opens over the menu");
 }
 
 void homePlacesReachTheirHooks() {
@@ -592,6 +608,7 @@ void withoutPowerOrSessionPowerOnlyLeaves() {
 int main() try {
     homePlacesReachTheirHooks();
     aPortSavesItself();
+    aPortsOnlineGameOpensItsCard();
     thePlacesAreInTheMenu();
     aGroupOpensByItself();
     aPressBesideItClosesIt();

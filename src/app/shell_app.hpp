@@ -127,6 +127,7 @@
 #include "library/game_builds.hpp"
 #include "library/game_folder.hpp"
 #include "library/game_saves.hpp"
+#include "library/linked_play.hpp"
 #include "library/lossless_scaling.hpp"
 #include "library/port_games.hpp"
 #include "library/romset_convert.hpp"
@@ -169,6 +170,7 @@
 #include "plugin_settings.hpp"
 #include "pointing_pads.hpp"
 #include "polkit_prompt_controller.hpp"
+#include "port_online.hpp"
 #include "preferences.hpp"
 #include "prefix_updates.hpp"
 #include "profile_settings.hpp"
@@ -1520,7 +1522,11 @@ class ShellApp final {
                 lanNetplay_.play(game, peerId);
             },
             [this](const library::Game& game) {
-                onlinePlay_.host(game);
+                if (library::netplayable(game)) {
+                    onlinePlay_.host(game);
+                } else {
+                    portOnline_.offer(game);
+                }
             },
             [this](const library::Game& game) {
                 return copiesOffered(game);
@@ -2424,6 +2430,27 @@ class ShellApp final {
                               [this](const std::string& title, OnlineWay way) {
                                   playOnline(title, std::move(way));
                               }}};
+    /// The online games of fan ports with the SDK.
+    PortOnline portOnline_{
+        shell_.screens().navigator(),
+        shell_.codeText(),
+        sounds_,
+        ports_,
+        keyboardPad_,
+        PortOnline::Hooks{.say =
+                              [this](const std::string& text, bool isError) {
+                                  shell_.setToast(text, isError);
+                              },
+                          .copy =
+                              [this](const std::string& text) {
+                                  window_->setClipboard(text);
+                              },
+                          .start =
+                              [this](const library::Game& game, const port::Go& go) {
+                                  static_cast<void>(launch(
+                                      game, LaunchRequest{.profile = profiles_.book().active().id,
+                                                          .online = go}));
+                              }}};
     /// The Settings screen's Plugins category.
     PluginSettings pluginSettings_{
         plugins_,
@@ -3191,6 +3218,18 @@ class ShellApp final {
                              [this] {
                                  settingsScreen_.close();
                              }},
+            .online = {.isOpen =
+                           [this] {
+                               return portOnline_.isOpen();
+                           },
+                       .open =
+                           [this] {
+                               portOnline_.open(gamePlaying());
+                           },
+                       .close =
+                           [this] {
+                               portOnline_.close();
+                           }},
             .openSearch =
                 [this] {
                     // The results are Home's or Library's tiles, so the page over them goes.
@@ -3268,6 +3307,11 @@ class ShellApp final {
                         shell_.setToast("The game has closed.", true);
                     }
                 },
+            .portOnline = [this]() -> std::optional<std::string> {
+                return shell_.inGame() && !remotePlay_.streaming()
+                           ? portOnline_.standing(gamePlaying())
+                           : std::nullopt;
+            },
             .showOn =
                 [this](const std::string& id) {
                     showOn(id);

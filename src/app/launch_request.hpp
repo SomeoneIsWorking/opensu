@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "port/messages.hpp"
 #include "settings/scaling_settings.hpp"
 
 namespace opensu::app {
@@ -42,6 +43,8 @@ struct LaunchRequest {
     std::optional<settings::ScreenSize> screen{};
     /// The words the game is started with to join a friend's, from Steam; empty for a plain start.
     std::vector<std::string> join{};
+    /// The online game a fan port with the SDK goes straight into.
+    std::optional<port::Go> online{};
     /// For a game another openSU plays now.
     RemoteSeat seat{RemoteSeat::Choose};
 };
