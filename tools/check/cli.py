@@ -30,6 +30,8 @@ from tools.checkout import REPO, require_own_environment
 STEPS = ("deps", "configure", "build", "test", "lint")
 # Every component: the shell, the runner, the fork, assets, the menu entry and the icon.
 INSTALL_COMPONENT = "Unspecified"
+# What those are made from; librashader is loaded at run time, so no program depends on it.
+INSTALLED_TARGETS = ("opensu", "opensu-retro", "opensu_librashader")
 
 
 def plan_from(args: argparse.Namespace) -> cmake.Plan:
@@ -47,9 +49,9 @@ def plan_from(args: argparse.Namespace) -> cmake.Plan:
 
 
 def install(plan: cmake.Plan, prefix: Path, destdir: Path | None, env: Mapping[str, str]) -> None:
-    """Everything the tree installs, built first: a plain tree under `destdir` when one is given,
+    """What the tree installs, built first and no test with it: a plain tree under `destdir` when one is given,
     else on Linux a versioned folder in `prefix`, elsewhere a plain tree in `prefix`."""
-    cmake.build(plan, env)
+    cmake.build(plan, env, INSTALLED_TARGETS)
     if destdir is not None:
         cmake.install_to(plan, prefix, INSTALL_COMPONENT, {**env, "DESTDIR": str(destdir)})
     elif plan.platform == "linux":
