@@ -1,4 +1,4 @@
-// keyboard_style — the on-screen keyboard the player chose (Settings › Devices › Controllers, or
+// keyboard_style — the on-screen keyboard the player chose (Settings › Devices › Buttons and shortcuts, or
 // the keyboard's own settings): the daisy wheel or the regular key grid, how the settings file
 // spells it, its size, the language of its letters, and how see-through it is under a finger over a
 // game.

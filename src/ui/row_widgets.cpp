@@ -7,12 +7,16 @@
 #include "gpu2d/ui/widgets.hpp"
 
 #include "icon_widgets.hpp"
+#include "pad_card.hpp"
 #include "style_picker.hpp"
 
 namespace opensu::ui {
 namespace {
 
 namespace tk = gpu2d::ui;
+
+/// Between controllers' cards, in dp.
+constexpr float cardGap = 14.0f;
 
 /// The first word of `label`: what a question's button does ("Remove", "Close").
 std::string verbOf(const std::string& label) {
@@ -52,6 +56,38 @@ void addRow(tk::Column& rows, const SettingsRow& row, RowActions& actions) {
 
 void addRow(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenImages& images) {
     add(rows, row, actions, &images);
+}
+
+void addRows(tk::Column& rows, std::span<const SettingsRow> list, RowActions& actions,
+             ScreenImages& images, std::size_t cardsAcross) {
+    tk::Grid* cards = nullptr;
+    for (const SettingsRow& row : list) {
+        if (!row.pad || row.kind != RowKind::Page) {
+            cards = nullptr;
+            addRow(rows, row, actions, images);
+            continue;
+        }
+        if (cards == nullptr) {
+            cards = &rows.add<tk::Grid>("cards/" + row.id, cardsAcross);
+            cards->space(cardGap);
+        }
+        PadCard::Actions does;
+        does.pressed = [&actions, id = row.id] {
+            actions.openPage(id);
+        };
+        if (!row.secondary.empty()) {
+            does.secondary = [&actions, row] {
+                actions.secondary(row);
+            };
+            does.secondaryName = row.secondary;
+        }
+        cards->add<PadCard>(row.id, images, *row.pad, row.label, row.note, std::move(does));
+    }
+}
+
+void addPadCard(tk::Column& to, const SettingsRow& row, ScreenImages& images) {
+    to.add<PadCard>(row.id, images, row.pad.value_or(PadFacts{}), row.label, row.note,
+                    PadCard::Actions{});
 }
 
 namespace {

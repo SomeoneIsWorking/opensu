@@ -172,7 +172,7 @@ that subtitle. A store holds one version of a game, so two same-titled Steam gam
   (kept with the game's settings); its source's name, which emulators and saves know it by, stays,
   and naming it that again undoes the rename. The default is kept in `settings.json` (`versions`) by version, so a rescan does not undo it.
 
-Settings › Devices › Controllers › Shortcuts lists every action with its keys; an action's page lists each key
+Settings › Devices › Buttons and shortcuts › Shortcuts lists every action with its keys; an action's page lists each key
 (A removes one, after asking), Add a key takes the next key pressed (with Ctrl or Shift for a
 combination), and Restore its keys puts back the shipped ones. Restore default shortcuts puts every
 key back. These are the menus' keys; over a game only Guide's and Back's are heard, to open and
@@ -185,7 +185,7 @@ room. Keyboard language is English, Turkish or the system's.
 A keyboard for fingers lies over a Windows game on Android, see-through, with the game at its whole
 size behind it: swipe in from the left edge and tap the keyboard button. Touch beside it to play on. Drag
 it by its handle to the top half when it covers the text. Its line shows what you typed, Hide typing covers it;
-the sliders key has its size and how see-through it is (also in Settings › Devices › Controllers › See-through
+the sliders key has its size and how see-through it is (also in Settings › Devices › Buttons and shortcuts › See-through
 touch keyboard), EN or TR changes the language and Other opens the system's own keyboard.
 
 The controller's keyboard has size, layout and language on itself: press the right stick (R3) or tap Settings on it.
@@ -275,8 +275,8 @@ on the ROG Ally and on Fedora alike.
 ## Where controllers, Wi-Fi and sound are set
 
 Settings has a page each for Wi-Fi, Bluetooth, Controllers, Display and Audio, those the machine has.
-Settings › Devices › Controllers has the connected controllers first, then what their buttons do, the
-shortcuts, Wii Remotes and the on-screen keyboard. Interface size, brightness and the night light are
+Settings › Devices › Controllers has the connected controllers; Buttons and shortcuts beside it has what the buttons of
+every controller do, the shortcuts, Wii Remotes and the on-screen keyboard. Interface size, brightness and the night light are
 on Settings › Display. The interface size is kept for the screen it is set on, so a TV and a handheld's own screen
 each have theirs. In openSU's own session the page has the screen's Resolution too, with the rate each size runs at, kept
 for each screen as well; a new one goes back by itself after 15 seconds unless Keep is pressed.
@@ -289,10 +289,12 @@ kept with openSU's other secrets.
 
 ## Calibrating a controller
 
-Settings › Devices › Controllers lists each controller once, by player number, with how it is connected, its battery
-and the buttons held on it now, so pressing one shows which it is. A opens its page: player number (a running game
-takes a change at once), vibration strength (on top of a game's own), a Joy-Con's Split or Join, calibration, and
-Disconnect for a wireless one.
+Settings › Devices › Controllers has a card for each controller: a drawing of its make, player number, battery and how it
+is connected. The card lights up and names the button while one is held on that controller, and X (Identify) vibrates
+it. A opens its page: player number (a running game takes a change at once), a colour for its drawing and player badge,
+Identify, vibration strength (on top of a game's own; it vibrates while it is set), a Joy-Con's Split or Join,
+calibration, and Disconnect for a wireless one. The colour stays with that very controller, by its device ID, so two
+Xbox controllers can be told apart for good.
 
 A controller's page has its Calibrate row. It opens a screen that shows
 both sticks as circles with a dot each and both triggers as bars, live, as games get them, with a
@@ -352,7 +354,7 @@ before that button. Over a game the list leaves the controller and the keyboard 
 
 ## Holding and double pressing Guide and quick settings
 
-Settings › Devices › Controllers has a group for these buttons, "Guide button", or on a ROG Ally "Guide and quick
+Settings › Devices › Buttons and shortcuts has a group for these buttons, "Guide button", or on a ROG Ally "Guide and quick
 settings buttons": Hold Guide, Double press Guide, Hold quick settings and Double press quick settings. Each takes any
 action a chord takes, or Nothing, and is kept in `settings.json` (`shortcuts.gestures`). As shipped, a double press of
 Guide swaps the screens and the other three do nothing. Now playing is in the Guide menu.
@@ -366,7 +368,7 @@ screens, which works from the dark by its chord, a hold or a double press.
 ## Button mappings
 
 Button mappings change what a game gets from the controller, never how openSU itself is driven. A
-game's details page has Controls for the game's own mapping; Settings › Devices › Controllers has the mapping
+game's details page has Controls for the game's own mapping; Settings › Devices › Buttons and shortcuts has the mapping
 for every game and one per emulator, shared by every game it runs. A game's own mapping replaces
 its emulator's, which replaces the one for every game. Each button can send another, two together
 (Select + Start) or nothing, and a mapping can add chords that send buttons or do a chord action;
@@ -422,7 +424,7 @@ the buttons stay themselves.
 **Mouse game preset**, on the strip under the board, sets a mouse game up at once: the left stick
 moves the mouse, R1 clicks and L1 right-clicks, for the game the card is on (or the emulator, or
 every game). Clear or Remove override takes it back. **Mouse mode**, in Quick settings and in
-Settings › Devices › Controllers, does the same for the game being played without keeping it: on, the preset
+Settings › Devices › Buttons and shortcuts, does the same for the game being played without keeping it: on, the preset
 goes over the game's mapping, unless that has a stick mouse of its own; off, nothing but the gyro
 moves the mouse. It lasts until the game ends. A game's setup window that openSU knows (Flashback's,
 so far) is in mouse mode by itself while it is in front; turning it off by hand wins.

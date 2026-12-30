@@ -108,6 +108,18 @@ struct DevicesRig {
                           .setVibration =
                               [this](const std::string& key, int percent) {
                                   vibration[key] = percent;
+                              },
+                          .colour =
+                              [this](const std::string& key) {
+                                  return colours.contains(key) ? colours.at(key) : std::string{};
+                              },
+                          .setColour =
+                              [this](const std::string& key, const std::string& colour) {
+                                  colours[key] = colour;
+                              },
+                          .shake =
+                              [this](const std::string& id) {
+                                  calls.push_back(id + " shakes");
                               }}}} {
         std::filesystem::remove_all(usb.devices);
         std::filesystem::create_directories(usb.devices);
@@ -186,6 +198,7 @@ struct DevicesRig {
     std::vector<std::string> calls;
     std::vector<app::DevicesController::PairedDevice> paired;
     std::map<std::string, int> vibration;
+    std::map<std::string, std::string> colours;
     std::vector<std::string> said;
     app::Preferences preferences;
     std::unique_ptr<gamepad::PadSource> padSource{

@@ -5,11 +5,35 @@
 
 namespace opensu::app {
 
+namespace {
+
+/// The id of the stand-in listed at `index`.
+std::string standInId(std::size_t index) {
+    return "stand-in:" + std::to_string(index + 1);
+}
+
+} // namespace
+
+std::vector<gamepad::Event>
+ControllerRoster::standInPresses(const std::vector<config::ControllerStandIn>& pads) {
+    std::vector<gamepad::Event> presses;
+    for (std::size_t at = 0; at < pads.size(); ++at) {
+        if (pads[at].held) {
+            gamepad::Event press;
+            press.button = gamepad::Button::A;
+            press.pressed = true;
+            press.source = standInId(at);
+            presses.push_back(std::move(press));
+        }
+    }
+    return presses;
+}
+
 ControllerRoster::Sources ControllerRoster::standIns(std::vector<config::ControllerStandIn> pads) {
     std::map<std::string, std::optional<device::BatteryStatus>> batteries;
     std::vector<gamepad::PadInfo> infos;
     for (config::ControllerStandIn& pad : pads) {
-        const std::string id = "stand-in:" + std::to_string(infos.size() + 1);
+        const std::string id = standInId(infos.size());
         batteries.emplace(id, pad.battery);
         infos.push_back({.id = id,
                          .name = std::move(pad.name),

@@ -228,11 +228,17 @@ std::optional<device::WifiStatus> wifiStandInOf(std::string_view text) {
 
 std::vector<ControllerStandIn> controllerStandInsOf(std::string_view text) {
     constexpr std::string_view own = "own:";
+    constexpr std::string_view held = "held:";
     std::vector<ControllerStandIn> pads;
     while (!text.empty()) {
         std::string_view one = text.substr(0, text.find(';'));
         text.remove_prefix(std::min(one.size() + 1, text.size()));
-        ControllerStandIn pad{.name = {}, .own = one.starts_with(own), .battery = {}};
+        ControllerStandIn pad;
+        pad.held = one.starts_with(held);
+        if (pad.held) {
+            one.remove_prefix(held.size());
+        }
+        pad.own = one.starts_with(own);
         if (pad.own) {
             one.remove_prefix(own.size());
         }

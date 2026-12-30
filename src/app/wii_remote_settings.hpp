@@ -1,4 +1,4 @@
-// wii_remote_settings — Settings › Devices › Controllers › Wii Remotes: whether Wii games on
+// wii_remote_settings — Settings › Devices › Buttons and shortcuts › Wii Remotes: whether Wii games on
 // Dolphin play the real remotes when they are here (`settings::Settings::realWiiRemotes`, read into
 // the launch as `library::LaunchSetup::realWiiRemotes`), and the pointer fitted to the screen.
 // Fitting listens for a remote pointing at the screen's top-left corner, then its bottom-right, A

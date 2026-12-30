@@ -458,6 +458,11 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         const std::string_view wantedRow =
             slash == std::string_view::npos ? std::string_view{} : whole.substr(slash + 1);
         // The list first, for the groups; then every page, which one may hold.
+        if (DevicesController::isPadPage(argument)) {
+            closePages();
+            settingsScreen_.openAt(devicesControllersPage, {}, {argument});
+            return done({{"settings", argument}});
+        }
         std::vector<ui::SettingsCategory> known = settingsScreen_.categories();
         std::ranges::copy(settingsScreen_.everyPage(), std::back_inserter(known));
         for (const ui::SettingsCategory& category : known) {
@@ -714,16 +719,16 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
     case Kind::MappingOpen: {
         if (sameWords(argument, "guide chords") || sameWords(argument, "global") ||
             argument.starts_with("emulator:")) {
-            // Settings › Devices › Controllers, then the row that opens it.
+            // Settings › Devices › Buttons and shortcuts, then the row that opens it.
             const std::string row = sameWords(argument, "global") ? "mapping.global"
                                     : sameWords(argument, "guide chords")
                                         ? "mapping.guideChords"
                                         : "mapping.emulator." + argument.substr(9);
             closePages();
             settingsScreen_.reread();
-            settingsScreen_.openAt(devicesControllersPage, argument.starts_with("emulator:")
-                                                               ? std::string{"mapping.emulators"}
-                                                               : row);
+            settingsScreen_.openAt(devicesButtonsPage, argument.starts_with("emulator:")
+                                                           ? std::string{"mapping.emulators"}
+                                                           : row);
             mappings_.runSetting(row, 0);
             if (!mappings_.active()) {
                 return refused(404, "no mapping " + argument);

@@ -4,6 +4,8 @@
 // throws something away asks first. What a row does goes to its owner through `RowActions`.
 #pragma once
 
+#include <cstddef>
+#include <span>
 #include <string>
 
 #include "gpu2d/ui/layout.hpp"
@@ -42,5 +44,11 @@ void addRow(gpu2d::ui::Column& rows, const SettingsRow& row, RowActions& actions
 /// The same on a screen that lists Plays: a row that `streams` shows the stream icon from `images`.
 void addRow(gpu2d::ui::Column& rows, const SettingsRow& row, RowActions& actions,
             ScreenImages& images);
+/// Adds `list` in order, controllers that open a page (`SettingsRow::pad`) as cards side by side,
+/// `cardsAcross` of them.
+void addRows(gpu2d::ui::Column& rows, std::span<const SettingsRow> list, RowActions& actions,
+             ScreenImages& images, std::size_t cardsAcross);
+/// The card of the controller `row` is about, which only shows it.
+void addPadCard(gpu2d::ui::Column& to, const SettingsRow& row, ScreenImages& images);
 
 } // namespace opensu::ui

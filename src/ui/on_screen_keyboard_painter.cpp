@@ -130,7 +130,7 @@ void OnScreenKeyboardPainter::paint(Canvas& canvas, const OnScreenKeyboard& keyb
     if (const std::optional<std::string>& typed = keyboard.preview()) {
         paintPreview(canvas, *typed, layout.preview, layout.unit, alpha);
     }
-    // A remote has no stick to press; Settings › Devices › Controllers has the same choices.
+    // A remote has no stick to press; Settings › Devices › Buttons and shortcuts has the same choices.
     if (prompts_->device.current() != input::Device::Remote) {
         paintButton(canvas, "R3", "Settings", layout.settings, keyboard.settingsOpen(), alpha);
     }

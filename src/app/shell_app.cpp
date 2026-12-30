@@ -129,6 +129,10 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
         settingsScreen_.follow(bluetooth_->observed(), devicesBluetoothPage);
     }
     settingsScreen_.follow(roster_.held(), devicesControllersPage);
+    for (const gamepad::Event& press :
+         ControllerRoster::standInPresses(environment_.controllerStandIns)) {
+        roster_.note(press);
+    }
     settingsScreen_.follow(ringLights_.helper(), devicesControllersPage);
     settingsScreen_.follow(brightness_.observed(), devicesDisplayPage);
     settingsScreen_.follow(volume_.system().observed(), devicesAudioPage);
@@ -2142,6 +2146,16 @@ void ShellApp::setPadVibration(const std::string& key, int percent) {
     }
     preferences_.save();
     pads_->setPadStrengths(kept);
+}
+
+void ShellApp::setPadColour(const std::string& key, const std::string& colour) {
+    std::map<std::string, std::string>& kept = preferences_.values().padColours;
+    if (colour.empty()) {
+        kept.erase(key);
+    } else {
+        kept[key] = colour;
+    }
+    preferences_.save();
 }
 
 void ShellApp::turnScreenOff() {

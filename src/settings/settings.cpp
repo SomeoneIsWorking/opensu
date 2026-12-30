@@ -127,6 +127,7 @@ constexpr const char* luaPluginsKey = "plugins";
 constexpr const char* lanKey = "lan";
 constexpr const char* padOrderKey = "padOrder";
 constexpr const char* padVibrationKey = "padVibration";
+constexpr const char* padColoursKey = "padColours";
 constexpr const char* heroPagesKey = "heroPages";
 constexpr const char* wifiPercentKey = "wifiPercent";
 
@@ -314,8 +315,11 @@ class Reader {
     /// The page a pin saved as `row` of `page` is on now: through 0.7.2 Controls, Devices and Saves
     /// were pages of their own, and Appearance had the screen's rows.
     static std::string pageNow(const std::string& page, const std::string& row) {
-        if (page == "controls") {
-            return "controllers";
+        // Through 0.7.2 the rows about every controller stood with the connected ones.
+        if (page == "controls" || page == "controllers") {
+            const bool connected =
+                row == "pads" || row == "disconnect" || row.starts_with("lights.");
+            return connected ? "controllers" : "buttons";
         }
         if (page == "devices") {
             return row == "pads" || row == "disconnect" ? "controllers" : row;
@@ -827,6 +831,7 @@ Settings readDocument(const json& document, const std::string& file,
     read.padOrder(padOrderKey, settings.padOrder, "the pads stand as they connect");
     read.integersByName(padVibrationKey, 0, 100, settings.padVibration,
                         "every controller vibrates fully");
+    read.textsByName(padColoursKey, settings.padColours, "no controller has a colour");
     read.text(ringLightColourKey, settings.ringLightColour, "the ring lights are left alone");
     read.integer(ringLightBrightnessKey, 0, 100, settings.ringLightBrightness,
                  "at full brightness");
@@ -1200,6 +1205,9 @@ json documentOf(const Settings& settings) {
     }
     if (!settings.padVibration.empty()) {
         document[padVibrationKey] = settings.padVibration;
+    }
+    if (!settings.padColours.empty()) {
+        document[padColoursKey] = settings.padColours;
     }
     if (settings.interfaceSounds) {
         document[interfaceSoundsKey] = std::string{key(*settings.interfaceSounds)};

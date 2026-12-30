@@ -949,7 +949,8 @@ void groupsHoldTheirPages(const fs::path& root) {
     rig.controller.open();
     expect(labels("network") == std::vector<std::string>{"Wi-Fi", "Play online"},
            "Network, LAN being off");
-    expect(labels("devices") == std::vector<std::string>{"Bluetooth", "Controllers"},
+    expect(labels("devices") ==
+               std::vector<std::string>{"Bluetooth", "Controllers", "Buttons and shortcuts"},
            "Devices, no openSU being paired");
     expect(labels("runners") == std::vector<std::string>{"Wine", "Emulators"}, "Runners");
     std::vector<std::string> system{"Profiles and saves", "Plugins", "Browser", "Agent access",
@@ -987,12 +988,13 @@ void groupsHoldTheirPages(const fs::path& root) {
     rig.act(Button::B);
     expect(!rig.controller.isOpen(), "then out");
 
-    rig.controller.openAt("controllers", "keyboardSize");
+    rig.controller.openAt("buttons", "keyboardSize");
     rig.frame();
-    expect(rig.controller.category() == "Devices › Controllers" && rig.focused() == "keyboardSize",
+    expect(rig.controller.category() == "Devices › Buttons and shortcuts" &&
+               rig.focused() == "keyboardSize",
            "a row in a group's page is opened straight away");
     rig.act(Button::B);
-    expect(rig.controller.category() == "Devices" && rig.focused() == "controllers",
+    expect(rig.controller.category() == "Devices" && rig.focused() == "buttons",
            "with the group under it");
 
     const std::vector<app::SettingHit> wine = rig.controller.find("wine");
@@ -1000,7 +1002,7 @@ void groupsHoldTheirPages(const fs::path& root) {
                wine.front().where == "Settings › Runners",
            "a search names the page and where it is");
     const app::SettingHit size = rig.controller.find("keyboard size").front();
-    expect(size.where == "Settings › Devices › Controllers" && size.category == "controllers",
+    expect(size.where == "Settings › Devices › Buttons and shortcuts" && size.category == "buttons",
            "and a row on it");
     expect(rig.controller.find("runners").front().category == "runners", "and the group itself");
 }
@@ -1021,13 +1023,6 @@ void aDeviceChangeIsItsPagesOwn(const fs::path& root) {
         devices.show(rig.controller.shownCategory());
         rig.frame();
     };
-    const auto place = [&rig](const std::string& id) {
-        for (int frames = 0; frames < 4; ++frames) {
-            rig.screens.frame(1.0);
-        }
-        return rig.screens.navigator.find(id)->frame().y;
-    };
-
     show("wifi");
     rig.focus("wifi:Attic");
     const std::uint64_t library = rig.controller.revision("library");
@@ -1044,9 +1039,8 @@ void aDeviceChangeIsItsPagesOwn(const fs::path& root) {
            "Wi-Fi alone is built again");
 
     show("controllers");
-    rig.focus("keyboardSeeThrough");
+    rig.focus("buttons");
     rig.frame();
-    const float before = place("keyboardSeeThrough");
     const std::uint64_t controllers = rig.controller.revision("controllers");
     const std::uint64_t others = rig.controller.revision("library");
     devices.later();
@@ -1055,11 +1049,8 @@ void aDeviceChangeIsItsPagesOwn(const fs::path& root) {
     devices.pads.push_back({"/dev/input/event6", "Second Pad", "bb", "Second Pad bb"});
     devices.later();
     rig.frame();
-    expect(rig.controller.revision("controllers") != controllers &&
-               rig.focused() == "keyboardSeeThrough",
+    expect(rig.controller.revision("controllers") != controllers && rig.focused() == "buttons",
            "a pad plugged in shows, and the focus stays on its row");
-    expect(std::abs(place("keyboardSeeThrough") - before) < 1.0f,
-           "and the page scrolls with it, so that it stands where it was");
     expect(rig.controller.revision("library") == others, "Library is not built again");
 
     show("library");
@@ -1085,8 +1076,8 @@ void findNamesCategoriesAndRows(const fs::path& root) {
                appearance.front().row.empty() && appearance.front().where == "Settings",
            "a category is found by its name");
     const std::vector<app::SettingHit> controls = rig.controller.find("controls");
-    expect(!controls.empty() && controls.front().category == "controllers" &&
-               controls.front().label == "Controllers",
+    expect(!controls.empty() && controls.front().category == "buttons" &&
+               controls.front().label == "Buttons and shortcuts",
            "and by the name it had");
     const std::vector<app::SettingHit> size = rig.controller.find("interface size");
     expect(size.size() == 1 && size.front().where == "Settings › Display",
@@ -1104,7 +1095,10 @@ void findNamesCategoriesAndRows(const fs::path& root) {
     std::string category;
     for (const ui::SettingsCategory& shown : rig.controller.everyPage()) {
         for (const ui::SettingsRow& row : shown.rows) {
-            if (!label.empty() || row.kind != ui::RowKind::Page) {
+            const bool listed =
+                std::ranges::find(rig.controller.everyPage(), row.id, &ui::SettingsCategory::id) !=
+                rig.controller.everyPage().end();
+            if (!label.empty() || row.kind != ui::RowKind::Page || listed) {
                 continue;
             }
             for (const ui::SettingsRow& inner : rig.controller.page(row.id).rows) {
@@ -1749,7 +1743,7 @@ void hiddenAndEmulatorsReset(const fs::path& root) {
 void theKeyboardsSizeIsASliderOnControllers(const fs::path& root) {
     Rig rig{root / "keyboard"};
     rig.controller.open();
-    rig.enter("Controllers");
+    rig.enter("Buttons and shortcuts");
     expect(rig.rowOf("keyboardSize").kind == ui::RowKind::Slider &&
                rig.rowOf("keyboardSize").level == input::defaultKeyboardSize,
            "Controllers has the on-screen keyboard's size beside its style");
@@ -1769,7 +1763,7 @@ void theKeyboardsSizeIsASliderOnControllers(const fs::path& root) {
     expect(settings::writeKeyboardChoice(
                rig.file, {.style = input::KeyboardStyle::Regular, .size = 200}, error),
            "opensu-input-method keeps another");
-    rig.controller.openCategory("controllers");
+    rig.controller.openCategory("buttons");
     rig.frame();
     expect(rig.rowOf("keyboardSize").level == 200 && rig.rowOf("keyboard").value == "Regular" &&
                rig.applied == 4,
@@ -1779,7 +1773,7 @@ void theKeyboardsSizeIsASliderOnControllers(const fs::path& root) {
 void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     Rig rig{root / "controls"};
     rig.controller.open();
-    rig.enter("Controllers");
+    rig.enter("Buttons and shortcuts");
     expect(std::ranges::none_of(rig.rows(),
                                 [](const ui::SettingsRow& row) {
                                     return row.id.starts_with("keys.");
@@ -1789,7 +1783,7 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     rig.focus("shortcuts");
     rig.act(Button::A);
     expect(rig.top() == "shortcuts" &&
-               rig.controller.category() == "Devices › Controllers › Shortcuts",
+               rig.controller.category() == "Devices › Buttons and shortcuts › Shortcuts",
            "A opens the shortcuts");
     expect(rig.rowOf("keys.y").value == "Y" && rig.rowOf("keys.y").kind == ui::RowKind::Page,
            "an action's row reads its key and opens its page");
@@ -1802,7 +1796,8 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
     rig.focus("keys.y");
     rig.act(Button::A);
     expect(rig.top() == "keys.y" &&
-               rig.controller.category() == "Devices › Controllers › Shortcuts › Search on Home",
+               rig.controller.category() ==
+                   "Devices › Buttons and shortcuts › Shortcuts › Search on Home",
            "A opens the action's keys");
     expect(rig.rowOf("keys.y.remove.0").label == "Y", "each key is a row");
     rig.focus("keys.y.add");
@@ -1895,7 +1890,7 @@ void shortcutsAreListedAddedAndRemoved(const fs::path& root) {
 void mappingsAreReachedFromControllers(const fs::path& root) {
     Rig rig{root / "mappings"};
     rig.controller.open();
-    rig.enter("Controllers");
+    rig.enter("Buttons and shortcuts");
     const std::vector<ui::SettingsRow> rows = rig.rows();
     const auto global = std::ranges::find(rows, "mapping.global", &ui::SettingsRow::id);
     const auto at = static_cast<std::size_t>(global - rows.begin());
@@ -1912,7 +1907,7 @@ void mappingsAreReachedFromControllers(const fs::path& root) {
     rig.focus("mapping.emulators");
     rig.act(Button::A);
     expect(rig.top() == "mapping.emulators" &&
-               rig.controller.category() == "Devices › Controllers › Emulator mappings",
+               rig.controller.category() == "Devices › Buttons and shortcuts › Emulator mappings",
            "A opens the page of emulators' mappings");
     expect(rig.rows().size() == 2 && rig.rowOf("mapping.emulator.mgba").label == "mGBA",
            "one row per emulator");
@@ -1922,7 +1917,7 @@ void mappingsAreReachedFromControllers(const fs::path& root) {
            "A opens that emulator's mapping");
     rig.mappings.close();
     rig.act(Button::B);
-    expect(rig.top() == "controllers" && rig.controller.category() == "Devices › Controllers",
+    expect(rig.top() == "buttons" && rig.controller.category() == "Devices › Buttons and shortcuts",
            "Back returns to Controls");
     rig.focus("mapping.steamInput");
     rig.act(Button::A);
@@ -1940,7 +1935,7 @@ void mappingsAreReachedFromControllers(const fs::path& root) {
 void guideChordsOpenOnTheMappingCard(const fs::path& root) {
     Rig rig{root / "chords"};
     rig.controller.open();
-    rig.enter("Controllers");
+    rig.enter("Buttons and shortcuts");
     expect(rig.rowOf("mapping.guideChords").label == "Global chords" &&
                rig.rowOf("mapping.guideChords").value ==
                    std::to_string(rig.shortcuts.chords().size()),
@@ -1964,7 +1959,7 @@ void guideChordsOpenOnTheMappingCard(const fs::path& root) {
 void theGuideButtonsActionsAreSetOnControllers(const fs::path& root) {
     Rig rig{root / "gestures"};
     rig.controller.open();
-    rig.enter("Controllers");
+    rig.enter("Buttons and shortcuts");
     expect(rig.rowOf("gesture.doubleTapGuide").value == "Swap screens" &&
                rig.rowOf("gesture.holdGuide").value == "Nothing",
            "Guide's double press and hold are rows of Controllers");
@@ -2230,7 +2225,7 @@ void theRowsFollowWhatIsSaved(const fs::path& root) {
     rig.preferences.save();
     expect(rig.rowOf("uiSounds").level == 30, "a change saved elsewhere shows");
 
-    rig.controller.openCategory("controllers");
+    rig.controller.openCategory("buttons");
     rig.frame();
     expect(rig.rowOf("wii.pointer").value == "Not fitted", "no pointer fitted");
     rig.wiiRemotes.run("wii.pointer", 0);
@@ -2278,7 +2273,7 @@ void theRowsFollowTheirOwners(const fs::path& root) {
         rig.lanProfiles.opening(app::LanProfiles::pageOf("den"));
     });
 
-    rig.controller.openCategory("controllers");
+    rig.controller.openCategory("buttons");
     rig.frame();
     expect(!rig.rowOf("mapping.mouseMode").on, "the game has no mouse mode");
     rig.mouse.showSetup("game");

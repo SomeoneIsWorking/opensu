@@ -10,6 +10,7 @@
 #include <map>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "gpu2d/image_loader.hpp"
 #include "gpu2d/texture.hpp"
@@ -37,6 +38,11 @@ class ScreenImages {
     /// `icon` as a white mask `pixels` square, to draw tinted; null until it lands.
     [[nodiscard]] const gpu2d::Texture* icon(Icon icon, int pixels) {
         return icons_.mask(icon, pixels);
+    }
+    /// The shipped SVG at `file` in its colours, with `swaps` made; null until it lands.
+    [[nodiscard]] const gpu2d::Texture* picture(std::string_view file, int width, int height,
+                                                const std::vector<svg::ColourSwap>& swaps) {
+        return icons_.image(file, width, height, swaps);
     }
     /// The glyph of `system`, a mask `pixels` high or a picture; null when there is none.
     [[nodiscard]] const gpu2d::Texture* consoleGlyph(std::string_view system, int pixels) {

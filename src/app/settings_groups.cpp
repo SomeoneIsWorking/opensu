@@ -32,7 +32,8 @@ constexpr std::array networkPages{
     GroupedPage{LayerSettings::streamingId, "Games played from another device"}};
 constexpr std::array devicePages{
     GroupedPage{devicesBluetoothPage, "Pair, connect and forget"},
-    GroupedPage{devicesControllersPage, "Connected pads, buttons, chords and the keyboard"},
+    GroupedPage{devicesControllersPage, "The connected ones: player, colour, vibration"},
+    GroupedPage{devicesButtonsPage, "Guide button, mappings, chords and the keyboard"},
     GroupedPage{devicesPairedPage,
                 "Your other devices with " OPENSU_DISPLAY_NAME ": install games there"}};
 constexpr std::array gamePages{

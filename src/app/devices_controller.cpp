@@ -40,6 +40,8 @@ constexpr const char* joyConSplitPrefix = "joycons.split:";
 constexpr const char* joyConJoinPrefix = "joycons.join:";
 constexpr const char* padPlayerPrefix = "pads.player:";
 constexpr const char* padVibrationPrefix = "pads.vibration:";
+constexpr const char* padColourPrefix = "pads.colour:";
+constexpr const char* padIdentifyPrefix = "pads.identify:";
 constexpr const char* padDisconnectPrefix = "pads.disconnect:";
 /// A pad's page; its row on Controllers opens it.
 constexpr std::string_view padPagePrefix = "controller:";
@@ -222,15 +224,21 @@ void addXboxRows(std::vector<SettingsRow>& rows, const std::vector<device::XboxD
     }
 }
 
-std::string heldText(const std::vector<gamepad::Button>& held,
-                     std::span<const gamepad::BackButton> back) {
+/// The buttons of `held` by name; empty for none.
+std::string heldNames(const std::vector<gamepad::Button>& held,
+                      std::span<const gamepad::BackButton> back) {
     std::vector<std::string> names;
     names.reserve(held.size());
     for (const gamepad::Button button : held) {
         const auto named = std::ranges::find(back, button, &gamepad::BackButton::button);
         names.emplace_back(named != back.end() ? named->name : gamepad::prompt(button));
     }
-    return names.empty() ? "Press a button" : joined(names, "  ");
+    return joined(names, "  ");
+}
+
+std::string heldText(const std::vector<gamepad::Button>& held,
+                     std::span<const gamepad::BackButton> back) {
+    return held.empty() ? "Press a button" : heldNames(held, back);
 }
 
 /// A pad's row: its name, its player and battery, and the buttons it holds now.
@@ -270,6 +278,20 @@ SettingsRow playerRow(const ControllerStatus& pad, std::size_t count) {
     options.chosen = pad.player - 1;
     return ui::makeChoice(padPlayerPrefix + pad.id, "Player number",
                           "Kept for the next time it connects. A running game takes it at once",
+                          std::move(options));
+}
+
+/// The choice of `pad`'s colour, `now` chosen.
+SettingsRow colourRow(const ControllerStatus& pad, const std::string& now) {
+    ui::Options options;
+    for (const ui::PadColour& colour : ui::padColours()) {
+        if (colour.key == now) {
+            options.chosen = options.labels.size();
+        }
+        options.labels.emplace_back(colour.label);
+    }
+    return ui::makeChoice(padColourPrefix + pad.id, "Colour",
+                          "Stays with this controller, to tell it from another like it",
                           std::move(options));
 }
 
@@ -333,11 +355,12 @@ std::optional<std::vector<SettingsRow>> DevicesController::rows(std::string_view
 
 bool DevicesController::owns(const std::string& id) {
     constexpr std::array prefixes{
-        networkPrefix,       "wifi.",           bluetoothRowPrefix, devicePrefix,
-        padPrefix,           joyConSplitPrefix, padPlayerPrefix,    padVibrationPrefix,
-        padDisconnectPrefix, joyConJoinPrefix,  pairPrefix,         poweroffPrefix,
-        sinkPrefix,          screenSinkPrefix,  sourcePrefix,       sinkLevelPrefix,
-        sourceLevelPrefix,   screenPrefix,      installGamesPrefix};
+        networkPrefix,     "wifi.",           bluetoothRowPrefix,  devicePrefix,
+        padPrefix,         joyConSplitPrefix, padPlayerPrefix,     padVibrationPrefix,
+        padColourPrefix,   padIdentifyPrefix, padDisconnectPrefix, joyConJoinPrefix,
+        pairPrefix,        poweroffPrefix,    sinkPrefix,          screenSinkPrefix,
+        sourcePrefix,      sinkLevelPrefix,   sourceLevelPrefix,   screenPrefix,
+        installGamesPrefix};
     return id == disconnectId || id == followId || PadCalibrationFlow::owns(id) ||
            GyroCalibration::owns(id) || std::ranges::any_of(prefixes, [&id](const char* prefix) {
                return id.starts_with(prefix);
@@ -493,16 +516,10 @@ std::vector<SettingsRow> DevicesController::controllersPage() const {
         rows = padRows();
     }
     for (const ControllerStatus& pad : pads) {
-        std::vector<std::string> parts{linkOf(pad)};
-        if (pad.battery) {
-            parts.push_back("Battery " + percentOf(pad.battery->percent) +
-                            (pad.battery->charging ? ", charging" : ""));
+        rows.push_back(cardOf(pad, std::string{padPagePrefix} + pad.id, RowKind::Page));
+        if (hooks_.padChoices) {
+            rows.back().secondary = "Identify";
         }
-        rows.push_back(
-            ui::withIcon(ui::makePage(std::string{padPagePrefix} + pad.id,
-                                      "Player " + std::to_string(pad.player) + ": " + pad.name,
-                                      joined(parts, " · "), heldText(pad.held, backButtons_)),
-                         ui::Icon::QuickGamepad));
     }
     std::vector<SettingsRow> others;
     addWiiRemoteRows(others, wiiRemotes_);
@@ -512,6 +529,18 @@ std::vector<SettingsRow> DevicesController::controllersPage() const {
         std::ranges::move(others, std::back_inserter(rows));
     }
     return rows;
+}
+
+SettingsRow DevicesController::cardOf(const ControllerStatus& pad, std::string id,
+                                      RowKind kind) const {
+    SettingsRow row = ui::makeRow(std::move(id), kind, pad.name, linkOf(pad), {});
+    row.pad = ui::PadFacts{.make = ui::padMake(pad.name, pad.joyCons, pad.builtIn),
+                           .colour = hooks_.padChoices ? hooks_.padChoices->colour(pad.calibration)
+                                                       : std::string{},
+                           .player = pad.player,
+                           .battery = pad.battery,
+                           .held = heldNames(pad.held, backButtons_)};
+    return row;
 }
 
 bool DevicesController::isPadPage(std::string_view id) {
@@ -526,14 +555,17 @@ ui::SettingsCategory DevicesController::padPage(const std::string& id) const {
         return {id, "", {ui::makeRow(noPadId, RowKind::Info, "Not connected", "", "")}};
     }
     const ControllerStatus& pad = *found;
-    ui::SettingsCategory page{id, pad.name, {padRow(pad, backButtons_)}};
+    ui::SettingsCategory page{id, pad.name, {cardOf(pad, padPrefix + pad.id, RowKind::Info)}};
     if (hooks_.padChoices) {
         if (pads.size() > 1) {
             page.rows.push_back(playerRow(pad, pads.size()));
         }
+        page.rows.push_back(colourRow(pad, hooks_.padChoices->colour(pad.calibration)));
+        page.rows.push_back(ui::makeRow(padIdentifyPrefix + pad.id, RowKind::Action, "Identify",
+                                        "Vibrates this controller", "Vibrate"));
         page.rows.push_back(
             ui::makeSlider(padVibrationPrefix + pad.id, "Vibration strength",
-                           "Of this controller, in every game. 0% turns it off",
+                           "In every game. Vibrates while it is set; 0% turns it off",
                            ui::SliderRange{hooks_.padChoices->vibration(pad.calibration), 0, 100,
                                            vibrationStep, "%"}));
     }
@@ -803,6 +835,10 @@ void DevicesController::run(const std::string& id, int step) {
         hooks_.joinJoyCons(id.substr(std::string_view{joyConJoinPrefix}.size()), true);
     } else if (id.starts_with(padPlayerPrefix)) {
         setPlayer(id.substr(std::string_view{padPlayerPrefix}.size()), step);
+    } else if (id.starts_with(padColourPrefix)) {
+        setColour(id.substr(std::string_view{padColourPrefix}.size()), step);
+    } else if (id.starts_with(padIdentifyPrefix)) {
+        identify(id.substr(std::string_view{padIdentifyPrefix}.size()));
     } else if (id.starts_with(padDisconnectPrefix)) {
         refuse(disconnectPad(id.substr(std::string_view{padDisconnectPrefix}.size())));
     } else if (id == disconnectId) {
@@ -844,6 +880,34 @@ void DevicesController::setPlayer(const std::string& id, int step) {
     hooks_.padChoices->setPlayer(id, ui::stepped(players, pad->player, step));
 }
 
+void DevicesController::setColour(const std::string& id, int step) {
+    const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
+    const auto pad = std::ranges::find(pads, id, &ControllerStatus::id);
+    if (pad == pads.end() || !hooks_.padChoices) {
+        return;
+    }
+    std::vector<std::string> keys;
+    keys.reserve(ui::padColours().size());
+    for (const ui::PadColour& colour : ui::padColours()) {
+        keys.emplace_back(colour.key);
+    }
+    hooks_.padChoices->setColour(
+        pad->calibration, ui::stepped(keys, hooks_.padChoices->colour(pad->calibration), step));
+}
+
+void DevicesController::identify(const std::string& id) {
+    const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
+    const auto pad = std::ranges::find(pads, id, &ControllerStatus::id);
+    if (pad == pads.end() || !hooks_.padChoices) {
+        return;
+    }
+    if (hooks_.padChoices->vibration(pad->calibration) == 0) {
+        refuse(pad->name + " does not vibrate: its vibration strength is 0%.");
+        return;
+    }
+    hooks_.padChoices->shake(id);
+}
+
 void DevicesController::setLevel(const std::string& id, int level) {
     if (id.starts_with(padVibrationPrefix)) {
         const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
@@ -851,6 +915,7 @@ void DevicesController::setLevel(const std::string& id, int level) {
             pads, id.substr(std::string_view{padVibrationPrefix}.size()), &ControllerStatus::id);
         if (pad != pads.end() && hooks_.padChoices) {
             hooks_.padChoices->setVibration(pad->calibration, level);
+            hooks_.padChoices->shake(pad->id);
         }
     } else if (id.starts_with(sinkLevelPrefix)) {
         refuse(outputs_.setSinkPercent(id.substr(std::string_view{sinkLevelPrefix}.size()), level));
@@ -1003,6 +1068,10 @@ void DevicesController::runXbox(const std::string& id) {
 }
 
 void DevicesController::resetOrForget(const std::string& id) {
+    if (isPadPage(id)) {
+        identify(id.substr(padPagePrefix.size()));
+        return;
+    }
     if (PadCalibrationFlow::owns(id)) {
         calibration_.reset(id, controllers_.controllers(Clock::now()));
         return;

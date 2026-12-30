@@ -26,6 +26,7 @@ the rows of every pad are stacked on one another.
 - Identify vibrates one controller, so that it is found in the hand (user, 2026-12-30).
 - A controller can be given a colour, which its card and drawing take. It stays with that very controller by its device
   ID, so that several Xbox controllers are told apart for good (user, 2026-12-30).
+- The colour is on the screen only: no controller's or handheld's lights are changed for it (user, 2026-12-30).
 - The rows about every pad (chords, the Guide button, Wii Remotes) stand apart from the list.
 
 ## Progress
@@ -37,3 +38,8 @@ the rows of every pad are stacked on one another.
   row's right, not the row. Mockups sent to the user: a card for each controller with its drawing, player number in a
   colour of its own, battery, and the whole card lit while one of its buttons is pressed; the controller's own page with the same card
   beside its options; the rows about every controller on a page of their own. Built once the user has seen them.
+- 2026-12-30: built: `ui::PadCard` with the drawings of `assets/controllers`, side by side on Controllers and beside the
+  options on the controller's own page; Identify there and on X; the colour is `Settings::padColours` by
+  `calibrationKey`; the rows about every controller are the page Buttons and shortcuts (`devicesButtonsPage`), and Quick
+  settings pins of moved rows follow. Left: the user's look with real controllers. Two controllers that
+  report no device ID share one colour and vibration strength.

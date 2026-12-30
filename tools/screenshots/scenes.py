@@ -104,6 +104,7 @@ GROUPED = {
     "Play online": "Network",
     "Bluetooth": "Devices",
     "Controllers": "Devices",
+    "Buttons and shortcuts": "Devices",
     "Paired devices": "Devices",
     "Emulators": "Runners",
     "Streaming": "Network",
@@ -514,8 +515,8 @@ def _leave_mapping_changed(shell: HiddenShell) -> None:
 
 
 def _global_mapping(shell: HiddenShell) -> None:
-    """The mapping for every game, with Settings › Devices › Controllers under it."""
-    _settings_page("Controllers")(shell)
+    """The mapping for every game, with Settings › Devices › Buttons and shortcuts under it."""
+    _settings_page("Buttons and shortcuts")(shell)
     shell.post("/mapping/open", "global")
     shell.wait_for("mapping", "board")
 
@@ -545,7 +546,7 @@ def _leave_mapping_picker_keys(shell: HiddenShell) -> None:
 
 
 def _guide_chords(shell: HiddenShell) -> None:
-    """Settings › Devices › Controllers › Guide chords: the mapping card, each chip Guide and its
+    """Settings › Devices › Buttons and shortcuts › Guide chords: the mapping card, each chip Guide and its
     button."""
     shell.post("/mapping/open", "guide chords")
     shell.wait_for("mapping", "board")

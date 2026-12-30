@@ -130,7 +130,7 @@ settings::QuickPin QuickLayoutEditor::padsPin() {
 }
 
 settings::QuickPin QuickLayoutEditor::mouseModePin() {
-    return {devicesControllersPage, "mapping.mouseMode", "Mouse mode"};
+    return {devicesButtonsPage, "mapping.mouseMode", "Mouse mode"};
 }
 
 settings::QuickPin QuickLayoutEditor::disconnectPin() {

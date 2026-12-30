@@ -74,6 +74,11 @@ class DevicesController final : public ui::RowActions {
         /// How strongly the pads of `key` (`ControllerStatus::calibration`) vibrate, in percent.
         std::function<int(const std::string& key)> vibration;
         std::function<void(const std::string& key, int percent)> setVibration;
+        /// The colour given to the pads of `key` (`ui::PadColour::key`), empty for none.
+        std::function<std::string(const std::string& key)> colour;
+        std::function<void(const std::string& key, const std::string& colour)> setColour;
+        /// Vibrates the pad `id` for a moment.
+        std::function<void(const std::string& id)> shake;
     };
 
     /// What the screen asks of the shell app.
@@ -163,7 +168,8 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] std::optional<std::vector<ui::SettingsRow>> rows(std::string_view page) const;
     /// Whether `id` is the page of one pad.
     [[nodiscard]] static bool isPadPage(std::string_view id);
-    /// The page `id` of one pad: its player number, vibration, calibration and Disconnect.
+    /// The page `id` of one pad: its player number, colour, vibration, calibration and
+    /// Disconnect, after its card.
     [[nodiscard]] ui::SettingsCategory padPage(const std::string& id) const;
     /// Each connected pad (its name, player and battery, the buttons it holds), or one row saying
     /// none is; Quick settings' rows.
@@ -207,6 +213,12 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] Wireless wirelessOf(const ControllerStatus& pad,
                                       std::span<const device::XboxDongle> dongles) const;
     void setPlayer(const std::string& id, int step);
+    void setColour(const std::string& id, int step);
+    /// Vibrates the pad `id`, so that it is found in the hand.
+    void identify(const std::string& id);
+    /// The row shown as `pad`'s card.
+    [[nodiscard]] ui::SettingsRow cardOf(const ControllerStatus& pad, std::string id,
+                                         ui::RowKind kind) const;
     [[nodiscard]] std::vector<ui::SettingsRow> audioPage() const;
     /// The inputs to choose between, and the volume of each device that is not the default output.
     void addInputsAndLevels(std::vector<ui::SettingsRow>& rows) const;

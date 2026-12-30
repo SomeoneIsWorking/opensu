@@ -66,10 +66,13 @@ struct ControllerStandIn {
     /// A handheld's own controls.
     bool own{false};
     std::optional<device::BatteryStatus> battery;
+    /// Whether A is held on it.
+    bool held{false};
 };
 
 /// The controllers `text` spells for OPENSU_CONTROLLERS, in player order: names split by `;`, each
-/// with `=65` or `=65,charging` for a battery, `own:` before a handheld's own controls.
+/// with `=65` or `=65,charging` for a battery, `own:` before a handheld's own controls and
+/// `held:` before one with A held.
 [[nodiscard]] std::vector<ControllerStandIn> controllerStandInsOf(std::string_view text);
 
 /// Emulator commands per system, as "SYSTEM=program|arg|arg".

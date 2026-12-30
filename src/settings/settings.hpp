@@ -229,6 +229,8 @@ struct Settings {
     /// How strongly a controller vibrates, in percent of what the game's setting gives, by
     /// `gamepad::calibrationKey`; one without vibrates fully.
     std::map<std::string, int> padVibration;
+    /// The colour the player gave a controller (`ui::PadColour::key`), by the same key.
+    std::map<std::string, std::string> padColours;
     /// The games pinned to a runner of their own, by game id: its Wine binary.
     std::map<std::string, std::filesystem::path> wineRunnerPins;
     /// The sink chosen for a screen, by `display::DrmScreen::identity`; a screen without one plays

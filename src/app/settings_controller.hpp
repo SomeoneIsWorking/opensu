@@ -312,10 +312,12 @@ class SettingsController final : public ui::RowActions {
     [[nodiscard]] bool clientSteam() const;
     /// The volume, `connected` (the outputs and microphones), then the interface's sounds.
     [[nodiscard]] ui::SettingsCategory audioPage(std::vector<ui::SettingsRow> connected) const;
-    /// `connected` (the pads and what they come through), the stick lights, the buttons, then the
-    /// on-screen keyboard.
+    /// `connected` (the pads and what they come through), the stick lights, then the ways to
+    /// the page of every controller's buttons and to pair another one.
     [[nodiscard]] ui::SettingsCategory
     controllersPage(std::vector<ui::SettingsRow> connected) const;
+    /// What the buttons of every controller do, the shortcuts and the on-screen keyboard.
+    [[nodiscard]] ui::SettingsCategory buttonsPage() const;
     [[nodiscard]] ui::SettingsCategory installPage() const;
     /// The profiles, then where their saves are shared.
     [[nodiscard]] ui::SettingsCategory profilesPage() const;

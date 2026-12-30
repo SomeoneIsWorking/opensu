@@ -693,6 +693,11 @@ class ShellApp final {
     void setPadPlayer(const std::string& id, std::size_t player);
     /// Keeps how strongly the pads of `key` (`PadInfo::calibration`) vibrate, in percent.
     void setPadVibration(const std::string& key, int percent);
+    /// Keeps the colour given to the pads of `key` (`ui::PadColour::key`); empty for none.
+    void setPadColour(const std::string& key, const std::string& colour);
+    /// What Identify plays on a controller.
+    static constexpr gamepad::Rumble identifyRumble{
+        .strong = 0xFFFF, .weak = 0xFFFF, .length = 600};
     /// Turns the screen off until the next touch, or says why it can't.
     void turnScreenOff();
     /// The screen openSU's own session can move to; nothing with one screen, or on a desktop.
@@ -3190,6 +3195,20 @@ class ShellApp final {
                                  .setVibration =
                                      [this](const std::string& key, int percent) {
                                          setPadVibration(key, percent);
+                                     },
+                                 .colour =
+                                     [this](const std::string& key) {
+                                         const auto& kept = preferences_.values().padColours;
+                                         const auto own = kept.find(key);
+                                         return own == kept.end() ? std::string{} : own->second;
+                                     },
+                                 .setColour =
+                                     [this](const std::string& key, const std::string& colour) {
+                                         setPadColour(key, colour);
+                                     },
+                                 .shake =
+                                     [this](const std::string& id) {
+                                         pads_->rumble(id, identifyRumble);
                                      }}}
                            : std::nullopt,
             [this] {

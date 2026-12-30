@@ -53,6 +53,11 @@ class IconAtlas {
     /// when it cannot be read.
     [[nodiscard]] const gpu2d::Texture* image(Icon icon, int width, int height);
 
+    /// The SVG at `file` under the assets folder in its colours, with `swaps` made, fitted and
+    /// centred in `width` x `height`; null until it lands or when it cannot be read.
+    [[nodiscard]] const gpu2d::Texture* image(std::string_view file, int width, int height,
+                                              const std::vector<svg::ColourSwap>& swaps);
+
     /// The line icon as a sticker in `colours` (`svg::rasteriseSticker`), fitted and centred in
     /// `width` x `height`; null until it lands or when it cannot be read.
     [[nodiscard]] const gpu2d::Texture* sticker(Icon icon, int width, int height,
@@ -74,12 +79,15 @@ class IconAtlas {
         Kind kind{};
         /// `Sticker`'s colours.
         svg::StickerColours sticker{};
+        /// `Colours`' changed ones.
+        std::vector<svg::ColourSwap> swaps{};
         gpu2d::ImageHandle image;
     };
     /// The texture of `file` drawn as `kind` at `width` x `height`, with `sticker` for a
-    /// `Sticker`; asked for when it is new.
+    /// `Sticker` and `swaps` made in its colours; asked for when it is new.
     const gpu2d::Texture* find(std::string_view file, int width, int height, Kind kind,
-                               const svg::StickerColours& sticker);
+                               const svg::StickerColours& sticker,
+                               const std::vector<svg::ColourSwap>& swaps = {});
 
     std::filesystem::path assetsDir_;
     gpu2d::ImageLoader& images_;

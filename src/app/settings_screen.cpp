@@ -1,7 +1,9 @@
 #include "settings_screen.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <span>
 
 #include "gpu2d/fingerprint.hpp"
 #include "gpu2d/ui/layout.hpp"
@@ -17,14 +19,23 @@ namespace {
 namespace tk = gpu2d::ui;
 
 constexpr const char* tabsId = "categories";
+/// The least width of a controller's card and how many stand side by side at most, and the width of
+/// the one beside its options, in dp.
+constexpr float cardLeast = 300.0f;
+constexpr float mostCards = 3.0f;
+constexpr float padSideWidth = 350.0f;
+
+std::size_t cardsAcross(const tk::Theme& theme, const ui::Chrome& chrome) {
+    return static_cast<std::size_t>(
+        std::clamp(std::floor(chrome.width / theme.px(cardLeast)), 1.0f, mostCards));
+}
 
 /// The pane `category`'s rows are listed on, beside the side column or under the tabs.
 void addRows(tk::Container& body, const tk::Theme& theme, const ui::SettingsCategory& category,
+             std::span<const ui::SettingsRow> rows, std::size_t cardsAcross,
              SettingsController& controller) {
     tk::List& list = ui::rowsPane(body, theme, "rows/" + category.id);
-    for (const ui::SettingsRow& row : category.rows) {
-        ui::addRow(list.rows(), row, controller, controller.images());
-    }
+    ui::addRows(list.rows(), rows, controller, controller.images(), cardsAcross);
 }
 
 } // namespace
@@ -68,7 +79,7 @@ std::unique_ptr<tk::Widget> SettingsScreen::build(const tk::Theme& theme) {
                                          [this, keys = std::move(keys)](std::size_t index) {
                                              category_ = keys[index];
                                          });
-    addRows(*page.body, theme, categories[chosen], controller_);
+    addRows(*page.body, theme, categories[chosen], categories[chosen].rows, 1, controller_);
     return std::move(page.root);
 }
 
@@ -138,18 +149,30 @@ std::unique_ptr<tk::Widget> SettingsSubPage::build(const tk::Theme& theme) {
     if (!page.label.empty()) {
         title_ = page.label;
     }
-    if (ui::narrow(theme, chrome_)) {
+    const std::span<const ui::SettingsRow> rows{page.rows};
+    const bool cards = std::ranges::any_of(rows, [](const ui::SettingsRow& row) {
+        return row.pad && row.kind == ui::RowKind::Page;
+    });
+    const bool ofOnePad = !cards && !rows.empty() && rows.front().pad.has_value();
+    if (cards || ui::narrow(theme, chrome_)) {
         ui::PageFrame<tk::Column> frame = ui::pageFrame<tk::Column>(theme, chrome_);
         frame.body->add<tk::Label>(title_, tk::TextRole::Title, true);
-        addRows(*frame.body, theme, page, controller_);
+        if (!page.note.empty()) {
+            frame.body->add<tk::Label>(page.note, tk::TextRole::Caption, true);
+        }
+        addRows(*frame.body, theme, page, rows, cardsAcross(theme, chrome_), controller_);
         return std::move(frame.root);
     }
     ui::PageFrame<tk::Row> frame = ui::pageFrame<tk::Row>(theme, chrome_);
     tk::Column& side = frame.body->add<tk::Column>();
-    side.fixWidth(theme.spacing.sidebarWidth);
+    side.fixWidth(ofOnePad ? padSideWidth : theme.spacing.sidebarWidth);
     side.pad(tk::Insets{theme.spacing.gap, theme.spacing.pad, 0.0f, 0.0f});
-    side.add<tk::Label>(title_, tk::TextRole::Title, true);
-    addRows(*frame.body, theme, page, controller_);
+    if (ofOnePad) {
+        ui::addPadCard(side, rows.front(), controller_.images());
+    } else {
+        side.add<tk::Label>(title_, tk::TextRole::Title, true);
+    }
+    addRows(*frame.body, theme, page, rows.subspan(ofOnePad ? 1 : 0), 1, controller_);
     return std::move(frame.root);
 }
 

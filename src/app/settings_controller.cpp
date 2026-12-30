@@ -123,12 +123,15 @@ std::vector<SettingHit> SettingsController::find(std::string_view text) {
             named(listed, "Settings");
         }
     }
+    // A page another one also leads to is found where it stands itself.
+    for (const ui::SettingsCategory& page : every) {
+        seen.insert(page.id);
+    }
     for (const ui::SettingsCategory& page : every) {
         const SettingsGroup* const group = settingsGroupOf(page.id);
         const std::string where =
             group != nullptr ? "Settings › " + std::string{group->label} : std::string{"Settings"};
         named(page, where);
-        seen.insert(page.id);
         gather(page, SettingHit{page.id, {}, {}, where + " › " + page.label, {}}, needle, ranked,
                seen);
     }
@@ -298,7 +301,10 @@ std::optional<ui::SettingsCategory> SettingsController::machinePage(std::string_
         return ui::SettingsCategory{std::string{page}, label, std::move(rows), icon};
     };
     if (page == devicesControllersPage) {
-        return ui::withIcon(controllersPage(std::move(rows)), ui::Icon::Dpad);
+        return ui::withIcon(controllersPage(std::move(rows)), ui::Icon::QuickGamepad);
+    }
+    if (page == devicesButtonsPage) {
+        return ui::withIcon(buttonsPage(), ui::Icon::Dpad);
     }
     if (page == devicesAudioPage) {
         return ui::withIcon(audioPage(std::move(rows)), ui::Icon::QuickSound);
@@ -355,8 +361,8 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
         pages.push_back(layers_.streamingPage());
         headWith(pages.back(), lan_.hostingRow());
     }
-    addMachine({devicesBluetoothPage, devicesControllersPage, devicesPairedPage, devicesDisplayPage,
-                devicesAudioPage, devicesPerformancePage});
+    addMachine({devicesBluetoothPage, devicesControllersPage, devicesButtonsPage, devicesPairedPage,
+                devicesDisplayPage, devicesAudioPage, devicesPerformancePage});
     pages.push_back(layers_.gamesPage());
     pages.push_back(ui::withIcon(emulatorsPage(), ui::Icon::Chip));
     if (in.emulators) {
@@ -531,16 +537,31 @@ ui::SettingsCategory SettingsController::audioPage(std::vector<ui::SettingsRow> 
 ui::SettingsCategory
 SettingsController::controllersPage(std::vector<ui::SettingsRow> connected) const {
     ui::SettingsCategory page{devicesControllersPage, "Controllers", {}};
-    page.alsoCalled = {{"Controls", {}}, {"Connected controllers", {}}, {"Shortcut remapping", {}}};
-    if (!connected.empty()) {
-        page.rows.push_back(ui::makeHeading("Connected"));
-        std::ranges::move(connected, std::back_inserter(page.rows));
-    }
+    page.alsoCalled = {{"Connected controllers", {}}};
+    page.note = "Press a button on a controller to find it here";
+    std::ranges::move(connected, std::back_inserter(page.rows));
     if (std::vector<SettingsRow> lights = system_.rows(SystemControl::StickLights);
         !lights.empty()) {
         page.rows.push_back(ui::makeHeading("Lights"));
         std::ranges::move(lights, std::back_inserter(page.rows));
     }
+    page.rows.push_back(ui::makeHeading("Every controller"));
+    page.rows.push_back(
+        ui::withIcon(ui::makePage(devicesButtonsPage, "Buttons and shortcuts",
+                                  "Guide button, mappings, chords and the keyboard", {}),
+                     ui::Icon::Dpad));
+    if (const DevicesController* here = devices();
+        here != nullptr && here->rows(devicesBluetoothPage)) {
+        page.rows.push_back(ui::withIcon(
+            ui::makePage(devicesBluetoothPage, "Add a controller", "Pair it over Bluetooth", {}),
+            ui::Icon::Bluetooth));
+    }
+    return page;
+}
+
+ui::SettingsCategory SettingsController::buttonsPage() const {
+    ui::SettingsCategory page{devicesButtonsPage, "Buttons and shortcuts", {}};
+    page.alsoCalled = {{"Controls", {}}, {"Shortcut remapping", {}}};
     std::ranges::move(shortcutPages_.buttonRows(), std::back_inserter(page.rows));
     page.rows.push_back(ui::makeHeading("Buttons"));
     std::ranges::move(mappings_.settingsRows(), std::back_inserter(page.rows));
@@ -842,7 +863,8 @@ DevicesController* SettingsController::devicesOf(const std::string& id) const {
 
 void SettingsController::secondary(const ui::SettingsRow& row) {
     const auto act = [this, id = row.id] {
-        if (DevicesController* devices = devicesOf(id)) {
+        if (DevicesController* devices =
+                DevicesController::isPadPage(id) ? this->devices() : devicesOf(id)) {
             devices->resetOrForget(id);
             mark(devicesControllersPage);
         } else if (EmulatorSettings::owns(id)) {

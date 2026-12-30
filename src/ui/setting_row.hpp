@@ -13,7 +13,9 @@
 #include <vector>
 
 #include "config/interface_style.hpp"
+#include "device/battery.hpp"
 #include "icon_catalogue.hpp"
+#include "pad_look.hpp"
 #include "runner_mark.hpp"
 
 namespace opensu::ui {
@@ -48,6 +50,19 @@ struct PreviewArt {
     std::filesystem::path wide;
 
     bool operator==(const PreviewArt&) const = default;
+};
+
+/// What the card of a connected controller shows beside its row's label and note.
+struct PadFacts {
+    PadMake make{PadMake::Xbox};
+    /// Its colour (`PadColour::key`); empty for none.
+    std::string colour;
+    std::size_t player{1};
+    std::optional<device::BatteryStatus> battery;
+    /// The buttons held now, by name; empty for none.
+    std::string held;
+
+    bool operator==(const PadFacts&) const = default;
 };
 
 /// One line of a category.
@@ -95,6 +110,8 @@ struct SettingsRow {
     /// For an action that goes to a place: whether the player is there, which marks it. Its value
     /// is a fact about the place and no button.
     std::optional<bool> here{};
+    /// For a connected controller: shown as its card (`PadCard`), on a screen that has pictures.
+    std::optional<PadFacts> pad{};
 
     bool operator==(const SettingsRow&) const = default;
 };
@@ -169,6 +186,8 @@ struct SettingsCategory {
     std::optional<Icon> icon{};
     /// Names it had or may be looked for by; a search finds it by them too.
     std::vector<OtherName> alsoCalled{};
+    /// A line under its title, where the title stands over the rows.
+    std::string note{};
 
     bool operator==(const SettingsCategory&) const = default;
 };

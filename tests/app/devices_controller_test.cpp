@@ -88,8 +88,10 @@ void eachPadHasAPageOfItsOwn() {
     Rig rig;
     rig.show("controllers");
     rig.pads = {{"a", "Xbox Pad", "", "Xbox Pad"}, {"b", "Xbox Pad", "", "Xbox Pad 2"}};
-    expect(rig.row("controller:a").label == "Player 1: Xbox Pad" &&
-               rig.row("controller:b").label == "Player 2: Xbox Pad",
+    const auto card = [&rig](const std::string& id) {
+        return test::need(rig.row("controller:" + id).pad, "a card");
+    };
+    expect(card("a").player == 1 && card("b").player == 2,
            "two of one make are told apart by their player number");
     gamepad::Event event;
     event.kind = gamepad::Event::Kind::Button;
@@ -97,15 +99,26 @@ void eachPadHasAPageOfItsOwn() {
     event.pressed = true;
     event.source = "b";
     rig.roster.note(event);
-    expect(rig.row("controller:b").value != rig.row("controller:a").value,
+    expect(!card("b").held.empty() && card("a").held.empty(),
            "the one being pressed shows it in the list");
     rig.controller.run("pads.player:b", 1);
     rig.controller.run("pads.player:a", 1);
     expect(rig.calls == std::vector<std::string>{"b is player 1", "a is player 2"},
            "its page changes its player number");
+    rig.calls.clear();
+    rig.controller.resetOrForget("controller:b");
+    expect(rig.calls == std::vector<std::string>{"b shakes"}, "Identify vibrates that one alone");
+    rig.controller.run("pads.colour:b", 3);
+    expect(card("b").colour == "red" && card("a").colour.empty(),
+           "a colour given to one is not the other's");
     rig.controller.setLevel("pads.vibration:b", 40);
     expect(rig.row("pads.vibration:b").level == 40 && rig.row("pads.vibration:a").level == 100,
            "its vibration is its own");
+    expect(rig.calls.back() == "b shakes", "and is felt as it is set");
+    rig.controller.setLevel("pads.vibration:b", 0);
+    rig.calls.clear();
+    rig.controller.run("pads.identify:b", 0);
+    expect(rig.calls.empty() && !rig.said.empty(), "one that must not vibrate says so instead");
     rig.pads.pop_back();
     expect(rig.padRows("b").front().label == "Not connected", "its page says when it left");
 }
@@ -302,20 +315,22 @@ void controllersShowTheLiveButtonTest() {
     Rig rig;
     rig.show("controllers");
     const std::string id = "controller:/dev/input/event5";
-    expect(rig.row(id).value == "Press a button" &&
-               rig.row(id).note.find("90%") != std::string::npos,
-           "name, player and battery");
+    const auto card = [&rig, &id] {
+        return test::need(rig.row(id).pad, "a card");
+    };
+    expect(card().held.empty() && card().battery == device::BatteryStatus{90, false},
+           "nothing held, and the battery");
     gamepad::Event event;
     event.kind = gamepad::Event::Kind::Button;
     event.button = gamepad::Button::A;
     event.pressed = true;
     event.source = "/dev/input/event5";
     rig.roster.note(event);
-    expect(rig.row(id).value != "Press a button", "the held button shows");
+    expect(!card().held.empty(), "the held button shows");
     event.button = gamepad::Button::R4;
     rig.roster.note(event);
-    expect(rig.row(id).value.find("M1") != std::string::npos &&
-               rig.row(id).value.find("R4") == std::string::npos,
+    expect(card().held.find("M1") != std::string::npos &&
+               card().held.find("R4") == std::string::npos,
            "a back button shows by its maker's name");
 }
 

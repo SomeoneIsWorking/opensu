@@ -59,6 +59,10 @@ class ControllerRoster {
     /// The controllers a test run shows (OPENSU_CONTROLLERS).
     [[nodiscard]] static Sources standIns(std::vector<config::ControllerStandIn> pads);
 
+    /// The presses those of `pads` that are held start with.
+    [[nodiscard]] static std::vector<gamepad::Event>
+    standInPresses(const std::vector<config::ControllerStandIn>& pads);
+
     using Held = std::map<std::string, std::vector<gamepad::Button>>;
 
     /// Notes a button going down or up on a pad.
